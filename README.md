@@ -7,7 +7,7 @@ Free, open source addons for **Project Ebonhold** (World of Warcraft 3.3.5a).
 
 | Addon | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | An arrow and map icons to Frostveil Presents and Gifts, with every find shared live between players | 1.3 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | An arrow and map icons to Frostveil Presents and Gifts, with every find shared live between players | 1.3.1 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
 
 **Install:** close WoW, unzip into `Interface\AddOns`, start the game. To update, do the same and overwrite. Your settings stay.
 
@@ -30,7 +30,7 @@ An arrow, map and minimap icons and a window for the Frostveil event (December 2
 
 ### 📡 How it works
 
-1. On login it joins the in-game chat channel **Frostveil** by itself. The channel is hidden from your chat, `/fv chat` shows it.
+1. On login it joins the in-game chat channel **Frostveil** by itself. The channel is hidden from your chat, `/fv chat` shows it. Leave it in your chat tab: the game only delivers a channel that belongs to one. If it's gone, the addon puts it back, hidden.
 2. When someone opens one that nobody has listed yet, it goes out in that channel as one short code: `FV1;Bloodmyst Isle;Gift;52.70;53.20;14` (zone, type, x, y, height).
 3. Every copy of the addon adds it to its list, and everyone in that zone gets a pop-up.
 4. When someone logs in, the addons compare lists and send each other what's missing, until all lists are the same.

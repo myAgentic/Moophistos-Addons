@@ -25,6 +25,7 @@ local JOIN_AFTER, JOIN_LATEST = 10, 30  -- seconds after login
 local CALM = 4                          -- seconds without a change in your channel list before joining
 local JOIN_TRIES, JOIN_AGAIN, ROOM_CHECK = 6, 300, 15
 local MAX_CHANNELS = 10                 -- the game's limit
+local REPAIRS, REPAIR_AFTER = 5, 10     -- how often the channel goes back into a chat window per login, seconds between
 local TELL_EVERY = 1800                 -- seconds between two "have" lines, in case something got lost
 local QUEUE, FAIR, FINDS = 80, 60, 20   -- lines kept waiting; lines and live finds a minute taken from one player
 local ZONE_MAX = 80                     -- finds per zone, far more than there are
@@ -38,6 +39,7 @@ local startedAt, channelList, calm = 0, nil, 0
 local since, sinceCheck = GAP, 0
 local names, censusAt, answeredAt = {}, nil, nil  -- who is in the channel; when that was asked and last answered
 local digests = {}
+local repairs, repairedAt = 0, -REPAIR_AFTER
 
 -- per zone: how many finds, and a checksum over them. Two players with the same digest have the same list.
 local function Digests()
@@ -514,6 +516,39 @@ local function Channels()
   return table.concat(list, ","), count
 end
 
+-- The game only delivers a channel that belongs to a chat window. So it always does, and what shouldn't be seen is left
+-- to FilterChat.
+local function InWindow(name)
+  for window = 1, NUM_CHAT_WINDOWS do
+    local list = { GetChatWindowChannels(window) }
+
+    -- name, number of its zone, name, number of its zone, ...
+    for index = 1, #list, 2 do
+      if lower(tostring(list[index])) == lower(name) then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- somebody who wants it out of the way takes it out of the chat tab, and then no find arrives any more
+local function KeepInWindow(name)
+  if repairs == REPAIRS or GetTime() - repairedAt < REPAIR_AFTER or InWindow(name) then
+    return
+  end
+
+  repairs, repairedAt = repairs + 1, GetTime()
+  FF.db.visible = false
+  ChatFrame_AddChannel(DEFAULT_CHAT_FRAME, name)
+
+  if repairs == 1 then
+    FF.Say("the channel %s has to stay in one of your chat tabs, or the game stops delivering finds. It is back in there, "
+      .. "but hidden, so you won't see it.", CHANNEL)
+  end
+end
+
 local function Enter()
   -- version 1.0 used a hidden channel of its own, which the game would rejoin at every login
   if tries == 0 and (GetChannelName(OLD_CHANNEL) or 0) > 0 then
@@ -524,9 +559,11 @@ local function Enter()
 
   if name then
     joinIn, tries, inside, gaveUp, full = nil, 0, true, false, false
-    -- The game only delivers a channel that belongs to a chat window. So it always does, and what shouldn't be seen
-    -- is left to FilterChat.
-    ChatFrame_AddChannel(DEFAULT_CHAT_FRAME, name)
+
+    if not InWindow(name) then
+      ChatFrame_AddChannel(DEFAULT_CHAT_FRAME, name)
+    end
+
     Remember(true)
     FF.Tell()
     FF.Census(true)
@@ -645,9 +682,15 @@ local function Update(_, elapsed)
     sinceCheck = 0
 
     -- left by hand: stay out of it until sharing is switched on again or the next login
-    if inside and not FF.InChannel() then
-      inside, gaveUp = false, true
-      Remember(false)
+    if inside then
+      local _, name = FF.InChannel()
+
+      if name then
+        KeepInWindow(name)
+      else
+        inside, gaveUp = false, true
+        Remember(false)
+      end
     end
 
     if joinIn then

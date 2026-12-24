@@ -1,4 +1,4 @@
-FROSTVEIL FINDER 1.3, one of Moophisto's Addons
+FROSTVEIL FINDER 1.3.1, one of Moophisto's Addons
 For Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
@@ -23,7 +23,9 @@ switched off, and /fv and /frostveil belong to this addon.
 
 THE CHANNEL
 About 10 seconds after login the addon joins the chat channel Frostveil, once the game has restored yours.
-The channel is hidden from your chat. /fv chat shows it, and hides it again.
+The channel is hidden from your chat. /fv chat shows it, and hides it again. Don't take it out of your chat tab in
+the game's settings: this game only delivers a channel that belongs to a tab. If it's gone from there, the addon
+puts it back, hidden.
 - When you open one that nobody has listed, it goes into the channel and onto everyone's list right away. If you
   are in that zone, a pop-up tells you.
 - When someone logs in, the addons compare lists and send each other what is missing, until all lists are the
