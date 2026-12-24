@@ -14,7 +14,8 @@ local CONTINENTS = { { 0, "Eastern Kingdoms" }, { 1, "Kalimdor" }, { 530, "Outla
 local ELSEWHERE = { [47] = 0, [48] = 0, [52] = 0, [53] = 0, [49] = 1, [50] = 1, [51] = 1 }
 
 local window, scroll, drawnAt
-local rows, lines, open = {}, {}, {}
+local rows, lines = {}, {}
+local open = {}                         -- which continents and zones are unfolded
 
 -- the same ones that the first window counts, without what is off your list or hidden as possible
 local function Listed(spot)
@@ -44,6 +45,10 @@ local function Many(count, kind)
   return count > 0 and format("  %d %s%s", count, FF.WORDS[kind], count == 1 and "" or "s") or ""
 end
 
+local function Sign(fold)
+  return open[fold] and "- " or "+ "
+end
+
 local function AddZone(zone, all, opened)
   local gifts = 0
 
@@ -51,8 +56,8 @@ local function AddZone(zone, all, opened)
     gifts = gifts + (entry.spot.kind == "g" and 1 or 0)
   end
 
-  lines[#lines + 1] = { zone = zone, right = Opened(opened, #all), left = format("%s %s%s%s%s|r", open[zone] and "-" or "+",
-    zone[2], GREY, Many(gifts, "g"), Many(#all - gifts, "p")) }
+  lines[#lines + 1] = { fold = zone, right = Opened(opened, #all), left = format("   %s%s%s%s%s|r", Sign(zone), zone[2],
+    GREY, Many(gifts, "g"), Many(#all - gifts, "p")) }
 
   if not open[zone] then
     return
@@ -68,7 +73,7 @@ local function AddZone(zone, all, opened)
       left = GREY .. gsub(gsub(left, "|c%x%x%x%x%x%x%x%x", ""), "|r", "")
     end
 
-    lines[#lines + 1] = { spot = entry.spot, left = "      " .. left, right = right }
+    lines[#lines + 1] = { spot = entry.spot, left = "         " .. left, right = right }
   end
 end
 
@@ -97,18 +102,21 @@ local function Collect()
   wipe(lines)
 
   for _, continent in ipairs(CONTINENTS) do
-    local head = { opened = 0, known = 0 }
+    local head = { fold = continent, opened = 0, known = 0 }
 
     lines[#lines + 1] = head
 
     for _, found in ipairs(zones) do
       if (ELSEWHERE[found.zone[1]] or found.zone[3]) == continent[1] then
         head.opened, head.known = head.opened + found.opened, head.known + #found.all
-        AddZone(found.zone, found.all, found.opened)
+
+        if open[continent] then
+          AddZone(found.zone, found.all, found.opened)
+        end
       end
     end
 
-    head.left = GREY .. upper(continent[2])
+    head.left = GREY .. Sign(continent) .. upper(continent[2])
     head.right = head.known > 0 and Opened(head.opened, head.known) or "none known yet"
     opened, known = opened + head.opened, known + head.known
   end
@@ -124,10 +132,10 @@ local function Draw()
   for index, row in ipairs(rows) do
     local line = lines[index + offset] or {}
 
-    row.zone, row.spot = line.zone, line.spot
+    row.fold, row.spot = line.fold, line.spot
     row.left:SetText(line.left or "")
     row.right:SetText(line.right or "")
-    row:EnableMouse((line.zone or line.spot) and true or false)
+    row:EnableMouse((line.fold or line.spot) and true or false)
 
     if line.spot then
       row.map:Show()
@@ -147,8 +155,8 @@ local function Row(index)
   local row = FF.Row(window, TOP - (index - 1) * ROW, WIDTH - 2 * PAD - BAR - MAP, RIGHT)
 
   row:SetScript("OnClick", function(self, which)
-    if self.zone then
-      open[self.zone] = not open[self.zone]
+    if self.fold then
+      open[self.fold] = not open[self.fold]
     else
       FF.Pick(self.spot, which)
     end
@@ -172,7 +180,7 @@ local function Build()
   window = FF.Window("FrostveilFinderOverview", "overview", "Frostveil Finder: all zones", WIDTH, -120, 60)
   window:SetHeight(-TOP + ROWS * ROW + PAD)
   window.total = FF.Text(window, "GameFontHighlightLarge", PAD, -34, WIDTH - 2 * PAD)
-  FF.Text(window, "GameFontDisableSmall", PAD, -53, WIDTH - 2 * PAD):SetText("Click a zone to see its spots, or a spot for the arrow.")
+  FF.Text(window, "GameFontDisableSmall", PAD, -53, WIDTH - 2 * PAD):SetText("Click a continent or a zone to unfold it, or a spot for the arrow.")
 
   scroll = CreateFrame("ScrollFrame", "FrostveilFinderOverviewScroll", window, "FauxScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", PAD, TOP)
