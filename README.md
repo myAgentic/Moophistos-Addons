@@ -73,6 +73,7 @@ To catch up on what others found, copy a code from there, type `/fv import`, pas
 | `/fv possible` | Hide or show what isn't confirmed yet |
 | `/fv ignore <player>` | Hide a player's finds, the same again takes it back |
 | `/fv list` | Nearest ones on this continent |
+| `/fv zones` | Window with all known spots by zone, how many you opened, and a button that shows a spot on the map |
 | `/fv status` | Players in the channel, known spots, what you opened |
 | `/fv add`, `/fv add present` | Share the Gift or Present you're standing at |
 | `/fv remove` | Take a spot off your own list |

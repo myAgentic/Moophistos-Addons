@@ -17,6 +17,7 @@ Tab.lua
 Window.lua
 Arrow.lua
 Panel.lua
+Overview.lua
 Map.lua
 Minimap.lua
 Commands.lua

@@ -3,7 +3,7 @@
 
 local _, FF = ...
 
-local abs = math.abs
+local abs, sin = math.abs, math.sin
 
 local SIZE = 18
 local NOTES = {
@@ -18,6 +18,8 @@ local MERGE = 0.016                     -- share of the map within which exact s
 
 local pins, groups = {}, {}
 local drawnMap, drawnLevel, drawnAt
+local places                            -- continent and number of each zone, for SetMapZoom
+local marker, shown                     -- what blinks around the spot picked with "Show on map", and that spot
 
 function FF.Solid(spot)
   return FF.Sure(spot) and not spot.radius and 1 or PALE
@@ -131,6 +133,57 @@ local function Draw()
   for index = count + 1, #pins do
     pins[index]:Hide()
   end
+
+  if shown and file and shown.zone == FF.ZONES[file] then
+    local px, py = FF.Percent(shown.zone, shown.x, shown.y)
+
+    marker.icon:SetTexture(FF.ICONS[shown.kind])
+    marker:SetPoint("CENTER", WorldMapButton, "TOPLEFT", px / 100 * width, -py / 100 * height)
+    marker:Show()
+  else
+    marker:Hide()
+  end
+end
+
+-- The game numbers the zones by their names in its language, so the only sure way is to look at each once. This sets the
+-- map, which makes other addons redraw theirs, so not before somebody needs it.
+local function FindPlaces()
+  places = {}
+
+  for continent = 1, select("#", GetMapContinents()) do
+    for number = 1, select("#", GetMapZones(continent)) do
+      SetMapZoom(continent, number)
+
+      local zone = FF.ZONES[GetMapInfo() or ""]
+
+      if zone then
+        places[zone] = { continent, number }
+      end
+    end
+  end
+end
+
+-- opens the world map in the spot's zone and marks the spot, also one that you opened already
+function FF.ShowOnMap(spot)
+  if not WorldMapFrame:IsShown() and InCombatLockdown() then
+    FF.Say("the game doesn't let addons open the map in combat. Open it yourself, then try again.")
+    return
+  end
+
+  if not places then
+    FindPlaces()
+  end
+
+  -- opening the map sets it to where you are
+  if not WorldMapFrame:IsShown() then
+    ShowUIPanel(WorldMapFrame)
+  end
+
+  if places[spot.zone] then
+    SetMapZoom(places[spot.zone][1], places[spot.zone][2])
+  end
+
+  shown, drawnAt = spot, nil
 end
 
 function FF.SetMap(on)
@@ -141,6 +194,24 @@ end
 function FF.StartMap()
   local since = 0
   local frame = CreateFrame("Frame", nil, WorldMapFrame)
+
+  marker = CreateFrame("Frame", nil, WorldMapButton)
+  marker:SetWidth(SIZE * 1.5)
+  marker:SetHeight(SIZE * 1.5)
+  marker:SetFrameLevel(WorldMapButton:GetFrameLevel() + 6)
+  marker:Hide()
+  marker.icon = marker:CreateTexture(nil, "ARTWORK")
+  marker.icon:SetAllPoints()
+
+  local glow = marker:CreateTexture(nil, "OVERLAY")
+
+  glow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+  glow:SetBlendMode("ADD")
+  glow:SetPoint("CENTER")
+  glow:SetWidth(SIZE * 3)
+  glow:SetHeight(SIZE * 3)
+  marker:SetScript("OnUpdate", function(self) self:SetAlpha(0.7 + 0.3 * sin(GetTime() * 6)) end)
+  frame:SetScript("OnHide", function() shown, drawnAt = nil, nil end)
 
   -- runs only while the map is open
   frame:SetScript("OnUpdate", function(_, elapsed)
