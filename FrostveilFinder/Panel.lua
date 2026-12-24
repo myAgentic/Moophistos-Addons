@@ -1,0 +1,466 @@
+-- The window (what's near you, the latest finds, buttons, who you're connected to), the pop-up for a live find,
+-- and the button at the minimap.
+
+local _, FF = ...
+
+local atan2, cos, floor, rad, sin = math.atan2, math.cos, math.floor, math.rad, math.sin
+local format = string.format
+
+local WIDTH, PAD, ROW, ROWS = 364, 12, 15, 5
+local RIGHT = 104                       -- width of the right column in the lists
+local POPUP_TIME, FADE = 9, 1           -- seconds
+
+local ICONS = {
+  p = "Interface\\Icons\\INV_Holiday_Christmas_Present_01",
+  g = "Interface\\Icons\\INV_Holiday_Christmas_Present_02",
+}
+
+local panel, popup, button
+local addUntil = 0
+
+local function Edge(frame, r, g, b, a)
+  for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" },
+    { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+    local line = frame:CreateTexture(nil, "BORDER")
+
+    line:SetTexture(r, g, b, a)
+    line:SetPoint(side[1])
+    line:SetPoint(side[2])
+    line:SetWidth(1)
+    line:SetHeight(1)
+  end
+end
+
+local function Background(frame, alpha)
+  local back = frame:CreateTexture(nil, "BACKGROUND")
+
+  back:SetTexture(0.03, 0.06, 0.11, alpha)
+  back:SetAllPoints()
+  Edge(frame, 0.45, 0.78, 0.95, 0.8)
+end
+
+local function Text(parent, font, x, y, width, justify)
+  local text = parent:CreateFontString(nil, "OVERLAY", font)
+
+  text:SetPoint("TOPLEFT", x, y)
+  text:SetWidth(width)
+  text:SetHeight(font == "GameFontHighlightLarge" and 18 or 13)
+  text:SetJustifyH(justify or "LEFT")
+
+  return text
+end
+
+local function Ago(seconds)
+  if seconds < 60 then
+    return "now"
+  elseif seconds < 3600 then
+    return format("%d min", floor(seconds / 60))
+  elseif seconds < 86400 then
+    return format("%d h", floor(seconds / 3600))
+  end
+
+  return format("%d d", floor(seconds / 86400))
+end
+
+FF.CLICKS = "Click for the arrow, right-click if you already opened it."
+
+-- a click on a spot in the window or on the map
+function FF.Pick(spot, which)
+  if which == "RightButton" then
+    FF.Mark(spot)
+  else
+    FF.Choose(spot)
+  end
+end
+
+local function Row(y)
+  local row = CreateFrame("Button", nil, panel)
+
+  row:SetPoint("TOPLEFT", PAD - 4, y)
+  row:SetWidth(WIDTH - 2 * PAD + 8)
+  row:SetHeight(ROW)
+  row.left = Text(row, "GameFontHighlightSmall", 4, -1, WIDTH - 2 * PAD - RIGHT - 4)
+  row.right = Text(row, "GameFontDisableSmall", WIDTH - 2 * PAD - RIGHT + 4, -1, RIGHT, "RIGHT")
+
+  local lit = row:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(0.45, 0.78, 0.95, 0.15)
+  lit:SetAllPoints()
+  row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row:SetScript("OnClick", function(self, which)
+    if self.spot then
+      FF.Pick(self.spot, which)
+      FF.Refresh()
+    end
+  end)
+  row:SetScript("OnEnter", function(self)
+    if self.spot then
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(FF.NAMES[self.spot.kind])
+      GameTooltip:AddLine(FF.Where(self.spot), 1, 1, 1)
+      GameTooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
+      GameTooltip:Show()
+    end
+  end)
+  row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+  return row
+end
+
+local function Fill(row, spot, left, right)
+  row.spot = spot
+  row.left:SetText(left or "")
+  row.right:SetText(right or "")
+  row:EnableMouse(spot and true or false)
+end
+
+local function Describe(entry)
+  local spot = entry.spot
+
+  if spot.source == "seen" then
+    return FF.WORDS[spot.kind] .. " in sight of here"
+  end
+
+  local px, py = FF.Percent(spot.zone, spot.x, spot.y)
+  local what = entry.count > 1 and entry.count .. " " .. FF.WORDS[spot.kind] .. "s" or FF.WORDS[spot.kind]
+
+  return format("%s at %.1f, %.1f", what, px, py)
+end
+
+function FF.Refresh()
+  local x, y, _, m = FF.Here()
+  local zone = FF.zone
+  local entries = x and zone and FF.List(m, x, y, zone) or {}
+  local known = 0
+
+  for _, entry in ipairs(entries) do
+    known = known + entry.count
+  end
+
+  panel.zone:SetText(zone and zone[2] or "Unknown")
+  panel.detail:SetText(x and format("%d known here that you haven't opened", known) or "no position here, step outside")
+
+  for index = 1, ROWS do
+    local entry = entries[index]
+
+    if entry then
+      Fill(panel.near[index], entry.spot, Describe(entry), format("%d yd", floor(entry.yards + 0.5)))
+    else
+      Fill(panel.near[index], nil, index == 1 and "|cff8a8a8anone, new finds show up here live|r" or "")
+    end
+  end
+
+  local feed = FF.db.feed
+
+  for index = 1, ROWS do
+    local find = feed[index]
+    local spot = find and FF.Find(find[1], find[2])
+
+    if spot then
+      local gone = FF.db.done[spot.key] and "|cff8a8a8a" or ""
+
+      Fill(panel.finds[index], spot, gone .. FF.WORDS[spot.kind] .. ", " .. FF.Where(spot),
+        (find[3] or "") .. ", " .. Ago(time() - find[4]))
+    else
+      Fill(panel.finds[index], nil, index == 1 and not find and "|cff8a8a8anone yet, they show up here live|r" or "")
+    end
+  end
+
+  local state, live = FF.SharingState()
+  local opened, all = FF.CountOpened()
+
+  panel.arrow:SetText(FF.db.arrow and "Stop the arrow" or "Start the arrow")
+  panel.add:SetText(GetTime() < addUntil and "Click again to share" or "Add a Gift here")
+  panel.state:SetText((live and "|cff60e070" or "|cffffb040") .. state .. "|r")
+  panel.total:SetText(format("%d exact spots known, you opened %d", all, opened.p + opened.g))
+end
+
+local function Button(text, x, y, onClick)
+  local made = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+
+  made:SetWidth((WIDTH - 2 * PAD - 6) / 2)
+  made:SetHeight(22)
+  made:SetPoint("TOPLEFT", x, y)
+  made:SetText(text)
+  made:SetScript("OnClick", function()
+    onClick()
+    FF.Refresh()
+  end)
+
+  return made
+end
+
+local function Build()
+  panel = CreateFrame("Frame", "FrostveilFinderPanel", UIParent)
+  panel:SetWidth(WIDTH)
+  panel:SetFrameStrata("MEDIUM")
+  panel:SetClampedToScreen(true)
+  panel:SetMovable(true)
+  panel:EnableMouse(true)
+  panel:RegisterForDrag("LeftButton")
+  panel:SetScript("OnDragStart", panel.StartMoving)
+  panel:SetScript("OnDragStop", function()
+    panel:StopMovingOrSizing()
+
+    local point, _, relative, x, y = panel:GetPoint()
+
+    FF.db.panel = { point, relative, x, y }
+  end)
+  Background(panel, 0.92)
+
+  local at = FF.db.panel
+
+  if at then
+    panel:SetPoint(at[1], UIParent, at[2], at[3], at[4])
+  else
+    panel:SetPoint("CENTER", UIParent, "CENTER", 320, 100)
+  end
+
+  CreateFrame("Button", nil, panel, "UIPanelCloseButton"):SetPoint("TOPRIGHT", 2, 2)
+
+  local inner = WIDTH - 2 * PAD
+  local icon = panel:CreateTexture(nil, "ARTWORK")
+
+  icon:SetTexture(ICONS.p)
+  icon:SetPoint("TOPLEFT", PAD, -9)
+  icon:SetWidth(16)
+  icon:SetHeight(16)
+  Text(panel, "GameFontNormal", PAD + 21, -10, inner - 50):SetText("Frostveil Finder")
+
+  Text(panel, "GameFontDisableSmall", PAD, -34, inner):SetText("YOUR ZONE")
+  panel.zone = Text(panel, "GameFontHighlightLarge", PAD, -47, inner)
+  panel.detail = Text(panel, "GameFontHighlightSmall", PAD, -66, inner)
+
+  local y = -87
+
+  Text(panel, "GameFontDisableSmall", PAD, y, inner):SetText("NEAREST TO YOU")
+  panel.near, panel.finds = {}, {}
+
+  for index = 1, ROWS do
+    panel.near[index] = Row(y - 14 - (index - 1) * ROW)
+  end
+
+  y = y - 14 - ROWS * ROW - 8
+  Text(panel, "GameFontDisableSmall", PAD, y, inner):SetText("LATEST FINDS")
+
+  for index = 1, ROWS do
+    panel.finds[index] = Row(y - 14 - (index - 1) * ROW)
+  end
+
+  y = y - 14 - ROWS * ROW - 10
+
+  local right = PAD + (inner - 6) / 2 + 6
+
+  panel.arrow = Button("Start the arrow", PAD, y, function() FF.ShowArrow(not FF.db.arrow) end)
+  Button("Skip this one", right, y, FF.Skip)
+  -- goes out to everyone, so it takes a second click
+  panel.add = Button("Add a Gift here", PAD, y - 25, function()
+    if GetTime() < addUntil then
+      addUntil = 0
+      FF.AddHere("g")
+    else
+      addUntil = GetTime() + 4
+    end
+  end)
+  Button("Paste or copy", right, y - 25, FF.OpenList)
+
+  y = y - 56
+  panel.state = Text(panel, "GameFontHighlightSmall", PAD, y, inner)
+  panel.total = Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
+  panel:SetHeight(-y + 36)
+
+  local since = 0
+
+  panel:SetScript("OnUpdate", function(_, elapsed)
+    since = since + elapsed
+
+    if since >= 1 then
+      since = 0
+      FF.Refresh()
+    end
+  end)
+  panel:SetScript("OnShow", function()
+    FF.UpdateZone()
+    FF.Census()
+    FF.Refresh()
+  end)
+  tinsert(UISpecialFrames, "FrostveilFinderPanel")
+  panel:Hide()
+end
+
+function FF.TogglePanel()
+  if panel:IsShown() then
+    panel:Hide()
+  else
+    panel:Show()
+  end
+end
+
+-- a live find on screen
+
+function FF.ShowFind(spot, finder, mine)
+  if not mine and (spot.zone ~= FF.zone or FF.db.done[spot.key]) then
+    return
+  end
+
+  if FF.db.sound then
+    PlaySound("MapPing")
+  end
+
+  if not FF.db.popup then
+    return
+  end
+
+  local x, y, _, m = FF.Here()
+  local yards = x and m == spot.m and format(", %d yd away", floor(FF.Yards(spot, x, y) + 0.5)) or ""
+
+  popup.spot, popup.left = not mine and spot or nil, POPUP_TIME
+  popup.icon:SetTexture(ICONS[spot.kind])
+  popup.head:SetText(mine and "You found a new " .. FF.WORDS[spot.kind]
+    or format("%s found a %s", finder or "Someone", FF.WORDS[spot.kind]))
+  popup.body:SetText(mine and FF.Where(spot) .. (FF.db.share and ", shared live" or "") or FF.Where(spot) .. yards)
+  popup:SetAlpha(1)
+  popup:Show()
+end
+
+local function BuildPopup()
+  popup = CreateFrame("Button", nil, UIParent)
+  popup:SetWidth(270)
+  popup:SetHeight(44)
+  popup:SetPoint("TOP", UIParent, "TOP", 0, -90)
+  popup:SetFrameStrata("HIGH")
+  popup:Hide()
+  Background(popup, 0.9)
+  popup.icon = popup:CreateTexture(nil, "ARTWORK")
+  popup.icon:SetPoint("LEFT", 8, 0)
+  popup.icon:SetWidth(28)
+  popup.icon:SetHeight(28)
+  popup.head = Text(popup, "GameFontNormal", 44, -8, 218)
+  popup.body = Text(popup, "GameFontHighlightSmall", 44, -24, 218)
+  popup:SetScript("OnClick", function()
+    if popup.spot then
+      FF.Choose(popup.spot)
+    end
+
+    popup:Hide()
+  end)
+  popup:SetScript("OnUpdate", function(_, elapsed)
+    popup.left = popup.left - elapsed
+
+    if popup.left <= 0 then
+      popup:Hide()
+    elseif popup.left < FADE then
+      popup:SetAlpha(popup.left / FADE)
+    end
+  end)
+end
+
+function FF.StartPanel()
+  Build()
+  BuildPopup()
+end
+
+-- the minimap button
+
+local menuFrame
+
+local function Switch(text, key, set)
+  return {
+    text = text,
+    checked = FF.db[key] and true or false,
+    func = function()
+      if set then
+        set(not FF.db[key])
+      else
+        FF.db[key] = not FF.db[key]
+      end
+    end,
+  }
+end
+
+local function OpenMenu()
+  menuFrame = menuFrame or CreateFrame("Frame", "FrostveilFinderMenu", UIParent, "UIDropDownMenuTemplate")
+  EasyMenu({
+    { text = "Frostveil Finder", isTitle = true, notCheckable = true },
+    Switch("Arrow", "arrow", FF.ShowArrow),
+    Switch("Live sharing", "share", FF.SetSharing),
+    Switch("Show the Frostveil channel in chat", "chat"),
+    Switch("Pop-up for finds in your zone", "popup"),
+    Switch("Sound for finds in your zone", "sound"),
+    Switch("Pins on the world map", "map", FF.SetMap),
+    { text = "Paste or copy a list", notCheckable = true, func = FF.OpenList },
+    { text = "Hide this button (/fv button brings it back)", notCheckable = true, func = function() FF.SetButton(false) end },
+  }, menuFrame, "cursor", 0, 0, "MENU")
+end
+
+local function Place()
+  local angle = rad(FF.db.angle or 205)
+
+  button:ClearAllPoints()
+  button:SetPoint("CENTER", Minimap, "CENTER", 80 * cos(angle), 80 * sin(angle))
+end
+
+local function Follow()
+  local x, y = GetCursorPosition()
+  local scale = Minimap:GetEffectiveScale()
+  local middleX, middleY = Minimap:GetCenter()
+
+  FF.db.angle = math.deg(atan2(y / scale - middleY, x / scale - middleX))
+  Place()
+end
+
+function FF.SetButton(on)
+  FF.db.button = on
+
+  if on then
+    button:Show()
+  else
+    button:Hide()
+  end
+end
+
+function FF.StartButton()
+  button = CreateFrame("Button", "FrostveilFinderButton", Minimap)
+  button:SetWidth(31)
+  button:SetHeight(31)
+  button:SetFrameStrata("MEDIUM")
+  button:SetFrameLevel(8)
+  button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  button:RegisterForDrag("LeftButton")
+  button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+
+  local icon = button:CreateTexture(nil, "BACKGROUND")
+
+  icon:SetTexture(ICONS.p)
+  icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  icon:SetWidth(20)
+  icon:SetHeight(20)
+  icon:SetPoint("CENTER", 0, 1)
+
+  local ring = button:CreateTexture(nil, "OVERLAY")
+
+  ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  ring:SetWidth(53)
+  ring:SetHeight(53)
+  ring:SetPoint("TOPLEFT")
+
+  button:SetScript("OnClick", function(_, which)
+    if which == "RightButton" then
+      OpenMenu()
+    else
+      FF.TogglePanel()
+    end
+  end)
+  button:SetScript("OnDragStart", function() button:SetScript("OnUpdate", Follow) end)
+  button:SetScript("OnDragStop", function() button:SetScript("OnUpdate", nil) end)
+  button:SetScript("OnEnter", function()
+    GameTooltip:SetOwner(button, "ANCHOR_LEFT")
+    GameTooltip:SetText("Frostveil Finder")
+    GameTooltip:AddLine((FF.SharingState()), 1, 1, 1)
+    GameTooltip:AddLine("Click for the window, right-click for settings.", 0.5, 0.84, 1)
+    GameTooltip:Show()
+  end)
+  button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  Place()
+  FF.SetButton(FF.db.button)
+end

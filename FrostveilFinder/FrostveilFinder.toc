@@ -1,0 +1,19 @@
+## Interface: 30300
+## Title: Frostveil Finder
+## Notes: Leads you to Frostveil Presents and Gifts. Every find is shared live with everyone in the Frostveil channel. Type /fv.
+## Author: Moophisto
+## Version: 1.2
+## X-Website: https://github.com/myAgentic/Moophistos-Addons
+## OptionalDeps: EbonAPI
+## SavedVariables: FrostveilFinderDB
+
+Zones.lua
+Spots.lua
+Code.lua
+Core.lua
+Channel.lua
+Window.lua
+Arrow.lua
+Panel.lua
+Map.lua
+Commands.lua
