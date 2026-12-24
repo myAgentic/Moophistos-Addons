@@ -89,7 +89,7 @@ Right-click the minimap button for all settings.
 
 "All zones" (or /fv zones) opens a second window with every known spot by continent and zone, and how many of them you
 opened. Click a continent to see its zones, and a zone to see its spots. "Show on map" opens the world map in that zone
-and marks the spot.
+and marks the spot. Finds that come in while it is open show up the next time you open it.
 
 
 COMMANDS (work after /fv and /frostveil)

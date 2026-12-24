@@ -13,7 +13,8 @@ local CONTINENTS = { { 0, "Eastern Kingdoms" }, { 1, "Kalimdor" }, { 530, "Outla
 -- zones that lie on Outland's map, but not in Outland
 local ELSEWHERE = { [47] = 0, [48] = 0, [52] = 0, [53] = 0, [49] = 1, [50] = 1, [51] = 1 }
 
-local window, scroll, drawnAt
+local window, scroll
+local loaded                            -- the spots known when the window was opened; newer ones wait for the next time
 local rows, lines = {}, {}
 local open = {}                         -- which continents and zones are unfolded
 
@@ -81,20 +82,18 @@ local function Collect()
   local zones, byZone = {}, {}
   local opened, known = 0, 0
 
-  for _, list in pairs(FF.spots) do
-    for _, spot in ipairs(list) do
-      if Listed(spot) then
-        local found = byZone[spot.zone]
+  for _, spot in ipairs(loaded) do
+    if Listed(spot) then
+      local found = byZone[spot.zone]
 
-        if not found then
-          found = { zone = spot.zone, all = {}, opened = 0 }
-          byZone[spot.zone] = found
-          zones[#zones + 1] = found
-        end
-
-        found.all[#found.all + 1] = { spot = spot }
-        found.opened = found.opened + (FF.db.done[spot.key] and 1 or 0)
+      if not found then
+        found = { zone = spot.zone, all = {}, opened = 0 }
+        byZone[spot.zone] = found
+        zones[#zones + 1] = found
       end
+
+      found.all[#found.all + 1] = { spot = spot }
+      found.opened = found.opened + (FF.db.done[spot.key] and 1 or 0)
     end
   end
 
@@ -146,7 +145,6 @@ local function Draw()
 end
 
 local function Refresh()
-  drawnAt = FF.changed
   Collect()
   Draw()
 end
@@ -191,20 +189,8 @@ local function Build()
     rows[index] = Row(index)
   end
 
-  local since = 0
-
+  -- also when the full screen map closes, so what is new is not loaded here
   window:SetScript("OnShow", Refresh)
-  window:SetScript("OnUpdate", function(_, elapsed)
-    since = since + elapsed
-
-    if since >= 1 then
-      since = 0
-
-      if drawnAt ~= FF.changed then
-        Refresh()
-      end
-    end
-  end)
 end
 
 function FF.ToggleOverview()
@@ -215,6 +201,14 @@ function FF.ToggleOverview()
   if window:IsShown() then
     window:Hide()
   else
+    loaded = {}
+
+    for _, list in pairs(FF.spots) do
+      for _, spot in ipairs(list) do
+        loaded[#loaded + 1] = spot
+      end
+    end
+
     window:Show()
   end
 end
