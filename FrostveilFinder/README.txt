@@ -87,6 +87,10 @@ Click a spot for the arrow. Right-click it if you opened it before you had the a
 there. The icons on the map and the minimap work the same way.
 Right-click the minimap button for all settings.
 
+"All zones" (or /fv zones) opens a second window with every known spot by continent and zone, and how many of them you
+opened. Click a continent to see its zones, and a zone to see its spots. "Show on map" opens the world map in that zone
+and marks the spot. Finds that come in while it is open show up the next time you open it.
+
 
 COMMANDS (work after /fv and /frostveil)
 /fv              window
@@ -98,6 +102,7 @@ COMMANDS (work after /fv and /frostveil)
 /fv bad          nothing is here: report the spot around you, or the one the arrow points at
 /fv possible     hide or show what isn't confirmed yet
 /fv list         the nearest ones on this continent
+/fv zones        all known spots by zone, and what you opened of them
 /fv status       players in the channel, spots known, what you opened
 /fv add          share the Gift you are standing at ("/fv add present" for a Present)
 /fv remove       take the nearest spot off your own list

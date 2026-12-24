@@ -281,6 +281,7 @@ local COMMANDS = {
     FF.Say("type the player's name after it: /fv ignore Mallory. You ignore: %s.",
       #names > 0 and table.concat(names, ", ") or "nobody")
   end,
+  zones = function() FF.ToggleOverview() end,
   map = Toggle("map", "map pins", FF.SetMap),
   minimap = Toggle("minimap", "minimap icons are", FF.SetMinimap),
   chat = function() FF.ShowTab(not FF.db.tab) end,
@@ -292,7 +293,7 @@ local COMMANDS = {
   button = Toggle("button", "minimap button", function(on) FF.SetButton(on) end),
   help = function()
     FF.Say("/fv opens the window, /frostveil turns the arrow on or off, /fv scan shows what's in your zone.")
-    FF.Say("skip, reset, undo, bad (nothing is here), ignore <player>, list, status, add, add present, remove, export, "
+    FF.Say("skip, reset, undo, bad (nothing is here), ignore <player>, list, zones, status, add, add present, remove, export, "
       .. "import, say <text>")
     FF.Say("on or off: arrow, possible, chat, popup, sound, map, minimap, button")
   end,

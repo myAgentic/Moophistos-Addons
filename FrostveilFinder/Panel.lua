@@ -37,7 +37,7 @@ local function Background(frame, alpha)
   Edge(frame, 0.45, 0.78, 0.95, 0.8)
 end
 
-local function Text(parent, font, x, y, width, justify)
+function FF.Text(parent, font, x, y, width, justify)
   local text = parent:CreateFontString(nil, "OVERLAY", font)
 
   text:SetPoint("TOPLEFT", x, y)
@@ -73,14 +73,15 @@ function FF.Pick(spot, which)
   end
 end
 
-local function Row(y)
-  local row = CreateFrame("Button", nil, panel)
+-- width: of both columns; right: of the right one
+function FF.Row(parent, y, width, right)
+  local row = CreateFrame("Button", nil, parent)
 
   row:SetPoint("TOPLEFT", PAD - 4, y)
-  row:SetWidth(WIDTH - 2 * PAD + 8)
+  row:SetWidth(width + 8)
   row:SetHeight(ROW)
-  row.left = Text(row, "GameFontHighlightSmall", 4, -1, WIDTH - 2 * PAD - RIGHT - 4)
-  row.right = Text(row, "GameFontDisableSmall", WIDTH - 2 * PAD - RIGHT + 4, -1, RIGHT, "RIGHT")
+  row.left = FF.Text(row, "GameFontHighlightSmall", 4, -1, width - right - 4)
+  row.right = FF.Text(row, "GameFontDisableSmall", width - right + 4, -1, right, "RIGHT")
 
   local lit = row:CreateTexture(nil, "HIGHLIGHT")
 
@@ -120,7 +121,7 @@ local function Word(kind)
   return FF.COLORS[kind] .. FF.WORDS[kind] .. "|r"
 end
 
-local function Describe(entry)
+function FF.Describe(entry)
   local spot = entry.spot
 
   if spot.source == "seen" then
@@ -151,7 +152,7 @@ function FF.Refresh()
     local entry = entries[index]
 
     if entry then
-      Fill(panel.near[index], entry.spot, Describe(entry), format("%d yd", floor(entry.yards + 0.5)))
+      Fill(panel.near[index], entry.spot, FF.Describe(entry), format("%d yd", floor(entry.yards + 0.5)))
     else
       Fill(panel.near[index], nil, index == 1 and GREY .. "none, new finds show up here live|r" or "")
     end
@@ -214,61 +215,72 @@ local function AddButton(kind, x, y)
   end)
 end
 
-local function Build()
-  panel = CreateFrame("Frame", "FrostveilFinderPanel", UIParent)
-  panel:SetWidth(WIDTH)
-  panel:SetFrameStrata("MEDIUM")
-  panel:SetClampedToScreen(true)
-  panel:SetMovable(true)
-  panel:EnableMouse(true)
-  panel:RegisterForDrag("LeftButton")
-  panel:SetScript("OnDragStart", panel.StartMoving)
-  panel:SetScript("OnDragStop", function()
-    panel:StopMovingOrSizing()
+-- a window that can be moved and remembers under key where it was; x and y are for the first time
+function FF.Window(name, key, title, width, x, y)
+  local window = CreateFrame("Frame", name, UIParent)
 
-    local point, _, relative, x, y = panel:GetPoint()
+  window:SetWidth(width)
+  window:SetFrameStrata("MEDIUM")
+  window:SetClampedToScreen(true)
+  window:SetMovable(true)
+  window:EnableMouse(true)
+  window:RegisterForDrag("LeftButton")
+  window:SetScript("OnDragStart", window.StartMoving)
+  window:SetScript("OnDragStop", function()
+    window:StopMovingOrSizing()
 
-    FF.db.panel = { point, relative, x, y }
+    local point, _, relative, left, up = window:GetPoint()
+
+    FF.db[key] = { point, relative, left, up }
   end)
-  Background(panel, 0.92)
+  Background(window, 0.92)
 
-  local at = FF.db.panel
+  local at = FF.db[key]
 
   if at then
-    panel:SetPoint(at[1], UIParent, at[2], at[3], at[4])
+    window:SetPoint(at[1], UIParent, at[2], at[3], at[4])
   else
-    panel:SetPoint("CENTER", UIParent, "CENTER", 320, 100)
+    window:SetPoint("CENTER", UIParent, "CENTER", x, y)
   end
 
-  CreateFrame("Button", nil, panel, "UIPanelCloseButton"):SetPoint("TOPRIGHT", 2, 2)
+  CreateFrame("Button", nil, window, "UIPanelCloseButton"):SetPoint("TOPRIGHT", 2, 2)
 
-  local inner = WIDTH - 2 * PAD
-  local icon = panel:CreateTexture(nil, "ARTWORK")
+  local icon = window:CreateTexture(nil, "ARTWORK")
 
   icon:SetTexture(LOGO)
   icon:SetPoint("TOPLEFT", PAD, -9)
   icon:SetWidth(16)
   icon:SetHeight(16)
-  Text(panel, "GameFontNormal", PAD + 21, -10, inner - 50):SetText("Frostveil Finder " .. FF.VERSION)
+  FF.Text(window, "GameFontNormal", PAD + 21, -10, width - 2 * PAD - 50):SetText(title)
+  tinsert(UISpecialFrames, name)
+  window:Hide()
 
-  Text(panel, "GameFontDisableSmall", PAD, -34, inner):SetText("YOUR ZONE")
-  panel.zone = Text(panel, "GameFontHighlightLarge", PAD, -47, inner)
-  panel.detail = Text(panel, "GameFontHighlightSmall", PAD, -66, inner)
+  return window
+end
+
+local function Build()
+  panel = FF.Window("FrostveilFinderPanel", "panel", "Frostveil Finder " .. FF.VERSION, WIDTH, 320, 100)
+
+  local inner = WIDTH - 2 * PAD
+
+  FF.Text(panel, "GameFontDisableSmall", PAD, -34, inner):SetText("YOUR ZONE")
+  panel.zone = FF.Text(panel, "GameFontHighlightLarge", PAD, -47, inner)
+  panel.detail = FF.Text(panel, "GameFontHighlightSmall", PAD, -66, inner)
 
   local y = -87
 
-  Text(panel, "GameFontDisableSmall", PAD, y, inner):SetText("NEAREST TO YOU")
+  FF.Text(panel, "GameFontDisableSmall", PAD, y, inner):SetText("NEAREST TO YOU")
   panel.near, panel.finds = {}, {}
 
   for index = 1, ROWS do
-    panel.near[index] = Row(y - 14 - (index - 1) * ROW)
+    panel.near[index] = FF.Row(panel, y - 14 - (index - 1) * ROW, inner, RIGHT)
   end
 
   y = y - 14 - ROWS * ROW - 8
-  Text(panel, "GameFontDisableSmall", PAD, y, inner):SetText("LATEST FINDS")
+  FF.Text(panel, "GameFontDisableSmall", PAD, y, inner):SetText("LATEST FINDS")
 
   for index = 1, ROWS do
-    panel.finds[index] = Row(y - 14 - (index - 1) * ROW)
+    panel.finds[index] = FF.Row(panel, y - 14 - (index - 1) * ROW, inner, RIGHT)
   end
 
   y = y - 14 - ROWS * ROW - 10
@@ -292,10 +304,11 @@ local function Build()
   panel.possible = Button("Hide possible ones", right, y - 50, function() FF.SetPossible(not FF.db.possible) end)
   Button("Export a code", PAD, y - 75, function() FF.OpenExport() end)
   Button("Import a code", right, y - 75, function() FF.OpenImport() end)
+  Button("All zones", PAD, y - 100, FF.ToggleOverview):SetWidth(inner)
 
-  y = y - 106
-  panel.state = Text(panel, "GameFontHighlightSmall", PAD, y, inner)
-  panel.total = Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
+  y = y - 131
+  panel.state = FF.Text(panel, "GameFontHighlightSmall", PAD, y, inner)
+  panel.total = FF.Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
   panel:SetHeight(-y + 36)
 
   local since = 0
@@ -313,8 +326,6 @@ local function Build()
     FF.Census()
     FF.Refresh()
   end)
-  tinsert(UISpecialFrames, "FrostveilFinderPanel")
-  panel:Hide()
 end
 
 function FF.TogglePanel()
@@ -364,8 +375,8 @@ local function BuildPopup()
   popup.icon:SetPoint("LEFT", 8, 0)
   popup.icon:SetWidth(28)
   popup.icon:SetHeight(28)
-  popup.head = Text(popup, "GameFontNormal", 44, -8, 218)
-  popup.body = Text(popup, "GameFontHighlightSmall", 44, -24, 218)
+  popup.head = FF.Text(popup, "GameFontNormal", 44, -8, 218)
+  popup.body = FF.Text(popup, "GameFontHighlightSmall", 44, -24, 218)
   popup:SetScript("OnClick", function()
     if popup.spot then
       FF.Choose(popup.spot)
@@ -418,6 +429,7 @@ local function OpenMenu()
     Switch("Pins on the world map", "map", FF.SetMap),
     Switch("Icons on the minimap", "minimap", FF.SetMinimap),
     Switch("Show possible finds, not confirmed yet", "possible", FF.SetPossible),
+    { text = "All zones", notCheckable = true, func = FF.ToggleOverview },
     { text = "Export a code", notCheckable = true, func = function() FF.OpenExport() end },
     { text = "Import a code", notCheckable = true, func = function() FF.OpenImport() end },
     { text = "Hide this button (/fv button brings it back)", notCheckable = true, func = function() FF.SetButton(false) end },

@@ -948,20 +948,14 @@ function FF.Tick()
   end
 end
 
--- what is left, nearest first, with each pile under a tree as one entry: { spot, yards, count }
-function FF.List(m, x, y, zone)
-  local all, list = {}, {}
-
-  for _, spot in ipairs(spots[m] or {}) do
-    if FF.Left(spot) and (not zone or spot.zone == zone) then
-      all[#all + 1] = { spot = spot, yards = FF.Yards(spot, x, y), count = 1 }
-    end
-  end
-
-  table.sort(all, function(a, b) return a.yards < b.yards end)
+-- puts each pile under a tree together as one entry, where its first one is: { spot, count, opened }
+function FF.Pile(all)
+  local list = {}
 
   for _, entry in ipairs(all) do
     local pile
+
+    entry.count, entry.opened = 1, (db.done[entry.spot.key] or 0) > 0 and 1 or 0
 
     if entry.spot.source == "tree" then
       for _, other in ipairs(list) do
@@ -973,13 +967,28 @@ function FF.List(m, x, y, zone)
     end
 
     if pile then
-      pile.count = pile.count + 1
+      pile.count, pile.opened = pile.count + 1, pile.opened + entry.opened
     else
       list[#list + 1] = entry
     end
   end
 
   return list
+end
+
+-- what is left, nearest first: entries of FF.Pile, with yards
+function FF.List(m, x, y, zone)
+  local all = {}
+
+  for _, spot in ipairs(spots[m] or {}) do
+    if FF.Left(spot) and (not zone or spot.zone == zone) then
+      all[#all + 1] = { spot = spot, yards = FF.Yards(spot, x, y) }
+    end
+  end
+
+  table.sort(all, function(a, b) return a.yards < b.yards end)
+
+  return FF.Pile(all)
 end
 
 function FF.CountOpened()
