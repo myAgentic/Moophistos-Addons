@@ -67,12 +67,22 @@ COMMANDS (work after /fv and /frostveil)
 /fv list         the nearest ones on this continent
 /fv status       players in the channel, spots known, what you opened
 /fv add          share the Gift you are standing at ("/fv add present" for a Present)
+/fv missing      nothing at the spot you are standing at? Tells everyone, see VOTES
 /fv remove       take the nearest spot off your own list
 /fv export       your finds as a code, to post on Discord
 /fv import       add a code that somebody posted
 /fv say <text>   talk in the channel
 On or off:       /fv arrow, share, popup, sound, map (map pins), minimap (its icons), button, and
                  chat (show the channel, off at first)
+
+
+VOTES
+- Opening a reported spot confirms it for everyone, automatically.
+- If there is nothing, stand right at it and press "It's not there" in the window, or type /fv missing. The spot is
+  gone from your list unless somebody opens it.
+- Three such reports hide a spot for everyone. One opening outweighs three of them, so real ones come back.
+- One vote per player and spot. Point at an icon or a line in the window to see the votes.
+- Only counts between players whose version has it. Presents under the trees can't be voted on.
 
 
 WHERE THE SPOTS COME FROM

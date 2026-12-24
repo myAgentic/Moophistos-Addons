@@ -26,6 +26,7 @@ An arrow, map and minimap icons and a window for the Frostveil event (December 2
 - Pops up when someone finds a new one in your zone
 - Remembers what you opened, since each one only opens once per account
 - Starts with about 500 Present spots under the trees. The hidden Gifts fill in as people find them
+- Confirms a spot when someone opens it, and hides it when three players report that nothing is there
 - Exports your finds as a short code, and imports the codes of others
 
 ### 📡 How it works
@@ -56,6 +57,7 @@ To catch up on what others found, copy a code from there, type `/fv import`, pas
 | `/fv list` | Nearest ones on this continent |
 | `/fv status` | Players in the channel, known spots, what you opened |
 | `/fv add`, `/fv add present` | Share the Gift or Present you're standing at |
+| `/fv missing` | Report that there is nothing at the spot you're standing at |
 | `/fv remove` | Take a wrong spot off your own list |
 | `/fv export` | Your finds as a code |
 | `/fv import` | Add a code from someone else |
