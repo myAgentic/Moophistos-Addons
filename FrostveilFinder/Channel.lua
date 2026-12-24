@@ -2,20 +2,20 @@
 -- An addon can't reach the internet, so this is how a find gets into everyone's list.
 --
 -- What travels in it:
---   FV1;<zone>;<type>;<x>;<y>;<height>        a live find, the share code from Code.lua. Shows up in chat as a line
---                                             you can click.
+--   FV1;<zone>;<type>;<x>;<y>;<height>        a live find, the share code from Code.lua. If you show the channel, it is
+--                                             a line in chat that you can click.
 --   FV1 have;<part>/<parts>;<zone number>=<count>.<checksum>;...   "this is what I have", after joining
 --   FV1 want;<part>/<parts>;<zone number>=<count>.<checksum>;...   "send me these zones"
 --   FV1 list;<zone>;<part>/<parts>;<type>;<x>;<y>;<height>;...     all finds of a zone
 --   FV1 more;<zone>;<type>;<x>;<y>;<height>;...                    finds that a list just sent didn't have
--- The last four are hidden from chat. Whoever answers first answers for everyone, the others drop theirs.
+-- The last four never show up in chat. Whoever answers first answers for everyone, the others drop theirs.
 --
 -- A line that somebody types, like "gift in bloodmyst isle 52.7 53.2", counts as a find as well.
 
 local _, FF = ...
 
-local byte, find, format, gmatch, gsub, lower, match = string.byte, string.find, string.format, string.gmatch,
-  string.gsub, string.lower, string.match
+local find, format, gmatch, gsub, lower, match = string.find, string.format, string.gmatch, string.gsub, string.lower,
+  string.match
 local min, random = math.min, math.random
 
 local CHANNEL, OLD_CHANNEL, TAG = "Frostveil", "FrostveilFinder", FF.TAG
@@ -28,7 +28,6 @@ local MAX_CHANNELS = 10                 -- the game's limit
 local TELL_EVERY = 1800                 -- seconds between two "have" lines, in case something got lost
 local QUEUE, FAIR, FINDS = 80, 60, 20   -- lines kept waiting; lines and live finds a minute taken from one player
 local ZONE_MAX = 80                     -- finds per zone, far more than there are
-local PRIME = 99991                     -- checksums stay below this
 
 local urgent, queue = {}, {}            -- live finds go first
 local due, wanted, extra = {}, {}, {}   -- by zone number: when to send its list, what to ask for, what a list missed
@@ -40,16 +39,6 @@ local since, sinceCheck = GAP, 0
 local names, censusAt, answeredAt = {}, nil, nil  -- who is in the channel; when that was asked and last answered
 local digests = {}
 
-local function Hash(text)
-  local sum = 0
-
-  for index = 1, #text do
-    sum = (sum * 31 + byte(text, index)) % PRIME
-  end
-
-  return sum
-end
-
 -- per zone: how many finds, and a checksum over them. Two players with the same digest have the same list.
 local function Digests()
   for id in pairs(FF.dirty) do
@@ -57,7 +46,7 @@ local function Digests()
 
     for code, saved in pairs(FF.db.spots[id] or {}) do
       if saved[2] ~= "noted" then
-        count, sum = count + 1, (sum + Hash(code)) % PRIME
+        count, sum = count + 1, (sum + FF.Hash(code)) % FF.PRIME
       end
     end
 
@@ -211,7 +200,8 @@ local function Fair(sender, isFind)
   return seen.lines <= FAIR and seen.finds <= FINDS
 end
 
-local function Take(zone, kind, px, py, z, finder)
+-- adds a find that somebody else reported; also returns whether it is news
+function FF.Take(zone, kind, px, py, z, finder)
   if not zone or Count(Digests()[zone[1]]) >= ZONE_MAX then
     return nil, false
   end
@@ -227,7 +217,7 @@ end
 
 local function TakeAll(zone, body)
   for word, px, py, z in gmatch(body, ITEM) do
-    Take(FF.Item(zone, word, px, py, z))
+    FF.Take(FF.Item(zone, word, px, py, z))
   end
 end
 
@@ -432,7 +422,7 @@ local function Receive(text, sender)
   end
 
   if zone and kind and (me or Fair(sender, true)) then
-    local spot, news = Take(zone, kind, px, py, z, sender)
+    local spot, news = FF.Take(zone, kind, px, py, z, sender)
 
     if news then
       FF.Announce(spot, sender, me)
@@ -440,7 +430,8 @@ local function Receive(text, sender)
   end
 end
 
--- how it looks in chat
+-- Chat: the channel has to belong to a chat window or the game doesn't deliver it, so its lines are filtered out
+-- there instead. FF.db.visible shows them.
 
 -- the game gives the name alone, with its number ("5. Frostveil"), or both, depending on the event
 local function IsOurs(channelString, name)
@@ -458,20 +449,20 @@ local function FilterChat(_, _, text, sender, language, channelString, ...)
     return false
   end
 
-  if not FF.db.chat or match(text, "^" .. TAG .. " %a+;") then
+  if not FF.db.visible or match(text, "^" .. TAG .. " %a+;") then
     return true
   end
 
   local zone, kind, px, py = FF.Decode(text)
 
   if zone then
-    return false, format("found a %s: %s", FF.WORDS[kind], FF.Link(zone, kind, px, py)), sender, language, channelString, ...
+    return false, format("found a %s%s|r: %s", FF.COLORS[kind], FF.WORDS[kind], FF.Link(zone, kind, px, py)), sender, language, channelString, ...
   end
 
   return false
 end
 
--- who comes and goes would only fill the chat; that you joined or left is worth a line
+-- who comes and goes would only fill the chat; that you joined or left is worth a line if you see the channel at all
 local function FilterNotice(_, event, text, _, _, channelString, _, _, _, _, name)
   if not IsOurs(channelString, name) then
     return false
@@ -481,7 +472,7 @@ local function FilterNotice(_, event, text, _, _, channelString, _, _, _, _, nam
     return censusAt ~= nil and GetTime() - censusAt < 5  -- hidden only when the addon asked for it
   end
 
-  return find(text or "", "^YOU_") == nil
+  return not FF.db.visible or find(text or "", "^YOU_") == nil
 end
 
 function FF.Talk(text)
@@ -491,6 +482,10 @@ function FF.Talk(text)
     FF.Say("type something after it: /fv say anyone in Tanaris?")
   elseif index then
     SendChatMessage(text, "CHANNEL", nil, index)
+
+    if not FF.db.visible then
+      FF.Say("sent. The channel is hidden from your chat, /fv chat shows what people answer.")
+    end
   else
     FF.Say("not in the %s channel right now.", CHANNEL)
   end

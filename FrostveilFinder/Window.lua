@@ -1,8 +1,18 @@
--- A window with a text box: copy your list out of it, or paste one over it and press Add.
+-- A window with a text box, to copy a code out of or to paste one into.
 
 local _, FF = ...
 
 local window
+
+local function Button(x)
+  local button = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+
+  button:SetWidth(110)
+  button:SetHeight(22)
+  button:SetPoint("BOTTOM", x, 18)
+
+  return button
+end
 
 local function Build()
   window = CreateFrame("Frame", "FrostveilFinderWindow", UIParent)
@@ -28,12 +38,13 @@ local function Build()
 
   local scroll = CreateFrame("ScrollFrame", "FrostveilFinderScroll", window, "UIPanelScrollFrameTemplate")
 
-  scroll:SetPoint("TOPLEFT", 22, -66)
+  scroll:SetPoint("TOPLEFT", 22, -70)
   scroll:SetPoint("BOTTOMRIGHT", -42, 48)
 
   local box = CreateFrame("EditBox", nil, scroll)
 
   box:SetMultiLine(true)
+  box:SetMaxLetters(0)
   box:SetAutoFocus(false)
   box:SetFontObject(ChatFontNormal)
   box:SetWidth(390)
@@ -42,32 +53,15 @@ local function Build()
   scroll:SetScrollChild(box)
   window.box = box
 
-  local function Button(text, x)
-    local button = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
-
-    button:SetWidth(100)
-    button:SetHeight(22)
-    button:SetPoint("BOTTOM", x, 18)
-    button:SetText(text)
-
-    return button
-  end
-
-  window.accept = Button("Add", -55)
-  window.accept:SetScript("OnClick", function()
-    local problem = window.onAccept(window.box:GetText())
-
-    if problem then
-      window.note:SetText("|cffff7f7f" .. problem .. "|r")
-    else
-      window:Hide()
-    end
-  end)
-  Button("Close", 55):SetScript("OnClick", function() window:Hide() end)
+  window.action = Button(-60)
+  window.action:SetScript("OnClick", function() window.onPress(window.box:GetText()) end)
+  window.close = Button(60)
+  window.close:SetText("Close")
+  window.close:SetScript("OnClick", function() window:Hide() end)
 end
 
--- onAccept gets the text and returns what is wrong with it, or nothing
-function FF.ShowWindow(title, note, text, onAccept)
+-- label and onPress are for the button next to Close, which gets the text of the box; leave them out for none
+function FF.ShowWindow(title, note, text, label, onPress)
   if not window then
     Build()
   end
@@ -75,7 +69,14 @@ function FF.ShowWindow(title, note, text, onAccept)
   window.title:SetText(title)
   window.note:SetText(note)
   window.box:SetText(text)
-  window.onAccept = onAccept
+  window.onPress = onPress
+
+  if label then
+    window.action:SetText(label)
+    window.action:Show()
+  else
+    window.action:Hide()
+  end
 
   window:Show()
   window.box:SetFocus()

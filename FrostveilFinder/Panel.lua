@@ -10,13 +10,11 @@ local WIDTH, PAD, ROW, ROWS = 364, 12, 15, 5
 local RIGHT = 104                       -- width of the right column in the lists
 local POPUP_TIME, FADE = 9, 1           -- seconds
 
-local ICONS = {
-  p = "Interface\\Icons\\INV_Holiday_Christmas_Present_01",
-  g = "Interface\\Icons\\INV_Holiday_Christmas_Present_02",
-}
+local LOGO = "Interface\\Icons\\INV_Holiday_Christmas_Present_01"
+local GREY = "|cff8a8a8a"
 
 local panel, popup, button
-local addUntil = 0
+local addUntil = { g = 0, p = 0 }
 
 local function Edge(frame, r, g, b, a)
   for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" },
@@ -114,15 +112,21 @@ local function Fill(row, spot, left, right)
   row:EnableMouse(spot and true or false)
 end
 
+-- "Gift" in red, "Present" in green
+local function Word(kind)
+  return FF.COLORS[kind] .. FF.WORDS[kind] .. "|r"
+end
+
 local function Describe(entry)
   local spot = entry.spot
 
   if spot.source == "seen" then
-    return FF.WORDS[spot.kind] .. " in sight of here"
+    return Word(spot.kind) .. " in sight of here"
   end
 
   local px, py = FF.Percent(spot.zone, spot.x, spot.y)
-  local what = entry.count > 1 and entry.count .. " " .. FF.WORDS[spot.kind] .. "s" or FF.WORDS[spot.kind]
+  local what = entry.count > 1 and FF.COLORS[spot.kind] .. entry.count .. " " .. FF.WORDS[spot.kind] .. "s|r"
+    or Word(spot.kind)
 
   return format("%s at %.1f, %.1f", what, px, py)
 end
@@ -146,7 +150,7 @@ function FF.Refresh()
     if entry then
       Fill(panel.near[index], entry.spot, Describe(entry), format("%d yd", floor(entry.yards + 0.5)))
     else
-      Fill(panel.near[index], nil, index == 1 and "|cff8a8a8anone, new finds show up here live|r" or "")
+      Fill(panel.near[index], nil, index == 1 and GREY .. "none, new finds show up here live|r" or "")
     end
   end
 
@@ -157,12 +161,11 @@ function FF.Refresh()
     local spot = find and FF.Find(find[1], find[2])
 
     if spot then
-      local gone = FF.db.done[spot.key] and "|cff8a8a8a" or ""
+      local what = FF.db.done[spot.key] and GREY .. FF.WORDS[spot.kind] or Word(spot.kind)
 
-      Fill(panel.finds[index], spot, gone .. FF.WORDS[spot.kind] .. ", " .. FF.Where(spot),
-        (find[3] or "") .. ", " .. Ago(time() - find[4]))
+      Fill(panel.finds[index], spot, what .. ", " .. FF.Where(spot), (find[3] or "") .. ", " .. Ago(time() - find[4]))
     else
-      Fill(panel.finds[index], nil, index == 1 and not find and "|cff8a8a8anone yet, they show up here live|r" or "")
+      Fill(panel.finds[index], nil, index == 1 and not find and GREY .. "none yet, they show up here live|r" or "")
     end
   end
 
@@ -170,7 +173,11 @@ function FF.Refresh()
   local opened, all = FF.CountOpened()
 
   panel.arrow:SetText(FF.db.arrow and "Stop the arrow" or "Start the arrow")
-  panel.add:SetText(GetTime() < addUntil and "Click again to share" or "Add a Gift here")
+
+  for kind, add in pairs(panel.add) do
+    add:SetText(GetTime() < addUntil[kind] and "Click again to share" or "Add a " .. FF.WORDS[kind] .. " here")
+  end
+
   panel.state:SetText((live and "|cff60e070" or "|cffffb040") .. state .. "|r")
   panel.total:SetText(format("%d exact spots known, you opened %d", all, opened.p + opened.g))
 end
@@ -188,6 +195,18 @@ local function Button(text, x, y, onClick)
   end)
 
   return made
+end
+
+-- goes out to everyone, so it takes a second click
+local function AddButton(kind, x, y)
+  panel.add[kind] = Button("Add a " .. FF.WORDS[kind] .. " here", x, y, function()
+    if GetTime() < addUntil[kind] then
+      addUntil[kind] = 0
+      FF.AddHere(kind)
+    else
+      addUntil[kind] = GetTime() + 4
+    end
+  end)
 end
 
 local function Build()
@@ -221,7 +240,7 @@ local function Build()
   local inner = WIDTH - 2 * PAD
   local icon = panel:CreateTexture(nil, "ARTWORK")
 
-  icon:SetTexture(ICONS.p)
+  icon:SetTexture(LOGO)
   icon:SetPoint("TOPLEFT", PAD, -9)
   icon:SetWidth(16)
   icon:SetHeight(16)
@@ -253,18 +272,13 @@ local function Build()
 
   panel.arrow = Button("Start the arrow", PAD, y, function() FF.ShowArrow(not FF.db.arrow) end)
   Button("Skip this one", right, y, FF.Skip)
-  -- goes out to everyone, so it takes a second click
-  panel.add = Button("Add a Gift here", PAD, y - 25, function()
-    if GetTime() < addUntil then
-      addUntil = 0
-      FF.AddHere("g")
-    else
-      addUntil = GetTime() + 4
-    end
-  end)
-  Button("Paste or copy", right, y - 25, FF.OpenList)
+  panel.add = {}
+  AddButton("g", PAD, y - 25)
+  AddButton("p", right, y - 25)
+  Button("Export a code", PAD, y - 50, function() FF.OpenExport() end)
+  Button("Import a code", right, y - 50, function() FF.OpenImport() end)
 
-  y = y - 56
+  y = y - 81
   panel.state = Text(panel, "GameFontHighlightSmall", PAD, y, inner)
   panel.total = Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
   panel:SetHeight(-y + 36)
@@ -315,9 +329,9 @@ function FF.ShowFind(spot, finder, mine)
   local yards = x and m == spot.m and format(", %d yd away", floor(FF.Yards(spot, x, y) + 0.5)) or ""
 
   popup.spot, popup.left = not mine and spot or nil, POPUP_TIME
-  popup.icon:SetTexture(ICONS[spot.kind])
-  popup.head:SetText(mine and "You found a new " .. FF.WORDS[spot.kind]
-    or format("%s found a %s", finder or "Someone", FF.WORDS[spot.kind]))
+  popup.icon:SetTexture(FF.ICONS[spot.kind])
+  popup.head:SetText(mine and "You found a new " .. Word(spot.kind)
+    or format("%s found a %s", finder or "Someone", Word(spot.kind)))
   popup.body:SetText(mine and FF.Where(spot) .. (FF.db.share and ", shared live" or "") or FF.Where(spot) .. yards)
   popup:SetAlpha(1)
   popup:Show()
@@ -384,11 +398,13 @@ local function OpenMenu()
     { text = "Frostveil Finder", isTitle = true, notCheckable = true },
     Switch("Arrow", "arrow", FF.ShowArrow),
     Switch("Live sharing", "share", FF.SetSharing),
-    Switch("Show the Frostveil channel in chat", "chat"),
+    Switch("Show the Frostveil channel in chat", "visible"),
     Switch("Pop-up for finds in your zone", "popup"),
     Switch("Sound for finds in your zone", "sound"),
     Switch("Pins on the world map", "map", FF.SetMap),
-    { text = "Paste or copy a list", notCheckable = true, func = FF.OpenList },
+    Switch("Icons on the minimap", "minimap", FF.SetMinimap),
+    { text = "Export a code", notCheckable = true, func = function() FF.OpenExport() end },
+    { text = "Import a code", notCheckable = true, func = function() FF.OpenImport() end },
     { text = "Hide this button (/fv button brings it back)", notCheckable = true, func = function() FF.SetButton(false) end },
   }, menuFrame, "cursor", 0, 0, "MENU")
 end
@@ -431,7 +447,7 @@ function FF.StartButton()
 
   local icon = button:CreateTexture(nil, "BACKGROUND")
 
-  icon:SetTexture(ICONS.p)
+  icon:SetTexture(LOGO)
   icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   icon:SetWidth(20)
   icon:SetHeight(20)

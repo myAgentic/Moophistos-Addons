@@ -1,13 +1,11 @@
--- Pins on the world map for everything you haven't opened yet. Clicking one sends the arrow there.
+-- Pins on the world map for everything you haven't opened yet, red for Gifts and green for Presents. Clicking one sends
+-- the arrow there.
 
 local _, FF = ...
 
 local abs = math.abs
 
-local ICONS = {
-  p = "Interface\\Icons\\INV_Holiday_Christmas_Present_01",
-  g = "Interface\\Icons\\INV_Holiday_Christmas_Present_02",
-}
+local SIZE = 18
 local NOTES = {
   tree = "Under the Winter Veil tree.",
   mine = "You found this one.",
@@ -20,15 +18,18 @@ local MERGE = 0.016                     -- share of the map within which exact s
 local pins, groups = {}, {}
 local drawnMap, drawnLevel, drawnAt
 
-local function OnEnter(self)
-  local spot, count = self.group.spot, self.group.count
-
-  WorldMapTooltip:SetOwner(self, "ANCHOR_RIGHT")
-  WorldMapTooltip:SetText(FF.NAMES[spot.kind] .. (count > 1 and " x" .. count or ""))
-  WorldMapTooltip:AddLine(FF.Where(spot), 1, 1, 1)
-  WorldMapTooltip:AddLine(spot.source == "shared" and spot.finder and "Found by " .. spot.finder .. "." or NOTES[spot.source],
+-- the text for a pin, here and on the minimap
+function FF.Tip(tooltip, spot, count)
+  tooltip:SetText(FF.COLORS[spot.kind] .. FF.NAMES[spot.kind] .. "|r" .. (count > 1 and " x" .. count or ""))
+  tooltip:AddLine(FF.Where(spot), 1, 1, 1)
+  tooltip:AddLine(spot.source == "shared" and spot.finder and "Found by " .. spot.finder .. "." or NOTES[spot.source],
     0.7, 0.7, 0.7)
-  WorldMapTooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
+  tooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
+end
+
+local function OnEnter(self)
+  WorldMapTooltip:SetOwner(self, "ANCHOR_RIGHT")
+  FF.Tip(WorldMapTooltip, self.group.spot, self.group.count)
   WorldMapTooltip:Show()
 end
 
@@ -37,9 +38,8 @@ local function Pin(index)
 
   if not pin then
     pin = CreateFrame("Button", nil, WorldMapButton)
-    pin:SetFrameLevel(WorldMapButton:GetFrameLevel() + 4)
-    pin:SetWidth(16)
-    pin:SetHeight(16)
+    pin:SetWidth(SIZE)
+    pin:SetHeight(SIZE)
     pin.icon = pin:CreateTexture(nil, "ARTWORK")
     pin.icon:SetAllPoints()
     pin:SetScript("OnEnter", OnEnter)
@@ -98,7 +98,9 @@ local function Draw()
     local group, pin = groups[index], Pin(index)
 
     pin.group = group
-    pin.icon:SetTexture(ICONS[group.spot.kind])
+    pin.icon:SetTexture(FF.ICONS[group.spot.kind])
+    -- Gifts are the rare ones, so they lie on top
+    pin:SetFrameLevel(WorldMapButton:GetFrameLevel() + (group.spot.kind == "g" and 5 or 4))
     pin:ClearAllPoints()
     pin:SetPoint("CENTER", WorldMapButton, "TOPLEFT", group.x * width, -group.y * height)
     pin:Show()

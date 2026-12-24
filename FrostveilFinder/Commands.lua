@@ -1,58 +1,110 @@
 local _, FF = ...
 
 local floor, min = math.floor, math.min
-local format, gmatch, lower, match = string.format, string.gmatch, string.lower, string.match
+local find, format, gmatch, lower, match = string.find, string.format, string.gmatch, string.lower, string.match
 
 local LISTED = 6
+local PLACE = "the Frostveil Finder post on Discord, #addons"
 
--- a list to copy or to paste, one share code per line
+-- Import and export. A code holds what didn't come with the addon, so it catches people up on everything found since.
 
-local function Paste(text)
-  local added, known = 0, 0
+local function Export()
+  local list = {}
 
-  for line in gmatch(text, "[^\r\n]+") do
-    local zone, kind, px, py, z = FF.Read(line)
-
-    zone = zone or px and FF.zone
-
-    if zone then
-      local _, fresh = FF.Put(zone, kind or "g", px, py, z, "shared")
-
-      added, known = added + (fresh and 1 or 0), known + (fresh and 0 or 1)
-    end
-  end
-
-  if added + known == 0 then
-    return "No spot found in this text. One per line, like: " .. FF.TAG .. ";Bloodmyst Isle;Gift;52.70;53.20;14"
-  end
-
-  FF.Say("%d added, %d already known.", added, known)
-
-  if added > 0 then
-    FF.Tell()
-    FF.Tick()
-  end
-
-  return nil
-end
-
-function FF.OpenList()
-  local lines = {}
-
-  for id, list in pairs(FF.db.spots) do
-    for code in pairs(list) do
-      local spot = FF.Find(id, code)
-
-      if spot and spot.source ~= "noted" then
-        lines[#lines + 1] = FF.Encode(spot)
+  for _, spots in pairs(FF.spots) do
+    for _, spot in ipairs(spots) do
+      if spot.code and spot.source ~= "noted" and not spot.given then
+        list[#list + 1] = spot
       end
     end
   end
 
-  table.sort(lines)
-  FF.ShowWindow(format("Your list, %d spots", #lines),
-    "Ctrl+C copies it. To add spots, paste them over it and press Add. Everyone in the channel gets them too.",
-    table.concat(lines, "\n"), Paste)
+  table.sort(list, function(one, other) return one.key < other.key end)
+
+  return FF.Pack(list), #list
+end
+
+function FF.OpenExport(part)
+  local codes, all = Export()
+  local code = codes[part or 1]
+
+  if not code then
+    FF.ShowWindow("Export", "Nothing to export yet: everything on your list came with the addon. Open a Gift that nobody "
+      .. "has listed, or import a code, and it will be in here.", "")
+    return
+  end
+
+  local note = "Press Ctrl+C to copy it, then paste it as a reply in " .. PLACE .. "."
+  local name = format("%d %s", all, all == 1 and "find" or "finds")
+  local following
+
+  if #codes > 1 then
+    part = part or 1
+    name = format("%s, part %d of %d", name, part, #codes)
+    note = note .. " Every part is a reply of its own."
+    following = part % #codes + 1
+  end
+
+  FF.ShowWindow("Export: " .. name, note, format("Frostveil Finder code, %s. To add it: /fv import\n%s", name, code[1]),
+    following and format("Show part %d", following), following and function() FF.OpenExport(following) end)
+end
+
+-- Takes export codes, share codes and typed lines. Returns what happened, and whether there was anything in it.
+local function Import(text)
+  local new, known = 0, 0
+
+  local function Take(zone, kind, px, py, z)
+    if zone then
+      local _, news = FF.Take(zone, kind or "g", px, py, z)
+
+      new, known = new + (news and 1 or 0), known + (news and 0 or 1)
+    end
+  end
+
+  local good, bad, rest = FF.Unpack(text, Take)
+
+  for line in gmatch(rest, "[^\r\n]+") do
+    if good + bad > 0 then
+      -- somebody copied the talk around the codes as well, so only real share codes count
+      Take(FF.Decode(match(line, FF.TAG .. ";.*") or ""))
+    else
+      local zone, kind, px, py, z = FF.Read(line)
+
+      -- two bare numbers are a spot in this zone, but "12/24" is a date
+      Take(zone or px and not find(line, "%d/%d") and FF.zone, kind, px, py, z)
+    end
+  end
+
+  local broken = bad > 0 and format("%s cut off or changed. Copy it again, from FVC1 to the very end.",
+    bad == 1 and "A code in there is" or bad .. " codes in there are")
+
+  if new + known == 0 then
+    return broken or "There's no code in this text. It starts with FVC1 and comes from /fv export.", false
+  end
+
+  if new > 0 then
+    FF.Tell()
+    FF.Tick()
+  end
+
+  return format("%d new, %d you already had.%s", new, known, broken and " " .. broken or ""), true
+end
+
+local function ImportWindow(note, text)
+  FF.ShowWindow("Import", note, text, "Import", function(pasted)
+    local said, worked = Import(pasted)
+
+    if worked then
+      FF.Say("import: %s", said)
+      ImportWindow("|cff60e070" .. said .. "|r Paste the next one, or close this.", "")
+    else
+      ImportWindow("|cffff7f7f" .. said .. "|r", pasted)
+    end
+  end)
+end
+
+function FF.OpenImport()
+  ImportWindow("Copy a code from " .. PLACE .. ", press Ctrl+V in here, then Import.", "")
 end
 
 function FF.AddHere(kind)
@@ -163,11 +215,7 @@ local COMMANDS = {
       return
     end
 
-    local problem = Paste(rest)
-
-    if problem then
-      FF.Say(problem)
-    end
+    FF.Say((Import(rest)))
   end,
   remove = function()
     local x, y, _, m = FF.Here()
@@ -182,19 +230,26 @@ local COMMANDS = {
     end
   end,
   undo = FF.Unmark,
-  import = FF.OpenList,
-  export = FF.OpenList,
+  import = function(rest)
+    if rest == "" then
+      FF.OpenImport()
+    else
+      FF.Say((Import(rest)))
+    end
+  end,
+  export = function() FF.OpenExport() end,
   say = function(rest) FF.Talk(rest) end,
   map = Toggle("map", "map pins", FF.SetMap),
-  chat = Toggle("chat", "the Frostveil channel in chat"),
+  minimap = Toggle("minimap", "minimap icons", FF.SetMinimap),
+  chat = Toggle("visible", "showing the Frostveil channel in chat is"),
   share = Toggle("share", "live sharing", function(on) FF.SetSharing(on) end),
   popup = Toggle("popup", "pop-ups"),
   sound = Toggle("sound", "sound"),
   button = Toggle("button", "minimap button", function(on) FF.SetButton(on) end),
   help = function()
     FF.Say("/fv opens the window, /frostveil turns the arrow on or off, /fv scan shows what's in your zone.")
-    FF.Say("skip, reset, undo, list, status, add, add present, remove, export, say <text>")
-    FF.Say("on or off: arrow, share, chat, popup, sound, map, button")
+    FF.Say("skip, reset, undo, list, status, add, add present, remove, export, import, say <text>")
+    FF.Say("on or off: arrow, share, chat, popup, sound, map, minimap, button")
   end,
 }
 

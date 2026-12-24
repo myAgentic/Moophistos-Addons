@@ -1,4 +1,5 @@
--- The share code: one line, always the same six fields, used for live finds, for syncing, and for import and export.
+-- The share code: one line, always the same six fields, used for live finds and for syncing. For many finds at once
+-- there is the export code, see Bundle.lua.
 --
 --   FV1;Bloodmyst Isle;Gift;52.70;53.20;14
 --    |        |          |    |     |    |
@@ -11,12 +12,26 @@
 
 local _, FF = ...
 
-local find, format, gsub, lower, match = string.find, string.format, string.gsub, string.lower, string.match
+local byte, find, format, gsub, lower, match = string.byte, string.find, string.format, string.gsub, string.lower,
+  string.match
 local abs, floor = math.abs, math.floor
+
+local PRIME = 99991                     -- checksums stay below this
 
 local KINDS = { gift = "g", present = "p" }  -- as Plain returns them
 
 FF.TAG = "FV1"
+FF.PRIME = PRIME
+
+function FF.Hash(text)
+  local sum = 0
+
+  for index = 1, #text do
+    sum = (sum * 31 + byte(text, index)) % PRIME
+  end
+
+  return sum
+end
 
 local function Plain(name)
   return (gsub(gsub(gsub(lower(name), "^the ", ""), "[^%a]", ""), "sh+", "s"))

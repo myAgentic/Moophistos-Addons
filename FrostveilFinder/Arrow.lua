@@ -93,6 +93,7 @@ local function Update(_, elapsed)
 
   if reached then
     arrow:Hide()
+    present:SetTexture(FF.ICONS[target.kind])
     present:Show()
   else
     local angle = atan2(target.y - y, target.x - x) - GetPlayerFacing()
@@ -104,7 +105,7 @@ local function Update(_, elapsed)
     arrow:Show()
   end
 
-  title:SetText(FF.NAMES[target.kind])
+  title:SetText(FF.COLORS[target.kind] .. FF.NAMES[target.kind] .. "|r")
   place:SetText(Place(target))
   distance:SetText(Distance(target, yards, z))
 end
@@ -156,7 +157,6 @@ function FF.StartArrow()
   arrow:SetAllPoints()
 
   present = frame:CreateTexture(nil, "ARTWORK")
-  present:SetTexture("Interface\\Icons\\INV_Holiday_Christmas_Present_01")
   present:SetPoint("CENTER")
   present:SetWidth(36)
   present:SetHeight(36)

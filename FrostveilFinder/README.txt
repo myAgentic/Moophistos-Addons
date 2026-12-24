@@ -1,9 +1,9 @@
-FROSTVEIL FINDER 1.2, one of Moophisto's Addons
+FROSTVEIL FINDER 1.3, one of Moophisto's Addons
 For Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
-Leads you to Frostveil Presents and Gifts with an arrow, map pins and a window, remembers what you opened
-(each one opens once per account), and shares every new find live with everyone who has the addon.
-It works on its own, EbonAPI is not needed.
+Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
+Presents are green) and a window, remembers what you opened (each one opens once per account), and shares every
+new find live with everyone who has the addon. It works on its own, EbonAPI is not needed.
 
 NOTE: this addon is being actively updated, and some of its information might be wrong. If a spot is wrong or
 something breaks, please say so in its post in the #addons forum of the Ebonhold Discord, or on GitHub.
@@ -23,28 +23,35 @@ switched off, and /fv and /frostveil belong to this addon.
 
 THE CHANNEL
 About 10 seconds after login the addon joins the chat channel Frostveil, once the game has restored yours.
-- When you open one that nobody has listed, it goes into the channel and onto everyone's list right away.
-  In chat it reads like this, and you can click it:  found a Gift: [Elwynn Forest 29.8, 86.0]
+The channel is hidden from your chat. /fv chat shows it, and hides it again.
+- When you open one that nobody has listed, it goes into the channel and onto everyone's list right away. If you
+  are in that zone, a pop-up tells you.
 - When someone logs in, the addons compare lists and send each other what is missing, until all lists are the
-  same. You don't see any of that in chat.
-- You can talk there:  /fv say anyone in Tanaris?
+  same.
+- You can talk there:  /fv say anyone in Tanaris?  (/fv chat to see the answers)
 - Friends without the addon can /join Frostveil and type:  gift in bloodmyst isle 52.7 53.2
   That counts as a find, too.
 Everyone in the channel can see your character name and where you found something. /fv share turns it off.
 
 
-THE SHARE CODE
-Always the same: tag;zone;Gift or Present;x;y;height (the height may be empty)
-  FV1;Bloodmyst Isle;Gift;52.70;53.20;14
-Live finds, the comparing of lists, and copy and paste all use it. "Paste or copy" in the window shows your
-whole list, for Discord for example. It also reads lines like these:
-  /way Bloodmyst Isle 52.7 53.2 Frostveil Gift
-  Elwynn 29.8 86 present
+EXPORT AND IMPORT
+/fv export gives you one code with every find that didn't come with the addon, yours and those of others. Press
+Ctrl+C and paste it as a reply in the Frostveil Finder post in #addons on the Ebonhold Discord.
+/fv import takes such a code. That catches you up on everything found since your download, also from players you
+were never online with. What you import goes to everyone in the channel, too.
+- About 220 finds fit into one code. If you have more, the window gives you several parts.
+- A code that got cut off while copying is noticed.
+- You can paste several codes at once, and even the talk around them.
+- Import also reads single finds:
+    FV1;Bloodmyst Isle;Gift;52.70;53.20;14        tag;zone;Gift or Present;x;y;height, what the channel uses
+    /way Bloodmyst Isle 52.7 53.2 Frostveil Gift
+    Elwynn 29.8 86 present
 
 
 THE WINDOW
 /fv or the minimap button opens it: what is known in your zone, the nearest spots, the latest finds by anyone.
-Click a spot for the arrow. Right-click it if you opened it before you had the addon. Same for map pins.
+Click a spot for the arrow. Right-click it if you opened it before you had the addon. The icons on the map and
+the minimap work the same way.
 Right-click the minimap button for all settings.
 
 
@@ -59,21 +66,23 @@ COMMANDS (work after /fv and /frostveil)
 /fv status       players in the channel, spots known, what you opened
 /fv add          share the Gift you are standing at ("/fv add present" for a Present)
 /fv remove       take the nearest spot off your own list
-/fv export       copy or paste a list
+/fv export       your finds as a code, to post on Discord
+/fv import       add a code that somebody posted
 /fv say <text>   talk in the channel
-On or off:       /fv arrow, share, chat, popup, sound, map, button
+On or off:       /fv arrow, share, popup, sound, map (map pins), minimap (its icons), button, and
+                 chat (show the channel, off at first)
 
 
 WHERE THE SPOTS COME FROM
-Only exact spots are listed. Version 1.1 also had guesses (towns, places named on Discord, quest NPCs). They
-are gone.
+Only exact spots are listed, no guesses.
 - Presents under the big trees: the standard Winter Veil gift positions, 506 of them. Ebonhold says it has
   485, so a few won't exist. If nothing opens for 12 seconds the arrow moves on.
 - Everything that you and others open while running the addon, starting with a Gift on Bloodmyst Isle.
 
 
 LIMITS
-- An addon can't see objects around you, so there is no radar. Someone has to find each one first.
+- An addon can't see objects around you, so there is no radar. The icons on the minimap show what is on your
+  list. Someone has to find each one first.
 - An addon can't reach the internet. Lists are exchanged in the game, while players are online together.
 - If the server keeps Alliance and Horde chat apart, each side has its own Frostveil channel.
 - The game allows 10 chat channels, and hidden ones of other addons count. If all are taken, the addon says so,
@@ -82,5 +91,5 @@ LIMITS
 
 
 LICENSE
-Free software under the GNU General Public License, version 2 (LICENSE.txt). The tree and NPC positions come
-from AzerothCore's public database (GPL-2.0), https://github.com/azerothcore/azerothcore-wotlk
+Free software under the GNU General Public License, version 2 (LICENSE.txt). The tree positions come from
+AzerothCore's public database (GPL-2.0), https://github.com/azerothcore/azerothcore-wotlk

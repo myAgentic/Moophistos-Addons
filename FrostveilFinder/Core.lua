@@ -11,6 +11,8 @@ local format, gmatch, gsub, lower, match = string.format, string.gmatch, string.
 
 FF.NAMES = { p = "Frostveil Present", g = "Frostveil Gift" }
 FF.WORDS = { p = "Present", g = "Gift" }
+FF.COLORS = { p = "|cff45e065", g = "|cffff5545" }  -- the same green and red as the icons
+FF.ICONS = { p = "Interface\\AddOns\\FrostveilFinder\\Present", g = "Interface\\AddOns\\FrostveilFinder\\Gift" }
 
 local BUFF = "Frostveil Fortune"        -- every opening refreshes it, so it confirms one
 local OPENING = { [GetSpellInfo(3365) or "Opening"] = true, [GetSpellInfo(22810) or "Opening - No Text"] = true }
@@ -283,6 +285,7 @@ function FF.Put(zone, kind, px, py, z, source, finder, at)
       spot.source, spot.finder, spot.at = known.source, known.finder, known.at
     end
 
+    spot.given = spot.given or known.given
     Replace(known, spot)
   end
 
@@ -761,10 +764,15 @@ local function Upgrade()
   end
 
   db.hunches = nil
+
+  -- up to 1.2 the channel showed in chat unless you turned that off
+  db.chat = nil
 end
 
 local function Load()
-  local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {}, share = true, chat = true, popup = true, sound = true, map = true, button = true }
+  local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {}, share = true,
+    visible = false, popup = true, sound = true, map = true, minimap = true,
+    button = true }
 
   FrostveilFinderDB = FrostveilFinderDB or {}
   db = FrostveilFinderDB
@@ -803,7 +811,8 @@ local function Load()
   for _, line in ipairs(FF.CONFIRMED) do
     local zone, kind, px, py, z = FF.Decode(line)
 
-    FF.Put(zone, kind, px, py, z, "shared")
+    -- came with the addon, so an export code can leave it out
+    FF.Put(zone, kind, px, py, z, "shared").given = true
   end
 
   FF.PRESENTS, FF.CONFIRMED = nil, nil
@@ -867,6 +876,7 @@ function events.PLAYER_LOGIN()
   Load()
   FF.StartArrow()
   FF.StartMap()
+  FF.StartMinimap()
   FF.StartPanel()
   FF.StartButton()
   FF.StartChannel()
@@ -916,10 +926,15 @@ frame:SetScript("OnUpdate", function(_, elapsed)
       buffCount, buffEnds = buffCount or 0, buffEnds or 0
       CopyFromEbonAPI()
 
-      if db.hello ~= 2 then
-        db.hello = 2
-        FF.Say("ready. |cffffd200/fv|r opens this window, |cffffd200/frostveil|r turns the arrow on or off.")
-        FrostveilFinderPanel:Show()
+      if db.hello ~= 3 then
+        if db.hello ~= 2 then
+          FF.Say("ready. |cffffd200/fv|r opens this window, |cffffd200/frostveil|r turns the arrow on or off.")
+          FrostveilFinderPanel:Show()
+        end
+
+        db.hello = 3
+        FF.Say("finds are shared in the channel Frostveil, which is hidden from your chat. |cffffd200/fv chat|r shows it, "
+          .. "|cffffd200/fv share|r turns sharing off.")
       end
     end
   end
