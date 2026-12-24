@@ -10,7 +10,7 @@ local find = string.find
 local OPEN = { [0] = 466.67, 400, 333.33, 266.67, 200, 133.33 }
 local INSIDE = { [0] = 300, 240, 180, 120, 80, 50 }
 
-local SIZE = 15
+local SIZE = 15                         -- of an icon, on screen
 local MERGE = 9                         -- icons of one kind closer than this become one
 local AHEAD = 40                        -- yards around the visible part that are prepared as well
 local EVERY = 0.5                       -- seconds between two looks at what is around
@@ -59,16 +59,16 @@ local function OnEnter(self)
   GameTooltip:Show()
 end
 
+-- Ebonhold's own interface, like many others, collects every button that is attached to the minimap in a drawer. So an
+-- icon must not be a button.
 local function Pin(index)
   local pin = pins[index]
 
   if not pin then
-    pin = CreateFrame("Button", nil, holder)
-    pin:SetWidth(SIZE)
-    pin:SetHeight(SIZE)
+    pin = CreateFrame("Frame", nil, holder)
     pin.icon = pin:CreateTexture(nil, "ARTWORK")
     pin.icon:SetAllPoints()
-    pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    pin:EnableMouse(true)
     pin:SetScript("OnEnter", OnEnter)
     pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
     pin:SetScript("OnHide", function(self)
@@ -76,7 +76,7 @@ local function Pin(index)
         GameTooltip:Hide()
       end
     end)
-    pin:SetScript("OnClick", function(self, which)
+    pin:SetScript("OnMouseUp", function(self, which)
       GameTooltip:Hide()
       FF.Pick(self.group.spot, which)
     end)
@@ -88,7 +88,7 @@ local function Pin(index)
 end
 
 -- everything around, with what would overlap put together; a group sits where its first one is
-local function Collect(m, x, y, across, perYard)
+local function Collect(m, x, y, across, perYard, size)
   local reach, near = across / 2 * sqrt(2) + AHEAD, MERGE / perYard
 
   count = 0
@@ -102,7 +102,8 @@ local function Collect(m, x, y, across, perYard)
       for index = 1, count do
         local group = groups[index]
 
-        if group.kind == spot.kind and not group.radius == not spot.radius and FF.Yards(spot, group.x, group.y) < near then
+        if group.kind == spot.kind and not group.radius == not spot.radius and group.sure == FF.Sure(spot)
+          and FF.Yards(spot, group.x, group.y) < near then
           home = group
           break
         end
@@ -116,7 +117,8 @@ local function Collect(m, x, y, across, perYard)
         end
       else
         count = count + 1
-        groups[count] = { spot = spot, yards = yards, kind = spot.kind, radius = spot.radius, x = spot.x, y = spot.y, count = 1 }
+        groups[count] = { spot = spot, yards = yards, kind = spot.kind, radius = spot.radius, sure = FF.Sure(spot), x = spot.x,
+          y = spot.y, count = 1 }
       end
     end
   end
@@ -126,7 +128,9 @@ local function Collect(m, x, y, across, perYard)
 
     pin.group = group
     pin.icon:SetTexture(FF.ICONS[group.kind])
-    pin.icon:SetAlpha(group.radius and 0.55 or 1)
+    pin.icon:SetAlpha(FF.Solid(group.spot))
+    pin:SetWidth(size)
+    pin:SetHeight(size)
     -- Gifts are the rare ones, so they lie on top
     pin:SetFrameLevel(holder:GetFrameLevel() + (group.kind == "g" and 2 or 1))
   end
@@ -157,14 +161,16 @@ local function Update(_, elapsed)
     return
   end
 
-  local width = Minimap:GetWidth()
+  -- An interface may scale the minimap, what is attached to it, or both. All of this is in the icons' own unit.
+  local scale = holder:GetEffectiveScale()
+  local width, size = Minimap:GetWidth() * Minimap:GetEffectiveScale() / scale, SIZE * UIParent:GetEffectiveScale() / scale
   local across = (inside and INSIDE or OPEN)[Minimap:GetZoom()] or OPEN[0]
   local perYard = width / across
   local moved = false
 
   if since >= EVERY then
     since, moved = 0, true
-    Collect(m, x, y, across, perYard)
+    Collect(m, x, y, across, perYard, size)
   end
 
   if count == 0 then
@@ -181,7 +187,7 @@ local function Update(_, elapsed)
 
   drawnX, drawnY, drawnFacing, drawnAcross, drawnShape, drawnWidth = x, y, facing, across, shape, width
 
-  local c, s, edge = cos(facing), sin(facing), (width - SIZE) / 2
+  local c, s, edge = cos(facing), sin(facing), (width - size) / 2
 
   for index = 1, count do
     local pin, group = pins[index], groups[index]
@@ -210,7 +216,6 @@ function FF.SetMinimap(on)
 end
 
 function FF.StartMinimap()
-  -- The icons are not direct children of the minimap, or addons that collect minimap buttons would take them away
   holder = CreateFrame("Frame", nil, Minimap)
   holder:SetAllPoints()
   holder:SetFrameLevel(Minimap:GetFrameLevel() + 3)

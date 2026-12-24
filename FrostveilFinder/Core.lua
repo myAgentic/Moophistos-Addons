@@ -15,6 +15,7 @@ FF.COLORS = { p = "|cff45e065", g = "|cffff5545" }  -- the same green and red as
 FF.ICONS = { p = "Interface\\AddOns\\FrostveilFinder\\Present", g = "Interface\\AddOns\\FrostveilFinder\\Gift" }
 
 local BUFF = "Frostveil Fortune"        -- every opening refreshes it, so it confirms one
+local ACHIEVEMENT = 30984               -- opening 100 Gifts; it counts along
 local OPENING = { [GetSpellInfo(3365) or "Opening"] = true, [GetSpellInfo(22810) or "Opening - No Text"] = true }
 local CONTINENTS = { Azeroth = 0, Kalimdor = 1, Expansion01 = 530, Northrend = 571 }
 
@@ -22,21 +23,31 @@ local SAME = { p = 8, g = 14 }          -- yards within which two exact spots ar
 local LEVEL = 15                        -- yards of height that still count as the same floor
 local THERE, PILE, WAIT = 8, 12, 12     -- standing at a spot; what is left behind; seconds without an opening
 local SIGHT, PLACE = 100, 30            -- yards from which one was seen, and that count as having looked there
+local NEAR = 40                         -- yards from which you can tell that nothing is there
+local MOMENT, SAME_GIFT = 0.8, 3        -- seconds that an unsure sign of an opening waits for a sure one, and within which
+                                        -- two sure ones mean the same Gift
 local TREE = 45                         -- yards around a tree that belong to its pile
 local ASIDE = 12 * 3600                 -- seconds a skipped spot stays hidden
 local FEED = 40                         -- finds the window remembers
+local POSSIBLE, WRONG, CONFIRMED = FF.POSSIBLE, FF.WRONG, FF.CONFIRMED
 
 local db
 local spots, byKey = {}, {}
 local target, chosen, thereSince
 local marked                            -- keys of what was last marked as opened by hand
 local lastOpened, lastSignal = -100, -100
+local told = { p = -100, g = -100 }     -- when the game itself last named what was opened
+local guess                             -- an opening that only unsure signs speak of so far: { kind, at, place }
+local gifts, recountAt                  -- how many the achievement says you opened, and when to look again
 local casting, hovered, hoveredAt
 local buffCount, buffEnds, buffWorks, settled
+local cleaned                           -- how many made up spots were taken out at login
+local zoneFile                          -- the map of the zone you are in
+local wasOff                            -- sharing had been switched off, which earlier versions allowed
 
 FF.spots, FF.zones = spots, {}          -- spots by map, zones by number
 FF.changed = 0                          -- counts up when there is something to redraw
-FF.dirty = {}                           -- zones whose list changed since the channel last looked
+FF.sums, FF.counts = {}, {}             -- by zone number: a checksum over the finds there, and how many there are
 
 function FF.Say(text, ...)
   DEFAULT_CHAT_FRAME:AddMessage("|cff7fd5ffFrostveil:|r " .. (select("#", ...) > 0 and format(text, ...) or text))
@@ -92,6 +103,8 @@ function FF.UpdateZone()
 
   local file = GetMapInfo()
   local zone = file and FF.ZONES[file]
+
+  zoneFile = file
 
   FF.zone = zone
   FF.map = zone and zone[3] or CONTINENTS[file or ""] or FF.map
@@ -169,9 +182,20 @@ function FF.Nearest(m, x, y, limit, test)
   return best, bestYards
 end
 
--- still something to do here for this account
+-- Every find has a state, see Code.lua. Presents under the trees come with the addon and have none.
+
+function FF.Sure(spot)
+  return not spot.code or spot.source ~= "shared" or spot.state == CONFIRMED
+end
+
+-- enough players found nothing there, or the only one who says otherwise is somebody you ignore
+function FF.Wrong(spot)
+  return spot.code and (spot.state == WRONG or not FF.Sure(spot) and db.ignored[lower(spot.finder or "")] ~= nil)
+end
+
+-- still something to do here for this account; what you picked yourself counts even if you hide the possible ones
 function FF.Left(spot)
-  if spot.covered or db.done[spot.key] then
+  if spot.covered or db.done[spot.key] or FF.Wrong(spot) or not (db.possible or spot == chosen or FF.Sure(spot)) then
     return false
   end
 
@@ -194,28 +218,52 @@ function FF.Known(m, x, y, z, kind)
   end)
 end
 
--- exact finds are saved per zone under their share code: db.spots[zone][code] = { height, source, finder, time }
+-- exact finds are saved per zone under their share code: db.spots[zone][code] = { height, source, finder, time, state }
 -- source: "mine", "shared" (somebody else's) or "noted" (mine, but not sure enough to tell others)
 
-local function Save(spot)
-  local list = db.spots[spot.zone[1]] or {}
+-- Two players whose checksums of a zone are the same have the same list there. Notes are your own business.
+local function Account(id, code, saved, sign)
+  if saved and saved[2] ~= "noted" then
+    FF.sums[id] = ((FF.sums[id] or 0) + sign * FF.Hash(code .. ";" .. saved[5])) % FF.PRIME
+    FF.counts[id] = (FF.counts[id] or 0) + sign
+  end
+end
 
-  db.spots[spot.zone[1]] = list
-  list[spot.code] = { spot.z or false, spot.source, spot.finder or false, spot.at or 0 }
-  FF.dirty[spot.zone[1]] = true
+local function Save(spot)
+  local id, code = spot.zone[1], spot.code
+  local list = db.spots[id] or {}
+
+  db.spots[id] = list
+  Account(id, code, list[code], -1)
+  list[code] = { spot.z or false, spot.source, spot.finder or false, spot.at or 0, spot.state }
+  Account(id, code, list[code], 1)
 end
 
 local function Unsave(spot)
-  db.spots[spot.zone[1]][spot.code] = nil
-  FF.dirty[spot.zone[1]] = true
+  local id, code = spot.zone[1], spot.code
+
+  Account(id, code, db.spots[id][code], -1)
+  db.spots[id][code] = nil
 end
 
-local function Exact(zone, code, z, source, finder, at)
+local function Exact(zone, code, z, source, finder, at, state)
   local kind, px, py = FF.Unfields(code)
   local x, y = FF.World(zone, px, py)
 
   return { key = zone[1] .. ";" .. code, code = code, zone = zone, m = zone[3], x = x, y = y, z = z, kind = kind,
-    source = source, finder = finder, at = at }
+    source = source, finder = finder, at = at, state = state or POSSIBLE }
+end
+
+-- what somebody else knows about a spot that is already on the list
+local function Merge(known, z, state)
+  local oldZ, oldState = known.z, known.state
+
+  known.z, known.state = oldZ or z, max(oldState, state or POSSIBLE)
+
+  if known.z ~= oldZ or known.state ~= oldState then
+    Save(known)
+    FF.changed = FF.changed + 1
+  end
 end
 
 -- the listed spots that are the same object as this one
@@ -259,8 +307,18 @@ end
 -- reports of one object differ a little. Everybody keeps the one whose zone and code sort first and drops the others
 -- around it, so all lists end up alike no matter in which order the reports came in.
 -- Also returns whether this is news, which it still is where you only had a note of your own.
-function FF.Put(zone, kind, px, py, z, source, finder, at)
-  local spot = Exact(zone, FF.Fields(kind, px, py), z, source, finder, at)
+function FF.Put(zone, kind, px, py, z, source, finder, at, state)
+  local code = FF.Fields(kind, px, py)
+  local known = FF.Find(zone[1], code)
+
+  -- most of what others send is on the list already
+  if known and known.source ~= "noted" and source ~= "noted" then
+    Merge(known, z, state)
+
+    return known, false
+  end
+
+  local spot = Exact(zone, code, z, source, finder, at, state)
   local same, news = Same(spot), true
 
   for _, known in ipairs(same) do
@@ -268,10 +326,7 @@ function FF.Put(zone, kind, px, py, z, source, finder, at)
       return known, false
     elseif known.source ~= "noted" then
       if known.zone[2] .. known.code <= zone[2] .. spot.code then
-        if known.key == spot.key and z and not known.z then
-          known.z = z
-          Save(known)
-        end
+        Merge(known, nil, state)
 
         return known, false
       end
@@ -283,9 +338,10 @@ function FF.Put(zone, kind, px, py, z, source, finder, at)
   for _, known in ipairs(same) do
     if known.source ~= "noted" then
       spot.source, spot.finder, spot.at = known.source, known.finder, known.at
+      spot.state = max(spot.state, known.state)
     end
 
-    spot.given = spot.given or known.given
+    spot.came = spot.came or known.came
     Replace(known, spot)
   end
 
@@ -309,6 +365,131 @@ function FF.Forget(spot)
     db.seen[spot.key] = nil
     FF.changed = FF.changed + 1
   end
+end
+
+local function SetState(spot, state)
+  if spot.code and spot.source ~= "noted" and spot.state ~= state then
+    spot.state = state
+    Save(spot)
+    FF.changed = FF.changed + 1
+
+    return true
+  end
+
+  return false
+end
+
+-- somebody opened it who isn't the one that found it
+function FF.Confirm(spot, name)
+  return name ~= spot.finder and SetState(spot, CONFIRMED)
+end
+
+-- somebody says that nothing is there
+function FF.Doubt(spot, name)
+  spot.doubters = spot.doubters or {}     -- since login
+
+  if not spot.code or spot.state >= WRONG or spot.doubters[name] then
+    return false
+  end
+
+  spot.doubters[name] = true
+
+  return SetState(spot, name == spot.finder and WRONG or spot.state + 1)
+end
+
+local function Close(spot)
+  local x, y, _, m = FF.Here()
+
+  return x and m == spot.m and FF.Yards(spot, x, y) <= NEAR
+end
+
+-- "there is nothing here". Only counts for others if you stand there.
+function FF.Flag(spot)
+  if (db.done[spot.key] or 0) > 0 then
+    FF.Say("you opened that one yourself: %s.", FF.Where(spot))
+    return
+  end
+
+  if db.flagged[spot.key] then
+    FF.Say("you already reported that one: %s.", FF.Where(spot))
+    return
+  end
+
+  if spot.source == "noted" then
+    FF.Say("removed from your list: %s.", FF.Where(spot))
+    FF.Forget(spot)
+  elseif spot.code and spot.state ~= CONFIRMED and not Close(spot) then
+    db.done[spot.key] = 0
+    FF.Say("off your list: %s. To report it for everyone, go there and type /fv bad.", FF.Where(spot))
+  elseif spot.code and spot.state ~= CONFIRMED then
+    db.flagged[spot.key] = true
+    db.done[spot.key] = 0
+    -- counts for everybody at the same moment, when the line with it goes out
+    FF.Spread("wrong", spot)
+    FF.Say((spot.state >= WRONG - 1 or spot.finder == UnitName("player"))
+      and "reported %s. That's enough reports, it goes off everyone's list."
+      or "reported %s. It's off your list, and off everyone's once another player reports it, too.", FF.Where(spot))
+  else
+    db.done[spot.key] = 0
+    FF.Say(spot.code and "off your list: %s. This counts only for you, because two players have opened it."
+      or "off your list: %s. It came with the addon, so this counts only for you.", FF.Where(spot))
+  end
+
+  FF.changed = FF.changed + 1
+  FF.Tick()
+end
+
+-- the find around you, or else the one the arrow points at
+function FF.FlagHere()
+  local x, y, _, m = FF.Here()
+  local spot = x and FF.Nearest(m, x, y, NEAR, function(s)
+    return s.code and (db.done[s.key] or 0) == 0 and not db.flagged[s.key]
+  end) or target
+
+  if spot and not spot.radius then
+    FF.Flag(spot)
+  else
+    FF.Say("there is no find around you to report, and the arrow has no target.")
+  end
+end
+
+function FF.SetPossible(on)
+  db.possible = on
+  FF.changed = FF.changed + 1
+  FF.Tick()
+end
+
+-- hides everything a player found and takes nothing from him any more, or takes that back
+function FF.Ignore(name)
+  local key, count = lower(name), 0
+
+  FF.changed = FF.changed + 1
+
+  if db.ignored[key] then
+    db.ignored[key] = nil
+    FF.Say("%s is no longer ignored.", name)
+    FF.Tick()
+    return
+  end
+
+  -- what others have confirmed is real, whoever found it first
+  for _, list in pairs(spots) do
+    for _, spot in ipairs(list) do
+      count = count + (lower(spot.finder or "") == key and not FF.Sure(spot) and FF.Left(spot) and 1 or 0)
+    end
+  end
+
+  db.ignored[key] = name
+
+  for index = #db.feed, 1, -1 do
+    if lower(db.feed[index][3] or "") == key then
+      table.remove(db.feed, index)
+    end
+  end
+
+  FF.Say("ignoring %s: %d of the finds nobody else has confirmed are hidden, and new ones will be, too. The same command "
+    .. "takes it back.", name, count)
+  FF.Tick()
 end
 
 -- "I opened that one before I had this addon". A pile under a tree goes as a whole.
@@ -354,9 +535,13 @@ function FF.Announce(spot, finder, mine)
 end
 
 -- kind is nil when only the buff says so. That is enough to tick off a known spot, or to note one for yourself,
--- but not to tell others about it.
-local function Opened(kind)
+-- but not to tell others about it. place is where you were then, if you may have moved on since.
+local function Opened(kind, place)
   local x, y, z, m = FF.Here()
+
+  if place and place[1] then
+    x, y, z, m = place[1], place[2], place[3], place[4]
+  end
 
   if not x then
     return
@@ -366,6 +551,7 @@ local function Opened(kind)
 
   local function Fits(spot)
     return not spot.radius and (not kind or spot.kind == kind) and (not z or not spot.z or abs(spot.z - z) < LEVEL)
+      and not (kind and spot.source == "noted")
   end
 
   local reach = SAME[kind or "p"]
@@ -390,10 +576,20 @@ local function Opened(kind)
       FF.Say("you opened something at %s, but I couldn't tell what. To share it, type /fv add for a Gift or "
         .. "/fv add present.", FF.Where(spot))
     end
+  else
+    if spot.source == "shared" and FF.Confirm(spot, UnitName("player")) then
+      FF.Spread("opened", spot)
+    end
+
+    -- not every player's game tells the height
+    if z and spot.code and not spot.z and spot.source ~= "noted" then
+      Merge(spot, z)
+      FF.Spread("found", spot)
+    end
   end
 
   db.done[spot.key] = time()
-  db.aside[spot.key] = nil
+  db.aside[spot.key], db.flagged[spot.key] = nil, nil
   FF.changed = FF.changed + 1
   FF.Tick()
 end
@@ -460,11 +656,60 @@ local function RecentKind()
   return hovered and now - hoveredAt < 5 and hovered or nil
 end
 
+-- One opening can show in many ways. The surest are a line in chat, "Frostveil Present opened: 1 Frostflake.", and one more
+-- Gift on the achievement. The buff comes with it but doesn't say what it was, and casts and loot windows may mean
+-- something else. So those wait a moment for a sure sign, and count only if there is none.
+
+local function Guess(kind)
+  local now = GetTime()
+
+  if guess then
+    guess.kind = guess.kind or kind
+  elseif now - max(told.p, told.g) > 2 then
+    guess = { kind = kind, at = now, place = { FF.Here() } }
+  end
+end
+
+local function Told(kind)
+  local now = GetTime()
+
+  -- a Gift may show in chat and in the achievement
+  if kind == "g" and now - told.g < SAME_GIFT then
+    return
+  end
+
+  local place = guess and guess.place
+
+  told[kind], guess = now, nil
+  Opened(kind, place)
+end
+
 local function Signal(kind)
   if not buffWorks and GetTime() - lastSignal > 1 then
     lastSignal = GetTime()
-    Opened(kind)
+    Guess(kind)
   end
+end
+
+-- opened and needed for the achievement, or nothing where the game doesn't have it
+function FF.Gifts()
+  local known, _, _, _, count, needed = pcall(GetAchievementCriteriaInfo, ACHIEVEMENT, 1)
+
+  if known and type(count) == "number" then
+    return count, needed
+  end
+
+  return nil
+end
+
+local function Recount()
+  local count = FF.Gifts()
+
+  if settled and gifts and count == gifts + 1 then
+    Told("g")
+  end
+
+  gifts, recountAt = count, nil
 end
 
 local events = {}
@@ -500,6 +745,24 @@ function events.LOOT_OPENED()
   end
 end
 
+function events.CHAT_MSG_SYSTEM(text)
+  text = lower(gsub(gsub(text or "", "|c%x%x%x%x%x%x%x%x", ""), "|r", ""))
+
+  local word = match(text, "frostveil (%a+) opened")
+
+  if word == "present" or word == "gift" then
+    Told(word == "gift" and "g" or "p")
+  elseif match(text, "frostveil gift") then
+    hovered, hoveredAt = "g", GetTime()
+  end
+end
+
+-- any progress in any achievement; the number may follow a little later
+function events.CRITERIA_UPDATE()
+  Recount()
+  recountAt = GetTime() + 0.35
+end
+
 local function ReadBuff()
   local name, _, _, count, _, _, ends = UnitBuff("player", BUFF)
 
@@ -528,7 +791,7 @@ function events.UNIT_AURA(unit)
     buffWorks = true
 
     if GetTime() - lastSignal > 2 then
-      Opened(kind)
+      Guess(kind)
     end
   end
 
@@ -610,7 +873,9 @@ local function DoneHere(m, x, y)
   thereSince = nil
 
   if LeavePile(m, x, y, true) > 0 then
-    FF.Say("nothing left to open here, moving on. /fv reset brings skipped spots back.")
+    FF.Say(FF.Sure(target) and "nothing left to open here, moving on. /fv reset brings skipped spots back."
+      or "nothing opened here, moving on. If there is no %s here at all, |cffffd200/fv bad|r reports it for everyone.",
+      FF.WORDS[target.kind])
   end
 
   return true
@@ -627,8 +892,9 @@ end
 function FF.Choose(spot)
   local _, _, _, m = FF.Here()
 
-  if db.done[spot.key] then
-    FF.Say("you already opened that one: %s.", FF.Where(spot))
+  if db.done[spot.key] or FF.Wrong(spot) then
+    FF.Say((db.done[spot.key] or 0) > 0 and "you already opened that one: %s." or "that one is off your list: %s.",
+      FF.Where(spot))
     return
   end
 
@@ -664,7 +930,11 @@ function FF.Tick()
     return
   end
 
-  local best, yards = FF.Nearest(m, x, y, huge, FF.Left)
+  local best, yards = FF.Nearest(m, x, y, huge, function(s) return FF.Left(s) and FF.Sure(s) end)
+  -- an unconfirmed one has to be clearly closer
+  local maybe, maybeYards = FF.Nearest(m, x, y, best and yards * 0.6 or huge, function(s) return FF.Left(s) and not FF.Sure(s) end)
+
+  best, yards = maybe or best, maybe and maybeYards or yards
 
   if not target or not best then
     FF.SetTarget(best)
@@ -711,12 +981,12 @@ function FF.List(m, x, y, zone)
 end
 
 function FF.CountOpened()
-  local opened, known = { p = 0, g = 0 }, 0
+  local opened, known, sure = { p = 0, g = 0 }, 0, 0
 
   for _, list in pairs(spots) do
     for _, spot in ipairs(list) do
-      if not spot.radius then
-        known = known + 1
+      if not spot.radius and not FF.Wrong(spot) then
+        known, sure = known + 1, sure + (FF.Sure(spot) and 1 or 0)
 
         if (db.done[spot.key] or 0) > 0 then
           opened[spot.kind] = opened[spot.kind] + 1
@@ -725,7 +995,7 @@ function FF.CountOpened()
     end
   end
 
-  return opened, known
+  return opened, known, sure
 end
 
 function FF.Reset()
@@ -765,18 +1035,50 @@ local function Upgrade()
 
   db.hunches = nil
 
-  -- up to 1.2 the channel showed in chat unless you turned that off
-  db.chat = nil
+  -- whether the channel showed in chat: up to 1.2, and up to 1.3.1
+  db.chat, db.visible = nil, nil
+end
+
+-- takes out the spots that versions up to 1.3.1 made up, see FF.Bogus, and adds the state those didn't have: somebody else
+-- found it and you opened it, that makes two
+local function CleanUp()
+  local removed = 0
+
+  for id, list in pairs(db.spots) do
+    for code, saved in pairs(list) do
+      local key, _, px, py = id .. ";" .. code, FF.Unfields(code)
+
+      saved[5] = saved[5] or saved[2] == "shared" and (db.done[key] or 0) > 0 and CONFIRMED or POSSIBLE
+
+      if saved[2] == "shared" and FF.Bogus(px, py) then
+        list[code], db.done[key], db.aside[key], db.flagged[key] = nil, nil, nil, nil
+        removed = removed + 1
+      else
+        Account(id, code, saved, 1)
+      end
+    end
+  end
+
+  for index = #db.feed, 1, -1 do
+    local find = db.feed[index]
+
+    if not (db.spots[find[1]] and db.spots[find[1]][find[2]]) then
+      table.remove(db.feed, index)
+    end
+  end
+
+  cleaned = removed > 0 and removed or nil
 end
 
 local function Load()
-  local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {}, share = true,
-    visible = false, popup = true, sound = true, map = true, minimap = true,
+  local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {},
+    ignored = {}, flagged = {}, possible = true, tab = true, popup = true, sound = true, map = true, minimap = true,
     button = true }
 
   FrostveilFinderDB = FrostveilFinderDB or {}
   db = FrostveilFinderDB
   FF.db = db
+  wasOff, db.share = db.share == false, nil
 
   for key, value in pairs(defaults) do
     if db[key] == nil then
@@ -800,22 +1102,22 @@ local function Load()
     Add(FF.zones[spot[1]], spot[2], spot[3], spot[4] or nil, spot[5], "seen", SIGHT)
   end
 
+  CleanUp()
+
   for id, list in pairs(db.spots) do
     for code, saved in pairs(list) do
-      Cover(Insert(Exact(FF.zones[id], code, saved[1] or nil, saved[2], saved[3] or nil, saved[4])))
+      Cover(Insert(Exact(FF.zones[id], code, saved[1] or nil, saved[2], saved[3] or nil, saved[4], saved[5])))
     end
   end
 
   Upgrade()
 
-  for _, line in ipairs(FF.CONFIRMED) do
-    local zone, kind, px, py, z = FF.Decode(line)
+  -- what players had found when this version was made. Everyone has these, so an export code can leave them out.
+  FF.Unpack(FF.FOUND, function(zone, kind, px, py, z, state)
+    FF.Put(zone, kind, px, py, z, "shared", nil, nil, state).came = true
+  end)
 
-    -- came with the addon, so an export code can leave it out
-    FF.Put(zone, kind, px, py, z, "shared").given = true
-  end
-
-  FF.PRESENTS, FF.CONFIRMED = nil, nil
+  FF.PRESENTS, FF.FOUND = nil, nil
 end
 
 -- the first version of this lived inside EbonAPI and saved its finds there. Copy them over, whatever version of
@@ -853,9 +1155,14 @@ local function CopyFromEbonAPI()
       if not spot.rough then
         -- it saved a spot when you opened something there
         local px, py = FF.Percent(zone, spot.x, spot.y)
+        local put, news = FF.Put(zone, kind, px, py, nil, "mine", UnitName("player"), time())
 
-        db.done[FF.Put(zone, kind, px, py, nil, "mine", UnitName("player"), time()).key] = time()
+        db.done[put.key] = time()
         copied = copied + 1
+
+        if news then
+          FF.Spread("found", put)
+        end
       elseif not FF.Nearest(zone[3], spot.x, spot.y, SIGHT, function(s) return not s.radius or s.source == "seen" end) then
         Seen(zone, spot.x, spot.y, nil, kind)
       end
@@ -865,7 +1172,6 @@ local function CopyFromEbonAPI()
   if copied > 0 then
     FF.changed = FF.changed + 1
     FF.Say("copied %d opened spots from EbonAPI. Everyone in the channel gets them too.", copied)
-    FF.Tell()
   end
 end
 
@@ -906,6 +1212,17 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 
   sinceLook, sinceTick = sinceLook + elapsed, sinceTick + elapsed
 
+  if recountAt and GetTime() >= recountAt then
+    Recount()
+  end
+
+  if guess and GetTime() - guess.at >= MOMENT then
+    local last = guess
+
+    guess = nil
+    Opened(last.kind, last.place)
+  end
+
   if sinceLook >= 0.2 then
     sinceLook = 0
     LookForNew()
@@ -924,20 +1241,34 @@ frame:SetScript("OnUpdate", function(_, elapsed)
       FF.UpdateZone()
       buffCount, buffEnds = ReadBuff()
       buffCount, buffEnds = buffCount or 0, buffEnds or 0
+      gifts = FF.Gifts()
       CopyFromEbonAPI()
 
-      if db.hello ~= 3 then
-        if db.hello ~= 2 then
+      if cleaned then
+        FF.Say("removed %d wrong %s that an older version had put on your list by mistake.", cleaned,
+          cleaned == 1 and "spot" or "spots")
+        cleaned = nil
+      end
+
+      if db.hello ~= 4 then
+        if not db.hello then
           FF.Say("ready. |cffffd200/fv|r opens this window, |cffffd200/frostveil|r turns the arrow on or off.")
           FrostveilFinderPanel:Show()
         end
 
-        db.hello = 3
-        FF.Say("finds are shared in the channel Frostveil, which is hidden from your chat. |cffffd200/fv chat|r shows it, "
-          .. "|cffffd200/fv share|r turns sharing off.")
+        FF.Say("%syou get what everyone finds, and everyone gets what you find, with your character's name. That is always on. If "
+          .. "you don't want to share, please don't use this addon.", wasOff and "sharing is back on: " or "")
+        db.hello = 4
+        FF.Say("what only one player has opened so far is marked as possible. If nothing is there, Shift+right-click its "
+          .. "icon or type |cffffd200/fv bad|r.")
       end
     end
   end
 end)
 
-WorldMapFrame:HookScript("OnHide", FF.UpdateZone)
+-- Setting the map makes other addons redraw theirs, so only when you had looked at another one
+WorldMapFrame:HookScript("OnHide", function()
+  if GetMapInfo() ~= zoneFile then
+    FF.UpdateZone()
+  end
+end)

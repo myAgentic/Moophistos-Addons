@@ -13,7 +13,8 @@ local function Export()
 
   for _, spots in pairs(FF.spots) do
     for _, spot in ipairs(spots) do
-      if spot.code and spot.source ~= "noted" and not spot.given then
+      -- not what turned out to be wrong, or where you found nothing
+      if spot.code and spot.source ~= "noted" and not spot.came and not FF.Wrong(spot) and FF.db.done[spot.key] ~= 0 then
         list[#list + 1] = spot
       end
     end
@@ -53,11 +54,18 @@ end
 local function Import(text)
   local new, known = 0, 0
 
-  local function Take(zone, kind, px, py, z)
-    if zone then
-      local _, news = FF.Take(zone, kind or "g", px, py, z)
+  -- what is new goes to the others as well
+  local function Count(spot, news)
+    if news and spot.source ~= "noted" then
+      FF.Spread("found", spot)
+    end
 
-      new, known = new + (news and 1 or 0), known + (news and 0 or 1)
+    new, known = new + (news and 1 or 0), known + (news and 0 or 1)
+  end
+
+  local function Take(zone, kind, px, py, z, state)
+    if zone then
+      Count(FF.Take(zone, kind, px, py, z, nil, state))
     end
   end
 
@@ -71,7 +79,14 @@ local function Import(text)
       local zone, kind, px, py, z = FF.Read(line)
 
       -- two bare numbers are a spot in this zone, but "12/24" is a date
-      Take(zone or px and not find(line, "%d/%d") and FF.zone, kind, px, py, z)
+      zone = zone or px and not find(line, "%d/%d") and FF.zone
+
+      if zone and FF.Bogus(px, py) then
+        -- others would take these numbers for a mistake, so they stay on this list
+        Count(FF.Put(zone, kind or "g", px, py, z, "noted", UnitName("player"), time()))
+      else
+        Take(zone, kind or "g", px, py, z)
+      end
     end
   end
 
@@ -83,7 +98,6 @@ local function Import(text)
   end
 
   if new > 0 then
-    FF.Tell()
     FF.Tick()
   end
 
@@ -204,10 +218,16 @@ local COMMANDS = {
     end
   end,
   status = function()
-    local opened, known = FF.CountOpened()
+    local opened, known, sure = FF.CountOpened()
 
-    FF.Say("%s. %d exact spots known.", (FF.SharingState()), known)
+    FF.Say("%s. %d spots known, %d of them not confirmed yet.", (FF.SharingState()), known, known - sure)
     FF.Say("opened with this addon: %d Gifts and %d Presents.", opened.g, opened.p)
+
+    local gifts, needed = FF.Gifts()
+
+    if gifts then
+      FF.Say("the achievement counts %d of %d Gifts.", gifts, needed or 100)
+    end
   end,
   add = function(rest)
     if rest == "" or lower(rest) == "gift" or lower(rest) == "present" then
@@ -230,6 +250,10 @@ local COMMANDS = {
     end
   end,
   undo = FF.Unmark,
+  bad = FF.FlagHere,
+  report = FF.FlagHere,
+  flag = FF.FlagHere,
+  possible = Toggle("possible", "showing possible finds is", FF.SetPossible),
   import = function(rest)
     if rest == "" then
       FF.OpenImport()
@@ -239,17 +263,38 @@ local COMMANDS = {
   end,
   export = function() FF.OpenExport() end,
   say = function(rest) FF.Talk(rest) end,
+  ignore = function(rest)
+    local name = match(rest, "^(%S+)$")
+
+    if name then
+      FF.Ignore(name)
+      return
+    end
+
+    local names = {}
+
+    for _, ignored in pairs(FF.db.ignored) do
+      names[#names + 1] = ignored
+    end
+
+    table.sort(names)
+    FF.Say("type the player's name after it: /fv ignore Mallory. You ignore: %s.",
+      #names > 0 and table.concat(names, ", ") or "nobody")
+  end,
   map = Toggle("map", "map pins", FF.SetMap),
-  minimap = Toggle("minimap", "minimap icons", FF.SetMinimap),
-  chat = Toggle("visible", "showing the Frostveil channel in chat is"),
-  share = Toggle("share", "live sharing", function(on) FF.SetSharing(on) end),
+  minimap = Toggle("minimap", "minimap icons are", FF.SetMinimap),
+  chat = function() FF.ShowTab(not FF.db.tab) end,
+  share = function()
+    FF.Say("sharing is part of the addon and always on: you get what everyone finds, and everyone gets what you find.")
+  end,
   popup = Toggle("popup", "pop-ups"),
   sound = Toggle("sound", "sound"),
   button = Toggle("button", "minimap button", function(on) FF.SetButton(on) end),
   help = function()
     FF.Say("/fv opens the window, /frostveil turns the arrow on or off, /fv scan shows what's in your zone.")
-    FF.Say("skip, reset, undo, list, status, add, add present, remove, export, import, say <text>")
-    FF.Say("on or off: arrow, share, chat, popup, sound, map, minimap, button")
+    FF.Say("skip, reset, undo, bad (nothing is here), ignore <player>, list, status, add, add present, remove, export, "
+      .. "import, say <text>")
+    FF.Say("on or off: arrow, possible, chat, popup, sound, map, minimap, button")
   end,
 }
 

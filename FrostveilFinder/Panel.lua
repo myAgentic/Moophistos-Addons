@@ -14,7 +14,7 @@ local LOGO = "Interface\\Icons\\INV_Holiday_Christmas_Present_01"
 local GREY = "|cff8a8a8a"
 
 local panel, popup, button
-local addUntil = { g = 0, p = 0 }
+local addUntil, flagUntil = { g = 0, p = 0 }, 0
 
 local function Edge(frame, r, g, b, a)
   for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" },
@@ -60,11 +60,13 @@ local function Ago(seconds)
   return format("%d d", floor(seconds / 86400))
 end
 
-FF.CLICKS = "Click for the arrow, right-click if you already opened it."
+FF.CLICKS = "Click for the arrow, right-click if you already opened it, Shift+right-click if nothing is there."
 
 -- a click on a spot in the window or on the map
 function FF.Pick(spot, which)
-  if which == "RightButton" then
+  if which == "RightButton" and IsShiftKeyDown() then
+    FF.Flag(spot)
+  elseif which == "RightButton" then
     FF.Mark(spot)
   else
     FF.Choose(spot)
@@ -96,6 +98,7 @@ local function Row(y)
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetText(FF.NAMES[self.spot.kind])
       GameTooltip:AddLine(FF.Where(self.spot), 1, 1, 1)
+      FF.TipStatus(GameTooltip, self.spot)
       GameTooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
       GameTooltip:Show()
     end
@@ -128,7 +131,7 @@ local function Describe(entry)
   local what = entry.count > 1 and FF.COLORS[spot.kind] .. entry.count .. " " .. FF.WORDS[spot.kind] .. "s|r"
     or Word(spot.kind)
 
-  return format("%s at %.1f, %.1f", what, px, py)
+  return format("%s%s at %.1f, %.1f", FF.Sure(spot) and "" or "Possible ", what, px, py)
 end
 
 function FF.Refresh()
@@ -170,7 +173,7 @@ function FF.Refresh()
   end
 
   local state, live = FF.SharingState()
-  local opened, all = FF.CountOpened()
+  local opened, all, sure = FF.CountOpened()
 
   panel.arrow:SetText(FF.db.arrow and "Stop the arrow" or "Start the arrow")
 
@@ -178,8 +181,10 @@ function FF.Refresh()
     add:SetText(GetTime() < addUntil[kind] and "Click again to share" or "Add a " .. FF.WORDS[kind] .. " here")
   end
 
+  panel.flag:SetText(GetTime() < flagUntil and "Click again to report" or "Nothing here, report it")
+  panel.possible:SetText(FF.db.possible and "Hide possible ones" or "Show possible ones")
   panel.state:SetText((live and "|cff60e070" or "|cffffb040") .. state .. "|r")
-  panel.total:SetText(format("%d exact spots known, you opened %d", all, opened.p + opened.g))
+  panel.total:SetText(format("%d spots, %d not confirmed yet, you opened %d", all, all - sure, opened.p + opened.g))
 end
 
 local function Button(text, x, y, onClick)
@@ -275,10 +280,20 @@ local function Build()
   panel.add = {}
   AddButton("g", PAD, y - 25)
   AddButton("p", right, y - 25)
-  Button("Export a code", PAD, y - 50, function() FF.OpenExport() end)
-  Button("Import a code", right, y - 50, function() FF.OpenImport() end)
+  -- counts for everyone, so this takes a second click, too
+  panel.flag = Button("Nothing here, report it", PAD, y - 50, function()
+    if GetTime() < flagUntil then
+      flagUntil = 0
+      FF.FlagHere()
+    else
+      flagUntil = GetTime() + 4
+    end
+  end)
+  panel.possible = Button("Hide possible ones", right, y - 50, function() FF.SetPossible(not FF.db.possible) end)
+  Button("Export a code", PAD, y - 75, function() FF.OpenExport() end)
+  Button("Import a code", right, y - 75, function() FF.OpenImport() end)
 
-  y = y - 81
+  y = y - 106
   panel.state = Text(panel, "GameFontHighlightSmall", PAD, y, inner)
   panel.total = Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
   panel:SetHeight(-y + 36)
@@ -313,7 +328,7 @@ end
 -- a live find on screen
 
 function FF.ShowFind(spot, finder, mine)
-  if not mine and (spot.zone ~= FF.zone or FF.db.done[spot.key]) then
+  if not mine and (spot.zone ~= FF.zone or not FF.Left(spot)) then
     return
   end
 
@@ -332,7 +347,7 @@ function FF.ShowFind(spot, finder, mine)
   popup.icon:SetTexture(FF.ICONS[spot.kind])
   popup.head:SetText(mine and "You found a new " .. Word(spot.kind)
     or format("%s found a %s", finder or "Someone", Word(spot.kind)))
-  popup.body:SetText(mine and FF.Where(spot) .. (FF.db.share and ", shared live" or "") or FF.Where(spot) .. yards)
+  popup.body:SetText(mine and FF.Where(spot) .. ", shared live" or FF.Where(spot) .. yards)
   popup:SetAlpha(1)
   popup:Show()
 end
@@ -397,12 +412,12 @@ local function OpenMenu()
   EasyMenu({
     { text = "Frostveil Finder", isTitle = true, notCheckable = true },
     Switch("Arrow", "arrow", FF.ShowArrow),
-    Switch("Live sharing", "share", FF.SetSharing),
-    Switch("Show the Frostveil channel in chat", "visible"),
+    Switch("Chat tab with live finds", "tab", FF.ShowTab),
     Switch("Pop-up for finds in your zone", "popup"),
     Switch("Sound for finds in your zone", "sound"),
     Switch("Pins on the world map", "map", FF.SetMap),
     Switch("Icons on the minimap", "minimap", FF.SetMinimap),
+    Switch("Show possible finds, not confirmed yet", "possible", FF.SetPossible),
     { text = "Export a code", notCheckable = true, func = function() FF.OpenExport() end },
     { text = "Import a code", notCheckable = true, func = function() FF.OpenImport() end },
     { text = "Hide this button (/fv button brings it back)", notCheckable = true, func = function() FF.SetButton(false) end },

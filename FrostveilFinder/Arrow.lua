@@ -105,7 +105,7 @@ local function Update(_, elapsed)
     arrow:Show()
   end
 
-  title:SetText(FF.COLORS[target.kind] .. FF.NAMES[target.kind] .. "|r")
+  title:SetText(FF.COLORS[target.kind] .. (FF.Sure(target) and "" or "Possible ") .. FF.NAMES[target.kind] .. "|r")
   place:SetText(Place(target))
   distance:SetText(Distance(target, yards, z))
 end

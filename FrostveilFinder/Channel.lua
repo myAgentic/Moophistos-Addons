@@ -1,69 +1,113 @@
--- The shared channel. Every copy of this addon joins the chat channel "Frostveil", and anyone else can /join it too.
--- An addon can't reach the internet, so this is how a find gets into everyone's list.
+-- Sharing. Every copy of this addon joins the chat channel "Frostveil2" and says there what you find. What you missed
+-- while you were away comes from one other player, in whispers between the two addons that nobody sees. An addon can't
+-- reach the internet, so that is how a find gets into everyone's list.
 --
--- What travels in it:
---   FV1;<zone>;<type>;<x>;<y>;<height>        a live find, the share code from Code.lua. If you show the channel, it is
---                                             a line in chat that you can click.
---   FV1 have;<part>/<parts>;<zone number>=<count>.<checksum>;...   "this is what I have", after joining
---   FV1 want;<part>/<parts>;<zone number>=<count>.<checksum>;...   "send me these zones"
---   FV1 list;<zone>;<part>/<parts>;<type>;<x>;<y>;<height>;...     all finds of a zone
---   FV1 more;<zone>;<type>;<x>;<y>;<height>;...                    finds that a list just sent didn't have
--- The last four never show up in chat. Whoever answers first answers for everyone, the others drop theirs.
+-- In the channel, and as little of it as possible, because every line there makes the chat of every player work:
+--   FV1;<zone>;<type>;<x>;<y>;<height>      a live find, the share code from Code.lua. If you show the channel, it is a
+--                                           line in chat that you can click.
+--   FV1 news;<opened>;<wrong>;<finds>;<checksum>    at most one in two minutes: what you opened, too, where nothing is,
+--                                           and finds that didn't go out live
+--   FV1 hi;<version>                        after joining: who can tell me what I missed?
 --
--- A line that somebody types, like "gift in bloodmyst isle 52.7 53.2", counts as a find as well.
+-- In whispers (addon messages with the prefix FV2), between two players A and B:
+--   A: hi;<checksum>                        now and then: is your list the same as mine? No answer means yes.
+--   B: zones;<checksums>                    if not: a checksum for every zone. After a "hi" in the channel about three
+--                                           players send this, and A goes on with the first.
+--   A: give;<zones>                         where the two lists differ
+--   B: take;<part>/<parts>;<finds>          what B has there
+--   A: rest;<part>/<parts>;<finds>          what B doesn't have. Now both lists are the same.
+-- Zones, places and finds are packed, see Bundle.lua.
+--
+-- Versions up to 1.3.1 used the channel "Frostveil" and sent whole lists there, which made the game stutter once many
+-- players had the addon. This one leaves that channel. What people type in the new one is only talk.
+--
+-- Sharing has no switch: whoever uses what others find shares what he finds.
 
 local _, FF = ...
 
-local find, format, gmatch, gsub, lower, match = string.find, string.format, string.gmatch, string.gsub, string.lower,
-  string.match
-local min, random = math.min, math.random
+local concat, remove = table.concat, table.remove
+local find, format, gmatch, gsub, lower, match, sub = string.find, string.format, string.gmatch, string.gsub, string.lower,
+  string.match, string.sub
+local huge, max, min, random = math.huge, math.max, math.min, math.random
 
-local CHANNEL, OLD_CHANNEL, TAG = "Frostveil", "FrostveilFinder", FF.TAG
-local ITEM = "(%a+);([%d.]+);([%d.]+);(%-?%d*)"
-local LINE, GAP = 230, 1.6              -- characters per line, seconds between lines
+local CHANNEL, TAG, PRIVATE = "Frostveil2", FF.TAG, "FV2"
+local OURS = { [lower(CHANNEL)] = true }
+local OLD = { frostveil = true, frostveilfinder = true }  -- the channels of earlier versions
+
+local GAP, PRIVATE_GAP = 2, 0.5         -- seconds between two lines in the channel, and between two whispers
+local NEWS_AFTER, NEWS_EVERY = 20, 120  -- seconds until news go out, and at least between two such lines
+local NEWS_ROOM, WRONG_MAX = 180, 10    -- characters of news in a line; reports in it that count
+local PACKET = 29                       -- finds in a whisper
+local SLICE = 5                         -- finds taken in per frame; a whole list at once would make the game stutter
+local OFFERS = 3                        -- players who answer somebody who has just joined
+local SETTLED = 45                      -- seconds after joining until your own list is worth offering
+local SOON, LATE = 25, 1200             -- seconds until comparing with somebody else: soon while there is something new,
+                                        -- then twice as long every time
+local PATIENCE = 20                     -- seconds without a word until the partner is given up
+local BUSY = 20                         -- waiting whispers with which nobody new gets an answer
+local FAIR, FINDS = 40, 20              -- lines and live finds a minute that are taken from one player
+local ZONE_MAX = 80                     -- finds per zone, far more than there are
+
 local JOIN_AFTER, JOIN_LATEST = 10, 30  -- seconds after login
 local CALM = 4                          -- seconds without a change in your channel list before joining
 local JOIN_TRIES, JOIN_AGAIN, ROOM_CHECK = 6, 300, 15
 local MAX_CHANNELS = 10                 -- the game's limit
 local REPAIRS, REPAIR_AFTER = 5, 10     -- how often the channel goes back into a chat window per login, seconds between
-local TELL_EVERY = 1800                 -- seconds between two "have" lines, in case something got lost
-local QUEUE, FAIR, FINDS = 80, 60, 20   -- lines kept waiting; lines and live finds a minute taken from one player
-local ZONE_MAX = 80                     -- finds per zone, far more than there are
 
-local urgent, queue = {}, {}            -- live finds go first
-local due, wanted, extra = {}, {}, {}   -- by zone number: when to send its list, what to ask for, what a list missed
-local wantAt, tellAt
-local heard, senders = {}, {}
+FF.CHANNEL = CHANNEL
+
+local lines, packets = {}, {}           -- what waits: lines for the channel { text, live }, whispers { text, name }
+local news = { opened = {}, wrong = {}, found = {} }  -- spots by place, for the next bundled line
+local newsAt, lastNews = nil, -huge
+local inbox, firstIn, lastIn = {}, 1, 0 -- finds that are waiting to be taken in
+local offers, partner = {}, nil         -- checksums of others to compare with; who I'm comparing with right now
+local askAt, askedAt, askedWho, pause = nil, -huge, nil, SOON
+local greeted = false                   -- whether I said hi in the channel
+local offered, served, whispered = {}, {}, {}  -- by name: when I sent checksums, finds, or anything
+local lastWhispered
+local senders, newer = {}, {}
 local joinIn, tries, inside, gaveUp, full = JOIN_AFTER, 0, false, false, false
-local startedAt, channelList, calm = 0, nil, 0
-local since, sinceCheck = GAP, 0
+local startedAt, joinedAt, channelList, calm = 0, nil, nil, 0
+local sinceLine, sincePacket, sinceLook, sinceCheck = 0, 0, 0, 0
 local names, censusAt, answeredAt = {}, nil, nil  -- who is in the channel; when that was asked and last answered
-local digests = {}
 local repairs, repairedAt = 0, -REPAIR_AFTER
 
--- per zone: how many finds, and a checksum over them. Two players with the same digest have the same list.
-local function Digests()
-  for id in pairs(FF.dirty) do
-    local count, sum = 0, 0
+local function Me()
+  return UnitName("player")
+end
 
-    for code, saved in pairs(FF.db.spots[id] or {}) do
-      if saved[2] ~= "noted" then
-        count, sum = count + 1, (sum + FF.Hash(code)) % FF.PRIME
-      end
-    end
+local function Ignored(name)
+  return FF.db.ignored[lower(name or "")] ~= nil
+end
 
-    digests[id] = count > 0 and count .. "." .. sum or nil
-    FF.dirty[id] = nil
+-- a sync line would end your AFK status, so nothing goes into the channel by itself while you are away
+local function Away()
+  return UnitIsAFK("player")
+end
+
+local function Others()
+  local count = 0
+
+  for _ in pairs(names) do
+    count = count + 1
   end
 
-  return digests
+  return count - (names[Me()] and 1 or 0)
 end
 
-local function Count(digest)
-  return tonumber(match(digest or "", "^%d+") or 0)
+-- number and name of a channel you are in. Whoever opened it may have typed it in other letters.
+local function Joined(which)
+  local list = { GetChannelList() }
+
+  for position = 2, #list do
+    if type(list[position]) == "string" and which[lower(list[position])] then
+      return list[position - 1], list[position]
+    end
+  end
+
+  return nil
 end
 
--- the channel's number and its name, or nil
 function FF.InChannel()
   local index = GetChannelName(CHANNEL)
 
@@ -71,17 +115,10 @@ function FF.InChannel()
     return index, CHANNEL
   end
 
-  -- whoever opened it may have typed it in other letters
-  local list = { GetChannelList() }
-
-  for position = 2, #list do
-    if type(list[position]) == "string" and lower(list[position]) == lower(CHANNEL) then
-      return list[position - 1], list[position]
-    end
-  end
-
-  return nil
+  return Joined(OURS)
 end
+
+-- sending
 
 -- live finds go to guild and group as well, for those who can't get into the channel
 local function Send(line, live)
@@ -106,87 +143,350 @@ local function Send(line, live)
   end
 end
 
--- zone and part only for lists, so that the rest of one can be dropped
-local function Push(line, zone, part)
-  if FF.db.share and #queue < QUEUE then
-    queue[#queue + 1] = { line = line, zone = zone, part = part }
-  end
-end
-
--- a sync line would end your AFK status, so nothing of that kind is sent while you are away
-local function Away()
-  return UnitIsAFK("player")
+local function Whisper(name, text)
+  packets[#packets + 1] = { text, name }
 end
 
 function FF.Share(spot)
-  if FF.db.share then
-    urgent[#urgent + 1] = FF.Encode(spot)
+  lines[#lines + 1] = { FF.Encode(spot), true }
+end
+
+-- something for the next bundled line. what: "opened" a spot that somebody else had found, "wrong", or "found"
+function FF.Spread(what, spot)
+  if spot.code and spot.source ~= "noted" then
+    news[what][FF.PackPlace(spot.zone[1], spot.code)] = spot
+    newsAt = newsAt or max(GetTime() + NEWS_AFTER + random() * NEWS_AFTER, lastNews + NEWS_EVERY)
   end
 end
 
--- tell everyone what you have, so the differences get sent both ways
-function FF.Tell()
-  tellAt = GetTime() + 2 + random() * 4
+-- While your character is drunk, every s you say in a channel becomes sh. So these two letters travel as other signs.
+local function Sober(text)
+  return (gsub(text, "[sS]", { s = "-", S = "=" }))
 end
 
-local function Join(items, room)
-  local parts, line = {}, nil
+local function Unsober(text)
+  return (gsub(text, "[-=]", { ["-"] = "s", ["="] = "S" }))
+end
 
-  for _, item in ipairs(items) do
-    if line and #line + #item + 1 > room then
-      parts[#parts + 1] = line
-      line = nil
+local function Checksum(text)
+  return FF.Write(FF.Hash(text) % 4096, 2)
+end
+
+local function SendNews()
+  local parts, room = {}, NEWS_ROOM
+
+  for index, what in ipairs({ "opened", "wrong", "found" }) do
+    local list, size = {}, what == "found" and FF.FIND or FF.PLACE
+
+    for place, spot in pairs(news[what]) do
+      if room < size then
+        break
+      end
+
+      news[what][place] = nil
+      -- it may be listed under somebody else's coordinates by now
+      spot = FF.Find(spot.zone[1], spot.code) or FF.Known(spot.m, spot.x, spot.y, spot.z, spot.kind)
+
+      if spot and spot.code then
+        local id, code = spot.zone[1], spot.code
+
+        list[#list + 1] = what == "found" and FF.PackFind(id, code, FF.db.spots[id][code]) or FF.PackPlace(id, code)
+        room = room - size
+
+        if what == "wrong" then
+          FF.Doubt(spot, Me())
+        end
+      end
     end
 
-    line = line and line .. ";" .. item or item
+    parts[index] = concat(list)
   end
 
-  parts[#parts + 1] = line or ""
+  local text = concat(parts, ";")
 
-  return parts
+  lastNews = GetTime()
+  newsAt = (next(news.opened) or next(news.wrong) or next(news.found)) and lastNews + NEWS_EVERY or nil
+  lines[#lines + 1] = { format("%s news;%s;?", TAG, Sober(text .. ";" .. Checksum(text))) }
 end
 
-local function PushSummary(word, ids)
-  local own, items = Digests(), {}
+-- catching up, as described at the top
 
-  for id in pairs(ids) do
-    items[#items + 1] = id .. "=" .. (own[id] or "0.0")
+local function Sums()
+  local sums = {}
+
+  for id = 1, #FF.zones do
+    sums[id] = FF.Write(FF.sums[id] or 0, 3)
   end
 
-  local parts = Join(items, LINE - 20)
+  return concat(sums)
+end
 
-  for index, part in ipairs(parts) do
-    Push(format("%s %s;%d/%d;%s", TAG, word, index, #parts, part))
+local function SendFinds(name, word, list)
+  local parts = max(1, math.ceil(#list / PACKET))
+
+  for part = 1, parts do
+    Whisper(name, format("%s;%d/%d;%s", word, part, parts, concat(list, "", (part - 1) * PACKET + 1,
+      min(part * PACKET, #list))))
   end
 end
 
-local function PushFinds(word, zone, codes)
-  local saved, items = FF.db.spots[zone[1]] or {}, {}
+local function Offer(name)
+  offered[name] = GetTime()
+  Whisper(name, "zones;" .. Sums())
+end
 
-  for code in pairs(codes) do
-    if saved[code] and saved[code][2] ~= "noted" then
-      items[#items + 1] = code .. ";" .. FF.Height(saved[code][1] or nil)
+-- my list changed or may do so: who else has something?
+local function AskSoon()
+  pause = SOON
+
+  if greeted then
+    askAt = min(askAt or huge, GetTime() + SOON * (1 + random()))
+  end
+end
+
+local Compare
+
+-- the partner has nothing more for me: what is missing there?
+local function SendRest()
+  local list = {}
+
+  for id in pairs(partner.zones) do
+    for code, saved in pairs(FF.db.spots[id] or {}) do
+      if saved[2] ~= "noted" then
+        local packed = FF.PackFind(id, code, saved)
+
+        if (partner.has[sub(packed, 1, FF.PLACE)] or -1) < saved[5] then
+          list[#list + 1] = packed
+        end
+      end
     end
   end
 
-  if #items == 0 then
+  if list[1] then
+    SendFinds(partner.name, "rest", list)
+  end
+
+  Compare()
+end
+
+-- goes on with the next one who sent checksums, until none of them has anything else
+function Compare()
+  partner = nil
+
+  while offers[1] do
+    local offer = remove(offers, 1)
+    local differ, want = {}, {}
+
+    for id = 1, #FF.zones do
+      local theirs = sub(offer.sums, id * 3 - 2, id * 3)
+
+      if theirs ~= FF.Write(FF.sums[id] or 0, 3) then
+        differ[id] = true
+
+        if #theirs == 3 and theirs ~= "AAA" then
+          want[#want + 1] = FF.Write(id, 2)
+        end
+      end
+    end
+
+    if next(differ) then
+      partner = { name = offer.name, zones = differ, has = {}, parts = {}, left = nil, at = GetTime() }
+      AskSoon()
+
+      if want[1] then
+        Whisper(offer.name, "give;" .. concat(want))
+      else
+        SendRest()
+      end
+
+      return
+    end
+  end
+end
+
+local function Queue(entry)
+  lastIn = lastIn + 1
+  inbox[lastIn] = entry
+end
+
+local function Learn(packed)
+  local zone, kind, px, py, z, state = FF.UnpackFind(packed)
+
+  return FF.Take(zone, kind, px, py, z, nil, state)
+end
+
+local function TakeIn()
+  for _ = 1, SLICE do
+    local entry = inbox[firstIn]
+
+    if not entry then
+      return
+    end
+
+    inbox[firstIn] = nil
+    firstIn = firstIn + 1
+
+    if type(entry) == "string" then
+      Learn(entry)
+    else
+      entry()
+    end
+  end
+end
+
+-- part, parts and the finds of a whisper, or nothing when it is damaged
+local function Finds(rest)
+  local part, parts, finds = match(rest, "^(%d+)/(%d+);([%w+/]*)$")
+
+  if finds and #finds % FF.FIND == 0 then
+    return tonumber(part), tonumber(parts), finds
+  end
+
+  return nil
+end
+
+local private = {}
+
+function private.hi(rest, sender)
+  if rest ~= Checksum(Sums()) and #packets < BUSY then
+    Offer(sender)
+  end
+end
+
+function private.zones(rest, sender)
+  if GetTime() - askedAt > 60 or #offers >= OFFERS * 2 or find(rest, "[^%w+/]") then
     return
   end
 
-  local parts = Join(items, LINE - #zone[2] - 20)
+  offers[#offers + 1] = { name = sender, sums = rest }
 
-  for index, part in ipairs(parts) do
-    if word == "list" then
-      Push(format("%s list;%s;%d/%d;%s", TAG, zone[2], index, #parts, part), zone[1], index)
-    else
-      Push(format("%s more;%s;%s", TAG, zone[2], part))
+  if not partner then
+    Compare()
+  end
+end
+
+function private.give(rest, sender)
+  if not offered[sender] or find(rest, "[^%w+/]") or #rest % 2 == 1 then
+    return
+  end
+
+  local list = {}
+
+  for at = 1, #rest, 2 do
+    local id = FF.Number(rest, at, 2)
+
+    for code, saved in pairs(FF.db.spots[id] or {}) do
+      if saved[2] ~= "noted" then
+        list[#list + 1] = FF.PackFind(id, code, saved)
+      end
     end
+  end
+
+  offered[sender], served[sender] = nil, GetTime()
+  SendFinds(sender, "take", list)
+end
+
+function private.take(rest, sender)
+  local part, parts, finds = Finds(rest)
+
+  if not part or not partner or partner.name ~= sender or partner.parts[part] then
+    return
+  end
+
+  partner.parts[part], partner.at = true, GetTime()
+  partner.left = (partner.left or parts) - 1
+
+  for at = 1, #finds, FF.FIND do
+    local packed = sub(finds, at, at + FF.FIND - 1)
+
+    partner.has[sub(packed, 1, FF.PLACE)] = FF.Number(packed, FF.PLACE + 1, 2) % 4
+    Queue(packed)
+  end
+
+  if partner.left == 0 then
+    local from = partner
+
+    Queue(function()
+      if partner == from then
+        SendRest()
+      end
+    end)
+  end
+end
+
+function private.rest(rest, sender)
+  local part, parts, finds = Finds(rest)
+
+  if not part or not (served[sender] or offered[sender]) then
+    return
+  end
+
+  -- A few finds that I didn't have are news for the others as well. Many mean that I'm the one who is behind.
+  local spread = parts == 1 and inside and GetTime() - joinedAt > SETTLED
+
+  AskSoon()
+
+  for at = 1, #finds, FF.FIND do
+    local packed = sub(finds, at, at + FF.FIND - 1)
+
+    Queue(spread and function()
+      local spot, isNew = Learn(packed)
+
+      if isNew then
+        FF.Spread("found", spot)
+      end
+    end or packed)
+  end
+end
+
+-- somebody to compare lists with
+local function Somebody()
+  local count, me, chosen = 0, Me(), nil
+
+  for name in pairs(names) do
+    if name ~= me and not Ignored(name) then
+      count = count + 1
+      chosen = random() * count < 1 and name or chosen
+    end
+  end
+
+  return chosen
+end
+
+local function Ask()
+  local name = Somebody()
+
+  askAt = GetTime() + pause * (1 + random() / 2)
+  pause = min(pause * 2, LATE)
+
+  if name and not partner then
+    askedAt, askedWho = GetTime(), name
+    Whisper(name, "hi;" .. Checksum(Sums()))
+  end
+end
+
+-- offline, or on a side that can't be whispered to
+local function Gone(name)
+  names[name], offered[name], served[name] = nil, nil, nil
+
+  for index = #packets, 1, -1 do
+    if packets[index][2] == name then
+      remove(packets, index)
+    end
+  end
+
+  if partner and partner.name == name then
+    Compare()
+  end
+
+  if askedWho == name then
+    askedWho, askAt = nil, GetTime() + 1  -- then somebody else
   end
 end
 
 -- receiving
 
--- nobody needs to send more than a line a second or a find every few seconds; whoever does is ignored for a while
+-- nobody needs to send that much; whoever does is ignored for a while
 local function Fair(sender, isFind)
   local now = GetTime()
   local seen = senders[sender]
@@ -203,214 +503,108 @@ local function Fair(sender, isFind)
 end
 
 -- adds a find that somebody else reported; also returns whether it is news
-function FF.Take(zone, kind, px, py, z, finder)
-  if not zone or Count(Digests()[zone[1]]) >= ZONE_MAX then
+function FF.Take(zone, kind, px, py, z, finder, state)
+  if not zone or FF.Bogus(px, py)
+    or (FF.counts[zone[1]] or 0) >= ZONE_MAX and not FF.Find(zone[1], FF.Fields(kind, px, py)) then
     return nil, false
   end
 
-  local missing = extra[zone[1]]
-
-  if missing then
-    missing.codes[FF.Fields(kind, px, py)] = nil
-  end
-
-  return FF.Put(zone, kind, px, py, z, "shared", finder, time())
+  return FF.Put(zone, kind, px, py, z, "shared", finder, time(), state)
 end
 
-local function TakeAll(zone, body)
-  for word, px, py, z in gmatch(body, ITEM) do
-    FF.Take(FF.Item(zone, word, px, py, z))
-  end
-end
+-- "a newer version is out", once two players have it
+local function Hear(version, sender)
+  local function Value(text)
+    local major, minor, patch = match(text or "", "^(%d+)%.(%d+)%.?(%d*)$")
 
-local function Others()
-  local count = 0
-
-  for name in pairs(names) do
-    count = count + (name ~= UnitName("player") and 1 or 0)
+    return major and tonumber(major) * 1e6 + tonumber(minor) * 1e3 + (tonumber(patch) or 0) or 0
   end
 
-  return count
-end
+  local mine = GetAddOnMetadata("FrostveilFinder", "Version")
 
--- how long to wait for somebody else to answer first; with many players around the answers need more room
-local function Pause()
-  return 1 + random() * (4 + min(Others() / 5, 20))
-end
-
--- several lines that belong together: returns them as one once all have arrived
-local function Collect(key, part, parts, body)
-  local now = GetTime()
-  local set = heard[key]
-
-  part, parts = tonumber(part), tonumber(parts)
-
-  if parts < 1 or parts > 30 or part < 1 or part > parts then
-    return nil
-  end
-
-  if not set or set.parts ~= parts or now - set.at > 60 then
-    set = { parts = parts, count = 0, lines = {} }
-    heard[key] = set
-  end
-
-  set.at = now
-  set.count = set.count + (set.lines[part] and 0 or 1)
-  set.lines[part] = body
-
-  if set.count < parts then
-    return nil
-  end
-
-  heard[key] = nil
-
-  return table.concat(set.lines, ";")
-end
-
--- all: a complete summary, where a zone that isn't named has nothing
-local function Compare(summary, all)
-  if Away() then
-    return
-  end
-
-  local own, theirs, now, rank = Digests(), {}, GetTime(), 0
-
-  for id, digest in gmatch(summary, "(%d+)=([%d.]+)") do
-    theirs[tonumber(id)] = digest
-  end
-
-  for id = 1, #FF.zones do
-    local mine, others = Count(own[id]), Count(theirs[id])
-
-    if (all or theirs[id]) and (own[id] or "0.0") ~= (theirs[id] or "0.0") then
-      if mine > 0 and (not all or mine >= others) then
-        -- one zone after the other, or a full list would come from everyone at once
-        due[id] = due[id] or now + rank + Pause()
-        rank = rank + 1
-      elseif all and others > mine then
-        wanted[id] = true
-        wantAt = wantAt or now + Pause()
-      end
-    end
-  end
-end
-
--- Somebody else is sending the list of a zone that I have in my queue: mine isn't needed. Unless we both started at
--- the same moment, then one has to go on.
-local function KeepSending(id, sender)
-  for _, entry in ipairs(queue) do
-    if entry.zone == id then
-      return entry.part > 1 and UnitName("player") < sender
-    end
-  end
-
-  return false
-end
-
-local ops = {}
-
-function ops.have(rest, sender)
-  local part, parts, body = match(rest, "^(%d+)/(%d+);(.*)$")
-  local summary = part and Collect("have" .. sender, part, parts, body)
-
-  if summary then
-    Compare(summary, true)
-  end
-end
-
-function ops.want(rest, sender)
-  local part, parts, body = match(rest, "^(%d+)/(%d+);(.*)$")
-  local summary = part and Collect("want" .. sender, part, parts, body)
-
-  if summary then
-    -- the answer goes to everybody, so there is no need to ask for the same
-    for id in gmatch(summary, "(%d+)=") do
-      wanted[tonumber(id)] = nil
+  if not newer.told and #version < 9 and Value(version) > Value(mine) then
+    if newer.name and newer.name ~= sender then
+      newer.told = true
+      FF.Say("version %s is out, you have %s. Get it in #addons on the Ebonhold Discord or at "
+        .. "github.com/myAgentic/Moophistos-Addons", version, mine)
     end
 
-    Compare(summary, false)
+    newer.name = sender
   end
 end
 
-function ops.list(rest, sender)
-  local name, part, parts, body = match(rest, "^([^;]+);(%d+)/(%d+);(.*)$")
-  local zone = name and FF.ZoneNamed(name)
+-- the spot that a packed place means, on the list or not
+local function SpotAt(text, at)
+  local zone, kind, px, py = FF.UnpackPlace(text, at)
 
   if not zone then
-    return
+    return nil
   end
 
-  local id = zone[1]
+  local x, y = FF.World(zone, px, py)
 
-  due[id], wanted[id] = nil, nil
+  return FF.Find(zone[1], FF.Fields(kind, px, py)) or FF.Known(zone[3], x, y, nil, kind), zone, kind, px, py
+end
 
-  if not KeepSending(id, sender) then
-    for index = #queue, 1, -1 do
-      if queue[index].zone == id then
-        table.remove(queue, index)
-      end
-    end
-  end
+local said = {}
 
-  TakeAll(zone, body)
+function said.hi(rest, sender)
+  Hear(match(rest, "^[%d.]*"), sender)
 
-  local all = Collect("list" .. id .. sender, part, parts, body)
-
-  if not all or Away() then
-    return
-  end
-
-  local theirs, missing = {}, {}
-
-  for word, px, py, z in gmatch(all, ITEM) do
-    local known, kind, x, y = FF.Item(zone, word, px, py, z)
-
-    if known then
-      theirs[FF.Fields(kind, x, y)] = true
-    end
-  end
-
-  for code, saved in pairs(FF.db.spots[id] or {}) do
-    if saved[2] ~= "noted" and not theirs[code] then
-      missing[code] = true
-    end
-  end
-
-  if next(missing) then
-    extra[id] = { at = GetTime() + Pause(), codes = missing }
+  if inside and GetTime() - joinedAt > SETTLED and #packets < BUSY and random() * Others() < OFFERS then
+    Offer(sender)
   end
 end
 
-function ops.more(rest)
-  local name, body = match(rest, "^([^;]+);(.*)$")
-  local zone = name and FF.ZoneNamed(name)
+function said.news(rest, sender)
+  local opened, wrong, finds, sum = match(Unsober(rest), "^([%w+/]*);([%w+/]*);([%w+/]*);([%w+/][%w+/])")
 
-  if zone then
-    TakeAll(zone, body)
-  end
-end
-
--- typed by a person: only if it clearly tells where something is, not a question or a score like "3/5 gifts"
-local function ReadTyped(text)
-  if (find(text, "%d%.%d") or find(text, "%d,%d+%s+%d+,%d")) and not find(text, "?", 1, true) then
-    return FF.Read(text)
+  -- the game's language filter may have found a bad word in there
+  if not sum or sum ~= Checksum(opened .. ";" .. wrong .. ";" .. finds) then
+    return
   end
 
-  return nil
+  for at = 1, #opened - FF.PLACE + 1, FF.PLACE do
+    local spot, zone, kind, px, py = SpotAt(opened, at)
+
+    if spot then
+      FF.Confirm(spot, sender)
+    else
+      -- I missed that one; how sure it is comes with the next comparison
+      FF.Take(zone, kind, px, py)
+    end
+  end
+
+  for at = 1, min(#wrong, WRONG_MAX * FF.PLACE) - FF.PLACE + 1, FF.PLACE do
+    local spot = SpotAt(wrong, at)
+
+    if spot then
+      FF.Doubt(spot, sender)
+    end
+  end
+
+  for at = 1, #finds - FF.FIND + 1, FF.FIND do
+    local packed = sub(finds, at, at + FF.FIND - 1)
+
+    news.found[sub(packed, 1, FF.PLACE)] = nil  -- no need to say that again
+    Queue(packed)
+  end
 end
 
 local function Receive(text, sender)
-  if not FF.db.share then
+  text = FF.Own(text)
+
+  if not text then
     return
   end
 
-  local me = sender == UnitName("player")
+  local me = sender == Me()
   local word, rest = match(text, "^" .. TAG .. " (%a+);(.*)$")
 
   if word then
-    local run = ops[gsub(word, "sh+", "s")]
+    local run = said[gsub(word, "sh+", "s")]
 
-    if run and not me and Fair(sender) then
+    if run and not me and not Ignored(sender) and Fair(sender) then
       run(rest, sender)
     end
 
@@ -419,62 +613,93 @@ local function Receive(text, sender)
 
   local zone, kind, px, py, z = FF.Decode(text)
 
-  if not zone then
-    zone, kind, px, py = ReadTyped(text)
-  end
+  if zone and (me or Fair(sender, true)) then
+    local spot, isNew = FF.Take(zone, kind, px, py, z, sender)
 
-  if zone and kind and (me or Fair(sender, true)) then
-    local spot, news = FF.Take(zone, kind, px, py, z, sender)
-
-    if news then
+    if not spot or Ignored(sender) then
+      return  -- on the list like everyone's, but hidden, see FF.Wrong
+    elseif isNew then
       FF.Announce(spot, sender, me)
+    elseif not me then
+      FF.Confirm(spot, sender)  -- found it without knowing that it's on the list
     end
   end
 end
 
--- Chat: the channel has to belong to a chat window or the game doesn't deliver it, so its lines are filtered out
--- there instead. FF.db.visible shows them.
+local function ReceivePrivate(text, sender)
+  local word, rest = match(text, "^(%a+);(.*)$")
+  local run = word and private[word]
 
--- the game gives the name alone, with its number ("5. Frostveil"), or both, depending on the event
-local function IsOurs(channelString, name)
-  return lower(name or "") == lower(CHANNEL) or gsub(lower(channelString or ""), "^%d+%.%s*", "") == lower(CHANNEL)
+  if run and sender ~= Me() and not Ignored(sender)
+    and (word == "take" or word == "rest" or Fair(sender)) then
+    run(rest, sender)
+  end
+end
+
+-- Chat: what goes on in the channel never shows in the General tab, only in a tab of its own, see Tab.lua. What the addons
+-- tell each other shows nowhere.
+
+-- the game gives the name alone, with its number ("5. Frostveil2"), or both, depending on the event
+local function Is(which, channelString, name)
+  return which[lower(name or "")] or which[(gsub(lower(channelString or ""), "^%d+%.%s*", ""))] or false
 end
 
 function FF.Link(zone, kind, px, py)
   return format("|cffffd200|Hfrostveil:%d;%s|h[%s %.1f, %.1f]|h|r", zone[1], FF.Fields(kind, px, py), zone[2], px, py)
 end
 
-local function FilterChat(_, _, text, sender, language, channelString, ...)
+local function FilterChat(frame, _, text, sender, language, channelString, ...)
   local name = select(5, ...)
 
-  if not IsOurs(channelString, name) then
-    return false
+  if not Is(OURS, channelString, name) then
+    return Is(OLD, channelString, name)
   end
 
-  if not FF.db.visible or match(text, "^" .. TAG .. " %a+;") then
+  local own = FF.Own(text)
+
+  if frame == DEFAULT_CHAT_FRAME or Ignored(sender) or own and match(own, "^" .. TAG .. " %a+;") then
     return true
   end
 
-  local zone, kind, px, py = FF.Decode(text)
+  local zone, kind, px, py = FF.Decode(own or "")
 
   if zone then
-    return false, format("found a %s%s|r: %s", FF.COLORS[kind], FF.WORDS[kind], FF.Link(zone, kind, px, py)), sender, language, channelString, ...
+    return false, format("found a %s%s|r: %s", FF.COLORS[kind], FF.WORDS[kind], FF.Link(zone, kind, px, py)), sender,
+      language, channelString, ...
   end
 
   return false
 end
 
--- who comes and goes would only fill the chat; that you joined or left is worth a line if you see the channel at all
-local function FilterNotice(_, event, text, _, _, channelString, _, _, _, _, name)
-  if not IsOurs(channelString, name) then
-    return false
+-- who comes and goes would only fill the chat; that you joined or left is worth a line in a window of your own
+local function FilterNotice(frame, event, text, _, _, channelString, _, _, _, _, name)
+  if not Is(OURS, channelString, name) then
+    return Is(OLD, channelString, name)
   end
 
   if event == "CHAT_MSG_CHANNEL_LIST" then
     return censusAt ~= nil and GetTime() - censusAt < 5  -- hidden only when the addon asked for it
   end
 
-  return not FF.db.visible or find(text or "", "^YOU_") == nil
+  return frame == DEFAULT_CHAT_FRAME or find(text or "", "^YOU_") == nil
+end
+
+-- "No player named X is currently playing" after a whisper of the addon
+local missing = "^" .. gsub(gsub(ERR_CHAT_PLAYER_NOT_FOUND_S, "[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"), "%%%%s", "(.+)") .. "$"
+
+local function FilterSystem(_, _, text)
+  local name = match(text or "", missing)
+
+  if not name and lastWhispered and text == ERR_PLAYER_WRONG_FACTION and GetTime() - whispered[lastWhispered] < 2 then
+    name = lastWhispered
+  end
+
+  if name and whispered[name] and GetTime() - whispered[name] < 10 then
+    Gone(name)
+    return true
+  end
+
+  return false
 end
 
 function FF.Talk(text)
@@ -485,8 +710,8 @@ function FF.Talk(text)
   elseif index then
     SendChatMessage(text, "CHANNEL", nil, index)
 
-    if not FF.db.visible then
-      FF.Say("sent. The channel is hidden from your chat, /fv chat shows what people answer.")
+    if not FF.db.tab then
+      FF.Say("sent. |cffffd200/fv chat|r opens the tab where you see what people answer.")
     end
   else
     FF.Say("not in the %s channel right now.", CHANNEL)
@@ -495,13 +720,13 @@ end
 
 -- joining
 
--- whether this character is in the channel; the game then brings it back at the next login
-local function Remember(member)
-  FF.db.member[UnitName("player") .. "-" .. GetRealmName()] = member or nil
+-- which channel of ours this character is in; the game then brings it back at the next login
+local function Remember(name)
+  FF.db.member[Me() .. "-" .. GetRealmName()] = name
 end
 
 local function WasIn()
-  return FF.db.member[UnitName("player") .. "-" .. GetRealmName()]
+  return FF.db.member[Me() .. "-" .. GetRealmName()]
 end
 
 -- your channels as one text, and how many there are
@@ -513,60 +738,90 @@ local function Channels()
     list[index] = tostring(value)
   end
 
-  return table.concat(list, ","), count
+  return concat(list, ","), count
 end
 
--- The game only delivers a channel that belongs to a chat window. So it always does, and what shouldn't be seen is left
--- to FilterChat.
-local function InWindow(name)
-  for window = 1, NUM_CHAT_WINDOWS do
-    local list = { GetChatWindowChannels(window) }
-
-    -- name, number of its zone, name, number of its zone, ...
-    for index = 1, #list, 2 do
-      if lower(tostring(list[index])) == lower(name) then
-        return true
-      end
-    end
-  end
-
-  return false
-end
-
--- somebody who wants it out of the way takes it out of the chat tab, and then no find arrives any more
+-- somebody who closes the tab takes the channel out of the last window that had it, and then no find arrives any more
 local function KeepInWindow(name)
-  if repairs == REPAIRS or GetTime() - repairedAt < REPAIR_AFTER or InWindow(name) then
+  if repairs == REPAIRS or GetTime() - repairedAt < REPAIR_AFTER or FF.InWindow(name) then
     return
   end
 
   repairs, repairedAt = repairs + 1, GetTime()
-  FF.db.visible = false
-  ChatFrame_AddChannel(DEFAULT_CHAT_FRAME, name)
+  FF.db.tab = false
+  FF.PlaceChannel(name)
 
   if repairs == 1 then
-    FF.Say("the channel %s has to stay in one of your chat tabs, or the game stops delivering finds. It is back in there, "
-      .. "but hidden, so you won't see it.", CHANNEL)
+    FF.Say("live finds no longer show in your chat, but they still arrive. |cffffd200/fv chat|r opens the tab for them again.")
   end
 end
 
-local function Enter()
-  -- version 1.0 used a hidden channel of its own, which the game would rejoin at every login
-  if tries == 0 and (GetChannelName(OLD_CHANNEL) or 0) > 0 then
-    LeaveChannelByName(OLD_CHANNEL)
+local function TellTab(tab)
+  FF.Say("live finds show in the chat tab %s. |cffffd200/fv chat|r closes it.", tab)
+end
+
+function FF.ShowTab(on)
+  local _, name = FF.InChannel()
+
+  FF.db.tab = on
+
+  if not name then
+    FF.Say(on and "the chat tab opens as soon as you are in the channel." or "no chat tab for live finds.")
+  elseif on then
+    local tab = FF.PlaceChannel(name)
+
+    if tab then
+      TellTab(tab)
+    else
+      FF.db.tab = false
+      FF.Say("all your chat windows are in use. Close one, then type |cffffd200/fv chat|r again.")
+    end
+  else
+    FF.CloseTab(name)
+    FF.Say("live finds no longer show in your chat, but they still arrive. |cffffd200/fv chat|r opens the tab for them again.")
+  end
+end
+
+-- returns whether there was one
+local function LeaveOld()
+  local _, name = Joined(OLD)
+
+  if name then
+    FF.AdoptTab(name)
+    LeaveChannelByName(name)
   end
 
+  return name ~= nil
+end
+
+local function SayHi()
+  greeted, askedAt, askAt = true, GetTime(), nil
+  AskSoon()
+  lines[#lines + 1] = { format("%s hi;%s;?", TAG, GetAddOnMetadata("FrostveilFinder", "Version")) }
+end
+
+local function Enter()
   local _, name = FF.InChannel()
 
   if name then
-    joinIn, tries, inside, gaveUp, full = nil, 0, true, false, false
+    joinIn, tries, inside, joinedAt, gaveUp, full = nil, 0, true, GetTime(), false, false
+    askAt, greeted = GetTime() + 2 + random() * 4, false
+    Remember(CHANNEL)
+    FF.Census(true)
 
-    if not InWindow(name) then
-      ChatFrame_AddChannel(DEFAULT_CHAT_FRAME, name)
+    -- last, because other addons for the chat may have changed what this calls
+    local tab, isNew = FF.PlaceChannel(name)
+
+    if isNew then
+      TellTab(tab)
     end
 
-    Remember(true)
-    FF.Tell()
-    FF.Census(true)
+    return
+  end
+
+  if LeaveOld() then
+    Remember(nil)
+    joinIn, calm = 1, 0
     return
   end
 
@@ -581,7 +836,7 @@ local function Enter()
     if not full then
       FF.Say("you are in %d chat channels, more isn't possible. Until you leave one, finds only go to your guild and "
         .. "group. /chatlist shows your channels, /leave 7 leaves number 7.", MAX_CHANNELS)
-      FF.Tell()
+      askAt, greeted = GetTime() + 2, false
     end
 
     joinIn, tries, gaveUp, full = ROOM_CHECK, 0, true, true
@@ -592,8 +847,8 @@ local function Enter()
 
   if tries == JOIN_TRIES then
     -- guild and group it is; once more later, in case the server was only busy
+    askAt, greeted = GetTime() + 2, false
     joinIn, tries, gaveUp = not gaveUp and JOIN_AGAIN or nil, 0, true
-    FF.Tell()
     return
   end
 
@@ -601,30 +856,11 @@ local function Enter()
   JoinChannelByName(CHANNEL, nil, DEFAULT_CHAT_FRAME:GetID())
 end
 
-function FF.SetSharing(on)
-  FF.db.share = on
-
-  if on then
-    joinIn, tries, gaveUp, full = 0, 0, false, false
-    return
-  end
-
-  urgent, queue, due, wanted, extra = {}, {}, {}, {}, {}
-  joinIn, tellAt, wantAt, inside, names = nil, nil, nil, false, {}
-  Remember(false)
-
-  local _, name = FF.InChannel()
-
-  if name then
-    LeaveChannelByName(name)
-  end
-end
-
 -- who is in the channel; the answer comes as chat lines with the names
 function FF.Census(now)
   local _, name = FF.InChannel()
 
-  if name and (now or not censusAt or GetTime() - censusAt > 60) then
+  if name and (now or not censusAt or GetTime() - censusAt > 600) then
     censusAt = GetTime()
     ListChannelByName(name)
   end
@@ -645,9 +881,7 @@ local function Counted(text)
 end
 
 function FF.SharingState()
-  if not FF.db.share then
-    return "sharing is off", false
-  elseif FF.InChannel() then
+  if FF.InChannel() then
     local others = Others()
 
     return others > 0 and format("live with %d other %s", others, others == 1 and "player" or "players")
@@ -661,12 +895,71 @@ function FF.SharingState()
   return "joining the channel", false
 end
 
-local function Update(_, elapsed)
-  if not FF.db.share then
-    return
+-- once a second
+local function Look()
+  if inside then
+    local _, name = FF.InChannel()
+
+    if name then
+      KeepInWindow(name)
+      LeaveOld()  -- in case the game was late bringing it back
+    else
+      -- left by hand
+      inside, gaveUp, joinIn, names = false, true, JOIN_AGAIN, {}
+      Remember(nil)
+      FF.Say("you left the channel %s. Without it you don't get what others find, and they don't get what you find, so the "
+        .. "addon goes back in after %d minutes.", CHANNEL, JOIN_AGAIN / 60)
+    end
   end
 
+  if joinIn then
+    local list = Channels()
+
+    calm, channelList = list ~= "" and list == channelList and calm + 1 or 0, list
+  end
+end
+
+local function Work()
   local now = GetTime()
+
+  if partner and now - partner.at > PATIENCE then
+    Compare()
+  end
+
+  if askAt and now >= askAt and (inside or gaveUp) then
+    if greeted then
+      Ask()
+    elseif not Away() then
+      SayHi()
+    end
+  end
+
+  if newsAt and now >= newsAt and (inside or gaveUp) and not Away() then
+    SendNews()
+  end
+
+  if lines[1] and sinceLine >= GAP and (inside or gaveUp) then
+    local line = remove(lines, 1)
+
+    sinceLine = 0
+    Send(line[1], line[2])
+  end
+
+  if packets[1] and sincePacket >= PRIVATE_GAP then
+    local packet = remove(packets, 1)
+
+    sincePacket, lastWhispered, whispered[packet[2]] = 0, packet[2], now
+    SendAddonMessage(PRIVATE, packet[1], "WHISPER", packet[2])
+  end
+end
+
+local function Update(_, elapsed)
+  if inbox[firstIn] then
+    TakeIn()
+  end
+
+  sinceLine, sincePacket = sinceLine + elapsed, sincePacket + elapsed
+  sinceLook, sinceCheck = sinceLook + elapsed, sinceCheck + elapsed
 
   if joinIn then
     joinIn = joinIn - elapsed
@@ -676,83 +969,21 @@ local function Update(_, elapsed)
     end
   end
 
-  sinceCheck = sinceCheck + elapsed
-
   if sinceCheck >= 1 then
     sinceCheck = 0
-
-    -- left by hand: stay out of it until sharing is switched on again or the next login
-    if inside then
-      local _, name = FF.InChannel()
-
-      if name then
-        KeepInWindow(name)
-      else
-        inside, gaveUp = false, true
-        Remember(false)
-      end
-    end
-
-    if joinIn then
-      local list = Channels()
-
-      calm, channelList = list ~= "" and list == channelList and calm + 1 or 0, list
-    end
+    Look()
   end
 
-  if tellAt and now >= tellAt and not Away() and (inside or gaveUp) then
-    tellAt = now + TELL_EVERY + random() * 600
-    PushSummary("have", Digests())
-  end
-
-  if wantAt and now >= wantAt then
-    wantAt = nil
-
-    if next(wanted) then
-      PushSummary("want", wanted)
-      wanted = {}
-    end
-  end
-
-  if #queue < 10 then
-    for id, at in pairs(due) do
-      if now >= at then
-        due[id] = nil
-        PushFinds("list", FF.zones[id], FF.db.spots[id] or {})
-        break
-      end
-    end
-
-    for id, missing in pairs(extra) do
-      if now >= missing.at then
-        extra[id] = nil
-        PushFinds("more", FF.zones[id], missing.codes)
-        break
-      end
-    end
-  end
-
-  since = since + elapsed
-
-  if since >= GAP and (inside or gaveUp) then
-    if urgent[1] then
-      since = 0
-      Send(table.remove(urgent, 1), true)
-    elseif queue[1] and not Away() then
-      since = 0
-      Send(table.remove(queue, 1).line)
-    end
+  if sinceLook >= 0.2 then
+    sinceLook = 0
+    Work()
   end
 end
 
 function FF.StartChannel()
   startedAt = GetTime()
-
-  for id in pairs(FF.db.spots) do
-    FF.dirty[id] = true
-  end
-
   ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", FilterChat)
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", FilterSystem)
 
   for _, event in ipairs({ "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN",
     "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST" }) do
@@ -779,32 +1010,49 @@ function FF.StartChannel()
     end
   end
 
+  local events = {}
+
+  function events.CHAT_MSG_ADDON(prefix, text, kind, sender)
+    if prefix == TAG then
+      Receive(text, sender)
+    elseif prefix == PRIVATE and kind == "WHISPER" then
+      ReceivePrivate(text, sender)
+    end
+  end
+
+  function events.CHAT_MSG_CHANNEL(text, sender, _, channelString, _, _, _, _, name)
+    if Is(OURS, channelString, name) then
+      names[sender] = true
+      Receive(text, sender)
+    end
+  end
+
+  function events.CHAT_MSG_CHANNEL_LIST(text, _, _, channelString, _, _, _, _, name)
+    if Is(OURS, channelString, name) then
+      Counted(text)
+    end
+  end
+
+  function events.CHAT_MSG_CHANNEL_JOIN(_, who, _, channelString, _, _, _, _, name)
+    if Is(OURS, channelString, name) then
+      names[who] = true
+    end
+  end
+
+  function events.CHAT_MSG_CHANNEL_LEAVE(_, who, _, channelString, _, _, _, _, name)
+    if Is(OURS, channelString, name) then
+      names[who] = nil
+    end
+  end
+
   local frame = CreateFrame("Frame")
 
-  frame:RegisterEvent("CHAT_MSG_CHANNEL")
-  frame:RegisterEvent("CHAT_MSG_CHANNEL_LIST")
-  frame:RegisterEvent("CHAT_MSG_ADDON")
+  for event in pairs(events) do
+    frame:RegisterEvent(event)
+  end
+
   frame:SetScript("OnEvent", function(_, event, ...)
-    if event == "CHAT_MSG_ADDON" then
-      local prefix, text, _, sender = ...
-
-      if prefix == TAG then
-        Receive(text, sender)
-      end
-
-      return
-    end
-
-    local text, sender, _, channelString, _, _, _, _, name = ...
-
-    if IsOurs(channelString, name) then
-      if event == "CHAT_MSG_CHANNEL_LIST" then
-        Counted(text)
-      else
-        names[sender] = true
-        Receive(text, sender)
-      end
-    end
+    events[event](...)
   end)
   frame:SetScript("OnUpdate", Update)
 end

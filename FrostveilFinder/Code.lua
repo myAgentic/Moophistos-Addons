@@ -12,8 +12,8 @@
 
 local _, FF = ...
 
-local byte, find, format, gsub, lower, match = string.byte, string.find, string.format, string.gsub, string.lower,
-  string.match
+local byte, find, format, gsub, lower, match, sub = string.byte, string.find, string.format, string.gsub, string.lower,
+  string.match, string.sub
 local abs, floor = math.abs, math.floor
 
 local PRIME = 99991                     -- checksums stay below this
@@ -22,6 +22,12 @@ local KINDS = { gift = "g", present = "p" }  -- as Plain returns them
 
 FF.TAG = "FV1"
 FF.PRIME = PRIME
+
+-- How sure a find is. When two players compare their lists, the higher number counts for both.
+FF.POSSIBLE = 0                         -- one player opened it
+FF.DOUBTED = 1                          -- and another one found nothing there
+FF.WRONG = 2                            -- two found nothing there, or whoever added it takes it back
+FF.CONFIRMED = 3                        -- two players opened it, so it is there whatever others say
 
 function FF.Hash(text)
   local sum = 0
@@ -90,6 +96,20 @@ function FF.Item(zone, word, px, py, z)
   end
 
   return nil
+end
+
+-- Ebonhold puts a tag in front of what players in Torment write, in every channel: "[Torment I] FV1;Elwynn ...". So
+-- this looks for the start of a code and returns the line from there, or nothing if a person wrote it.
+function FF.Own(text)
+  local at = find(text, FF.TAG .. "[; ]")
+
+  return at and sub(text, at) or nil
+end
+
+-- Up to 1.3.1 a tagged line of a list was read as if a person had typed it, and "part 1/2 of Tanaris" became a spot at
+-- 1.0, 2.0. A list never has more than 10 parts, so these all lie in the upper left corner of a map.
+function FF.Bogus(px, py)
+  return px % 1 == 0 and py % 1 == 0 and px >= 1 and px <= py and py <= 10
 end
 
 function FF.Decode(text)

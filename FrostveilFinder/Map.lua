@@ -9,14 +9,19 @@ local SIZE = 18
 local NOTES = {
   tree = "Under the Winter Veil tree.",
   mine = "You found this one.",
-  noted = "You found this one.",
+  noted = "Your own note, others don't get it.",
   shared = "Found by another player.",
   seen = "You saw one from here.",
 }
+local PALE = 0.55                       -- how solid the icon of an unconfirmed find is
 local MERGE = 0.016                     -- share of the map within which exact spots become one pin
 
 local pins, groups = {}, {}
 local drawnMap, drawnLevel, drawnAt
+
+function FF.Solid(spot)
+  return FF.Sure(spot) and not spot.radius and 1 or PALE
+end
 
 -- the text for a pin, here and on the minimap
 function FF.Tip(tooltip, spot, count)
@@ -24,7 +29,23 @@ function FF.Tip(tooltip, spot, count)
   tooltip:AddLine(FF.Where(spot), 1, 1, 1)
   tooltip:AddLine(spot.source == "shared" and spot.finder and "Found by " .. spot.finder .. "." or NOTES[spot.source],
     0.7, 0.7, 0.7)
+  FF.TipStatus(tooltip, spot)
   tooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
+end
+
+-- how sure this one is
+function FF.TipStatus(tooltip, spot)
+  if not spot.code or spot.source == "noted" then
+    return
+  end
+
+  if spot.state == FF.CONFIRMED then
+    tooltip:AddLine("Confirmed: several players opened it.", 0.38, 0.88, 0.44)
+  elseif spot.state == FF.DOUBTED then
+    tooltip:AddLine("Possible, but one player found nothing here.", 1, 0.45, 0.45)
+  elseif spot.source == "shared" then
+    tooltip:AddLine("Possible: only one player has opened it so far.", 1, 0.7, 0.25)
+  end
 end
 
 local function OnEnter(self)
@@ -66,8 +87,8 @@ local function Group(zone)
         for index = 1, count do
           local group = groups[index]
 
-          if not group.spot.radius and group.spot.kind == spot.kind and abs(group.x - px) < MERGE
-            and abs(group.y - py) < MERGE * 1.5 then
+          if not group.spot.radius and group.spot.kind == spot.kind and FF.Sure(group.spot) == FF.Sure(spot)
+            and abs(group.x - px) < MERGE and abs(group.y - py) < MERGE * 1.5 then
             home = group
             break
           end
@@ -99,6 +120,7 @@ local function Draw()
 
     pin.group = group
     pin.icon:SetTexture(FF.ICONS[group.spot.kind])
+    pin.icon:SetAlpha(FF.Solid(group.spot))
     -- Gifts are the rare ones, so they lie on top
     pin:SetFrameLevel(WorldMapButton:GetFrameLevel() + (group.spot.kind == "g" and 5 or 4))
     pin:ClearAllPoints()
