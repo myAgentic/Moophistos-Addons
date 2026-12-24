@@ -13,7 +13,7 @@ local function Export()
 
   for _, spots in pairs(FF.spots) do
     for _, spot in ipairs(spots) do
-      if spot.code and spot.source ~= "noted" and not spot.given then
+      if spot.code and spot.source ~= "noted" and not spot.given and not FF.Rejected(spot) then
         list[#list + 1] = spot
       end
     end
@@ -229,6 +229,7 @@ local COMMANDS = {
       FF.Say("nothing on the list within 30 yards of you.")
     end
   end,
+  missing = FF.NotThere,
   undo = FF.Unmark,
   import = function(rest)
     if rest == "" then
@@ -248,7 +249,7 @@ local COMMANDS = {
   button = Toggle("button", "minimap button", function(on) FF.SetButton(on) end),
   help = function()
     FF.Say("/fv opens the window, /frostveil turns the arrow on or off, /fv scan shows what's in your zone.")
-    FF.Say("skip, reset, undo, list, status, add, add present, remove, export, import, say <text>")
+    FF.Say("skip, reset, undo, list, status, add, add present, missing, remove, export, import, say <text>")
     FF.Say("on or off: arrow, share, chat, popup, sound, map, minimap, button")
   end,
 }

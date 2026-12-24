@@ -8,7 +8,9 @@
 --   FV1 want;<part>/<parts>;<zone number>=<count>.<checksum>;...   "send me these zones"
 --   FV1 list;<zone>;<part>/<parts>;<type>;<x>;<y>;<height>;...     all finds of a zone
 --   FV1 more;<zone>;<type>;<x>;<y>;<height>;...                    finds that a list just sent didn't have
--- The last four never show up in chat. Whoever answers first answers for everyone, the others drop theirs.
+--   FV1 vote;<zone>;<type>;<x>;<y>;<+ or ->;...                    "I opened these" (+) or "they aren't there" (-). Only
+--                                                                  ever your own, so nobody can vote in another name.
+-- The last five never show up in chat. Whoever answers first answers for everyone, the others drop theirs.
 --
 -- A line that somebody types, like "gift in bloodmyst isle 52.7 53.2", counts as a find as well.
 
@@ -124,6 +126,16 @@ function FF.Share(spot)
   end
 end
 
+local function VoteLine(zone, votes)
+  return format("%s vote;%s;%s", TAG, zone[2], votes)
+end
+
+function FF.ShareVote(spot, opened)
+  if FF.db.share then
+    urgent[#urgent + 1] = VoteLine(spot.zone, spot.code .. ";" .. (opened and "+" or "-"))
+  end
+end
+
 -- tell everyone what you have, so the differences get sent both ways
 function FF.Tell()
   tellAt = GetTime() + 2 + random() * 4
@@ -180,6 +192,29 @@ local function PushFinds(word, zone, codes)
       Push(format("%s list;%s;%d/%d;%s", TAG, zone[2], index, #parts, part), zone[1], index)
     else
       Push(format("%s more;%s;%s", TAG, zone[2], part))
+    end
+  end
+end
+
+-- your votes again, for those who weren't online. An opening only matters where somebody else found nothing.
+local function PushVotes()
+  local me, zones = UnitName("player"), {}
+
+  for key, name in pairs(FF.db.voted) do
+    local _, missing = FF.Votes(key)
+
+    if name == me and missing > 0 then
+      local id, code = match(key, "^(%d+);(.+)$")
+
+      id = tonumber(id)
+      zones[id] = zones[id] or {}
+      table.insert(zones[id], code .. ";" .. (FF.db.votes[key][me] > 0 and "+" or "-"))
+    end
+  end
+
+  for id, items in pairs(zones) do
+    for _, part in ipairs(Join(items, LINE - #FF.zones[id][2] - 20)) do
+      Push(VoteLine(FF.zones[id], part))
     end
   end
 end
@@ -387,6 +422,24 @@ function ops.more(rest)
 
   if zone then
     TakeAll(zone, body)
+  end
+end
+
+function ops.vote(rest, sender)
+  local name, body = match(rest, "^([^;]+);(.*)$")
+  local zone = name and FF.ZoneNamed(name)
+
+  for word, px, py, sign in gmatch(zone and body or "", "(%a+);([%d.]+);([%d.]+);([+-])") do
+    local known, kind, x, y = FF.Item(zone, word, px, py)
+
+    if known then
+      local wx, wy = FF.World(zone, x, y)
+      local spot = FF.Find(zone[1], FF.Fields(kind, x, y)) or FF.Known(zone[3], wx, wy, nil, kind)
+
+      if spot and spot.code then
+        FF.Vote(spot, sender, sign == "+")
+      end
+    end
   end
 end
 
@@ -703,6 +756,7 @@ local function Update(_, elapsed)
   if tellAt and now >= tellAt and not Away() and (inside or gaveUp) then
     tellAt = now + TELL_EVERY + random() * 600
     PushSummary("have", Digests())
+    PushVotes()
   end
 
   if wantAt and now >= wantAt then

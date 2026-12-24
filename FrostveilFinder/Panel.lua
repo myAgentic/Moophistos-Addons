@@ -94,9 +94,7 @@ local function Row(y)
   row:SetScript("OnEnter", function(self)
     if self.spot then
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:SetText(FF.NAMES[self.spot.kind])
-      GameTooltip:AddLine(FF.Where(self.spot), 1, 1, 1)
-      GameTooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
+      FF.Tip(GameTooltip, self.spot, 1)
       GameTooltip:Show()
     end
   end)
@@ -278,7 +276,9 @@ local function Build()
   Button("Export a code", PAD, y - 50, function() FF.OpenExport() end)
   Button("Import a code", right, y - 50, function() FF.OpenImport() end)
 
-  y = y - 81
+  Button("It's not there", PAD, y - 75, FF.NotThere)
+
+  y = y - 106
   panel.state = Text(panel, "GameFontHighlightSmall", PAD, y, inner)
   panel.total = Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
   panel:SetHeight(-y + 36)

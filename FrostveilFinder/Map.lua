@@ -24,6 +24,13 @@ function FF.Tip(tooltip, spot, count)
   tooltip:AddLine(FF.Where(spot), 1, 1, 1)
   tooltip:AddLine(spot.source == "shared" and spot.finder and "Found by " .. spot.finder .. "." or NOTES[spot.source],
     0.7, 0.7, 0.7)
+
+  local opened, missing = FF.Votes(spot.key)
+
+  if opened + missing > 0 then
+    tooltip:AddLine("Opened by " .. opened .. ", not found by " .. missing .. ".", 0.7, 0.7, 0.7)
+  end
+
   tooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
 end
 

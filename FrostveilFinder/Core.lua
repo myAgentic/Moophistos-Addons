@@ -23,6 +23,8 @@ local LEVEL = 15                        -- yards of height that still count as t
 local THERE, PILE, WAIT = 8, 12, 12     -- standing at a spot; what is left behind; seconds without an opening
 local SIGHT, PLACE = 100, 30            -- yards from which one was seen, and that count as having looked there
 local TREE = 45                         -- yards around a tree that belong to its pile
+local OPENED, MISSING = 3, -1           -- what a vote counts: an opening is proof, "not there" may be a poor look
+local REJECTED = -3                     -- total at which a spot disappears for everyone
 local ASIDE = 12 * 3600                 -- seconds a skipped spot stays hidden
 local FEED = 40                         -- finds the window remembers
 
@@ -169,9 +171,57 @@ function FF.Nearest(m, x, y, limit, test)
   return best, bestYards
 end
 
+-- votes on reported spots: db.votes[key][player] = OPENED or MISSING. db.voted[key] is which of your characters voted,
+-- since each spot opens once per account.
+function FF.Vote(spot, name, opened)
+  local votes = db.votes[spot.key] or {}
+
+  -- whoever opened it can't say later that it isn't there
+  if votes[name] ~= OPENED then
+    votes[name] = opened and OPENED or MISSING
+    db.votes[spot.key] = votes
+    FF.changed = FF.changed + 1
+  end
+end
+
+local function Cast(spot, opened)
+  local me = UnitName("player")
+
+  if db.voted[spot.key] and db.voted[spot.key] ~= me and db.votes[spot.key] then
+    db.votes[spot.key][db.voted[spot.key]] = nil
+  end
+
+  db.voted[spot.key] = me
+  FF.Vote(spot, me, opened)
+  FF.ShareVote(spot, opened)
+end
+
+-- how many opened it, and how many didn't find it
+function FF.Votes(key)
+  local opened, missing = 0, 0
+
+  for _, vote in pairs(db.votes[key] or {}) do
+    if vote == OPENED then
+      opened = opened + 1
+    else
+      missing = missing + 1
+    end
+  end
+
+  return opened, missing
+end
+
+-- voted away by everyone, or by you as long as nobody opened it
+function FF.Rejected(spot)
+  local opened, missing = FF.Votes(spot.key)
+  local score = opened * OPENED + missing * MISSING
+
+  return score <= REJECTED or score < 0 and db.voted[spot.key] ~= nil
+end
+
 -- still something to do here for this account
 function FF.Left(spot)
-  if spot.covered or db.done[spot.key] then
+  if spot.covered or db.done[spot.key] or FF.Rejected(spot) then
     return false
   end
 
@@ -236,6 +286,13 @@ end
 local function Replace(old, new)
   db.done[new.key], db.done[old.key] = db.done[old.key] or db.done[new.key], nil
   db.aside[new.key], db.aside[old.key] = db.aside[old.key] or db.aside[new.key], nil
+  db.voted[new.key], db.voted[old.key] = db.voted[old.key] or db.voted[new.key], nil
+
+  for name, vote in pairs(db.votes[old.key] or {}) do
+    FF.Vote(new, name, vote == OPENED)
+  end
+
+  db.votes[old.key] = nil
 
   for _, find in ipairs(db.feed) do
     if find[1] == old.zone[1] and find[2] == old.code then
@@ -392,10 +449,34 @@ local function Opened(kind)
     end
   end
 
+  if kind and spot.code and spot.source ~= "noted" then
+    Cast(spot, true)
+  end
+
   db.done[spot.key] = time()
   db.aside[spot.key] = nil
   FF.changed = FF.changed + 1
   FF.Tick()
+end
+
+-- "I'm standing right at it and there is nothing"
+function FF.NotThere()
+  local x, y, z, m = FF.Here()
+  local spot = x and FF.Nearest(m, x, y, THERE, function(s)
+    return s.code and s.source ~= "noted" and (not z or not s.z or abs(s.z - z) < LEVEL)
+  end)
+
+  if not spot then
+    FF.Say("stand right at the spot first. This works for spots that players reported, not for those under the trees.")
+  elseif (db.done[spot.key] or 0) > 0 then
+    FF.Say("you already opened that one, so it was there.")
+  elseif db.voted[spot.key] then
+    FF.Say("you already reported that one.")
+  else
+    Cast(spot, false)
+    FF.Say("reported as not there: %s. You won't see it again unless somebody opens it.", FF.Where(spot))
+    FF.Tick()
+  end
 end
 
 -- kinds: what the mouse, a cast or a loot window says is being opened
@@ -770,7 +851,8 @@ local function Upgrade()
 end
 
 local function Load()
-  local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {}, share = true,
+  local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {}, votes = {},
+    voted = {}, share = true,
     visible = false, popup = true, sound = true, map = true, minimap = true,
     button = true }
 
