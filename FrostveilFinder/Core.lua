@@ -6,6 +6,8 @@
 
 local _, FF = ...
 
+FF.VERSION = GetAddOnMetadata("FrostveilFinder", "Version")
+
 local abs, max, min, sqrt, huge = math.abs, math.max, math.min, math.sqrt, math.huge
 local format, gmatch, gsub, lower, match = string.format, string.gmatch, string.gsub, string.lower, string.match
 

@@ -7,9 +7,9 @@ Free, open source addons for **Project Ebonhold** (World of Warcraft 3.3.5a).
 
 | Addon | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | An arrow and map icons to Frostveil Presents and Gifts, with every find shared live between players | 1.4 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | An arrow and map icons to Frostveil Presents and Gifts, with every find shared live between players | 1.4 | **[FrostveilFinder-1.4.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v1.4/FrostveilFinder-1.4.zip)** |
 
-**Install:** close WoW, unzip into `Interface\AddOns`, start the game. To update, do the same and overwrite. Your settings stay.
+**Install:** use the download link in the table, not the green Code button. That one gives you the whole project, which the game can't load. Close WoW, unzip, and put the folder `FrostveilFinder` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`. Start the game. To update, do the same and overwrite. Your settings stay.
 
 ---
 

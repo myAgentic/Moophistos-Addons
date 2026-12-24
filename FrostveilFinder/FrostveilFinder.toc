@@ -1,5 +1,5 @@
 ## Interface: 30300
-## Title: Frostveil Finder
+## Title: Frostveil Finder 1.4
 ## Notes: Leads you to Frostveil Presents and Gifts. Every find is shared live with everyone who has the addon. Type /fv.
 ## Author: Moophisto
 ## Version: 1.4

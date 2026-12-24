@@ -520,13 +520,11 @@ local function Hear(version, sender)
     return major and tonumber(major) * 1e6 + tonumber(minor) * 1e3 + (tonumber(patch) or 0) or 0
   end
 
-  local mine = GetAddOnMetadata("FrostveilFinder", "Version")
-
-  if not newer.told and #version < 9 and Value(version) > Value(mine) then
+  if not newer.told and #version < 9 and Value(version) > Value(FF.VERSION) then
     if newer.name and newer.name ~= sender then
       newer.told = true
       FF.Say("version %s is out, you have %s. Get it in #addons on the Ebonhold Discord or at "
-        .. "github.com/myAgentic/Moophistos-Addons", version, mine)
+        .. "github.com/myAgentic/Moophistos-Addons", version, FF.VERSION)
     end
 
     newer.name = sender
@@ -797,7 +795,7 @@ end
 local function SayHi()
   greeted, askedAt, askAt = true, GetTime(), nil
   AskSoon()
-  lines[#lines + 1] = { format("%s hi;%s;?", TAG, GetAddOnMetadata("FrostveilFinder", "Version")) }
+  lines[#lines + 1] = { format("%s hi;%s;?", TAG, FF.VERSION) }
 end
 
 local function Enter()
