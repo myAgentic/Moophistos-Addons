@@ -183,8 +183,8 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 ![Get addons in EbonForge: categories, downloads, comments and reactions](docs/ebonforge-get.png)
 
-- **Get addons:** 55 addons from the #addons forum on the Ebonhold Discord, each one straight from its author's GitHub page. For anything else, paste the link of its GitHub page.
-- **Only on Discord:** 57 more addons have no GitHub page, only a zip in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
+- **Get addons:** 39 addons for the Fresh server, each one straight from its author's GitHub page. 15 were made or updated for it, and 24 are older ones that don't use anything that has changed. For anything else, paste the link of its GitHub page.
+- **Only on Discord:** 27 more have no GitHub page, only a zip in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
 - **See what others use:** downloads, comments and reactions of each addon, and sorting by them. The comments and reactions are counted by hand, so they're from the day that the page names.
 - **👍 👎 🐞 Feedback:** a thumb or a short bug form becomes a ready message that tags whoever made the addon's post. EbonForge copies it and opens the post, and you paste it there. EbonForge itself never writes on Discord.
 - **Updates by itself:** at the start, every hour while it's open, and when you press Play. Never while the game is open. You can switch it off for all addons or for a single one.
@@ -217,7 +217,7 @@ It reads the files of all addons in your game and tells you what doesn't go toge
 - A newer `EbonForge.exe` takes over from an older one that's still open.
 - To get rid of EbonForge, choose **Uninstall** at the end of the Settings. It deletes `EbonForge.exe`, its settings and the saved copies (`%LOCALAPPDATA%\EbonForge`). Your game stays, and so do your addons, unless you say otherwise. A program can't delete itself while it runs, so a copy in the temp folder does that. You can delete that copy, too.
 - A shortcut to `EbonForge.exe -play` updates your addons and starts the game without opening the window. `EbonForge.exe -update` only updates.
-- **You made one of the addons?** Everybody gets it from your own GitHub page, with your name next to it. If you want it added, changed or taken off the [list](EbonForge/addons.json), open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
+- **You made one of the addons?** Everybody gets it from your own GitHub page, with your name next to it. The [list](EbonForge/addons.json) is about addons that work on the Fresh server. Yours is missing, or something about it should change? Open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
 - The whole code is in the folder [EbonForge](EbonForge). `build.sh` in there builds it with Go 1.27 or newer.
 
 ---

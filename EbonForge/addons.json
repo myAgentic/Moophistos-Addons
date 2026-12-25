@@ -86,34 +86,6 @@
    "downloads": 384
   },
   {
-   "id": "echocodex",
-   "name": "EchoCodex",
-   "by": "lil-scrub",
-   "about": "Search all Echoes, build a wishlist and see where each tome drops.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "lil-scrub/EchoCodex",
-   "folder": "EchoCodex",
-   "post": "1544091249189855272",
-   "comments": 9,
-   "tag": "130847585182285825",
-   "poster": "Scrubs",
-   "downloads": 33
-  },
-  {
-   "id": "eboncompletionist",
-   "name": "EbonCompletionist",
-   "by": "Ende",
-   "about": "Tracks tomes, affixes, transmog, mounts, pets, warps and recipes in one window.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "Danielstov/EbonCompletionist",
-   "folder": "EbonCompletionist",
-   "post": "1529570270363254846",
-   "comments": 47,
-   "reactions": 10,
-   "tag": "317591058345361419",
-   "downloads": 363
-  },
-  {
    "id": "affixlens",
    "name": "AffixLens",
    "by": "Stan",
@@ -126,385 +98,6 @@
    "tag": "1266807552675549207",
    "poster": "Stan Gertz",
    "downloads": 204
-  },
-  {
-   "id": "affixdex",
-   "name": "AffixDex",
-   "by": "Noturpalguy",
-   "about": "Shows every affix and which ranks you have learned, also compared with your group.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "kwilliams312/AffixDex",
-   "folder": "AffixDex",
-   "post": "1518707196144124067",
-   "comments": 43,
-   "reactions": 13,
-   "tag": "162612249477775360",
-   "downloads": 516
-  },
-  {
-   "id": "affix-scanner",
-   "name": "AffixScanner",
-   "by": "Tyrallis",
-   "about": "Marks items with an affix in your bags, tooltips and loot.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "Tyrallis/AffixScanner-for-Ebonhold",
-   "folder": "AffixScanner",
-   "post": "1495826115971907755",
-   "comments": 32,
-   "tag": "452182078730141706",
-   "downloads": 189
-  },
-  {
-   "id": "ebon-affix-alert",
-   "name": "Ebon Affix Alert",
-   "by": "Kebbie",
-   "about": "Alerts you when loot has one of the affixes you picked.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "Kebbie/EbonAffixAlert",
-   "folder": "EbonAffixAlert",
-   "post": "1536111907285635112",
-   "comments": 27,
-   "tag": "263976121656147970",
-   "downloads": 280
-  },
-  {
-   "id": "ebonorbreroll",
-   "name": "EbonOrbReroll",
-   "by": "Sanavesa",
-   "about": "Adds a button below the Echo cards that rerolls them with an orb.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "Sanavesa/EbonOrbReroll",
-   "folder": "EbonOrbReroll",
-   "post": "1542857929676423188",
-   "comments": 21,
-   "reactions": 11,
-   "tag": "223855515938193409",
-   "downloads": 79
-  },
-  {
-   "id": "echostats",
-   "name": "EchoStats",
-   "by": "goalieMods",
-   "about": "Shows what your Echoes add in the character stats panel.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "goalieMods/EchoStats",
-   "folder": "EchoStats",
-   "post": "1476799524365144144",
-   "comments": 35,
-   "reactions": 6,
-   "tag": "108751888194732032",
-   "poster": "goalie"
-  },
-  {
-   "id": "atlasloot-tomes",
-   "name": "AtlasLoot, Tomes edition",
-   "by": "Raynbock",
-   "about": "AtlasLoot with the Ebonhold tomes added under World Events.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "Raynbock/Ebonhold-Tomes",
-   "folder": "AtlasLoot",
-   "post": "1466763863633563689",
-   "comments": 37,
-   "reactions": 14,
-   "tag": "291665320156856321"
-  },
-  {
-   "id": "ehtweaks",
-   "name": "EHTweaks",
-   "by": "Skulltrail",
-   "about": "Search, filters, movable windows, an Echo database and a loadout manager for Ebonhold's own windows.",
-   "cat": "Builds and automation",
-   "repo": "mmobrain/EHTweaks",
-   "folder": "EHTweaks",
-   "post": "1466367866197508248",
-   "comments": 300,
-   "reactions": 41,
-   "tag": "171966251185209344",
-   "downloads": 1469
-  },
-  {
-   "id": "ebonpilot",
-   "name": "EbonPilot (PallyPilot)",
-   "by": "myi1",
-   "about": "Solo co-pilot: build, stats, gear, affixes, Soul Ash advice and missing tomes for your class.",
-   "cat": "Builds and automation",
-   "repo": "myi1/PallyPilot",
-   "folder": "PallyPilot",
-   "post": "1543238901165064282",
-   "comments": 90,
-   "reactions": 4,
-   "tag": "899726581738655787",
-   "poster": "keepsy",
-   "downloads": 287
-  },
-  {
-   "id": "callboardhunter",
-   "name": "CallboardHunter",
-   "by": "myi1",
-   "about": "Routes your callboard quests with teleports, an arrow and rare detection.",
-   "cat": "Builds and automation",
-   "repo": "myi1/CallboardHunter",
-   "folder": "CallboardHunter",
-   "post": "1540517334316224633",
-   "comments": 54,
-   "reactions": 5,
-   "tag": "899726581738655787",
-   "poster": "keepsy",
-   "downloads": 366
-  },
-  {
-   "id": "ebonbuilds-automation",
-   "name": "EbonBuilds Echo Automation",
-   "by": "vook",
-   "about": "Build profiles that pick, ban and reroll Echoes for you. The older, separate EbonBuilds.",
-   "cat": "Builds and automation",
-   "repo": "vook/EbonBuilds",
-   "folder": "EbonBuilds",
-   "post": "1499635259430408254",
-   "comments": 808,
-   "reactions": 30,
-   "tag": "226141411165208577",
-   "downloads": 2878
-  },
-  {
-   "id": "synergy-loadout",
-   "name": "Synergy Loadout Master export",
-   "by": "Sypher",
-   "about": "Exports your stats for the Synergy Loadout Master website.",
-   "cat": "Builds and automation",
-   "repo": "SypherRed/SynStatExport",
-   "folder": "SynStatExport",
-   "post": "1483411509400047810",
-   "comments": 9,
-   "reactions": 1,
-   "tag": "321332200668790786",
-   "downloads": 18
-  },
-  {
-   "id": "ebonbags",
-   "name": "EbonBags",
-   "by": "Richard",
-   "about": "All bags in one, sorted by category, with sections for tomes and unbound items.",
-   "cat": "Bags, loot and mail",
-   "repo": "tjcrs/EbonBags",
-   "folder": "EbonBags",
-   "post": "1561468583014432889",
-   "comments": 11,
-   "reactions": 4,
-   "tag": "373573171636338688",
-   "poster": "MouseBite",
-   "downloads": 24
-  },
-  {
-   "id": "fugazibags",
-   "name": "FugaziBAGS and Instance Tracker",
-   "by": "Fugazi",
-   "about": "Bag and bank window with loot cleanup, plus a tracker for gold and items per run.",
-   "cat": "Bags, loot and mail",
-   "repo": "FUG4Z1/FugaziBAGSandInstanceTracker",
-   "folder": "__FugaziBAGS",
-   "post": "1478486208396005447",
-   "comments": 49,
-   "reactions": 2,
-   "tag": "638066559990104064",
-   "poster": "Dens",
-   "downloads": 536
-  },
-  {
-   "id": "ebonclearance",
-   "name": "EbonClearance",
-   "by": "Serv",
-   "about": "Sells and deletes what you don't want, protects what you do, disenchants, mills and prospects.",
-   "cat": "Bags, loot and mail",
-   "repo": "powerfulqa/EbonClearance",
-   "folder": "EbonClearance",
-   "post": "1491764725288009748",
-   "comments": 405,
-   "reactions": 19,
-   "tag": "64427015528259584",
-   "downloads": 76
-  },
-  {
-   "id": "sellsweep",
-   "name": "SellSweep",
-   "by": "myi1",
-   "about": "One click at a vendor sells by quality, with a list of things to keep.",
-   "cat": "Bags, loot and mail",
-   "repo": "myi1/SellSweep",
-   "folder": "SellSweep",
-   "post": "1542659116881809488",
-   "tag": "899726581738655787",
-   "poster": "keepsy",
-   "downloads": 60
-  },
-  {
-   "id": "autodelete",
-   "name": "AutoDelete",
-   "by": "Baenre",
-   "about": "Mark items to delete, sell or keep. Nothing runs until you switch it on.",
-   "cat": "Bags, loot and mail",
-   "repo": "disarrayed/AutoDelete",
-   "folder": "AutoDelete",
-   "post": "1497248625204662342",
-   "comments": 393,
-   "tag": "141717357818150912",
-   "poster": "Disarrayed",
-   "downloads": 2123
-  },
-  {
-   "id": "autoloot",
-   "name": "AutoLoot",
-   "by": "Veronica-Vasilieva",
-   "about": "Loots, repairs and sells with your two companion pets.",
-   "cat": "Bags, loot and mail",
-   "repo": "Veronica-Vasilieva/AutoLoot",
-   "folder": "AutoLoot",
-   "post": "1497157646141358130",
-   "comments": 128,
-   "reactions": 13,
-   "tag": "638157018686947329",
-   "poster": "Veronica",
-   "downloads": 591
-  },
-  {
-   "id": "qloot",
-   "name": "Qloot",
-   "by": "Skulltrail",
-   "about": "Fast looting that goes item by item, so the server doesn't disconnect you.",
-   "cat": "Bags, loot and mail",
-   "repo": "mmobrain/Qloot",
-   "folder": "Qloot",
-   "post": "1468663507963744328",
-   "comments": 25,
-   "reactions": 9,
-   "tag": "171966251185209344",
-   "downloads": 382
-  },
-  {
-   "id": "greedy-scavenger-ui",
-   "name": "Greedy Scavenger Custom UI",
-   "by": "Biboup",
-   "about": "A cleaner window for the Greedy Scavenger loot filter.",
-   "cat": "Bags, loot and mail",
-   "repo": "biboups/Greedy-Scavenger---Custom-UI",
-   "folder": "GreedyScavengerUI",
-   "post": "1523730243435626506",
-   "comments": 19,
-   "reactions": 1,
-   "tag": "163335806218403840",
-   "poster": "Biboup!"
-  },
-  {
-   "id": "prebbles-inventory",
-   "name": "Prebbles Inventory Management",
-   "by": "Prebble",
-   "about": "Sells or deletes by your own filter rules, per character. Several parts.",
-   "cat": "Bags, loot and mail",
-   "repo": "thormrand/PrebblesNoNonsenseLootFilter",
-   "folder": "Prebbles_NNS_InvMngmt",
-   "post": "1504141484251807994",
-   "comments": 2,
-   "reactions": 2,
-   "tag": "414426141097721866"
-  },
-  {
-   "id": "farewell-qol",
-   "name": "Farewell QoL addons",
-   "by": "Ebonhold Suite",
-   "about": "A collection: Auctionator and Auctioneer for affixes, inventory, card picker, tracker and more.",
-   "cat": "Bags, loot and mail",
-   "repo": "Frawmise/Ebonhold-Community-Addon",
-   "folder": "EBToolbox",
-   "post": "1578113963202314400",
-   "reactions": 2,
-   "tag": "262524706144518144",
-   "poster": "Frawmise"
-  },
-  {
-   "id": "ebonholdappraiser",
-   "name": "EbonholdAppraiser",
-   "by": "Ewbrotha",
-   "about": "Adds up the vendor value of your loot, with a goal bar.",
-   "cat": "Bags, loot and mail",
-   "repo": "metagator/EbonholdAppraiser",
-   "folder": "EbonholdAppraiser",
-   "post": "1477288941575999603",
-   "reactions": 1,
-   "tag": "377248551702364161",
-   "poster": "MetaGator",
-   "downloads": 41
-  },
-  {
-   "id": "bagalert",
-   "name": "BagAlert",
-   "by": "Ewbrotha",
-   "about": "Warns you when your bags are nearly full.",
-   "cat": "Bags, loot and mail",
-   "repo": "metagator/BagAlert",
-   "folder": "BagAlert",
-   "post": "1477277462902603916",
-   "reactions": 3,
-   "tag": "377248551702364161",
-   "poster": "MetaGator",
-   "downloads": 52
-  },
-  {
-   "id": "ewdestroy",
-   "name": "EwDestroy",
-   "by": "Ewbrotha",
-   "about": "A small window for disenchanting, milling and prospecting.",
-   "cat": "Bags, loot and mail",
-   "repo": "metagator/EwDestroy",
-   "folder": "EwDestroy",
-   "post": "1481098592054935655",
-   "source": "branch",
-   "comments": 2,
-   "reactions": 2,
-   "tag": "377248551702364161",
-   "poster": "MetaGator",
-   "downloads": 107
-  },
-  {
-   "id": "ewhandler",
-   "name": "EwHandler",
-   "by": "Ewbrotha",
-   "about": "Sends items to the mail or bank by quality.",
-   "cat": "Bags, loot and mail",
-   "repo": "metagator/EwHandler",
-   "folder": "EwHandler",
-   "post": "1481095751898632466",
-   "reactions": 2,
-   "tag": "377248551702364161",
-   "poster": "MetaGator",
-   "downloads": 11
-  },
-  {
-   "id": "ebonpostal",
-   "name": "EbonPostal",
-   "by": "Sanavesa",
-   "about": "Postal for Ebonhold: a better mailbox.",
-   "cat": "Bags, loot and mail",
-   "repo": "Sanavesa/EbonPostal",
-   "folder": "EbonPostal",
-   "post": "1535606678530031686",
-   "comments": 2,
-   "reactions": 6,
-   "tag": "223855515938193409",
-   "downloads": 305
-  },
-  {
-   "id": "ebonmailcleaner",
-   "name": "EbonMailCleaner",
-   "by": "seanrw95",
-   "about": "Deletes all \"Sale Pending\" auction mails with one click.",
-   "cat": "Bags, loot and mail",
-   "repo": "seanrw95/EbonMailCleaner",
-   "folder": "EbonMailCleaner",
-   "post": "1521903211563454556",
-   "comments": 6,
-   "reactions": 3,
-   "tag": "1114842382349910076",
-   "downloads": 319
   },
   {
    "id": "echoledger",
@@ -521,19 +114,78 @@
    "downloads": 11
   },
   {
-   "id": "elvui-suite",
-   "name": "ElvUI Ebonhold Suite",
-   "by": "Xurkon",
-   "about": "ElvUI with many plugins, for Ebonhold.",
+   "id": "farewell-qol",
+   "name": "Farewell QoL addons",
+   "by": "Ebonhold Suite",
+   "about": "A collection: Auctionator and Auctioneer for affixes, inventory, card picker, tracker and more.",
+   "cat": "Bags, loot and mail",
+   "repo": "Frawmise/Ebonhold-Community-Addon",
+   "folder": "EBToolbox",
+   "post": "1578113963202314400",
+   "reactions": 2,
+   "tag": "262524706144518144",
+   "poster": "Frawmise"
+  },
+  {
+   "id": "ashoholic",
+   "name": "Ashoholic",
+   "by": "Crimson, MarkusLastu",
+   "about": "Tracks characters, currencies, activities and Trials. Comes with FastSwap for switching characters.",
+   "cat": "Quests, travel and groups",
+   "repo": "CrimsonDC143C/Ashoholic",
+   "folder": "Ashoholic",
+   "post": "1563657908653133904",
+   "comments": 29,
+   "reactions": 8,
+   "tag": "135891612717940736",
+   "poster": "HORSE",
+   "downloads": 82
+  },
+  {
+   "id": "betterebon",
+   "name": "BetterEbon",
+   "by": "b0ykoe",
+   "about": "Takes and turns in Call Board contracts for you, drops many quests at once, adds up the materials for your quests, and has a better skill tree search.",
+   "cat": "Quests, travel and groups",
+   "repo": "b0ykoe/BetterEbon",
+   "folder": "BetterEbon",
+   "downloads": 7
+  },
+  {
+   "id": "ebonkit",
+   "name": "Ebonkit",
+   "by": "Imevul",
+   "about": "Auto-repair, a hotbar for the Toolbelt, gear and player score, Soul Ash help, and a list of the Frostveil Gifts you opened.",
    "cat": "Interface",
-   "repo": "Xurkon/PE-ElvUI",
-   "folder": "ElvUI",
-   "post": "1467044091945685042",
-   "note": "Install only one ElvUI.",
-   "comments": 534,
-   "reactions": 23,
-   "tag": "193442956160663552",
-   "downloads": 426
+   "repo": "imevul/Ebonkit",
+   "folder": "Ebonkit",
+   "post": "1585747523266683103",
+   "comments": 4,
+   "tag": "184581990916423680",
+   "downloads": 34
+  },
+  {
+   "id": "portalhud",
+   "name": "PortalHUD",
+   "by": "Williamewe",
+   "about": "A radar for Demonic Portals: the nearest open ones, how far they are, and when closed ones open again.",
+   "cat": "Quests, travel and groups",
+   "repo": "Williamewe/PortalHUD-Ebonhold",
+   "folder": "PortalHUD"
+  },
+  {
+   "id": "ebonclearance",
+   "name": "EbonClearance",
+   "by": "Serv",
+   "about": "Sells and deletes what you don't want, protects what you do, disenchants, mills and prospects.",
+   "cat": "Bags, loot and mail",
+   "repo": "powerfulqa/EbonClearance",
+   "folder": "EbonClearance",
+   "post": "1491764725288009748",
+   "comments": 405,
+   "reactions": 19,
+   "tag": "64427015528259584",
+   "downloads": 76
   },
   {
    "id": "elvui-ebonhold",
@@ -544,70 +196,11 @@
    "repo": "RosemyneH/ElvUI_Ebonhold",
    "folder": "ElvUI",
    "post": "1466496806161612991",
-   "note": "Install only one ElvUI.",
    "comments": 312,
    "reactions": 18,
    "tag": "133063323141799936",
-   "poster": "Qt"
-  },
-  {
-   "id": "elvui-echojournal",
-   "name": "ElvUI with Echo Journal",
-   "by": "Jon4Gro",
-   "about": "ElvUI Suite with the Echo Journal and Voidstorage skinned.",
-   "cat": "Interface",
-   "repo": "Jon4Gro/ElvUI-Ebonhold",
-   "folder": "ElvUI",
-   "post": "1524901423358283877",
-   "note": "Install only one ElvUI.",
-   "comments": 15,
-   "reactions": 4,
-   "tag": "372797471958630433",
-   "poster": "Sam",
-   "downloads": 295
-  },
-  {
-   "id": "ebonhold-bar-builder",
-   "name": "Ebonhold Bar Builder",
-   "by": "supertuesday",
-   "about": "Saves your action bars at every level and brings them back.",
-   "cat": "Interface",
-   "repo": "eb-addon/ebonholdbarbuilder",
-   "folder": "EbonholdBarBuilder",
-   "post": "1466258932237471888",
-   "comments": 375,
-   "reactions": 52,
-   "tag": "231644956463333378",
-   "downloads": 345
-  },
-  {
-   "id": "wardrobe",
-   "name": "Transmog Wardrobe",
-   "by": "Veronica-Vasilieva",
-   "about": "Browse and preview appearances at the Warpweaver, save outfits.",
-   "cat": "Interface",
-   "repo": "Veronica-Vasilieva/Wardrobe",
-   "folder": "Wardrobe",
-   "post": "1506730687825449172",
-   "comments": 121,
-   "reactions": 23,
-   "tag": "638157018686947329",
-   "poster": "Veronica",
-   "downloads": 1849
-  },
-  {
-   "id": "ebontransmogcheck",
-   "name": "EbonTransmogCheck",
-   "by": "Markus L",
-   "about": "Shows in loot rolls whether you already have an appearance.",
-   "cat": "Interface",
-   "repo": "MarkusLastu/EbonTransmogCheck",
-   "folder": "EbonTransmogCheck",
-   "post": "1565805582475333693",
-   "comments": 2,
-   "tag": "811487978413228042",
-   "poster": "Yosheema",
-   "downloads": 16
+   "poster": "Qt",
+   "note": "Install only one ElvUI."
   },
   {
    "id": "gse-extended",
@@ -624,6 +217,219 @@
    "poster": "Aeskyndr"
   },
   {
+   "id": "echostats",
+   "name": "EchoStats",
+   "by": "goalieMods",
+   "about": "Shows what your Echoes add in the character stats panel.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "goalieMods/EchoStats",
+   "folder": "EchoStats",
+   "post": "1476799524365144144",
+   "comments": 35,
+   "reactions": 6,
+   "tag": "108751888194732032",
+   "poster": "goalie",
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "ebonbags",
+   "name": "EbonBags",
+   "by": "Richard",
+   "about": "All bags in one, sorted by category, with sections for tomes and unbound items.",
+   "cat": "Bags, loot and mail",
+   "repo": "tjcrs/EbonBags",
+   "folder": "EbonBags",
+   "post": "1561468583014432889",
+   "comments": 11,
+   "reactions": 4,
+   "tag": "373573171636338688",
+   "poster": "MouseBite",
+   "downloads": 24,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "fugazibags",
+   "name": "FugaziBAGS and Instance Tracker",
+   "by": "Fugazi",
+   "about": "Bag and bank window with loot cleanup, plus a tracker for gold and items per run.",
+   "cat": "Bags, loot and mail",
+   "repo": "FUG4Z1/FugaziBAGSandInstanceTracker",
+   "folder": "__FugaziBAGS",
+   "post": "1478486208396005447",
+   "comments": 49,
+   "reactions": 2,
+   "tag": "638066559990104064",
+   "poster": "Dens",
+   "downloads": 536,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "sellsweep",
+   "name": "SellSweep",
+   "by": "myi1",
+   "about": "One click at a vendor sells by quality, with a list of things to keep.",
+   "cat": "Bags, loot and mail",
+   "repo": "myi1/SellSweep",
+   "folder": "SellSweep",
+   "post": "1542659116881809488",
+   "tag": "899726581738655787",
+   "poster": "keepsy",
+   "downloads": 60,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "autodelete",
+   "name": "AutoDelete",
+   "by": "Baenre",
+   "about": "Mark items to delete, sell or keep. Nothing runs until you switch it on.",
+   "cat": "Bags, loot and mail",
+   "repo": "disarrayed/AutoDelete",
+   "folder": "AutoDelete",
+   "post": "1497248625204662342",
+   "comments": 393,
+   "tag": "141717357818150912",
+   "poster": "Disarrayed",
+   "downloads": 2123,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "qloot",
+   "name": "Qloot",
+   "by": "Skulltrail",
+   "about": "Fast looting that goes item by item, so the server doesn't disconnect you.",
+   "cat": "Bags, loot and mail",
+   "repo": "mmobrain/Qloot",
+   "folder": "Qloot",
+   "post": "1468663507963744328",
+   "comments": 25,
+   "reactions": 9,
+   "tag": "171966251185209344",
+   "downloads": 382,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "ebonholdappraiser",
+   "name": "EbonholdAppraiser",
+   "by": "Ewbrotha",
+   "about": "Adds up the vendor value of your loot, with a goal bar.",
+   "cat": "Bags, loot and mail",
+   "repo": "metagator/EbonholdAppraiser",
+   "folder": "EbonholdAppraiser",
+   "post": "1477288941575999603",
+   "reactions": 1,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 41,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "bagalert",
+   "name": "BagAlert",
+   "by": "Ewbrotha",
+   "about": "Warns you when your bags are nearly full.",
+   "cat": "Bags, loot and mail",
+   "repo": "metagator/BagAlert",
+   "folder": "BagAlert",
+   "post": "1477277462902603916",
+   "reactions": 3,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 52,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "ewdestroy",
+   "name": "EwDestroy",
+   "by": "Ewbrotha",
+   "about": "A small window for disenchanting, milling and prospecting.",
+   "cat": "Bags, loot and mail",
+   "repo": "metagator/EwDestroy",
+   "folder": "EwDestroy",
+   "post": "1481098592054935655",
+   "source": "branch",
+   "comments": 2,
+   "reactions": 2,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 107,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "ewhandler",
+   "name": "EwHandler",
+   "by": "Ewbrotha",
+   "about": "Sends items to the mail or bank by quality.",
+   "cat": "Bags, loot and mail",
+   "repo": "metagator/EwHandler",
+   "folder": "EwHandler",
+   "post": "1481095751898632466",
+   "reactions": 2,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 11,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "ebonpostal",
+   "name": "EbonPostal",
+   "by": "Sanavesa",
+   "about": "Postal for Ebonhold: a better mailbox.",
+   "cat": "Bags, loot and mail",
+   "repo": "Sanavesa/EbonPostal",
+   "folder": "EbonPostal",
+   "post": "1535606678530031686",
+   "comments": 2,
+   "reactions": 6,
+   "tag": "223855515938193409",
+   "downloads": 305,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "ebonmailcleaner",
+   "name": "EbonMailCleaner",
+   "by": "seanrw95",
+   "about": "Deletes all \"Sale Pending\" auction mails with one click.",
+   "cat": "Bags, loot and mail",
+   "repo": "seanrw95/EbonMailCleaner",
+   "folder": "EbonMailCleaner",
+   "post": "1521903211563454556",
+   "comments": 6,
+   "reactions": 3,
+   "tag": "1114842382349910076",
+   "downloads": 319,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "ebonhold-bar-builder",
+   "name": "Ebonhold Bar Builder",
+   "by": "supertuesday",
+   "about": "Saves your action bars at every level and brings them back.",
+   "cat": "Interface",
+   "repo": "eb-addon/ebonholdbarbuilder",
+   "folder": "EbonholdBarBuilder",
+   "post": "1466258932237471888",
+   "comments": 375,
+   "reactions": 52,
+   "tag": "231644956463333378",
+   "downloads": 345,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "ebontransmogcheck",
+   "name": "EbonTransmogCheck",
+   "by": "Markus L",
+   "about": "Shows in loot rolls whether you already have an appearance.",
+   "cat": "Interface",
+   "repo": "MarkusLastu/EbonTransmogCheck",
+   "folder": "EbonTransmogCheck",
+   "post": "1565805582475333693",
+   "comments": 2,
+   "tag": "811487978413228042",
+   "poster": "Yosheema",
+   "downloads": 16,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
    "id": "left-interact",
    "name": "Left Interact",
    "by": "theShirina",
@@ -635,7 +441,8 @@
    "reactions": 1,
    "tag": "1213868065117315174",
    "poster": "Stefdey",
-   "downloads": 55
+   "downloads": 55,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
   },
   {
    "id": "consoleport",
@@ -646,10 +453,10 @@
    "repo": "leoaviana/ConsolePortLK",
    "folder": "ConsolePort",
    "post": "1529589870010306732",
-   "note": "Also needs the separate program WoWpadX, which EbonForge doesn't install.",
    "tag": "218157666462203905",
    "poster": "JDHD",
-   "downloads": 15200
+   "downloads": 15200,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then. Also needs the separate program WoWpadX, which EbonForge doesn't install."
   },
   {
    "id": "dev-console",
@@ -661,7 +468,8 @@
    "folder": "Prebble_DevConsoleReboot",
    "post": "1506771008055410810",
    "comments": 1,
-   "tag": "414426141097721866"
+   "tag": "414426141097721866",
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
   },
   {
    "id": "questie",
@@ -672,11 +480,11 @@
    "repo": "Xurkon/PE-Questie",
    "folder": "Questie-335",
    "post": "1467029594879033407",
-   "note": "Install only one Questie.",
    "comments": 854,
    "reactions": 22,
    "tag": "193442956160663552",
-   "downloads": 76
+   "downloads": 76,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then. Install only one Questie."
   },
   {
    "id": "questie-corang",
@@ -687,24 +495,10 @@
    "repo": "corang/questie",
    "folder": "Questie-335",
    "post": "1467029594879033407",
-   "note": "Install only one Questie.",
    "comments": 854,
    "reactions": 22,
-   "tag": "284854183646068737"
-  },
-  {
-   "id": "ebon-world-tour",
-   "name": "Ebon World Tour",
-   "by": "Zolkora",
-   "about": "Helps you organize and run World Tours.",
-   "cat": "Quests, travel and groups",
-   "repo": "Zolkora/EbonWorldTour",
-   "folder": "EbonWorldTour",
-   "post": "1555815057743421530",
-   "comments": 22,
-   "reactions": 5,
-   "tag": "227009316148871168",
-   "downloads": 83
+   "tag": "284854183646068737",
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then. Install only one Questie."
   },
   {
    "id": "teleport-wheel",
@@ -718,7 +512,8 @@
    "comments": 2,
    "tag": "227130291896975371",
    "poster": "Synrage",
-   "downloads": 130
+   "downloads": 130,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
   },
   {
    "id": "clear-lockouts",
@@ -733,7 +528,8 @@
    "reactions": 4,
    "tag": "227130291896975371",
    "poster": "Synrage",
-   "downloads": 105
+   "downloads": 105,
+   "note": "Made before the Fresh server. The list works, only its reset button is gone."
   },
   {
    "id": "eboninvite",
@@ -747,7 +543,8 @@
    "comments": 3,
    "reactions": 5,
    "tag": "223855515938193409",
-   "downloads": 129
+   "downloads": 129,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
   },
   {
    "id": "unitscan",
@@ -760,22 +557,8 @@
    "post": "1525996934568083466",
    "comments": 9,
    "tag": "89409908478341120",
-   "poster": "Voigash"
-  },
-  {
-   "id": "dont-fear-the-reaper",
-   "name": "Don't Fear The Reaper",
-   "by": "Biegga",
-   "about": "Countdown to the Reaper at Intensity 5.",
-   "cat": "Quests, travel and groups",
-   "repo": "autumn852/fear-the-reaper",
-   "folder": "dont-fear-the-reaper",
-   "post": "1528634960167309442",
-   "comments": 7,
-   "reactions": 5,
-   "tag": "208789902761000960",
-   "poster": "Autumn",
-   "downloads": 111
+   "poster": "Voigash",
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
   },
   {
    "id": "ash-tracker",
@@ -789,189 +572,27 @@
    "comments": 5,
    "tag": "377248551702364161",
    "poster": "MetaGator",
-   "downloads": 105
-  },
-  {
-   "id": "ashoholic",
-   "name": "Ashoholic",
-   "by": "Crimson, MarkusLastu",
-   "about": "Tracks characters, currencies, activities and Trials. Comes with FastSwap for switching characters.",
-   "cat": "Quests, travel and groups",
-   "repo": "CrimsonDC143C/Ashoholic",
-   "folder": "Ashoholic",
-   "post": "1563657908653133904",
-   "comments": 29,
-   "reactions": 8,
-   "tag": "135891612717940736",
-   "poster": "HORSE",
-   "downloads": 82
+   "downloads": 105,
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
   }
  ],
  "posts": [
   {
-   "name": "Adibags Ebonhold",
-   "post": "1552382992390029414",
-   "by": "Craesa",
-   "comments": 3,
-   "tag": "145996765080977408"
-  },
-  {
-   "name": "AshRate",
-   "post": "1548764412003876934",
-   "by": "Monolis",
-   "comments": 8,
-   "reactions": 1,
-   "tag": "1215426221005873193"
-  },
-  {
-   "name": "Atlas Loot collector",
-   "post": "1575245724902367424",
-   "by": "kai_CATs",
-   "comments": 47,
-   "tag": "292343762162679809"
-  },
-  {
-   "name": "Auto Companion",
-   "post": "1553608110789369866",
-   "by": "HORSE",
-   "comments": 1,
-   "reactions": 4,
-   "tag": "135891612717940736"
-  },
-  {
-   "name": "Auto Vendor",
-   "post": "1562760289747869736",
-   "by": "HORSE",
-   "tag": "135891612717940736"
-  },
-  {
-   "name": "AutoAshTree",
-   "post": "1574777801553223720",
-   "by": "Hakapuko",
-   "comments": 5,
-   "reactions": 1,
-   "tag": "553665461087109121"
-  },
-  {
-   "name": "AutoEnableEbonholdAddon",
-   "post": "1551713784244994109",
-   "by": "Monolis",
-   "comments": 17,
-   "reactions": 2,
-   "tag": "1215426221005873193"
-  },
-  {
-   "name": "AutoSeller",
-   "post": "1469401617001611338",
-   "by": "Sh0kii",
-   "comments": 145,
-   "reactions": 2,
-   "tag": "294057664797736960"
-  },
-  {
-   "name": "AutoTrashMaster 2",
-   "post": "1551294402016575698",
-   "by": "Kahèd",
-   "comments": 1,
-   "tag": "1424405926928187565"
-  },
-  {
-   "name": "Bagster Extension",
-   "post": "1576969571481690165",
-   "by": "Frawmise",
-   "comments": 10,
-   "reactions": 1,
-   "tag": "262524706144518144"
-  },
-  {
-   "name": "Callboard CD Tracker",
-   "post": "1535723205107384391",
-   "by": "Blacky",
-   "comments": 20,
-   "reactions": 2,
-   "tag": "352585051852242944"
-  },
-  {
-   "name": "Cherry Picker",
-   "post": "1538207977339625533",
-   "by": "khunt",
-   "comments": 32,
-   "tag": "679376602932445236"
-  },
-  {
-   "name": "CleanTree",
-   "post": "1553959438514266164",
-   "by": "Stan Gertz",
-   "comments": 3,
-   "tag": "1266807552675549207"
-  },
-  {
-   "name": "Compact Callboard",
-   "post": "1564723831300689960",
-   "by": "Zolkora",
-   "reactions": 3,
-   "tag": "227009316148871168"
-  },
-  {
-   "name": "Cromulent",
-   "post": "1468747753667690527",
-   "by": "Warstrom",
-   "comments": 3,
-   "tag": "255358382137933825"
-  },
-  {
-   "name": "Daily Tidies",
-   "post": "1546622648430366820",
-   "by": "Chosmo",
-   "comments": 2,
-   "reactions": 2,
-   "tag": "303947420390391808"
-  },
-  {
-   "name": "EasyQuickTravel",
-   "post": "1548025086970302565",
+   "name": "EchoPicker",
+   "post": "1551687378056515665",
    "by": "Midas",
-   "comments": 37,
-   "reactions": 6,
-   "tag": "134835687273922562"
+   "comments": 230,
+   "reactions": 9,
+   "tag": "134835687273922562",
+   "note": "Made or updated for the Fresh server."
   },
   {
-   "name": "EbonBroadcaster",
-   "post": "1564011753879371977",
-   "by": "HathorGaming",
-   "comments": 46,
-   "reactions": 3,
-   "tag": "273102742392930306"
-  },
-  {
-   "name": "Ebonhold LFM",
-   "post": "1565891714504200322",
-   "by": "Jerre",
-   "comments": 1,
-   "reactions": 1,
-   "tag": "1322627514480197673"
-  },
-  {
-   "name": "Ebonhold Pet Assistant",
-   "post": "1529893589268828381",
-   "by": "Inner",
-   "comments": 2,
-   "tag": "330752154497449986"
-  },
-  {
-   "name": "EbonholdGather",
-   "post": "1575567441294131200",
-   "by": "kai_CATs",
-   "comments": 22,
-   "tag": "292343762162679809"
-  },
-  {
-   "name": "EbonMeter",
-   "post": "1536621469931544576",
-   "by": "Ash",
-   "comments": 19,
-   "reactions": 1,
-   "tag": "172474241004994560"
+   "name": "LootCard Cleanup",
+   "post": "1577320308313034955",
+   "by": "Frawmise",
+   "comments": 11,
+   "tag": "262524706144518144",
+   "note": "Made or updated for the Fresh server."
   },
   {
    "name": "EbonSellList",
@@ -979,219 +600,49 @@
    "by": "Yepman",
    "comments": 15,
    "reactions": 2,
-   "tag": "241844713815015425"
+   "tag": "241844713815015425",
+   "note": "Made or updated for the Fresh server."
   },
   {
-   "name": "EbonTP",
-   "post": "1527578041440538684",
-   "by": "Mads",
-   "comments": 32,
-   "reactions": 5,
-   "tag": "192341982012506114"
-  },
-  {
-   "name": "EchoBuildRestore",
-   "post": "1548499845147529276",
-   "by": "Midas",
-   "comments": 7,
-   "reactions": 1,
-   "tag": "134835687273922562"
-  },
-  {
-   "name": "EchoPicker",
-   "post": "1551687378056515665",
-   "by": "Midas",
-   "comments": 230,
-   "reactions": 9,
-   "tag": "134835687273922562"
-  },
-  {
-   "name": "Gatherer",
-   "post": "1535073278136156230",
-   "by": "busunida",
-   "comments": 9,
-   "tag": "228925028048175105"
-  },
-  {
-   "name": "Good-Enough-Nexus",
-   "post": "1542752480931217509",
-   "by": "Ogie",
-   "comments": 99,
-   "reactions": 1,
-   "tag": "208746947417341953",
-   "note": "Its GitHub page is gone or private."
-  },
-  {
-   "name": "ItemSearchGUI",
-   "post": "1563206302514028665",
-   "by": "Monolis",
-   "comments": 1,
-   "reactions": 2,
-   "tag": "1215426221005873193"
-  },
-  {
-   "name": "Lazra Ebonbuilds Refined",
-   "post": "1525774385871327233",
-   "comments": 378,
-   "note": "Its GitHub page is gone or private."
-  },
-  {
-   "name": "LoadoutPilot",
-   "post": "1534020027437678732",
-   "by": "khunt",
-   "comments": 110,
-   "tag": "679376602932445236"
-  },
-  {
-   "name": "LockoutInfo",
-   "post": "1553140067449569350",
-   "by": "Midas",
-   "comments": 54,
-   "reactions": 4,
-   "tag": "134835687273922562"
-  },
-  {
-   "name": "Loot Filter",
-   "post": "1469670018731085854",
-   "comments": 382,
-   "note": "Its GitHub page is gone or private."
-  },
-  {
-   "name": "LootCard Cleanup",
-   "post": "1577320308313034955",
+   "name": "Bagster Extension",
+   "post": "1576969571481690165",
    "by": "Frawmise",
-   "comments": 11,
-   "tag": "262524706144518144"
+   "comments": 10,
+   "reactions": 1,
+   "tag": "262524706144518144",
+   "note": "Made or updated for the Fresh server."
   },
   {
-   "name": "MinimapDrawer",
-   "post": "1549192613578416209",
-   "by": "Midas",
-   "comments": 19,
-   "reactions": 4,
-   "tag": "134835687273922562"
-  },
-  {
-   "name": "MoosicleBags",
-   "post": "1536200012378406952",
-   "by": "Ash",
-   "comments": 9,
-   "tag": "172474241004994560"
-  },
-  {
-   "name": "NotPlater",
-   "post": "1556063267183398932",
-   "by": "Domamu",
-   "comments": 1,
-   "tag": "178488272907927552"
-  },
-  {
-   "name": "OrbQueue",
-   "post": "1544096983872962711",
-   "by": "Midas",
-   "comments": 111,
-   "reactions": 18,
-   "tag": "134835687273922562"
-  },
-  {
-   "name": "QuestAutoPilot",
-   "post": "1534739666735992863",
-   "by": "TempeR",
-   "comments": 40,
-   "tag": "225340925344350208"
-  },
-  {
-   "name": "Raid Guard",
-   "post": "1559839917331189840",
-   "by": "Syreydoris",
-   "comments": 1,
-   "tag": "268083084031819778"
-  },
-  {
-   "name": "Rare Spawn Overlay",
-   "post": "1468103608909303983",
-   "by": "Turawkemor",
+   "name": "EbonholdGather",
+   "post": "1575567441294131200",
+   "by": "kai_CATs",
    "comments": 22,
-   "reactions": 7,
-   "tag": "612370168643059715"
+   "tag": "292343762162679809",
+   "note": "Made or updated for the Fresh server."
   },
   {
-   "name": "Ravioli Activity Finder",
-   "post": "1539432236841967667",
-   "by": "Zendan21",
-   "comments": 19,
-   "reactions": 10,
-   "tag": "860594860020072489",
-   "note": "Its GitHub page is gone or private."
+   "name": "Atlas Loot collector",
+   "post": "1575245724902367424",
+   "by": "kai_CATs",
+   "comments": 47,
+   "tag": "292343762162679809",
+   "note": "Made or updated for the Fresh server."
   },
   {
-   "name": "ResGear",
-   "post": "1549993203531513906",
-   "by": "Monolis",
-   "comments": 8,
-   "reactions": 1,
-   "tag": "1215426221005873193"
-  },
-  {
-   "name": "RollForMe",
-   "post": "1544092677677654168",
-   "by": "Midas",
-   "comments": 44,
-   "reactions": 1,
-   "tag": "134835687273922562"
-  },
-  {
-   "name": "Simple Action Sets",
-   "post": "1498648458712715504",
-   "by": "Jce",
-   "comments": 20,
-   "reactions": 3,
-   "tag": "162992136847884289"
-  },
-  {
-   "name": "SkillTreePresets",
-   "post": "1547161732051374130",
-   "by": "Darknest",
-   "comments": 7,
-   "reactions": 6,
-   "tag": "272506966331621376"
-  },
-  {
-   "name": "SnakeGame",
-   "post": "1574993158016606289",
+   "name": "AutoAshTree",
+   "post": "1574777801553223720",
    "by": "Hakapuko",
-   "comments": 3,
-   "tag": "553665461087109121"
-  },
-  {
-   "name": "SoulAshMetrics",
-   "post": "1548757903463293019",
-   "by": "Midas",
-   "comments": 35,
-   "reactions": 4,
-   "tag": "134835687273922562"
-  },
-  {
-   "name": "Speedo",
-   "post": "1553800595029233704",
-   "by": "Dreadbane",
-   "comments": 13,
-   "reactions": 9,
-   "tag": "176089300969062401"
-  },
-  {
-   "name": "Talent Loader",
-   "post": "1529882501408100474",
-   "by": "Spadawan",
-   "comments": 3,
-   "reactions": 6,
-   "tag": "203256454537281536"
+   "comments": 5,
+   "reactions": 1,
+   "tag": "553665461087109121",
+   "note": "Made or updated for the Fresh server."
   },
   {
    "name": "Toolbeltbox",
    "post": "1582194095856685186",
    "by": "Frawmise",
-   "tag": "262524706144518144"
+   "tag": "262524706144518144",
+   "note": "Made or updated for the Fresh server."
   },
   {
    "name": "TrashLink",
@@ -1199,7 +650,155 @@
    "by": "Trash",
    "comments": 2,
    "reactions": 2,
-   "tag": "1195523820086382634"
+   "tag": "1195523820086382634",
+   "note": "Made or updated for the Fresh server."
+  },
+  {
+   "name": "SnakeGame",
+   "post": "1574993158016606289",
+   "by": "Hakapuko",
+   "comments": 3,
+   "tag": "553665461087109121",
+   "note": "Made or updated for the Fresh server."
+  },
+  {
+   "name": "AutoEnableEbonholdAddon",
+   "post": "1551713784244994109",
+   "by": "Monolis",
+   "comments": 17,
+   "reactions": 2,
+   "tag": "1215426221005873193",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "Cromulent",
+   "post": "1468747753667690527",
+   "by": "Warstrom",
+   "comments": 3,
+   "tag": "255358382137933825",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "EasyQuickTravel",
+   "post": "1548025086970302565",
+   "by": "Midas",
+   "comments": 37,
+   "reactions": 6,
+   "tag": "134835687273922562",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "EbonBroadcaster",
+   "post": "1564011753879371977",
+   "by": "HathorGaming",
+   "comments": 46,
+   "reactions": 3,
+   "tag": "273102742392930306",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "EbonMeter",
+   "post": "1536621469931544576",
+   "by": "Ash",
+   "comments": 19,
+   "reactions": 1,
+   "tag": "172474241004994560",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "EbonTP",
+   "post": "1527578041440538684",
+   "by": "Mads",
+   "comments": 32,
+   "reactions": 5,
+   "tag": "192341982012506114",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "Gatherer",
+   "post": "1535073278136156230",
+   "by": "busunida",
+   "comments": 9,
+   "tag": "228925028048175105",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "ItemSearchGUI",
+   "post": "1563206302514028665",
+   "by": "Monolis",
+   "comments": 1,
+   "reactions": 2,
+   "tag": "1215426221005873193",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "MinimapDrawer",
+   "post": "1549192613578416209",
+   "by": "Midas",
+   "comments": 19,
+   "reactions": 4,
+   "tag": "134835687273922562",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "MoosicleBags",
+   "post": "1536200012378406952",
+   "by": "Ash",
+   "comments": 9,
+   "tag": "172474241004994560",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "NotPlater",
+   "post": "1556063267183398932",
+   "by": "Domamu",
+   "comments": 1,
+   "tag": "178488272907927552",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "QuestAutoPilot",
+   "post": "1534739666735992863",
+   "by": "TempeR",
+   "comments": 40,
+   "tag": "225340925344350208",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "Rare Spawn Overlay",
+   "post": "1468103608909303983",
+   "by": "Turawkemor",
+   "comments": 22,
+   "reactions": 7,
+   "tag": "612370168643059715",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "RollForMe",
+   "post": "1544092677677654168",
+   "by": "Midas",
+   "comments": 44,
+   "reactions": 1,
+   "tag": "134835687273922562",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "Simple Action Sets",
+   "post": "1498648458712715504",
+   "by": "Jce",
+   "comments": 20,
+   "reactions": 3,
+   "tag": "162992136847884289",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "Speedo",
+   "post": "1553800595029233704",
+   "by": "Dreadbane",
+   "comments": 13,
+   "reactions": 9,
+   "tag": "176089300969062401",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
   },
   {
    "name": "WarpMaster",
@@ -1207,41 +806,8 @@
    "by": "Dreadpool",
    "comments": 22,
    "reactions": 23,
-   "tag": "352201025005813760"
-  },
-  {
-   "name": "XToLevel",
-   "post": "1467856426578743428",
-   "by": "skulltrail",
-   "comments": 3,
-   "reactions": 8,
-   "tag": "171966251185209344",
-   "note": "Its GitHub page is gone or private."
-  },
-  {
-   "name": "ZenCallboard",
-   "post": "1541776000805765150",
-   "by": "Zendan21",
-   "comments": 188,
-   "reactions": 4,
-   "tag": "860594860020072489"
-  },
-  {
-   "name": "ZenProfessions (Ebonhold Professions)",
-   "post": "1533266338649210920",
-   "by": "Zendan21",
-   "comments": 2,
-   "tag": "860594860020072489",
-   "note": "Its GitHub page is gone or private."
-  },
-  {
-   "name": "ZenSmartMounts (Ebonhold Mounts)",
-   "post": "1533267907784609922",
-   "by": "Zendan21",
-   "comments": 7,
-   "reactions": 2,
-   "tag": "860594860020072489",
-   "note": "Its GitHub page is gone or private."
+   "tag": "352201025005813760",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
   }
  ]
 }

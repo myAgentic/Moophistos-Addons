@@ -33,12 +33,13 @@ do that at your own risk.
 
 WHAT IT DOES
 
-- Get addons: a list of addons from the #addons forum on the Ebonhold Discord that
-  have a GitHub page. One click installs them from the author's own page.
-- Only on Discord: more than 50 addons have no GitHub page, only a zip in their post.
-  Open the post with one click, download the zip and drop it on the window. It goes
-  through the same checks as all the others. EbonForge can't update these by itself,
-  because Discord doesn't let programs look them up.
+- Get addons: a list of addons for the Fresh server that have a GitHub page. They were
+  made or updated for it, or they don't use anything that has changed. One click
+  installs them from the author's own page.
+- Only on Discord: more of them have no GitHub page, only a zip in their post. Open the
+  post with one click, download the zip and drop it on the window. It goes through the
+  same checks as all the others. EbonForge can't update these by itself, because
+  Discord doesn't let programs look them up.
 - Downloads, comments and reactions of each addon, and sorting by them. Somebody counts
   the comments and reactions by hand, so they're from the day that the page names.
 - Not in the list? Paste the link of its GitHub page.

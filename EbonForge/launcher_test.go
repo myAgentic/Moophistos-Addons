@@ -804,11 +804,11 @@ func TestList(t *testing.T) {
 	}
 	var raw struct{ Addons, Posts []json.RawMessage }
 	json.Unmarshal(builtInList, &raw)
-	if len(c.Addons) != len(raw.Addons) || len(c.Posts) != len(raw.Posts) || len(c.Addons) < 50 {
+	if len(c.Addons) != len(raw.Addons) || len(c.Posts) != len(raw.Posts) || len(c.Addons) < 30 {
 		t.Errorf("%d of %d addons and %d of %d posts are well formed", len(c.Addons), len(raw.Addons), len(c.Posts), len(raw.Posts))
 	}
 	for _, e := range c.Addons {
-		if e.Post == "" || e.About == "" || !contains(c.Categories, e.Cat) {
+		if e.About == "" || !contains(c.Categories, e.Cat) { // some addons have no post on Discord
 			t.Errorf("%s is incomplete: %+v", e.ID, e)
 		}
 		for _, need := range e.Needs {
