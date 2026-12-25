@@ -158,13 +158,13 @@ func TestVet(t *testing.T) {
 			}
 			all = append(all, readFacts(folder, addon(folder, head, files)))
 		}
-		if got := tell(vet(all)); got != c.want {
+		if got := spell(vet(all)); got != c.want {
 			t.Errorf("%s:\n got %s\nwant %s", name, got, c.want)
 		}
 	}
 }
 
-func tell(list []clash) string {
+func spell(list []clash) string {
 	var lines []string
 	for _, c := range list {
 		kind := "maybe"
@@ -209,7 +209,7 @@ func (w *world) clashes() string {
 	w.app.compareAll()
 	w.app.mu.Lock()
 	defer w.app.mu.Unlock()
-	return tell(w.app.around.clashes)
+	return spell(w.app.around.clashes)
 }
 
 func (w *world) folders() string {
@@ -370,13 +370,13 @@ func TestClashQuestion(t *testing.T) {
 	w.app.install("foo", false)
 	w.wait()
 	p := w.question()
-	w.is("asks first", tell(p.Clashes), "maybe job Foo+Old: Both take over the same parts of the game (CloseAllBags, OpenAllBags, OpenBackpack and 1 more). They seem to be made for the same job, so you'll want only one of them."+
+	w.is("asks first", spell(p.Clashes), "maybe job Foo+Old: Both take over the same parts of the game (CloseAllBags, OpenAllBags, OpenBackpack and 1 more). They seem to be made for the same job, so you'll want only one of them."+
 		" / maybe slash Foo+Old: Both use the command /foo, and only one of them gets it.")
 	w.is("names", strings.Join(p.Clashes[0].Names, "+"), "Foo+The Old One")
 	w.app.answer(p.Key, []string{"Foo"})
 	w.wait()
 	w.is("installed", w.file("Foo/main.lua"), "SLASH_FOO1 = '/foo' "+bags)
-	w.is("still there afterwards", w.clashes(), tell(p.Clashes))
+	w.is("still there afterwards", w.clashes(), spell(p.Clashes))
 
 	// an update doesn't stop for that, and its own older version doesn't count
 	w.release("ann/foo", "v2.0", "Foo", "SLASH_FOO1 = '/foo' New = 1")

@@ -10,7 +10,7 @@
 <body>
 <div id="shell" hidden>
   <nav id="rail" aria-label="Pages">
-    <div id="brand"><img src="mark.svg" alt="" width="44" height="44"><span>EbonForge</span></div>
+    <div id="brand"><img src="mark.svg" alt="" width="44" height="44"><span>EbonForge<small id="version"></small></span></div>
     <button data-page="mine">My addons<b id="count-mine"></b></button>
     <button data-page="get">Get addons</button>
     <button data-page="compat">Compatibility<b id="count-compat" class="alarm"></b></button>
@@ -37,7 +37,7 @@
 <dialog id="dialog"></dialog>
 <div id="drop" hidden><p>Drop the zip to install it</p></div>
 <input id="zips" type="file" accept=".zip" multiple hidden>
-<div id="message" role="alert" hidden></div>
+<div id="message" role="alert" popover="manual" hidden></div>
 <noscript>EbonForge needs JavaScript in its own window.</noscript>
 <script src="app.js"></script>
 </body>

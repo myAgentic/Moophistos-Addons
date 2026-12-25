@@ -33,17 +33,31 @@ type entry struct {
 	Asset  string   `json:"asset,omitempty"`
 	Needs  []string `json:"needs,omitempty"`
 	Note   string   `json:"note,omitempty"`
+	counts
+	Poster    string `json:"poster,omitempty"`    // who wrote the post, if that's another name than By
+	Downloads int    `json:"downloads,omitempty"` // of all its releases on GitHub
 }
 
 type post struct {
 	Name string `json:"name"`
+	By   string `json:"by,omitempty"`
 	Post string `json:"post"`
 	Note string `json:"note,omitempty"`
+	counts
+}
+
+// counts is what there was to see at an addon's post on Discord on the day in catalog.Counted. No program can look that
+// up there, so somebody has to count.
+type counts struct {
+	Comments  int    `json:"comments,omitempty"`
+	Reactions int    `json:"reactions,omitempty"`
+	Tag       string `json:"tag,omitempty"` // the number of whoever wrote the post, for tagging them there
 }
 
 type catalog struct {
 	Format     int    `json:"format"`
 	Updated    string `json:"updated"`
+	Counted    string `json:"counted"`
 	Launcher   struct{ Version string }
 	Forum      string   `json:"forum"`
 	Categories []string `json:"categories"`
@@ -70,12 +84,18 @@ func parseCatalog(data []byte) (*catalog, error) {
 		if !digits.MatchString(e.Post) {
 			e.Post = ""
 		}
+		if !digits.MatchString(e.Tag) {
+			e.Tag = ""
+		}
 		seen[e.ID] = true
 		good = append(good, e)
 	}
 	c.Addons = good
 	posts := c.Posts[:0]
 	for _, p := range c.Posts {
+		if !digits.MatchString(p.Tag) {
+			p.Tag = ""
+		}
 		if p.Name != "" && digits.MatchString(p.Post) {
 			posts = append(posts, p)
 		}

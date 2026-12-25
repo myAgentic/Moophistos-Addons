@@ -7,8 +7,8 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | An arrow and map icons to Frostveil Gifts and Presents, a scanner, timers and groups for the world bosses, all shared live between players | 2.0 | **[FrostveilFinder-2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.0/FrostveilFinder-2.0.zip)** |
-| **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.1.1 | **[EbonForge-1.1.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.1.1/EbonForge-1.1.1.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.0 | **[FrostveilFinder-2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.0/FrostveilFinder-2.0.zip)** |
+| **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.2.0 | **[EbonForge-1.2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.2.0/EbonForge-1.2.0.zip)** |
 
 Use the download links in the table, not the green Code button. That one gives you the whole project.
 
@@ -139,20 +139,27 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 ### 🚀 Start
 
-1. Download **[EbonForge-1.1.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.1.1/EbonForge-1.1.1.zip)** and unzip it wherever you like.
+1. Download **[EbonForge-1.2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.2.0/EbonForge-1.2.0.zip)** and unzip it wherever you like.
 2. Start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway".
 3. Read the warning, accept it, and pick your game folder, the one with `Wow.exe` in it.
 
-![My addons in EbonForge: versions, updates, and notes about addons that get in each other's way](docs/ebonforge-window.png)
+![My addons in EbonForge: versions, feedback, updates, and notes about addons that get in each other's way](docs/ebonforge-window.png)
 
 ### 🔨 What it does
 
-- **Get addons:** 55 addons from the #addons forum on the Ebonhold Discord, each one straight from its author's GitHub page. 57 more only exist as a file on Discord. For those, a button opens the post, and you drop the zip on the window. For anything else, paste the link of its GitHub page.
+![Get addons in EbonForge: categories, downloads, comments and reactions](docs/ebonforge-get.png)
+
+- **Get addons:** 55 addons from the #addons forum on the Ebonhold Discord, each one straight from its author's GitHub page. For anything else, paste the link of its GitHub page.
+- **Only on Discord:** 57 more addons have no GitHub page, only a zip in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
+- **See what others use:** downloads, comments and reactions of each addon, and sorting by them. The comments and reactions are counted by hand, so they're from the day that the page names.
+- **👍 👎 🐞 Feedback:** a thumb or a short bug form becomes a ready message that tags whoever made the addon's post. EbonForge copies it and opens the post, and you paste it there. EbonForge itself never writes on Discord.
 - **Updates by itself:** at the start, every hour while it's open, and when you press Play. Never while the game is open. You can switch it off for all addons or for a single one.
 - **Knows what you already have** in your AddOns folder and can keep it updated, too.
 - **Removes any addon**, also the ones you installed yourself, or single parts of a bigger one.
 - **Keeps a copy** of everything it replaces or removes, so you can go back.
 - **Play** starts Ebonhold's own launcher, or `Wow.exe` if that isn't installed.
+
+![The bug form in EbonForge: what happens, what you did before, an error message, and the message it turns into](docs/ebonforge-feedback.png)
 
 ### 🛡️ Safety check
 
@@ -173,7 +180,8 @@ It reads the files of all addons in your game and tells you what doesn't go toge
 ### Good to know
 
 - It only writes to `Interface\AddOns`. Your settings in the game (`WTF`) are never touched. It only connects to GitHub.
-- Its own settings and the saved copies are in `%LOCALAPPDATA%\EbonForge`. To get rid of EbonForge, delete that folder and `EbonForge.exe`. Your addons stay.
+- A newer `EbonForge.exe` takes over from an older one that's still open.
+- To get rid of EbonForge, choose **Uninstall** at the end of the Settings. It deletes `EbonForge.exe`, its settings and the saved copies (`%LOCALAPPDATA%\EbonForge`). Your game stays, and so do your addons, unless you say otherwise. A program can't delete itself while it runs, so a copy in the temp folder does that. You can delete that copy, too.
 - A shortcut to `EbonForge.exe -play` updates your addons and starts the game without opening the window. `EbonForge.exe -update` only updates.
 - **You made one of the addons?** Everybody gets it from your own GitHub page, with your name next to it. If you want it added, changed or taken off the [list](EbonForge/addons.json), open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
 - The whole code is in the folder [EbonForge](EbonForge). `build.sh` in there builds it with Go 1.27 or newer.

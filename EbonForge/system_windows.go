@@ -47,9 +47,22 @@ func shell(what, dir string) error {
 func openPath(what string) error     { return shell(what, "") }
 func startProgram(file string) error { return shell(file, filepath.Dir(file)) }
 
-func complain(text string) {
+func complain(text string) { note(text, 0x30) }
+func tell(text string)     { note(text, 0x40) }
+
+func note(text string, icon uintptr) {
 	body, title := wide(text), wide("EbonForge")
-	messageBox.Call(0, uintptr(unsafe.Pointer(body)), uintptr(unsafe.Pointer(title)), 0x30)
+	messageBox.Call(0, uintptr(unsafe.Pointer(body)), uintptr(unsafe.Pointer(title)), icon)
+}
+
+// startHelper starts a program that goes on when this one ends.
+func startHelper(program string, args ...string) error {
+	c := exec.Command(program, args...)
+	c.Dir = filepath.Dir(program) // not in the folder that is about to be deleted
+	if err := c.Start(); err != nil {
+		return err
+	}
+	return c.Process.Release()
 }
 
 func openWindow(address, dir string, closed func()) error {
@@ -69,6 +82,7 @@ func openWindow(address, dir string, closed func()) error {
 		// a window of its own, apart from the normal browser with its tabs and extensions
 		c := exec.Command(browser, "--app="+address, "--user-data-dir="+filepath.Join(dir, "window"), "--window-size=1240,820",
 			"--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions", "--disable-background-mode")
+		c.Dir = dir // or nobody could delete the folder with EbonForge in it while the window is open
 		if err := c.Start(); err == nil {
 			go waitFor(c, closed)
 			return nil

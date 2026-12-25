@@ -24,6 +24,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -175,7 +176,7 @@ func (s *server) command(w http.ResponseWriter, name, id, path, link, key, what,
 		return
 	case "quit":
 		reply(w, nil, nil)
-		s.end()
+		s.leave()
 		return
 	}
 	if !ready {
@@ -207,6 +208,9 @@ func (s *server) command(w http.ResponseWriter, name, id, path, link, key, what,
 		reply(w, nil, nil)
 	case "log":
 		s.change(func() { s.s.Log = nil; s.save() })
+		reply(w, nil, nil)
+	case "uninstall":
+		s.queue("", "Uninstalling", func(context.Context) error { return s.uninstall(on) })
 		reply(w, nil, nil)
 	default:
 		if game == "" {
@@ -369,6 +373,10 @@ func (s *server) openThing(what, id string) error {
 	case "page":
 		if validRepo(repo) {
 			address = "https://github.com/" + repo
+		}
+	case "issues":
+		if validRepo(repo) {
+			address = "https://github.com/" + repo + "/issues"
 		}
 	case "suggest":
 		address = "https://github.com/myAgentic/Moophistos-Addons/issues/new?title=" + url.QueryEscape("Addon for EbonForge: ") + "&body=" + url.QueryEscape("Name:\nLink to its GitHub page:\nLink to its post in #addons:\n")
@@ -633,7 +641,7 @@ func (a *app) view() map[string]any {
 		addons = addonsDir(a.s.Game)
 	}
 	return map[string]any{
-		"rev": a.rev, "version": appVersion, "newer": newer, "accepted": !a.s.Accepted.IsZero(),
+		"rev": a.rev, "version": appVersion, "newer": newer, "accepted": !a.s.Accepted.IsZero(), "leaving": a.leaving, "counted": a.cat.Counted,
 		"game": a.s.Game, "addons": addons, "guesses": append([]string{}, a.guesses...), "running": a.running,
 		"play": play, "programs": programs, "auto": a.s.Auto,
 		"busy": a.busy, "waiting": append([]string{}, a.waiting...), "checked": a.checked, "live": a.live, "updated": a.cat.Updated,
@@ -674,14 +682,35 @@ func (s *server) window() error {
 	return openWindow(s.address(), s.dir, func() { s.change(func() { s.bye, s.seen = true, time.Now() }) })
 }
 
+var browser atomic.Pointer[os.Process] // the one that shows the window, if this program has started it
+
+// closeWindow ends the browser that was started only for the window, in case it's still there.
+func closeWindow() {
+	if p := browser.Load(); p != nil {
+		p.Kill()
+	}
+}
+
 // waitFor calls closed when a browser ends. One that ends at once only passed the address on to a window that is
 // already open.
 func waitFor(c *exec.Cmd, closed func()) {
 	start := time.Now()
+	browser.Store(c.Process)
 	c.Wait()
+	browser.CompareAndSwap(c.Process, nil)
 	if time.Since(start) > 5*time.Second {
 		closed()
 	}
+}
+
+// leave lets the window close itself, and then ends the program.
+func (s *server) leave() {
+	s.change(func() { s.leaving = true })
+	go func() {
+		time.Sleep(1200 * time.Millisecond)
+		closeWindow()
+		s.end()
+	}()
 }
 
 func (s *server) address() string { return "http://" + s.host + "/#" + s.key }

@@ -27,6 +27,11 @@ func openPath(what string) error {
 }
 
 func complain(text string) { fmt.Fprintln(os.Stderr, text) }
+func tell(text string)     { fmt.Println(text) }
+
+func startHelper(program string, args ...string) error {
+	return exec.Command(program, args...).Start()
+}
 
 func openWindow(address, dir string, closed func()) error {
 	if os.Getenv("EBONFORGE_PRINT") != "" {

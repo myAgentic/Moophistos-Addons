@@ -1,8 +1,9 @@
 {
  "format": 1,
  "updated": "2026-12-25",
+ "counted": "2026-12-24",
  "launcher": {
-  "version": "1.1.1"
+  "version": "1.2.0"
  },
  "forum": "1429854156444794884",
  "categories": [
@@ -17,12 +18,16 @@
    "id": "frostveil-finder",
    "name": "Frostveil Finder",
    "by": "Moophisto",
-   "about": "Finds Frostveil Presents and Gifts with an arrow and map icons, shared live. Has world boss timers and a group finder.",
+   "about": "Finds Frostveil Gifts and Presents: arrow, map icons, live sharing, and AI predictions for Gifts nobody has reported yet. Also has world boss timers and groups.",
    "cat": "Quests, travel and groups",
    "repo": "myAgentic/Moophistos-Addons",
    "folder": "FrostveilFinder",
    "post": "1585863739888893972",
-   "asset": "FrostveilFinder.zip"
+   "asset": "FrostveilFinder.zip",
+   "comments": 3,
+   "tag": "120362605440139264",
+   "poster": "Karma",
+   "downloads": 358
   },
   {
    "id": "ebonapi",
@@ -32,7 +37,11 @@
    "cat": "Builds and automation",
    "repo": "Siphelis/EbonAPI",
    "folder": "EbonAPI",
-   "post": "1553580369654063146"
+   "post": "1553580369654063146",
+   "comments": 378,
+   "reactions": 8,
+   "tag": "204871397623857152",
+   "downloads": 2357
   },
   {
    "id": "nexus",
@@ -42,7 +51,11 @@
    "cat": "Builds and automation",
    "repo": "Viscerals/Better-Nexus",
    "folder": "Nexus",
-   "post": "1551431326656106536"
+   "post": "1551431326656106536",
+   "comments": 1037,
+   "reactions": 10,
+   "tag": "99697513107296256",
+   "downloads": 8108
   },
   {
    "id": "ebontomehunter",
@@ -55,7 +68,11 @@
    "post": "1552432081462755429",
    "needs": [
     "ebonapi"
-   ]
+   ],
+   "comments": 33,
+   "reactions": 1,
+   "tag": "292287594539253760",
+   "downloads": 384
   },
   {
    "id": "echocodex",
@@ -65,7 +82,11 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "lil-scrub/EchoCodex",
    "folder": "EchoCodex",
-   "post": "1544091249189855272"
+   "post": "1544091249189855272",
+   "comments": 9,
+   "tag": "130847585182285825",
+   "poster": "Scrubs",
+   "downloads": 33
   },
   {
    "id": "eboncompletionist",
@@ -75,7 +96,11 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "Danielstov/EbonCompletionist",
    "folder": "EbonCompletionist",
-   "post": "1529570270363254846"
+   "post": "1529570270363254846",
+   "comments": 47,
+   "reactions": 10,
+   "tag": "317591058345361419",
+   "downloads": 363
   },
   {
    "id": "affixlens",
@@ -85,7 +110,11 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "StabbyMcStaber/AffixLens",
    "folder": "AffixLens",
-   "post": "1572456195086884965"
+   "post": "1572456195086884965",
+   "comments": 1,
+   "tag": "1266807552675549207",
+   "poster": "Stan Gertz",
+   "downloads": 204
   },
   {
    "id": "affixdex",
@@ -95,7 +124,11 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "kwilliams312/AffixDex",
    "folder": "AffixDex",
-   "post": "1518707196144124067"
+   "post": "1518707196144124067",
+   "comments": 43,
+   "reactions": 13,
+   "tag": "162612249477775360",
+   "downloads": 516
   },
   {
    "id": "affix-scanner",
@@ -105,7 +138,10 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "Tyrallis/AffixScanner-for-Ebonhold",
    "folder": "AffixScanner",
-   "post": "1495826115971907755"
+   "post": "1495826115971907755",
+   "comments": 32,
+   "tag": "452182078730141706",
+   "downloads": 189
   },
   {
    "id": "ebon-affix-alert",
@@ -115,7 +151,10 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "Kebbie/EbonAffixAlert",
    "folder": "EbonAffixAlert",
-   "post": "1536111907285635112"
+   "post": "1536111907285635112",
+   "comments": 27,
+   "tag": "263976121656147970",
+   "downloads": 280
   },
   {
    "id": "ebonorbreroll",
@@ -125,7 +164,11 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "Sanavesa/EbonOrbReroll",
    "folder": "EbonOrbReroll",
-   "post": "1542857929676423188"
+   "post": "1542857929676423188",
+   "comments": 21,
+   "reactions": 11,
+   "tag": "223855515938193409",
+   "downloads": 79
   },
   {
    "id": "echostats",
@@ -135,7 +178,11 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "goalieMods/EchoStats",
    "folder": "EchoStats",
-   "post": "1476799524365144144"
+   "post": "1476799524365144144",
+   "comments": 35,
+   "reactions": 6,
+   "tag": "108751888194732032",
+   "poster": "goalie"
   },
   {
    "id": "atlasloot-tomes",
@@ -145,7 +192,10 @@
    "cat": "Echoes, tomes and affixes",
    "repo": "Raynbock/Ebonhold-Tomes",
    "folder": "AtlasLoot",
-   "post": "1466763863633563689"
+   "post": "1466763863633563689",
+   "comments": 37,
+   "reactions": 14,
+   "tag": "291665320156856321"
   },
   {
    "id": "ehtweaks",
@@ -155,7 +205,11 @@
    "cat": "Builds and automation",
    "repo": "mmobrain/EHTweaks",
    "folder": "EHTweaks",
-   "post": "1466367866197508248"
+   "post": "1466367866197508248",
+   "comments": 300,
+   "reactions": 41,
+   "tag": "171966251185209344",
+   "downloads": 1469
   },
   {
    "id": "ebonpilot",
@@ -165,7 +219,12 @@
    "cat": "Builds and automation",
    "repo": "myi1/PallyPilot",
    "folder": "PallyPilot",
-   "post": "1543238901165064282"
+   "post": "1543238901165064282",
+   "comments": 90,
+   "reactions": 4,
+   "tag": "899726581738655787",
+   "poster": "keepsy",
+   "downloads": 287
   },
   {
    "id": "callboardhunter",
@@ -175,7 +234,12 @@
    "cat": "Builds and automation",
    "repo": "myi1/CallboardHunter",
    "folder": "CallboardHunter",
-   "post": "1540517334316224633"
+   "post": "1540517334316224633",
+   "comments": 54,
+   "reactions": 5,
+   "tag": "899726581738655787",
+   "poster": "keepsy",
+   "downloads": 366
   },
   {
    "id": "ebonbuilds-automation",
@@ -185,7 +249,11 @@
    "cat": "Builds and automation",
    "repo": "vook/EbonBuilds",
    "folder": "EbonBuilds",
-   "post": "1499635259430408254"
+   "post": "1499635259430408254",
+   "comments": 808,
+   "reactions": 30,
+   "tag": "226141411165208577",
+   "downloads": 2878
   },
   {
    "id": "synergy-loadout",
@@ -195,7 +263,11 @@
    "cat": "Builds and automation",
    "repo": "SypherRed/SynStatExport",
    "folder": "SynStatExport",
-   "post": "1483411509400047810"
+   "post": "1483411509400047810",
+   "comments": 9,
+   "reactions": 1,
+   "tag": "321332200668790786",
+   "downloads": 18
   },
   {
    "id": "ebonbags",
@@ -205,7 +277,12 @@
    "cat": "Bags, loot and mail",
    "repo": "tjcrs/EbonBags",
    "folder": "EbonBags",
-   "post": "1561468583014432889"
+   "post": "1561468583014432889",
+   "comments": 11,
+   "reactions": 4,
+   "tag": "373573171636338688",
+   "poster": "MouseBite",
+   "downloads": 24
   },
   {
    "id": "fugazibags",
@@ -215,7 +292,12 @@
    "cat": "Bags, loot and mail",
    "repo": "FUG4Z1/FugaziBAGSandInstanceTracker",
    "folder": "__FugaziBAGS",
-   "post": "1478486208396005447"
+   "post": "1478486208396005447",
+   "comments": 49,
+   "reactions": 2,
+   "tag": "638066559990104064",
+   "poster": "Dens",
+   "downloads": 536
   },
   {
    "id": "ebonclearance",
@@ -225,7 +307,11 @@
    "cat": "Bags, loot and mail",
    "repo": "powerfulqa/EbonClearance",
    "folder": "EbonClearance",
-   "post": "1491764725288009748"
+   "post": "1491764725288009748",
+   "comments": 405,
+   "reactions": 19,
+   "tag": "64427015528259584",
+   "downloads": 76
   },
   {
    "id": "sellsweep",
@@ -235,7 +321,10 @@
    "cat": "Bags, loot and mail",
    "repo": "myi1/SellSweep",
    "folder": "SellSweep",
-   "post": "1542659116881809488"
+   "post": "1542659116881809488",
+   "tag": "899726581738655787",
+   "poster": "keepsy",
+   "downloads": 60
   },
   {
    "id": "autodelete",
@@ -245,7 +334,11 @@
    "cat": "Bags, loot and mail",
    "repo": "disarrayed/AutoDelete",
    "folder": "AutoDelete",
-   "post": "1497248625204662342"
+   "post": "1497248625204662342",
+   "comments": 393,
+   "tag": "141717357818150912",
+   "poster": "Disarrayed",
+   "downloads": 2123
   },
   {
    "id": "autoloot",
@@ -255,7 +348,12 @@
    "cat": "Bags, loot and mail",
    "repo": "Veronica-Vasilieva/AutoLoot",
    "folder": "AutoLoot",
-   "post": "1497157646141358130"
+   "post": "1497157646141358130",
+   "comments": 128,
+   "reactions": 13,
+   "tag": "638157018686947329",
+   "poster": "Veronica",
+   "downloads": 591
   },
   {
    "id": "qloot",
@@ -265,7 +363,11 @@
    "cat": "Bags, loot and mail",
    "repo": "mmobrain/Qloot",
    "folder": "Qloot",
-   "post": "1468663507963744328"
+   "post": "1468663507963744328",
+   "comments": 25,
+   "reactions": 9,
+   "tag": "171966251185209344",
+   "downloads": 382
   },
   {
    "id": "greedy-scavenger-ui",
@@ -275,7 +377,11 @@
    "cat": "Bags, loot and mail",
    "repo": "biboups/Greedy-Scavenger---Custom-UI",
    "folder": "GreedyScavengerUI",
-   "post": "1523730243435626506"
+   "post": "1523730243435626506",
+   "comments": 19,
+   "reactions": 1,
+   "tag": "163335806218403840",
+   "poster": "Biboup!"
   },
   {
    "id": "prebbles-inventory",
@@ -285,7 +391,10 @@
    "cat": "Bags, loot and mail",
    "repo": "thormrand/PrebblesNoNonsenseLootFilter",
    "folder": "Prebbles_NNS_InvMngmt",
-   "post": "1504141484251807994"
+   "post": "1504141484251807994",
+   "comments": 2,
+   "reactions": 2,
+   "tag": "414426141097721866"
   },
   {
    "id": "farewell-qol",
@@ -295,7 +404,10 @@
    "cat": "Bags, loot and mail",
    "repo": "Frawmise/Ebonhold-Community-Addon",
    "folder": "EBToolbox",
-   "post": "1578113963202314400"
+   "post": "1578113963202314400",
+   "reactions": 2,
+   "tag": "262524706144518144",
+   "poster": "Frawmise"
   },
   {
    "id": "ebonholdappraiser",
@@ -305,7 +417,11 @@
    "cat": "Bags, loot and mail",
    "repo": "metagator/EbonholdAppraiser",
    "folder": "EbonholdAppraiser",
-   "post": "1477288941575999603"
+   "post": "1477288941575999603",
+   "reactions": 1,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 41
   },
   {
    "id": "bagalert",
@@ -315,7 +431,11 @@
    "cat": "Bags, loot and mail",
    "repo": "metagator/BagAlert",
    "folder": "BagAlert",
-   "post": "1477277462902603916"
+   "post": "1477277462902603916",
+   "reactions": 3,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 52
   },
   {
    "id": "ewdestroy",
@@ -326,7 +446,12 @@
    "repo": "metagator/EwDestroy",
    "folder": "EwDestroy",
    "post": "1481098592054935655",
-   "source": "branch"
+   "source": "branch",
+   "comments": 2,
+   "reactions": 2,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 107
   },
   {
    "id": "ewhandler",
@@ -336,7 +461,11 @@
    "cat": "Bags, loot and mail",
    "repo": "metagator/EwHandler",
    "folder": "EwHandler",
-   "post": "1481095751898632466"
+   "post": "1481095751898632466",
+   "reactions": 2,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 11
   },
   {
    "id": "ebonpostal",
@@ -346,7 +475,11 @@
    "cat": "Bags, loot and mail",
    "repo": "Sanavesa/EbonPostal",
    "folder": "EbonPostal",
-   "post": "1535606678530031686"
+   "post": "1535606678530031686",
+   "comments": 2,
+   "reactions": 6,
+   "tag": "223855515938193409",
+   "downloads": 305
   },
   {
    "id": "ebonmailcleaner",
@@ -356,7 +489,11 @@
    "cat": "Bags, loot and mail",
    "repo": "seanrw95/EbonMailCleaner",
    "folder": "EbonMailCleaner",
-   "post": "1521903211563454556"
+   "post": "1521903211563454556",
+   "comments": 6,
+   "reactions": 3,
+   "tag": "1114842382349910076",
+   "downloads": 319
   },
   {
    "id": "echoledger",
@@ -366,7 +503,11 @@
    "cat": "Interface",
    "repo": "N0tC0ke/EchoLedger",
    "folder": "EchoLedger",
-   "post": "1584736852647215124"
+   "post": "1584736852647215124",
+   "comments": 13,
+   "reactions": 1,
+   "tag": "151385934804287488",
+   "downloads": 11
   },
   {
    "id": "elvui-suite",
@@ -377,7 +518,11 @@
    "repo": "Xurkon/PE-ElvUI",
    "folder": "ElvUI",
    "post": "1467044091945685042",
-   "note": "Install only one ElvUI."
+   "note": "Install only one ElvUI.",
+   "comments": 534,
+   "reactions": 23,
+   "tag": "193442956160663552",
+   "downloads": 426
   },
   {
    "id": "elvui-ebonhold",
@@ -388,7 +533,11 @@
    "repo": "RosemyneH/ElvUI_Ebonhold",
    "folder": "ElvUI",
    "post": "1466496806161612991",
-   "note": "Install only one ElvUI."
+   "note": "Install only one ElvUI.",
+   "comments": 312,
+   "reactions": 18,
+   "tag": "133063323141799936",
+   "poster": "Qt"
   },
   {
    "id": "elvui-echojournal",
@@ -399,7 +548,12 @@
    "repo": "Jon4Gro/ElvUI-Ebonhold",
    "folder": "ElvUI",
    "post": "1524901423358283877",
-   "note": "Install only one ElvUI."
+   "note": "Install only one ElvUI.",
+   "comments": 15,
+   "reactions": 4,
+   "tag": "372797471958630433",
+   "poster": "Sam",
+   "downloads": 295
   },
   {
    "id": "ebonhold-bar-builder",
@@ -409,7 +563,11 @@
    "cat": "Interface",
    "repo": "eb-addon/ebonholdbarbuilder",
    "folder": "EbonholdBarBuilder",
-   "post": "1466258932237471888"
+   "post": "1466258932237471888",
+   "comments": 375,
+   "reactions": 52,
+   "tag": "231644956463333378",
+   "downloads": 345
   },
   {
    "id": "wardrobe",
@@ -419,7 +577,12 @@
    "cat": "Interface",
    "repo": "Veronica-Vasilieva/Wardrobe",
    "folder": "Wardrobe",
-   "post": "1506730687825449172"
+   "post": "1506730687825449172",
+   "comments": 121,
+   "reactions": 23,
+   "tag": "638157018686947329",
+   "poster": "Veronica",
+   "downloads": 1849
   },
   {
    "id": "ebontransmogcheck",
@@ -429,7 +592,11 @@
    "cat": "Interface",
    "repo": "MarkusLastu/EbonTransmogCheck",
    "folder": "EbonTransmogCheck",
-   "post": "1565805582475333693"
+   "post": "1565805582475333693",
+   "comments": 2,
+   "tag": "811487978413228042",
+   "poster": "Yosheema",
+   "downloads": 16
   },
   {
    "id": "gse-extended",
@@ -439,7 +606,11 @@
    "cat": "Interface",
    "repo": "Aeskyndr/GSE-Ebonhold-Extended",
    "folder": "GSE",
-   "post": "1575656697135894548"
+   "post": "1575656697135894548",
+   "comments": 1,
+   "reactions": 3,
+   "tag": "209670415843459072",
+   "poster": "Aeskyndr"
   },
   {
    "id": "left-interact",
@@ -449,7 +620,11 @@
    "cat": "Interface",
    "repo": "theShirina/left-interact",
    "folder": "LeftInteract",
-   "post": "1534260047759282336"
+   "post": "1534260047759282336",
+   "reactions": 1,
+   "tag": "1213868065117315174",
+   "poster": "Stefdey",
+   "downloads": 55
   },
   {
    "id": "consoleport",
@@ -460,7 +635,10 @@
    "repo": "leoaviana/ConsolePortLK",
    "folder": "ConsolePort",
    "post": "1529589870010306732",
-   "note": "Also needs the separate program WoWpadX, which EbonForge doesn't install."
+   "note": "Also needs the separate program WoWpadX, which EbonForge doesn't install.",
+   "tag": "218157666462203905",
+   "poster": "JDHD",
+   "downloads": 15200
   },
   {
    "id": "dev-console",
@@ -470,7 +648,9 @@
    "cat": "Interface",
    "repo": "thormrand/Prebble_DevConsoleReboot",
    "folder": "Prebble_DevConsoleReboot",
-   "post": "1506771008055410810"
+   "post": "1506771008055410810",
+   "comments": 1,
+   "tag": "414426141097721866"
   },
   {
    "id": "questie",
@@ -481,7 +661,11 @@
    "repo": "Xurkon/PE-Questie",
    "folder": "Questie-335",
    "post": "1467029594879033407",
-   "note": "Install only one Questie."
+   "note": "Install only one Questie.",
+   "comments": 854,
+   "reactions": 22,
+   "tag": "193442956160663552",
+   "downloads": 76
   },
   {
    "id": "questie-corang",
@@ -492,7 +676,10 @@
    "repo": "corang/questie",
    "folder": "Questie-335",
    "post": "1467029594879033407",
-   "note": "Install only one Questie."
+   "note": "Install only one Questie.",
+   "comments": 854,
+   "reactions": 22,
+   "tag": "284854183646068737"
   },
   {
    "id": "ebon-world-tour",
@@ -502,7 +689,11 @@
    "cat": "Quests, travel and groups",
    "repo": "Zolkora/EbonWorldTour",
    "folder": "EbonWorldTour",
-   "post": "1555815057743421530"
+   "post": "1555815057743421530",
+   "comments": 22,
+   "reactions": 5,
+   "tag": "227009316148871168",
+   "downloads": 83
   },
   {
    "id": "teleport-wheel",
@@ -512,7 +703,11 @@
    "cat": "Quests, travel and groups",
    "repo": "Bogdan233/TeleportWheel",
    "folder": "TeleportWheel",
-   "post": "1534427412635324527"
+   "post": "1534427412635324527",
+   "comments": 2,
+   "tag": "227130291896975371",
+   "poster": "Synrage",
+   "downloads": 130
   },
   {
    "id": "clear-lockouts",
@@ -522,7 +717,12 @@
    "cat": "Quests, travel and groups",
    "repo": "Bogdan233/ClearLockouts",
    "folder": "ClearLockouts",
-   "post": "1535187038402252841"
+   "post": "1535187038402252841",
+   "comments": 1,
+   "reactions": 4,
+   "tag": "227130291896975371",
+   "poster": "Synrage",
+   "downloads": 105
   },
   {
    "id": "eboninvite",
@@ -532,7 +732,11 @@
    "cat": "Quests, travel and groups",
    "repo": "Sanavesa/EbonInvite",
    "folder": "EbonInvite",
-   "post": "1535588309550628904"
+   "post": "1535588309550628904",
+   "comments": 3,
+   "reactions": 5,
+   "tag": "223855515938193409",
+   "downloads": 129
   },
   {
    "id": "unitscan",
@@ -542,7 +746,10 @@
    "cat": "Quests, travel and groups",
    "repo": "Sattva-108/unitscan",
    "folder": "unitscan",
-   "post": "1525996934568083466"
+   "post": "1525996934568083466",
+   "comments": 9,
+   "tag": "89409908478341120",
+   "poster": "Voigash"
   },
   {
    "id": "dont-fear-the-reaper",
@@ -552,7 +759,12 @@
    "cat": "Quests, travel and groups",
    "repo": "autumn852/fear-the-reaper",
    "folder": "dont-fear-the-reaper",
-   "post": "1528634960167309442"
+   "post": "1528634960167309442",
+   "comments": 7,
+   "reactions": 5,
+   "tag": "208789902761000960",
+   "poster": "Autumn",
+   "downloads": 111
   },
   {
    "id": "ash-tracker",
@@ -562,7 +774,11 @@
    "cat": "Quests, travel and groups",
    "repo": "metagator/AshTracker---ebonhold",
    "folder": "AshTracker",
-   "post": "1474615727653785650"
+   "post": "1474615727653785650",
+   "comments": 5,
+   "tag": "377248551702364161",
+   "poster": "MetaGator",
+   "downloads": 105
   },
   {
    "id": "ashoholic",
@@ -572,243 +788,448 @@
    "cat": "Quests, travel and groups",
    "repo": "CrimsonDC143C/Ashoholic",
    "folder": "Ashoholic",
-   "post": "1563657908653133904"
+   "post": "1563657908653133904",
+   "comments": 29,
+   "reactions": 8,
+   "tag": "135891612717940736",
+   "poster": "HORSE",
+   "downloads": 82
   }
  ],
  "posts": [
   {
    "name": "Adibags Ebonhold",
-   "post": "1552382992390029414"
+   "post": "1552382992390029414",
+   "by": "Craesa",
+   "comments": 3,
+   "tag": "145996765080977408"
   },
   {
    "name": "AshRate",
-   "post": "1548764412003876934"
+   "post": "1548764412003876934",
+   "by": "Monolis",
+   "comments": 8,
+   "reactions": 1,
+   "tag": "1215426221005873193"
   },
   {
    "name": "Atlas Loot collector",
-   "post": "1575245724902367424"
+   "post": "1575245724902367424",
+   "by": "kai_CATs",
+   "comments": 47,
+   "tag": "292343762162679809"
   },
   {
    "name": "Auto Companion",
-   "post": "1553608110789369866"
+   "post": "1553608110789369866",
+   "by": "HORSE",
+   "comments": 1,
+   "reactions": 4,
+   "tag": "135891612717940736"
   },
   {
    "name": "Auto Vendor",
-   "post": "1562760289747869736"
+   "post": "1562760289747869736",
+   "by": "HORSE",
+   "tag": "135891612717940736"
   },
   {
    "name": "AutoAshTree",
-   "post": "1574777801553223720"
+   "post": "1574777801553223720",
+   "by": "Hakapuko",
+   "comments": 5,
+   "reactions": 1,
+   "tag": "553665461087109121"
   },
   {
    "name": "AutoEnableEbonholdAddon",
-   "post": "1551713784244994109"
+   "post": "1551713784244994109",
+   "by": "Monolis",
+   "comments": 17,
+   "reactions": 2,
+   "tag": "1215426221005873193"
   },
   {
    "name": "AutoSeller",
-   "post": "1469401617001611338"
+   "post": "1469401617001611338",
+   "by": "Sh0kii",
+   "comments": 145,
+   "reactions": 2,
+   "tag": "294057664797736960"
   },
   {
    "name": "AutoTrashMaster 2",
-   "post": "1551294402016575698"
+   "post": "1551294402016575698",
+   "by": "Kahèd",
+   "comments": 1,
+   "tag": "1424405926928187565"
   },
   {
    "name": "Bagster Extension",
-   "post": "1576969571481690165"
+   "post": "1576969571481690165",
+   "by": "Frawmise",
+   "comments": 10,
+   "reactions": 1,
+   "tag": "262524706144518144"
   },
   {
    "name": "Callboard CD Tracker",
-   "post": "1535723205107384391"
+   "post": "1535723205107384391",
+   "by": "Blacky",
+   "comments": 20,
+   "reactions": 2,
+   "tag": "352585051852242944"
   },
   {
    "name": "Cherry Picker",
-   "post": "1538207977339625533"
+   "post": "1538207977339625533",
+   "by": "khunt",
+   "comments": 32,
+   "tag": "679376602932445236"
   },
   {
    "name": "CleanTree",
-   "post": "1553959438514266164"
+   "post": "1553959438514266164",
+   "by": "Stan Gertz",
+   "comments": 3,
+   "tag": "1266807552675549207"
   },
   {
    "name": "Compact Callboard",
-   "post": "1564723831300689960"
+   "post": "1564723831300689960",
+   "by": "Zolkora",
+   "reactions": 3,
+   "tag": "227009316148871168"
   },
   {
    "name": "Cromulent",
-   "post": "1468747753667690527"
+   "post": "1468747753667690527",
+   "by": "Warstrom",
+   "comments": 3,
+   "tag": "255358382137933825"
   },
   {
    "name": "Daily Tidies",
-   "post": "1546622648430366820"
+   "post": "1546622648430366820",
+   "by": "Chosmo",
+   "comments": 2,
+   "reactions": 2,
+   "tag": "303947420390391808"
   },
   {
    "name": "EasyQuickTravel",
-   "post": "1548025086970302565"
+   "post": "1548025086970302565",
+   "by": "Midas",
+   "comments": 37,
+   "reactions": 6,
+   "tag": "134835687273922562"
   },
   {
    "name": "EbonBroadcaster",
-   "post": "1564011753879371977"
+   "post": "1564011753879371977",
+   "by": "HathorGaming",
+   "comments": 46,
+   "reactions": 3,
+   "tag": "273102742392930306"
   },
   {
    "name": "Ebonhold LFM",
-   "post": "1565891714504200322"
+   "post": "1565891714504200322",
+   "by": "Jerre",
+   "comments": 1,
+   "reactions": 1,
+   "tag": "1322627514480197673"
   },
   {
    "name": "Ebonhold Pet Assistant",
-   "post": "1529893589268828381"
+   "post": "1529893589268828381",
+   "by": "Inner",
+   "comments": 2,
+   "tag": "330752154497449986"
   },
   {
    "name": "EbonholdGather",
-   "post": "1575567441294131200"
+   "post": "1575567441294131200",
+   "by": "kai_CATs",
+   "comments": 22,
+   "tag": "292343762162679809"
   },
   {
    "name": "EbonMeter",
-   "post": "1536621469931544576"
+   "post": "1536621469931544576",
+   "by": "Ash",
+   "comments": 19,
+   "reactions": 1,
+   "tag": "172474241004994560"
   },
   {
    "name": "EbonSellList",
-   "post": "1581728244938444921"
+   "post": "1581728244938444921",
+   "by": "Yepman",
+   "comments": 15,
+   "reactions": 2,
+   "tag": "241844713815015425"
   },
   {
    "name": "EbonTP",
-   "post": "1527578041440538684"
+   "post": "1527578041440538684",
+   "by": "Mads",
+   "comments": 32,
+   "reactions": 5,
+   "tag": "192341982012506114"
   },
   {
    "name": "EchoBuildRestore",
-   "post": "1548499845147529276"
+   "post": "1548499845147529276",
+   "by": "Midas",
+   "comments": 7,
+   "reactions": 1,
+   "tag": "134835687273922562"
   },
   {
    "name": "EchoPicker",
-   "post": "1551687378056515665"
+   "post": "1551687378056515665",
+   "by": "Midas",
+   "comments": 230,
+   "reactions": 9,
+   "tag": "134835687273922562"
   },
   {
    "name": "Gatherer",
-   "post": "1535073278136156230"
+   "post": "1535073278136156230",
+   "by": "busunida",
+   "comments": 9,
+   "tag": "228925028048175105"
   },
   {
    "name": "Good-Enough-Nexus",
    "post": "1542752480931217509",
+   "by": "Ogie",
+   "comments": 99,
+   "reactions": 1,
+   "tag": "208746947417341953",
    "note": "Its GitHub page is gone or private."
   },
   {
    "name": "ItemSearchGUI",
-   "post": "1563206302514028665"
+   "post": "1563206302514028665",
+   "by": "Monolis",
+   "comments": 1,
+   "reactions": 2,
+   "tag": "1215426221005873193"
   },
   {
    "name": "Lazra Ebonbuilds Refined",
    "post": "1525774385871327233",
+   "comments": 378,
    "note": "Its GitHub page is gone or private."
   },
   {
    "name": "LoadoutPilot",
-   "post": "1534020027437678732"
+   "post": "1534020027437678732",
+   "by": "khunt",
+   "comments": 110,
+   "tag": "679376602932445236"
   },
   {
    "name": "LockoutInfo",
-   "post": "1553140067449569350"
+   "post": "1553140067449569350",
+   "by": "Midas",
+   "comments": 54,
+   "reactions": 4,
+   "tag": "134835687273922562"
   },
   {
    "name": "Loot Filter",
    "post": "1469670018731085854",
+   "comments": 382,
    "note": "Its GitHub page is gone or private."
   },
   {
    "name": "LootCard Cleanup",
-   "post": "1577320308313034955"
+   "post": "1577320308313034955",
+   "by": "Frawmise",
+   "comments": 11,
+   "tag": "262524706144518144"
   },
   {
    "name": "MinimapDrawer",
-   "post": "1549192613578416209"
+   "post": "1549192613578416209",
+   "by": "Midas",
+   "comments": 19,
+   "reactions": 4,
+   "tag": "134835687273922562"
   },
   {
    "name": "MoosicleBags",
-   "post": "1536200012378406952"
+   "post": "1536200012378406952",
+   "by": "Ash",
+   "comments": 9,
+   "tag": "172474241004994560"
   },
   {
    "name": "NotPlater",
-   "post": "1556063267183398932"
+   "post": "1556063267183398932",
+   "by": "Domamu",
+   "comments": 1,
+   "tag": "178488272907927552"
   },
   {
    "name": "OrbQueue",
-   "post": "1544096983872962711"
+   "post": "1544096983872962711",
+   "by": "Midas",
+   "comments": 111,
+   "reactions": 18,
+   "tag": "134835687273922562"
   },
   {
    "name": "QuestAutoPilot",
-   "post": "1534739666735992863"
+   "post": "1534739666735992863",
+   "by": "TempeR",
+   "comments": 40,
+   "tag": "225340925344350208"
   },
   {
    "name": "Raid Guard",
-   "post": "1559839917331189840"
+   "post": "1559839917331189840",
+   "by": "Syreydoris",
+   "comments": 1,
+   "tag": "268083084031819778"
   },
   {
    "name": "Rare Spawn Overlay",
-   "post": "1468103608909303983"
+   "post": "1468103608909303983",
+   "by": "Turawkemor",
+   "comments": 22,
+   "reactions": 7,
+   "tag": "612370168643059715"
   },
   {
    "name": "Ravioli Activity Finder",
    "post": "1539432236841967667",
+   "by": "Zendan21",
+   "comments": 19,
+   "reactions": 10,
+   "tag": "860594860020072489",
    "note": "Its GitHub page is gone or private."
   },
   {
    "name": "ResGear",
-   "post": "1549993203531513906"
+   "post": "1549993203531513906",
+   "by": "Monolis",
+   "comments": 8,
+   "reactions": 1,
+   "tag": "1215426221005873193"
   },
   {
    "name": "RollForMe",
-   "post": "1544092677677654168"
+   "post": "1544092677677654168",
+   "by": "Midas",
+   "comments": 44,
+   "reactions": 1,
+   "tag": "134835687273922562"
   },
   {
    "name": "Simple Action Sets",
-   "post": "1498648458712715504"
+   "post": "1498648458712715504",
+   "by": "Jce",
+   "comments": 20,
+   "reactions": 3,
+   "tag": "162992136847884289"
   },
   {
    "name": "SkillTreePresets",
-   "post": "1547161732051374130"
+   "post": "1547161732051374130",
+   "by": "Darknest",
+   "comments": 7,
+   "reactions": 6,
+   "tag": "272506966331621376"
   },
   {
    "name": "SnakeGame",
-   "post": "1574993158016606289"
+   "post": "1574993158016606289",
+   "by": "Hakapuko",
+   "comments": 3,
+   "tag": "553665461087109121"
   },
   {
    "name": "SoulAshMetrics",
-   "post": "1548757903463293019"
+   "post": "1548757903463293019",
+   "by": "Midas",
+   "comments": 35,
+   "reactions": 4,
+   "tag": "134835687273922562"
   },
   {
    "name": "Speedo",
-   "post": "1553800595029233704"
+   "post": "1553800595029233704",
+   "by": "Dreadbane",
+   "comments": 13,
+   "reactions": 9,
+   "tag": "176089300969062401"
   },
   {
    "name": "Talent Loader",
-   "post": "1529882501408100474"
+   "post": "1529882501408100474",
+   "by": "Spadawan",
+   "comments": 3,
+   "reactions": 6,
+   "tag": "203256454537281536"
   },
   {
    "name": "Toolbeltbox",
-   "post": "1582194095856685186"
+   "post": "1582194095856685186",
+   "by": "Frawmise",
+   "tag": "262524706144518144"
   },
   {
    "name": "TrashLink",
-   "post": "1582345300574740573"
+   "post": "1582345300574740573",
+   "by": "Trash",
+   "comments": 2,
+   "reactions": 2,
+   "tag": "1195523820086382634"
   },
   {
    "name": "WarpMaster",
-   "post": "1505966909584179281"
+   "post": "1505966909584179281",
+   "by": "Dreadpool",
+   "comments": 22,
+   "reactions": 23,
+   "tag": "352201025005813760"
   },
   {
    "name": "XToLevel",
    "post": "1467856426578743428",
+   "by": "skulltrail",
+   "comments": 3,
+   "reactions": 8,
+   "tag": "171966251185209344",
    "note": "Its GitHub page is gone or private."
   },
   {
    "name": "ZenCallboard",
-   "post": "1541776000805765150"
+   "post": "1541776000805765150",
+   "by": "Zendan21",
+   "comments": 188,
+   "reactions": 4,
+   "tag": "860594860020072489"
   },
   {
    "name": "ZenProfessions (Ebonhold Professions)",
    "post": "1533266338649210920",
+   "by": "Zendan21",
+   "comments": 2,
+   "tag": "860594860020072489",
    "note": "Its GitHub page is gone or private."
   },
   {
    "name": "ZenSmartMounts (Ebonhold Mounts)",
    "post": "1533267907784609922",
+   "by": "Zendan21",
+   "comments": 7,
+   "reactions": 2,
+   "tag": "860594860020072489",
    "note": "Its GitHub page is gone or private."
   }
  ]

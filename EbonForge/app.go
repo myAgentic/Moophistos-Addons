@@ -58,6 +58,7 @@ type app struct {
 	guesses []string
 	options []string
 	running bool // the game is open
+	leaving bool // the program is about to end, so the window closes
 	shown   time.Time
 	around  neighbors
 

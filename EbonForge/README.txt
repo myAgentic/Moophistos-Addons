@@ -1,4 +1,4 @@
-EbonForge 1.1.1
+EbonForge 1.2.0
 
 Installs addons for Project Ebonhold, keeps them up to date and starts the game.
 It is being actively updated, and some info might be wrong.
@@ -35,9 +35,12 @@ WHAT IT DOES
 
 - Get addons: a list of addons from the #addons forum on the Ebonhold Discord that
   have a GitHub page. One click installs them from the author's own page.
-- Addons that only exist as a file on Discord are listed too, with a button that opens
-  the post. Download the zip there and drop it on the window. EbonForge can't update
-  these by itself, because Discord doesn't let programs look them up.
+- Only on Discord: more than 50 addons have no GitHub page, only a zip in their post.
+  Open the post with one click, download the zip and drop it on the window. It goes
+  through the same checks as all the others. EbonForge can't update these by itself,
+  because Discord doesn't let programs look them up.
+- Downloads, comments and reactions of each addon, and sorting by them. Somebody counts
+  the comments and reactions by hand, so they're from the day that the page names.
 - Not in the list? Paste the link of its GitHub page.
 - My addons: updates install themselves at the start, every hour while the window is
   open, and when you press Play. Never while the game is open. You can switch that off
@@ -50,6 +53,9 @@ WHAT IT DOES
   settings or commands or change the same part of the game, something that's missing,
   an addon for another version of the game, or a folder that was unpacked the wrong
   way (it can repair that). New addons get compared before they are installed.
+- Thumbs up, thumbs down and a bug form: EbonForge writes a message that tags whoever
+  made the addon's post, copies it and opens the post. You paste it there and send it.
+  EbonForge itself never writes on Discord.
 - Before anything is replaced or removed, a copy is saved. "Go back to the older
   version" brings it back.
 - Play starts Ebonhold's own launcher, or Wow.exe if that isn't installed. You can
@@ -62,8 +68,12 @@ GOOD TO KNOW
 - EbonForge only writes to Interface\AddOns. Your settings in the game (WTF) are never
   touched.
 - It only connects to GitHub.
-- Its own settings and the saved copies are in %LOCALAPPDATA%\EbonForge. To get rid of
-  EbonForge, delete that folder and EbonForge.exe. Your addons stay.
+- A newer EbonForge.exe takes over from an older one that's still open.
+- To get rid of EbonForge, choose Uninstall at the end of the Settings. It deletes
+  EbonForge.exe, its settings and the saved copies (%LOCALAPPDATA%\EbonForge). Your game
+  stays, and so do your addons, unless you say otherwise. A program can't delete itself
+  while it runs, so a copy does that. The copy stays in the temp folder of Windows
+  (EbonForge-uninstall-...), and you can delete it.
 - A shortcut to "EbonForge.exe -play" updates your addons and starts the game without
   opening the window. "EbonForge.exe -update" only updates.
 

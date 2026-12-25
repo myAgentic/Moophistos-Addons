@@ -14,6 +14,7 @@ let place = null;        // the folder that is open while choosing the game fold
 let choosing = false;    // the game folder is being changed
 let drawn = {};          // what each part of the window was last drawn from
 let told = "";           // the newest line of the log that was already shown as a message
+let order = "";          // what Get addons is sorted by
 
 // building blocks
 
@@ -29,6 +30,21 @@ function h(what, props, ...inside) {
   }
   node.append(...inside.flat(3).filter(x => x !== null && x !== undefined && x !== false && x !== ""));
   return node;
+}
+
+// drawn with lines, so they take the color of the text around them
+const shapes = {
+  load: "M12 3v12M7 10.500l5 5 5-5M4 20h16",
+  talk: "M4 4.500h16v11.500h-8l-5 4.500v-4.500H4z",
+  heart: "M12 20C5.500 15.500 3 12.200 3 8.900 3 6.100 5.100 4 7.700 4c1.800 0 3.400 1 4.300 2.600C12.900 5 14.500 4 16.300 4 18.900 4 21 6.100 21 8.900c0 3.300-2.500 6.600-9 11.100z",
+  thumb: "M8 11l4-8c1.700 0 2.700 1.400 2.300 3L13.500 9.500H18c1.600 0 2.700 1.500 2.300 3l-1.500 6c-.3 1.200-1.300 2-2.500 2H8M3.500 11H8v9.500H3.500z",
+  bug: "M12 7.500c2.700 0 4.500 2.200 4.500 5.500S14.700 20.500 12 20.500 7.500 16.300 7.500 13 9.300 7.500 12 7.500zM9 8c-.3-2.500.9-4 3-4s3.300 1.500 3 4M12 11v9.500M3.500 8.500l4 2M20.500 8.500l-4 2M3 14.500h4.500M21 14.500h-4.500M4.500 20.500l3.700-3M19.500 20.500l-3.700-3",
+};
+function icon(name, turned) {
+  const make = (tag, at) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in at) n.setAttribute(k, at[k]); return n; };
+  const svg = make("svg", { viewBox: "0 0 24 24", class: "icon" + (turned ? " turned" : ""), "aria-hidden": "true" });
+  svg.append(make("path", { d: shapes[name] }));
+  return svg;
 }
 
 const button = (look, text, act, more) => h("button." + look, { type: "button", onclick: act, ...more }, text);
@@ -68,9 +84,14 @@ function changed(part, ...from) {
 
 let quiet;
 function say(text, calm) {
-  $("message").textContent = text;
-  $("message").classList.toggle("note", !!calm);
-  $("message").hidden = false;
+  const box = $("message");
+  box.textContent = text;
+  box.classList.toggle("note", !!calm);
+  box.hidden = false;
+  if (box.showPopover) { // in front of an open dialog
+    if (box.matches(":popover-open")) box.hidePopover();
+    box.showPopover();
+  }
   clearTimeout(quiet);
   quiet = setTimeout(() => { $("message").hidden = true; }, 5000 + text.length * 60);
 }
@@ -98,6 +119,12 @@ async function follow() {
       if (r.status === 403) return over("This window belongs to an earlier start of EbonForge", "Close it and start EbonForge again.");
       data = await r.json();
       misses = 0;
+      document.title = "EbonForge " + data.version;
+      $("version").textContent = data.version;
+      if (data.leaving) {
+        window.close();
+        return over("EbonForge is closed", "You can close this window.");
+      }
     } catch {
       if (++misses > 4) return over("EbonForge isn't running any more", "Your addons stay as they are. Close this window and start EbonForge again to keep them up to date.");
       await new Promise(done => setTimeout(done, 500));
@@ -173,11 +200,11 @@ function drawWork() {
 function drawPage() {
   for (const p of document.querySelectorAll(".page")) p.hidden = p.id !== page;
   const working = data.busy && data.busy.id && data.busy.text, line = data.waiting.filter(Boolean);
-  if (page === "mine" && changed("mine", data.mine, data.found, data.others, data.removed, data.clashes, data.compared, working, data.busy && !working, line, data.running, data.auto, data.newer, ago(data.checked), [...opened])) put($("mine"), pageMine());
+  if (page === "mine" && changed("mine", data.list.length, data.mine, data.found, data.others, data.removed, data.clashes, data.compared, working, data.busy && !working, line, data.running, data.auto, data.newer, ago(data.checked), [...opened])) put($("mine"), pageMine());
   if (page === "get") drawGet(working, line);
   if (page === "compat" && changed("compat", data.clashes, data.compared, data.read, data.mine.map(m => m.id), data.others, data.list.length, working, line, [...opened])) put($("compat"), pageCompat());
   if (page === "log" && changed("log", data.log, new Date().getDate())) put($("log"), pageLog());
-  if (page === "settings" && changed("settings", data.game, data.addons, data.auto, data.play, data.programs, data.version, data.newer)) put($("settings"), pageSettings());
+  if (page === "settings" && changed("settings", data.mine.length, data.removed, data.game, data.addons, data.auto, data.play, data.programs, data.version, data.newer)) put($("settings"), pageSettings());
   heat();
 }
 
@@ -246,7 +273,7 @@ function pageMine() {
     }
     out.push(h("p.lead", { role: "status" }, how, ago(data.checked) && how ? " Checked " + ago(data.checked) + "." : "",
       stopped.length > 0 && h("span.bad", null, " The safety check holds back " + plural(stopped.length, "update") + ".")));
-    out.push(h("div.heads", { "aria-hidden": true }, h("span", null, "Addon"), h("span", null, "Version"), h("span.since", null, "Installed"), h("span", null, "")));
+    out.push(h("div.heads", { "aria-hidden": true }, h("span", null, "Addon"), h("span", null, "Version"), h("span.since", null, "Feedback"), h("span", null, "")));
     out.push(h("ul.list", null, mine.map(rowMine)));
   }
   if (data.found.length) {
@@ -351,7 +378,7 @@ function rowMine(m) {
     h("div.row.mine", null, stamp(m.name, m.id),
       h("div.what", null, button("name", m.name, () => flip(m.id), { "aria-expanded": String(show), "data-key": "row " + m.id }), m.by && h("span.by", null, "by " + m.by), trouble(m.folders, m.id)),
       h("span.version", null, m.label),
-      h("span.since", null, ago(m.when)),
+      h("span.since", null, thumbs(aboutMine(m))),
       h("div.act", null, act, !now && removeButton(m.name, () => removal(m), "remove " + m.id))),
     show && h("div.more.mine", null,
       m.held && h("div.bad", null, "The safety check found something new in " + m.next + ", so it wasn't installed:", h("ul", null, m.held.map(w => h("li", null, w)))),
@@ -363,7 +390,7 @@ function rowMine(m) {
       m.safe && !m.agreed && h("p", null, m.held ? "The " + m.label + " that you have stays. The check found nothing suspicious in that one."
         : "The safety check found nothing suspicious" + (m.scanned ? ", and your antivirus had nothing against it." : ".")),
       m.can && h("p.quiet", null, "It's able to " + listOf(m.can) + "."),
-      h("p.quiet", null, m.folders.length === 1 ? "Folder: " + m.folders[0] : "Folders: " + m.folders.join(", ")),
+      h("p.quiet", null, "Installed " + ago(m.when) + ". " + (m.folders.length === 1 ? "Folder: " + m.folders[0] : "Folders: " + m.folders.join(", "))),
       !m.zip && toggle("Update by itself", m.auto, on => call("set", { what: "auto", id: m.id, on }), "auto " + m.id),
       h("div.links", null,
         m.page && button("bare", "GitHub page", () => call("open", { what: "page", id: m.id }), { "data-key": "page " + m.id }),
@@ -402,15 +429,18 @@ function rowOther(o) {
 function drawGet(working, line) {
   const node = $("get");
   if (!node.firstChild) {
-    put(node, h("div.top", null, h("h1", null, "Get addons"), h("input", { id: "find", type: "search", placeholder: "Search by name, author or topic", "aria-label": "Search addons", oninput: () => draw() })),
+    put(node, h("div.top", null, h("h1", null, "Get addons"),
+      h("select", { id: "order", "aria-label": "Sort the addons", onchange: e => { order = e.target.value; draw(); } },
+        [["", "Standard order"], ["downloads", "Most downloads"], ["comments", "Most comments"], ["reactions", "Most reactions"], ["name", "Name"]].map(([value, text]) => h("option", { value }, text))),
+      h("input", { id: "find", type: "search", placeholder: "Search by name, author or topic", "aria-label": "Search addons", oninput: () => draw() })),
       h("div.kinds", { id: "kinds" }), h("div", { id: "shelf" }));
   }
-  if (changed("kinds", data.categories, kind)) {
-    put($("kinds"), [["all", "All"], ...data.categories.map(c => [c, c]), ["discord", "Only on Discord"]].map(([id, text]) =>
-      h("button", { type: "button", "aria-pressed": String(kind === id), "data-key": "kind " + id, onclick: () => { kind = id; draw(); } }, text)));
+  if (changed("kinds", data.categories, data.posts.length, kind)) {
+    const tab = (id, look, ...inside) => h("button" + look, { type: "button", "aria-pressed": String(kind === id), "data-key": "kind " + id, onclick: () => { kind = id; draw(); } }, inside);
+    put($("kinds"), tab("all", "", "All"), data.categories.map(c => tab(c, "", c)), tab("discord", ".forum", icon("talk"), "Only on Discord", h("b", null, String(data.posts.length))));
   }
   const words = $("find").value.toLowerCase().split(/\s+/).filter(Boolean);
-  if (changed("shelf", kind, words, data.list, data.posts, working, line, data.live, [...opened])) put($("shelf"), shelf(words));
+  if (changed("shelf", kind, words, order, data.list, data.posts, data.mine, working, line, data.live, [...opened])) put($("shelf"), shelf(words));
 }
 
 function search(text) {
@@ -419,19 +449,36 @@ function search(text) {
   draw();
 }
 
+// numbers shows what others think of an addon: downloads from GitHub, comments and reactions from its Discord post.
+const numbers = e => h("div.nums", null, [["downloads", "load", "downloads from GitHub"], ["comments", "talk", "comments in its Discord post"], ["reactions", "heart", "reactions to its Discord post"]].map(([key, shape, what]) =>
+  e[key] > 0 ? h("span", { title: e[key].toLocaleString("en-US") + " " + what }, icon(shape), e[key].toLocaleString("en-US")) : h("span", null)));
+
+function sorted(list) {
+  if (!order) return list;
+  return [...list].sort((a, b) => order === "name" ? a.name.localeCompare(b.name) : (b[order] || 0) - (a[order] || 0));
+}
+
 function shelf(words) {
   const fits = (...texts) => { const all = texts.join(" ").toLowerCase(); return words.every(w => all.includes(w)); };
-  const out = [];
-  const list = kind === "discord" ? [] : data.list.filter(e => (kind === "all" || e.cat === kind) && fits(e.name, e.by, e.about, e.cat, e.folder, e.note || ""));
-  const posts = kind === "all" && !words.length || kind !== "all" && kind !== "discord" ? [] : data.posts.filter(p => fits(p.name, p.note || ""));
-  if (list.length) out.push(h("ul.list", null, list.map(rowGet)));
-  if (posts.length) {
-    out.push(kind === "discord" ? null : h("h2.part", null, "Only on Discord"),
-      h("p.lead", null, "These have no GitHub page, only a file in the Ebonhold forum. Open the post, download the zip and drop it on this window. EbonForge can't update them."),
-      h("ul.list", null, posts.map(p => h("li", null, h("div.row.post", null, h("div.what", null, h("span.name", null, p.name), p.note && h("div.about", null, p.note)),
-        h("div.act", null, button("calm", "Open on Discord", () => call("open", { what: "post", id: p.post }), { "data-key": "post " + p.post })))))));
+  const out = [], forum = kind === "discord", plain = kind === "all" && !words.length;
+  const list = forum ? [] : data.list.filter(e => (kind === "all" || e.cat === kind) && fits(e.name, e.by, e.about, e.cat, e.folder, e.note || ""));
+  const posts = plain || kind !== "all" && !forum ? [] : data.posts.filter(p => fits(p.name, p.by || "", p.note || ""));
+  if (forum) {
+    out.push(h("div.forum", null, h("h2", null, "Straight from the Ebonhold forum"),
+      h("p", null, "These " + data.posts.length + " addons have no GitHub page, only a zip in their post on the Ebonhold Discord. It takes two more steps, and they get the same checks as all the others:"),
+      h("ol", null, h("li", null, h("strong", null, "Open the post"), " and download the zip from it. You see who made it, and what others say about it."),
+        h("li", null, h("strong", null, "Drop the zip"), " anywhere on this window, or ", button("bare", "choose it here", () => $("zips").click(), { "data-key": "forumzip" }), "."),
+        h("li", null, h("strong", null, "EbonForge checks it"), " before anything reaches your game. It throws out programs, asks your antivirus, looks for known tricks, and tells you if it doesn't get along with your addons.")),
+      h("p.quiet", null, "The only thing it can't do is update them by itself. When there's a new version, drop the new zip here.")));
   }
+  if (list.length) out.push(h("ul.list", null, sorted(list).map(rowGet)));
+  if (posts.length) out.push(!forum && h("h2.part", null, "Only on Discord"), h("ul.list", null, sorted(posts).map(rowPost)));
   if (!list.length && !posts.length) out.push(h("p.empty", null, "No addon fits this search. Try another word, or paste its GitHub link below."));
+  if (plain && data.posts.length) {
+    out.push(h("div.forum.slim", null, icon("talk"), h("p", null, h("strong", null, data.posts.length + " more addons are only on Discord."), " They go through the same checks."),
+      button("calm", "Show them", () => { kind = "discord"; $("get").scrollTop = 0; draw(); }, { "data-key": "showforum" })));
+  }
+  if (data.counted) out.push(h("p.about.counted", null, "Downloads are from GitHub, comments and reactions from Discord. Counted on " + new Date(data.counted + "T12:00").toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + "."));
   out.push(h("div.other", null, h("h2", null, "Not in the list?"),
     h("p.about", null, "Paste the link of any addon's GitHub page, or choose a zip file. Only do that if you trust where it comes from."),
     h("div.links", null,
@@ -443,21 +490,30 @@ function shelf(words) {
   return out;
 }
 
+function rowPost(p) {
+  return h("li", null, h("div.row.get", null, stamp(p.name),
+    h("div.what", null, h("span.name", null, p.name), p.by && h("span.by", null, "by " + p.by), p.note && h("div.about", null, p.note)),
+    numbers(p),
+    h("div.act", null, thumbs({ name: p.name, post: p.post, tag: p.tag, who: p.by, key: p.post }), button("forum", "Open the post", () => call("open", { what: "post", id: p.post }), { "data-key": "post " + p.post, "aria-label": "Open the post of " + p.name }))));
+}
+
 function rowGet(e) {
   const show = opened.has("get " + e.id), now = stage(e.id);
   const act = now || (e.state === "mine" ? h("span.done", null, "Installed")
     : e.state === "found" ? button("calm", "Keep updated", () => call("install", { id: e.id }), { "data-key": "get " + e.id, "aria-label": "Keep " + e.name + " updated", title: "You already have this one" })
     : button("go", "Install", () => call("install", { id: e.id }), { "data-key": "get " + e.id, "aria-label": "Install " + e.name }));
   return h("li", null,
-    h("div.row", null, stamp(e.name, e.id),
+    h("div.row.get", null, stamp(e.name, e.id),
       h("div.what", null, button("name", e.name, () => flip("get " + e.id), { "aria-expanded": String(show), "data-key": "about " + e.id }), h("span.by", null, "by " + e.by), h("div.about", null, e.about)),
+      numbers(e),
       h("div.act", null, act)),
     show && h("div.more", null,
       e.note && h("p", null, e.note),
       e.wants && h("p", null, "Needs " + listOf(e.wants) + ", which comes along if you don't have it."),
       h("p.quiet", null, "Comes from github.com/" + e.page + (e.source === "branch" ? ", always the newest state of the project" : "")),
       h("div.links", null, button("bare", "GitHub page", () => call("open", { what: "page", id: e.id }), { "data-key": "gpage " + e.id }),
-        e.post && button("bare", "Discord post", () => call("open", { what: "post", id: e.id }), { "data-key": "gpost " + e.id }))));
+        e.post && button("bare", "Discord post", () => call("open", { what: "post", id: e.id }), { "data-key": "gpost " + e.id }),
+        thumbs(aboutListed(e)))));
 }
 
 async function addLink() {
@@ -490,11 +546,116 @@ function pageSettings() {
     one("Older copies", h("p.path", null, "Before anything gets replaced or removed, EbonForge keeps a copy. The last two of each addon stay."), button("calm", "Open their folder", () => call("open", { what: "backups" }))),
     one("About", h("p.path", null, "EbonForge " + data.version + ". A fan project by Moophisto. It isn't connected to Project Ebonhold, Blizzard or CurseForge."),
       h("p.about", null, "The addons belong to their authors and come straight from their GitHub pages."),
-      h("div.links", null, button("bare", "EbonForge on GitHub", () => call("open", { what: "project" })))))];
+      h("div.links", null, button("bare", "EbonForge on GitHub", () => call("open", { what: "project" })))),
+    one("Uninstall", h("p.path", null, "Deletes EbonForge with its settings and saved copies. Your game stays, and so do your addons, unless you say otherwise."),
+      button("calm.bad", "Uninstall EbonForge", uninstall, { "data-key": "uninstall" })))];
 }
 
 function toggle(text, on, act, name) {
   return h("label.toggle", null, h("input", { type: "checkbox", role: "switch", checked: on, "data-key": name, onchange: e => act(e.target.checked) }), h("span", null, text));
+}
+
+// feedback: a ready text for the addon's post on Discord. EbonForge can't write there itself, so a person sends it.
+
+// what the form has to know about an addon
+function aboutListed(e, m = data.mine.find(m => m.id === e.id)) {
+  return { name: e.name, version: m && m.label, post: e.post && e.id, page: e.id, tag: e.tag, who: e.poster || e.by, folders: m ? m.folders : [], key: "get " + e.id };
+}
+
+function aboutMine(m) {
+  const e = data.list.find(e => e.id === m.id) || m.zip && data.list.find(e => m.folders.some(f => same(f, e.folder)));
+  if (e) return { ...aboutListed(e, m), key: m.id };
+  const short = t => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const p = data.posts.find(p => [m.name, ...m.folders].some(n => short(n) === short(p.name))); // it came from a zip in the forum
+  return { name: m.name, version: m.label, post: p && p.post, page: m.page && m.id, tag: p && p.tag, who: p && p.by, folders: m.folders, key: m.id };
+}
+
+function thumbs(a) {
+  if (!a.post && !a.page) return null;
+  const one = (kind, shape, turned, text) => h("button.thumb", { type: "button", title: text, "aria-label": text + ": " + a.name, "data-key": kind + " " + a.key, onclick: () => feedback(a, kind) }, icon(shape, turned));
+  return h("span.thumbs", null, one("up", "thumb", false, "Works great"), one("down", "thumb", true, "Doesn't work for me"), one("bug", "bug", false, "Report a bug"));
+}
+
+const longest = 2000; // what Discord allows in a message
+const fence = "`".repeat(3);
+
+function feedback(a, kind) {
+  const what = "**" + a.name + (a.version ? " " + a.version : "") + "**", forum = !!a.post;
+  const area = (label, hint, rows) => { const t = h("textarea", { rows, placeholder: hint, "aria-label": label, oninput: write }); return [h("label.field", null, h("span", null, label), t), t]; };
+  const tick = (text, on) => { const c = h("input", { type: "checkbox", checked: on, onchange: write }); return [h("label.tick", null, c, h("span", null, text)), c]; };
+  const ours = f => (a.folders || []).some(x => same(x, f));
+  const near = [...new Set(data.clashes.filter(c => c.folders.length > 1 && c.folders.some(ours)).flatMap(c => c.names.filter((_, i) => !ours(c.folders[i]))))];
+  const others = [...data.mine.map(m => m.name), ...data.others.map(o => o.title)].filter(n => n !== a.name);
+  const [first, main] = kind === "up" ? area("What do you like about it? You can leave this empty.", "", 3) : kind === "down" ? area("What's wrong with it?", "", 3)
+    : area("What happens?", "For example: my bags don't open at the bank", 3);
+  const [second, before] = area("What did you do right before?", "", 2), [third, error] = area("Is there an error message? Paste it here.", "To see them in the game, type /console scriptErrors 1", 3);
+  const [fourth, clash] = tick("Say that " + listOf(near) + " could get in its way", true), [fifth, all] = tick("Add a list of my other addons", false);
+  const text = h("textarea", { rows: 6, readonly: true, hidden: true, "aria-label": "The text to copy" }), look = h("div.message", null), count = h("p.bad", null);
+
+  function compose() {
+    const said = main.value.trim(), tag = a.tag && forum ? "<@" + a.tag + "> " : "";
+    if (kind === "up") return tag + "👍 " + what + " works great for me." + (said ? " " + said : "");
+    if (kind === "down") return tag + "👎 " + what + " doesn't work for me." + (said ? " " + said : "");
+    const lines = [tag + "🐞 Bug in " + what, "**What happens:** " + said];
+    if (before.value.trim()) lines.push("**What I did before:** " + before.value.trim());
+    if (near.length && clash.checked) lines.push("**Could get in its way:** " + listOf(near));
+    if (all.checked) lines.push("**My other addons:** " + (others.join(", ").length > 500 ? others.join(", ").slice(0, 500) + "..." : others.join(", ")));
+    lines.push("-# Written with EbonForge " + data.version);
+    const wrong = error.value.trim().replaceAll(fence, "'''"), frame = t => "**Error:**\n" + fence + "\n" + t + "\n" + fence;
+    const room = longest - lines.join("\n").length - frame("...").length - 1;
+    if (wrong && room > 40) lines.splice(-1, 0, frame(wrong.length > room ? wrong.slice(0, room) + "..." : wrong));
+    return lines.join("\n");
+  }
+  function write() {
+    text.value = compose();
+    look.replaceChildren(...looks(text.value, a.who));
+    count.textContent = text.value.length > longest ? "That's " + (text.value.length - longest) + " characters more than Discord allows." : "";
+  }
+  const title = { up: a.name + " works great", down: a.name + " doesn't work for you", bug: "Report a bug in " + a.name }[kind];
+  const end = [h("div.field", null, h("span", null, "Your message"), look, text), count,
+    h("p.quiet", null, forum ? "EbonForge copies it and opens the addon's post on Discord. Paste it there with Ctrl+V and send it." + (a.tag ? " " + (a.who || "Whoever made the post") + " gets tagged." : "")
+      : "EbonForge copies it and opens its GitHub page. Start a new issue there and paste it with Ctrl+V.")];
+  ask(title, kind === "bug" ? h("div.halves", null, h("div", null, first, second, third, near.length > 0 && fourth, others.length > 0 && fifth), h("div", null, end)) : [first, end], forum ? "Copy and open the post" : "Copy and open GitHub", async () => {
+    if (kind !== "up" && !main.value.trim()) { main.focus(); return say(kind === "bug" ? "Say what happens first." : "Say what's wrong first."); }
+    if (text.value.length > longest) return say("The text is too long for Discord. Shorten it a little.");
+    if (!await copy(text)) return say("The text couldn't be copied. Select it and press Ctrl+C.");
+    text.hidden = true;
+    shut();
+    if (await call("open", { what: forum ? "post" : "issues", id: forum ? a.post : a.page })) say("Copied. Paste it with Ctrl+V and send it.", true);
+  });
+  write();
+  main.focus({ preventScroll: true });
+  $("dialog").scrollTop = 0;
+}
+
+// looks shows a text the way Discord will: with the name instead of the number, bold words, and the error in a box.
+function looks(text, who) {
+  return text.split(fence).flatMap((part, i) => i % 2 ? h("pre", null, part.trim()) : part.trim().split("\n").filter(Boolean).map(line => {
+    const small = line.startsWith("-# "), bits = line.slice(small ? 3 : 0).split(/(<@\d+>|\*\*.+?\*\*)/);
+    return h(small ? "small" : "p", null, bits.map(b => /^<@\d+>$/.test(b) ? h("span.tagged", null, "@" + (who || "whoever made the post")) : /^\*\*.+\*\*$/.test(b) ? h("strong", null, b.slice(2, -2)) : b));
+  }));
+}
+
+async function copy(field) {
+  try {
+    await navigator.clipboard.writeText(field.value);
+    return true;
+  } catch {
+    field.hidden = false;
+    field.select();
+    return document.execCommand("copy");
+  }
+}
+
+// uninstalling
+
+function uninstall() {
+  const mine = data.mine.length, box = h("input", { type: "checkbox" });
+  ask("Uninstall EbonForge?", [
+    h("p", null, "This deletes EbonForge.exe, its settings, and the copies it saved of older addons. Your game and your settings in it stay."),
+    data.removed.length > 0 && h("p.bad", null, "What you removed can't be put back after this: " + listOf(data.removed.slice(0, 6).map(r => r.name)) + (data.removed.length > 6 ? " and more" : "") + "."),
+    mine > 0 && h("label.tick", null, box, h("span", null, "Also remove the " + (mine === 1 ? "addon" : mine + " addons") + " that EbonForge keeps up to date"))],
+    "Uninstall", () => { shut(); call("uninstall", { on: box.checked }); }, null, true);
 }
 
 // the first start
