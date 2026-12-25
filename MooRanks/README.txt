@@ -1,0 +1,60 @@
+MooRanks 1.0
+by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
+
+Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once.
+
+This addon is being actively updated, and some info might be wrong. If something is off, say so on the Ebonhold Discord or at
+https://github.com/myAgentic/Moophistos-Addons
+
+
+INSTALL
+
+1. Close the game.
+2. Unzip, and put the folder MooRanks into Interface\AddOns, so that you end up with Interface\AddOns\MooRanks\MooRanks.toc
+3. Start the game and type /mr, or press the MooRanks button in the guild window.
+
+
+A NEW RANK BETWEEN TWO OTHERS
+
+For the guild leader. The game can only add ranks at the end of the list, MooRanks puts them where you want them.
+
+1. /mr, then "New rank below" next to the rank that should be above it.
+2. Give it a name and choose whose rights it starts with.
+3. Look at what will happen, then press "Add this rank".
+
+The ranks below make room, one after the other. Everybody always moves into a rank with the same name and the same rights, so nobody
+gains or loses anything, not even in between. The rights for the guild bank move along, too, for all 16 tabs.
+
+You have already added the rank at the end, in Guild Control? Choose it under "Where it comes from", and it goes to its place.
+
+"Remove" takes a rank away. You choose if its members go to the rank above or below.
+
+
+MANY MEMBERS AT ONCE
+
+For everybody whose rank may promote or demote. On the Members page:
+
+- Filter by rank, level, days offline, and name or note.
+- Tick who you want, or press "Tick all shown".
+- Promote or demote them by one rank, or move them to a certain rank.
+
+MooRanks asks before it starts.
+
+
+GOOD TO KNOW
+
+- It takes about half a second per member and always waits for the server's answer. You can close the window and play on.
+- Everybody who is online sees a line in chat for each member who is moved, like "Anna has demoted Bob to Member". MooRanks can tell
+  the guild first that nobody loses anything. The guild's own log fills up with these lines, too, and drops its oldest entries.
+- You can stop at any time. Then go on, or put everything back. After a logout or a /reload it reminds you.
+- After a crash of the game two ranks can have the same name. MooRanks notices that and says how to repair it.
+- Please don't promote, demote or change ranks yourself while it works.
+- A guild can have 5 to 10 ranks. If you have 10 and one of them is empty, a new rank can take its place.
+- It uses the game's own guild functions and nothing else, and it only does what your rank allows.
+
+Commands: /mr or /mooranks opens the window, /mr stop stops the work.
+
+
+LICENSE
+
+GNU General Public License, version 2. See LICENSE.txt. Fan-made, not affiliated with Project Ebonhold or Blizzard Entertainment.

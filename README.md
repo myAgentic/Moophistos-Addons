@@ -8,11 +8,12 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 | Name | What it does | Version | Download |
 |---|---|---|---|
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.0 | **[FrostveilFinder-2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.0/FrostveilFinder-2.0.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.0 | **[MooRanks-1.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.0/MooRanks-1.0.zip)** |
 | **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.2.0 | **[EbonForge-1.2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.2.0/EbonForge-1.2.0.zip)** |
 
 Use the download links in the table, not the green Code button. That one gives you the whole project.
 
-**Install Frostveil Finder:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder `FrostveilFinder` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`. Start the game. To update, do the same and overwrite. Your settings stay.
+**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder `FrostveilFinder` or `MooRanks` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
 
 ---
 
@@ -126,6 +127,38 @@ In the window, on the map and on the minimap, a click sends the arrow there, Ctr
 ### Thanks to
 
 Hendrik (votes on finds, and reporting only where you stand), Egerborn (the system message and the achievement that show an opening), JustATextBox (possible and confirmed finds, and tracking down the spots at 1.0, 1.0), Farnese (the stutter, and what to do about it), Alcapwn (a long list of Gifts), shirsig, tablegrapes and Sattva (unitscan, which finds NPCs by name the same way), and everyone who sends finds.
+
+---
+
+## MooRanks
+
+![MooRanks: a new guild rank, right where you want it](docs/mooranks.png)
+
+For guild leaders and officers. The game can only add a guild rank at the end of the list, and only promotes one member at a time. MooRanks does better. `/mr` or the button in the guild window opens it.
+
+### 🐄 What it does
+
+- **New rank anywhere:** press "New rank below" next to a rank and give it a name. The ranks below make room, with their names, rights and members. If you have already added the rank at the end by hand, MooRanks moves that one to its place.
+- **Remove any rank.** You choose if its members go to the rank above or below.
+- **Many members at once:** filter by rank, level, days offline, and name or note. Then promote them, demote them, or move them to a certain rank.
+- **Stop at any time,** then continue, or put everything back. After a logout or a `/reload` it reminds you that something isn't finished.
+
+### 🛠️ How a new rank gets into the middle
+
+1. MooRanks adds a rank at the end and gives it the name and the rights of the one above.
+2. It moves the members of that one down into it, and goes on with the next rank above.
+3. That goes on until the free place is where you want the new rank.
+
+Everybody always moves into a rank with the same name and the same rights. So nobody gains or loses anything, not even in between. The rights for the guild bank move along, too, for all 16 tabs.
+
+### Good to know
+
+- It takes about half a second per member, because it always waits for the server's answer. You can close the window and play on.
+- Everybody online sees a line in chat for each member who is moved, like "Anna has demoted Bob to Member". MooRanks can tell the guild first that nobody loses anything. The guild's own log fills up with these lines, too.
+- Only the guild leader can add and remove ranks. Officers can promote and demote as far as their rank allows.
+- A guild can have 5 to 10 ranks. If you have 10 and one is empty, a new rank can take its place.
+- Please don't promote, demote or change ranks yourself while it works.
+- `/mr stop` stops it, too.
 
 ---
 
