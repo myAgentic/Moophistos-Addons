@@ -18,7 +18,7 @@ Use the download links in the table, not the green Code button. That one gives y
 
 ## Frostveil Finder
 
-![Frostveil Finder 2.0: Gifts, world bosses, and a group to beat them](docs/frostveil-finder-2.png)
+![Frostveil Finder 2.0: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
 
 For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow, icons on the map and the minimap for Gifts and Presents, and everything about the six world bosses. It works on its own, EbonAPI is not needed.
 
@@ -28,6 +28,7 @@ For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow,
 ### ❄️ What it does
 
 - Points you to the nearest known Present or Gift you haven't opened, with zone, spot, distance, and who stands next to it
+- Shows where the Gifts should be that nobody has reported yet, with the [AI Predictive Algorithm](#-ai-predictive-algorithm---80-hit-rate), if you want that
 - Shows them on the world map and the minimap: Gifts <img src="docs/gift.png" width="18" alt="red box with a bow"> in red, Presents <img src="docs/present.png" width="18" alt="green box"> in green
 - Finds the world bosses, says when they come back, and finds a group for them
 - Travels to the waystone nearest to a Gift or a boss
