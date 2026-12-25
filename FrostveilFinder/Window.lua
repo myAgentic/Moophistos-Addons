@@ -1,8 +1,15 @@
--- A window with a text box, to copy a code out of or to paste one into.
+-- A window with a text box, to copy a code out of or to paste one into, and one that asks a question.
 
 local _, FF = ...
 
-local window
+local window, question
+
+local BACKDROP = {
+  bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+  edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+  tile = true, tileSize = 32, edgeSize = 32,
+  insets = { left = 11, right = 12, top = 12, bottom = 11 },
+}
 
 local function Button(x)
   local button = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
@@ -20,12 +27,7 @@ local function Build()
   window:SetHeight(300)
   window:SetPoint("CENTER")
   window:SetFrameStrata("DIALOG")
-  window:SetBackdrop({
-    bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
-    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
-    tile = true, tileSize = 32, edgeSize = 32,
-    insets = { left = 11, right = 12, top = 12, bottom = 11 },
-  })
+  window:SetBackdrop(BACKDROP)
   window:EnableMouse(true)
   tinsert(UISpecialFrames, "FrostveilFinderWindow")
 
@@ -81,4 +83,72 @@ function FF.ShowWindow(title, note, text, label, onPress)
   window:Show()
   window.box:SetFocus()
   window.box:HighlightText()
+end
+
+-- A question with two buttons. run and refuse are for the first and the second one; refuse may be missing.
+
+local function BuildQuestion()
+  question = CreateFrame("Frame", "FrostveilFinderQuestion", UIParent)
+  question:SetWidth(420)
+  question:SetPoint("CENTER", -120, 120)
+  question:SetFrameStrata("DIALOG")
+  question:SetBackdrop(BACKDROP)
+  question:EnableMouse(true)
+  tinsert(UISpecialFrames, "FrostveilFinderQuestion")
+
+  question.title = question:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  question.text = question:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  question.title:SetPoint("TOP", 0, -20)
+  question.text:SetPoint("TOP", question.title, "BOTTOM", 0, -12)
+  question.text:SetWidth(364)
+
+  for index, name in ipairs({ "yes", "no" }) do
+    local button = CreateFrame("Button", nil, question, "UIPanelButtonTemplate")
+
+    button:SetWidth(164)
+    button:SetHeight(24)
+    button:SetPoint("BOTTOM", index == 1 and -86 or 86, 20)
+    button:SetScript("OnClick", function()
+      question:Hide()
+
+      if question.answers[index] then
+        question.answers[index]()
+      end
+    end)
+    question[name] = button
+  end
+end
+
+function FF.Ask(title, text, yes, no, run, refuse)
+  if not question then
+    BuildQuestion()
+  end
+
+  question.answers = { run, refuse }
+  question.title:SetText(title)
+  question.text:SetText(text)
+  question.yes:SetText(yes)
+  question.no:SetText(no)
+  question:SetHeight(question.text:GetHeight() + 104)
+  question:Show()
+end
+
+-- Predicted Gifts, see Likely.lua, are only for those who want them. This asks once, at the first login with 2.0.
+
+FF.PREDICTED = "AI Predictive Algorithm - ~80% Hit Rate"
+
+local QUESTION = "The Gifts aren't hidden just anywhere: nearly all known ones lie next to an NPC who stands still, and they keep a "
+  .. "distance from each other. From that, an algorithm that an AI worked out says where the missing ones should be.\n\nThese are "
+  .. "|cffffd100predictions, not finds|r. Expect about 8 out of 10 to be there. If you find nothing, /fv bad takes that one off your "
+  .. "list.\n\nThey have grey icons and are called AI Predicted until somebody opens one. The arrow says if it's above or below you."
+
+local function Answer(on)
+  FF.SetLikely(on)
+  FF.Say(on and "%s is on. |cffffd200/fv predicted|r turns it off." or "only real finds, the %s stays off. |cffffd200/fv predicted|r "
+    .. "turns it on if you change your mind.", FF.PREDICTED)
+end
+
+function FF.AskLikely()
+  FF.Ask("Frostveil Finder " .. FF.VERSION .. ": " .. FF.PREDICTED, QUESTION, "Show predicted Gifts", "No, only real finds",
+    function() Answer(true) end, function() Answer(false) end)
 end

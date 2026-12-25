@@ -250,10 +250,23 @@ local COMMANDS = {
     end
   end,
   undo = FF.Unmark,
+  npc = FF.TrackCommand,
+  find = FF.FindCommand,
   bad = FF.FlagHere,
   report = FF.FlagHere,
   flag = FF.FlagHere,
   possible = Toggle("possible", "showing possible finds is", FF.SetPossible),
+  event = FF.OpenEvent,
+  bosses = FF.OpenEvent,
+  timers = FF.OpenEvent,
+  groups = FF.OpenGroups,
+  group = FF.OpenGroups,
+  lfg = FF.OpenGroups,
+  bossnews = Toggle("bossnews", "news about world bosses in chat are"),
+  torment = FF.TormentCommand,
+  tp = FF.TravelCommand,
+  travel = FF.TravelCommand,
+  predicted = Toggle("likely", FF.PREDICTED .. " is", FF.SetLikely),
   import = function(rest)
     if rest == "" then
       FF.OpenImport()
@@ -292,9 +305,11 @@ local COMMANDS = {
   button = Toggle("button", "minimap button", function(on) FF.SetButton(on) end),
   help = function()
     FF.Say("/fv opens the window, /frostveil turns the arrow on or off, /fv scan shows what's in your zone.")
-    FF.Say("skip, reset, undo, bad (nothing is here), ignore <player>, list, status, add, add present, remove, export, "
-      .. "import, say <text>")
-    FF.Say("on or off: arrow, possible, chat, popup, sound, map, minimap, button")
+    FF.Say("event (merchant, bosses and when they come back), groups (for the bosses), torment (switches to Normal and back, or "
+      .. "torment 2), tp (to the waystone nearest to the arrow's target, or tp krampus, tp dalaran)")
+    FF.Say("find <name> (looks out for any NPC and alerts you), npc (for the one next to the arrow's target), skip, reset, undo, "
+      .. "bad (nothing is here), ignore <player>, list, status, add, add present, remove, export, import, say <text>")
+    FF.Say("on or off: arrow, possible, predicted, bossnews, chat, popup, sound, map, minimap, button")
   end,
 }
 

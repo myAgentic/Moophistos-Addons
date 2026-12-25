@@ -8,6 +8,8 @@
 --   FV1 news;<opened>;<wrong>;<finds>;<checksum>    at most one in two minutes: what you opened, too, where nothing is,
 --                                           and finds that didn't go out live
 --   FV1 hi;<version>                        after joining: who can tell me what I missed?
+--   FV1 boss;<news>                         a world boss died, or is back, see Bosses.lua
+--   FV1 group;<fields>                      a group that looks for players, see Group.lua
 --
 -- In whispers (addon messages with the prefix FV2), between two players A and B:
 --   A: hi;<checksum>                        now and then: is your list the same as mine? No answer means yes.
@@ -16,7 +18,7 @@
 --   A: give;<zones>                         where the two lists differ
 --   B: take;<part>/<parts>;<finds>          what B has there
 --   A: rest;<part>/<parts>;<finds>          what B doesn't have. Now both lists are the same.
--- Zones, places and finds are packed, see Bundle.lua.
+-- Zones, places and finds are packed, see Bundle.lua. What Bosses.lua and Group.lua whisper is described there.
 --
 -- Versions up to 1.3.1 used the channel "Frostveil" and sent whole lists there, which made the game stutter once many
 -- players had the addon. This one leaves that channel. What people type in the new one is only talk.
@@ -25,7 +27,7 @@
 
 local _, FF = ...
 
-local concat, remove = table.concat, table.remove
+local concat, insert, remove = table.concat, table.insert, table.remove
 local find, format, gmatch, gsub, lower, match, sub = string.find, string.format, string.gmatch, string.gsub, string.lower,
   string.match, string.sub
 local huge, max, min, random = math.huge, math.max, math.min, math.random
@@ -72,6 +74,11 @@ local sinceLine, sincePacket, sinceLook, sinceCheck = 0, 0, 0, 0
 local names, censusAt, answeredAt = {}, nil, nil  -- who is in the channel; when that was asked and last answered
 local repairs, repairedAt = 0, -REPAIR_AFTER
 
+-- What to do with the words after "FV1 " in the channel and at the start of a whisper: run(rest, sender). Other files add theirs.
+local said, private = {}, {}
+
+FF.said, FF.private = said, private
+
 local function Me()
   return UnitName("player")
 end
@@ -84,6 +91,8 @@ end
 local function Away()
   return UnitIsAFK("player")
 end
+
+FF.Away = Away
 
 local function Others()
   local count = 0
@@ -147,6 +156,27 @@ local function Whisper(name, text)
   packets[#packets + 1] = { text, name }
 end
 
+-- for the bosses and their groups: ahead of the lists of finds, because somebody waits for it
+function FF.Whisper(name, text)
+  local place = 1
+
+  while packets[place] and packets[place][3] do
+    place = place + 1
+  end
+
+  insert(packets, place, { text, name, true })
+end
+
+-- A line for the channel. A function gives it when it goes out, for what would be out of date by then.
+function FF.Line(text)
+  lines[#lines + 1] = { text }
+end
+
+-- where nobody would hear it
+function FF.Alone()
+  return not inside
+end
+
 function FF.Share(spot)
   lines[#lines + 1] = { FF.Encode(spot), true }
 end
@@ -170,6 +200,18 @@ end
 
 local function Checksum(text)
   return FF.Write(FF.Hash(text) % 4096, 2)
+end
+
+-- packed text for a line in the channel, and back; nothing when it got damaged. The game's language filter may have found a bad
+-- word in there.
+function FF.Seal(text)
+  return Sober(text .. Checksum(text))
+end
+
+function FF.Unseal(text)
+  local packed, sum = match(Unsober(match(text, "^[%w+/=-]*")), "^([%w+/]*)([%w+/][%w+/])$")
+
+  return sum and sum == Checksum(packed) and packed or nil
 end
 
 local function SendNews()
@@ -345,8 +387,6 @@ local function Finds(rest)
   return nil
 end
 
-local private = {}
-
 function private.hi(rest, sender)
   if rest ~= Checksum(Sums()) and #packets < BUSY then
     Offer(sender)
@@ -482,6 +522,8 @@ local function Gone(name)
   if askedWho == name then
     askedWho, askAt = nil, GetTime() + 1  -- then somebody else
   end
+
+  FF.GroupGone(name)
 end
 
 -- receiving
@@ -512,14 +554,14 @@ function FF.Take(zone, kind, px, py, z, finder, state)
   return FF.Put(zone, kind, px, py, z, "shared", finder, time(), state)
 end
 
+local function Value(version)
+  local major, minor, patch = match(version or "", "^(%d+)%.(%d+)%.?(%d*)$")
+
+  return major and tonumber(major) * 1e6 + tonumber(minor) * 1e3 + (tonumber(patch) or 0) or 0
+end
+
 -- "a newer version is out", once two players have it
 local function Hear(version, sender)
-  local function Value(text)
-    local major, minor, patch = match(text or "", "^(%d+)%.(%d+)%.?(%d*)$")
-
-    return major and tonumber(major) * 1e6 + tonumber(minor) * 1e3 + (tonumber(patch) or 0) or 0
-  end
-
   if not newer.told and #version < 9 and Value(version) > Value(FF.VERSION) then
     if newer.name and newer.name ~= sender then
       newer.told = true
@@ -544,13 +586,28 @@ local function SpotAt(text, at)
   return FF.Find(zone[1], FF.Fields(kind, px, py)) or FF.Known(zone[3], x, y, nil, kind), zone, kind, px, py
 end
 
-local said = {}
-
 function said.hi(rest, sender)
-  Hear(match(rest, "^[%d.]*"), sender)
+  local version = match(rest, "^[%d.]*")
 
-  if inside and GetTime() - joinedAt > SETTLED and #packets < BUSY and random() * Others() < OFFERS then
+  Hear(version, sender)
+
+  if not inside or #packets >= BUSY then
+    return
+  end
+
+  local chosen = GetTime() - joinedAt > SETTLED and random() * Others() < OFFERS
+
+  if chosen then
     Offer(sender)
+  end
+
+  -- older versions know neither timers nor groups
+  if Value(version) >= 2e6 then
+    FF.GreetGroup(sender)
+
+    if chosen then
+      FF.GreetBosses(sender)
+    end
   end
 end
 
@@ -659,11 +716,14 @@ local function FilterChat(frame, _, text, sender, language, channelString, ...)
     return true
   end
 
-  local zone, kind, px, py = FF.Decode(own or "")
+  local zone, kind, px, py, z = FF.Decode(own or "")
 
   if zone then
-    return false, format("found a %s%s|r: %s", FF.COLORS[kind], FF.WORDS[kind], FF.Link(zone, kind, px, py)), sender,
-      language, channelString, ...
+    local x, y = FF.World(zone, px, py)
+    local beside = FF.Beside({ kind = kind, m = zone[3], x = x, y = y, z = z })
+
+    return false, format("found a %s%s|r: %s%s", FF.COLORS[kind], FF.WORDS[kind], FF.Link(zone, kind, px, py),
+      beside and ", " .. beside or ""), sender, language, channelString, ...
   end
 
   return false
@@ -938,9 +998,12 @@ local function Work()
 
   if lines[1] and sinceLine >= GAP and (inside or gaveUp) then
     local line = remove(lines, 1)
+    local text = type(line[1]) == "function" and line[1]() or line[1]
 
-    sinceLine = 0
-    Send(line[1], line[2])
+    if type(text) == "string" then
+      sinceLine = 0
+      Send(text, line[2])
+    end
   end
 
   if packets[1] and sincePacket >= PRIVATE_GAP then
@@ -1040,6 +1103,7 @@ function FF.StartChannel()
   function events.CHAT_MSG_CHANNEL_LEAVE(_, who, _, channelString, _, _, _, _, name)
     if Is(OURS, channelString, name) then
       names[who] = nil
+      FF.GroupGone(who)
     end
   end
 

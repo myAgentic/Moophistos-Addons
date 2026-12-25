@@ -123,16 +123,22 @@ local function Collect(m, x, y, across, perYard, size)
     end
   end
 
+  for _, place in ipairs(FF.Pinned(m)) do
+    if FF.Yards(place, x, y) <= reach then
+      count = count + 1
+      groups[count] = { spot = place, yards = 0, kind = place.kind, x = place.x, y = place.y, count = 1 }
+    end
+  end
+
   for index = 1, count do
     local group, pin = groups[index], Pin(index)
 
     pin.group = group
-    pin.icon:SetTexture(FF.ICONS[group.kind])
-    pin.icon:SetAlpha(FF.Solid(group.spot))
+    FF.Paint(pin.icon, group.spot)
     pin:SetWidth(size)
     pin:SetHeight(size)
     -- Gifts are the rare ones, so they lie on top
-    pin:SetFrameLevel(holder:GetFrameLevel() + (group.kind == "g" and 2 or 1))
+    pin:SetFrameLevel(holder:GetFrameLevel() + (group.kind == "p" and 1 or 2))
   end
 
   for index = count + 1, #pins do

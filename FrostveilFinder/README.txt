@@ -1,14 +1,33 @@
-FROSTVEIL FINDER 1.4, one of Moophisto's Addons
+FROSTVEIL FINDER 2.0, one of Moophisto's Addons
 For Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
-Presents are green) and a window, remembers what you opened (each one opens once per account), and shares every
-new find live with everyone who has the addon. It works on its own, EbonAPI is not needed.
+Presents are green) and a window, and remembers what you opened (each one opens once per account). Finds the world
+bosses of the event, says when they come back, finds a group for them, and travels to the nearest waystone. Everything
+new is shared live with everyone who has the addon. It works on its own, EbonAPI is not needed.
 
 TERMS OF USE
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the
-addon, with the name of your character and the place. There is no switch for that. If you don't want to share, please
-don't use this addon.
+addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch
+for that. If you don't want to share, please don't use this addon.
+
+NEW IN 2.0
+- World boss scanner. In the zone of a boss the addon looks for him all the time. As soon as somebody has him on target, with
+  any health or with none, everybody with the addon knows that he is up, or dead.
+- World boss timers. From those reports the addon works out when each boss comes back.
+- World Boss Group Finder: put your group on everybody's list, or ask to join one. Requests, answers and invitations go by themselves.
+- Torment slider: the bosses are only there in Normal. The addon tells you when you have to switch, does it for you in an
+  inn or a capital city, and takes you back afterwards.
+- TP to the nearest waystone: of the arrow's target, of any Gift, or of a boss.
+- 360 Gifts by players are in the download, up from 142.
+- AI Predictive Algorithm - ~80% Hit Rate: shows where the missing Gifts should be, and if they are above or below you. Off
+  until you turn it on.
+- Every Gift says who stands next to it, for example "next to Keryn Sylvius, 7 yd above Innkeeper Farley". So you know
+  which house, which floor, or whether to look in a cave.
+- The arrow says how far up or down a Gift is, now also for those where nobody's game told the height.
+- Shift+click an icon to look out for that NPC. A sound tells you when he's close, and a button targets him.
+- A page with the merchant and what she sells for your Frostflakes, which bosses you looted today, and how long your
+  Soul Ashes bonus lasts.
 
 NEW IN 1.4
 - Openings are noticed more reliably: by the game's own message and by the achievement for 100 Gifts.
@@ -36,6 +55,81 @@ INSTALL
 If you used the tracker inside EbonAPI: leave EbonAPI on for your first login with this addon. It copies the
 spots you saved there, counts them as opened, and sends them to everyone in the channel. The old tracker is
 switched off, and /fv and /frostveil belong to this addon.
+
+
+WORLD BOSS SCANNER
+In the zone of a world boss the addon looks for him every second: on your target and the targets of your group, under the
+mouse, on name plates, in the combat log, by what he yells, and by his name.
+- He has any health: everybody with the addon hears that he is up, and how much health he has.
+- He has none, or he dies next to you: everybody hears that he is dead, and his timer starts.
+- Only his name was found: then the game doesn't say whether he is alive. The edges of your screen light up, and you get a
+  button, "Target Krampus". One click, and everybody knows.
+- You stand at his place for a few seconds and he isn't there: that he isn't back yet goes out as well.
+- The same news goes out once in five minutes at most. The addon tells you when it told the others.
+/fv find Hogger looks out for any other NPC in the same way, wherever you go. /fv find stops it.
+
+
+WORLD BOSS TIMERS
+/fv event opens the page with the merchant and the six world bosses.
+- Nobody has said how long the bosses take to come back, so the addon learns it from what everybody's scanner reports. The
+  shortest time between a kill and seeing him again is the prediction, and it gets better with every kill. If Ebonhold
+  changes the time, it follows.
+- "back in ~30 min" is such a prediction, "back any time" means that this time is over, "dead for 10 min" that nobody
+  knows yet how long he takes, "found dead" that nobody saw when he died, and "he's there" that somebody saw him alive in
+  the last five minutes. Hover over a boss for the details.
+- A line in chat tells you when one is up and when one is dead. Another one comes five minutes before he is expected, that one
+  only from level 75 on and only if you haven't looted him today. /fv bossnews turns all of that off, and the button of the
+  scanner.
+- Click a name for a pin on the map and the arrow, Shift+click to look out for him as well, Ctrl+click or the blue TP link
+  to travel to the waystone nearest to him.
+- Bosses give loot once a day to every character. The addon notices that by the 30 Frostflakes. Right-click a boss to
+  mark that yourself.
+- Ebonhold only named the zones of the bosses. The places are from players on Discord, some are only about right. As soon as
+  somebody with the addon stands next to one, or talks to Noelle Frostmantle, everybody has the exact place.
+
+
+WORLD BOSS GROUP FINDER
+/fv groups opens the page. Everybody with version 2.0 sees the same list.
+- To join: press Join. The leader gets a pop-up with your level, class and role, and says yes or no. If it's a yes, the
+  addon takes the invitation for you and points the arrow at the boss. "You join as" is what you tell the leader, click it to
+  change it.
+- Only players who are in no group or raid get an invitation. The addon of the leader asks theirs right before it invites
+  them, in case they joined somebody else in the meantime.
+- To lead: pick the boss and how many players there is room for, then press "Look for players". You can decide about
+  everybody yourself, or let everybody in. When the sixth player comes, the addon turns the party into a raid. When the boss is
+  dead, or you no longer lead, the group is off the list. A /reload doesn't take it off.
+- Torment: the server only groups players of the same Torment level, and the bosses are only there in Normal. If your level is
+  another one, the button says Switch instead of Join. The addon asks you, switches you, and then asks to join. If you
+  aren't in an inn or a capital city, it waits until you are.
+- You can only ask while you aren't in a group.
+
+
+TORMENT
+The slider on the page with the groups shows your level. Slide it and press the button to switch. In Normal the button
+takes you back to where you were. It does the same as the window of Ebonhold's own interface, with the same rules: only in an
+inn or a capital city, not during a fight, not in a dungeon, and only to levels you have unlocked.
+/fv torment goes to Normal and back, /fv torment 2 to Torment II.
+
+
+TP TO THE NEAREST WAYSTONE
+/fv tp, the button in the window, or Ctrl+click on the arrow, on an icon on the map or on anything in the lists. The addon
+looks for the waystone nearest to the target that your account has discovered, and travels there like a click on the world
+map does. Stand still until the cast is done. If you are closer already, it says so. If there is a nearer one that you
+haven't discovered yet, it names it.
+/fv tp krampus goes near a boss, /fv tp dalaran to a waystone by its name.
+
+
+AI PREDICTIVE ALGORITHM - ~80% HIT RATE
+Nearly all known Gifts lie next to an NPC who stands still and has quests, sells something or runs an inn, and they keep
+a distance of about 350 yards from each other. An AI worked out that rule from the known Gifts, and it says where the
+missing ones should be: 283 places for the 245 Gifts that nobody had listed yet.
+- These are predictions, not finds. Expect about 8 out of 10 to be right.
+- They are off until you turn them on: in the question at the first login, with the button in the window, or with
+  /fv predicted.
+- They have grey icons and are called AI Predicted. A few yards around the NPC is where to look. The arrow says if that is
+  above or below you, and how far.
+- Nothing there? /fv bad takes that one off your list.
+- Once somebody opens one, it becomes a real find for everyone, and other predictions close to it disappear.
 
 
 THE CHANNEL
@@ -83,8 +177,9 @@ were never online with. What you import goes to everyone in the channel, too.
 
 THE WINDOW
 /fv or the minimap button opens it: what is known in your zone, the nearest spots, the latest finds by anyone.
-Click a spot for the arrow. Right-click it if you opened it before you had the addon, Shift+right-click it if nothing is
-there. The icons on the map and the minimap work the same way.
+Click a spot for the arrow, Ctrl+click it to travel to the nearest waystone, Shift+click it to look out for the NPC next to
+it. Right-click it if you opened it before you had the addon, Shift+right-click it if nothing is there. The icons on the map
+and the minimap work the same way.
 Right-click the minimap button for all settings.
 
 
@@ -97,6 +192,13 @@ COMMANDS (work after /fv and /frostveil)
 /fv undo         take back the last "already opened"
 /fv bad          nothing is here: report the spot around you, or the one the arrow points at
 /fv possible     hide or show what isn't confirmed yet
+/fv predicted    AI Predictive Algorithm on or off
+/fv npc          look out for the NPC next to the Gift the arrow points at, or stop that
+/fv find <name>  look out for any NPC and get an alert ("/fv find Hogger"), without a name it stops
+/fv event        world bosses, their timers, and the merchant
+/fv groups       groups for the world bosses
+/fv torment      to Normal and back ("/fv torment 2" for Torment II)
+/fv tp           travel to the waystone nearest to the arrow's target ("/fv tp krampus", "/fv tp dalaran")
 /fv list         the nearest ones on this continent
 /fv status       players in the channel, spots known, what you opened
 /fv add          share the Gift you are standing at ("/fv add present" for a Present)
@@ -105,20 +207,26 @@ COMMANDS (work after /fv and /frostveil)
 /fv import       add a code that somebody posted
 /fv ignore <player>  hide the finds of a player, the same command again takes it back
 /fv say <text>   talk in the channel
-On or off:       /fv arrow, popup, sound, map (map pins), minimap (its icons), button, and chat (the chat tab)
+On or off:       /fv arrow, popup, sound, map (map pins), minimap (its icons), button, bossnews (lines in chat about
+                 world bosses) and chat (the chat tab)
 
 
 WHERE THE SPOTS COME FROM
-Only exact spots are listed, no guesses.
+Only exact spots are listed, unless you turn on the predicted ones.
 - Presents under the big trees: the standard Winter Veil gift positions, 506 of them. Ebonhold says it has
   485, so a few won't exist. If nothing opens for 12 seconds the arrow moves on.
-- 144 finds by players from the first afternoon.
+- 364 finds by players from December 24, 360 of them Gifts. 215 were confirmed by a second player by then.
 - Everything that you and others open while running the addon.
+- The NPCs next to them: 7,078 who stand still, from the same public database as the trees.
 
 
 LIMITS
 - An addon can't see objects around you, so there is no radar. The icons on the minimap show what is on your
   list. Someone has to find each one first.
+- The timers only know about bosses that somebody with the addon was near. If others kill one, nobody hears of it.
+- The game tells an addon that somebody with a certain name is close, but not whether he is alive. For that he has to be on
+  somebody's target, under the mouse, or to have a name plate (the V key, up to about 40 yards).
+- Older versions share finds with this one, but know nothing about timers and groups.
 - An addon can't reach the internet. Lists are exchanged in the game, while players are online together.
 - If the server keeps Alliance and Horde chat apart, each side has its own Frostveil2 channel.
 - The game allows 10 chat channels, and hidden ones of other addons count. If all are taken, the addon says so,
@@ -131,6 +239,8 @@ THANKS TO
 - Egerborn for the system message and the achievement that show an opening.
 - JustATextBox for the idea of possible and confirmed finds, and for finding the bug behind the spots at 1.0, 1.0.
 - Farnese for reporting the stutter, and what to do about it.
+- Alcapwn and Karma for the long lists of Gifts in the download.
+- shirsig, tablegrapes and Sattva, whose addon unitscan finds rare monsters by name the same way.
 - Everyone who sends finds.
 
 

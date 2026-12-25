@@ -9,7 +9,8 @@ local _, FF = ...
 FF.VERSION = GetAddOnMetadata("FrostveilFinder", "Version")
 
 local abs, max, min, sqrt, huge = math.abs, math.max, math.min, math.sqrt, math.huge
-local format, gmatch, gsub, lower, match = string.format, string.gmatch, string.gsub, string.lower, string.match
+local format, gmatch, gsub, lower, match, sub = string.format, string.gmatch, string.gsub, string.lower, string.match,
+  string.sub
 
 FF.NAMES = { p = "Frostveil Present", g = "Frostveil Gift" }
 FF.WORDS = { p = "Present", g = "Gift" }
@@ -26,11 +27,14 @@ local LEVEL = 15                        -- yards of height that still count as t
 local THERE, PILE, WAIT = 8, 12, 12     -- standing at a spot; what is left behind; seconds without an opening
 local SIGHT, PLACE = 100, 30            -- yards from which one was seen, and that count as having looked there
 local NEAR = 40                         -- yards from which you can tell that nothing is there
+local LIKELY = 15                       -- yards around a predicted place in which the Gift should be
+local APART = 335                       -- yards that two Gifts are always apart, see Likely.lua
 local MOMENT, SAME_GIFT = 0.8, 3        -- seconds that an unsure sign of an opening waits for a sure one, and within which
                                         -- two sure ones mean the same Gift
 local TREE = 45                         -- yards around a tree that belong to its pile
 local ASIDE = 12 * 3600                 -- seconds a skipped spot stays hidden
 local FEED = 40                         -- finds the window remembers
+local HELLO = 6                         -- counts up when there is something new to say at the first login
 local POSSIBLE, WRONG, CONFIRMED = FF.POSSIBLE, FF.WRONG, FF.CONFIRMED
 
 local db
@@ -110,6 +114,7 @@ function FF.UpdateZone()
 
   FF.zone = zone
   FF.map = zone and zone[3] or CONTINENTS[file or ""] or FF.map
+  FF.BossZone()
 end
 
 -- north, west, height, map
@@ -187,7 +192,7 @@ end
 -- Every find has a state, see Code.lua. Presents under the trees come with the addon and have none.
 
 function FF.Sure(spot)
-  return not spot.code or spot.source ~= "shared" or spot.state == CONFIRMED
+  return spot.source ~= "likely" and (not spot.code or spot.source ~= "shared" or spot.state == CONFIRMED)
 end
 
 -- enough players found nothing there, or the only one who says otherwise is somebody you ignore
@@ -195,19 +200,21 @@ function FF.Wrong(spot)
   return spot.code and (spot.state == WRONG or not FF.Sure(spot) and db.ignored[lower(spot.finder or "")] ~= nil)
 end
 
--- still something to do here for this account; what you picked yourself counts even if you hide the possible ones
+-- still something to do here for this account; what you picked yourself counts even if you hide its kind
 function FF.Left(spot)
-  if spot.covered or db.done[spot.key] or FF.Wrong(spot) or not (db.possible or spot == chosen or FF.Sure(spot)) then
+  if spot.covered or db.done[spot.key] or FF.Wrong(spot)
+    or spot ~= chosen and not (FF.Sure(spot) or db[spot.source == "likely" and "likely" or "possible"]) then
     return false
   end
 
   return (db.aside[spot.key] or 0) <= time()
 end
 
--- once one is opened, what was only seen from around there is answered
+-- once one is opened, what was only seen from around there is answered, and what was predicted anywhere near
 local function Cover(find)
   for _, spot in ipairs(spots[find.m]) do
-    if spot.radius and spot.kind == find.kind and FF.Yards(spot, find.x, find.y) <= spot.radius then
+    if spot.radius and spot.kind == find.kind
+      and FF.Yards(spot, find.x, find.y) <= (spot.source == "likely" and APART or spot.radius) then
       spot.covered = true
       db.seen[spot.key] = nil
     end
@@ -263,6 +270,7 @@ local function Merge(known, z, state)
   known.z, known.state = oldZ or z, max(oldState, state or POSSIBLE)
 
   if known.z ~= oldZ or known.state ~= oldState then
+    known.near = nil  -- with a height it may be somebody else, see Nearby.lua
     Save(known)
     FF.changed = FF.changed + 1
   end
@@ -434,6 +442,7 @@ function FF.Flag(spot)
   else
     db.done[spot.key] = 0
     FF.Say(spot.code and "off your list: %s. This counts only for you, because two players have opened it."
+      or spot.source == "likely" and "off your list: %s. It was only a prediction."
       or "off your list: %s. It came with the addon, so this counts only for you.", FF.Where(spot))
   end
 
@@ -448,7 +457,7 @@ function FF.FlagHere()
     return s.code and (db.done[s.key] or 0) == 0 and not db.flagged[s.key]
   end) or target
 
-  if spot and not spot.radius then
+  if spot and (not spot.radius or spot.source == "likely") then
     FF.Flag(spot)
   else
     FF.Say("there is no find around you to report, and the arrow has no target.")
@@ -457,6 +466,12 @@ end
 
 function FF.SetPossible(on)
   db.possible = on
+  FF.changed = FF.changed + 1
+  FF.Tick()
+end
+
+function FF.SetLikely(on)
+  db.likely = on
   FF.changed = FF.changed + 1
   FF.Tick()
 end
@@ -800,6 +815,13 @@ function events.UNIT_AURA(unit)
   buffCount, buffEnds = count, ends
 end
 
+-- seconds until your bonus runs out, or nil
+function FF.Bonus()
+  local _, ends = ReadBuff()
+
+  return ends and ends > GetTime() and ends - GetTime() or nil
+end
+
 -- the arrow's target
 
 function FF.SetAside(spot)
@@ -835,13 +857,15 @@ function FF.Skip()
 
   local skipped = target
 
-  if skipped.radius then
+  if skipped.name then
+    FF.Unchoose()
+  elseif skipped.radius then
     FF.SetAside(skipped)
   else
     LeavePile(skipped.m, skipped.x, skipped.y)
   end
 
-  FF.Say("skipped %s.", FF.Where(skipped))
+  FF.Say("skipped %s.", skipped.name or FF.Where(skipped))
   FF.Tick()
 end
 
@@ -849,7 +873,14 @@ end
 local function DoneHere(m, x, y)
   local yards, now = FF.Yards(target, x, y), GetTime()
 
-  if target.radius then
+  -- the merchant or a boss, see Event.lua
+  if target.name then
+    local done = FF.BeenThere(target, yards)
+
+    chosen = not done and chosen or nil
+
+    return done
+  elseif target.radius then
     if yards <= PLACE then
       target.visited = true
     elseif target.visited and yards > target.radius + 40 then
@@ -890,21 +921,36 @@ function FF.SetTarget(spot)
   end
 end
 
--- picked in the window, on the map or in chat: stays the target until it is done or skipped
-function FF.Choose(spot)
+-- picked in the window, on the map or in chat: stays the target until it is done or skipped. Returns whether it can be.
+function FF.Choose(spot, quiet)
   local _, _, _, m = FF.Here()
 
   if db.done[spot.key] or FF.Wrong(spot) then
     FF.Say((db.done[spot.key] or 0) > 0 and "you already opened that one: %s." or "that one is off your list: %s.",
       FF.Where(spot))
-    return
+    return false
   end
 
   db.aside[spot.key] = nil
   chosen = spot
   FF.ShowArrow(true)
-  FF.Say(m and m ~= spot.m and "%s is on another continent. The arrow points there once you arrive."
-    or "arrow set to %s.", FF.Where(spot))
+
+  if not quiet then
+    FF.Say(m and m ~= spot.m and "%s is on another continent. The arrow points there once you arrive."
+      or "arrow set to %s.", (spot.name and spot.name .. ", " or "") .. FF.Where(spot))
+  end
+
+  return true
+end
+
+function FF.IsChosen(spot)
+  return spot == chosen
+end
+
+function FF.Unchoose()
+  chosen = nil
+  FF.SetTarget(nil)
+  FF.Tick()
 end
 
 function FF.Tick()
@@ -1074,8 +1120,9 @@ end
 
 local function Load()
   local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {},
-    ignored = {}, flagged = {}, possible = true, tab = true, popup = true, sound = true, map = true, minimap = true,
-    button = true }
+    ignored = {}, flagged = {}, pins = {}, moved = {}, names = {}, looted = {}, bosses = {}, tiers = {}, roles = {}, group = {},
+    possible = true, likely = false, tab = true, popup = true, sound = true, map = true, minimap = true, button = true,
+    bossnews = true }
 
   FrostveilFinderDB = FrostveilFinderDB or {}
   db = FrostveilFinderDB
@@ -1100,6 +1147,15 @@ local function Load()
     end
   end
 
+  local likely = gsub(FF.LIKELY, "%s", "")
+
+  for at = 1, #likely, FF.FIND do
+    local zone, kind, px, py, z = FF.UnpackFind(sub(likely, at, at + FF.FIND - 1))
+    local x, y = FF.World(zone, px, py)
+
+    Add(zone, x, y, z, kind, "likely", LIKELY)
+  end
+
   for _, spot in pairs(db.seen) do
     Add(FF.zones[spot[1]], spot[2], spot[3], spot[4] or nil, spot[5], "seen", SIGHT)
   end
@@ -1119,7 +1175,7 @@ local function Load()
     FF.Put(zone, kind, px, py, z, "shared", nil, nil, state).came = true
   end)
 
-  FF.PRESENTS, FF.FOUND = nil, nil
+  FF.PRESENTS, FF.FOUND, FF.LIKELY = nil, nil, nil
 end
 
 -- the first version of this lived inside EbonAPI and saved its finds there. Copy them over, whatever version of
@@ -1178,16 +1234,19 @@ local function CopyFromEbonAPI()
 end
 
 local frame = CreateFrame("Frame")
-local sinceLook, sinceTick, wait = 0, 0, nil
+local sinceLook, sinceTick, sinceSecond, wait = 0, 0, 0, nil
 
 function events.PLAYER_LOGIN()
   Load()
   FF.StartArrow()
+  FF.StartScan()
+  FF.StartEvent()
   FF.StartMap()
   FF.StartMinimap()
   FF.StartPanel()
   FF.StartButton()
   FF.StartChannel()
+  FF.StartGroups()
 end
 
 function events.PLAYER_ENTERING_WORLD()
@@ -1212,7 +1271,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
     return
   end
 
-  sinceLook, sinceTick = sinceLook + elapsed, sinceTick + elapsed
+  sinceLook, sinceTick, sinceSecond = sinceLook + elapsed, sinceTick + elapsed, sinceSecond + elapsed
 
   if recountAt and GetTime() >= recountAt then
     Recount()
@@ -1235,6 +1294,13 @@ frame:SetScript("OnUpdate", function(_, elapsed)
     FF.Tick()
   end
 
+  if sinceSecond >= 1 then
+    sinceSecond = 0
+    FF.TormentTick()
+    FF.BossTick()
+    FF.GroupTick()
+  end
+
   if wait then
     wait = wait - elapsed
 
@@ -1252,17 +1318,30 @@ frame:SetScript("OnUpdate", function(_, elapsed)
         cleaned = nil
       end
 
-      if db.hello ~= 4 then
+      if db.hello ~= HELLO then
+        local last = tonumber(db.hello) or 0
+
         if not db.hello then
           FF.Say("ready. |cffffd200/fv|r opens this window, |cffffd200/frostveil|r turns the arrow on or off.")
           FrostveilFinderPanel:Show()
         end
 
-        FF.Say("%syou get what everyone finds, and everyone gets what you find, with your character's name. That is always on. If "
-          .. "you don't want to share, please don't use this addon.", wasOff and "sharing is back on: " or "")
-        db.hello = 4
-        FF.Say("what only one player has opened so far is marked as possible. If nothing is there, Shift+right-click its "
-          .. "icon or type |cffffd200/fv bad|r.")
+        if last < 4 then
+          FF.Say("%syou get what everyone finds, and everyone gets what you find, with your character's name. That is always on. "
+            .. "If you don't want to share, please don't use this addon.", wasOff and "sharing is back on: " or "")
+          FF.Say("what only one player has opened so far is marked as possible. If nothing is there, Shift+right-click its "
+            .. "icon or type |cffffd200/fv bad|r.")
+        end
+
+        FF.Say("the world bosses: put one on target, alive or dead, and everybody with the addon knows. |cffffd200/fv event|r says when "
+          .. "they come back, |cffffd200/fv groups|r finds a group for them, and |cffffd200/fv tp|r travels to the waystone nearest to "
+          .. "the arrow's target.")
+        db.hello = HELLO
+
+        -- 1.5 has asked already
+        if last < 5 then
+          FF.AskLikely()
+        end
       end
     end
   end

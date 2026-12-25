@@ -7,7 +7,7 @@ Free, open source addons for **Project Ebonhold** (World of Warcraft 3.3.5a).
 
 | Addon | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | An arrow and map icons to Frostveil Presents and Gifts, with every find shared live between players | 1.4 | **[FrostveilFinder-1.4.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v1.4/FrostveilFinder-1.4.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | An arrow and map icons to Frostveil Gifts and Presents, a scanner, timers and groups for the world bosses, all shared live between players | 2.0 | **[FrostveilFinder-2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.0/FrostveilFinder-2.0.zip)** |
 
 **Install:** use the download link in the table, not the green Code button. That one gives you the whole project, which the game can't load. Close WoW, unzip, and put the folder `FrostveilFinder` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`. Start the game. To update, do the same and overwrite. Your settings stay.
 
@@ -15,27 +15,49 @@ Free, open source addons for **Project Ebonhold** (World of Warcraft 3.3.5a).
 
 ## Frostveil Finder
 
-![Frostveil Finder: one player finds it, everyone's arrow knows](docs/frostveil-finder.png)
+![Frostveil Finder 2.0: Gifts, world bosses, and a group to beat them](docs/frostveil-finder-2.png)
 
-An arrow, map and minimap icons and a window for the Frostveil event (December 24 to January 2). It works on its own, EbonAPI is not needed.
+For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow, icons on the map and the minimap for Gifts and Presents, and everything about the six world bosses. It works on its own, EbonAPI is not needed.
 
 > [!IMPORTANT]
 > **If you have 1.3.1 or older, please update.** Those versions made the game stutter once many players had them, and put spots like 1.0, 1.0 on the map where nothing is. 1.4 fixes both and uses a new channel, so finds of older versions no longer reach it.
 
 ### ❄️ What it does
 
-- Points you to the nearest known Present or Gift you haven't opened, with zone, spot and distance
+- Points you to the nearest known Present or Gift you haven't opened, with zone, spot, distance, and who stands next to it
 - Shows them on the world map and the minimap: Gifts <img src="docs/gift.png" width="18" alt="red box with a bow"> in red, Presents <img src="docs/present.png" width="18" alt="green box"> in green
+- Finds the world bosses, says when they come back, and finds a group for them
+- Travels to the waystone nearest to a Gift or a boss
 - Pops up when someone finds a new one in your zone, and lists all live finds in a chat tab of their own
 - Marks what only one player has opened as possible, and confirms it by itself once a second one opens it too
 - Lets you report spots where nothing is
 - Remembers what you opened, since each one only opens once per account
-- Starts with about 500 Present spots under the trees and 144 finds by players. The rest fills in as people find them
+- Starts with about 500 Present spots under the trees and 360 Gifts found by players. The rest fills in as people find them
 - Exports your finds as a short code, and imports the codes of others
 
 ### 🤝 Terms of use
 
-You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the addon, with the name of your character and the place. There is no switch for that. If you don't want to share, please don't use this addon.
+You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch for that. If you don't want to share, please don't use this addon.
+
+### 👹 World bosses
+
+`/fv event` shows all six: where they are, if they're up, when they should be back, and if you looted them today.
+
+- **Scanner:** in a boss's zone the addon looks for him every second, on your target and your group's targets, under the mouse, on name plates and in the combat log. If he has any health, everybody with the addon hears that he is up. If he has none, everybody hears that he is dead. If only his name was found, you get an alert and a button that targets him, because the game doesn't tell addons whether he is alive.
+- **Timers:** nobody has said how long the bosses take to come back, so the addon learns it. The shortest time between a kill and seeing him again is the prediction, and it gets better with every kill.
+- **News:** a line in chat when one is up or dead. Another one five minutes before he is expected, from level 75 on and only if you haven't looted him today. `/fv bossnews` turns them off.
+
+### 👥 World Boss Group Finder
+
+`/fv groups` is a list that everybody with version 2.0 sees.
+
+- **Join:** press Join. The leader sees your level, class and role, and says yes or no. On a yes, the addon takes the invitation for you and points the arrow at the boss.
+- **Lead:** pick the boss and the size, press "Look for players". Decide about everybody yourself, or let everybody in. Only players who are in no other group or raid get an invitation. The sixth player turns the party into a raid. When the boss is dead or you no longer lead, the group is off the list.
+- **Torment:** the server only groups players on the same Torment level, and the bosses are only there in Normal. If yours is different, the button says Switch instead of Join. The addon asks you, switches you in an inn or a capital city, asks to join, and takes you back afterwards.
+
+### 🔮 AI Predictive Algorithm - ~80% Hit Rate
+
+Nearly all known Gifts lie next to an NPC who stands still, about 350 yards from each other. From that rule the addon can show where the missing ones should be. The arrow tells you if one is above or below you. These are predictions, not finds: expect about 8 out of 10 to be right. They are off until you turn them on, and have grey icons.
 
 ### 📡 How it works
 
@@ -65,12 +87,19 @@ To catch up on what others found, copy a code from there, type `/fv import`, pas
 |---|---|
 | `/fv` | Window with the nearest spots and latest finds |
 | `/frostveil` | Arrow on or off |
+| `/fv event` | World bosses, their timers, and the merchant |
+| `/fv groups` | World Boss Group Finder |
+| `/fv tp` | Travel to the waystone nearest to the arrow's target. `/fv tp krampus`, `/fv tp dalaran` |
+| `/fv torment` | To Normal and back. `/fv torment 2` for Torment II |
+| `/fv find <name>` | Look out for any NPC and get an alert |
+| `/fv npc` | Look out for the NPC next to the arrow's target |
 | `/fv scan` | What's known in your zone, and arrow on |
 | `/fv skip` | Go to the next one (or right-click the arrow) |
 | `/fv reset` | Bring skipped spots back |
 | `/fv undo` | Take back the last "already opened" |
 | `/fv bad` | Nothing is here: report the spot around you |
 | `/fv possible` | Hide or show what isn't confirmed yet |
+| `/fv predicted` | AI Predictive Algorithm on or off |
 | `/fv ignore <player>` | Hide a player's finds, the same again takes it back |
 | `/fv list` | Nearest ones on this continent |
 | `/fv status` | Players in the channel, known spots, what you opened |
@@ -80,9 +109,9 @@ To catch up on what others found, copy a code from there, type `/fv import`, pas
 | `/fv import` | Add a code from someone else |
 | `/fv say <text>` | Talk in the channel |
 | `/fv chat` | Close or open the chat tab with the live finds |
-| `/fv popup`, `sound`, `map`, `minimap`, `button` | Turn each of these on or off |
+| `/fv popup`, `sound`, `map`, `minimap`, `button`, `bossnews` | Turn each of these on or off |
 
-In the window, on the map and on the minimap, a click sends the arrow there. Right-click a spot if you opened it before you had the addon, Shift+right-click it if nothing is there.
+In the window, on the map and on the minimap, a click sends the arrow there, Ctrl+click travels to the nearest waystone, and Shift+click looks out for the NPC next to it. Right-click a spot if you opened it before you had the addon, Shift+right-click it if nothing is there.
 
 ### Good to know
 
@@ -92,12 +121,12 @@ In the window, on the map and on the minimap, a click sends the arrow there. Rig
 
 ### Thanks to
 
-Hendrik (votes on finds, and reporting only where you stand), Egerborn (the system message and the achievement that show an opening), JustATextBox (possible and confirmed finds, and tracking down the spots at 1.0, 1.0), Farnese (the stutter, and what to do about it), and everyone who sends finds.
+Hendrik (votes on finds, and reporting only where you stand), Egerborn (the system message and the achievement that show an opening), JustATextBox (possible and confirmed finds, and tracking down the spots at 1.0, 1.0), Farnese (the stutter, and what to do about it), Alcapwn (a long list of Gifts), shirsig, tablegrapes and Sattva (unitscan, which finds NPCs by name the same way), and everyone who sends finds.
 
 ---
 
 ## License
 
-[GNU GPL v2](LICENSE). Use it, change it, share it, and keep the license file in. The positions of the Presents under the trees come from [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk)'s public database, which has the same license.
+[GNU GPL v2](LICENSE). Use it, change it, share it, and keep the license file in. The positions of the Presents under the trees and of the NPCs come from [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk)'s public database, which has the same license.
 
 Fan-made. Not affiliated with Project Ebonhold or Blizzard Entertainment.

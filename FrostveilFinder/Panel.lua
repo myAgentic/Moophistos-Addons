@@ -1,5 +1,5 @@
 -- The window (what's near you, the latest finds, buttons, who you're connected to), the pop-up for a live find,
--- and the button at the minimap.
+-- and the button at the minimap. The pages for the bosses and their groups are in Event.lua and GroupPage.lua.
 
 local _, FF = ...
 
@@ -60,21 +60,35 @@ local function Ago(seconds)
   return format("%d d", floor(seconds / 86400))
 end
 
-FF.CLICKS = "Click for the arrow, right-click if you already opened it, Shift+right-click if nothing is there."
+FF.Background = Background
+
+function FF.Sound()
+  if FF.db.sound then
+    PlaySound("MapPing")
+  end
+end
 
 -- a click on a spot in the window or on the map
 function FF.Pick(spot, which)
-  if which == "RightButton" and IsShiftKeyDown() then
+  if spot.name then
+    FF.PickPlace(spot, which)
+  elseif which == "RightButton" and IsShiftKeyDown() then
     FF.Flag(spot)
   elseif which == "RightButton" then
     FF.Mark(spot)
+  elseif IsControlKeyDown() then
+    if FF.TravelNear(spot) then
+      FF.Choose(spot, true)
+    end
+  elseif IsShiftKeyDown() then
+    FF.Track(spot)
   else
     FF.Choose(spot)
   end
 end
 
-local function Row(y)
-  local row = CreateFrame("Button", nil, panel)
+local function Row(parent, y)
+  local row = CreateFrame("Button", nil, parent)
 
   row:SetPoint("TOPLEFT", PAD - 4, y)
   row:SetWidth(WIDTH - 2 * PAD + 8)
@@ -94,12 +108,17 @@ local function Row(y)
     end
   end)
   row:SetScript("OnEnter", function(self)
-    if self.spot then
+    if self.spot and self.spot.name then
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-      GameTooltip:SetText(FF.NAMES[self.spot.kind])
+      FF.TipPlace(GameTooltip, self.spot)
+      GameTooltip:Show()
+    elseif self.spot then
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(FF.Doubts(self.spot) .. FF.NAMES[self.spot.kind])
       GameTooltip:AddLine(FF.Where(self.spot), 1, 1, 1)
       FF.TipStatus(GameTooltip, self.spot)
-      GameTooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
+      FF.TipNearby(GameTooltip, self.spot)
+      FF.TipClicks(GameTooltip, self.spot)
       GameTooltip:Show()
     end
   end)
@@ -131,10 +150,18 @@ local function Describe(entry)
   local what = entry.count > 1 and FF.COLORS[spot.kind] .. entry.count .. " " .. FF.WORDS[spot.kind] .. "s|r"
     or Word(spot.kind)
 
-  return format("%s%s at %.1f, %.1f", FF.Sure(spot) and "" or "Possible ", what, px, py)
+  return format("%s%s at %.1f, %.1f", FF.Doubts(spot), what, px, py)
 end
 
 function FF.Refresh()
+  if panel.event:IsShown() then
+    FF.RefreshEvent()
+  elseif panel.groups:IsShown() then
+    FF.RefreshGroups()
+  end
+
+  panel.tabs.groups.text:SetText(FF.GroupsTitle())
+
   local x, y, _, m = FF.Here()
   local zone = FF.zone
   local entries = x and zone and FF.List(m, x, y, zone) or {}
@@ -183,14 +210,16 @@ function FF.Refresh()
 
   panel.flag:SetText(GetTime() < flagUntil and "Click again to report" or "Nothing here, report it")
   panel.possible:SetText(FF.db.possible and "Hide possible ones" or "Show possible ones")
+  panel.likely:SetText((FF.db.likely and "Hide " or "Show ") .. FF.PREDICTED)
+  panel.npc:SetText(FF.Tracked() and "Stop looking out" or "Look out for the NPC")
   panel.state:SetText((live and "|cff60e070" or "|cffffb040") .. state .. "|r")
   panel.total:SetText(format("%d spots, %d not confirmed yet, you opened %d", all, all - sure, opened.p + opened.g))
 end
 
-local function Button(text, x, y, onClick)
-  local made = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+local function Button(text, x, y, onClick, width, parent)
+  local made = CreateFrame("Button", nil, parent or panel.gifts, "UIPanelButtonTemplate")
 
-  made:SetWidth((WIDTH - 2 * PAD - 6) / 2)
+  made:SetWidth(width or (WIDTH - 2 * PAD - 6) / 2)
   made:SetHeight(22)
   made:SetPoint("TOPLEFT", x, y)
   made:SetText(text)
@@ -212,6 +241,58 @@ local function AddButton(kind, x, y)
       addUntil[kind] = GetTime() + 4
     end
   end)
+end
+
+FF.ui = { Text = Text, Row = Row, Button = Button, ROW = ROW, PAD = PAD, INNER = WIDTH - 2 * PAD }
+
+-- the three pages: what is near you, the event with its bosses, and the groups for them
+
+local function ShowPage(name)
+  for key, tab in pairs(panel.tabs) do
+    if key == name then
+      panel[key]:Show()
+      tab.back:SetTexture(0.45, 0.78, 0.95, 0.22)
+      tab.text:SetTextColor(1, 1, 1)
+    else
+      panel[key]:Hide()
+      tab.back:SetTexture(0.45, 0.78, 0.95, 0.06)
+      tab.text:SetTextColor(0.6, 0.65, 0.7)
+    end
+  end
+
+  FF.Refresh()
+end
+
+local function Tab(name, text, x, width)
+  local tab = CreateFrame("Button", nil, panel)
+
+  tab:SetPoint("TOPLEFT", x, -32)
+  tab:SetWidth(width)
+  tab:SetHeight(20)
+  tab.back = tab:CreateTexture(nil, "BORDER")
+  tab.back:SetAllPoints()
+  tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  tab.text:SetPoint("CENTER")
+  tab.text:SetText(text)
+  tab:SetScript("OnClick", function() ShowPage(name) end)
+  panel.tabs[name] = tab
+  panel[name] = CreateFrame("Frame", nil, panel)
+  panel[name]:SetAllPoints()
+end
+
+function FF.OpenEvent()
+  panel:Show()
+  ShowPage("event")
+end
+
+function FF.OpenGroups()
+  panel:Show()
+  ShowPage("groups")
+end
+
+-- whether you are looking at the groups right now
+function FF.GroupsOpen()
+  return panel:IsShown() and panel.groups:IsShown() and true or false
 end
 
 local function Build()
@@ -251,24 +332,31 @@ local function Build()
   icon:SetHeight(16)
   Text(panel, "GameFontNormal", PAD + 21, -10, inner - 50):SetText("Frostveil Finder " .. FF.VERSION)
 
-  Text(panel, "GameFontDisableSmall", PAD, -34, inner):SetText("YOUR ZONE")
-  panel.zone = Text(panel, "GameFontHighlightLarge", PAD, -47, inner)
-  panel.detail = Text(panel, "GameFontHighlightSmall", PAD, -66, inner)
+  panel.tabs = {}
+  Tab("gifts", "Gifts and Presents", PAD, 118)
+  Tab("event", "Bosses, merchant", PAD + 122, 108)
+  Tab("groups", "Boss groups", PAD + 234, 106)
 
-  local y = -87
+  local gifts = panel.gifts
 
-  Text(panel, "GameFontDisableSmall", PAD, y, inner):SetText("NEAREST TO YOU")
+  Text(gifts, "GameFontDisableSmall", PAD, -62, inner):SetText("YOUR ZONE")
+  panel.zone = Text(gifts, "GameFontHighlightLarge", PAD, -75, inner)
+  panel.detail = Text(gifts, "GameFontHighlightSmall", PAD, -94, inner)
+
+  local y = -115
+
+  Text(gifts, "GameFontDisableSmall", PAD, y, inner):SetText("NEAREST TO YOU")
   panel.near, panel.finds = {}, {}
 
   for index = 1, ROWS do
-    panel.near[index] = Row(y - 14 - (index - 1) * ROW)
+    panel.near[index] = Row(gifts, y - 14 - (index - 1) * ROW)
   end
 
   y = y - 14 - ROWS * ROW - 8
-  Text(panel, "GameFontDisableSmall", PAD, y, inner):SetText("LATEST FINDS")
+  Text(gifts, "GameFontDisableSmall", PAD, y, inner):SetText("LATEST FINDS")
 
   for index = 1, ROWS do
-    panel.finds[index] = Row(y - 14 - (index - 1) * ROW)
+    panel.finds[index] = Row(gifts, y - 14 - (index - 1) * ROW)
   end
 
   y = y - 14 - ROWS * ROW - 10
@@ -289,11 +377,33 @@ local function Build()
       flagUntil = GetTime() + 4
     end
   end)
-  panel.possible = Button("Hide possible ones", right, y - 50, function() FF.SetPossible(not FF.db.possible) end)
-  Button("Export a code", PAD, y - 75, function() FF.OpenExport() end)
-  Button("Import a code", right, y - 75, function() FF.OpenImport() end)
+  panel.npc = Button("Look out for the NPC", right, y - 50, FF.TrackCommand)
+  panel.possible = Button("Hide possible ones", PAD, y - 75, function() FF.SetPossible(not FF.db.possible) end)
 
-  y = y - 106
+  local travel = Button("TP to nearest waystone", right, y - 75, function() FF.TravelNear(FF.target) end)
+
+  travel:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Travel to the waystone nearest to the arrow's target")
+
+    if not FF.target then
+      GameTooltip:AddLine("The arrow has no target right now. Start it first.", 0.7, 0.7, 0.7)
+    else
+      GameTooltip:AddLine(FF.target.name or FF.Where(FF.target), 1, 1, 1)
+      FF.TipTravel(GameTooltip, FF.target)
+    end
+
+    GameTooltip:AddLine("Ctrl+click on anything in the lists or on the map does the same for that one.", 0.5, 0.84, 1, 1)
+    GameTooltip:Show()
+  end)
+  travel:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  panel.likely = Button("Show " .. FF.PREDICTED, PAD, y - 100, function() FF.SetLikely(not FF.db.likely) end, inner)
+  Button("Export a code", PAD, y - 125, function() FF.OpenExport() end)
+  Button("Import a code", right, y - 125, function() FF.OpenImport() end)
+  FF.BuildEvent(panel.event, -62)
+  FF.BuildGroups(panel.groups, -62)
+
+  y = y - 156
   panel.state = Text(panel, "GameFontHighlightSmall", PAD, y, inner)
   panel.total = Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
   panel:SetHeight(-y + 36)
@@ -315,6 +425,7 @@ local function Build()
   end)
   tinsert(UISpecialFrames, "FrostveilFinderPanel")
   panel:Hide()
+  ShowPage("gifts")
 end
 
 function FF.TogglePanel()
@@ -332,9 +443,7 @@ function FF.ShowFind(spot, finder, mine)
     return
   end
 
-  if FF.db.sound then
-    PlaySound("MapPing")
-  end
+  FF.Sound()
 
   if not FF.db.popup then
     return
@@ -348,6 +457,8 @@ function FF.ShowFind(spot, finder, mine)
   popup.head:SetText(mine and "You found a new " .. Word(spot.kind)
     or format("%s found a %s", finder or "Someone", Word(spot.kind)))
   popup.body:SetText(mine and FF.Where(spot) .. ", shared live" or FF.Where(spot) .. yards)
+  popup.note:SetText(FF.Beside(spot) or "")
+  popup:SetHeight(FF.Nearby(spot) and 58 or 44)
   popup:SetAlpha(1)
   popup:Show()
 end
@@ -366,6 +477,8 @@ local function BuildPopup()
   popup.icon:SetHeight(28)
   popup.head = Text(popup, "GameFontNormal", 44, -8, 218)
   popup.body = Text(popup, "GameFontHighlightSmall", 44, -24, 218)
+  popup.note = Text(popup, "GameFontHighlightSmall", 44, -38, 218)
+  popup.note:SetTextColor(1, 0.82, 0.45)
   popup:SetScript("OnClick", function()
     if popup.spot then
       FF.Choose(popup.spot)
@@ -418,6 +531,10 @@ local function OpenMenu()
     Switch("Pins on the world map", "map", FF.SetMap),
     Switch("Icons on the minimap", "minimap", FF.SetMinimap),
     Switch("Show possible finds, not confirmed yet", "possible", FF.SetPossible),
+    Switch(FF.PREDICTED, "likely", FF.SetLikely),
+    Switch("Tell me about world bosses and their groups", "bossnews"),
+    { text = "World bosses and their timers", notCheckable = true, func = FF.OpenEvent },
+    { text = "World Boss Group Finder", notCheckable = true, func = FF.OpenGroups },
     { text = "Export a code", notCheckable = true, func = function() FF.OpenExport() end },
     { text = "Import a code", notCheckable = true, func = function() FF.OpenImport() end },
     { text = "Hide this button (/fv button brings it back)", notCheckable = true, func = function() FF.SetButton(false) end },

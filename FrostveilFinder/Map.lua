@@ -12,25 +12,59 @@ local NOTES = {
   noted = "Your own note, others don't get it.",
   shared = "Found by another player.",
   seen = "You saw one from here.",
+  likely = FF.PREDICTED .. ". Nobody has reported this one yet.",
 }
-local PALE = 0.55                       -- how solid the icon of an unconfirmed find is
+local PALE, FAINT = 0.55, 0.8           -- how solid the icon of an unconfirmed find is, and that of a predicted one
 local MERGE = 0.016                     -- share of the map within which exact spots become one pin
 
 local pins, groups = {}, {}
 local drawnMap, drawnLevel, drawnAt
 
-function FF.Solid(spot)
-  return FF.Sure(spot) and not spot.radius and 1 or PALE
+-- what stands before the name of one that isn't certain
+function FF.Doubts(spot)
+  return spot.source == "likely" and "AI Predicted " or FF.Sure(spot) and "" or "Possible "
+end
+
+-- red or green, paler while it isn't confirmed, and grey when it's only predicted
+function FF.Paint(icon, spot)
+  icon:SetTexture(spot.icon or FF.ICONS[spot.kind])
+  icon:SetDesaturated(spot.source == "likely")
+  icon:SetAlpha(FF.Sure(spot) and not spot.radius and 1 or spot.source == "likely" and FAINT or PALE)
 end
 
 -- the text for a pin, here and on the minimap
 function FF.Tip(tooltip, spot, count)
+  if spot.name then
+    FF.TipPlace(tooltip, spot)
+    return
+  end
+
   tooltip:SetText(FF.COLORS[spot.kind] .. FF.NAMES[spot.kind] .. "|r" .. (count > 1 and " x" .. count or ""))
   tooltip:AddLine(FF.Where(spot), 1, 1, 1)
   tooltip:AddLine(spot.source == "shared" and spot.finder and "Found by " .. spot.finder .. "." or NOTES[spot.source],
     0.7, 0.7, 0.7)
   FF.TipStatus(tooltip, spot)
-  tooltip:AddLine(FF.CLICKS, 0.5, 0.84, 1)
+  FF.TipNearby(tooltip, spot)
+  FF.TipClicks(tooltip, spot)
+end
+
+function FF.TipClicks(tooltip, spot)
+  local near = FF.Nearby(spot)
+
+  local hint = FF.TravelHint(spot)
+
+  if hint then
+    tooltip:AddLine("Nearest waystone: " .. hint .. " from it.", 1, 0.82, 0.45)
+  end
+
+  tooltip:AddLine("Click for the arrow" .. (near and ", Shift+click to look out for " .. near.name .. " as well." or "."),
+    0.5, 0.84, 1)
+
+  if hint then
+    tooltip:AddLine("Ctrl+click travels to that waystone.", 0.5, 0.84, 1)
+  end
+
+  tooltip:AddLine("Right-click if you already opened it, Shift+right-click if nothing is there.", 0.5, 0.84, 1)
 end
 
 -- how sure this one is
@@ -104,6 +138,13 @@ local function Group(zone)
     end
   end
 
+  for _, place in ipairs(FF.Pinned(zone[3])) do
+    if place.zone == zone then
+      count = count + 1
+      groups[count] = { spot = place, x = place.px / 100, y = place.py / 100, count = 1 }
+    end
+  end
+
   return count
 end
 
@@ -119,10 +160,9 @@ local function Draw()
     local group, pin = groups[index], Pin(index)
 
     pin.group = group
-    pin.icon:SetTexture(FF.ICONS[group.spot.kind])
-    pin.icon:SetAlpha(FF.Solid(group.spot))
-    -- Gifts are the rare ones, so they lie on top
-    pin:SetFrameLevel(WorldMapButton:GetFrameLevel() + (group.spot.kind == "g" and 5 or 4))
+    FF.Paint(pin.icon, group.spot)
+    -- Gifts are the rare ones, so they lie on top, and above those what you pinned
+    pin:SetFrameLevel(WorldMapButton:GetFrameLevel() + (group.spot.name and 6 or group.spot.kind == "g" and 5 or 4))
     pin:ClearAllPoints()
     pin:SetPoint("CENTER", WorldMapButton, "TOPLEFT", group.x * width, -group.y * height)
     pin:Show()

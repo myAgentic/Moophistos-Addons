@@ -1,0 +1,36 @@
+-- Where Gifts should lie that nobody has reported yet. Only shown to those who want them, see AskLikely in Window.lua.
+--
+-- Nearly every Gift lies within 8 yards of an NPC who stands still, and no two are closer than about 340 yards. Ebonhold seems to
+-- have gone through its list of NPCs from the top, taken everybody who has quests, sells something or runs an inn, and left out who
+-- was within 350 yards of somebody already taken. Doing the same with AzerothCore's public list gives 633 places, and 342 of the
+-- 360 Gifts known on December 24 are among them. These here are the places that are left when you start with the Gifts that are
+-- known: 283 for the 245 that are still missing (Ebonhold says there are 605), so some of them will be wrong. Once a Gift is found,
+-- whatever was predicted within 335 yards of it is gone.
+--
+-- 8 characters each: zone, x and y of the NPC, and the height, see Bundle.lua.
+
+local _, FF = ...
+
+FF.LIKELY = [[
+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
+PV+pLXV7ERt0WRSmeSH1b/VZ
+]]

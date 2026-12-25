@@ -1,22 +1,32 @@
 ## Interface: 30300
-## Title: Frostveil Finder 1.4
-## Notes: Leads you to Frostveil Presents and Gifts. Every find is shared live with everyone who has the addon. Type /fv.
+## Title: Frostveil Finder 2.0
+## Notes: Finds Frostveil Gifts and Presents, scans for the event's world bosses, says when they come back and finds groups for them. Everything is shared live. Type /fv.
 ## Author: Moophisto
-## Version: 1.4
+## Version: 2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
 ## OptionalDeps: EbonAPI
 ## SavedVariables: FrostveilFinderDB
 
 Zones.lua
 Spots.lua
+Likely.lua
+Npcs.lua
 Code.lua
 Bundle.lua
 Core.lua
+Nearby.lua
 Channel.lua
 Tab.lua
 Window.lua
+Torment.lua
+Travel.lua
 Arrow.lua
+Scan.lua
+Bosses.lua
+Event.lua
+Group.lua
 Panel.lua
+GroupPage.lua
 Map.lua
 Minimap.lua
 Commands.lua
