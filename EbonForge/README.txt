@@ -1,0 +1,75 @@
+EbonForge 1.1.1
+
+Installs addons for Project Ebonhold, keeps them up to date and starts the game.
+It is being actively updated, and some info might be wrong.
+
+GETTING STARTED
+
+1. Unzip it and put EbonForge.exe wherever you like, for example on your desktop.
+2. Start it. Windows will say that it doesn't know this program, because it has no
+   paid signature. Choose "More info", then "Run anyway".
+3. Read the warning about addons and accept it.
+4. Pick your game folder, the one with Wow.exe in it. EbonForge usually finds it.
+
+You need Windows 10 or 11 (64-bit). The window uses Microsoft Edge, which comes with
+Windows, or Chrome, Brave or Vivaldi.
+
+ADDONS CAN DO HARM
+
+Addons are made by other players. A download can contain malicious software, and an
+addon can also do harm inside the game, for example mail your gold to somebody.
+
+EbonForge checks every download before it reaches your game:
+- Programs and scripts are thrown out, also when they're dressed up as a picture.
+- The antivirus on your computer looks at every file. If it says no, nothing is
+  installed.
+- The code is searched for known tricks: mail or gold to a fixed player, hidden code,
+  code from other players, another login server.
+If it finds something, you get a question, and an update like that never installs by
+itself.
+
+This is a basic check, and it can't find everything. Only install what you trust. You
+do that at your own risk.
+
+WHAT IT DOES
+
+- Get addons: a list of addons from the #addons forum on the Ebonhold Discord that
+  have a GitHub page. One click installs them from the author's own page.
+- Addons that only exist as a file on Discord are listed too, with a button that opens
+  the post. Download the zip there and drop it on the window. EbonForge can't update
+  these by itself, because Discord doesn't let programs look them up.
+- Not in the list? Paste the link of its GitHub page.
+- My addons: updates install themselves at the start, every hour while the window is
+  open, and when you press Play. Never while the game is open. You can switch that off
+  for all addons or for a single one.
+- It finds known addons that you already have and can keep them updated, too.
+- Remove: takes any addon out of your game, also the ones that you installed yourself.
+  You can keep or remove single parts of a bigger addon. "Put it back" undoes it.
+- Compatibility: EbonForge reads the files of all addons in your game and tells you
+  what doesn't go together: two versions of the same addon, addons that use the same
+  settings or commands or change the same part of the game, something that's missing,
+  an addon for another version of the game, or a folder that was unpacked the wrong
+  way (it can repair that). New addons get compared before they are installed.
+- Before anything is replaced or removed, a copy is saved. "Go back to the older
+  version" brings it back.
+- Play starts Ebonhold's own launcher, or Wow.exe if that isn't installed. You can
+  choose under Settings.
+
+GOOD TO KNOW
+
+- The compatibility check only reads files. It can't see everything, and two addons
+  that share a name don't always get in each other's way.
+- EbonForge only writes to Interface\AddOns. Your settings in the game (WTF) are never
+  touched.
+- It only connects to GitHub.
+- Its own settings and the saved copies are in %LOCALAPPDATA%\EbonForge. To get rid of
+  EbonForge, delete that folder and EbonForge.exe. Your addons stay.
+- A shortcut to "EbonForge.exe -play" updates your addons and starts the game without
+  opening the window. "EbonForge.exe -update" only updates.
+
+Problems and ideas: https://github.com/myAgentic/Moophistos-Addons/issues
+
+By Moophisto. License: GNU GPL v2 (LICENSE.txt). The licenses of the fonts and of the Go
+library that EbonForge uses are in the folder "licenses".
+Fan-made. Not connected to Project Ebonhold, Blizzard Entertainment or CurseForge. The
+addons belong to their authors.

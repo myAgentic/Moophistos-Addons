@@ -1,0 +1,815 @@
+{
+ "format": 1,
+ "updated": "2026-12-25",
+ "launcher": {
+  "version": "1.1.1"
+ },
+ "forum": "1429854156444794884",
+ "categories": [
+  "Echoes, tomes and affixes",
+  "Builds and automation",
+  "Bags, loot and mail",
+  "Interface",
+  "Quests, travel and groups"
+ ],
+ "addons": [
+  {
+   "id": "frostveil-finder",
+   "name": "Frostveil Finder",
+   "by": "Moophisto",
+   "about": "Finds Frostveil Presents and Gifts with an arrow and map icons, shared live. Has world boss timers and a group finder.",
+   "cat": "Quests, travel and groups",
+   "repo": "myAgentic/Moophistos-Addons",
+   "folder": "FrostveilFinder",
+   "post": "1585863739888893972",
+   "asset": "FrostveilFinder.zip"
+  },
+  {
+   "id": "ebonapi",
+   "name": "EbonAPI",
+   "by": "Siphelis",
+   "about": "Shared base for other addons. Has AutoCallboard, EbonBuilds, Skill Tree Autoload and action bars built in.",
+   "cat": "Builds and automation",
+   "repo": "Siphelis/EbonAPI",
+   "folder": "EbonAPI",
+   "post": "1553580369654063146"
+  },
+  {
+   "id": "nexus",
+   "name": "Nexus",
+   "by": "Valentine",
+   "about": "Plan an Echo wishlist, get recommendations or roll automatically, share builds, compare damage.",
+   "cat": "Builds and automation",
+   "repo": "Viscerals/Better-Nexus",
+   "folder": "Nexus",
+   "post": "1551431326656106536"
+  },
+  {
+   "id": "ebontomehunter",
+   "name": "EbonTomeHunter",
+   "by": "AxFeed",
+   "about": "Find, buy and farm Echo tomes: auction prices, wishlist and drop places on the map.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "AxFeed-Wow/EbonTomeHunter",
+   "folder": "EbonTomeHunter",
+   "post": "1552432081462755429",
+   "needs": [
+    "ebonapi"
+   ]
+  },
+  {
+   "id": "echocodex",
+   "name": "EchoCodex",
+   "by": "lil-scrub",
+   "about": "Search all Echoes, build a wishlist and see where each tome drops.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "lil-scrub/EchoCodex",
+   "folder": "EchoCodex",
+   "post": "1544091249189855272"
+  },
+  {
+   "id": "eboncompletionist",
+   "name": "EbonCompletionist",
+   "by": "Ende",
+   "about": "Tracks tomes, affixes, transmog, mounts, pets, warps and recipes in one window.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "Danielstov/EbonCompletionist",
+   "folder": "EbonCompletionist",
+   "post": "1529570270363254846"
+  },
+  {
+   "id": "affixlens",
+   "name": "AffixLens",
+   "by": "Stan",
+   "about": "Browse all affixes, what you own and what you have equipped.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "StabbyMcStaber/AffixLens",
+   "folder": "AffixLens",
+   "post": "1572456195086884965"
+  },
+  {
+   "id": "affixdex",
+   "name": "AffixDex",
+   "by": "Noturpalguy",
+   "about": "Shows every affix and which ranks you have learned, also compared with your group.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "kwilliams312/AffixDex",
+   "folder": "AffixDex",
+   "post": "1518707196144124067"
+  },
+  {
+   "id": "affix-scanner",
+   "name": "AffixScanner",
+   "by": "Tyrallis",
+   "about": "Marks items with an affix in your bags, tooltips and loot.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "Tyrallis/AffixScanner-for-Ebonhold",
+   "folder": "AffixScanner",
+   "post": "1495826115971907755"
+  },
+  {
+   "id": "ebon-affix-alert",
+   "name": "Ebon Affix Alert",
+   "by": "Kebbie",
+   "about": "Alerts you when loot has one of the affixes you picked.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "Kebbie/EbonAffixAlert",
+   "folder": "EbonAffixAlert",
+   "post": "1536111907285635112"
+  },
+  {
+   "id": "ebonorbreroll",
+   "name": "EbonOrbReroll",
+   "by": "Sanavesa",
+   "about": "Adds a button below the Echo cards that rerolls them with an orb.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "Sanavesa/EbonOrbReroll",
+   "folder": "EbonOrbReroll",
+   "post": "1542857929676423188"
+  },
+  {
+   "id": "echostats",
+   "name": "EchoStats",
+   "by": "goalieMods",
+   "about": "Shows what your Echoes add in the character stats panel.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "goalieMods/EchoStats",
+   "folder": "EchoStats",
+   "post": "1476799524365144144"
+  },
+  {
+   "id": "atlasloot-tomes",
+   "name": "AtlasLoot, Tomes edition",
+   "by": "Raynbock",
+   "about": "AtlasLoot with the Ebonhold tomes added under World Events.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "Raynbock/Ebonhold-Tomes",
+   "folder": "AtlasLoot",
+   "post": "1466763863633563689"
+  },
+  {
+   "id": "ehtweaks",
+   "name": "EHTweaks",
+   "by": "Skulltrail",
+   "about": "Search, filters, movable windows, an Echo database and a loadout manager for Ebonhold's own windows.",
+   "cat": "Builds and automation",
+   "repo": "mmobrain/EHTweaks",
+   "folder": "EHTweaks",
+   "post": "1466367866197508248"
+  },
+  {
+   "id": "ebonpilot",
+   "name": "EbonPilot (PallyPilot)",
+   "by": "myi1",
+   "about": "Solo co-pilot: build, stats, gear, affixes, Soul Ash advice and missing tomes for your class.",
+   "cat": "Builds and automation",
+   "repo": "myi1/PallyPilot",
+   "folder": "PallyPilot",
+   "post": "1543238901165064282"
+  },
+  {
+   "id": "callboardhunter",
+   "name": "CallboardHunter",
+   "by": "myi1",
+   "about": "Routes your callboard quests with teleports, an arrow and rare detection.",
+   "cat": "Builds and automation",
+   "repo": "myi1/CallboardHunter",
+   "folder": "CallboardHunter",
+   "post": "1540517334316224633"
+  },
+  {
+   "id": "ebonbuilds-automation",
+   "name": "EbonBuilds Echo Automation",
+   "by": "vook",
+   "about": "Build profiles that pick, ban and reroll Echoes for you. The older, separate EbonBuilds.",
+   "cat": "Builds and automation",
+   "repo": "vook/EbonBuilds",
+   "folder": "EbonBuilds",
+   "post": "1499635259430408254"
+  },
+  {
+   "id": "synergy-loadout",
+   "name": "Synergy Loadout Master export",
+   "by": "Sypher",
+   "about": "Exports your stats for the Synergy Loadout Master website.",
+   "cat": "Builds and automation",
+   "repo": "SypherRed/SynStatExport",
+   "folder": "SynStatExport",
+   "post": "1483411509400047810"
+  },
+  {
+   "id": "ebonbags",
+   "name": "EbonBags",
+   "by": "Richard",
+   "about": "All bags in one, sorted by category, with sections for tomes and unbound items.",
+   "cat": "Bags, loot and mail",
+   "repo": "tjcrs/EbonBags",
+   "folder": "EbonBags",
+   "post": "1561468583014432889"
+  },
+  {
+   "id": "fugazibags",
+   "name": "FugaziBAGS and Instance Tracker",
+   "by": "Fugazi",
+   "about": "Bag and bank window with loot cleanup, plus a tracker for gold and items per run.",
+   "cat": "Bags, loot and mail",
+   "repo": "FUG4Z1/FugaziBAGSandInstanceTracker",
+   "folder": "__FugaziBAGS",
+   "post": "1478486208396005447"
+  },
+  {
+   "id": "ebonclearance",
+   "name": "EbonClearance",
+   "by": "Serv",
+   "about": "Sells and deletes what you don't want, protects what you do, disenchants, mills and prospects.",
+   "cat": "Bags, loot and mail",
+   "repo": "powerfulqa/EbonClearance",
+   "folder": "EbonClearance",
+   "post": "1491764725288009748"
+  },
+  {
+   "id": "sellsweep",
+   "name": "SellSweep",
+   "by": "myi1",
+   "about": "One click at a vendor sells by quality, with a list of things to keep.",
+   "cat": "Bags, loot and mail",
+   "repo": "myi1/SellSweep",
+   "folder": "SellSweep",
+   "post": "1542659116881809488"
+  },
+  {
+   "id": "autodelete",
+   "name": "AutoDelete",
+   "by": "Baenre",
+   "about": "Mark items to delete, sell or keep. Nothing runs until you switch it on.",
+   "cat": "Bags, loot and mail",
+   "repo": "disarrayed/AutoDelete",
+   "folder": "AutoDelete",
+   "post": "1497248625204662342"
+  },
+  {
+   "id": "autoloot",
+   "name": "AutoLoot",
+   "by": "Veronica-Vasilieva",
+   "about": "Loots, repairs and sells with your two companion pets.",
+   "cat": "Bags, loot and mail",
+   "repo": "Veronica-Vasilieva/AutoLoot",
+   "folder": "AutoLoot",
+   "post": "1497157646141358130"
+  },
+  {
+   "id": "qloot",
+   "name": "Qloot",
+   "by": "Skulltrail",
+   "about": "Fast looting that goes item by item, so the server doesn't disconnect you.",
+   "cat": "Bags, loot and mail",
+   "repo": "mmobrain/Qloot",
+   "folder": "Qloot",
+   "post": "1468663507963744328"
+  },
+  {
+   "id": "greedy-scavenger-ui",
+   "name": "Greedy Scavenger Custom UI",
+   "by": "Biboup",
+   "about": "A cleaner window for the Greedy Scavenger loot filter.",
+   "cat": "Bags, loot and mail",
+   "repo": "biboups/Greedy-Scavenger---Custom-UI",
+   "folder": "GreedyScavengerUI",
+   "post": "1523730243435626506"
+  },
+  {
+   "id": "prebbles-inventory",
+   "name": "Prebbles Inventory Management",
+   "by": "Prebble",
+   "about": "Sells or deletes by your own filter rules, per character. Several parts.",
+   "cat": "Bags, loot and mail",
+   "repo": "thormrand/PrebblesNoNonsenseLootFilter",
+   "folder": "Prebbles_NNS_InvMngmt",
+   "post": "1504141484251807994"
+  },
+  {
+   "id": "farewell-qol",
+   "name": "Farewell QoL addons",
+   "by": "Ebonhold Suite",
+   "about": "A collection: Auctionator and Auctioneer for affixes, inventory, card picker, tracker and more.",
+   "cat": "Bags, loot and mail",
+   "repo": "Frawmise/Ebonhold-Community-Addon",
+   "folder": "EBToolbox",
+   "post": "1578113963202314400"
+  },
+  {
+   "id": "ebonholdappraiser",
+   "name": "EbonholdAppraiser",
+   "by": "Ewbrotha",
+   "about": "Adds up the vendor value of your loot, with a goal bar.",
+   "cat": "Bags, loot and mail",
+   "repo": "metagator/EbonholdAppraiser",
+   "folder": "EbonholdAppraiser",
+   "post": "1477288941575999603"
+  },
+  {
+   "id": "bagalert",
+   "name": "BagAlert",
+   "by": "Ewbrotha",
+   "about": "Warns you when your bags are nearly full.",
+   "cat": "Bags, loot and mail",
+   "repo": "metagator/BagAlert",
+   "folder": "BagAlert",
+   "post": "1477277462902603916"
+  },
+  {
+   "id": "ewdestroy",
+   "name": "EwDestroy",
+   "by": "Ewbrotha",
+   "about": "A small window for disenchanting, milling and prospecting.",
+   "cat": "Bags, loot and mail",
+   "repo": "metagator/EwDestroy",
+   "folder": "EwDestroy",
+   "post": "1481098592054935655",
+   "source": "branch"
+  },
+  {
+   "id": "ewhandler",
+   "name": "EwHandler",
+   "by": "Ewbrotha",
+   "about": "Sends items to the mail or bank by quality.",
+   "cat": "Bags, loot and mail",
+   "repo": "metagator/EwHandler",
+   "folder": "EwHandler",
+   "post": "1481095751898632466"
+  },
+  {
+   "id": "ebonpostal",
+   "name": "EbonPostal",
+   "by": "Sanavesa",
+   "about": "Postal for Ebonhold: a better mailbox.",
+   "cat": "Bags, loot and mail",
+   "repo": "Sanavesa/EbonPostal",
+   "folder": "EbonPostal",
+   "post": "1535606678530031686"
+  },
+  {
+   "id": "ebonmailcleaner",
+   "name": "EbonMailCleaner",
+   "by": "seanrw95",
+   "about": "Deletes all \"Sale Pending\" auction mails with one click.",
+   "cat": "Bags, loot and mail",
+   "repo": "seanrw95/EbonMailCleaner",
+   "folder": "EbonMailCleaner",
+   "post": "1521903211563454556"
+  },
+  {
+   "id": "echoledger",
+   "name": "EchoLedger",
+   "by": "C0ke",
+   "about": "Character display, combat meters, inventory, groups and dungeon rewards.",
+   "cat": "Interface",
+   "repo": "N0tC0ke/EchoLedger",
+   "folder": "EchoLedger",
+   "post": "1584736852647215124"
+  },
+  {
+   "id": "elvui-suite",
+   "name": "ElvUI Ebonhold Suite",
+   "by": "Xurkon",
+   "about": "ElvUI with many plugins, for Ebonhold.",
+   "cat": "Interface",
+   "repo": "Xurkon/PE-ElvUI",
+   "folder": "ElvUI",
+   "post": "1467044091945685042",
+   "note": "Install only one ElvUI."
+  },
+  {
+   "id": "elvui-ebonhold",
+   "name": "ElvUI_Ebonhold",
+   "by": "RosemyneH",
+   "about": "Plain ElvUI for Ebonhold.",
+   "cat": "Interface",
+   "repo": "RosemyneH/ElvUI_Ebonhold",
+   "folder": "ElvUI",
+   "post": "1466496806161612991",
+   "note": "Install only one ElvUI."
+  },
+  {
+   "id": "elvui-echojournal",
+   "name": "ElvUI with Echo Journal",
+   "by": "Jon4Gro",
+   "about": "ElvUI Suite with the Echo Journal and Voidstorage skinned.",
+   "cat": "Interface",
+   "repo": "Jon4Gro/ElvUI-Ebonhold",
+   "folder": "ElvUI",
+   "post": "1524901423358283877",
+   "note": "Install only one ElvUI."
+  },
+  {
+   "id": "ebonhold-bar-builder",
+   "name": "Ebonhold Bar Builder",
+   "by": "supertuesday",
+   "about": "Saves your action bars at every level and brings them back.",
+   "cat": "Interface",
+   "repo": "eb-addon/ebonholdbarbuilder",
+   "folder": "EbonholdBarBuilder",
+   "post": "1466258932237471888"
+  },
+  {
+   "id": "wardrobe",
+   "name": "Transmog Wardrobe",
+   "by": "Veronica-Vasilieva",
+   "about": "Browse and preview appearances at the Warpweaver, save outfits.",
+   "cat": "Interface",
+   "repo": "Veronica-Vasilieva/Wardrobe",
+   "folder": "Wardrobe",
+   "post": "1506730687825449172"
+  },
+  {
+   "id": "ebontransmogcheck",
+   "name": "EbonTransmogCheck",
+   "by": "Markus L",
+   "about": "Shows in loot rolls whether you already have an appearance.",
+   "cat": "Interface",
+   "repo": "MarkusLastu/EbonTransmogCheck",
+   "folder": "EbonTransmogCheck",
+   "post": "1565805582475333693"
+  },
+  {
+   "id": "gse-extended",
+   "name": "GSE Ebonhold Extended",
+   "by": "TimothyLuke and others",
+   "about": "Macro editor and sequencer.",
+   "cat": "Interface",
+   "repo": "Aeskyndr/GSE-Ebonhold-Extended",
+   "folder": "GSE",
+   "post": "1575656697135894548"
+  },
+  {
+   "id": "left-interact",
+   "name": "Left Interact",
+   "by": "theShirina",
+   "about": "Use the left mouse button to talk to and use things.",
+   "cat": "Interface",
+   "repo": "theShirina/left-interact",
+   "folder": "LeftInteract",
+   "post": "1534260047759282336"
+  },
+  {
+   "id": "consoleport",
+   "name": "ConsolePort",
+   "by": "leoaviana",
+   "about": "Play with a controller.",
+   "cat": "Interface",
+   "repo": "leoaviana/ConsolePortLK",
+   "folder": "ConsolePort",
+   "post": "1529589870010306732",
+   "note": "Also needs the separate program WoWpadX, which EbonForge doesn't install."
+  },
+  {
+   "id": "dev-console",
+   "name": "Dev Console Revived",
+   "by": "Prebble",
+   "about": "Tools for people who write addons.",
+   "cat": "Interface",
+   "repo": "thormrand/Prebble_DevConsoleReboot",
+   "folder": "Prebble_DevConsoleReboot",
+   "post": "1506771008055410810"
+  },
+  {
+   "id": "questie",
+   "name": "Questie for Ebonhold",
+   "by": "Xurkon",
+   "about": "Shows quests, objectives and turn-ins on the map.",
+   "cat": "Quests, travel and groups",
+   "repo": "Xurkon/PE-Questie",
+   "folder": "Questie-335",
+   "post": "1467029594879033407",
+   "note": "Install only one Questie."
+  },
+  {
+   "id": "questie-corang",
+   "name": "Questie by corang",
+   "by": "corang",
+   "about": "Another Questie for Ebonhold, by the author of the forum post.",
+   "cat": "Quests, travel and groups",
+   "repo": "corang/questie",
+   "folder": "Questie-335",
+   "post": "1467029594879033407",
+   "note": "Install only one Questie."
+  },
+  {
+   "id": "ebon-world-tour",
+   "name": "Ebon World Tour",
+   "by": "Zolkora",
+   "about": "Helps you organize and run World Tours.",
+   "cat": "Quests, travel and groups",
+   "repo": "Zolkora/EbonWorldTour",
+   "folder": "EbonWorldTour",
+   "post": "1555815057743421530"
+  },
+  {
+   "id": "teleport-wheel",
+   "name": "Teleport Wheel",
+   "by": "Bogdan233",
+   "about": "Your favorite teleports on a wheel.",
+   "cat": "Quests, travel and groups",
+   "repo": "Bogdan233/TeleportWheel",
+   "folder": "TeleportWheel",
+   "post": "1534427412635324527"
+  },
+  {
+   "id": "clear-lockouts",
+   "name": "Clear Lockouts",
+   "by": "Bogdan233",
+   "about": "A clear, colored list of your raid and dungeon lockouts.",
+   "cat": "Quests, travel and groups",
+   "repo": "Bogdan233/ClearLockouts",
+   "folder": "ClearLockouts",
+   "post": "1535187038402252841"
+  },
+  {
+   "id": "eboninvite",
+   "name": "EbonInvite",
+   "by": "Sanavesa",
+   "about": "Invites everyone who whispers you a keyword.",
+   "cat": "Quests, travel and groups",
+   "repo": "Sanavesa/EbonInvite",
+   "folder": "EbonInvite",
+   "post": "1535588309550628904"
+  },
+  {
+   "id": "unitscan",
+   "name": "unitscan",
+   "by": "shirsig and others",
+   "about": "Alerts you when a rare is near.",
+   "cat": "Quests, travel and groups",
+   "repo": "Sattva-108/unitscan",
+   "folder": "unitscan",
+   "post": "1525996934568083466"
+  },
+  {
+   "id": "dont-fear-the-reaper",
+   "name": "Don't Fear The Reaper",
+   "by": "Biegga",
+   "about": "Countdown to the Reaper at Intensity 5.",
+   "cat": "Quests, travel and groups",
+   "repo": "autumn852/fear-the-reaper",
+   "folder": "dont-fear-the-reaper",
+   "post": "1528634960167309442"
+  },
+  {
+   "id": "ash-tracker",
+   "name": "Ash Tracker",
+   "by": "AshTracker",
+   "about": "Soul Ashes per hour.",
+   "cat": "Quests, travel and groups",
+   "repo": "metagator/AshTracker---ebonhold",
+   "folder": "AshTracker",
+   "post": "1474615727653785650"
+  },
+  {
+   "id": "ashoholic",
+   "name": "Ashoholic",
+   "by": "Crimson, MarkusLastu",
+   "about": "Tracks characters, currencies, activities and Trials. Comes with FastSwap for switching characters.",
+   "cat": "Quests, travel and groups",
+   "repo": "CrimsonDC143C/Ashoholic",
+   "folder": "Ashoholic",
+   "post": "1563657908653133904"
+  }
+ ],
+ "posts": [
+  {
+   "name": "Adibags Ebonhold",
+   "post": "1552382992390029414"
+  },
+  {
+   "name": "AshRate",
+   "post": "1548764412003876934"
+  },
+  {
+   "name": "Atlas Loot collector",
+   "post": "1575245724902367424"
+  },
+  {
+   "name": "Auto Companion",
+   "post": "1553608110789369866"
+  },
+  {
+   "name": "Auto Vendor",
+   "post": "1562760289747869736"
+  },
+  {
+   "name": "AutoAshTree",
+   "post": "1574777801553223720"
+  },
+  {
+   "name": "AutoEnableEbonholdAddon",
+   "post": "1551713784244994109"
+  },
+  {
+   "name": "AutoSeller",
+   "post": "1469401617001611338"
+  },
+  {
+   "name": "AutoTrashMaster 2",
+   "post": "1551294402016575698"
+  },
+  {
+   "name": "Bagster Extension",
+   "post": "1576969571481690165"
+  },
+  {
+   "name": "Callboard CD Tracker",
+   "post": "1535723205107384391"
+  },
+  {
+   "name": "Cherry Picker",
+   "post": "1538207977339625533"
+  },
+  {
+   "name": "CleanTree",
+   "post": "1553959438514266164"
+  },
+  {
+   "name": "Compact Callboard",
+   "post": "1564723831300689960"
+  },
+  {
+   "name": "Cromulent",
+   "post": "1468747753667690527"
+  },
+  {
+   "name": "Daily Tidies",
+   "post": "1546622648430366820"
+  },
+  {
+   "name": "EasyQuickTravel",
+   "post": "1548025086970302565"
+  },
+  {
+   "name": "EbonBroadcaster",
+   "post": "1564011753879371977"
+  },
+  {
+   "name": "Ebonhold LFM",
+   "post": "1565891714504200322"
+  },
+  {
+   "name": "Ebonhold Pet Assistant",
+   "post": "1529893589268828381"
+  },
+  {
+   "name": "EbonholdGather",
+   "post": "1575567441294131200"
+  },
+  {
+   "name": "EbonMeter",
+   "post": "1536621469931544576"
+  },
+  {
+   "name": "EbonSellList",
+   "post": "1581728244938444921"
+  },
+  {
+   "name": "EbonTP",
+   "post": "1527578041440538684"
+  },
+  {
+   "name": "EchoBuildRestore",
+   "post": "1548499845147529276"
+  },
+  {
+   "name": "EchoPicker",
+   "post": "1551687378056515665"
+  },
+  {
+   "name": "Gatherer",
+   "post": "1535073278136156230"
+  },
+  {
+   "name": "Good-Enough-Nexus",
+   "post": "1542752480931217509",
+   "note": "Its GitHub page is gone or private."
+  },
+  {
+   "name": "ItemSearchGUI",
+   "post": "1563206302514028665"
+  },
+  {
+   "name": "Lazra Ebonbuilds Refined",
+   "post": "1525774385871327233",
+   "note": "Its GitHub page is gone or private."
+  },
+  {
+   "name": "LoadoutPilot",
+   "post": "1534020027437678732"
+  },
+  {
+   "name": "LockoutInfo",
+   "post": "1553140067449569350"
+  },
+  {
+   "name": "Loot Filter",
+   "post": "1469670018731085854",
+   "note": "Its GitHub page is gone or private."
+  },
+  {
+   "name": "LootCard Cleanup",
+   "post": "1577320308313034955"
+  },
+  {
+   "name": "MinimapDrawer",
+   "post": "1549192613578416209"
+  },
+  {
+   "name": "MoosicleBags",
+   "post": "1536200012378406952"
+  },
+  {
+   "name": "NotPlater",
+   "post": "1556063267183398932"
+  },
+  {
+   "name": "OrbQueue",
+   "post": "1544096983872962711"
+  },
+  {
+   "name": "QuestAutoPilot",
+   "post": "1534739666735992863"
+  },
+  {
+   "name": "Raid Guard",
+   "post": "1559839917331189840"
+  },
+  {
+   "name": "Rare Spawn Overlay",
+   "post": "1468103608909303983"
+  },
+  {
+   "name": "Ravioli Activity Finder",
+   "post": "1539432236841967667",
+   "note": "Its GitHub page is gone or private."
+  },
+  {
+   "name": "ResGear",
+   "post": "1549993203531513906"
+  },
+  {
+   "name": "RollForMe",
+   "post": "1544092677677654168"
+  },
+  {
+   "name": "Simple Action Sets",
+   "post": "1498648458712715504"
+  },
+  {
+   "name": "SkillTreePresets",
+   "post": "1547161732051374130"
+  },
+  {
+   "name": "SnakeGame",
+   "post": "1574993158016606289"
+  },
+  {
+   "name": "SoulAshMetrics",
+   "post": "1548757903463293019"
+  },
+  {
+   "name": "Speedo",
+   "post": "1553800595029233704"
+  },
+  {
+   "name": "Talent Loader",
+   "post": "1529882501408100474"
+  },
+  {
+   "name": "Toolbeltbox",
+   "post": "1582194095856685186"
+  },
+  {
+   "name": "TrashLink",
+   "post": "1582345300574740573"
+  },
+  {
+   "name": "WarpMaster",
+   "post": "1505966909584179281"
+  },
+  {
+   "name": "XToLevel",
+   "post": "1467856426578743428",
+   "note": "Its GitHub page is gone or private."
+  },
+  {
+   "name": "ZenCallboard",
+   "post": "1541776000805765150"
+  },
+  {
+   "name": "ZenProfessions (Ebonhold Professions)",
+   "post": "1533266338649210920",
+   "note": "Its GitHub page is gone or private."
+  },
+  {
+   "name": "ZenSmartMounts (Ebonhold Mounts)",
+   "post": "1533267907784609922",
+   "note": "Its GitHub page is gone or private."
+  }
+ ]
+}

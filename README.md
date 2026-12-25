@@ -1,15 +1,18 @@
 # Moophisto's Addons
 
-Free, open source addons for **Project Ebonhold** (World of Warcraft 3.3.5a).
+Free, open source addons and an addon launcher for **Project Ebonhold** (World of Warcraft 3.3.5a).
 
 > [!WARNING]
-> These addons are being actively updated, and some info might be wrong. If a spot is off or something breaks, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues) or say so in the addon's post on the Ebonhold Discord.
+> Everything here is being actively updated, and some info might be wrong. If a spot is off or something breaks, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues) or say so in its post on the Ebonhold Discord.
 
-| Addon | What it does | Version | Download |
+| Name | What it does | Version | Download |
 |---|---|---|---|
 | **[Frostveil Finder](#frostveil-finder)** | An arrow and map icons to Frostveil Gifts and Presents, a scanner, timers and groups for the world bosses, all shared live between players | 2.0 | **[FrostveilFinder-2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.0/FrostveilFinder-2.0.zip)** |
+| **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.1.1 | **[EbonForge-1.1.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.1.1/EbonForge-1.1.1.zip)** |
 
-**Install:** use the download link in the table, not the green Code button. That one gives you the whole project, which the game can't load. Close WoW, unzip, and put the folder `FrostveilFinder` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`. Start the game. To update, do the same and overwrite. Your settings stay.
+Use the download links in the table, not the green Code button. That one gives you the whole project.
+
+**Install Frostveil Finder:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder `FrostveilFinder` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`. Start the game. To update, do the same and overwrite. Your settings stay.
 
 ---
 
@@ -125,8 +128,60 @@ Hendrik (votes on finds, and reporting only where you stand), Egerborn (the syst
 
 ---
 
+## EbonForge
+
+![EbonForge, the addon launcher for Project Ebonhold](docs/ebonforge.png)
+
+Installs Ebonhold addons with one click, keeps them up to date, and starts the game. For Windows 10 and 11.
+
+> [!WARNING]
+> **Addons are made by other players, and a download can contain malicious software.** EbonForge checks every download, but that's a basic check and it can't find everything. Only install what you trust. You do that at your own risk.
+
+### 🚀 Start
+
+1. Download **[EbonForge-1.1.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.1.1/EbonForge-1.1.1.zip)** and unzip it wherever you like.
+2. Start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway".
+3. Read the warning, accept it, and pick your game folder, the one with `Wow.exe` in it.
+
+![My addons in EbonForge: versions, updates, and notes about addons that get in each other's way](docs/ebonforge-window.png)
+
+### 🔨 What it does
+
+- **Get addons:** 55 addons from the #addons forum on the Ebonhold Discord, each one straight from its author's GitHub page. 57 more only exist as a file on Discord. For those, a button opens the post, and you drop the zip on the window. For anything else, paste the link of its GitHub page.
+- **Updates by itself:** at the start, every hour while it's open, and when you press Play. Never while the game is open. You can switch it off for all addons or for a single one.
+- **Knows what you already have** in your AddOns folder and can keep it updated, too.
+- **Removes any addon**, also the ones you installed yourself, or single parts of a bigger one.
+- **Keeps a copy** of everything it replaces or removes, so you can go back.
+- **Play** starts Ebonhold's own launcher, or `Wow.exe` if that isn't installed.
+
+### 🛡️ Safety check
+
+Every download goes through this before it reaches your game:
+
+1. Programs and scripts are thrown out, also when they're dressed up as a picture or a sound.
+2. The antivirus on your computer looks at every file. If it says no, nothing is installed.
+3. The code is searched for known tricks: mail or gold to a fixed player, hidden code, code from other players, another login server.
+
+If it finds something, you get a question, and an update like that never installs by itself.
+
+### 🧩 Compatibility check
+
+It reads the files of all addons in your game and tells you what doesn't go together: two versions of the same addon, addons that use the same settings or commands or change the same part of the game, something that's missing, an addon for another version of the game, or a folder that was unpacked the wrong way, which it can repair. New addons get compared before they are installed. It can't see everything, and a shared name doesn't always do harm.
+
+![The Compatibility page: a folder with the wrong name, two bag addons, and two addons with the same command](docs/ebonforge-compatibility.png)
+
+### Good to know
+
+- It only writes to `Interface\AddOns`. Your settings in the game (`WTF`) are never touched. It only connects to GitHub.
+- Its own settings and the saved copies are in `%LOCALAPPDATA%\EbonForge`. To get rid of EbonForge, delete that folder and `EbonForge.exe`. Your addons stay.
+- A shortcut to `EbonForge.exe -play` updates your addons and starts the game without opening the window. `EbonForge.exe -update` only updates.
+- **You made one of the addons?** Everybody gets it from your own GitHub page, with your name next to it. If you want it added, changed or taken off the [list](EbonForge/addons.json), open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
+- The whole code is in the folder [EbonForge](EbonForge). `build.sh` in there builds it with Go 1.27 or newer.
+
+---
+
 ## License
 
-[GNU GPL v2](LICENSE). Use it, change it, share it, and keep the license file in. The positions of the Presents under the trees and of the NPCs come from [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk)'s public database, which has the same license.
+[GNU GPL v2](LICENSE). Use it, change it, share it, and keep the license file in. The positions of the Presents under the trees and of the NPCs come from [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk)'s public database, which has the same license. EbonForge uses the fonts Germania One and Alegreya Sans, which have the SIL Open Font License. The addons that it installs belong to their authors.
 
-Fan-made. Not affiliated with Project Ebonhold or Blizzard Entertainment.
+Fan-made. Not affiliated with Project Ebonhold, Blizzard Entertainment or CurseForge.

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EbonForge</title>
+<link rel="icon" href="icon.png" type="image/png" sizes="256x256">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="shell" hidden>
+  <nav id="rail" aria-label="Pages">
+    <div id="brand"><img src="mark.svg" alt="" width="44" height="44"><span>EbonForge</span></div>
+    <button data-page="mine">My addons<b id="count-mine"></b></button>
+    <button data-page="get">Get addons</button>
+    <button data-page="compat">Compatibility<b id="count-compat" class="alarm"></b></button>
+    <button data-page="log">Log</button>
+    <button data-page="settings">Settings</button>
+    <div id="launch">
+      <p id="where"></p>
+      <button id="play" type="button">Play</button>
+    </div>
+  </nav>
+  <main>
+    <section id="mine" class="page"></section>
+    <section id="get" class="page"></section>
+    <section id="compat" class="page"></section>
+    <section id="log" class="page"></section>
+    <section id="settings" class="page"></section>
+    <footer>
+      <div id="work" role="status" hidden><div id="work-text"></div><div id="bar"><i></i></div><button id="stop" class="calm" type="button">Stop</button></div>
+      <p id="caution">Addons are made by other players. EbonForge checks every download, but it can't find everything. Only install what you trust.</p>
+    </footer>
+  </main>
+</div>
+<div id="start" hidden></div>
+<dialog id="dialog"></dialog>
+<div id="drop" hidden><p>Drop the zip to install it</p></div>
+<input id="zips" type="file" accept=".zip" multiple hidden>
+<div id="message" role="alert" hidden></div>
+<noscript>EbonForge needs JavaScript in its own window.</noscript>
+<script src="app.js"></script>
+</body>
+</html>
