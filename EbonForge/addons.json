@@ -26,8 +26,18 @@
    "asset": "FrostveilFinder.zip",
    "comments": 3,
    "tag": "120362605440139264",
-   "poster": "Karma",
    "downloads": 358
+  },
+  {
+   "id": "mooranks",
+   "name": "MooRanks",
+   "by": "Moophisto",
+   "about": "For guild leaders and officers: puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once.",
+   "cat": "Quests, travel and groups",
+   "repo": "myAgentic/Moophistos-Addons",
+   "folder": "MooRanks",
+   "asset": "MooRanks.zip",
+   "tag": "120362605440139264"
   },
   {
    "id": "ebonapi",
