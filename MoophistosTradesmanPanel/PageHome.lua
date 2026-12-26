@@ -144,9 +144,16 @@ local function Jobs()
     Add("INV_Misc_Book_09", format("%d of your %d missing tomes are for sale", sale, missing), format("From %s.", TP.Coins(low)), 0, "Look at them", "tomes")
   end
 
+  local _, new, cheap = TP.AffixNews()
+
+  if (new or 0) > 0 then
+    Add("Trade_BlackSmithing", format("%s for sale that you don't know yet", TP.Plural(new, "V affix", "V affixes")), format("From %s. Take one out at the "
+      .. "anvil, and put it on your own gear.", TP.Coins(cheap)), 0, "Look at them", "affixes")
+  end
+
   local more = TP.Surplus()
 
-  if more >= 10000 and TP.HasWarband() and TP.Warband().open ~= false then
+  if more >= 2 * TP.LITTLE and TP.HasWarband() and TP.Warband().open ~= false then
     Add("INV_Misc_Coin_01", format("Put %s into the Warband bank", TP.Coins(more)), format("All your characters share it. %s stays with you.",
       TP.Coins(TP.Keep())), 0, "Put gold away", function() Told(TP.BankFromHere()) end, "bank", TP.AtBank)
   end
@@ -169,6 +176,7 @@ end
 local HINTS = {
   { "sell", "INV_Misc_Coin_02", "Sell something", "You see what each thing brings, and one click puts it up.", "sell" },
   { "tome", "INV_Misc_Book_09", "Get an Echo tome for less", "A lasso waits for your price and rings. One click, and it's yours.", "tomes" },
+  { "affix", "Trade_BlackSmithing", "Find a V affix", "What each one does, and the cheapest thing that has it on it.", "affixes" },
   { "quest", "INV_Misc_Note_02", "Get items for your contracts", "One lasso for everything that the call board wants.", "quests" },
   { "dpbuy", "*Coin", "Get things from the shop for gold", "Somebody with Donation Points buys them for you." },
   { "service", "INV_Misc_GroupLooking", "Offer or book a service", "Runs, Torment unlocks and crafting for gold." },
@@ -372,6 +380,7 @@ local TICKS = {
   { "button", "Button at the minimap" },
   { "first", "Open the auction house with this panel" },
   { "tips", "Show prices, tomes and drops in tooltips" },
+  { "where", "And where you have more of it, on all characters" },
   { "Vendor" },
   { "grey", "Sell gray items whenever a vendor opens" },
   { "junk", "Also known tomes that aren't worth an auction" },
@@ -379,6 +388,7 @@ local TICKS = {
   { "Bank and mail" },
   { "draw", "Get missing gold out of the Warband bank when I buy something" },
   { "pending", "Throw away the auction house's notes about pending sales" },
+  { "post", "Open the page Mail by itself at a mailbox" },
 }
 
 local function BuildSettings(page)
@@ -425,14 +435,19 @@ local function BuildSettings(page)
     .. "game closes during a scan, this turns itself off.")
   UI.Label(right, "GameFontNormalSmall", 14, -168, 260):SetText("Things that you wanted to keep")
   set.kept = UI.Label(right, "GameFontHighlightSmall", 14, -184, 266)
-  set.again = UI.Push(right, "Suggest them again", 14, -212, 160, function()
+  set.again = UI.Push(right, "Suggest them again", 14, -200, 160, function()
     for id in pairs(TP.realm.choice) do
       TP.realm.choice[id] = nil
     end
 
     TP.Turn()
   end)
-  set.about = UI.Label(right, "GameFontHighlightSmall", 14, -246, 272)
+  UI.Label(right, "GameFontNormalSmall", 14, -234, 260):SetText("Support")
+  set.give = UI.Quiet(UI.Push(right, "Tip the creator", 14, -250, 130, function() MooHerd:Tip() end))
+  UI.Tip(set.give, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
+  set.ideas = UI.Quiet(UI.Push(right, "Ideas or bugs?", 150, -250, 130, function() MooHerd:Ideas() end))
+  UI.Tip(set.ideas, "Ideas or bugs?", "Message Moophisto on Discord.")
+  set.about = UI.Label(right, "GameFontHighlightSmall", 14, -286, 272)
 end
 
 local function RefreshSettings()
@@ -446,12 +461,10 @@ local function RefreshSettings()
     kept = kept + 1
   end
 
-  set.kept:SetText(kept == 0 and "None. A right-click in My bags or Clean up keeps something." or TP.Plural(kept, "thing") .. ".")
+  set.kept:SetText(kept == 0 and "None. A right-click in My bags keeps something." or TP.Plural(kept, "thing") .. ".")
   UI.Enable(set.again, kept > 0)
-  set.about:SetText(format("Moophisto's Tradesman Panel %s\n\nThe auction house keeps %d%% of a sale.%s\n\nPrices for %s, all of them only "
-    .. "on your computer.\n\n/mtp opens the panel, /mtp help explains the page that you're on, /mtp walkthrough has the tours.", TP.VERSION,
-    TP.Cut() * 100 + 0.5, TP.realm.cut and " That's from your own sales." or " Your first sale will show whether that's still right.",
-    TP.Plural(TP.CountPrices(), "item")))
+  set.about:SetText(format("%sVersion %s. Prices for %s, all of them only on your computer. The auction house keeps %d%% of a sale%s.\n\n/mtp help explains the page that you're on, "
+    .. "/mtp walkthrough has the tours.|r", UI.GREY, TP.VERSION, TP.Plural(TP.CountPrices(), "item"), TP.Cut() * 100 + 0.5, TP.realm.cut and ", that's from your own sales" or ""))
 end
 
 TP.Page({

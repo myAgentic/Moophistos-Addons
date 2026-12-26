@@ -113,11 +113,13 @@ local function Verdict(bag, slot, link, key, count)
       return nil
     end
 
-    local price, when = TP.Fair(key)
+    local price, when, _, wanted = TP.Fair(key)
     local net = price and TP.Net(price)
     local fresh = when and time() - when < OLD or false
 
-    if not price then
+    if price and wanted and (net >= TP.opt.tomes * 10000 or vendor == 0) then
+      return "post", format("You know this tome. %d of %d builds want it, so ask for %s.", wanted.count, wanted.of, TP.Money(price)), true
+    elseif not price then
       return "post", "You know this tome. I don't know its price yet.", false
     elseif net >= TP.opt.tomes * 10000 or vendor == 0 then
       return "post", format("You know this tome. It brings %s%s.", TP.Money(net), Age(when)), fresh
@@ -304,7 +306,7 @@ function TP.PostItems(list, done)
       local where, _, reason
 
       if unit then
-        local usual = TP.TooCheap(basis or item.key, unit)
+        local usual = TP.TooCheap(basis or item.key, unit, #rows)
 
         where, _, reason = TP.Where(item.key, false, unit)
 

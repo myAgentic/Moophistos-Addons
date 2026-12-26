@@ -10,8 +10,8 @@ local match = string.match
 -- The kinds: { name, title, icon, parts, gear }. A part has a title, the width of its button, and what belongs to it: numbers of the game's own
 -- sorts in the order of GetAuctionItemSubClasses(), or names of places. gear: things that are worn, so their item level matters.
 TP.KINDS = {
-  { "affixes", "V affixes", "Trade_BlackSmithing", { { "Not known yet", 90, "NEW" }, { "Offensive", 64, 1 }, { "Defensive", 66, 2 },
-    { "Resource", 62, 3 }, { "Utility", 48, 4 }, { "Mobility", 58, 5 } } },
+  { "affixes", "V affixes", "Trade_BlackSmithing", { { "Not known yet", 90, "NEW" }, { "For my class", 80, "OWN" }, { "Offensive", 64, 1 },
+    { "Defensive", 66, 2 }, { "Resource", 62, 3 }, { "Utility", 48, 4 }, { "Mobility", 58, 5 } } },
   { "one", "One-handed weapons", "INV_Sword_04", { { "Axes", 40, 1 }, { "Maces", 48, 5 }, { "Swords", 52, 8 }, { "Daggers", 56, 13 },
     { "Fist weapons", 84, 11 } }, true },
   { "two", "Two-handed weapons", "INV_Axe_09", { { "Axes", 40, 2 }, { "Maces", 48, 6 }, { "Swords", 52, 9 }, { "Polearms", 62, 7 },
@@ -173,8 +173,8 @@ end
 local function Belongs(item, kind, part)
   local what = kinds[kind][4][part][3]
 
-  if kind == "affixes" and what == "NEW" then
-    return TP.AffixSuits(item, TP.me.class) and TP.KnowsAffix(item.key) ~= true
+  if kind == "affixes" and (what == "NEW" or what == "OWN") then
+    return TP.AffixSuits(item, TP.me.class) and (what == "OWN" or TP.KnowsAffix(item.key) ~= true)
   elseif kind == "affixes" then
     return item.sort == what
   elseif what == "NEW" then
@@ -211,7 +211,7 @@ local function Wanted(item, kind, how)
 end
 
 -- What is for sale of a kind, as far as the last look at it goes. how: { part, slot, mine: only what this character can use, words: in the
--- name, sort: one of the names above, down: the biggest first }. Things with different affixes are one and the same here. Also returns how many
+-- name, all: affixes that nobody sells as well, sort: one of the names above, down: the biggest first }. Things with different affixes are one and the same here. Also returns how many
 -- different things there are of every kind.
 function TP.Stock(kind, how)
   local list, counts, turn = {}, {}, {}
@@ -246,7 +246,7 @@ function TP.Stock(kind, how)
   end
 
   -- somebody looks for an affix by name: those that nobody sells show up, too
-  for _, affix in ipairs(kind == "affixes" and (how.words or "") ~= "" and TP.Affixes() or {}) do
+  for _, affix in ipairs(kind == "affixes" and (how.all or (how.words or "") ~= "") and TP.Affixes() or {}) do
     if affix.turn ~= turn then
       affix.turn, affix.low, affix.count = turn, nil, 0
 
@@ -260,6 +260,12 @@ function TP.Stock(kind, how)
     local price = TP.Price(item.key)
 
     item.usual = price and price.sure and price.usual or nil
+
+    -- the tooltip shows the stats of the cheapest one
+    if item.kind ~= "affixes" then
+      item.link, item.chance = TP.FullLink(item.key)
+      item.note = item.chance and TP.CHANCE or nil
+    end
   end
 
   local Value, down = ORDERS[how.sort] or ORDERS.name, how.down

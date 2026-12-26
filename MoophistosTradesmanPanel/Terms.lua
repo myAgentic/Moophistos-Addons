@@ -69,7 +69,7 @@ local TEXT = "|cffffd1001.|r A deal is a deal. Whoever backs out of an agreed tr
   .. "like a thief, up to a ban.\n\n|cffffd1002.|r The shop doesn't take anything back. The seller only buys after both have said yes, and then "
   .. "it's final.\n\n|cffffd1003.|r The GMs ask you to document what you agree on. This panel writes it down for both of you, and it goes out "
   .. "as a whisper, so it's in the server's log, too.\n\n|cffffd1004.|r If somebody breaks the deal, the button Report makes a ticket for the "
-  .. "GMs out of it. Afterwards you can review each other, and other players see that."
+  .. "GMs out of it. Afterwards you can review each other. Reviews count for all characters of a player, so others see which ones are yours."
 
 local function BuildTerms()
   terms = UI.Popup("TradesmanPanelTerms", 540, 382, "")
@@ -94,6 +94,7 @@ local function BuildTerms()
   terms.agree = UI.Tick(low, 22, -4, 300, "I agree to these terms", function(on) UI.Enable(terms.go, on) end)
   terms.go = UI.Golden(UI.Push(low, "", 24, -38, 240, function()
     terms:Hide()
+    TP.KinAgreed()
     terms.run()
   end))
   UI.Quiet(UI.Push(low, "Cancel", 276, -38, 110, function() terms:Hide() end))

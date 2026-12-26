@@ -1,12 +1,14 @@
 -- Reviews on the DP market. After an order both can say how it went, in one of a few fixed sentences, and everybody with this panel can
 -- see it. There's no room for words of your own: the rules of the server don't want players to stir up trouble about each other, a
--- ticket is the place for that.
+-- ticket is the place for that. They are about a player, not about a character: what somebody has done counts for all of their characters, see
+-- Kin.lua.
 --
 -- They travel through the hidden channel, see Channel.lua, and there the server says who is talking:
 --   rate;<player>;<what>;<days ago>;?                       the author himself
 --   about;<player>,<player>,...;?                           what do you know about these?
 --   told;<player>;<author>=<what>-<days ago>,...;?          what somebody has heard from the authors themselves
 --   deny;<author>,<author>,...;?                            the reviewed player says that these aren't true
+--   nope;<character>;<author>,<author>,...;?                the same about another character of theirs
 -- What isn't from the author himself only counts when at least two others tell the same. Names can have an s in them, so all of these
 -- lines go out in a way that somebody who is drunk can say.
 
@@ -96,38 +98,62 @@ local function Counts(review)
   return review.first or review.tellers and Size(review.tellers) >= 2 or false
 end
 
--- What is known about a player: how many good and bad ones, how many bad ones they say aren't true, and all of them, the newest first
-function TP.Reviews(name)
-  local good, bad, denied, list = 0, 0, 0, {}
-
+-- the reviews of one character, added to a list. sure: it belongs to the player that this is about, without a doubt
+local function Collect(name, sure, list)
   for author, review in pairs(Of(name) and Of(name).list or {}) do
     local verdict = TP.VERDICTS[review.what]
 
     if verdict and Today() - review.day <= OLD then
-      local counts = Counts(review)
+      -- a player who says that a character is theirs also has its bad name, but a good one can't be borrowed
+      list[#list + 1] = { author = author, what = review.what, text = verdict[1], good = verdict[2], day = review.day, counts = Counts(review)
+        and (sure or not verdict[2]), first = review.first, no = review.no, about = name, sure = sure }
+    end
+  end
+end
 
-      list[#list + 1] = { author = author, what = review.what, text = verdict[1], good = verdict[2], day = review.day, counts = counts,
-        first = review.first, no = review.no, about = name }
+-- What is known about a player, whichever of their characters it was: how many good and bad ones, how many bad ones they say aren't true, all of
+-- them, the newest first, and the other characters: { name, sure }. A player who has reviewed several of them counts once, with the newest
+-- one, and nobody can review himself.
+function TP.Reviews(name)
+  local good, bad, denied, all, list, others, counted = 0, 0, 0, {}, {}, {}, {}
+  local kin = TP.Kin(name)
 
-      if counts and verdict[2] then
-        good = good + 1
-      elseif counts and review.no then
-        denied = denied + 1
-      elseif counts then
-        bad = bad + 1
+  Collect(name, true, all)
+
+  for other, sure in pairs(kin) do
+    others[#others + 1] = { name = other, sure = sure }
+    Collect(other, sure, all)
+  end
+
+  table.sort(others, function(a, b) return a.name < b.name end)
+  table.sort(all, function(a, b)
+    if a.day ~= b.day then
+      return a.day > b.day
+    elseif a.author ~= b.author then
+      return a.author < b.author
+    end
+
+    return a.about < b.about
+  end)
+
+  for _, one in ipairs(all) do
+    if one.author ~= name and kin[one.author] == nil then
+      local who = one.counts and TP.Account(one.author)
+
+      list[#list + 1] = one
+
+      if who and counted[who] then
+        one.counts, one.older = false, true
+      elseif who then
+        counted[who] = true
+        good = good + (one.good and 1 or 0)
+        denied = denied + (not one.good and one.no and 1 or 0)
+        bad = bad + (not one.good and not one.no and 1 or 0)
       end
     end
   end
 
-  table.sort(list, function(a, b)
-    if a.day ~= b.day then
-      return a.day > b.day
-    end
-
-    return a.author < b.author
-  end)
-
-  return good, bad, denied, list
+  return good, bad, denied, list, others
 end
 
 local function Keep(name, author, what, day, teller)
@@ -204,25 +230,31 @@ function TP.Rate(order, what)
   return true
 end
 
--- a review about you that isn't true
+-- the reviews about you that aren't true, whichever of your characters they are about
 local function SayDenied()
   deniedAt = GetTime()
-  Channel.Say(function()
-    local list, long = {}, 0
 
-    for author, review in pairs(Of(TP.name) and Of(TP.name).list or {}) do
-      if review.no and long + #author < LINE then
-        list[#list + 1] = author
-        long = long + #author + 1
+  for name in pairs(TP.realm.people) do
+    Channel.Say(function()
+      local list, long = {}, 0
+
+      for author, review in pairs(Of(name) and Of(name).list or {}) do
+        if review.no and long + #author < LINE - #name then
+          list[#list + 1] = author
+          long = long + #author + 1
+        end
       end
-    end
 
-    return #list > 0 and format("deny;%s;?", Channel.Sober(table.concat(list, ","))) or nil
-  end)
+      return #list > 0 and format(name == TP.name and "deny;%s%s;?" or "nope;%s;%s;?", name == TP.name and "" or Channel.Sober(name),
+        Channel.Sober(table.concat(list, ","))) or nil
+    end)
+  end
 end
 
-function TP.Deny(author)
-  local review = Of(TP.name) and Of(TP.name).list[author]
+-- one of them isn't true. about: which character of yours it is about
+function TP.Deny(author, about)
+  local of = Of(about or TP.name)
+  local review = of and TP.realm.people[about or TP.name] and of.list[author]
 
   if review and not review.no then
     review.no = true
@@ -232,7 +264,8 @@ function TP.Deny(author)
   end
 end
 
--- Asking: the names that are on the page right now. They go out together, and nobody is asked about twice in a quarter of an hour.
+-- Asking: the names that are on the page right now, and their other characters. They go out together, and nobody is asked about twice in a quarter
+-- of an hour.
 function TP.AskReviews(names)
   if Channel.State() ~= "in" and Channel.State() ~= "asked" or GetTime() - lastAsk < 6 then
     return
@@ -240,10 +273,20 @@ function TP.AskReviews(names)
 
   local list = {}
 
-  for _, name in ipairs(names) do
+  local function Add(name)
     if #list < NAMES and not IsMine(name) and (not askedAt[name] or GetTime() - askedAt[name] > ASK) then
       list[#list + 1] = name
       askedAt[name] = GetTime()
+    end
+  end
+
+  for _, name in ipairs(names) do
+    Add(name)
+  end
+
+  for _, name in ipairs(names) do
+    for other in pairs(IsMine(name) and {} or TP.Kin(name)) do
+      Add(other)
     end
   end
 
@@ -273,9 +316,12 @@ local function Tell(name)
   end
 
   Channel.Say(function()
-    local list, long = {}, 0
+    local list, long, all = {}, 0, {}
 
-    for _, review in ipairs((select(4, TP.Reviews(name)))) do
+    Collect(name, true, all)
+    table.sort(all, function(a, b) return a.day > b.day or a.day == b.day and a.author < b.author end)
+
+    for _, review in ipairs(all) do
       local text = review.first and not IsMine(review.author) and format("%s=%d-%d", review.author, review.what,
         max(0, Today() - review.day))
 
@@ -325,7 +371,11 @@ Channel.On("about", function(rest)
 
     if count > NAMES + 2 then
       return
-    elseif name == TP.name and GetTime() - deniedAt >= 120 then
+    end
+
+    TP.KinAsked(name)
+
+    if name == TP.name and GetTime() - deniedAt >= 120 then
       SayDenied()
     elseif name ~= TP.name and Of(name) then
       local own = Of(name).list[TP.name]
@@ -366,14 +416,28 @@ Channel.On("told", function(rest, sender)
   end
 end)
 
-Channel.On("deny", function(rest, sender)
-  local of = Of(sender)
+-- these authors haven't told the truth about this character, it says
+local function NotTrue(name, list)
+  local of = Of(name)
 
-  for author in gmatch(of and match(Channel.Unsober(rest), "^([^;=]+);%?") or "", "[^,]+") do
+  for author in gmatch(of and list or "", "[^,]+") do
     if of.list[author] then
       of.list[author].no = true
       TP.Changed()
     end
+  end
+end
+
+Channel.On("deny", function(rest, sender)
+  NotTrue(sender, match(Channel.Unsober(rest), "^([^;=]+);%?"))
+end)
+
+Channel.On("nope", function(rest, sender)
+  local name, list = match(Channel.Unsober(rest), "^([^;,=]+);([^;=]+);%?")
+
+  -- only for a character that is theirs without a doubt
+  if name and TP.Kin(sender)[name] then
+    NotTrue(name, list)
   end
 end)
 

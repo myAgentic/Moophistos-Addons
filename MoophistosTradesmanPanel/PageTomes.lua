@@ -1,6 +1,7 @@
 -- The pages for Echo tomes. TomeSearch finds the ones you want. It starts with the wishlist: the builds of all your characters, how far each of
--- them is, and what the missing tomes cost. TomeRanks lists all tomes by price, and says which ones ask too much, because a boss drops them
--- every time.
+-- them is, and what the missing tomes cost. TomeRanks lists all tomes by price or by how many builds want them, and says which ones are a
+-- bargain and which ones ask too much. Below each name it says where the tome drops and how often, so everybody knows that they pay for
+-- convenience, and how much of it they get.
 
 local _, TP = ...
 
@@ -8,13 +9,13 @@ local UI = TP.UI
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
-local EXPENSIVE = 100 * 10000           -- from here on a tome that everybody gets sooner or later is overpriced
+local LOW, HIGH = 0.5, 2                -- below the first part of what it's worth it's a bargain, above the second one overpriced
 local FRESH = 900                       -- seconds that a scan stays good enough
 local TODAY = 3600                      -- seconds that a tome counts as for sale in the menu
 local SIDE = 200                        -- the width of the list of characters and builds
 local ALL = "*"                         -- instead of a name: all of your characters
 
-local search, ranks = { show = "wish", words = "" }, { show = "all", ranks = true }
+local search, ranks = { show = "wish", words = "" }, { show = "all", ranks = true, sort = "low" }
 local people, wishes, wishedAt = {}, {}, -9
 local import = {}
 
@@ -80,17 +81,42 @@ local function SetWish(view, item, on, name)
   wishedAt, view.turn = -9, nil
 end
 
--- what a tome asks for compared to how easy it is to get
+-- What a tome asks for, compared to what it's worth: by how many builds want it, and by what it takes to get it yourself.
 local function Verdict(one)
-  if one.kind == "soon" then
-    return one.low and one.low >= EXPENSIVE and UI.ORANGE .. "Overpriced, wait for the raid|r" or UI.ORANGE .. "Wait for its raid|r"
-  elseif one.kind == "easy" then
-    return one.low and one.low >= EXPENSIVE and UI.ORANGE .. "Overpriced, get it yourself|r" or UI.ORANGE .. "Get it yourself|r"
-  elseif one.kind == "rare" then
-    return "A rare drop"
+  local wanted, low, worth = one.wanted, one.sale and one.low or nil, one.worth
+
+  if wanted and wanted.count == 0 then
+    return low and low >= TP.LITTLE and UI.ORANGE .. "Overpriced, no build wants it|r" or UI.GREY .. "No build wants it|r"
+  elseif not worth then
+    return one.kind == "rare" and "A rare drop" or UI.GREY .. "From the open world|r"
   end
 
-  return UI.GREY .. "From the open world|r"
+  local builds = wanted and ", " .. TP.Plural(wanted.count, "build") or ""
+
+  if not low then
+    return format("%sWorth %s%s|r", UI.GREY, TP.Coins(worth), builds)
+  elseif low >= worth * HIGH then
+    return UI.ORANGE .. "Overpriced|r" .. (one.kind == "soon" and ", wait for the raid" or one.kind == "easy" and ", get it yourself" or builds)
+  end
+
+  -- what you get for it: runs that you don't have to do
+  return (low <= worth * LOW and UI.GREEN .. "Bargain|r" or "Fair") .. (one.kind == "soon" and ", its raid isn't open" or one.drop and ", saves "
+    .. TP.Runs(one.drop) or builds)
+end
+
+-- why it's worth that: what builds say, and what somebody who buys it really pays for
+local function Story(one)
+  local wanted = one.wanted
+  local by = wanted and TP.WantedBy(wanted)
+
+  if wanted and wanted.count == 0 then
+    return format("None of %d builds in the Echo journal wants it.\n%s", wanted.of, one.text)
+  elseif not one.worth then
+    return one.text
+  end
+
+  return format("%s%s%s is a fair price.|r\n%s", UI.GOLD, wanted and format("%d of %d builds %s it%s. ", wanted.count, wanted.of, wanted.count == 1 and "wants"
+    or "want", by and ", " .. by or "") or "", TP.Coins(one.worth), one.text)
 end
 
 -- The lists
@@ -113,6 +139,13 @@ local function Row(tome, person)
   end
 
   one.kind, one.drop, one.text = TP.Worth(tome.item)
+  one.source = TP.Source(tome.item)
+  one.worth, one.wanted = TP.TomeWorth(tome.item)
+
+  -- nobody has counted the builds yet: what a boss drops nearly every time is worth going there, and no more
+  if not one.wanted and (one.kind == "easy" or one.kind == "soon") then
+    one.worth = select(2, TP.Effort(one.drop))
+  end
 
   return one
 end
@@ -211,7 +244,21 @@ local function Rows(view)
     end
   end
 
-  if view.ranks then
+  if view.ranks and view.sort == "wanted" then
+    table.sort(list, function(a, b)
+      local one, two = a.wanted and a.wanted.count or 0, b.wanted and b.wanted.count or 0
+
+      if one ~= two then
+        return one > two
+      end
+
+      return a.name < b.name
+    end)
+
+    for index, one in ipairs(list) do
+      one.rank = one.wanted and one.wanted.count > 0 and index
+    end
+  elseif view.ranks then
     -- what's for sale first, then what was, then the ones without a price
     table.sort(list, function(a, b)
       if (a.sale and 1 or a.low and 2 or 3) ~= (b.sale and 1 or b.low and 2 or 3) then
@@ -561,13 +608,32 @@ local function Names(list)
   return #list > 4 and format("%s and %d more", text, #list - 4) or text
 end
 
+local WORTH = "Whoever buys a tome pays for convenience, because every tome drops somewhere. Below each name you see where, and how often.\n\nWhat it's worth: I "
+  .. "count how many of the builds that players have published in the Echo journal want it. The more builds, the more it's worth, and this realm's own prices "
+  .. "are the measure. But it's never worth more than going there yourself. I count an hour for a raid boss, 20 minutes for a dungeon, and 1,500 gold for an "
+  .. "hour of farming.\n\n|cff60e070Bargain|r: less than half of that.\n|cffff9040Overpriced|r: more than twice as much, or no build wants it."
 local SIGN = "Interface\\Buttons\\UI-%sButton-Up"
+
+-- Rows with two lines: the second one says where a tome drops. x, width and justify of the columns, and one more for that line.
+local function TwoLines(width, columns)
+  for _, column in ipairs(columns) do
+    column[5] = -3
+  end
+
+  columns[#columns + 1] = { 29, width, nil, nil, -15 }
+
+  return columns
+end
 
 -- the sign for the wishlist, the box and the lasso in a row. at: where they stand, { box, unit, lasso, sign }
 local function AddParts(view, row, at)
   local button = CreateFrame("Button", nil, row)
 
-  button:SetPoint("TOPLEFT", at[4], view.ranks and -2 or -3)
+  row.icon:ClearAllPoints()
+  row.icon:SetPoint("TOPLEFT", 3, -(row:GetHeight() - 21) / 2)
+  row.icon:SetWidth(21)
+  row.icon:SetHeight(21)
+  button:SetPoint("TOPLEFT", at[4], -(row:GetHeight() - 14) / 2)
   button:SetWidth(14)
   button:SetHeight(14)
   button.sign = button:CreateTexture(nil, "ARTWORK")
@@ -583,16 +649,18 @@ local function AddParts(view, row, at)
     return
   end
 
-  row.most = UI.Cell(row, at[1], -2, at[5], 6, function(gold, box) Typed(box, gold) end, function(box) Done(view, box) end)
+  local y = -(row:GetHeight() - 16) / 2
+
+  row.most = UI.Cell(row, at[1], y, at[5], 6, function(gold, box) Typed(box, gold) end, function(box) Done(view, box) end)
   row.most:SetScript("OnEditFocusGained", function(self)
     self:HighlightText()
     view.chosen = row.item              -- who writes into a line means that line
     TP.Changed()
   end)
-  row.unit = UI.Label(row, "GameFontNormalSmall", at[2], -4, 10)
+  row.unit = UI.Label(row, "GameFontNormalSmall", at[2], y - 2, 10)
   row.unit:SetText("g")
   UI.Tip(row.most, "Max price", "The most gold that you'd pay for this tome. A lasso never goes above it.")
-  row.lasso = UI.Flat(row, at[3], -2, at[6], function()
+  row.lasso = UI.Flat(row, at[3], y, at[6], function()
     view.chosen = row.item
     Throw(view, row.item)
   end)
@@ -621,12 +689,15 @@ local function Paint(view, row, one, at)
   row.text[3]:SetText(Price(one))
   row.text[4]:SetText(one.names or one.knows and UI.GREEN .. "Known|r" or one.knows == false and "Not yet" or UI.GREY .. "?|r")
 
-  if row.text[5] then
+  row.text[#row.text]:SetText(UI.GREY .. one.source .. "|r")
+
+  if row.text[6] then
     row.text[5]:SetText(Verdict(one))
   end
 
-  if row.text[6] then
+  if row.text[8] then
     row.text[6]:SetText(one.price and one.price.sure and TP.Money(one.price.usual) or "")
+    row.text[7]:SetText(one.wanted and (one.wanted.count > 0 and tostring(one.wanted.count) or UI.GREY .. "0|r") or UI.GREY .. (TP.Counting() and "..." or "?") .. "|r")
   end
 end
 
@@ -667,7 +738,7 @@ local function BuildWishes(page)
   UI.Hint(box, 376, -49, "Max price", "The most gold that you'd pay for a tome. The gray numbers are my suggestions: a fifth below what it "
     .. "usually costs. Click one and type your own.")
   UI.Hint(box, 428, -49, "What does a lasso do?", TP.LASSO .. "For tomes it's one catch, then it's off.")
-  search.wanted = UI.List(box, 1, -63, TP.WIDE - SIDE - 8, 8, 20, { { 24, 142 }, { 167, 20, "CENTER" }, { 189, 66, "RIGHT" }, { 265, 58 } },
+  search.wanted = UI.List(box, 1, -63, TP.WIDE - SIDE - 8, 6, 26, TwoLines(292, { { 29, 137 }, { 167, 20, "CENTER" }, { 189, 66, "RIGHT" }, { 265, 58 } }),
     function(row, one) Paint(search, row, one, { 326, 375, 387, 434, 46, 42 }) end, function(one) search.chosen = one end)
   search.empty = UI.Label(box, "GameFontHighlightSmall", 40, -96, 390, "CENTER")
 end
@@ -714,21 +785,28 @@ local function Build(view, page)
 
   view.box = box
 
-  -- TomeSearch has boxes in its rows, so they are a bit higher, and its columns a bit narrower
+  -- TomeSearch has boxes in its rows, so its columns are a bit narrower
   if view.ranks then
-    view.heads = Heads(box, -7, { { "Most expensive first", 10, 190 }, { "#", 204, 26, "CENTER" }, { "Lowest", 232, 90, "RIGHT" },
-      { "You", 336, 50 }, { "Is it worth it?", 390, 168 }, { "Usually", 560, 68, "RIGHT" } })
-    view.list = UI.List(box, 1, -23, TP.WIDE - 2, 11, 18, { { 24, 178 }, { 203, 26, "CENTER" }, { 231, 90, "RIGHT" }, { 335, 52 },
-      { 389, 168 }, { 559, 68, "RIGHT" } }, function(row, one) Paint(view, row, one, { nil, nil, nil, 636 }) end,
+    view.heads = Heads(box, -7, { { "", 10, 190 }, { "#", 194, 26, "CENTER" }, { "", 222, 76, "RIGHT" },
+      { "You", 312, 44 }, { "Is it worth it?", 402, 156 }, { "Usually", 560, 68, "RIGHT" } })
+    view.sorts = { low = UI.Sorter(box, 222, -5, 76, "Lowest", "RIGHT", function() view.sort, view.turn, view.fresh = "low", nil, true end),
+      wanted = UI.Sorter(box, 356, -5, 40, "Builds", "RIGHT", function() view.sort, view.turn, view.fresh = "wanted", nil, true end) }
+    UI.Tip(view.sorts.low, "Lowest", "A click sorts by price, the most expensive ones first.")
+    UI.Tip(view.sorts.wanted, "Builds", "How many of the builds that players have published in the Echo journal want this tome. A click sorts by it, the most "
+      .. "wanted ones first.")
+    UI.Hint(box, 480, -6, "Is it worth it?", WORTH)
+    view.list = UI.List(box, 1, -23, TP.WIDE - 2, 7, 28, TwoLines(590, { { 29, 163 }, { 193, 26, "CENTER" }, { 221, 76, "RIGHT" }, { 311, 46 },
+      { 401, 156 }, { 559, 68, "RIGHT" }, { 357, 32, "RIGHT" } }), function(row, one) Paint(view, row, one, { nil, nil, nil, 636 }) end,
       function(one) view.chosen = one end)
   else
     Heads(box, -7, { { "Tome", 10, 160 }, { "#", 188, 26, "CENTER" }, { "Lowest", 208, 88, "RIGHT" }, { "You", 308, 44 },
       { "Is it worth it?", 356, 146 }, { "Max price", 505, 60 }, { "Lasso", 582, 40 } })
+    UI.Hint(box, 434, -6, "Is it worth it?", WORTH)
     UI.Hint(box, 562, -6, "Max price", "The most gold that you'd pay for a tome. The gray numbers are my suggestions: a fifth below what it "
       .. "usually costs. Click one and type your own.")
     UI.Hint(box, 618, -6, "What does a lasso do?", TP.LASSO .. "For tomes it's one catch, then it's off.")
-    view.wide = UI.List(box, 1, -23, TP.WIDE - 2, 10, 20, { { 24, 162 }, { 187, 26, "CENTER" }, { 213, 82, "RIGHT" }, { 307, 46 },
-      { 355, 148 } }, function(row, one) Paint(view, row, one, { 506, 561, 576, 637, 52, 52 }) end, function(one) view.chosen = one end)
+    view.wide = UI.List(box, 1, -23, TP.WIDE - 2, 7, 28, TwoLines(470, { { 29, 157 }, { 187, 26, "CENTER" }, { 213, 82, "RIGHT" }, { 307, 46 },
+      { 355, 148 } }), function(row, one) Paint(view, row, one, { 506, 561, 576, 637, 52, 52 }) end, function(one) view.chosen = one end)
     BuildSide(page)
     BuildWishes(page)
   end
@@ -742,7 +820,6 @@ local function Build(view, page)
   view.name = UI.Label(foot, "GameFontNormal", 62, -8, 450)
   view.name:SetHeight(14)
   view.where = UI.Label(foot, "GameFontHighlightSmall", 62, -25, 450)
-  view.known = UI.Label(foot, "GameFontHighlightSmall", 62, -51, 450)
   view.throw = UI.Push(foot, "", 8, -84, 126, function() Throw(view, view.chosen) end)
   UI.Tip(view.throw, "Lasso Tome", TP.LASSO .. ONE)
 
@@ -755,20 +832,27 @@ local function Build(view, page)
 
   view.words2 = UI.Label(foot, "GameFontHighlightSmall", view.ranks and 268 or 142, -89, view.ranks and 246 or 372)
   view.words2:SetHeight(12)
-  view.buy = UI.Push(foot, "", 520, -6, 146, function() Buy(view) end)
-  view.ask = UI.Push(foot, "Whisper seller", 520, -32, 146, function()
+  view.buy = UI.Push(foot, "", 520, -5, 146, function() Buy(view) end)
+  view.find = UI.Quiet(UI.Push(foot, "Find it yourself", 520, -26, 146, function() TP.ShowFind(view.chosen.tome.item) end))
+  UI.Tip(view.find, "Find it yourself", "Shows who drops this tome, how often, and about how many runs that is. It can stay in view with your tries.")
+  view.ask = UI.Push(foot, "Whisper seller", 520, -47, 146, function()
     TP.BuyThis(GetItemInfo(view.chosen.tome.item) or view.chosen.name, true)
   end)
   UI.Quiet(view.ask)
   UI.Tip(view.ask, "Whisper seller", TP.WHISPER)
-  view.all = UI.Push(foot, "Show all auctions", 520, -58, 146, function()
+  view.all = UI.Push(foot, "Show all auctions", 520, -68, 146, function()
     TP.BuyThis(GetItemInfo(view.chosen.tome.item) or view.chosen.name)
   end)
-  view.wish = UI.Push(foot, "", 520, -84, 146, function()
+  view.wish = UI.Push(foot, "", 520, -89, 146, function()
     SetWish(view, view.chosen.tome.item, not view.chosen.wish, view.chosen.person and view.chosen.person.name)
   end)
   UI.Quiet(view.all)
   UI.Quiet(view.wish)
+
+  for _, button in ipairs({ view.buy, view.find, view.ask, view.all, view.wish }) do
+    button:SetHeight(19)
+  end
+
   UI.Tip(view.wish, function() return view.chosen.wish and "Remove from wishlist" or "Add to wishlist" end, "Tomes come onto the wishlist by "
     .. "themselves from your builds in EbonAPI and the Echo journal. What you remove here stays off, and nothing changes in EbonAPI or in the "
     .. "Echo journal.")
@@ -797,14 +881,12 @@ local function RefreshFoot(view)
   view.square.icon:SetTexture(TP.Icon(one.tome.item) or select(3, GetSpellInfo(one.tome.echo)) or "Interface\\Icons\\INV_Misc_Book_09")
   view.name:SetText(TP.Colored(one.name, one.tome.quality) .. (one.price and format("  %s%s %s|r", UI.GREY, one.sale and "seen"
     or "checked", TP.Ago(one.price.when)) or ""))
-  view.where:SetText(one.text)
-  view.known:SetText((one.wish and not one.names and format("%sOn %s wishlist, %s.|r ", UI.GOLD, whose, one.wish) or "") .. (#yes > 0 and "Known by "
+  view.where:SetText(Story(one) .. "\n" .. (one.wish and not one.names and format("%sOn %s wishlist, %s.|r ", UI.GOLD, whose, one.wish) or "") .. (#yes > 0 and "Known by "
     .. Names(yes) .. ". " or "") .. (#no > 0 and "Can still learn it: " .. Names(no) .. "." or ""))
 
   if view.most then
     FillBox(view.most, one)
   end
-
 
   local cheap = there and one.sale and one.low <= Most(one)
 
@@ -854,6 +936,11 @@ local function Refresh(view)
   -- nobody knows what's usual before the third day
   if view.ranks then
     UI.Show(view.heads[6], usual)
+    view.heads[1]:SetText(view.sort == "wanted" and "Most wanted first" or "Most expensive first")
+
+    for name, head in pairs(view.sorts) do
+      head:Paint(view.sort == name)
+    end
   end
 
   local open = import.open and not view.ranks
@@ -929,7 +1016,7 @@ end
 
 for _, one in ipairs({
   { "tomes", "TomeSearch", "INV_Misc_Book_09", 5, search, "The Echo tomes that your builds still need, and what they cost. A lasso waits for a good price." },
-  { "ranks", "TomeRanks", "INV_Misc_Book_11", 6, ranks, "All tomes by price. It warns you about the ones that a boss drops every time." },
+  { "ranks", "TomeRanks", "INV_Misc_Book_11", 6, ranks, "All tomes by price, or by how many builds want them. It says where each one drops, and whether it's worth its price." },
 }) do
   local view = one[5]
 

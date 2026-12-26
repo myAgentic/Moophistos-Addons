@@ -51,6 +51,11 @@ local function Coming(name, have)
   return one.count
 end
 
+-- how many of something are still in the mailbox, as far as anybody knows
+function TP.Coming(name)
+  return Coming(name, Bags()[name] or 0)
+end
+
 -- so many pieces of this were just bought
 function TP.Expect(name, count)
   local have = Bags()[name] or 0

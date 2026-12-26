@@ -13,7 +13,6 @@ local REST = 12                         -- seconds between two rounds
 local STEP = 0.4                        -- and between two searches
 local MANY = 25                         -- purchases of one thing in one round
 local GOLD = 10000
-local BOSS = 100 * GOLD                 -- the most to recommend for a tome that a boss drops every time
 
 local round                             -- the one that's going on. Another table: another round, and the old one stops.
 local lookedAt                          -- when the last one ended
@@ -73,23 +72,35 @@ TP.LASSO = "A lasso lies in wait for you. You say what you'd pay at the most, an
   .. "again and again. When something costs your Max price or less, it rings and holds it ready: one click, and it's yours. That click has to "
   .. "come from you, the game doesn't let an addon buy alone.\n\nThe gray numbers are my suggestions. Click one and type your own.\n\n"
 
--- A good price to wait for: a fifth below what the tome usually costs. Even if you'd sell it again, the auction house's fee wouldn't
--- make you lose gold. What a boss drops every time is never worth much. Returns it and why, or nil when nobody knows a price.
+-- A good price to wait for: a fifth below what the tome usually costs. Even if you'd sell it again, the auction house's fee wouldn't make you
+-- lose gold. When it's worth far more to those who want it for a build, somebody gives it away now and then, but not when you need it, so then
+-- it's half of what it's worth. When its boss drops it nearly every time, it's never worth more than going there. Returns the price and why, or
+-- nil when nobody knows one.
 function TP.LassoPrice(item)
   local known = TP.Price(tostring(item))
   local usual = known and known.usual or TP.Value(tostring(item))
-  local kind = TP.Worth(item)
-  local why = usual and format(known and known.sure and "it's usually %s" or "the last price was %s", TP.Coins(usual)) or "like similar tomes"
+  local worth, wanted = TP.TomeWorth(item)
+  local kind, drop = TP.Worth(item)
+  local most = (kind == "easy" or kind == "soon") and select(2, TP.Effort(drop)) or nil
+  local copper, why
 
-  usual = usual or Similar(item, kind)
-
-  if not usual then
-    return nil
-  elseif (kind == "easy" or kind == "soon") and usual * 0.8 > BOSS then
-    return BOSS, "a boss always drops it"
+  if worth and worth > (usual or 0) * 2 then
+    copper, why = worth * 0.5, TP.WantedWords(wanted)
+  elseif usual then
+    copper, why = usual * 0.8, format(known and known.sure and "it's usually %s" or "the last price was %s", TP.Coins(usual))
+  elseif worth then
+    copper, why = 10 * GOLD, TP.WantedWords(wanted)
+  else
+    copper, why = (Similar(item, kind) or 0) * 0.8, "like similar tomes"
   end
 
-  return Round(usual * 0.8), why
+  if copper == 0 then
+    return nil
+  elseif most and copper > most then
+    return Round(most), kind == "soon" and "soon a boss drops it" or format("%s gets it, too", TP.Runs(drop))
+  end
+
+  return Round(copper), why
 end
 
 -- can it look right now? In the game's own window it would take away the list that somebody is reading.
@@ -122,9 +133,15 @@ local function Jobs()
   return jobs
 end
 
--- how many pieces of a quest item it may still buy: no more than you've said, and no more than the quests want
+-- how many pieces of a quest item it may still buy: no more than you've said, and no more than the quests want. For a material: as long as something in
+-- the queue on the page Professions needs it.
 local function Left(name)
   local ware = TP.me.wares[name]
+
+  if ware.craft then
+    return TP.QueueWants(name) and ware.want - ware.got or 0
+  end
+
   local items, folded = TP.QuestItems(true)
   local missing = folded and ware.want or 0
 
@@ -394,9 +411,9 @@ function TP.SetLasso(item, copper, wish)
   Again()
 end
 
--- copper: the most to pay for one piece, nil takes it off. want: how many
-function TP.SetWare(name, copper, want)
-  TP.me.wares[name], told[name], TP.me.noes[name] = copper and { most = copper, want = want, got = 0 } or nil, nil, nil
+-- copper: the most to pay for one piece, nil takes it off. want: how many. craft: it's a material for the queue on the page Professions, not for a quest
+function TP.SetWare(name, copper, want, craft)
+  TP.me.wares[name], told[name], TP.me.noes[name] = copper and { most = copper, want = want, got = 0, craft = craft } or nil, nil, nil
   Again()
 end
 

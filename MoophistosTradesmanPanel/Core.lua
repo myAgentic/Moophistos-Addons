@@ -13,6 +13,10 @@ TP.COD = 100000000                      -- the most copper for a mail with cash 
 
 local GOLD = 10000
 
+-- What gold is worth on this server: an hour of farming brings 1,000 to 2,000 gold, just from what vendors pay. What costs less than LITTLE is
+-- nearly given away. All pages go by these two.
+TP.HOUR, TP.LITTLE = 1500 * GOLD, 50 * GOLD
+
 -- Settings. What isn't in the saved ones comes from here.
 
 local DEFAULTS = {
@@ -25,7 +29,7 @@ local DEFAULTS = {
   anywhere = false,                     -- with the Toolbelt's bank: also after collecting mail
   grey = true,                          -- sell gray items whenever a vendor opens
   junk = false,                         -- and known tomes that aren't worth an auction
-  tomes = 5,                            -- those are the ones that bring less than this many gold
+  tomes = 25,                           -- those are the ones that bring less than this many gold
   spare = true,                         -- keep tomes that another character of yours could learn
   pending = true,                       -- throw away the auction house's "sale pending" notes
   hours = 2,                            -- how long auctions run: 1, 2 or 3 for 12, 24 or 48 hours
@@ -35,9 +39,18 @@ local DEFAULTS = {
   face = true,                          -- Moophisto on top of the window
   guide = true,                         -- nobody has seen the first card yet, see Guide.lua
   walked = {},                          -- the walkthroughs that you've been through
-  draw = false,                         -- get missing gold out of the Warband bank when something is bought
+  places = {},                          -- where you've put the windows: name -> { x, y }, and their size
+  draw = true,                          -- get missing gold out of the Warband bank when something is bought
   mine = false,                         -- the page Buy only shows what this character can use
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
+  terms = 1,                            -- the version of the terms for trading DP that you've agreed to, see Kin.lua
+  post = true,                          -- the page Mail opens by itself at a mailbox
+  where = true,                         -- tooltips say where you have more of a thing
+  bulk = false,                         -- the Warband bank is filled by itself whenever a bank opens, see Bulk.lua
+  bulktomes = true,                     -- with tomes that another character still needs
+  bulkown = true,                       -- with Ebonhold's own items
+  bulkgoods = true,                     -- and with materials for profession contracts
+  trade = false,                        -- profession contracts put what they want into the queue, see Crafts.lua
   ready = false,                        -- at the first vendor it has asked whether it may sell gray things by itself
 }
 
@@ -49,6 +62,11 @@ local function Safe(run, ...)
 
   if not ok and not failed[problem] then
     failed[problem] = true
+
+    if MooHerd then
+      MooHerd:Trouble("T", problem)
+    end
+
     geterrorhandler()(problem)
   end
 
@@ -169,19 +187,20 @@ function TP.Load()
     end
   end
 
-  -- In the test versions a tome that you know was junk below 50 gold, and that gave good ones away. Whoever has never touched that gets the
-  -- new limit, once.
-  if not db.since and TP.opt.tomes == 50 then
-    TP.opt.tomes = DEFAULTS.tomes
+  -- Version 1.1, once: a tome that you know is junk below 25 gold, for whoever has never touched the old limit. And missing gold comes out of the
+  -- Warband bank when you buy something, unless you switch that off again.
+  if (db.since or 0) < 3 then
+    TP.opt.tomes = (TP.opt.tomes == 5 or not db.since and TP.opt.tomes == 50) and DEFAULTS.tomes or TP.opt.tomes
+    TP.opt.draw = true
   end
 
-  db.since = 2
+  db.since = 3
 
   -- every realm has its own auction house, its own gold and its own characters
   local realm = Under(Under(db, "realms"), GetRealmName())
 
   for _, name in ipairs({ "prices", "sold", "people", "asked", "choice", "stacks", "recent", "warband", "contracts", "wares",
-    "reviews" }) do
+    "reviews", "kin", "looks" }) do
     Under(realm, name)
   end
 
@@ -216,6 +235,9 @@ function TP.Load()
 
   Under(me, "services")                 -- your posts on the services list, see Services.lua
   Under(me, "orders")                   -- your orders on the DP market, see Orders.lua. me.dp and me.want are your posts there.
+  Under(me, "stays")                    -- items that this character doesn't put into the Warband bank: item -> true, see Bulk.lua
+  Under(realm, "asked")                 -- what profession contracts have ever asked for: name -> true
+  Under(me, "find")                     -- tomes that you look for yourself: item -> { since, tries }, see Find.lua
   Under(me, "coming")                   -- what you've bought and what is still in the mailbox, see Contracts.lua
 
   for name, ware in pairs(me.wares) do
@@ -364,7 +386,8 @@ function TP.Ago(when)
 end
 
 -- Items. A key is the item's number. An affix of rank V makes another thing out of it, so then its number follows after a ":". All other
--- endings are left out, see Affixes.lua. The second return is the key for the price of the V, if there's one on it.
+-- endings are left out, see Affixes.lua. The second return is the key for the price of the V, if there's one on it, and the third one is true
+-- when it has an ending that the game has given it by chance, see Stats.lua.
 
 function TP.Key(link)
   if type(link) ~= "string" then
@@ -376,10 +399,10 @@ function TP.Key(link)
   if not id or suffix == "0" then
     return id or match(link, "item:(%d+)")
   elseif TP.LowAffix(tonumber(suffix), link) then
-    return id
+    return id, nil, not TP.IsAffix(tonumber(suffix))
   end
 
-  return id .. ":" .. suffix, TP.ReadAffix(tonumber(suffix), link)
+  return id .. ":" .. suffix, TP.ReadAffix(tonumber(suffix), link), false
 end
 
 function TP.Id(key)
@@ -404,6 +427,23 @@ local function Reader()
   reader:ClearLines()
 
   return reader
+end
+
+-- the lines at the left of an item's tooltip, for a link
+function TP.ReadTip(link)
+  local lines = {}
+
+  Reader():SetHyperlink(link)
+
+  for index = 1, reader:NumLines() do
+    local line = _G["TradesmanPanelReaderTextLeft" .. index]
+
+    lines[index] = line and line:GetText() or ""
+  end
+
+  reader:Hide()
+
+  return lines
 end
 
 -- What the game has never seen has no picture yet. The server tells about an item as soon as a tooltip wants to show it, so the hidden one
@@ -597,6 +637,7 @@ end)
 TP.On("PLAYER_LOGIN", function()
   TP.Load()
   CountGold()
+  MooHerd:Join("T", "Moophisto's Tradesman Panel", TP.VERSION, Under(TradesmanPanelDB, "herd"))
 
   -- the other files get going in the order of the list
   for _, start in ipairs(TP.starts) do

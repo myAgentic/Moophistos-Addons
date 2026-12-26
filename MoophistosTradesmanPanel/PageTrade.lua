@@ -1,4 +1,4 @@
--- The pages Sell and My auctions
+-- The page Sell
 
 local _, TP = ...
 
@@ -244,10 +244,10 @@ local function Choose(key, itself)
   sell.size:SetText(tostring(sell.stack))
   sell.number:SetText(tostring(sell.stacks))
 
-  local price, when, basis = TP.Fair(key)
+  local price, when, basis, wanted = TP.Fair(key)
 
   sell.basis = basis or key
-  SetPrice(price, price and (price ~= TP.Value(key) and "usual" or when and "seen" or "other") or nil)
+  SetPrice(price, price and (wanted and "wanted" or price ~= TP.Value(key) and "usual" or when and "seen" or "other") or nil)
 
   if not TP.AtAuction() then
     return
@@ -325,6 +325,20 @@ local function Range()
     TP.Coins(TP.Round(list[floor(#list * 3 / 4)]))) or ""
 end
 
+-- why a tome that others give away is worth more
+local function Demand()
+  local wanted, cheap = TP.Wanted(TP.Id(sell.key)), 0
+
+  for _, row in ipairs(sell.rows) do
+    cheap = cheap + (not row.mine and sell.unit and row.unit < sell.unit * 0.5 and 1 or 0)
+  end
+
+  local words = format("%d of %d builds want it.", wanted.count, wanted.of)
+
+  return cheap > 0 and format("%s %s far cheaper, and yours sells after %s.", words, cheap == 1 and "One is" or cheap .. " are", cheap == 1 and "that one" or "those") or words
+    .. " Nobody else sells one for less."
+end
+
 local function Reason()
   local affix, known = Affix(), TP.Price(sell.basis)
 
@@ -334,6 +348,8 @@ local function Reason()
     return UI.ORANGE .. sell.why .. "|r"
   elseif sell.typed then
     return "Your own price."
+  elseif sell.reason == "wanted" then
+    return sell.looked and Demand() or format("%d of %d builds want it.", TP.Wanted(TP.Id(sell.key)).count, TP.Wanted(TP.Id(sell.key)).of)
   elseif sell.reason == "under" and known and known.sure and sell.unit > known.usual * DEAR then
     return format("Just below the others. They want far more than the usual %s.", TP.Coins(known.usual))
   elseif sell.reason == "seen" then
@@ -355,7 +371,11 @@ local Post
 
 function Post(sure)
   local item = Find(sell.key)
-  local usual = sell.unit and TP.TooCheap(sell.basis or sell.key, sell.unit)
+  local usual, wanted = nil, nil
+
+  if sell.unit then
+    usual, wanted = TP.TooCheap(sell.basis or sell.key, sell.unit, sell.looked and #sell.rows or nil)
+  end
 
   if not item or TP.Posting() then
     return
@@ -365,7 +385,8 @@ function Post(sure)
     return UI.Ask("It's on your wishlist", format("%s is on the wishlist of this character. Learn it instead of selling it.", item.link), "Post it anyway",
       function() Post(true) end, "Keep it")
   elseif sure ~= true and usual then
-    return UI.Ask("That's cheap", format("It usually costs %s for one. Post it for %s all the same?", TP.Money(usual), TP.Money(sell.unit)),
+    return UI.Ask("That's cheap", format(wanted and TP.WantedWords(wanted) .. ", so it's worth about %s. Post it for %s all the same?"
+      or "It usually costs %s for one. Post it for %s all the same?", TP.Money(usual), TP.Money(sell.unit)),
       "Post it", function() Post(true) end)
   end
 
@@ -727,190 +748,4 @@ TP.Page({
       hours = { form, 216, -4, 154, 42 }, sums = sell.bar, others = sell.others, post = sell.post, picked = sell.key, clicks = sell.clicks or 0,
       posting = TP.Posting() and true or false }
   end,
-})
-
--- My auctions
-
-local mine = {}
-local checked = {}                      -- key -> { when, unit of the cheapest one of somebody else }
-local checking
-
--- each of your auctions, together with the same ones: { key, link, name, texture, quality, count, buyout, unit, same, left, sold }
-local function MyList()
-  local list, seen = {}, {}
-
-  for _, row in ipairs((TP.Own())) do
-    local id = format("%s/%d/%d/%s", row.key, row.buyout, row.count, tostring(row.sold))
-    local one = seen[id]
-
-    if one then
-      one.same, one.left = one.same + 1, min(one.left or 4, row.left or 4)
-    else
-      one = { key = row.key, link = row.link, name = row.name, texture = row.texture, quality = row.quality, count = row.count,
-        buyout = row.buyout, unit = row.unit, same = 1, left = row.left, sold = row.sold }
-      seen[id] = one
-      list[#list + 1] = one
-    end
-  end
-
-  for _, one in ipairs(list) do
-    local other = checked[one.key]
-
-    one.state = one.sold and "sold" or not other and "?" or not other.unit and "only" or other.unit < one.unit and "under" or "first"
-    one.other = other and other.unit
-  end
-
-  local order = { sold = 1, under = 2, ["?"] = 3, first = 4, only = 5 }
-
-  table.sort(list, function(a, b)
-    if order[a.state] ~= order[b.state] then
-      return order[a.state] < order[b.state]
-    elseif a.name ~= b.name then
-      return a.name < b.name
-    elseif a.key ~= b.key then
-      return a.key < b.key
-    elseif a.unit ~= b.unit then
-      return a.unit < b.unit
-    end
-
-    return a.count < b.count
-  end)
-
-  return list
-end
-
--- looks up what others want for the same things, one after the other
-local function CheckMine()
-  local keys, seen = {}, {}
-
-  for _, row in ipairs((TP.Own())) do
-    if not row.sold and not seen[row.key] then
-      seen[row.key] = true
-      keys[#keys + 1] = row
-    end
-  end
-
-  checking = { all = #keys, at = 0 }
-
-  local function Next()
-    checking.at = checking.at + 1
-
-    local row = keys[checking.at]
-
-    if not row or not TP.AtAuction() then
-      checking = nil
-      TP.Changed()
-      return
-    end
-
-    TP.Market(row.key, function(rows, why)
-      if not why then
-        local other
-
-        for _, one in ipairs(rows) do
-          if not one.mine then
-            other = one.unit
-            break
-          end
-        end
-
-        checked[row.key] = { unit = other }
-      end
-
-      TP.After(0.1, Next)
-    end, true)
-  end
-
-  Next()
-end
-
-local function TakeBack()
-  local one = mine.chosen
-
-  UI.Ask("Take it back?", format("%s%s%s comes back by mail. The deposit that you've paid for it is lost.", TP.Picture(one.key, 18), one.link,
-    one.count > 1 and " x" .. one.count or ""), "Take it back", function()
-      TP.TakeBack(one, function(ok, why)
-        TP.Tell(ok and format("%s is on its way back to your mailbox.", one.link) or why, not ok)
-      end)
-    end)
-end
-
-local STATES = {
-  sold = "|cffffd100Sold, gold comes by mail|r",
-  first = "|cff60e070The cheapest|r",
-  only = "|cff60e070The only one|r",
-  ["?"] = "|cffb5ada2Not checked yet|r",
-}
-
-local function BuildMine(page)
-  mine.check = UI.Push(page, "Am I the cheapest?", 0, -1, 160, CheckMine)
-  mine.sum = UI.Label(page, "GameFontHighlightSmall", 172, -7, 500)
-
-  local box = UI.Box(page, 0, -30, TP.WIDE, 298)
-
-  mine.box = box
-
-  for _, one in ipairs({ { "Item", 10, 200 }, { "For one", 232, 86, "RIGHT" }, { "All of it", 324, 86, "RIGHT" }, { "State", 424, 130 },
-    { "Still up", 566, 100 } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
-  end
-
-  mine.list = UI.List(box, 1, -23, TP.WIDE - 2, 15, 18, { { 24, 208 }, { 231, 86, "RIGHT" }, { 323, 86, "RIGHT" }, { 423, 140 },
-    { 565, 92 } }, function(row, one)
-      row.icon:SetTexture(one.texture)
-      row.text[1]:SetText(format("%s%s%s", TP.ListName(one.key, one.name, one.quality), one.count > 1 and " x" .. one.count or "", one.same > 1
-        and format("  %s%d times|r", UI.GREY, one.same) or ""))
-      row.text[2]:SetText(one.buyout > 0 and TP.Exact(one.unit) or "-")
-      row.text[3]:SetText(one.buyout > 0 and TP.Exact(one.buyout) or "only bids")
-      row.text[4]:SetText(STATES[one.state] or format("%sOthers from %s|r", UI.ORANGE, TP.Coins(one.other)))
-      row.text[5]:SetText(one.sold and "" or UI.GREY .. (TP.LEFT[one.left] or "") .. "|r")
-    end, function(one)
-      mine.chosen = one
-    end)
-  mine.word = UI.Label(box, "GameFontHighlightSmall", 100, -110, TP.WIDE - 200, "CENTER")
-
-  local foot = UI.Box(page, 0, -336, TP.WIDE, 36)
-
-  mine.back = UI.Quiet(UI.Push(foot, "Take it back", 7, -7, 130, TakeBack))
-  mine.open = UI.Push(foot, "Open the auction house", 7, -7, 170, TP.OpenAuction)
-  mine.hint = UI.Label(foot, "GameFontHighlightSmall", 148, -6, 520)
-end
-
-local function RefreshMine()
-  local there, list, all, worth = TP.AtAuction(), MyList(), 0, 0
-  local chosen
-
-  for _, one in ipairs(list) do
-    all, worth = all + one.same, worth + one.buyout * one.same
-
-    if mine.chosen and one.key == mine.chosen.key and one.buyout == mine.chosen.buyout and one.count == mine.chosen.count
-      and one.sold == mine.chosen.sold then
-      chosen = one
-    end
-  end
-
-  mine.chosen = chosen
-  mine.list.selected = chosen
-  mine.list:Set(list)
-  mine.word:SetText(#list > 0 and "" or there and "You have nothing for sale." or TP.Owns("auction") and "Open the auction house to see your auctions." or "Talk to any auctioneer to see your "
-    .. "auctions.")
-  mine.sum:SetText(#list > 0 and format("%s for %s. After the fee of %d%% that's %s.", TP.Plural(all, "auction"), TP.Money(worth),
-    TP.Cut() * 100 + 0.5, TP.Money(TP.Net(worth))) or "")
-  mine.check:SetText(checking and format("Checking %d of %d", min(checking.at, checking.all), checking.all) or "Am I the cheapest?")
-  UI.Enable(mine.check, there and #list > 0 and not checking)
-  UI.Show(mine.back, there)
-  UI.Show(mine.open, not there and TP.Owns("auction"))
-  UI.Enable(mine.back, chosen and not chosen.sold)
-  mine.hint:SetText(chosen and chosen.state == "under" and "Somebody is cheaper. Taking it back costs you the deposit, so it's often "
-    .. "better to wait: the cheaper ones may be gone soon." or there and #list > 0 and "Pick one to take it back." or "")
-end
-
-TP.Page({
-  name = "mine", title = "My auctions",
-  about = "What you have up right now, and whether somebody is cheaper.",
-  icon = "INV_Scroll_03", place = 4,
-  build = BuildMine,
-  refresh = RefreshMine,
-  show = TP.AskOwn,
-  parts = function() return { check = mine.check, list = mine.box, back = mine.back } end,
 })

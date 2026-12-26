@@ -190,10 +190,10 @@ local function ReadRow(list, index)
 
   count, buyout = max(1, count or 1), buyout or 0
 
-  local key, affix = TP.Key(link)
+  local key, affix, chance = TP.Key(link)
 
   return {
-    key = key, affix = affix, link = link, name = name, texture = texture, count = count, quality = quality, bid = bid, buyout = buyout,
+    key = key, affix = affix, chance = chance, link = link, name = name, texture = texture, count = count, quality = quality, bid = bid, buyout = buyout,
     unit = buyout / count, offer = offer or 0, leading = leading, owner = owner, sold = sold == 1, index = index,
     mine = owner and TP.realm.people[owner] and true or false, left = GetAuctionItemTimeLeft(list, index),
   }, not owner
@@ -316,14 +316,20 @@ local function Ours(job)
   return true
 end
 
--- notes the lowest price of a thing, and how many auctions it has: key -> { copper for one, auctions }
-local function Note(best, key, unit)
+-- Notes the lowest price of a thing, and how many auctions it has: key -> { copper for one, auctions, look, what that one costs }. look: the
+-- link of the cheapest one with an ending that the game has given it by chance.
+local function Note(best, key, unit, look)
   local one = best[key]
 
   if one then
     one[1], one[2] = min(one[1], unit), one[2] + 1
   else
-    best[key] = { unit, 1 }
+    one = { unit, 1 }
+    best[key] = one
+  end
+
+  if look and (not one[4] or unit < one[4]) then
+    one[3], one[4] = look, unit
   end
 end
 
@@ -336,7 +342,8 @@ local function ReadWhole(job)
   local function One(index)
     -- asking for it also makes the game get what it doesn't know yet
     local _, _, count, _, _, _, _, _, buyout = GetAuctionItemInfo("list", index)
-    local key, affix = TP.Key(GetAuctionItemLink("list", index))
+    local link = GetAuctionItemLink("list", index)
+    local key, affix, chance = TP.Key(link)
 
     if not key then
       return false
@@ -345,7 +352,7 @@ local function ReadWhole(job)
     if (buyout or 0) > 0 then
       local unit = buyout / max(1, count or 1)
 
-      Note(best, key, unit)
+      Note(best, key, unit, chance and link)
 
       if affix then
         Note(best, affix, unit)
@@ -626,7 +633,7 @@ end)
 local function Best(best, rows, affixes)
   for _, row in ipairs(rows) do
     if row.buyout > 0 then
-      Note(best, row.key, row.unit)
+      Note(best, row.key, row.unit, row.chance and row.link)
 
       if row.affix and affixes then
         Note(best, row.affix, row.unit)
@@ -637,7 +644,7 @@ end
 
 local function SaveBest(best)
   for key, one in pairs(best) do
-    TP.SavePrice(key, one[1], one[2])
+    TP.SavePrice(key, one[1], one[2], false, one[3])
   end
 end
 
@@ -892,7 +899,7 @@ function TP.SaveWhole(job, why)
     end
   end
 
-  TP.Spread(keys, function(key) TP.SavePrice(key, best[key][1], best[key][2], true) end, function()
+  TP.Spread(keys, function(key) TP.SavePrice(key, best[key][1], best[key][2], true, best[key][3]) end, function()
     -- what wasn't there isn't for sale any more
     for key in pairs((why or job.holes) and {} or TP.realm.prices) do
       if not best[key] then

@@ -52,7 +52,7 @@ end
 
 -- the lowest price for one piece that was seen just now, and how many auctions there were. low = nil: none for sale. quiet: there are many
 -- more to come, and the lists in the window can wait for the last one.
-function TP.SavePrice(key, low, count, quiet)
+function TP.SavePrice(key, low, count, quiet, look)
   local old, days, today = TP.Price(key), {}, Today()
   local lowest = low
 
@@ -72,6 +72,10 @@ function TP.SavePrice(key, low, count, quiet)
 
   low = low and floor(low + 0.5) or old and old.low
   TP.realm.prices[key] = format("%s:%d:%d:%s", low or "", count, time(), table.concat(days, ","))
+
+  if look then
+    TP.KeepLook(key, look)
+  end
 
   if not quiet then
     TP.Turn()
@@ -158,19 +162,58 @@ function TP.Usual(key)
   return price and price.sure and price.usual or nil, not top and "It" or basis == TP.Base(key) and "The thing itself" or top.name
 end
 
--- Is that far too little for one piece? Then it returns what it usually costs. Somebody's typo is no price to follow.
-function TP.TooCheap(key, unit)
+-- What a tome is worth because builds want it, see Wanted.lua, and how many do: only when that's more than what it usually costs. nil for
+-- everything else.
+local function Wish(key, sellers)
+  local worth, wanted = TP.TomeWorth(key, sellers)
+  local price = worth and TP.Price(key)
+
+  if worth and worth > 0 and not (price and price.sure and price.usual >= worth) then
+    return worth, wanted
+  end
+end
+
+-- somebody's typo is no price to follow: what one usually costs, when unit is far below that
+local function Typo(key, unit)
   local price = TP.Price(key)
 
   return price and price.sure and unit < price.usual * 0.5 and price.usual or nil
 end
 
--- What one piece is worth: the lowest price that was seen, unless that's far below what it usually costs. All pages go by this one, so that they
--- say the same. Returns the same as TP.Value.
+-- Is that far too little for one piece? Then it returns what it usually costs, or what a tome is worth, and with that how many builds want it.
+function TP.TooCheap(key, unit, sellers)
+  local price = TP.Price(key)
+  local worth, wanted = Wish(key, sellers or price and price.count)
+
+  if worth and unit < worth * 0.5 then
+    return worth, wanted
+  end
+
+  return Typo(key, unit)
+end
+
+-- For somebody who buys: what one piece costs at the auction house, whatever it's worth. Returns the same as TP.Value.
+function TP.Costs(key)
+  local value, when, basis = TP.Value(key)
+
+  return value and (Typo(basis or key, value) or value), when, basis
+end
+
+-- For somebody who sells: what one piece is worth. The lowest price that was seen, unless that's far below what it usually costs, or below what a tome is worth to those
+-- who need it for a build. All pages go by this one, so that they say the same. Returns the same as TP.Value, and TP.Wanted(item) when that has
+-- made the price.
 function TP.Fair(key)
   local value, when, basis = TP.Value(key)
 
-  return value and (TP.TooCheap(basis or key, value) or value), when, basis
+  if not value then
+    local worth, wanted = Wish(key)
+
+    return worth, nil, worth and key or nil, wanted
+  end
+
+  local more, wanted = TP.TooCheap(basis or key, value)
+
+  return more or value, when, basis, wanted
 end
 
 -- The auction house's share. Your own sales show the real one, see Mail.lua.
@@ -206,11 +249,24 @@ end
 --   "mine"   yours are the cheapest already, so the same price again
 --   "gap"    very few are much cheaper than all others. They are gone soon, so it's a bit below the others.
 --   "under"  a bit below the cheapest
+--   "wanted" a tome that many builds want, and those that are cheaper are nearly given away
 function TP.Advice(rows, key)
   local first, known = rows[1], TP.Price(key)
   local usual = known and (known.usual or known.low)
+  local worth = Wish(key, #rows)
 
-  if not first then
+  if worth and not first then
+    return worth, "wanted"
+  elseif worth and not first.mine and first.unit < worth * 0.5 then
+    -- after all of those that nearly cost nothing
+    for _, row in ipairs(rows) do
+      if row.unit >= worth * 0.5 and row.unit <= worth then
+        return row.mine and floor(row.unit) or max(1, floor(row.unit) - 1), "wanted"
+      end
+    end
+
+    return worth, "wanted"
+  elseif not first then
     return usual, usual and (known.sure and "first" or "once") or nil
   elseif first.mine then
     return floor(first.unit), "mine"
@@ -255,6 +311,12 @@ TP.OnStart(function()
     -- in the test versions every ending had prices of its own
     if not price or time() - price.when > FORGET or TP.LowAffix(tonumber(match(key, ":(%-?%d+)$"))) then
       TP.realm.prices[key] = nil
+    end
+  end
+
+  for key in pairs(TP.realm.looks) do
+    if not TP.realm.prices[key] then
+      TP.realm.looks[key] = nil
     end
   end
 end)

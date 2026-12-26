@@ -1,0 +1,833 @@
+-- Professions: every recipe of this character, what's missing for it, what it costs and brings, and one queue for all professions together. The game
+-- only tells about a profession while it's open. So the panel opens it for a moment without the game's window, reads it, and remembers.
+
+local ADDON, TP = ...
+
+local ceil, floor, huge, max, min = math.ceil, math.floor, math.huge, math.max, math.min
+local format, gmatch, lower, match = string.format, string.gmatch, string.lower, string.match
+
+local PATIENCE = 1.5                    -- seconds until something that should have happened needs another click
+local DAY = 86400
+
+-- { its name here, the spell that opens it, icon, the spell whose name the game writes over it }
+TP.TRADES = {
+  { "alchemy", 2259, "Trade_Alchemy" }, { "blacksmithing", 2018, "Trade_BlackSmithing" }, { "enchanting", 7411, "Trade_Engraving" }, { "engineering", 4036, "Trade_Engineering" },
+  { "inscription", 45357, "INV_Inscription_Tradeskill01" }, { "jewelcrafting", 25229, "INV_Misc_Gem_01" }, { "leatherworking", 2108, "Trade_LeatherWorking" },
+  { "mining", 2656, "Trade_Mining", 2575 }, { "tailoring", 3908, "Trade_Tailoring" }, { "cooking", 2550, "INV_Misc_Food_15" }, { "firstaid", 3273, "Spell_Holy_SealOfSacrifice" },
+}
+
+local byName, byLine = {}, {}
+
+-- the names of the professions in the game's own language
+local function Learn()
+  for _, trade in ipairs(TP.TRADES) do
+    if not trade.spell then
+      trade.spell = (GetSpellInfo(trade[2]))
+      trade.title = trade[4] and (GetSpellInfo(trade[4])) or trade.spell or trade[1]
+      byName[trade[1]] = trade
+
+      if trade.spell then
+        byLine[trade.spell], byLine[trade.title] = trade, trade
+      end
+    end
+  end
+end
+
+function TP.Trade(name)
+  Learn()
+
+  return byName[name]
+end
+
+local function Store()
+  if type(TP.me.crafts) ~= "table" then
+    TP.me.crafts = {}
+  end
+
+  return TP.me.crafts
+end
+
+-- The professions of this character: { name, title, icon, rank, top, seen = when its recipes were read, count = how many it has }
+function TP.Trades()
+  local list, ranks = {}, {}
+
+  Learn()
+
+  for index = 1, GetNumSkillLines and GetNumSkillLines() or 0 do
+    local name, header, _, rank, _, _, top = GetSkillLineInfo(index)
+
+    if name and not header then
+      ranks[name] = { rank, top }
+    end
+  end
+
+  for _, trade in ipairs(TP.TRADES) do
+    -- a spell can only be asked for by its name when it's in your spellbook
+    if trade.spell and GetSpellInfo(trade.spell) then
+      local known, skill = Store()[trade[1]], ranks[trade.title]
+
+      list[#list + 1] = { name = trade[1], title = trade.title, icon = trade[3], rank = skill and skill[1] or known and known.rank, top = skill and skill[2] or known and known.top, seen = known
+        and known.seen, count = known and known.count or 0 }
+    end
+  end
+
+  return list
+end
+
+-- Reading
+
+local own = false                       -- this panel has opened the profession, so it's without the game's window and without filters
+local readAt = 0
+local version = 0                       -- goes up when there are other recipes than before
+
+local function Read()
+  local linked = IsTradeSkillLinked and IsTradeSkillLinked()
+  local line, rank, top = GetTradeSkillLine()
+  local trade = byLine[line or ""]
+
+  if linked or not trade then
+    return nil
+  end
+
+  local old = Store()[trade[1]]
+  local list, count, whole, news = {}, 0, true, false
+
+  for index = 1, GetNumTradeSkills() do
+    local name, kind = GetTradeSkillInfo(index)
+
+    if name and kind ~= "header" and kind ~= "subheader" then
+      local made, recipe = GetTradeSkillItemLink(index), GetTradeSkillRecipeLink(index)
+      local spell = tonumber(match(recipe or "", "enchant:(%d+)") or match(made or "", "enchant:(%d+)"))
+      local low, high = GetTradeSkillNumMade(index)
+      local parts, fine = {}, true
+
+      for at = 1, GetTradeSkillNumReagents(index) do
+        local _, _, need = GetTradeSkillReagentInfo(index, at)
+        local id = match(GetTradeSkillReagentItemLink(index, at) or "", "item:(%d+)")
+
+        parts[at] = format("%s*%d", id or "0", need or 0)
+        fine = fine and id ~= nil and need ~= nil
+      end
+
+      if spell and fine then
+        list[spell] = format("%s|%d|%d|%s|%s|%s", match(made or "", "item:(%d+)") or "0", max(1, low or 1), max(1, high or low or 1), kind or "?", table.concat(parts, ","), name)
+        count = count + 1
+      else
+        whole = false                   -- the game doesn't know all of the materials yet, a moment later it does
+      end
+    end
+  end
+
+  if count == 0 then
+    return nil
+  elseif not old or not own then
+    -- somebody has it open, perhaps with a filter: what's missing here isn't gone
+    for spell, text in pairs(old and old.list or {}) do
+      if not list[spell] then
+        list[spell], count = text, count + 1
+      end
+    end
+  elseif not whole then
+    for spell, text in pairs(old.list) do
+      if not list[spell] then
+        list[spell], count = text, count + 1
+      end
+    end
+  end
+
+  for spell, text in pairs(list) do
+    news = news or not old or old.list[spell] ~= text
+  end
+
+  news = news or old and old.count ~= count
+  Store()[trade[1]] = { rank = rank, top = top, seen = time(), count = count, list = list }
+  readAt = GetTime()
+
+  if news then
+    version = version + 1
+    TP.Turn()
+  end
+
+  return trade[1], whole
+end
+
+-- Recipes, ready to be used: { spell, trade, name, item, key, low, high, kind, parts = { { id, need }, ... } }
+local recipes, bySpell, byItem, recipesFrom = {}, {}, {}, nil
+
+function TP.Recipes()
+  if recipesFrom == version then
+    return recipes
+  end
+
+  recipes, bySpell, byItem, recipesFrom = {}, {}, {}, version
+
+  for trade, known in pairs(Store()) do
+    if type(known) == "table" and type(known.list) == "table" and byName[trade] then
+      for spell, text in pairs(known.list) do
+        local item, low, high, kind, parts, name = match(text, "^(%d+)|(%d+)|(%d+)|([^|]*)|([^|]*)|(.*)$")
+
+        if name then
+          local one = { spell = spell, trade = trade, name = name, item = tonumber(item), low = tonumber(low), high = tonumber(high), kind = kind, parts = {} }
+
+          one.key = one.item > 0 and item or nil
+          one.item = one.item > 0 and one.item or nil
+
+          for id, need in gmatch(parts, "(%d+)%*(%d+)") do
+            one.parts[#one.parts + 1] = { tonumber(id), tonumber(need) }
+          end
+
+          recipes[#recipes + 1], bySpell[spell] = one, one
+
+          if one.item then
+            byItem[one.item] = byItem[one.item] or one
+          end
+        end
+      end
+    end
+  end
+
+  table.sort(recipes, function(a, b)
+    if a.name ~= b.name then
+      return a.name < b.name
+    end
+
+    return a.spell < b.spell
+  end)
+
+  return recipes
+end
+
+function TP.Recipe(spell)
+  TP.Recipes()
+
+  return bySpell[spell]
+end
+
+-- the recipe that makes an item, if you know one
+function TP.MadeBy(item)
+  TP.Recipes()
+
+  return byItem[item]
+end
+
+function TP.IsTormented(recipe)
+  return match(lower(recipe.name), "tormented") ~= nil
+end
+
+function TP.Average(recipe)
+  return (recipe.low + recipe.high) / 2
+end
+
+-- What one piece of a material costs: at a vendor when one has it, or at the auction house. Returns the price and whether that's a vendor.
+function TP.MaterialCost(id)
+  local vendor, house = TP.AtVendors(id), TP.Costs(tostring(id))
+
+  if vendor and (not house or vendor <= house) then
+    return vendor, true
+  end
+
+  return house, false
+end
+
+local states, statesAt = {}, nil
+
+-- About a recipe right now: { can = how often with what's in your bags, with = how often with your banks as well, cost, value = what all of it brings after the
+-- fee, profit }. A sum that nobody knows is nil.
+function TP.RecipeState(recipe)
+  if statesAt ~= TP.turn then
+    states, statesAt = {}, TP.turn
+  end
+
+  local state = states[recipe.spell]
+
+  if state then
+    return state
+  end
+
+  local can, with, cost = huge, huge, 0
+
+  for _, part in ipairs(recipe.parts) do
+    local have, stored = TP.Have(part[1])
+    local price = TP.MaterialCost(part[1])
+
+    can, with = min(can, floor(have / part[2])), min(with, floor((have + stored) / part[2]))
+    cost = cost and price and cost + price * part[2] or nil
+  end
+
+  local value = recipe.key and TP.Fair(recipe.key)
+
+  value = value and TP.Net(value * TP.Average(recipe)) or nil
+  state = { can = can == huge and 0 or can, with = with == huge and 0 or with, cost = cost, value = value, profit = cost and value and value - cost or nil }
+  states[recipe.spell] = state
+
+  return state
+end
+
+-- The queue: { { spell, count = how often it's still to be made, from = the contract that wants it }, ... }
+
+local function Queue()
+  if type(TP.me.queue) ~= "table" then
+    TP.me.queue = {}
+  end
+
+  return TP.me.queue
+end
+
+-- with the recipe of each, and without those that you've unlearned
+function TP.Queue()
+  local list = {}
+
+  for _, one in ipairs(Queue()) do
+    local recipe = TP.Recipe(one.spell)
+
+    if recipe then
+      list[#list + 1] = { recipe = recipe, count = one.count, from = one.from, state = TP.RecipeState(recipe), one = one }
+    end
+  end
+
+  return list
+end
+
+function TP.QueueAdd(recipe, count, from)
+  count = max(1, floor(count or 1))
+
+  for _, one in ipairs(Queue()) do
+    if one.spell == recipe.spell then
+      one.count, one.from = one.count + count, from or one.from
+      return TP.Turn()
+    end
+  end
+
+  Queue()[#Queue() + 1] = { spell = recipe.spell, count = count, from = from }
+  TP.Turn()
+end
+
+-- count = 0 takes it off
+function TP.QueueSet(spell, count)
+  for index, one in ipairs(Queue()) do
+    if one.spell == spell then
+      if count > 0 then
+        one.count = floor(count)
+      else
+        table.remove(Queue(), index)
+      end
+
+      return TP.Turn()
+    end
+  end
+end
+
+function TP.QueueClear()
+  TP.me.queue = {}
+  TP.Turn()
+end
+
+-- Everything that the queue needs: { { id, need, have, stored, missing, make = the recipe of yours that makes it, price, vendor }, ... }, what's missing comes
+-- first. What the queue makes itself doesn't have to be bought.
+function TP.QueueNeeds()
+  local need, made, list = {}, {}, {}
+
+  for _, one in ipairs(TP.Queue()) do
+    if one.recipe.item then
+      made[one.recipe.item] = (made[one.recipe.item] or 0) + one.count * TP.Average(one.recipe)
+    end
+
+    for _, part in ipairs(one.recipe.parts) do
+      need[part[1]] = (need[part[1]] or 0) + part[2] * one.count
+    end
+  end
+
+  for id, count in pairs(need) do
+    local have, stored = TP.Have(id)
+    local price, vendor = TP.MaterialCost(id)
+    local open = max(0, count - floor(made[id] or 0))
+    local name = TP.Thing(tostring(id))
+    local coming = name and TP.Coming(name) or 0
+
+    list[#list + 1] = { id = id, name = name or "Item " .. id, need = count, have = have, stored = stored, coming = coming, made = made[id], get = min(stored, max(0, open - have)), missing =
+      max(0, open - have - stored - coming), make = TP.MadeBy(id), price = price, vendor = vendor }
+  end
+
+  table.sort(list, function(a, b)
+    if (a.missing > 0) ~= (b.missing > 0) then
+      return a.missing > 0
+    elseif (a.get > 0) ~= (b.get > 0) then
+      return a.get > 0
+    end
+
+    return a.name < b.name
+  end)
+
+  return list
+end
+
+-- does something in the queue need a material with this name?
+function TP.QueueWants(name)
+  for _, one in ipairs(TP.QueueNeeds()) do
+    if one.name == name then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- the first thing in the queue that can be made with what's in your bags, and how often
+local function Ready()
+  for _, one in ipairs(TP.Queue()) do
+    if one.state.can > 0 then
+      return one, min(one.count, one.state.can)
+    end
+  end
+end
+
+TP.QueueReady = Ready
+
+-- Opening a profession without its window
+
+local hushed = false
+
+local function Hush(on)
+  if on and not hushed and UIParent:IsEventRegistered("TRADE_SKILL_SHOW") then
+    hushed = true
+    UIParent:UnregisterEvent("TRADE_SKILL_SHOW")
+  elseif not on and hushed then
+    hushed = false
+    UIParent:RegisterEvent("TRADE_SKILL_SHOW")
+  end
+end
+
+local function Watched()
+  return TradeSkillFrame ~= nil and TradeSkillFrame:IsVisible() and true or false
+end
+
+-- the profession that's open right now, whoever has opened it
+local function Line()
+  local line = GetTradeSkillLine()
+
+  return byLine[line or ""] and byLine[line][1] or nil
+end
+
+local function Unfilter()
+  SetTradeSkillSubClassFilter(0, 1, 1)
+  SetTradeSkillInvSlotFilter(0, 1, 1)
+  SetTradeSkillItemLevelFilter(0, 0)
+  SetTradeSkillItemNameFilter("")
+  TradeSkillOnlyShowMakeable(false)
+  ExpandTradeSkillSubClass(0)
+end
+
+local opening                           -- { trade, at, done(ok) }
+
+local function Opened(ok)
+  local one = opening
+
+  opening = nil
+  Hush(false)
+
+  if one then
+    TP.Safe(one.done, ok)
+  end
+end
+
+local function Open(trade, done)
+  if Line() == trade then
+    return done(true)
+  end
+
+  opening = { trade = trade, at = GetTime(), done = done }
+  Hush(not Watched())
+  own = not Watched()
+  CastSpellByName(TP.Trade(trade).spell)
+end
+
+local function Shut()
+  if own and not Watched() and Line() then
+    CloseTradeSkill()
+  end
+
+  own = false
+end
+
+-- Reads all professions, one after the other: job = { list, at, more = true: it needs another click for the next one }
+local job
+
+function TP.ReadingTrades()
+  return job
+end
+
+local ReadNext
+
+local function ReadOne(tries)
+  local _, whole = Read()
+
+  -- names of materials that the game has never seen come from the server
+  if not whole and tries < 6 then
+    return TP.After(0.5, function() ReadOne(tries + 1) end)
+  end
+
+  if job then
+    job.at = job.at + 1
+    TP.After(0.2, ReadNext)
+  end
+
+  TP.Changed()
+end
+
+function ReadNext()
+  local trade = job and job.list[job.at]
+
+  if not job then
+    return
+  elseif not trade then
+    Shut()
+
+    local count = #TP.Recipes()
+
+    job = nil
+    TP.Tell(format("I know %s now.", TP.Plural(count, "recipe")))
+    return TP.Changed()
+  end
+
+  job.more = false
+  Open(trade.name, function(ok)
+    if ok then
+      Unfilter()
+      ReadOne(1)
+    else
+      job.more = true                   -- the game wants a click for this one
+      TP.Changed()
+    end
+  end)
+end
+
+-- Only after a click. Returns false and why not.
+function TP.ReadTrades()
+  if job and job.more then
+    ReadNext()
+    return true
+  elseif job then
+    return false, "One moment, I'm already reading."
+  elseif UnitAffectingCombat("player") then
+    return false, "Not during a fight."
+  end
+
+  local list = TP.Trades()
+
+  if not list[1] then
+    return false, "This character has no profession yet."
+  end
+
+  job = { list = list, at = 1 }
+  ReadNext()
+  TP.Changed()
+
+  return true
+end
+
+-- Making things
+
+local run                               -- { spell, name, left, made, at, started, one }
+local again                             -- until when the profession stays open for one more click, because the game wants one
+local ONCE = "Click once more."
+
+function TP.Making()
+  return run
+end
+
+-- has the game asked for one more click?
+function TP.CraftAgain()
+  return again ~= nil and not run
+end
+
+local function Done(why)
+  local one = run
+
+  run = nil
+
+  if one then
+    if one.made > 0 then
+      TP.Tell(format("Made %s%s.%s", one.name, one.made > 1 and " " .. one.made .. " times" or "", why and " " .. why or ""))
+    elseif why then
+      TP.Tell(why == ONCE and "The game wants one more click for this." or why, true)
+    end
+
+    again = why == ONCE and GetTime() + 30 or nil
+    TP.Turn()
+
+    -- the hidden profession closes when nothing else comes, or the next click on it in your spellbook would only close it
+    local till = again
+
+    TP.After(till and 30 or 3, function()
+      if not run and not job and again == till then
+        again = nil
+        Shut()
+        TP.Changed()
+      end
+    end)
+  end
+end
+
+local function Find(spell)
+  for index = 1, GetNumTradeSkills() do
+    local _, kind = GetTradeSkillInfo(index)
+
+    if kind ~= "header" and tonumber(match(GetTradeSkillRecipeLink(index) or "", "enchant:(%d+)")) == spell then
+      return index
+    end
+  end
+end
+
+local function Make()
+  if not run then
+    return
+  end
+
+  local index = Find(run.spell)
+
+  if not index then
+    Unfilter()
+    index = Find(run.spell)
+  end
+
+  if not index then
+    return Done("This recipe isn't there. Press \"Read my professions\".")
+  end
+
+  local mine = run
+
+  mine.at = GetTime()
+  DoTradeSkill(index, mine.left)
+  TP.After(PATIENCE, function()
+    if run == mine and not mine.started then
+      Done(ONCE)
+    end
+  end)
+end
+
+-- the game says right away when it wants a click for something
+for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+  TP.On(event, function(addon)
+    if addon == ADDON and run and not run.started and not opening then
+      Done(ONCE)
+    end
+  end)
+end
+
+-- Makes the next thing in the queue, as often as your materials allow. Only after a click. Returns false and why not.
+function TP.CraftNext()
+  local one, count = Ready()
+
+  if run then
+    return false, "One moment, I'm still making " .. run.name .. "."
+  elseif job then
+    return false, "One moment, I'm reading your professions."
+  elseif UnitAffectingCombat("player") then
+    return false, "Not during a fight."
+  elseif not one then
+    return false, TP.Queue()[1] and "Your bags don't have the materials for anything in the queue." or "The queue is empty."
+  end
+
+  again = nil
+  run = { spell = one.recipe.spell, name = one.recipe.name, left = count, all = count, made = 0, at = GetTime(), cast = GetSpellInfo(one.recipe.spell) or one.recipe.name }
+  Open(one.recipe.trade, function(ok)
+    if ok then
+      Make()
+    else
+      Done(ONCE)
+    end
+  end)
+  TP.Changed()
+
+  return true
+end
+
+function TP.StopCrafting()
+  if run then
+    StopTradeSkillRepeat()
+    Done("Stopped.")
+  end
+end
+
+TP.On("TRADE_SKILL_SHOW", function()
+  Learn()
+
+  if opening then
+    if Line() == opening.trade then
+      Opened(true)
+    end
+  elseif not own then
+    TP.After(0.3, Read)
+  end
+end)
+
+TP.On("TRADE_SKILL_UPDATE", function()
+  -- somebody has the game's own window open
+  if TP.me and not opening and not job and not run and GetTime() - readAt > 2 then
+    readAt = GetTime()
+    TP.After(0.5, function()
+      if Line() then
+        Read()
+      end
+    end)
+  end
+end)
+
+TP.On("UNIT_SPELLCAST_START", function(unit, spell)
+  if unit == "player" and run and spell == run.cast then
+    run.started = true
+    TP.Changed()
+  end
+end)
+
+TP.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
+  if unit ~= "player" or not TP.me then
+    return
+  end
+
+  -- what you make by hand counts for the queue, too
+  for _, one in ipairs(Queue()) do
+    if GetSpellInfo(one.spell) == spell or (TP.Recipe(one.spell) or {}).name == spell then
+      TP.QueueSet(one.spell, one.count - 1)
+      break
+    end
+  end
+
+  if run and spell == run.cast then
+    run.started, run.made, run.left = true, run.made + 1, run.left - 1
+
+    if run.left <= 0 then
+      Done()
+    end
+
+    TP.Changed()
+  end
+end)
+
+for _, event in ipairs({ "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do
+  TP.On(event, function(unit, spell)
+    if unit == "player" and run and spell == run.cast then
+      -- the next cast of a row can fail for a moment and then go on
+      local mine, made = run, run.made
+
+      TP.After(1, function()
+        if run == mine and run.made == made then
+          Done("It was interrupted.")
+        end
+      end)
+    end
+  end)
+end
+
+-- Materials for the queue out of the banks. Returns false and why not.
+function TP.FetchForQueue()
+  local want, some = {}, false
+
+  for _, one in ipairs(TP.QueueNeeds()) do
+    if one.get > 0 then
+      want[one.id], some = one.get, true
+    end
+  end
+
+  if not some then
+    return false, "Your banks have nothing for this queue."
+  end
+
+  return TP.Fetch(want, function(ok, why, got)
+    TP.Tell(ok and format("Got %s out of your banks.", TP.Plural(got or 0, "thing")) or format("%s%s", (got or 0) > 0 and format("Got %s. ", TP.Plural(got, "thing")) or "", why or ""), not ok)
+  end)
+end
+
+-- a lasso for everything that's still missing and that somebody may sell. Returns how many there are now.
+function TP.LassoForQueue()
+  local count = 0
+
+  for _, one in ipairs(TP.QueueNeeds()) do
+    if one.missing > 0 and not one.vendor and one.price then
+      TP.SetWare(one.name, max(100, ceil(TP.Round(one.price * 1.2) / 100) * 100), one.missing, true)
+      count = count + 1
+    end
+  end
+
+  return count
+end
+
+-- Contracts from the call board that want something made: as soon as you've taken one, it goes into the queue, if you like. Each of them only once, so that
+-- what you take off the queue stays off.
+local function Contracts()
+  if type(TP.me.contracted) ~= "table" then
+    TP.me.contracted = {}
+  end
+
+  for key, when in pairs(TP.me.contracted) do
+    if time() - when > 7 * DAY then
+      TP.me.contracted[key] = nil
+    end
+  end
+
+  if not TP.opt.trade then
+    return
+  end
+
+  for _, item in ipairs((TP.QuestItems(true))) do
+    local quest
+
+    for _, one in ipairs(item.quests) do
+      quest = quest or one.profession and one or nil
+    end
+
+    if quest and item.missing > 0 then
+      local key, recipe = quest.title .. "/" .. item.name, nil
+
+      for _, one in ipairs(TP.Recipes()) do
+        if one.item and (one.item == TP.Id(item.key) or (TP.Thing(one.key)) == item.name) then
+          recipe = one
+          break
+        end
+      end
+
+      if recipe and not TP.me.contracted[key] then
+        TP.me.contracted[key] = time()
+        TP.QueueAdd(recipe, ceil(item.missing / TP.Average(recipe)), quest.title)
+        TP.Say("%s wants %d %s, so it's in your queue on the page Professions.", quest.title, item.missing, item.name)
+      end
+    end
+  end
+end
+
+local waiting = false
+
+TP.On("QUEST_LOG_UPDATE", function()
+  if TP.me and TP.opt.trade and not waiting then
+    waiting = true
+    TP.After(2, function()
+      waiting = false
+      Contracts()
+    end)
+  end
+end)
+
+function TP.QueueContracts(on)
+  TP.opt.trade = on
+
+  if on then
+    TP.me.contracted = {}
+    Contracts()
+  end
+
+  TP.Turn()
+end
+
+-- a profession that has opened too late, or not at all
+local function Watch()
+  if opening and GetTime() - opening.at > PATIENCE then
+    Opened(false)
+  end
+
+  TP.After(0.3, Watch)
+end
+
+TP.OnStart(function()
+  Learn()
+  Watch()
+end)

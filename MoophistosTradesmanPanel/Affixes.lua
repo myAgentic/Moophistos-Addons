@@ -54,6 +54,11 @@ function TP.ReadAffix(number, link)
   return read[number] or nil
 end
 
+-- is it the number of one of Ebonhold's affixes, and not of an ending that the game gives by chance?
+function TP.IsAffix(number)
+  return number >= FIRST
+end
+
 -- is the number of an ending one that doesn't matter?
 function TP.LowAffix(number, link)
   return number ~= nil and not TP.ReadAffix(number, link)
@@ -191,6 +196,31 @@ function TP.AffixSuits(affix, class)
   end
 
   return true
+end
+
+-- The V affixes that are for sale, as far as the last look goes: how many there are, how many of those this character can still learn, and what
+-- the cheapest one of these costs. The second one is nil when the game hasn't said yet which ones it knows.
+function TP.AffixNews()
+  local all, new, low = 0, nil, nil
+
+  for _, affix in ipairs(TP.Affixes()) do
+    local price = TP.Price(affix.key)
+    local knows = TP.KnowsAffix(affix.key)
+
+    if knows ~= nil then
+      new = new or 0
+    end
+
+    if price and price.count > 0 then
+      all = all + 1
+
+      if knows == false and TP.AffixSuits(affix, TP.me.class) then
+        new, low = new + 1, math.min(low or price.low, price.low)
+      end
+    end
+  end
+
+  return all, new, low
 end
 
 -- what it does, who can use it, and what the anvil wants

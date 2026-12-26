@@ -41,19 +41,36 @@ end
 
 -- The reviews of one player
 
-local function RefreshReviews()
-  local name = reviews.name
-  local good, bad, denied, list = TP.Reviews(name)
-  local mine, chosen = name == TP.name, nil
+-- the names of the other characters: "Moo, Milkshake and 2 more"
+local function Others(list, sure)
+  local names = {}
 
   for _, one in ipairs(list) do
-    one.tip = one.no and format("%s says that this isn't true.", name) or not one.counts and "Only one player tells this so far, so it "
-      .. "doesn't count yet." or nil
+    names[#names + 1] = one.sure == sure and one.name or nil
+  end
 
-    if reviews.chosen and one.author == reviews.chosen.author then
+  return #names > 0 and table.concat(names, ", ", 1, math.min(#names, 4)) .. (#names > 4 and format(" and %d more", #names - 4) or "") or nil
+end
+
+local function RefreshReviews()
+  local name = reviews.name
+  local good, bad, denied, list, others = TP.Reviews(name)
+  local mine, chosen = TP.realm.people[name] ~= nil, nil
+  local sure, unsure = Others(others, true), Others(others, false)
+
+  for _, one in ipairs(list) do
+    one.tip = one.no and format("%s says that this isn't true.", mine and TP.name or name) or one.older and format("%s has written a newer one, and that "
+      .. "one counts.", one.author) or one.good and not one.sure and format("%s says that %s is another character of theirs, but %s hasn't said so. Good "
+      .. "ones only count when both do.", name, one.about, one.about) or not one.counts and "Only one player tells this so far, so it doesn't count yet."
+      or nil
+
+    if reviews.chosen and one.author == reviews.chosen.author and one.about == reviews.chosen.about then
       chosen = one
     end
   end
+
+  reviews.also:SetText(sure and format("%s for all characters: %s, %s", mine and "They count" or "Counts", name, sure) or unsure
+    and format("%s says that these are theirs, too: %s", name, unsure) or "")
 
   reviews.chosen = chosen
   reviews.list.selected = chosen
@@ -68,28 +85,36 @@ end
 
 local function ShowReviews(name)
   if not reviews then
-    reviews = UI.Popup("TradesmanPanelReviews", 470, 316, "")
+    reviews = UI.Popup("TradesmanPanelReviews", 560, 332, "")
     UI.Rim(reviews)
-    reviews.sum = UI.Label(reviews, "GameFontHighlightSmall", 20, -42, 430)
-    reviews.list = UI.List(reviews, 14, -62, 442, 9, 19, { { 6, 186 }, { 196, 90 }, { 290, 76 }, { 368, 68 } }, function(row, one)
+    reviews.sum = UI.Label(reviews, "GameFontHighlightSmall", 20, -42, 520)
+    reviews.also = UI.Label(reviews, "GameFontHighlightSmall", 20, -56, 520)
+    reviews.also:SetHeight(12)
+
+    for _, one in ipairs({ { 24, 100, "Review" }, { 214, 90, "From" }, { 308, 90, "About" }, { 402, 76, "When" } }) do
+      UI.Label(reviews, "GameFontNormalSmall", one[1], -73, one[2]):SetText(one[3])
+    end
+
+    reviews.list = UI.List(reviews, 14, -88, 532, 9, 18, { { 10, 186 }, { 200, 90 }, { 294, 90 }, { 388, 76 }, { 464, 50 } }, function(row, one)
       row.icon:Hide()
       row.text[1]:SetText((one.good and UI.GREEN or UI.RED) .. one.text .. "|r")
       row.text[2]:SetText(one.author)
-      row.text[3]:SetText(TP.Ago(one.day * 86400 + 43200))
-      row.text[4]:SetText(one.no and UI.ORANGE .. "denied|r" or not one.counts and UI.GREY .. "not sure|r" or "")
+      row.text[3]:SetText(one.about)
+      row.text[4]:SetText(TP.Ago(one.day * 86400 + 43200))
+      row.text[5]:SetText(one.no and UI.ORANGE .. "denied|r" or one.older and UI.GREY .. "older|r" or not one.counts and UI.GREY .. "not sure|r" or "")
     end, function(one)
       reviews.chosen = one
       RefreshReviews()
     end)
-    UI.Label(reviews, "GameFontDisableSmall", 20, -244, 430):SetText("Other players write these after an order, and nobody checks them. A friend can "
+    UI.Label(reviews, "GameFontDisableSmall", 20, -260, 520):SetText("Other players write these after an order, and nobody checks them. A friend can "
       .. "write a good one, too, so look at who it is.")
-    reviews.deny = UI.Push(reviews, "That isn't true", 18, -280, 140, function()
-      TP.Deny(reviews.chosen.author)
+    reviews.deny = UI.Push(reviews, "That isn't true", 18, -296, 140, function()
+      TP.Deny(reviews.chosen.author, reviews.chosen.about)
       RefreshReviews()
     end)
     UI.Quiet(reviews.deny)
     UI.Tip(reviews.deny, "That isn't true", "Click a review first. Everybody then sees that you say it isn't true.")
-    UI.Quiet(UI.Push(reviews, "Close", 342, -280, 110, function() reviews:Hide() end))
+    UI.Quiet(UI.Push(reviews, "Close", 432, -296, 110, function() reviews:Hide() end))
   end
 
   reviews.name, reviews.chosen = name, nil
@@ -929,8 +954,8 @@ local function LatestReview(name)
   local list = (select(4, TP.Reviews(name)))
   local one = list[1]
 
-  return one and format("%sLatest review:|r %s%s|r, %s, %s.", UI.GREY, one.good and UI.GREEN or UI.RED, one.text, one.author,
-    TP.Ago(one.day * 86400 + 43200)) or format("%sNobody has reviewed %s yet.|r", UI.GREY, name)
+  return one and format("%sLatest review%s:|r %s%s|r, %s, %s.", UI.GREY, one.about ~= name and " of " .. one.about or "", one.good and UI.GREEN or UI.RED,
+    one.text, one.author, TP.Ago(one.day * 86400 + 43200)) or format("%sNobody has reviewed %s yet.|r", UI.GREY, name)
 end
 
 -- The picture at the bottom. The mouse on it shows what the item is. Without items it's the coin.

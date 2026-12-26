@@ -93,7 +93,8 @@ local function TomeFor(echo)
   return type(entry) == "table" and entry.isTome and TP.Tome(entry.requiredSpell) or nil
 end
 
--- The tomes that a list of Echoes needs, each one once, as numbers of items. An Echo is a number, or { spellId, avoid }. class: who wants them
+-- The tomes that a list of Echoes needs, each one once, as numbers of items. An Echo is a number, or { spellId, stacks, avoid }. class: who
+-- wants them. Also returns item -> how many times the Echo is wanted.
 local function TomesFor(echoes, class)
   local items, seen = {}, {}
 
@@ -106,14 +107,16 @@ local function TomesFor(echoes, class)
 
     local tome = TomeFor(echo)
 
-    if tome and not seen[tome.item] and TP.Suits(tome, class) then
-      seen[tome.item] = true
-      items[#items + 1] = tome.item
+    if tome and TP.Suits(tome, class) then
+      items[#items + 1] = not seen[tome.item] and tome.item or nil
+      seen[tome.item] = math.max(seen[tome.item] or 1, type(one) == "table" and tonumber(one.stacks) or 1)
     end
   end
 
-  return items
+  return items, seen
 end
+
+TP.TomesFor = TomesFor
 
 -- what a build from a code would bring to a character: the tomes that are missing, and how many are known
 function TP.BuildTomes(build, name)

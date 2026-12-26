@@ -15,7 +15,7 @@ local SELLER = 600                      -- and for anything else
 local PAUSE = 3                         -- between two whispers to anybody
 local KEEP = 7                          -- days that a deal stays in the list
 local LETTERS = 255                     -- longest whisper that the game sends
-local LEAST = 100000                    -- copper: for less than 10 gold nobody wants to be bothered
+local LEAST = TP.LITTLE                 -- for less than that nobody wants to be bothered
 
 local lastAt = -PAUSE
 local noSuch, ignored
@@ -52,7 +52,7 @@ function TP.MayAsk(row)
   elseif row.mine then
     return false, "That's yours."
   elseif row.buyout < LEAST then
-    return false, "That's too little to bother somebody with. From 10 gold on it's worth a whisper."
+    return false, format("That's too little to bother somebody with. From %s on it's worth a whisper.", TP.Coins(LEAST))
   elseif AtHouse(row) >= row.buyout then
     return false, "They'd lose more with the deposit than you both could win. Better buy it here."
   end

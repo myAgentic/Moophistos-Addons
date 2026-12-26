@@ -22,15 +22,15 @@ end
 local window, content
 local pages, order = {}, {}
 local current                           -- the page that shows
-local stale, clock = false, 0
+local news, seen, clock = 0, 0, 0       -- news goes up with every change, so each window knows whether it's behind
 local docked = false                    -- lies on top of the auction house
 local tabs = {}
 local guided = false                    -- the how-to has had its turn in this session
 
--- A page: { name, title, icon, place in the menu, build(frame), refresh(), show(), hide(), news(), parts(), gold() }. news: a short text for the
+-- A page: { name, title, icon, place in the menu, build(frame), refresh(), show(), hide(), news(), parts(), gold(), same }. news: a short text for the
 -- menu. parts: names for what a walkthrough can point at, see Walk.lua: a frame, several of them, or { frame, x, y, width, height } for a piece
 -- of one. And what it wants to know about the page. gold: this one has a big golden button in the menu. Returns the second line on it, and
--- whether that's an alarm: something waits for an answer.
+-- whether that's an alarm: something waits for an answer. same: the name of a page that it shares its frame with.
 function TP.Page(page)
   pages[page.name] = page
   order[#order + 1] = page
@@ -38,14 +38,14 @@ function TP.Page(page)
 end
 
 function TP.Shows(name)
-  return window and window:IsShown() and current == name or false
+  return window and window:IsShown() and current == name or TP.IsOut(name)
 end
 
 function TP.Visible()
   return window and window:IsShown() and true or false
 end
 
--- The menu has seven doors, and each one says what's behind it right now. { icon, title, its pages }. A door with several pages shows them as
+-- The menu has nine doors, and each one says what's behind it right now. { icon, title, its pages, color }. A door with several pages shows them as
 -- smaller lines below itself as long as it's open, and the first of them is the one that opens. The settings are the wheel at the top.
 local DOORS = {
   { "INV_Misc_Map_01", "Home", { "home" } },
@@ -53,11 +53,19 @@ local DOORS = {
   { "INV_Misc_Coin_02", "Sell", { "sell", "mine", "clean" } },
   { "INV_Misc_Bag_10_Green", "Buy", { "buy", "quests", "deals" } },
   { "INV_Misc_Book_09", "Echo tomes", { "tomes", "ranks" } },
-  { "INV_Letter_15", "Mail and gold", { "mail", "gold" } },
+  { "Trade_BlackSmithing", "V affixes", { "affixes" }, "purple" },
+  { "Trade_Alchemy", "Professions", { "crafts" } },
+  { "INV_Letter_15", "Mail and gold", { "mail", "gold", "storage" } },
   { "INV_Misc_GroupLooking", "Services", { "services" } },
 }
-local HIGH, BIGGER, SPACE = 39, 48, 4   -- the height of a door, of the golden one, and what's between two of them
+local HIGH, BIGGER, SPACE = 32, 42, 3   -- the height of a door, of the golden one, and what's between two of them
 local LOW, NEAR, IN = 19, 2, 14         -- the smaller lines: their height, what's between them, and how far they stand to the right
+
+-- The colors of a door: its back, its back while it's open, its words. Affixes have the purple that their names have everywhere else.
+local SHADES = {
+  plain = { { 0.05, 0.045, 0.05, 0.86 }, { 0.6, 0.35, 0.1, 1 }, { 1, 0.82, 0 } },
+  purple = { { 0.2, 0.08, 0.32, 0.95 }, { 0.44, 0.2, 0.66, 1 }, { 0.87, 0.68, 1 } },
+}
 
 local function DoorOf(name)
   for _, door in ipairs(DOORS) do
@@ -93,6 +101,19 @@ end
 -- the page that shows, or nil
 function TP.Current()
   return TP.Visible() and current or nil
+end
+
+function TP.HasPage(name)
+  return name ~= nil and pages[name] ~= nil
+end
+
+-- the page that you've been on, for whoever opens the window without a wish
+function TP.LastPage()
+  return current or "home"
+end
+
+function TP.PageTitle(name)
+  return pages[name] and pages[name].title or name
 end
 
 -- What shows right now, or did until something else has pushed it off the screen a moment ago: the page, and whether the auction house was open
@@ -155,6 +176,7 @@ local function Refresh()
   end
 
   window.gold:SetText(TP.Money(GetMoney()))
+  UI.Enable(window.pop, TP.CanOut(current))
 
   local open = DoorOf(current)
 
@@ -183,11 +205,21 @@ local function Refresh()
       button.news:SetTextColor(alarm and 1 or 0.16, alarm and 1 or 0.07, alarm and 1 or 0.02)
       button.news:SetShadowColor(alarm and 0 or 1, alarm and 0 or 0.94, alarm and 0 or 0.66, 0.6)
     else
-      local shade = on and (several and { 0.36, 0.21, 0.07, 1 } or { 0.6, 0.35, 0.1, 1 }) or { 0.05, 0.045, 0.05, 0.86 }
+      local shade = SHADES[door[4] or "plain"]
       local text = TP.Line(door[3][1])
 
-      button.back:SetTexture(unpack(shade))
-      button.label:SetTextColor(1, on and 1 or 0.82, on and 1 or 0)
+      if on and several then
+        button.back:SetTexture(0.36, 0.21, 0.07, 1)
+      else
+        button.back:SetTexture(unpack(shade[on and 2 or 1]))
+      end
+
+      if on then
+        button.label:SetTextColor(1, 1, 1)
+      else
+        button.label:SetTextColor(unpack(shade[3]))
+      end
+
       button.news:SetText(on and Plain(text) or text)
     end
 
@@ -213,16 +245,26 @@ local function Refresh()
 end
 
 function TP.Changed()
-  stale = true
+  news = news + 1
 end
 
--- a line at the bottom of the window: what has just happened, or why something didn't
+-- how often something has changed: for windows that stay on the screen when this one is shut
+function TP.News()
+  return news
+end
+
+-- a line at the bottom of every open window: what has just happened, or why something didn't
 function TP.Tell(text, bad)
-  if window and window:IsShown() then
-    window.word:SetText(bad and UI.ORANGE .. text .. "|r" or text)
-    window.strip.till = GetTime() + 12
-    window.strip:Show()
-  elseif text ~= "" then
+  local told = false
+
+  for _, one in ipairs(TP.Windows()) do
+    one.word:SetText(bad and UI.ORANGE .. text .. "|r" or text)
+    one.strip.till = GetTime() + 12
+    one.strip:Show()
+    told = true
+  end
+
+  if not told and text ~= "" then
     TP.Say(text)
   end
 end
@@ -267,6 +309,302 @@ function TP.FaceIsOn(popup, on)
   ShowFace()
 end
 
+-- The addon that has this panel as one of its parts gets a tab on top of the window, at the left. A click on it goes there, and its window takes the
+-- place of this one.
+local host
+
+local function ShowHost()
+  if not window or not host then
+    return
+  end
+
+  if not window.host then
+    local tab = CreateFrame("Button", nil, window)
+
+    tab:SetPoint("BOTTOMLEFT", window, "TOPLEFT", 10, -1)
+    tab:SetWidth(146)
+    tab:SetHeight(27)
+    tab.back = tab:CreateTexture(nil, "BACKGROUND")
+    tab.back:SetTexture(0.105, 0.08, 0.14, 1)
+    tab.back:SetAllPoints()
+    UI.Edge(tab, 0.95)
+    tab.icon = tab:CreateTexture(nil, "ARTWORK")
+    tab.icon:SetPoint("TOPLEFT", 4, -3)
+    tab.icon:SetWidth(21)
+    tab.icon:SetHeight(21)
+    tab.label = UI.Label(tab, "GameFontNormal", 30, -7, 114)
+    tab.label:SetHeight(14)
+
+    local lit = tab:CreateTexture(nil, "HIGHLIGHT")
+
+    lit:SetTexture(0.91, 0.6, 0.27, 0.2)
+    lit:SetAllPoints()
+    tab:SetScript("OnClick", function()
+      local x, y = window:GetCenter()
+
+      PlaySound("igCharacterInfoTab")
+      TP.Close()
+      TP.Safe(host.open, x, y)
+    end)
+    UI.Tip(tab, function() return "Back to " .. host.name end)
+    window.host = tab
+  end
+
+  window.host.icon:SetTexture(host.picture)
+  window.host.label:SetText(host.name)
+end
+
+function TP.SetHost(one)
+  host = one
+  ShowHost()
+end
+
+-- x, y: the middle of the window, in the units of the screen. At the auction house it stays where it belongs.
+function TP.PlaceWindow(x, y)
+  if window and x and y and not docked then
+    window:ClearAllPoints()
+    window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+    window.face:Fit()
+  end
+end
+
+-- Pages in windows of their own, so that several can be open at once. The game itself only ever keeps one of the mailbox, the bank and the auction
+-- house open, but these pages also know what was there, and each of them opens what it needs when you click on something in it.
+
+local outs = {}                         -- page -> its window, open or shut
+-- the pages that can, and for each a button at the top of its window: { the part of the Toolbelt, words, tip }
+local OWN = {
+  mail = { "mail", "Open the mailbox", "Opens your mailbox right here." }, storage = { "bank", "Open the bank", "Opens your bank right here." },
+  gold = { "bank", "Open the bank", "Opens your bank right here." }, crafts = { "forge", "Place a forge", "Puts a forge and an anvil next to you for five minutes." },
+  market = {}, services = {},
+}
+local SIZES = { 100, 85, 70 }
+-- where each one opens for the first time, from the middle of the screen, so that they don't lie on top of each other
+local SPOTS = { mail = { -310, 110 }, storage = { 310, 110 }, crafts = { -310, -70 }, gold = { 310, -70 }, market = { -60, 60 }, services = { 60, 20 } }
+
+function TP.CanOut(name)
+  return OWN[name] ~= nil
+end
+
+function TP.IsOut(name)
+  return outs[name] ~= nil and outs[name]:IsShown() and true or false
+end
+
+-- all windows that are open right now, the big one first
+function TP.Windows()
+  local list = {}
+
+  if window and window:IsShown() then
+    list[1] = window
+  end
+
+  for _, one in pairs(outs) do
+    if one:IsShown() then
+      list[#list + 1] = one
+    end
+  end
+
+  return list
+end
+
+-- builds a page for the first time, and returns it with its frame
+local function Built(name)
+  local page = pages[name]
+  local host = pages[page.same or name]
+
+  if not host.frame then
+    host.frame = CreateFrame("Frame", nil, content)
+    host.frame:SetPoint("TOPLEFT", 0, 0)
+    host.frame:SetWidth(TP.WIDE)
+    host.frame:SetHeight(TP.HIGH)
+    TP.Safe(host.build, host.frame)
+  end
+
+  page.frame = host.frame
+
+  return page
+end
+
+local function Size(one)
+  local size = TP.opt.places[one.size] or 85
+
+  one:SetScale(size / 100)
+  one.zoom:SetText(size .. "%")
+end
+
+local function BuildOut(name)
+  local page, tool = pages[name], OWN[name]
+  local one = CreateFrame("Frame", "TradesmanPanelOwn" .. name, UIParent)
+
+  outs[name] = one
+  one.size, one.clock, one.seen = "size" .. name, 0, -1
+  one:SetWidth(TP.WIDE + 20)
+  one:SetHeight(TP.HIGH + 60)
+  one:SetFrameStrata("HIGH")
+  one:SetToplevel(true)
+  one:Hide()
+  UI.Drag(one, "own" .. name)
+  tinsert(UISpecialFrames, "TradesmanPanelOwn" .. name)
+
+  local back = one:CreateTexture(nil, "BACKGROUND")
+
+  back:SetTexture(0.1, 0.085, 0.115, 1)
+  back:SetAllPoints()
+  UI.Edge(one, 0.95)
+
+  local bar = one:CreateTexture(nil, "BORDER")
+
+  bar:SetTexture(0.03, 0.025, 0.035, 0.72)
+  bar:SetPoint("TOPLEFT", 1, -1)
+  bar:SetPoint("TOPRIGHT", -1, -1)
+  bar:SetHeight(31)
+  UI.Picture(UI.Icon(one, 8, -5, 23), page.icon)
+  UI.Label(one, "GameFontNormalLarge", 40, -9, 260):SetText(page.title)
+
+  if tool[1] then
+    one.tool = UI.Push(one, tool[2], 316, -5, 126, function()
+      local ok, why = TP.OpenPart(tool[1])
+
+      TP.Tell(ok and "" or why, not ok)
+    end)
+    UI.Tip(one.tool, tool[2], tool[3])
+  end
+
+  one.zoom = UI.Quiet(UI.Push(one, "", 452, -5, 50, function()
+    local now = TP.opt.places[one.size] or 85
+    local after = SIZES[1]
+
+    for index, size in ipairs(SIZES) do
+      if size == now then
+        after = SIZES[index % #SIZES + 1]
+      end
+    end
+
+    TP.opt.places[one.size], TP.opt.places["own" .. name] = after, nil
+    Size(one)
+    UI.Place(one, "own" .. name, SPOTS[name][1], SPOTS[name][2])
+  end))
+  UI.Tip(one.zoom, "Size", "How big this window is: 100%, 85% or 70%.")
+  one.back = UI.Quiet(UI.Push(one, "Back into the panel", 508, -5, 140, function()
+    one:Hide()
+    TP.Go(name)
+  end))
+
+  local close = CreateFrame("Button", nil, one, "UIPanelCloseButton")
+
+  close:SetPoint("TOPRIGHT", 2, 1)
+  close:SetScript("OnClick", function() one:Hide() end)
+  one.content = CreateFrame("Frame", nil, one)
+  one.content:SetPoint("TOPLEFT", 10, -40)
+  one.content:SetWidth(TP.WIDE)
+  one.content:SetHeight(TP.HIGH)
+  one.strip = CreateFrame("Frame", nil, one)
+  one.strip:SetPoint("BOTTOMLEFT", 10, 2)
+  one.strip:SetWidth(TP.WIDE)
+  one.strip:SetHeight(16)
+  one.strip:SetFrameLevel(one:GetFrameLevel() + 45)
+  one.strip:Hide()
+  one.word = UI.Label(one.strip, "GameFontHighlightSmall", 4, -2, TP.WIDE - 8)
+  one.word:SetHeight(12)
+  one:SetScript("OnHide", function(self)
+    GameTooltip:Hide()
+
+    if page.hide then
+      TP.Safe(page.hide)
+    end
+
+    -- its page belongs to the panel again
+    page.frame:Hide()
+    page.frame:SetParent(content)
+    page.frame:ClearAllPoints()
+    page.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
+    TP.Changed()
+  end)
+  one:SetScript("OnUpdate", function(self, elapsed)
+    self.clock = self.clock + elapsed
+
+    if self.strip.till and GetTime() > self.strip.till then
+      self.strip.till = nil
+      self.strip:Hide()
+    end
+
+    if self.clock >= (self.seen ~= news and 0.1 or 1) then
+      self.clock, self.seen = 0, news
+
+      if self.tool then
+        UI.Enable(self.tool, TP.Owns(tool[1]))
+      end
+
+      if page.refresh then
+        TP.Safe(page.refresh, page.frame)
+      end
+    end
+  end)
+  Size(one)
+  UI.Place(one, "own" .. name, SPOTS[name][1], SPOTS[name][2])
+end
+
+local Build                             -- the big window, see below
+
+-- Puts a page into a window of its own. Returns false for those that belong to the auction house's window.
+function TP.PopOut(name)
+  if not TP.CanOut(name) or not pages[name] then
+    return false
+  elseif TP.IsOut(name) then
+    outs[name]:Raise()
+    return true
+  end
+
+  if not window then
+    Build()
+    ShowHost()
+  end
+
+  local page = Built(name)
+
+  -- it leaves the big window, and that one goes home
+  if current == name then
+    if window:IsShown() then
+      TP.Go("home")
+    else
+      current = nil
+    end
+  end
+
+  if not outs[name] then
+    BuildOut(name)
+  end
+
+  local one = outs[name]
+
+  page.frame:SetParent(one.content)
+  page.frame:ClearAllPoints()
+  page.frame:SetPoint("TOPLEFT", one.content, "TOPLEFT", 0, 0)
+  page.frame:Show()
+  one.clock, one.seen = 1, -1
+  one:Show()
+  one:Raise()
+
+  if page.show then
+    TP.Safe(page.show)
+  end
+
+  return true
+end
+
+function TP.PutBack(name)
+  if TP.IsOut(name) then
+    outs[name]:Hide()
+  end
+end
+
+-- for a walkthrough, because that points at things in the big window
+function TP.GatherPages()
+  for _, one in pairs(outs) do
+    one:Hide()
+  end
+end
+
 -- to Dalaran, to meet somebody
 function TP.Travel()
   local ok, why = TP.GoToDalaran()
@@ -274,24 +612,91 @@ function TP.Travel()
   TP.Tell(ok and "On the way to Dalaran. Stand still until the cast is done." or why, not ok)
 end
 
-local function Build()
+-- Where the auction house is. Its window belongs to the game, which puts it back to the left whenever another window opens or closes. As soon as
+-- you've dragged it somewhere, it goes back to your place right after that.
+local holding = false
+
+local function HoldHouse()
+  local at = TP.opt.places.house
+
+  if type(at) == "table" and at[1] and at[2] and not holding then
+    holding = true
+    AuctionFrame:ClearAllPoints()
+    AuctionFrame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", at[1], at[2])
+    holding = false
+  end
+end
+
+local function MoveHouse()
+  AuctionFrame:StartMoving()
+end
+
+local function DropHouse()
+  AuctionFrame:StopMovingOrSizing()
+
+  local x, y = AuctionFrame:GetLeft(), AuctionFrame:GetTop()
+
+  if x and y then
+    TP.opt.places.house = { math.floor(x + 0.5), math.floor(y + 0.5) }
+    HoldHouse()
+  end
+
+  if window then
+    window.face:Fit()
+  end
+end
+
+-- the game's own pages of the auction house can be dragged, too
+local function FreeHouse()
+  AuctionFrame:SetMovable(true)
+  AuctionFrame:SetClampedToScreen(true)
+  hooksecurefunc(AuctionFrame, "SetPoint", HoldHouse)
+
+  if not AuctionFrame:GetScript("OnDragStart") then
+    AuctionFrame:EnableMouse(true)
+    AuctionFrame:RegisterForDrag("LeftButton")
+    AuctionFrame:SetScript("OnDragStart", MoveHouse)
+    AuctionFrame:SetScript("OnDragStop", DropHouse)
+  end
+
+  HoldHouse()
+end
+
+function Build()
   window = CreateFrame("Frame", "TradesmanPanelWindow", UIParent)
   window:SetWidth(WIDTH)
   window:SetHeight(HEIGHT)
-  window:SetPoint("CENTER", 0, 40)
+  UI.Place(window, "window", 0, 40)
   window:SetFrameStrata("HIGH")
   window:SetToplevel(true)
   window:EnableMouse(true)
   window:SetMovable(true)
   window:SetClampedToScreen(true)
   window:RegisterForDrag("LeftButton")
+  -- at the auction house it lies on top of the game's window, and both move together
   window:SetScript("OnDragStart", function(self)
-    if not docked then
+    self.dragged = docked and "house" or "window"
+
+    if docked then
+      MoveHouse()
+    else
       self:StartMoving()
     end
   end)
   window:SetScript("OnDragStop", function(self)
+    if self.dragged == "house" then
+      DropHouse()
+      return
+    end
+
     self:StopMovingOrSizing()
+
+    local x, y = self:GetCenter()
+
+    if x then
+      TP.opt.places.window = { math.floor(x + 0.5), math.floor(y + 0.5) }
+    end
+
     self.face:Fit()
   end)
   window:Hide()
@@ -330,7 +735,29 @@ local function Build()
   version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 1)
   version:SetText(TP.VERSION)
 
-  window.gold = UI.Label(window, "GameFontHighlight", 472, -12, 150, "RIGHT")
+  window.gold = UI.Label(window, "GameFontHighlight", 436, -12, 150, "RIGHT")
+  window.pop = UI.Quiet(UI.Push(window, "", 598, -7, 36, function() TP.PopOut(current) end))
+
+  -- two small windows, one behind the other
+  for index, at in ipairs({ { 16, -4 }, { 10, -8 } }) do
+    local sheet = CreateFrame("Frame", nil, window.pop)
+
+    sheet:SetPoint("TOPLEFT", at[1], at[2])
+    sheet:SetWidth(12)
+    sheet:SetHeight(9)
+    sheet:SetFrameLevel(window.pop:GetFrameLevel() + index)
+
+    local back = sheet:CreateTexture(nil, "BACKGROUND")
+
+    back:SetTexture(0.2, 0.13, 0.05, 1)
+    back:SetAllPoints()
+    UI.Edge(sheet, 1, 1, 0.82, 0.4)
+  end
+
+  UI.Tip(window.pop, "Its own window", function()
+    return TP.CanOut(current) and "Puts this page into a window of its own, which you can drag anywhere. Several can be open at once: mail, storage, gold, professions, DP market and services."
+      or "Mail, storage, gold, professions, DP market and services can have a window of their own, and several can be open at once. This page stays in here."
+  end)
   window.walk = UI.Quiet(UI.Push(window, "Walkthrough", 640, -7, 98, function() TP.Walkthrough() end))
   UI.Tip(window.walk, "Walkthrough", "Pick what you want to do, for example sell something, and I take you there step by step and point at every button.")
 
@@ -381,9 +808,9 @@ local function Build()
     local golden, first = door[1] == "*Coin", pages[door[3][1]]
     local button = AddLine(MENU, golden and BIGGER or HIGH, function() TP.Go(door[3][1]) end, door[2], first.about)
 
-    button.icon = UI.Icon(button, golden and 5 or 7, golden and -8 or -9, golden and 32 or 21)
-    button.label = UI.Label(button, "GameFontNormal", golden and 41 or 34, golden and -10 or -6, MENU - 34)
-    button.news = UI.Label(button, "GameFontHighlightSmall", golden and 41 or 34, golden and -27 or -22, MENU - 36)
+    button.icon = UI.Icon(button, golden and 5 or 7, golden and -5 or -6, golden and 32 or 21)
+    button.label = UI.Label(button, "GameFontNormal", golden and 41 or 34, golden and -7 or -3, MENU - 34)
+    button.news = UI.Label(button, "GameFontHighlightSmall", golden and 41 or 34, golden and -24 or -17, MENU - 36)
     button.news:SetHeight(12)
     UI.Picture(button.icon, door[1])
     button.label:SetText(door[2])
@@ -397,12 +824,14 @@ local function Build()
       button.label:SetShadowColor(1, 0.94, 0.66, 0.6)
       button.alarm = button:CreateTexture(nil, "ARTWORK")
       button.alarm:SetTexture(0.55, 0.04, 0.02, 1)
-      button.alarm:SetPoint("TOPLEFT", 37, -25)
-      button.alarm:SetPoint("BOTTOMRIGHT", -4, 6)
+      button.alarm:SetPoint("TOPLEFT", 37, -22)
+      button.alarm:SetPoint("BOTTOMRIGHT", -4, 5)
       button.chosen = CreateFrame("Frame", nil, button)
       button.chosen:SetPoint("TOPLEFT", 2, -2)
       button.chosen:SetPoint("BOTTOMRIGHT", -2, 2)
       UI.Edge(button.chosen, 1, 1, 0.98, 0.9)
+    elseif door[4] then
+      UI.Edge(button, 0.9, 0.62, 0.36, 0.95)
     else
       UI.Edge(button, 0.4)
     end
@@ -429,7 +858,12 @@ local function Build()
 
   -- the settings: a wheel at the top
   window.wheel = UI.Quiet(UI.Push(window, "", 770, -7, 26, function() TP.Go("settings") end))
-  UI.Picture(UI.Icon(window.wheel, 5, -3, 16), "Trade_Engineering")
+
+  local wheel = UI.Icon(window.wheel, 5, -3, 16)
+
+  -- above the button's own face, which lies in the same layer and may be the one that shows
+  wheel:SetDrawLayer("OVERLAY")
+  UI.Picture(wheel, "Trade_Engineering")
   UI.Tip(window.wheel, "Settings", "What the panel does by itself, and how it looks.")
   pages.settings.button = window.wheel
 
@@ -452,6 +886,11 @@ local function Build()
   dark:SetAllPoints()
   window.word = UI.Label(window.strip, "GameFontHighlightSmall", 6, -2, TP.WIDE - 12)
   window.word:SetHeight(12)
+
+  -- as long as there is nothing to say: how many use this panel, and how to reach Moophisto
+  window.footer = MooHerd:Footer(window, "T")
+  window.footer:SetPoint("TOPLEFT", 150, 18 - HEIGHT)
+  window.footer:SetWidth(TP.WIDE - 8)
 
   -- the good news
   window.cheer = CreateFrame("Frame", nil, window)
@@ -487,6 +926,7 @@ local function Build()
     self.face:Fit()
     TP.Changed()
     TP.LassoGo()
+    TP.CountBuilds()
   end)
   window:SetScript("OnHide", function()
     GameTooltip:Hide()
@@ -502,8 +942,7 @@ local function Build()
     -- without this panel on top of it, the auction house shows its own first page again
     if docked then
       docked = false
-      window:ClearAllPoints()
-      window:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
+      UI.Place(window, "window", 0, 40)
 
       if TP.AtAuction() and AuctionFrame and AuctionFrame:IsShown() and AuctionFrameTab1 then
         AuctionFrameTab_OnClick(AuctionFrameTab1)
@@ -531,27 +970,37 @@ local function Build()
       window.strip:Hide()
     end
 
-    if clock >= (stale and 0.1 or 1) then
-      clock, stale = 0, false
+    UI.Show(window.footer, not window.strip:IsShown())
+
+    if clock >= (seen ~= news and 0.1 or 1) then
+      clock, seen = 0, news
       Refresh()
     end
   end)
 end
 
 -- which of the three tabs at the auction house a page belongs to
-local BELONGS = { mine = "sell", clean = "sell", quests = "buy", deals = "buy", ranks = "tomes" }
+local BELONGS = { mine = "sell", clean = "sell", quests = "buy", deals = "buy", affixes = "buy", ranks = "tomes" }
 
 -- shows a page
 function TP.Go(name)
   if not pages[name] then
     return
+  elseif TP.IsOut(name) then
+    -- it has a window of its own
+    outs[name]:Raise()
+
+    if pages[name].show then
+      TP.Safe(pages[name].show)
+    end
+
+    return
   end
 
   if not window then
     Build()
+    ShowHost()
   end
-
-  local page = pages[name]
 
   if current and current ~= name and pages[current].frame then
     pages[current].frame:Hide()
@@ -561,13 +1010,7 @@ function TP.Go(name)
     end
   end
 
-  if not page.frame then
-    page.frame = CreateFrame("Frame", nil, content)
-    page.frame:SetPoint("TOPLEFT", 0, 0)
-    page.frame:SetWidth(TP.WIDE)
-    page.frame:SetHeight(TP.HIGH)
-    TP.Safe(page.build, page.frame)
-  end
+  local page = Built(name)
 
   current = name
   page.frame:Show()
@@ -586,7 +1029,7 @@ function TP.Go(name)
     end
   end
 
-  stale, clock = false, 0
+  seen, clock = news, 0
   Refresh()
 
   if TP.opt.guide and not guided and not TP.Walking() then
@@ -617,7 +1060,7 @@ local function Dock(name)
   window:ClearAllPoints()
   window:SetPoint("TOPLEFT", AuctionFrame, "TOPLEFT", 0, -1)
   window.face:Fit()
-  stale = true
+  TP.Changed()
 end
 
 function TP.Docked()
@@ -627,11 +1070,15 @@ end
 -- Something else has pushed this panel off the screen: back to its page. house: the auction house was open, too. If that's gone, the Toolbelt
 -- opens it again, and it needs a moment between two things.
 local coming                            -- { page, at } while the auction house is on its way back
+local shutAt = -99                      -- when the auction house was closed for the last time
 
 function TP.ComeBack(page, house)
-  if house and not TP.AtAuction() and TP.Owns("auction") then
+  local there, now = TP.AtAuction(), GetTime()
+
+  if house and TP.Owns("auction") then
     TP.After(2.7, function()
-      if not TP.AtAuction() then
+      -- the bank can also close it a moment later. After that it was you.
+      if not TP.AtAuction() and (not there or shutAt - now < 1.5) then
         coming = page and { page = page, at = GetTime() } or nil
         TP.OpenPart("auction")
       end
@@ -688,11 +1135,16 @@ TP.On("AUCTION_HOUSE_SHOW", function()
 
     if #tabs == 0 then
       AddTabs()
+      FreeHouse()
     end
 
-    if TP.opt.first or window and window:IsShown() then
-      AuctionFrameTab_OnClick(tabs[window and window:IsShown() and current == "tomes" and 3 or current == "buy" and 2 or 1])
+    local was = window and window:IsShown() and current or nil
+
+    if TP.opt.first or was then
+      AuctionFrameTab_OnClick(tabs[was == "tomes" and 3 or (was == "buy" or was == "affixes") and 2 or 1])
     end
+
+    page = page or was == "affixes" and was
 
     if page and docked then
       TP.Go(page)
@@ -703,6 +1155,8 @@ TP.On("AUCTION_HOUSE_SHOW", function()
 end)
 
 TP.On("AUCTION_HOUSE_CLOSED", function()
+  shutAt = GetTime()
+
   if docked and window then
     TP.Close()
   end
@@ -770,10 +1224,11 @@ end
 
 -- Commands
 
-local WORDS = { sell = "sell", buy = "buy", tome = "tomes", tomes = "tomes", tomesearch = "tomes", tomeranks = "ranks", mine = "mine",
+local WORDS = { sell = "sell", buy = "buy", affix = "affixes", affixes = "affixes", tome = "tomes", tomes = "tomes", tomesearch = "tomes", tomeranks = "ranks", mine = "mine",
   auctions = "mine", mail = "mail", gold = "gold", bank = "gold", clean = "clean", deals = "deals", deal = "deals", settings = "settings",
   options = "settings", home = "home", quests = "quests", quest = "quests", contracts = "quests",
-  services = "services", service = "services", market = "market", dp = "market", requests = "market" }
+  services = "services", service = "services", market = "market", dp = "market", requests = "market", crafts = "crafts", craft = "crafts", professions = "crafts", profession = "crafts",
+  storage = "storage", items = "storage" }
 
 SLASH_TRADESMAN1 = "/mtp"
 SLASH_TRADESMAN2 = "/tradesman"
@@ -794,11 +1249,24 @@ SlashCmdList.TRADESMAN = function(text)
     TP.GoOrders()
   elseif word == "shopping" or word == "list" then
     TP.ShowShopping()
+  elseif word == "queue" then
+    TP.ShowQueue(true)
+    TP.Go("crafts")
+  elseif word == "artisan" or word == "tormented" or word == "torment" then
+    TP.ShowArtisan()
+    TP.Go("crafts")
+  elseif word == "history" or word == "sold" then
+    TP.ShowPast("past")
+    TP.Go("mine")
+  elseif word == "tip" then
+    MooHerd:Tip()
+  elseif word == "bug" or word == "bugs" or word == "idea" or word == "ideas" then
+    MooHerd:Ideas()
   elseif WORDS[word] then
     TP.Go(WORDS[word])
   else
     TP.Say("/mtp opens the panel, /mtp help explains the page that you're on, and /mtp walkthrough shows you everything step by step. You can add a page: sell, buy, "
-      .. "auctions, tomesearch, tomeranks, quests, mail, gold, clean, deals, dp, orders, services or settings. /mtp dalaran takes you there.")
+      .. "auctions, history, affixes, tomesearch, tomeranks, quests, professions, queue, artisan, mail, gold, storage, clean, deals, dp, orders, services or settings. /mtp dalaran takes you there.")
   end
 end
 

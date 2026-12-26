@@ -69,7 +69,7 @@ TP.BELT = {
   { "loot", "Scavenger's Eye", "INV_Misc_Eye_01", nil, "Loots the corpses around you.", 31, "Scavenger" },
   { "callboard", "Call board", "INV_Misc_Note_02", nil, "Take and turn in contracts from anywhere.", 41, "Call board" },
   { "anvil", "Affix anvil", "Trade_BlackSmithing", nil, "Work on affixes from anywhere.", 63, "Affix anvil" },
-  { "forge", "Portable forge", "Spell_Fire_SelfDestruct", nil, "A forge and an anvil wherever you are.", 64, "Forge" },
+  { "forge", "Portable forge", "Spell_Fire_SelfDestruct", "PlaceForge", "A forge and an anvil wherever you are.", 64, "Forge" },
 }
 
 local function Belt()
@@ -112,11 +112,12 @@ function TP.OpenPart(what, alone)
         return false, "One moment, you have just asked for something.", AGAIN - (GetTime() - askedAt) + 0.1
       end
 
-      local asked, frame = GetTime(), _G[OPENS[what][2]]
+      -- the forge stands on the ground, that's no window
+      local asked, frame = GetTime(), OPENS[what] and _G[OPENS[what][2]]
 
       Call(Belt()[part[4]])
 
-      if not alone and not (frame and frame:IsShown()) then
+      if not alone and OPENS[what] and not (frame and frame:IsShown()) then
         TP.After(8, function()
           if (opened[what] or 0) < asked then
             TP.Tell(format("The %s didn't open. Try again in a moment.", lower(part[2])), true)
@@ -370,7 +371,8 @@ local function LoadLoot()
             loot.items[row[1]] = list
           end
 
-          list[#list + 1] = { boss = boss.name, place = place.name, raid = kind == "raids", release = tonumber(place.release),
+          -- "Hellfire Citadel: The Shattered Halls" is long, and everybody calls it by its own name
+          list[#list + 1] = { boss = boss.name, place = gsub(place.name or "?", "^[^:]+: ", ""), raid = kind == "raids", release = tonumber(place.release),
             normal = normal, best = best }
         end
       end
@@ -415,6 +417,48 @@ function TP.Often(drop)
   return format(best < 10 and "%.1f%%" or "%d%%", best) .. " of the time"
 end
 
+-- What it takes to get it yourself: how many runs that is on average, and what farming would bring you in the same time. Whoever buys it pays for
+-- not having to go there.
+local RAID, DUNGEON = 1, 1 / 3          -- hours until its boss is dead
+
+function TP.Effort(drop)
+  local runs = 100 / math.max(drop.best, 0.1)
+
+  return runs, runs * (drop.raid and RAID or DUNGEON) * TP.HOUR
+end
+
+-- "one run", or "about 100 runs"
+function TP.Runs(drop)
+  local runs = math.floor(TP.Effort(drop) + 0.5)
+
+  return runs < 2 and "one run" or format("about %s", TP.Plural(runs, "run"))
+end
+
+-- what Ebonhold says about a tome that some kind of enemy drops: "Can be found on Mage-type enemies", or nil
+function TP.DropHint(item)
+  local hint = Part("PerkDropSources", (tonumber(item) or 0) - OFFSET)
+
+  return type(hint) == "string" and hint ~= "" and hint or nil
+end
+
+-- where a tome comes from, in a few words: "1% from Jammal'an the Prophet, Sunken Temple"
+function TP.Source(item)
+  local _, best = TP.Worth(item)
+  local hint = Part("PerkDropSources", (tonumber(item) or 0) - OFFSET)
+
+  if best then
+    local others = #TP.Drops(item) - 1
+
+    return format("%s from %s, %s%s%s", best.best >= 99.5 and "100%" or (gsub(format(best.best < 10 and "%.1f%%" or "%d%%", best.best), "%.0%%", "%%")),
+      best.boss, best.place, others > 0 and format(", +%d more", others) or "", TP.IsOpen(best) == false
+      and ", not open yet" or "")
+  elseif type(hint) == "string" and hint ~= "" then
+    return format("From %s, nobody knows how often", (gsub(hint, "^Can be found on ", "")))
+  end
+
+  return "Nobody has written down yet where it drops"
+end
+
 -- What a tome is really worth, in four kinds:
 --   "soon"  its boss drops it (nearly) every time, but that raid isn't open yet
 --   "easy"  its boss drops it (nearly) every time, and you can go there today
@@ -438,17 +482,18 @@ function TP.Worth(item)
     local open = TP.IsOpen(best)
 
     if open == false then
-      return "soon", best, format("%s drops it %s, once %s opens (stage %d, now it's %d).", best.boss, TP.Often(best), best.place,
+      return "soon", best, format("You pay for having it early: %s drops it %s, once %s opens (stage %d, now it's %d).", best.boss, TP.Often(best), best.place,
         best.release, TP.Release())
     end
 
-    return "easy", best, format("%s in %s drops it %s.", best.boss, best.place, TP.Often(best))
+    return "easy", best, format("You pay for convenience: %s in %s drops it %s. That's %s.", best.boss, best.place, TP.Often(best), TP.Runs(best))
   elseif best then
-    return "rare", best, format("%s in %s drops it, %s.%s", best.boss, best.place, TP.Often(best),
-      type(hint) == "string" and " " .. hint .. "." or "")
+    return "rare", best, format("You pay for convenience: %s in %s drops it %s. That's %s.%s", best.boss, best.place, TP.Often(best), TP.Runs(best),
+      type(hint) == "string" and " " .. hint .. ", too." or "")
   end
 
-  return "world", nil, type(hint) == "string" and hint ~= "" and hint .. "." or "Nobody has written down yet where it drops."
+  return "world", nil, type(hint) == "string" and hint ~= "" and format("You pay for convenience: %s, and nobody knows how often.",
+    (gsub(hint, "^Can be found on ", "it drops from "))) or "Nobody has written down yet where it drops."
 end
 
 -- The call board. Its contracts are ordinary quests once you've taken them.
@@ -486,6 +531,13 @@ function TP.Board()
       board[id] = { title = tostring(one.title or ""), cadence = cadence, profession = one.category == PROFESSION,
         copper = tonumber(one.copper) or 0, taken = state == 1 or state == 2, done = state == 3 }
       TP.realm.contracts[id] = cadence
+
+      -- "Collect 40 Icethorn.": what profession contracts have ever asked for, see Bulk.lua. The item that the board sends along is what it pays.
+      local asks = one.category == PROFESSION and match(tostring(one.objectives or ""), "^%a+ %d+ (.-)%.?%s*$")
+
+      if asks and type(TP.realm.asked) == "table" then
+        TP.realm.asked[asks] = true
+      end
     end
   end
 

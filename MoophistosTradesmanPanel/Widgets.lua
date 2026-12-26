@@ -106,6 +106,42 @@ function UI.Box(parent, x, y, width, height, shade, edge)
   return box
 end
 
+-- Makes a window that can be dragged anywhere with the mouse. name: then it comes back to its place, even after a logout. after(frame): what else is
+-- done when it's let go.
+function UI.Drag(frame, name, after)
+  frame:SetMovable(true)
+  frame:SetClampedToScreen(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+
+    local x, y = self:GetCenter()
+
+    if name and x then
+      TP.opt.places[name] = { math.floor(x + 0.5), math.floor(y + 0.5) }
+    end
+
+    if after then
+      after(self)
+    end
+  end)
+end
+
+-- puts it where you've left it, or else so far from the middle of the screen
+function UI.Place(frame, name, x, y)
+  local at = TP.opt.places[name]
+
+  frame:ClearAllPoints()
+
+  if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1], at[2])
+  else
+    frame:SetPoint("CENTER", UIParent, "CENTER", x or 0, y or 0)
+  end
+end
+
 function UI.Label(parent, font, x, y, width, justify)
   local text = parent:CreateFontString(nil, "OVERLAY", font)
 
@@ -266,6 +302,31 @@ function UI.Hint(parent, x, y, title, text)
   UI.Tip(hint, title, text)
 
   return hint
+end
+
+-- Words above a column that sort the list by it. Paint(on): the list is sorted by this one.
+function UI.Sorter(parent, x, y, width, text, justify, onClick)
+  local head = CreateFrame("Button", nil, parent)
+
+  head:SetPoint("TOPLEFT", x, y)
+  head:SetWidth(width)
+  head:SetHeight(15)
+  head.label = UI.Label(head, "GameFontNormalSmall", 0, -2, width, justify)
+
+  local lit = head:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(R, G, B, 0.2)
+  lit:SetAllPoints()
+  head:SetScript("OnClick", function()
+    onClick()
+    TP.Changed()
+  end)
+
+  function head:Paint(on)
+    self.label:SetText((on and "|cffffffff" or "") .. text)
+  end
+
+  return head
 end
 
 -- A small box for a whole number in the row of a list. onType(number) while somebody types, onDone() after enter or a click somewhere else
@@ -567,10 +628,26 @@ function UI.Square(parent, x, y, size)
   return square
 end
 
-function UI.ShowItem(owner, link)
+-- the tooltip of an item. note: a line below it
+function UI.ShowItem(owner, link, note)
   if link then
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetHyperlink(match(link, "item:[%-%d:]+") or link)
+
+    -- its ending comes by chance, and nobody has seen one yet
+    for index = 2, note and 0 or GameTooltip:NumLines() do
+      local line = _G["GameTooltipTextLeft" .. index]
+
+      if line and line:GetText() == ITEM_RANDOM_ENCHANT then
+        note = TP.ANYSTATS
+      end
+    end
+
+    if note then
+      GameTooltip:AddLine(" ")
+      GameTooltip:AddLine(note, 0.71, 0.68, 0.64, 1)
+    end
+
     GameTooltip:Show()
   end
 end
@@ -578,7 +655,7 @@ end
 -- shift-click: into the chat. ctrl-click: try it on.
 function UI.LinkItem(link)
   if link and IsModifiedClick("CHATLINK") then
-    ChatEdit_InsertLink(link)
+    ChatEdit_InsertLink(match(link, "|H") and link or select(2, GetItemInfo(link)) or link)
     return true
   elseif link and IsModifiedClick("DRESSUP") then
     DressUpItemLink(link)
@@ -588,8 +665,9 @@ function UI.LinkItem(link)
   return false
 end
 
--- A list. columns: { x, width, justify, font }, for each text of a row. paint(row, item): sets row.text[1], row.text[2], ... and
--- row.icon. onClick(item, which) when somebody clicks one. An item with a link shows its tooltip, one with a tip shows that text.
+-- A list. columns: { x, width, justify, font, y }, for each text of a row. Without y it stands in the middle. paint(row, item): sets row.text[1],
+-- row.text[2], ... and row.icon. onClick(item, which) when somebody clicks one. An item with a link shows its tooltip, and its note below that. One
+-- with a tip shows that text.
 function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
   local list = CreateFrame("Frame", nil, parent)
 
@@ -670,7 +748,7 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
     row.icon = UI.Icon(row, 3, -(height - 16) / 2, 16)
 
     for number, column in ipairs(columns) do
-      local text = UI.Label(row, column[4] or "GameFontHighlightSmall", column[1], -(height - 11) / 2, column[2], column[3])
+      local text = UI.Label(row, column[4] or "GameFontHighlightSmall", column[1], column[5] or -(height - 11) / 2, column[2], column[3])
 
       -- one line each, what is longer gets cut off
       text:SetHeight(12)
@@ -687,7 +765,7 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
       local item = self.item
 
       if item and item.link then
-        UI.ShowItem(self, item.link)
+        UI.ShowItem(self, item.link, item.note)
       elseif item and item.tip then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(item.tip, 1, 1, 1, 1, 1)
@@ -870,7 +948,7 @@ function UI.Ask(title, text, yes, run, no)
     question:SetPoint("CENTER", 0, 60)
     question:SetFrameStrata("FULLSCREEN_DIALOG")
     question:SetToplevel(true)
-    question:EnableMouse(true)
+    UI.Drag(question)
 
     local back = question:CreateTexture(nil, "BACKGROUND")
 

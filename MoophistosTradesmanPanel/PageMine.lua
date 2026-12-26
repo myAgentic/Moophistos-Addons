@@ -1,0 +1,343 @@
+-- The page My auctions: what's up right now, everything that you've sold and bought before, and the sums for each item.
+
+local _, TP = ...
+
+local UI = TP.UI
+local min = math.min
+local format, gsub = string.format, string.gsub
+
+local mine = {}
+local shown = "now"                     -- "now", "past" or "items"
+local what, days, text = "all", 30, ""  -- of the past: which kind, how far back, and what's in the search
+local order, down = "net", true         -- how the sums are sorted
+local KIND = { all = nil, sold = "s", bought = "b", back = "back" }
+local checked = {}                      -- key -> { when, unit of the cheapest one of somebody else }
+local checking
+
+-- each of your auctions, together with the same ones: { key, link, name, texture, quality, count, buyout, unit, same, left, sold }
+local function MyList()
+  local list, seen = {}, {}
+
+  for _, row in ipairs((TP.Own())) do
+    local id = format("%s/%d/%d/%s", row.key, row.buyout, row.count, tostring(row.sold))
+    local one = seen[id]
+
+    if one then
+      one.same, one.left = one.same + 1, min(one.left or 4, row.left or 4)
+    else
+      one = { key = row.key, link = row.link, name = row.name, texture = row.texture, quality = row.quality, count = row.count,
+        buyout = row.buyout, unit = row.unit, same = 1, left = row.left, sold = row.sold }
+      seen[id] = one
+      list[#list + 1] = one
+    end
+  end
+
+  for _, one in ipairs(list) do
+    local other = checked[one.key]
+
+    one.state = one.sold and "sold" or not other and "?" or not other.unit and "only" or other.unit < one.unit and "under" or "first"
+    one.other = other and other.unit
+  end
+
+  local order = { sold = 1, under = 2, ["?"] = 3, first = 4, only = 5 }
+
+  table.sort(list, function(a, b)
+    if order[a.state] ~= order[b.state] then
+      return order[a.state] < order[b.state]
+    elseif a.name ~= b.name then
+      return a.name < b.name
+    elseif a.key ~= b.key then
+      return a.key < b.key
+    elseif a.unit ~= b.unit then
+      return a.unit < b.unit
+    end
+
+    return a.count < b.count
+  end)
+
+  return list
+end
+
+-- looks up what others want for the same things, one after the other
+local function CheckMine()
+  local keys, seen = {}, {}
+
+  for _, row in ipairs((TP.Own())) do
+    if not row.sold and not seen[row.key] then
+      seen[row.key] = true
+      keys[#keys + 1] = row
+    end
+  end
+
+  checking = { all = #keys, at = 0 }
+
+  local function Next()
+    checking.at = checking.at + 1
+
+    local row = keys[checking.at]
+
+    if not row or not TP.AtAuction() then
+      checking = nil
+      TP.Changed()
+      return
+    end
+
+    TP.Market(row.key, function(rows, why)
+      if not why then
+        local other
+
+        for _, one in ipairs(rows) do
+          if not one.mine then
+            other = one.unit
+            break
+          end
+        end
+
+        checked[row.key] = { unit = other }
+      end
+
+      TP.After(0.1, Next)
+    end, true)
+  end
+
+  Next()
+end
+
+local function TakeBack()
+  local one = mine.chosen
+
+  UI.Ask("Take it back?", format("%s%s%s comes back by mail. The deposit that you've paid for it is lost.", TP.Picture(one.key, 18), one.link,
+    one.count > 1 and " x" .. one.count or ""), "Take it back", function()
+      TP.TakeBack(one, function(ok, why)
+        TP.Tell(ok and format("%s is on its way back to your mailbox.", one.link) or why, not ok)
+      end)
+    end)
+end
+
+local STATES = {
+  sold = "|cffffd100Sold, gold comes by mail|r",
+  first = "|cff60e070The cheapest|r",
+  only = "|cff60e070The only one|r",
+  ["?"] = "|cffb5ada2Not checked yet|r",
+}
+
+-- The past
+
+local WORDS = { s = "|cff60e070Sold|r", b = "|cff4fa3ffBought|r", x = "|cffff9040Expired|r", c = "|cffff9040Taken back|r" }
+
+local function Icon(row, one)
+  row.icon:SetTexture(one.key and TP.Icon(one.key) or "Interface\\Icons\\INV_Misc_Bag_08")
+end
+
+local function Name(one)
+  local quality = one.key and select(2, TP.Thing(one.key))
+
+  return quality and TP.Colored(one.name, quality) or one.name
+end
+
+local function BuildPast(page)
+  local frame = CreateFrame("Frame", nil, page)
+
+  frame:SetAllPoints()
+  mine.past = frame
+  mine.kinds = UI.Choice(frame, 276, 0, { { "all", "All", 34 }, { "sold", "Sold", 42 }, { "bought", "Bought", 52 }, { "back", "Came back", 74, "Auctions that nobody wanted, and those that you've taken back." } },
+    function() return what end, function(value) what = value end)
+  mine.spans = UI.Choice(frame, 502, 0, { { 7, "7 days", 50 }, { 30, "30 days", 56 }, { 0, "All time", 60 } }, function() return days end, function(value) days = value end)
+
+  local box = UI.Box(frame, 0, -30, TP.WIDE, 298)
+  local lines, items = CreateFrame("Frame", nil, box), CreateFrame("Frame", nil, box)
+
+  lines:SetAllPoints()
+  items:SetAllPoints()
+  mine.lines, mine.items, mine.heads, mine.pastBox = lines, items, {}, box
+
+  for _, one in ipairs({ { "Item", 26, 220 }, { "What", 262, 180 }, { "For one", 424, 80, "RIGHT" }, { "All of it", 510, 84, "RIGHT" }, { "When", 600, 52, "RIGHT" } }) do
+    UI.Label(lines, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+  end
+
+  mine.log = UI.List(lines, 1, -23, TP.WIDE - 2, 15, 18, { { 25, 226 }, { 261, 170 }, { 423, 80, "RIGHT" }, { 509, 84, "RIGHT" }, { 597, 55, "RIGHT" } }, function(row, one)
+    Icon(row, one)
+    row.text[1]:SetText(Name(one) .. (one.count > 1 and " x" .. one.count or ""))
+    row.text[2]:SetText(WORDS[one.kind] .. (one.other ~= "" and format(" %s %s", one.kind == "s" and "to" or "from", one.other) or ""))
+    row.text[3]:SetText(one.copper > 0 and one.count > 0 and TP.Money(one.copper / one.count) or "")
+    row.text[4]:SetText(one.copper > 0 and (one.kind == "s" and UI.GREEN .. "+|r" or UI.RED .. "-|r") .. TP.Money(one.net) or "")
+    row.text[5]:SetText(UI.GREY .. gsub(TP.Ago(one.when), " ago$", "") .. "|r")
+  end, function(one) TP.BuyThis(one.name) end)
+
+  for _, one in ipairs({ { "small", "Item", 26, 170 }, { "sold", "Sold", 200, 42, "RIGHT" }, { "average", "For one", 246, 76, "RIGHT" }, { "rate", "Sells", 326, 44, "RIGHT" }, { "bought", "Bought", 374, 50, "RIGHT" },
+    { "cost", "For one", 428, 76, "RIGHT" }, { "net", "You got", 508, 72, "RIGHT" }, { "result", "Result", 582, 70, "RIGHT" } }) do
+    mine.heads[one[1]] = UI.Sorter(items, one[3], -5, one[4], one[2], one[5], function()
+      down = order == one[1] and not down or order ~= one[1] and one[1] ~= "small"
+      order = one[1]
+    end)
+  end
+
+  UI.Tip(mine.heads.rate, "Sells", "How many of a hundred of your auctions have sold. The others came back.")
+  UI.Tip(mine.heads.result, "Result", "What you got for it, without what you've paid for it at the auction house. For things that you buy and sell again.")
+  mine.sums = UI.List(items, 1, -23, TP.WIDE - 2, 15, 18, { { 25, 174 }, { 199, 42, "RIGHT" }, { 245, 76, "RIGHT" }, { 325, 44, "RIGHT" }, { 373, 50, "RIGHT" }, { 427, 76, "RIGHT" }, { 507, 72, "RIGHT" },
+    { 581, 70, "RIGHT" } }, function(row, one)
+      Icon(row, one)
+      row.text[1]:SetText(Name(one))
+      row.text[2]:SetText(one.sold > 0 and one.sold or UI.GREY .. "-|r")
+      row.text[3]:SetText(one.average and TP.Money(one.average) or UI.GREY .. (one.sold > 0 and "?" or "-") .. "|r")
+      row.text[4]:SetText(one.rate and one.rate .. "%" or UI.GREY .. "-|r")
+      row.text[5]:SetText(one.bought > 0 and one.bought or UI.GREY .. "-|r")
+      row.text[6]:SetText(one.cost and TP.Money(one.cost) or UI.GREY .. "-|r")
+      row.text[7]:SetText(one.net > 0 and TP.Money(one.net) or UI.GREY .. "-|r")
+      row.text[8]:SetText((one.result >= 0 and UI.GREEN or UI.RED) .. TP.Coins(one.result) .. "|r")
+    end, function(one) TP.BuyThis(one.name) end)
+  mine.nothing = UI.Label(box, "GameFontHighlight", 80, -100, TP.WIDE - 160, "CENTER")
+
+  local foot = UI.Box(frame, 0, -336, TP.WIDE, 36)
+
+  mine.input = UI.Input(foot, 12, -8, 170, 40, "Search an item or a player", function(words)
+    text = words
+    TP.Changed()
+  end)
+  mine.total = UI.Label(foot, "GameFontHighlightSmall", 198, -12, 470)
+end
+
+local function RefreshPast()
+  local span = days > 0 and days or nil
+  local list, all = TP.Totals(span, text)
+  local lines = shown == "past" and TP.History(KIND[what], span, text) or {}
+
+  UI.Show(mine.kinds.buttons[1], shown == "past")
+
+  for _, button in ipairs(mine.kinds.buttons) do
+    UI.Show(button, shown == "past")
+  end
+
+  mine.kinds:Refresh()
+  mine.spans:Refresh()
+  UI.Show(mine.lines, shown == "past")
+  UI.Show(mine.items, shown == "items")
+
+  if shown == "past" then
+    mine.log:Set(lines)
+  else
+    table.sort(list, function(a, b)
+      local one, two = a[order] or -1e15, b[order] or -1e15
+
+      if one ~= two then
+        if down then
+          return one > two
+        end
+
+        return one < two
+      end
+
+      return a.small < b.small
+    end)
+    mine.sums:Set(list)
+
+    for name, head in pairs(mine.heads) do
+      head:Paint(order == name)
+    end
+  end
+
+  mine.nothing:SetText((shown == "past" and lines[1] or shown == "items" and list[1]) and "" or text ~= "" and "Nothing with these words." or "Nothing yet. From now on I write down what you sell and buy, as "
+    .. "soon as you take it out of your mailbox.")
+  mine.total:SetText(format("%s: %s sold for %s, %s bought for %s, %s came back. %s", days > 0 and days .. " days" or "All time", TP.Number(all.sold), TP.Money(all.net), TP.Number(all.bought),
+    TP.Money(all.paid), TP.Number(all.back), (all.result >= 0 and UI.GREEN .. "+" or UI.RED) .. TP.Coins(all.result) .. "|r"))
+end
+
+local function BuildMine(page)
+  mine.tabs = UI.Choice(page, 0, 0, { { "now", "Up now", 80 }, { "past", "History", 80, "Everything that you've sold and bought, and what came back." }, { "items", "By item", 80,
+    "How often each item has sold, for how much, and what's left of it." } }, function() return shown end, function(value) shown = value end)
+  BuildPast(page)
+
+  local now = CreateFrame("Frame", nil, page)
+
+  now:SetAllPoints()
+  mine.now, page = now, now
+  mine.check = UI.Push(page, "Am I the cheapest?", TP.WIDE - 150, 0, 150, CheckMine)
+  mine.sum = UI.Label(page, "GameFontHighlightSmall", 262, -6, 258)
+  mine.sum:SetHeight(12)
+
+  local box = UI.Box(page, 0, -30, TP.WIDE, 298)
+
+  mine.box = box
+
+  for _, one in ipairs({ { "Item", 10, 200 }, { "For one", 232, 86, "RIGHT" }, { "All of it", 324, 86, "RIGHT" }, { "State", 424, 130 },
+    { "Still up", 566, 100 } }) do
+    UI.Label(box, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+  end
+
+  mine.list = UI.List(box, 1, -23, TP.WIDE - 2, 15, 18, { { 24, 208 }, { 231, 86, "RIGHT" }, { 323, 86, "RIGHT" }, { 423, 140 },
+    { 565, 92 } }, function(row, one)
+      row.icon:SetTexture(one.texture)
+      row.text[1]:SetText(format("%s%s%s", TP.ListName(one.key, one.name, one.quality), one.count > 1 and " x" .. one.count or "", one.same > 1
+        and format("  %s%d times|r", UI.GREY, one.same) or ""))
+      row.text[2]:SetText(one.buyout > 0 and TP.Exact(one.unit) or "-")
+      row.text[3]:SetText(one.buyout > 0 and TP.Exact(one.buyout) or "only bids")
+      row.text[4]:SetText(STATES[one.state] or format("%sOthers from %s|r", UI.ORANGE, TP.Coins(one.other)))
+      row.text[5]:SetText(one.sold and "" or UI.GREY .. (TP.LEFT[one.left] or "") .. "|r")
+    end, function(one)
+      mine.chosen = one
+    end)
+  mine.word = UI.Label(box, "GameFontHighlightSmall", 100, -110, TP.WIDE - 200, "CENTER")
+
+  local foot = UI.Box(page, 0, -336, TP.WIDE, 36)
+
+  mine.back = UI.Quiet(UI.Push(foot, "Take it back", 7, -7, 130, TakeBack))
+  mine.open = UI.Push(foot, "Open the auction house", 7, -7, 170, TP.OpenAuction)
+  mine.hint = UI.Label(foot, "GameFontHighlightSmall", 148, -6, 520)
+end
+
+local function RefreshMine()
+  mine.tabs:Refresh()
+  UI.Show(mine.now, shown == "now")
+  UI.Show(mine.past, shown ~= "now")
+
+  if shown ~= "now" then
+    return RefreshPast()
+  end
+
+  local there, list, all, worth = TP.AtAuction(), MyList(), 0, 0
+  local chosen
+
+  for _, one in ipairs(list) do
+    all, worth = all + one.same, worth + one.buyout * one.same
+
+    if mine.chosen and one.key == mine.chosen.key and one.buyout == mine.chosen.buyout and one.count == mine.chosen.count
+      and one.sold == mine.chosen.sold then
+      chosen = one
+    end
+  end
+
+  mine.chosen = chosen
+  mine.list.selected = chosen
+  mine.list:Set(list)
+  mine.word:SetText(#list > 0 and "" or there and "You have nothing for sale." or TP.Owns("auction") and "Open the auction house to see your auctions." or "Talk to any auctioneer to see your "
+    .. "auctions.")
+  mine.sum:SetText(#list > 0 and format("%s, %s after the fee", TP.Plural(all, "auction"), TP.Money(TP.Net(worth))) or "")
+  mine.check:SetText(checking and format("Checking %d of %d", min(checking.at, checking.all), checking.all) or "Am I the cheapest?")
+  UI.Enable(mine.check, there and #list > 0 and not checking)
+  UI.Show(mine.back, there)
+  UI.Show(mine.open, not there and TP.Owns("auction"))
+  UI.Enable(mine.back, chosen and not chosen.sold)
+  mine.hint:SetText(chosen and chosen.state == "under" and "Somebody is cheaper. Taking it back costs you the deposit, so it's often "
+    .. "better to wait: the cheaper ones may be gone soon." or there and #list > 0 and "Pick one to take it back." or "")
+end
+
+-- which of the three shows, for whoever opens the page with a wish: "now", "past" or "items"
+function TP.ShowPast(which)
+  shown = which
+  TP.Changed()
+end
+
+TP.Page({
+  name = "mine", title = "My auctions",
+  about = "What you have up right now, and everything that you've sold and bought.",
+  icon = "INV_Scroll_03", place = 4,
+  build = BuildMine,
+  refresh = RefreshMine,
+  show = TP.AskOwn,
+  hide = function()
+    if mine.input then
+      mine.input:ClearFocus()
+    end
+  end,
+  parts = function() return { check = mine.check, list = mine.box, back = mine.back, past = mine.tabs.buttons[2], items = mine.tabs.buttons[3], now = mine.tabs.buttons[1], shown = shown } end,
+})

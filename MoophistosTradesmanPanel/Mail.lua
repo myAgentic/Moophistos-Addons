@@ -1,10 +1,11 @@
--- Mail: takes everything out of the mailbox with one click. One thing at a time, and only when the server has answered for the one
--- before. It never pays for a mail with cash on delivery, and it never throws anything away that has gold or an item in it.
+-- Mail: takes everything out of the mailbox with one click, or only the sales, only what you've bought, and so on. One thing at a time, and only
+-- when the server has answered for the one before. It never pays for a mail with cash on delivery, and it never throws anything away that has gold
+-- or an item in it.
 
 local _, TP = ...
 
 local floor, max, min = math.floor, math.max, math.min
-local format = string.format
+local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match
 
 local ANSWER = 5                        -- seconds until something is tried again
 local TICK = 0.15
@@ -46,9 +47,49 @@ local function Ready()
   return open and listed ~= nil
 end
 
+-- The kinds of mail, in the order in which the page shows them: { name, words, tip }
+TP.MAIL = {
+  { "sales", "Sales", "What you've sold at the auction house." },
+  { "buys", "Purchases", "What you've bought there, and gold that came back from a bid." },
+  { "back", "Expired", "Auctions that nobody wanted, and those that you've taken back." },
+  { "support", "Support", "Letters from Customer Support and from GMs. When everything is out of them, they can go, too." },
+  { "others", "Players", "Everything from other players, and the rest." },
+  { "cod", "Wants money", "You pay for these when you take them out, so I never do that by myself." },
+}
+
+-- what a mail from the auction house is about stands in its subject, in the words of the game: { the name of the text, kind, a word for it }
+local SUBJECTS = { { "AUCTION_SOLD_MAIL_SUBJECT", "sales", "Sold" }, { "AUCTION_INVOICE_MAIL_SUBJECT", "sales", "Pending" }, { "AUCTION_WON_MAIL_SUBJECT", "buys", "Bought" },
+  { "AUCTION_OUTBID_MAIL_SUBJECT", "buys", "Outbid" }, { "AUCTION_EXPIRED_MAIL_SUBJECT", "back", "Expired" }, { "AUCTION_REMOVED_MAIL_SUBJECT", "back", "Taken back" } }
+local INVOICES = { seller = 1, seller_temp_invoice = 2, buyer = 3 }
+
+-- kind, a word for it, and the name of the thing that it's about, if that's known
+local function Sort(sender, subject, cod, gm, invoice)
+  if cod > 0 then
+    return "cod", "Wants money"
+  elseif gm or sender == GM_EMAIL_NAME or lower(sender) == "customer support" then
+    return "support", "Support"
+  end
+
+  for index, one in ipairs(SUBJECTS) do
+    local text = _G[one[1]]
+
+    one.pattern = one.pattern or type(text) == "string" and TP.Pattern(text) or nil
+
+    local name = one.pattern and match(subject, one.pattern)
+
+    if name or invoice and INVOICES[invoice] == index then
+      return one[2], one[3], name
+    end
+  end
+
+  return "others", sender
+end
+
+TP.SortMail = Sort
+
 -- the head of a mail, or nil
 local function Head(index)
-  local _, _, sender, subject, money, cod, _, items, read, _, _, _, gm = GetInboxHeaderInfo(index)
+  local _, _, sender, subject, money, cod, days, items, read, _, _, _, gm = GetInboxHeaderInfo(index)
 
   if not subject and not sender then
     return nil
@@ -56,43 +97,112 @@ local function Head(index)
 
   sender, subject, cod = sender or "?", subject or "", cod or 0
 
-  return { sender = sender, subject = subject, money = money or 0, cod = cod, items = items or 0, read = read, gm = gm,
-    name = format("%s\1%s\1%d", sender, subject, cod), invoice = (GetInboxInvoiceInfo(index)) }
+  local invoice = (GetInboxInvoiceInfo(index))
+  local kind, word, about = Sort(sender, subject, cod, gm, invoice)
+
+  return { sender = sender, subject = subject, money = money or 0, cod = cod, items = items or 0, read = read, gm = gm, days = days or 0, kind = kind, word = word, about = about,
+    name = format("%s\1%s\1%d", sender, subject, cod), invoice = invoice }
+end
+
+-- does this mail belong to what is going on?
+local function Meant(head, index)
+  if head.cod > 0 then
+    return false
+  elseif work.only then
+    return work.only.index == index and work.only.name == head.name
+  end
+
+  return not work.kind or work.kind == head.kind
+end
+
+-- can this letter go? Only those from support, only when you've said so, and only when nothing is left in them
+local function CanGo(head)
+  return work.delete and head.kind == "support" and head.money == 0 and head.items == 0
 end
 
 -- What is in the mailbox right now, or nil as long as its list is on the way. A mail stays in there when its text is left, so this counts by
 -- what's in them: ready: gold or items to collect, paid: those of them with gold, gold and things: all of it together. The others: cod: want
--- money, gm: from a GM with something in it, notes: about pending sales, read and unread: only letters. shown: all that the game shows, behind:
--- how many more there are. todo: what "Collect all mail" has to do. stuck: the list is full with mails that stay, so the next ones can't come.
+-- money, notes: about pending sales, read and unread: only letters. shown: all that the game shows, behind: how many more there are. todo: what is
+-- left to do, for "Collect all mail" or for what's going on. stuck: the list is full with mails that stay, so the next ones can't come. kinds: the same
+-- for each kind of mail: { count, ready, gold, things }.
 function TP.Mailbox()
   if not Ready() then
     return nil
   end
 
-  local box = { shown = (GetInboxNumItems()), ready = 0, paid = 0, gold = 0, things = 0, cod = 0, gm = 0, notes = 0, read = 0, unread = 0,
-    behind = behind }
+  local box = { shown = (GetInboxNumItems()), ready = 0, paid = 0, gold = 0, things = 0, cod = 0, notes = 0, read = 0, unread = 0, behind = behind, kinds = {} }
+  local mine = 0                        -- how many of them belong to what is going on
+
+  for _, kind in ipairs(TP.MAIL) do
+    box.kinds[kind[1]] = { count = 0, ready = 0, gold = 0, things = 0 }
+  end
 
   for index = 1, box.shown do
     local head = Head(index)
 
     if head then
-      local kind = head.cod > 0 and "cod" or head.money > 0 and not head.gm and "ready" or head.items > 0 and not head.gm and "ready"
-        or (head.money > 0 or head.items > 0) and "gm" or head.invoice == "seller_temp_invoice" and "notes" or head.read and "read" or "unread"
+      local full = head.money > 0 or head.items > 0
+      local what = head.cod > 0 and "cod" or full and "ready" or head.invoice == "seller_temp_invoice" and "notes" or head.read and "read" or "unread"
+      local kind = box.kinds[head.kind]
 
-      box[kind] = box[kind] + 1
+      box[what] = box[what] + 1
+      kind.count = kind.count + 1
 
-      if kind == "ready" then
+      if what == "ready" then
         box.paid = box.paid + (head.money > 0 and 1 or 0)
         box.gold, box.things = box.gold + head.money, box.things + head.items
+        kind.ready, kind.gold, kind.things = kind.ready + 1, kind.gold + head.money, kind.things + head.items
+      end
+
+      if work and Meant(head, index) and (work.moneyOnly and head.money > 0 or not work.moneyOnly and (full or what == "notes" and TP.opt.pending) or CanGo(head)) then
+        mine = mine + 1
       end
     end
   end
 
-  box.todo = work and work.moneyOnly and box.paid or box.ready + (TP.opt.pending and box.notes or 0)
+  box.todo = work and mine or box.ready + (TP.opt.pending and box.notes or 0)
   box.stuck = box.todo == 0 and behind > 0 and box.shown >= SHOWN
-  box.todo = box.stuck and 0 or box.todo + behind
+  box.todo = box.stuck and 0 or box.todo + (work and work.only and 0 or behind)
 
   return box
+end
+
+-- All mails that the game shows, or nil as long as its list is on the way: { { index, kind, word, sender, subject, about, money, cod, days, read, name = what
+-- there is to see of it, link, quality, count, more = how many other things are in it, things = { { place, name, link, count }, ... } }, ... }
+local list, listAt = nil, 0
+
+function TP.Mails()
+  if not Ready() then
+    return nil
+  elseif list and GetTime() - listAt < 1 then
+    return list
+  end
+
+  list, listAt = {}, GetTime()
+
+  for index = 1, (GetInboxNumItems()) do
+    local mail = Head(index)
+
+    if mail then
+      mail.index, mail.things = index, {}
+
+      for place = 1, mail.items > 0 and PLACES or 0 do
+        local name, _, count = GetInboxItem(index, place)
+
+        if name then
+          mail.things[#mail.things + 1] = { place = place, name = name, link = GetInboxItemLink(index, place), count = count or 1 }
+        end
+      end
+
+      local first = mail.things[1]
+
+      mail.title = first and first.name or mail.about or mail.subject ~= "" and mail.subject or "A letter"
+      mail.link, mail.count, mail.more = first and first.link, first and first.count or 1, max(0, #mail.things - 1)
+      list[#list + 1] = mail
+    end
+  end
+
+  return list
 end
 
 -- What didn't work, and why. All mails about a sold item have the same sender and subject, so this counts how many of a kind stay:
@@ -170,7 +280,7 @@ local function Next()
   for index = (GetInboxNumItems()), 1, -1 do
     local head = Head(index)
 
-    if head and not head.gm and head.cod == 0 then
+    if head and Meant(head, index) then
       if head.money > 0 and not GoldStays(head, met) then
         return "money", index, head
       end
@@ -183,7 +293,7 @@ local function Next()
         elseif unknown and not Skipped(met, Key(head, "all")) then
           waiting = head
         end
-      elseif head.items == 0 and head.money == 0 and head.invoice == "seller_temp_invoice" and TP.opt.pending
+      elseif not work.moneyOnly and head.items == 0 and head.money == 0 and (head.invoice == "seller_temp_invoice" and TP.opt.pending or CanGo(head))
         and not Skipped(met, Key(head, "note")) then
         note = note or index
       end
@@ -213,10 +323,8 @@ local function CountLeft()
     local reason
 
     if head and head.cod > 0 then
-      reason = "cod"
-    elseif head and head.gm then
-      reason = (head.money > 0 or head.items > 0) and "gm" or nil
-    elseif head then
+      reason = not work.kind and not work.only and "cod" or nil
+    elseif head and Meant(head, index) then
       reason = head.money > 0 and GoldStays(head, met) or nil
 
       if head.items > 0 and not work.moneyOnly then
@@ -256,6 +364,10 @@ local function Answered()
 
   if shown > ask.count then
     -- new mail comes in at the front and pushes the others back
+    if work.only then
+      work.only.index = work.only.index + shown - ask.count
+    end
+
     ask.index, ask.count = ask.index + shown - ask.count, shown
   end
 
@@ -307,7 +419,13 @@ function Step()
 
     if ok then
       work.items = work.items + (ask.kind == "item" and 1 or 0)
-      work.notes = work.notes + (ask.kind == "note" and 1 or 0)
+      work.notes = work.notes + (ask.kind == "note" and ask.head.kind ~= "support" and 1 or 0)
+      work.letters = work.letters + (ask.kind == "note" and ask.head.kind == "support" and 1 or 0)
+
+      -- the one that was meant is gone, and another one has moved up into its place
+      if work.only and (GetInboxNumItems()) < ask.count then
+        work.only.index = 0
+      end
 
       if ask.sale then
         TP.SaveSale(ask.sale.name, ask.sale.price)
@@ -332,7 +450,7 @@ function Step()
 
     if not kind then
       -- there are more than the game shows at once: ask for them until they come
-      if behind > 0 and (GetInboxNumItems()) < SHOWN and GetTime() <= (work.till or GetTime()) then
+      if behind > 0 and not work.only and (GetInboxNumItems()) < SHOWN and GetTime() <= (work.till or GetTime()) then
         work.till = work.till or GetTime() + REFRESH
 
         if GetTime() >= (work.again or 0) then
@@ -363,17 +481,19 @@ function Step()
   TP.After(TICK, Step)
 end
 
--- Takes everything. moneyOnly: leaves the items where they are. onDone(work, why): work has money, items, sales and notes, and left, that's
--- a table of reasons with the number of mails: "cod", "gm", "full", "unique", "cap" or "error".
-function TP.OpenMail(moneyOnly, onDone)
+-- Takes everything, or only a part of it. what: nil or { money = true: leaves the items where they are, kind = only this kind of mail, delete = true: letters
+-- from support go when they're empty, only = one of TP.Mails() }. onDone(work, why): work has money, items, sales, notes and letters, and left, that's a
+-- table of reasons with the number of mails: "cod", "full", "unique", "cap" or "error".
+function TP.OpenMail(what, onDone)
   if not open then
     return false, "Open a mailbox first."
   elseif work then
     return false, "I'm already at it."
   end
 
-  work = { running = true, before = GetMoney(), items = 0, sales = 0, notes = 0, tries = 0, rest = 0, skip = {}, moneyOnly = moneyOnly,
-    visit = opened, onDone = onDone or function() end }
+  what = what or {}
+  work = { running = true, before = GetMoney(), items = 0, sales = 0, notes = 0, letters = 0, tries = 0, rest = 0, skip = {}, moneyOnly = what.money, kind = what.kind,
+    delete = what.delete, only = what.only and { index = what.only.index, name = what.only.name }, visit = opened, onDone = onDone or function() end }
   Step()
   TP.Changed()
 
@@ -395,7 +515,6 @@ end
 
 local REASONS = {
   cod = { "wants money (cash on delivery)", "want money (cash on delivery)" },
-  gm = { "is from a GM, open that one yourself", "are from a GM, open those yourself" },
   full = { "doesn't fit into your bags", "don't fit into your bags" },
   unique = { "has something that you can only have one of", "have something that you can only have one of" },
   cap = { "has more gold than you can carry", "have more gold than you can carry" },
@@ -424,6 +543,10 @@ function TP.MailSummary(done)
     text = format("%s %s thrown away.", text, TP.Plural(done.notes, "note about a pending sale", "notes about pending sales"))
   end
 
+  if (done.letters or 0) > 0 then
+    text = format("%s %s from support thrown away.", text, TP.Plural(done.letters, "letter"))
+  end
+
   return text
 end
 
@@ -434,7 +557,7 @@ function TP.MailLeft(done, now)
   for reason, words in pairs(REASONS) do
     local count = done.left[reason]
 
-    if count and not (now and (reason == "cod" or reason == "gm")) then
+    if count and not (now and reason == "cod") then
       lines[#lines + 1] = format("%s %s.", TP.Plural(count, "mail"), words[count == 1 and 1 or 2])
     end
   end
@@ -500,7 +623,7 @@ local wanted                            -- since when, and what to do afterwards
 
 function TP.MailFromHere(onDone)
   if open then
-    return TP.OpenMail(false, onDone)
+    return TP.OpenMail(nil, onDone)
   end
 
   local ok, why = TP.OpenPart("mail")
@@ -513,11 +636,14 @@ end
 TP.On("MAIL_SHOW", function()
   local job = wanted
 
-  open, opened, listed, behind, wanted = true, GetTime(), nil, 0, nil
+  open, opened, listed, behind, wanted, list = true, GetTime(), nil, 0, nil, nil
   TP.Changed()
 
   if job and GetTime() - job.at < 12 then
-    TP.After(0.1, function() TP.OpenMail(false, job.onDone) end)
+    TP.After(0.1, function() TP.OpenMail(nil, job.onDone) end)
+  elseif TP.opt.post and not TP.Visible() and not TP.IsOut("mail") then
+    -- the page Mail in place of the game's own list
+    TP.Go("mail")
   end
 end)
 
@@ -527,6 +653,8 @@ TP.On("MAIL_CLOSED", function()
 end)
 
 TP.On("MAIL_INBOX_UPDATE", function()
+  list = nil
+
   if open then
     Count()
   end

@@ -449,6 +449,7 @@ function TP.Walk(name)
 
   walk = { tour = tour, steps = Steps(tour), at = 1 }
   TP.CloseGuide()
+  TP.GatherPages()                      -- it points at things in the big window
   TP.CloseShopping()                    -- it would lie on top of the things to click
 
   if not TP.Visible() then
@@ -485,11 +486,14 @@ local function Refresh()
 end
 
 local function BuildMenu()
-  menu = UI.Popup("TradesmanPanelWalkthrough", 540, 388, "")
+  -- as high as the list needs it
+  local high = #TP.TOURS * 18
+
+  menu = UI.Popup("TradesmanPanelWalkthrough", 540, high + 130, "")
   menu.title:ClearAllPoints()
   menu.title:SetPoint("TOPLEFT", 20, -48)
   menu.title:SetText("What do you want to do?")
-  menu.list = UI.List(menu, 14, -76, 216, #TP.TOURS, 20, { { 24, 146 }, { 172, 38, "RIGHT" } }, function(row, tour)
+  menu.list = UI.List(menu, 14, -76, 216, #TP.TOURS, 18, { { 24, 146 }, { 172, 38, "RIGHT" } }, function(row, tour)
     UI.Picture(row.icon, tour.icon)
     row.text[1]:SetText(tour.title)
     row.text[2]:SetText(TP.opt.walked[tour.name] and UI.GREEN .. "seen|r" or "")
@@ -498,13 +502,13 @@ local function BuildMenu()
     Refresh()
   end)
 
-  local box = UI.Box(menu, 242, -76, 284, 260, 0.5)
+  local box = UI.Box(menu, 242, -76, 284, high, 0.5)
 
   menu.name = UI.Label(box, "GameFontNormal", 14, -12, 256)
   menu.steps = UI.Label(box, "GameFontHighlightSmall", 14, -32, 262)
-  menu.go = UI.Push(menu, "Walk me through it", 242, -350, 170, function() TP.Walk(menu.chosen.name) end)
-  UI.Quiet(UI.Push(menu, "Close", 422, -350, 104, function() menu:Hide() end))
-  UI.Label(menu, "GameFontDisableSmall", 16, -348, 214):SetText("I only show you around. Nothing is bought or sold without your click.")
+  menu.go = UI.Push(menu, "Walk me through it", 242, -high - 90, 170, function() TP.Walk(menu.chosen.name) end)
+  UI.Quiet(UI.Push(menu, "Close", 422, -high - 90, 104, function() menu:Hide() end))
+  UI.Label(menu, "GameFontDisableSmall", 16, -high - 88, 214):SetText("I only show you around. Nothing is bought or sold without your click.")
   menu.face = UI.Face(menu, 300, 0, "HIGH")
   menu:SetScript("OnShow", function(self)
     self.face:Fit()

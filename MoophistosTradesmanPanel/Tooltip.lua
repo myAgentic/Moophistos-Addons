@@ -34,7 +34,7 @@ local function Add(tooltip)
   tooltip.tradesman = true
 
   local bound, id = Bound(tooltip), TP.Id(key)
-  local price, when, basis = TP.Fair(key)
+  local price, when, basis, wanted = TP.Fair(key)
   local vendor, affix = TP.Vendor(link), TP.Affix(key)
   local lines = {}
 
@@ -43,11 +43,13 @@ local function Add(tooltip)
   end
 
   if price and not bound then
-    Line("Auction house", format("%s, you get %s", TP.Money(price), TP.Money(TP.Net(price))))
+    local low = TP.Value(key)
+
+    Line(wanted and "Worth" or "Auction house", format("%s%s, you get %s", wanted and "about " or "", TP.Money(price), TP.Money(TP.Net(price))))
 
     -- somebody's typo, or a bargain
-    if TP.Value(key) < price then
-      Line(" ", format("|cff60e070the cheapest was %s|r", TP.Money((TP.Value(key)))))
+    if low and low < price then
+      Line(" ", format("|cff60e070the cheapest was %s|r", TP.Money(low)))
     end
   end
 
@@ -85,6 +87,12 @@ local function Add(tooltip)
 
   local tome = TP.Tome(id)
 
+  wanted = tome and TP.Wanted(id)
+
+  if wanted then
+    Line("Builds", wanted.count == 0 and "none wants it" or format("%d of %d want it%s", wanted.count, wanted.of, TP.WantedBy(wanted) and ", " .. TP.WantedBy(wanted) or ""))
+  end
+
   if tome then
     local yes, no = TP.WhoKnows(id)
 
@@ -103,8 +111,24 @@ local function Add(tooltip)
     end
   end
 
+  if tome and not TP.Drops(id)[1] then
+    Line("Drops", TP.Source(id))
+  end
+
   if TP.Drops(id)[1] and TP.IsOpen(TP.Drops(id)[1]) == false then
     Line(" ", "|cffff9040That raid isn't open yet.|r")
+  end
+
+  local before = TP.TotalOf((GetItemInfo(link)))
+
+  if before and before.sold > 0 then
+    Line("You've sold", format("%d%s", before.sold, before.average and format(", for about %s each", TP.Money(before.average)) or ""))
+  end
+
+  local where = TP.opt.where and TP.WhereWords(affix and key or tostring(id))
+
+  if where then
+    Line("You have", where)
   end
 
   for index, line in ipairs(lines) do

@@ -1,6 +1,7 @@
--- The page Buy: search for something, or go through everything that's for sale, sorted by simple kinds. A click on a thing shows its auctions
--- right now. From there it's bought, or its seller gets a whisper. There are two searches. The one for items doesn't care about affixes: all
--- "Bracers of Sizzling Heat" are the same, no matter how their names end. The one for affixes only knows rank V, and doesn't care what it is on.
+-- The pages Buy and V affixes. On the first one you search for something, or go through everything that's for sale, sorted by simple kinds. A click on
+-- a thing shows its auctions right now. From there it's bought, or its seller gets a whisper. Affixes don't count there: all "Bracers of Sizzling
+-- Heat" are the same, no matter how their names end. The other page only knows affixes of rank V, and doesn't care what they are on. Both work
+-- the same way, so they share their frame.
 
 local _, TP = ...
 
@@ -10,11 +11,20 @@ local format = string.format
 
 local FRESH = 900                       -- seconds until a click on a kind scans again by itself
 local REST = 2                          -- seconds between two times that a long list is made anew
+local BAR = 34                          -- the height of the bar with the way back
 
 local LEFT = { "< 30 min", "< 2 h", "< 12 h", "> 12 h" }      -- how long an auction still runs
 
+-- pictures for the parts of the affixes, see TP.KINDS
+local SORTS = { "INV_Misc_QuestionMark", "INV_Misc_GroupLooking", "Ability_DualWield", "INV_Shield_04", "INV_Elemental_Mote_Mana", "INV_Misc_Wrench_01",
+  "Ability_Rogue_Sprint" }
+
 local buy = { rows = {}, groups = {}, goods = {}, counts = {}, kind = "recent", by = "item", words = "" }
 local offer = { way = "cod" }
+
+-- what somebody has picked and found on one of the two pages stays there while they are on the other one
+local STATE = { "kind", "part", "slot", "sort", "down", "words", "typed", "text", "affix", "from", "why", "group", "row", "rows", "groups" }
+local kept = { affix = { kind = "affixes", sort = "name", words = "", rows = {}, groups = {} } }
 
 TP.WHISPER = "The auction house keeps a part of every sale. Trade directly, and you both have more: you pay less, and they get more. I'll "
   .. "write the whisper, for a trade by mail or in person, and you can change it before it goes out."
@@ -31,9 +41,14 @@ local function Groups()
 
     if not group then
       group = { key = key, link = TP.Link(key), name = TP.BareName(row.key, row.name), texture = row.texture, quality = row.quality, count = 0, pieces = 0,
-        unit = row.unit, rows = {} }
+        unit = row.unit, gear = TP.IsGear(row.link), rows = {} }
       found[key] = group
       list[#list + 1] = group
+    end
+
+    -- the tooltip shows the stats of the cheapest one
+    if row.chance and not group.note then
+      group.link, group.note = row.link, TP.CHANCE
     end
 
     group.count, group.pieces, group.unit = group.count + 1, group.pieces + row.count, min(group.unit, row.unit)
@@ -94,7 +109,30 @@ end
 local function Clear()
   CloseOffer()
   buy.text, buy.rows, buy.groups, buy.group, buy.row, buy.why, buy.busy, buy.pages, buy.job = nil, {}, {}, nil, nil, nil, false, nil, nil
-  buy.affix, buy.fresh = nil, true
+  buy.affix, buy.from, buy.fresh = nil, nil, true
+end
+
+-- from one of the two pages to the other one: "item" or "affix"
+local function Turn(by)
+  if by == buy.by then
+    return
+  elseif buy.busy then
+    Clear()                             -- nobody waits for that any more
+  end
+
+  CloseOffer()
+  buy.typed = buy.input:GetText()
+
+  local old, new = {}, kept[by]
+
+  for _, name in ipairs(STATE) do
+    old[name], buy[name] = buy[name], new[name]
+  end
+
+  kept[buy.by], buy.by = old, by
+  buy.stale, buy.fresh = true, true
+  buy.words = buy.typed or ""
+  buy.input:SetText(buy.words)
 end
 
 -- the affixes that somebody can mean: "stalwart", "Stalwart V" and "STALWART 5" are the same
@@ -119,7 +157,7 @@ local function Found(key, whisper)
   buy.groups = Groups()
 
   if buy.affix then
-    buy.group = #buy.rows > 0 and { key = key, name = buy.affix.name, rows = buy.rows } or nil
+    buy.group = #buy.rows > 0 and { key = key, name = buy.affix.name, rows = buy.rows, gear = true } or nil
     buy.groups = { buy.group }
   else
     buy.group = #buy.groups == 1 and buy.groups[1] or nil
@@ -198,12 +236,14 @@ local function Look(text, whisper, key)
   end)
 end
 
--- other pages send people here. whisper: straight to the text for the seller
+-- Other pages send people here, and Back takes them there again. whisper: straight to the text for the seller
 function TP.BuyThis(name, whisper)
+  local from = TP.Current()
+
   TP.Go("buy")
-  buy.by, buy.kind = "item", buy.kind == "affixes" and "recent" or buy.kind
   buy.input:SetText(name)
   Look(name, whisper)
+  buy.from = from ~= "buy" and from or nil
 end
 
 -- The kinds
@@ -220,16 +260,22 @@ local function Renew()
   end
 
   buy.goods, buy.counts = TP.Stock(buy.kind, { part = buy.part, slot = buy.slot, mine = TP.opt.mine, sort = buy.sort, down = buy.down,
-    words = buy.by == "affix" and string.gsub(string.lower(buy.words), "%s+[v5]$", "") or nil })
+    words = buy.by == "affix" and string.gsub(string.lower(buy.words), "%s+[v5]$", "") or nil, all = not TP.ScannedAt() })
   buy.stale, buy.scanned, buy.turn, buy.madeAt = false, TP.realm.scan, TP.turn, GetTime()
+end
+
+-- when the game allows a quick scan right now, the list is up to date in some seconds
+local function Freshen()
+  if TP.opt.scan and TP.AtAuction() and TP.CanScanWhole() and time() - (TP.ScannedAt() or 0) > FRESH and not TP.ScanBusy() then
+    TP.ScanAll()
+  end
 end
 
 local function Pick(name)
   local kind = TP.Kind(name)
 
   Clear()
-  buy.kind, buy.part, buy.slot, buy.stale = name, nil, nil, true
-  buy.by, buy.words = name == "affixes" and "affix" or "item", ""
+  buy.kind, buy.part, buy.slot, buy.stale, buy.words = name, nil, nil, true, ""
   buy.input:SetText("")
 
   if not kind then
@@ -238,14 +284,16 @@ local function Pick(name)
 
   -- worn things: the strongest first. All others by name.
   buy.sort, buy.down = kind[5] and "power" or "name", kind[5] and true or false
-
-  -- When the game allows a quick scan right now, the list is up to date in some seconds.
-  if TP.opt.scan and TP.AtAuction() and TP.CanScanWhole() and time() - (TP.ScannedAt() or 0) > FRESH and not TP.ScanBusy() then
-    TP.ScanAll()
-  end
+  Freshen()
 end
 
--- the switch between the two searches
+-- the same on the page for affixes: only a part of them, or all
+local function PickPart(part)
+  Clear()
+  buy.part, buy.stale = part, true
+end
+
+-- the switch between the two pages
 local function Switch(by)
   local text = strtrim(buy.input:GetText())
 
@@ -253,12 +301,12 @@ local function Switch(by)
     return
   end
 
-  Pick(by == "affix" and "affixes" or "recent")
+  TP.Go(by == "affix" and "affixes" or "buy")
 
   -- what was typed already counts for the other one
-  if text ~= "" then
-    buy.input:SetText(text)
+  if text ~= "" and strtrim(buy.input:GetText()) == "" then
     buy.words = text
+    buy.input:SetText(text)
   end
 end
 
@@ -272,16 +320,37 @@ local function Sort(name)
   buy.stale, buy.fresh = true, true
 end
 
--- one step back: from the auctions of a thing to the results, and from there to where you were before the search
+-- One step back: from the auctions of a thing to the results, and from there to where you were before the search, even if that was another page.
+-- While it's still looking for something, this stops it.
 local function Back()
+  local from = buy.from
+
   CloseOffer()
 
   if buy.group and #buy.groups > 1 then
-    buy.group, buy.row, buy.fresh = nil, nil, true
-  else
-    Clear()
-    buy.stale = true
+    buy.group, buy.row, buy.fresh, buy.reveal = nil, nil, true, buy.group
+    return
   end
+
+  Clear()
+  buy.stale, buy.fresh = true, false    -- the list is still where it was
+
+  if buy.by == "item" then
+    buy.input:SetText("")
+    buy.words = ""
+  end
+
+  if from then
+    TP.Go(from)
+  end
+end
+
+-- where Back leads to
+local function Behind()
+  local kind = TP.Kind(buy.kind)
+
+  return buy.group and #buy.groups > 1 and "To everything that was found." or buy.from and format("To the page %s.", TP.PageTitle(buy.from))
+    or kind and format("To the list: %s.", kind[2]) or "To your last searches."
 end
 
 -- Buying
@@ -362,10 +431,14 @@ end
 local HEADS = { { 10, 200, "LEFT", "name", "Item" }, { 222, 40, "RIGHT", "level", "Level" }, { 268, 50, "RIGHT", "power", "Item lvl" },
   { 324, 46, "RIGHT", "count", "For sale" }, { 376, 66, "RIGHT", "low", "Lowest" }, { 448, 58, "RIGHT", "usual", "Usually" } }
 
+-- the same for affixes, and y
+local VEES = { { 40, 200, "LEFT", "name", "Affix", -5 }, { 222, 96, "LEFT", "level", "You", -5 }, { 324, 46, "RIGHT", "count", "For sale", -5 },
+  { 376, 66, "RIGHT", "low", "Lowest", -5 }, { 448, 58, "RIGHT", "usual", "Usually", -5 } }
+
 local function AddHead(box, one)
   local head = CreateFrame("Button", nil, box)
 
-  head:SetPoint("TOPLEFT", one[1], -52)
+  head:SetPoint("TOPLEFT", one[1], one[6] or -52)
   head:SetWidth(one[2])
   head:SetHeight(15)
   head.label = UI.Label(head, "GameFontNormalSmall", 0, -2, one[2], one[3])
@@ -392,6 +465,16 @@ local function You(affix)
   end
 
   return knows and UI.GREEN .. "Known|r" or knows == false and "Not yet" or UI.GREY .. "?|r"
+end
+
+-- rows with two lines have room for a bigger picture
+local function BigIcons(list)
+  for _, row in ipairs(list.rows) do
+    row.icon:ClearAllPoints()
+    row.icon:SetPoint("TOPLEFT", 5, -3)
+    row.icon:SetWidth(25)
+    row.icon:SetHeight(25)
+  end
 end
 
 -- the list of everything of a kind
@@ -422,17 +505,50 @@ local function BuildGoods(box)
 
       row.icon:SetTexture(one.texture)
       row.text[1]:SetText(TP.Colored(one.name, one.quality))
-      row.text[2]:SetText(one.kind ~= "affixes" and one.level > 1 and one.level or "")
-      row.text[3]:SetText(one.kind == "affixes" and You(one) or Kind() and Kind()[5] and one.power or "")
-      row.text[4]:SetText(one.low and TP.Number(one.count) or UI.GREY .. (TP.CheckedAt(one.key) > 0 and "0" or "?") .. "|r")
-      row.text[5]:SetText(not one.low and "" or bargain and UI.GREEN .. TP.Coins(one.low) .. "|r" or TP.Money(one.low))
+      row.text[2]:SetText(one.level > 1 and one.level or "")
+      row.text[3]:SetText(Kind() and Kind()[5] and one.power or "")
+      row.text[4]:SetText(TP.Number(one.count))
+      row.text[5]:SetText(bargain and UI.GREEN .. TP.Coins(one.low) .. "|r" or TP.Money(one.low))
       row.text[6]:SetText(one.usual and UI.GREY .. TP.Coins(one.usual) .. "|r" or "")
     end, function(one)
       -- a link into the chat and a look in the dressing room don't get here
-      buy.input:SetText(one.kind == "affixes" and one.name or "")
-      buy.words = buy.input:GetText()
-      Look(one.kind == "affixes" and one.name or GetItemInfo(TP.Id(one.key)) or one.name, nil, one.key)
+      buy.input:SetText("")
+      Look(GetItemInfo(TP.Id(one.key)) or one.name, nil, one.key)
     end)
+end
+
+-- the list of all V affixes: each one with what it does, because the names alone say little
+local function BuildVees(box)
+  local vees = CreateFrame("Frame", nil, box)
+
+  vees:SetAllPoints()
+  buy.vees = vees
+  buy.vheads = {}
+
+  for index, one in ipairs(VEES) do
+    buy.vheads[index] = AddHead(vees, one)
+  end
+
+  buy.all = UI.List(vees, 1, -22, 520, 8, 32, { { 38, 180, nil, "GameFontNormal", -3 }, { 221, 98, nil, nil, -4 }, { 323, 46, "RIGHT", nil, -4 },
+    { 375, 66, "RIGHT", nil, -4 }, { 447, 54, "RIGHT", nil, -4 }, { 38, 462, nil, nil, -18 } }, function(row, one)
+      local bargain = one.low and one.usual and one.low <= one.usual * 0.75
+
+      row.icon:SetTexture(one.texture)
+      row.text[1]:SetText(TP.Colored(one.name, one.quality))
+      row.text[2]:SetText(You(one))
+      row.text[3]:SetText(one.low and TP.Number(one.count) or UI.GREY .. (TP.CheckedAt(one.key) > 0 and "0" or "?") .. "|r")
+      row.text[4]:SetText(not one.low and "" or bargain and UI.GREEN .. TP.Coins(one.low) .. "|r" or TP.Money(one.low))
+      row.text[5]:SetText(one.usual and UI.GREY .. TP.Coins(one.usual) .. "|r" or "")
+      row.text[6]:SetText(UI.GREY .. string.gsub(one.what, "%s*%(Does not stack%)", "") .. "|r")
+    end, function(one) Look(one.name, nil, one.key) end)
+  BigIcons(buy.all)
+end
+
+-- The name of an auction for a list. An ending that comes by chance belongs to it, because its stats are in it. A low affix isn't worth a word,
+-- and when you're looking at everything with one V, that doesn't need to be there in each line.
+local function FullName(one)
+  return one.chance and TP.Colored(one.name, one.quality) or buy.affix and TP.Colored(TP.BareName(one.key, one.name), one.quality)
+    or TP.ListName(one.key, one.name, one.quality)
 end
 
 local function BuildBuy(page)
@@ -446,13 +562,12 @@ local function BuildBuy(page)
       end
     end
   end, function(text) Look(text) end)
-  buy.ways = UI.Choice(page, 206, -2, { { "item", "Items", 46 }, { "affix", "V affixes", 66 } }, function() return buy.by end, Switch)
+  buy.ways = UI.Choice(page, 206, -2, { { "item", "Items", 46 }, { "affix", "|cffdeadffV affixes|r", 66 } }, function() return buy.by end, Switch)
   UI.Tip(buy.ways.buttons[1], "Search for items", "Affixes don't count here. All bracers with the same name are together, no matter whether they "
     .. "end with \"of Stalwart I\" or \"of Stalwart V\".")
   UI.Tip(buy.ways.buttons[2], "Search for V affixes", "Finds everything that has an affix of rank V, whatever it is on. That's what you need to take "
     .. "an affix out at the anvil. The price is the one of the affix. Ranks I to IV don't count.")
   buy.search = UI.Quiet(UI.Push(page, "Search", 330, -1, 76, function() Look(buy.input:GetText()) end))
-  buy.back = UI.Quiet(UI.Push(page, "Back", 412, -1, 86, Back))
   buy.scan = UI.Push(page, "Scan all", 546, -1, 130, function()
     if not TP.AtAuction() then
       return TP.OpenAuction()
@@ -487,32 +602,86 @@ local function BuildBuy(page)
     row.text[1]:SetText(kind[2])
   end, function(kind) Pick(kind[1]) end)
 
+  -- the same place on the other page: only a part of the affixes
+  buy.sorts = { { "all", "All V affixes", "Trade_BlackSmithing" } }
+
+  for index, part in ipairs(TP.Kind("affixes")[4]) do
+    buy.sorts[index + 1] = { index, part[1], SORTS[index] }
+  end
+
+  buy.side = UI.List(left, 1, -4, 144, #buy.sorts, 24, { { 25, 116 } }, function(row, sort)
+    row.icon:SetTexture("Interface\\Icons\\" .. sort[3])
+    row.text[1]:SetText(sort[2])
+  end, function(sort) PickPart(sort[1] ~= "all" and sort[1] or nil) end)
+  buy.lesson = UI.Label(left, "GameFontHighlightSmall", 9, -205, 130)
+  buy.lesson:SetText("Buy anything with the V that you want. The anvil takes it out and puts it on your own gear.")
+
   local box = UI.Box(page, 152, -30, TP.WIDE - 152, 280)
 
   buy.box = box
   BuildGoods(box)
+  BuildVees(box)
 
   local found = CreateFrame("Frame", nil, box)
 
   found:SetAllPoints()
   buy.found = found
+
+  -- what is shown here, and the way back
+  local bar = CreateFrame("Frame", nil, found)
+  local shade, line = bar:CreateTexture(nil, "BACKGROUND"), bar:CreateTexture(nil, "BORDER")
+
+  bar:SetPoint("TOPLEFT", 1, -1)
+  bar:SetWidth(TP.WIDE - 154)
+  bar:SetHeight(BAR)
+  shade:SetAllPoints()
+  shade:SetTexture(0.91, 0.6, 0.27, 0.16)
+  line:SetPoint("BOTTOMLEFT")
+  line:SetPoint("BOTTOMRIGHT")
+  line:SetHeight(1)
+  line:SetTexture(0.91, 0.6, 0.27, 0.6)
+  buy.bar = bar
+  buy.back = UI.Quiet(UI.Push(bar, "< Back", 5, -6, 76, Back))
+  UI.Tip(buy.back, "Back", Behind)
+  buy.picture = UI.Icon(bar, 90, -5, 24)
+  buy.title = UI.Label(bar, "GameFontNormal", 122, -4, 384)
+  buy.title:SetHeight(14)
+  buy.about = UI.Label(bar, "GameFontHighlightSmall", 122, -19, 384)
+  buy.about:SetHeight(12)
+  buy.find = UI.Push(bar, "Find it yourself", 400, -7, 116, function() TP.ShowFind(TP.Id(buy.group.key)) end)
+  UI.Tip(buy.find, "Find it yourself", "Shows who drops this tome, how often, and about how many runs that is. It can stay in view with your tries.")
   buy.head = {}
 
   for index, one in ipairs({ { 10, 200 }, { 222, 76, "RIGHT" }, { 304, 76, "RIGHT" }, { 390, 70 }, { 448, 54, "RIGHT" } }) do
-    buy.head[index] = UI.Label(found, "GameFontNormalSmall", one[1], -7, one[2], one[3])
+    buy.head[index] = UI.Label(found, "GameFontNormalSmall", one[1], -BAR - 6, one[2], one[3])
   end
 
-  buy.list = UI.List(found, 1, -23, 520, 14, 18, { { 24, 194 }, { 221, 76, "RIGHT" }, { 303, 76, "RIGHT" }, { 389, 62 },
+  -- things to wear: their names with the ending, and below that their stats
+  buy.gear = UI.List(found, 1, -BAR - 20, 520, 7, 32, { { 38, 262, nil, "GameFontHighlight", -3 }, { 251, 46, "RIGHT", nil, -4 },
+    { 303, 76, "RIGHT", nil, -4 }, { 389, 62, nil, nil, -4 }, { 447, 54, "RIGHT", nil, -4 }, { 38, 446, nil, nil, -18 } }, function(row, one)
+      local deal = one.owner and TP.DealFor(one.owner, one.key, one.count)
+      local stats = TP.Stats(one.link)
+
+      row.icon:SetTexture(one.texture)
+      row.text[1]:SetText(FullName(one))
+      row.text[2]:SetText(buy.affix and select(4, GetItemInfo(one.link)) or "")
+      row.text[3]:SetText(TP.Exact(one.buyout))
+      row.text[4]:SetText(one.mine and "|cff60e070You|r" or one.owner or UI.GREY .. "?|r")
+      row.text[5]:SetText(deal and UI.GOLD .. "asked|r" or UI.GREY .. (LEFT[one.left] or "") .. "|r")
+      row.text[6]:SetText(stats and (stats ~= "" and UI.GREEN .. stats .. "|r" or UI.GREY .. "No stats|r") or UI.GREY .. "One moment...|r")
+    end, function(one)
+      buy.row = one
+      CloseOffer()
+    end)
+
+  BigIcons(buy.gear)
+
+  -- everything else: what was found, and the auctions of things that come in stacks
+  buy.list = UI.List(found, 1, -BAR - 20, 520, 12, 18, { { 24, 194 }, { 221, 76, "RIGHT" }, { 303, 76, "RIGHT" }, { 389, 62 },
     { 447, 54, "RIGHT" } }, function(row, one)
       row.icon:SetTexture(one.texture)
 
-      if one.recent then
-        row.text[1]:SetText(one.recent)
-        row.text[2]:SetText("")
-        row.text[3]:SetText("")
-        row.text[4]:SetText("")
-        row.text[5]:SetText("")
-      elseif one.rows then
+      if one.rows then
         row.text[1]:SetText(TP.Colored(one.name, one.quality))
         row.text[2]:SetText(TP.Number(one.count))
         row.text[3]:SetText(TP.Number(one.pieces))
@@ -520,26 +689,36 @@ local function BuildBuy(page)
         row.text[5]:SetText("")
       else
         local deal = one.owner and TP.DealFor(one.owner, one.key, one.count)
-        local name = buy.affix and TP.Colored(TP.BareName(one.key, one.name), one.quality) or TP.ListName(one.key, one.name, one.quality)
 
-        row.text[1]:SetText(name .. (one.count > 1 and " x" .. one.count or ""))
-        row.text[2]:SetText(buy.affix and select(4, GetItemInfo(one.link)) or TP.Exact(one.unit))
+        row.text[1]:SetText(FullName(one) .. (one.count > 1 and " x" .. one.count or ""))
+        row.text[2]:SetText(TP.Exact(one.unit))
         row.text[3]:SetText(TP.Exact(one.buyout))
         row.text[4]:SetText(one.mine and "|cff60e070You|r" or one.owner or UI.GREY .. "?|r")
         row.text[5]:SetText(deal and UI.GOLD .. "asked|r" or UI.GREY .. (LEFT[one.left] or "") .. "|r")
       end
     end, function(one)
-      if one.recent then
-        buy.input:SetText(one.recent)
-        Look(one.recent)
-      elseif one.rows then
+      if one.rows then
         buy.group, buy.row, buy.fresh = one, one.rows[1], true
       else
         buy.row = one
         CloseOffer()
       end
     end)
-  buy.what = UI.Hint(found, 196, -6, function() return buy.affix and buy.affix.name end, function() return buy.affix and TP.AffixWords(buy.affix) end)
+  buy.what = UI.Hint(bar, 502, -5, function() return buy.affix and buy.affix.name end, function() return buy.affix and TP.AffixWords(buy.affix) end)
+
+  -- what you've searched for before
+  local lately = CreateFrame("Frame", nil, box)
+
+  lately:SetAllPoints()
+  buy.lately = lately
+  buy.before = UI.Label(lately, "GameFontNormalSmall", 10, -7, 300)
+  buy.recent = UI.List(lately, 1, -23, 520, 14, 18, { { 24, 460 } }, function(row, one)
+    row.icon:SetTexture(one.texture)
+    row.text[1]:SetText(one.recent)
+  end, function(one)
+    buy.input:SetText(one.recent)
+    Look(one.recent)
+  end)
   buy.word = UI.Label(box, "GameFontHighlightSmall", 60, -118, TP.WIDE - 272, "CENTER")
 
   -- what can be done with the chosen one
@@ -633,15 +812,7 @@ local function RefreshGoods(kind)
   buy.mine:SetChecked(TP.opt.mine)
 
   for index, one in ipairs(HEADS) do
-    local text = one[5]
-
-    if kind[1] == "affixes" then
-      text = one[4] == "level" and "" or one[4] == "power" and "You" or one[4] == "name" and "Affix, on anything" or text
-    elseif one[4] == "power" and not kind[5] then
-      text = ""
-    end
-
-    buy.heads[index].label:SetText((buy.sort == one[4] and "|cffffffff" or "") .. text)
+    buy.heads[index].label:SetText((buy.sort == one[4] and "|cffffffff" or "") .. (one[4] == "power" and not kind[5] and "" or one[5]))
   end
 
   buy.things:Set(buy.goods, buy.fresh)
@@ -650,52 +821,124 @@ local function RefreshGoods(kind)
   local busy = TP.ScanBusy()
 
   buy.word:SetText(#buy.goods > 0 and "" or busy and "One moment, I'm looking at the whole auction house."
-    or kind[1] == "affixes" and strtrim(buy.words) ~= "" and "There is no affix with that name."
     or (buy.counts[kind[1]] or 0) > 0 and "None of these. Try another choice at the top."
     or at and "Nobody sells anything like that right now."
     or TP.AtAuction() and "I haven't looked around here yet. Press Scan all, then everything that's for sale shows up here, sorted."
     or "Open the auction house and press Scan all. Then everything that's for sale shows up here, sorted.")
-  buy.name:SetText(format("%s%s", kind[2], #buy.goods > 0 and format("  %s%s|r", UI.GREY, TP.Plural(#buy.goods, kind[1] == "affixes" and "affix"
-    or "thing", kind[1] == "affixes" and "affixes" or nil)) or ""))
+  buy.name:SetText(format("%s%s", kind[2], #buy.goods > 0 and format("  %s%s|r", UI.GREY, TP.Plural(#buy.goods, "thing")) or ""))
   buy.info:SetText(busy and "Scanning..." or at and format("From the scan %s. %s", TP.Ago(at), TP.AtAuction()
-    and format("Click %s to see its auctions right now.", kind[1] == "affixes" and "an affix" or "a thing")
-    or "Open the auction house to buy something.")
+    and "Click a thing to see its auctions right now." or "Open the auction house to buy something.")
     or #buy.goods > 0 and "Only what I've come across so far. Scan all shows you everything." or "")
 end
 
+-- the list of V affixes
+local function RefreshVees(there)
+  Renew()
+
+  for index, one in ipairs(VEES) do
+    buy.vheads[index].label:SetText((buy.sort == one[4] and "|cffffffff" or "") .. one[5])
+  end
+
+  buy.all:Set(buy.goods, buy.fresh)
+
+  local at, busy = TP.ScannedAt(), TP.ScanBusy()
+
+  buy.word:SetText(#buy.goods > 0 and "" or #TP.Affixes() == 0 and "Ebonhold's list of affixes isn't there. Is Ebonhold's own addon switched on?"
+    or strtrim(buy.words) ~= "" and "There is no affix with that name." .. (buy.part and " Try All V affixes at the left." or "")
+    or busy and "One moment, I'm looking at the whole auction house." or buy.part and "None of these are for sale. Try All V affixes at the left."
+    or "Nobody sells anything with a V right now.")
+  buy.name:SetText(format("V affixes  %s%d for sale|r", UI.GREY, (TP.AffixNews())))
+  buy.info:SetText(busy and "Scanning..." or at and format("From the scan %s. %s", TP.Ago(at), there and "Click an affix to see everything that has it on it."
+    or "Open the auction house to buy one.") or there and "Press Scan all, then you see which ones are for sale, and for how much."
+    or "Open the auction house, and I'll show you which ones are for sale.")
+end
+
 local TITLES = {
-  recent = { "Your last searches", "", "", "", "" },
   groups = { "Item", "Auctions", "Pieces", "For one", "" },
-  rows = { "Item", "For one", "All of it", "Seller", "Still up" },
-  affix = { "", "Item level", "Price", "Seller", "Still up" },
+  rows = { "Auctions, the cheapest first", "For one", "All of it", "Seller", "Still up" },
+  gear = { "Auctions, the cheapest first", "", "Price", "Seller", "Still up" },
+  affix = { "What it's on, the cheapest first", "Item lvl", "Price", "Seller", "Still up" },
 }
 
+-- what stands next to the way back: the name of what's shown, and a line about it
+local function Heading()
+  local group = buy.group
+
+  if buy.busy or #buy.groups == 0 then
+    return buy.affix and "|cffc27bff" .. buy.affix.name .. "|r" or format("\"%s\"", buy.text), buy.busy and "Looking for it" .. (buy.pages and ", " .. buy.pages
+      or "...") or "Nobody sells one."
+  elseif not group then
+    return format("\"%s\"", buy.text), TP.Plural(#buy.groups, "different thing") .. ". Click one to see its auctions."
+  end
+
+  local usual, what = TP.Usual(group.key)
+  local words = TP.Plural(#group.rows, "auction") .. (usual and format(", usually %s%s", TP.Coins(usual), what == "It" and not group.gear and " for one" or "") or "")
+
+  if buy.affix then
+    return "|cffc27bff" .. buy.affix.name .. "|r", words
+  end
+
+  local power, level = select(4, GetItemInfo(TP.Id(group.key)))
+
+  return TP.Colored(group.name, group.quality), words .. (group.gear and (power or 0) > 1 and format(". Item level %d%s", power, (level or 0) > 1 and ", for level "
+    .. level or "") or "")
+end
+
 local function RefreshFound(there)
-  local shows = buy.group and (buy.affix and "affix" or "rows") or #buy.groups > 0 and "groups" or "recent"
-  local items = buy.group and buy.group.rows or buy.groups
+  UI.Show(buy.lately, not buy.text)
+  UI.Show(buy.found, buy.text)
 
-  if shows == "recent" then
-    items = {}
+  if not buy.text then
+    local items = {}
 
-    for index, text in ipairs(buy.text and {} or TP.realm.recent) do
+    for index, text in ipairs(TP.realm.recent) do
       items[index] = { recent = text, texture = TP.Icon(TP.FindKey(text)) or "Interface\\Icons\\INV_Misc_Spyglass_03" }
     end
+
+    buy.recent:Set(items, buy.fresh)
+    buy.before:SetText(#items > 0 and "Your last searches" or "")
+    buy.word:SetText(#items > 0 and "" or there and "Type what you're looking for, or pick a kind of thing at the left."
+      or "Pick a kind of thing at the left, or open the auction house to search it.")
+
+    return
   end
 
-  buy.list.selected = buy.group and buy.row or nil
-  buy.list:Set(items, buy.fresh)
+  local group = buy.group
+  local gear = group and group.gear
+  local items = group and group.rows or buy.groups
+  local title, about = Heading()
 
-  for index, text in ipairs(TITLES[shows]) do
-    buy.head[index]:SetText(shows == "recent" and #items == 0 and "" or shows == "affix" and index == 1 and format("Everything with %s",
-      buy.affix.name) or text)
+  for _, list in ipairs({ buy.list, buy.gear }) do
+    list.selected = group and buy.row or nil
+    list:Set((list == buy.gear) == (gear or false) and items or {}, buy.fresh)
   end
 
-  UI.Show(buy.what, shows == "affix")
+  if buy.reveal then
+    buy.list:Reveal(buy.reveal)
+    buy.reveal = nil
+  end
 
-  buy.word:SetText(buy.busy and format("Looking for \"%s\"%s", buy.text, buy.pages and ", " .. buy.pages or "...") or buy.why
-    or buy.text and #items == 0 and format("Nobody sells \"%s\" with a buyout right now.", buy.text)
-    or #items == 0 and (there and "Type what you're looking for, or pick a kind of thing at the left."
-    or "Pick a kind of thing at the left, or open the auction house to search it.") or "")
+  for index, text in ipairs(TITLES[not group and "groups" or buy.affix and "affix" or gear and "gear" or "rows"]) do
+    buy.head[index]:SetText(#items > 0 and text or "")
+  end
+
+  local tome = group and not buy.affix and TP.CanFind(TP.Id(group.key))
+
+  UI.Show(buy.find, tome)
+  buy.title:SetWidth(tome and 270 or 384)
+  buy.about:SetWidth(tome and 270 or 384)
+
+  -- what somebody who buys it pays for
+  if tome then
+    about = about .. "  " .. UI.GREY .. TP.Source(TP.Id(group.key)) .. "|r"
+  end
+
+  buy.title:SetText(title)
+  buy.about:SetText(about)
+  buy.picture:SetTexture(buy.affix and buy.affix.icon or group and group.texture or TP.Icon(TP.FindKey(buy.text)) or "Interface\\Icons\\INV_Misc_Spyglass_03")
+  UI.Show(buy.what, buy.affix and group)
+  buy.word:SetText(buy.busy and "Looking for it" .. (buy.pages and ", " .. buy.pages or "...") or buy.why
+    or #items == 0 and format("Nobody sells \"%s\" with a buyout right now.", buy.text) or "")
 end
 
 local function RefreshBuy()
@@ -705,23 +948,32 @@ local function RefreshBuy()
   buy.ways:Refresh()
   buy.input.hint:SetText(buy.by == "affix" and "Name of an affix" or "What are you looking for?")
   UI.Enable(buy.search, there)
-  UI.Show(buy.back, buy.text and not buy.busy)
-  buy.back:SetText(buy.group and #buy.groups > 1 and "All results" or "Back")
   buy.scan:SetText(text)
   UI.Enable(buy.scan, on)
   UI.Look(buy.scan, TP.ScannedAt() and "quiet" or "main")
 
-  buy.menu.selected = nil
+  local affixes = buy.by == "affix"
 
-  for _, one in ipairs(buy.kinds) do
-    if one[1] == buy.kind then
-      buy.menu.selected = one
+  -- the menu at the left: kinds of things on one page, kinds of affixes on the other one
+  for _, one in ipairs({ { buy.menu, buy.kinds, buy.kind }, { buy.side, buy.sorts, buy.part or "all" } }) do
+    one[1].selected = nil
+
+    for _, entry in ipairs(one[2]) do
+      if entry[1] == one[3] then
+        one[1].selected = entry
+      end
     end
+
+    one[1]:Set(one[2])
   end
 
-  buy.menu:Set(buy.kinds)
-  UI.Show(buy.shelf, kind)
-  UI.Show(buy.found, not kind)
+  UI.Show(buy.menu, not affixes)
+  UI.Show(buy.side, affixes)
+  UI.Show(buy.lesson, affixes)
+  UI.Show(buy.shelf, kind and not affixes)
+  UI.Show(buy.vees, kind and affixes)
+  UI.Show(buy.found, not kind and buy.text)
+  UI.Show(buy.lately, not kind and not buy.text)
 
   local row = buy.group and buy.row
 
@@ -730,7 +982,9 @@ local function RefreshBuy()
   UI.Enable(buy.ask, false)
   buy.buy:SetText("Buy")
 
-  if kind then
+  if kind and affixes then
+    RefreshVees(there)
+  elseif kind then
     RefreshGoods(kind)
   else
     RefreshFound(there)
@@ -761,29 +1015,47 @@ local function RefreshBuy()
   RefreshOffer()
 end
 
+-- what a walkthrough can point at, and what it wants to know
+local function Parts()
+  return { scan = buy.scan, kinds = buy.left, filter = { buy.shelf, 4, -2, 516, 50 }, search = { buy.input, buy.search }, affixes = buy.ways.buttons[2],
+    input = buy.input, list = buy.box, foot = buy.foot, buy = buy.buy, ask = buy.ask, offer = offer.panel, send = offer.send,
+    back = buy.back, kind = buy.kind, by = buy.by, group = buy.group, row = buy.group and buy.row or nil, offering = offer.row,
+    scanned = TP.ScannedAt() }
+end
+
 TP.Page({
   name = "buy", title = "Buy", line = "Auction house",
-  about = "Everything that's for sale, sorted into simple kinds. There are two searches: one for items, and one for V affixes.",
+  about = "Everything that's for sale, sorted into simple kinds. Affixes don't count here. They have a page of their own.",
   icon = "INV_Misc_Bag_10_Green", place = 3,
   build = BuildBuy,
   refresh = RefreshBuy,
-  show = function() buy.stale = true end,
-  parts = function()
-    local ways = buy.ways.buttons
-
-    return { scan = buy.scan, kinds = buy.left, filter = { buy.shelf, 4, -2, 516, 50 }, search = { buy.input, buy.search }, affixes = ways[2],
-      input = buy.input, list = buy.box, foot = buy.foot, buy = buy.buy, ask = buy.ask, offer = offer.panel, send = offer.send,
-      kind = buy.kind, by = buy.by, group = buy.group, row = buy.group and buy.row or nil, offering = offer.row,
-      scanned = TP.ScannedAt() }
+  show = function()
+    Turn("item")
+    buy.stale = true
   end,
+  parts = Parts,
 })
 
--- A shift-click on an item looks it up here, unless somebody is writing in the chat. With the search for affixes it's about the V on it, and
--- with the one for items its affix doesn't count.
+TP.Page({
+  name = "affixes", title = "V affixes",
+  about = "Every affix of rank V, what it does, and what it costs, whatever it's on. The anvil takes it out and puts it on your own gear. Ranks I to IV "
+    .. "aren't worth anything, so they don't show up.",
+  icon = "Trade_BlackSmithing", place = 6, same = "buy",
+  refresh = RefreshBuy,
+  show = function()
+    Turn("affix")
+    buy.stale = true
+    Freshen()
+  end,
+  parts = Parts,
+})
+
+-- A shift-click on an item looks it up here, unless somebody is writing in the chat. On the page for affixes it's about the V on it, and on the
+-- other one its affix doesn't count.
 hooksecurefunc("ChatEdit_InsertLink", function(link)
   local name = type(link) == "string" and string.match(link, "|h%[(.-)%]|h")
 
-  if not name or not TP.Shows("buy") or ChatEdit_GetActiveWindow() then
+  if not name or not (TP.Shows("buy") or TP.Shows("affixes")) or ChatEdit_GetActiveWindow() then
     return
   end
 
@@ -797,11 +1069,20 @@ hooksecurefunc("ChatEdit_InsertLink", function(link)
     name = GetItemInfo(TP.Id(key)) or name
   end
 
-  name = affix and affix.name or name
+  if affix then
+    return Look(affix.name, nil, affix.key)
+  end
+
   buy.input:SetText(name)
   buy.words = name
-  Look(name, nil, affix and affix.key or nil)
+  Look(name)
 end)
+
+TP.Lines.affixes = function()
+  local all, new = TP.AffixNews()
+
+  return (new or 0) > 0 and format("%s%d|r new for you", UI.GREEN, new) or all > 0 and format("%d for sale", all) or "Find one by name"
+end
 
 TP.Lines.buy = function()
   local answers, lassos, missing = 0, 0, 0

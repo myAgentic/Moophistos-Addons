@@ -12,6 +12,7 @@ local format = string.format
 local sub = string.sub
 
 local SHOW, PUT, GET = 240, 241, 242
+local CONTENT = 20                      -- the bags of the shown store are counted from here
 local LEAST = 10000                     -- a gold: less than that isn't worth a trip
 local LIMIT = 2000000000                -- 200,000 gold: time for a warning
 
@@ -24,6 +25,11 @@ local shutAt                            -- when the bank didn't open for that. N
 
 local function Byte(hex, from)
   return tonumber(sub(hex, from, from + 1), 16)
+end
+
+-- four bytes, the lowest one first
+local function Long(hex, from)
+  return Byte(hex, from) + Byte(hex, from + 2) * 256 + Byte(hex, from + 4) * 65536 + Byte(hex, from + 6) * 16777216
 end
 
 -- An answer from the bank. A server without a Warband bank leaves out the last ten bytes, so their place is worked out from the rest.
@@ -45,13 +51,27 @@ local function Read(hex)
     return
   end
 
-  at = at + 4 + (low + high * 256) * 46
+  local first, places = at + 4, low + high * 256
+
+  at = first + places * 46
 
   local shown, state = Byte(hex, at), Byte(hex, at + 18)
 
   if not shown or not state then
     return
   end
+
+  -- what lies in it: 23 bytes for each place
+  local list = {}
+
+  for index = 0, places - 1 do
+    local cell = first + index * 46
+    local ending = Long(hex, cell + 36)
+
+    list[index + 1] = { Byte(hex, cell) - CONTENT, Byte(hex, cell + 2), Long(hex, cell + 4), Long(hex, cell + 12), ending >= 2147483648 and ending - 4294967296 or ending }
+  end
+
+  TP.Safe(TP.SaveCells, shown, kind == 0, list)
 
   local copper = 0
 
@@ -246,8 +266,32 @@ local function Visit(run, done)
       run(Back)
     else
       shutAt = GetTime()
-      Back(false, "The bank didn't open, so nothing has happened to your gold.")
+      Back(false, "The bank didn't open, so nothing has happened.")
     end
+  end)
+
+  return true
+end
+
+-- is gold on its way right now?
+function TP.GoldMoves()
+  return moving and true or false
+end
+
+-- At the bank that's open, or with the Toolbelt's one: run(back) does something there, and back(ok, why, ...) closes the bank and puts this panel up again. Then
+-- done(ok, why, ...). Returns false and why not.
+function TP.AtTheBank(run, done)
+  if visiting or moving then
+    return false, "One moment, something is already on its way."
+  elseif not open then
+    return Visit(run, done)
+  end
+
+  local page = TP.Current()
+
+  run(function(ok, why, ...)
+    Shut(page)
+    done(ok, why, ...)
   end)
 
   return true

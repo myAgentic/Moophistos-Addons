@@ -13,6 +13,8 @@ local MORE = 28                         -- and a lasso has a second row of butto
 local SAFE, SOON = 0.7, 0.25            -- seconds until the button works, so that nobody buys by accident. The first one is for a lasso.
 local LOOK = 12                         -- seconds until it looks again whether the auction is still there
 local RING, RINGS = 7, 3                -- seconds from one ring to the next, and how many there are
+local AGAIN, TALK = 20, 180             -- seconds until the auction house is there again: with the Toolbelt, and when you have to open it yourself
+local TRIPS = 2                         -- so often it goes to the bank for one purchase
 
 local window
 local deal                              -- what the window is about, see TP.Purchase
@@ -65,24 +67,51 @@ local function Find(this)
   end, nil, nil, true)
 end
 
+-- The bank has pushed the auction house off the screen. As soon as that's there again, it goes on where it was, up to the click. With the
+-- Toolbelt it opens by itself.
+local function Return(this)
+  if this.state == "back" then
+    return
+  elseif TP.AtAuction() then
+    return Ready(this)
+  end
+
+  this.state = "back"
+  TP.Wait(TP.Owns("auction") and AGAIN or TALK, function()
+    if this ~= deal or TP.AtAuction() then
+      return true
+    end
+  end, function(there)
+    if this ~= deal then
+      return
+    elseif there then
+      this.state = "page"
+      Ready(this)
+    else
+      End(this, false, "The gold is in your bags, but the auction house didn't open again. Open it, and buy it there.")
+    end
+  end)
+end
+
 -- the gold for it, out of the Warband bank if you want that
 local Fetch
 
 function Fetch(this)
-  if this.drawn or not TP.CanPay(this.row.buyout) then
+  if (this.trips or 0) >= TRIPS or not TP.CanPay(this.row.buyout) then
     this.state = "poor"
     this.why = this.why or TP.Short(this.row.buyout)
     return
   end
 
-  this.state, this.drawn = "gold", true
+  this.state, this.trips = "gold", (this.trips or 0) + 1
   TP.Draw(this.row.buyout, this.most, function(ok, why, wait)
     if this ~= deal then
       return
     elseif ok then
-      return Ready(this)
+      this.fetched = GetTime()
+      return Return(this)
     elseif wait then
-      this.drawn = false
+      this.trips = this.trips - 1
 
       return TP.After(wait, function()
         if this == deal then
@@ -153,6 +182,7 @@ end
 local STATES = {
   looking = "Looking for the cheapest one...",
   gold = "Getting the gold out of the Warband bank...",
+  back = "The gold is here. Opening the auction house again...",
   page = "Getting it ready...",
   buying = "Buying it...",
 }
@@ -185,7 +215,8 @@ local function Paint()
   window.note:SetText(this.note or "")
   window.state:SetText(this.state == "poor" and UI.ORANGE .. this.why .. "|r"
     or this.state == "ready" and (this.loud and UI.GREEN .. "It's still there. One click, and it's yours.|r" or "")
-    or UI.GREY .. STATES[this.state] .. "|r")
+    or UI.GREY .. (this.state == "back" and not TP.Owns("auction") and "The gold is here. Talk to the auctioneer again, and it goes on."
+    or STATES[this.state]) .. "|r")
   window.have:SetText(this.state ~= "poor" and UI.GREY .. "You have|r " .. TP.Money(GetMoney()) or "")
   window.yes:SetText(row and format("Buy it for %s", TP.Exact(row.buyout)) or "One moment...")
 
@@ -360,11 +391,20 @@ end
 
 -- The panel or the auction house has closed. Going on would take away the list that somebody is reading in the game's own window now.
 function TP.DropPurchase()
-  if deal and deal.state ~= "buying" then
+  -- the trip to the Warband bank closes both for a moment, see Return
+  if deal and (deal.state == "gold" or deal.state == "back") then
+    return
+  elseif deal and deal.state ~= "buying" then
     End(deal, false, "")
   end
 
   TP.PurchaseEnds()
 end
 
-TP.On("AUCTION_HOUSE_CLOSED", TP.DropPurchase)
+TP.On("AUCTION_HOUSE_CLOSED", function()
+  if deal and deal.fetched and GetTime() - deal.fetched < 3 and deal.state ~= "buying" then
+    Return(deal)                        -- it closes a moment later than the bank
+  else
+    TP.DropPurchase()
+  end
+end)
