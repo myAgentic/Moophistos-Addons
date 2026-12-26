@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "counted": "2026-12-24",
  "launcher": {
   "version": "1.2.0"
@@ -27,6 +27,17 @@
    "comments": 3,
    "tag": "120362605440139264",
    "downloads": 358
+  },
+  {
+   "id": "moophistos-tradesman-panel",
+   "name": "Moophisto's Tradesman Panel",
+   "by": "Moophisto",
+   "about": "Buy, sell and trade in one simple window: DP market, prices filled in, wishlists and a lasso for Echo tomes, contract items, and all mail with one click.",
+   "cat": "Bags, loot and mail",
+   "repo": "myAgentic/Moophistos-Addons",
+   "folder": "MoophistosTradesmanPanel",
+   "asset": "MoophistosTradesmanPanel.zip",
+   "tag": "120362605440139264"
   },
   {
    "id": "mooranks",
