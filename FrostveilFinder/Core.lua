@@ -202,7 +202,7 @@ end
 
 -- still something to do here for this account; what you picked yourself counts even if you hide its kind
 function FF.Left(spot)
-  if spot.covered or db.done[spot.key] or FF.Wrong(spot)
+  if spot.covered or FF.Done(spot.key) or FF.Wrong(spot)
     or spot ~= chosen and not (FF.Sure(spot) or db[spot.source == "likely" and "likely" or "possible"]) then
     return false
   end
@@ -293,6 +293,7 @@ end
 -- everything that pointed at the old spot now means the new one
 local function Replace(old, new)
   db.done[new.key], db.done[old.key] = db.done[old.key] or db.done[new.key], nil
+  FF.Rekey(old.key, new.key)
   db.aside[new.key], db.aside[old.key] = db.aside[old.key] or db.aside[new.key], nil
 
   for _, find in ipairs(db.feed) do
@@ -517,7 +518,8 @@ function FF.Mark(spot)
     local included = other == spot
       or (spot.source == "tree" and other.source == "tree" and FF.Yards(other, spot.x, spot.y) < TREE)
 
-    if included and not db.done[other.key] then
+    if included and not FF.Done(other.key) then
+      FF.Note(other)
       db.done[other.key] = time()
       marked[#marked + 1] = other.key
     end
@@ -535,7 +537,8 @@ function FF.Unmark()
   end
 
   for _, key in ipairs(marked) do
-    db.done[key] = nil
+    FF.Unnote(key)
+    db.done[key] = FF.OpenedBy(key) and db.done[key] or nil
   end
 
   marked = nil
@@ -572,7 +575,7 @@ local function Opened(kind, place)
   end
 
   local reach = SAME[kind or "p"]
-  local spot = FF.Nearest(m, x, y, reach, function(s) return Fits(s) and not db.done[s.key] end)
+  local spot = FF.Nearest(m, x, y, reach, function(s) return Fits(s) and not FF.Done(s.key) end)
     or FF.Nearest(m, x, y, reach, Fits)
 
   if not spot then
@@ -605,6 +608,7 @@ local function Opened(kind, place)
     end
   end
 
+  FF.Note(spot, kind)
   db.done[spot.key] = time()
   db.aside[spot.key], db.flagged[spot.key] = nil, nil
   FF.changed = FF.changed + 1
@@ -925,8 +929,10 @@ end
 function FF.Choose(spot, quiet)
   local _, _, _, m = FF.Here()
 
-  if db.done[spot.key] or FF.Wrong(spot) then
-    FF.Say((db.done[spot.key] or 0) > 0 and "you already opened that one: %s." or "that one is off your list: %s.",
+  if FF.Done(spot.key) or FF.Wrong(spot) then
+    local who = FF.OpenedBy(spot.key)
+
+    FF.Say((db.done[spot.key] or 0) > 0 and (who and who ~= UnitName("player") and who .. " already opened that one: %s." or "you already opened that one: %s.") or "that one is off your list: %s.",
       FF.Where(spot))
     return false
   end
@@ -1055,6 +1061,10 @@ function FF.Find(zone, code)
   return byKey[zone .. ";" .. code]
 end
 
+function FF.SpotOf(key)
+  return byKey[key]
+end
+
 -- startup
 
 local function Upgrade()
@@ -1120,7 +1130,7 @@ end
 
 local function Load()
   local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {},
-    ignored = {}, flagged = {}, pins = {}, moved = {}, names = {}, looted = {}, bosses = {}, tiers = {}, roles = {}, group = {},
+    ignored = {}, flagged = {}, pins = {}, moved = {}, names = {}, looted = {}, bosses = {}, tiers = {}, roles = {}, group = {}, places = {}, herd = {},
     possible = true, likely = false, tab = true, popup = true, sound = true, map = true, minimap = true, button = true,
     bossnews = true }
 
@@ -1134,6 +1144,8 @@ local function Load()
       db[key] = value
     end
   end
+
+  FF.StartCharacters()
 
   for _, zone in pairs(FF.ZONES) do
     FF.zones[zone[1]] = zone
@@ -1215,6 +1227,7 @@ local function CopyFromEbonAPI()
         local px, py = FF.Percent(zone, spot.x, spot.y)
         local put, news = FF.Put(zone, kind, px, py, nil, "mine", UnitName("player"), time())
 
+        FF.Note(put)
         db.done[put.key] = time()
         copied = copied + 1
 
@@ -1238,6 +1251,7 @@ local sinceLook, sinceTick, sinceSecond, wait = 0, 0, 0, nil
 
 function events.PLAYER_LOGIN()
   Load()
+  MooHerd:Join("F", "Frostveil Finder", FF.VERSION, db.herd)
   FF.StartArrow()
   FF.StartScan()
   FF.StartEvent()

@@ -1,5 +1,5 @@
-FROSTVEIL FINDER 2.0, one of Moophisto's Addons
-For Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
+Frostveil Finder 2.1
+One of Moophisto's Addons, for Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
 Presents are green) and a window, and remembers what you opened (each one opens once per account). Finds the world
@@ -10,6 +10,18 @@ TERMS OF USE
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the
 addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch
 for that. If you don't want to share, please don't use this addon.
+
+NEW IN 2.1
+- My finds: all of your characters on one page. How many of the 605 Gifts and 485 Presents your account has, which character
+  found what and when, and in which zones some are left. /fv finds opens it.
+- What one character has opened is off the arrow and the map for all of them, because each one opens once per account.
+- Save now: the game only writes down what you've opened when you log out or reload, so a crash used to take all of it. The button on
+  that page, or /fv save, saves it right away. Every 25 finds a line in chat reminds you.
+- Finds from before 2.1 have no name. One click gives them to the character that you're on.
+- With EbonAPI you get a notice when there's a newer version, with a button for the download.
+- All windows can be dragged, and stay where you've put them.
+- At the bottom of the window: how many players use this addon right now and how many there have been, "Tip the creator", which
+  opens a mail to Moophisto where you only type the gold, and "Ideas or bugs?" with his Discord name, ibryguy.
 
 NEW IN 2.0
 - World boss scanner. In the zone of a boss the addon looks for him all the time. As soon as somebody has him on target, with
@@ -203,6 +215,8 @@ COMMANDS (work after /fv and /frostveil)
 /fv status       players in the channel, spots known, what you opened
 /fv add          share the Gift you are standing at ("/fv add present" for a Present)
 /fv remove       take the nearest spot off your own list
+/fv finds        all of your characters: who found what, and where some are left
+/fv save         save your finds now, by reloading the interface
 /fv export       your finds as a code, to post on Discord
 /fv import       add a code that somebody posted
 /fv ignore <player>  hide the finds of a player, the same command again takes it back

@@ -992,6 +992,8 @@ driver:SetScript("OnEvent", function(_, event, first, second)
   elseif event == "PLAYER_LOGIN" then
     MooRanksDB = MooRanksDB or {}
     MR.db = MooRanksDB
+    MR.db.herd = type(MR.db.herd) == "table" and MR.db.herd or {}
+    MooHerd:Join("M", "MooRanks", MR.VERSION, MR.db.herd)
     MR.db.jobs = MR.db.jobs or {}
     MR.WatchBank()
     job = MR.db.jobs[GetRealmName() .. "/" .. UnitName("player")]

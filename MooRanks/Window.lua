@@ -6,7 +6,7 @@ local _, MR = ...
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
-local WIDTH, HEIGHT = 716, 506
+local WIDTH, HEIGHT = 716, 522
 local TOP, DEEP, STRIP = -86, 344, 64    -- where the pages begin, how high they are, and the strip below them
 local FORM = 226                        -- width of the panel at the right
 local ROWS, LINE = 13, 18               -- members that show at once, and the height of one
@@ -234,6 +234,34 @@ end
 
 -- A question with two buttons.
 
+-- A window that can be dragged anywhere and stays where it was left, even after a logout. x, y: how far from the middle of the screen it is before that.
+local function Drag(frame, name, x, y)
+  MR.db.places = type(MR.db.places) == "table" and MR.db.places or {}
+
+  local at = MR.db.places[name]
+
+  frame:SetMovable(true)
+  frame:SetClampedToScreen(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+
+    local middleX, middleY = self:GetCenter()
+
+    if middleX then
+      MR.db.places[name] = { floor(middleX + 0.5), floor(middleY + 0.5) }
+    end
+  end)
+
+  if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1], at[2])
+  else
+    frame:SetPoint("CENTER", UIParent, "CENTER", x, y)
+  end
+end
+
 local function Ask(title, text, yes, run)
   if menu then
     menu:Hide()
@@ -242,9 +270,8 @@ local function Ask(title, text, yes, run)
   if not question then
     question = CreateFrame("Frame", "MooRanksQuestion", UIParent)
     question:SetWidth(400)
-    question:SetPoint("CENTER", 0, 60)
     question:SetFrameStrata("FULLSCREEN_DIALOG")
-    question:EnableMouse(true)
+    Drag(question, "question", 0, 60)
     Back(question, 0.06, 0.045, 0.035, 0.98)
     tinsert(UISpecialFrames, "MooRanksQuestion")
     question.title = Label(question, "GameFontNormal", 20, -18, 360, "CENTER")
@@ -1038,7 +1065,7 @@ end
 
 local function BuildStrip()
   strip = CreateFrame("Frame", nil, window)
-  strip:SetPoint("BOTTOMLEFT", 22, 14)
+  strip:SetPoint("BOTTOMLEFT", 22, 30)
   strip:SetWidth(WIDTH - 44)
   strip:SetHeight(56)
   Back(strip, 0, 0, 0, 0.35, 0.35)
@@ -1116,15 +1143,9 @@ local function Build()
   window = CreateFrame("Frame", "MooRanksWindow", UIParent)
   window:SetWidth(WIDTH)
   window:SetHeight(HEIGHT)
-  window:SetPoint("CENTER", 0, 20)
+  Drag(window, "window", 0, 20)
   window:SetFrameStrata("HIGH")
   window:SetToplevel(true)
-  window:SetMovable(true)
-  window:SetClampedToScreen(true)
-  window:EnableMouse(true)
-  window:RegisterForDrag("LeftButton")
-  window:SetScript("OnDragStart", window.StartMoving)
-  window:SetScript("OnDragStop", window.StopMovingOrSizing)
   window:Hide()
   Back(window, 0.07, 0.05, 0.04, 0.95)
   tinsert(UISpecialFrames, "MooRanksWindow")
@@ -1160,6 +1181,10 @@ local function Build()
   BuildRanks()
   BuildPeople()
   BuildStrip()
+  -- how many use this, and how to reach Moophisto
+  window.footer = MooHerd:Footer(window, "M")
+  window.footer:SetPoint("BOTTOMLEFT", 24, 11)
+  window.footer:SetWidth(WIDTH - 48)
 
   window:SetScript("OnShow", function()
     MR.ShowOffline()

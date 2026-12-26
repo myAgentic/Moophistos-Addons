@@ -217,6 +217,8 @@ local COMMANDS = {
       Print(entries)
     end
   end,
+  finds = function() FF.FindsCommand() end,
+  save = function() FF.Save() end,
   status = function()
     local opened, known, sure = FF.CountOpened()
 
@@ -308,7 +310,7 @@ local COMMANDS = {
     FF.Say("event (merchant, bosses and when they come back), groups (for the bosses), torment (switches to Normal and back, or "
       .. "torment 2), tp (to the waystone nearest to the arrow's target, or tp krampus, tp dalaran)")
     FF.Say("find <name> (looks out for any NPC and alerts you), npc (for the one next to the arrow's target), skip, reset, undo, "
-      .. "bad (nothing is here), ignore <player>, list, status, add, add present, remove, export, import, say <text>")
+      .. "bad (nothing is here), ignore <player>, list, finds (all of your characters), save, status, add, add present, remove, export, import, say <text>")
     FF.Say("on or off: arrow, possible, predicted, bossnews, chat, popup, sound, map, minimap, button")
   end,
 }

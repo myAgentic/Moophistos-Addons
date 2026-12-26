@@ -560,13 +560,16 @@ local function Value(version)
   return major and tonumber(major) * 1e6 + tonumber(minor) * 1e3 + (tonumber(patch) or 0) or 0
 end
 
--- "a newer version is out", once two players have it
+-- "a newer version is out", once two players have it. With EbonAPI there's a window for that, see Updates.lua.
 local function Hear(version, sender)
   if not newer.told and #version < 9 and Value(version) > Value(FF.VERSION) then
     if newer.name and newer.name ~= sender then
       newer.told = true
-      FF.Say("version %s is out, you have %s. Get it in #addons on the Ebonhold Discord or at "
-        .. "github.com/myAgentic/Moophistos-Addons", version, FF.VERSION)
+
+      if not FF.Told() then
+        FF.Say("version %s is out, you have %s. Get it in #addons on the Ebonhold Discord or at "
+          .. "github.com/myAgentic/Moophistos-Addons", version, FF.VERSION)
+      end
     end
 
     newer.name = sender
@@ -855,7 +858,8 @@ end
 local function SayHi()
   greeted, askedAt, askAt = true, GetTime(), nil
   AskSoon()
-  lines[#lines + 1] = { format("%s hi;%s;?", TAG, FF.VERSION) }
+  -- A version that only a few try out names the public one in its .toc. Otherwise everybody who has that would hear of a new one, and find nothing.
+  lines[#lines + 1] = { format("%s hi;%s;?", TAG, GetAddOnMetadata("FrostveilFinder", "X-Public") or FF.VERSION) }
 end
 
 local function Enter()

@@ -129,6 +129,10 @@ function FF.ShowArrow(on)
     FF.UpdateZone()
     FF.Tick()
     since = FRAME_TIME
+  end
+
+  -- another addon can show the way itself, then the arrow stays away, see Door.lua
+  if on and not FF.led then
     frame:Show()
   else
     frame:Hide()

@@ -2,6 +2,8 @@
 
 local _, FF = ...
 
+local floor = math.floor
+
 local window, question
 
 local BACKDROP = {
@@ -10,6 +12,33 @@ local BACKDROP = {
   tile = true, tileSize = 32, edgeSize = 32,
   insets = { left = 11, right = 12, top = 12, bottom = 11 },
 }
+
+-- A window that can be dragged anywhere and stays where it was left, even after a logout. point, x, y: where it is before that.
+function FF.Drag(frame, name, point, x, y)
+  local at = FF.db.places[name]
+
+  frame:SetMovable(true)
+  frame:SetClampedToScreen(true)
+  frame:EnableMouse(true)
+  frame:RegisterForDrag("LeftButton")
+  frame:SetScript("OnDragStart", frame.StartMoving)
+  frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+
+    local middleX, middleY = self:GetCenter()
+
+    if middleX then
+      FF.db.places[name] = { floor(middleX + 0.5), floor(middleY + 0.5) }
+    end
+  end)
+  frame:ClearAllPoints()
+
+  if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1], at[2])
+  else
+    frame:SetPoint(point, UIParent, point, x or 0, y or 0)
+  end
+end
 
 local function Button(x)
   local button = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
@@ -25,10 +54,9 @@ local function Build()
   window = CreateFrame("Frame", "FrostveilFinderWindow", UIParent)
   window:SetWidth(460)
   window:SetHeight(300)
-  window:SetPoint("CENTER")
   window:SetFrameStrata("DIALOG")
   window:SetBackdrop(BACKDROP)
-  window:EnableMouse(true)
+  FF.Drag(window, "code", "CENTER")
   tinsert(UISpecialFrames, "FrostveilFinderWindow")
 
   window.title = window:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -90,10 +118,9 @@ end
 local function BuildQuestion()
   question = CreateFrame("Frame", "FrostveilFinderQuestion", UIParent)
   question:SetWidth(420)
-  question:SetPoint("CENTER", -120, 120)
   question:SetFrameStrata("DIALOG")
   question:SetBackdrop(BACKDROP)
-  question:EnableMouse(true)
+  FF.Drag(question, "question", "CENTER", -120, 120)
   tinsert(UISpecialFrames, "FrostveilFinderQuestion")
 
   question.title = question:CreateFontString(nil, "OVERLAY", "GameFontNormal")

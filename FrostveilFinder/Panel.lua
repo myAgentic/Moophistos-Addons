@@ -158,6 +158,8 @@ function FF.Refresh()
     FF.RefreshEvent()
   elseif panel.groups:IsShown() then
     FF.RefreshGroups()
+  elseif panel.mine:IsShown() then
+    FF.RefreshMine()
   end
 
   panel.tabs.groups.text:SetText(FF.GroupsTitle())
@@ -191,7 +193,7 @@ function FF.Refresh()
     local spot = find and FF.Find(find[1], find[2])
 
     if spot then
-      local what = FF.db.done[spot.key] and GREY .. FF.WORDS[spot.kind] or Word(spot.kind)
+      local what = FF.Done(spot.key) and GREY .. FF.WORDS[spot.kind] or Word(spot.kind)
 
       Fill(panel.finds[index], spot, what .. ", " .. FF.Where(spot), (find[3] or "") .. ", " .. Ago(time() - find[4]))
     else
@@ -245,7 +247,7 @@ end
 
 FF.ui = { Text = Text, Row = Row, Button = Button, ROW = ROW, PAD = PAD, INNER = WIDTH - 2 * PAD }
 
--- the three pages: what is near you, the event with its bosses, and the groups for them
+-- the four pages: what is near you, the finds of all your characters, the event with its bosses, and the groups for them
 
 local function ShowPage(name)
   for key, tab in pairs(panel.tabs) do
@@ -288,6 +290,52 @@ end
 function FF.OpenGroups()
   panel:Show()
   ShowPage("groups")
+end
+
+function FF.PanelFrame()
+  return panel
+end
+
+-- name: "gifts", "mine", "event" or "groups". x, y: where the middle of the window should be
+function FF.OpenPage(name, x, y)
+  if x and y then
+    panel:ClearAllPoints()
+    panel:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+  end
+
+  panel:Show()
+  ShowPage(panel.tabs[name] and name or "gifts")
+end
+
+-- Another window that this one belongs to, see Door.lua: { name, picture, open(x, y) }. A tab on top leads back to it.
+function FF.SetHost(one)
+  local back = panel.back
+
+  if not back then
+    back = CreateFrame("Button", nil, panel)
+    panel.back = back
+    back:SetPoint("BOTTOMLEFT", panel, "TOPLEFT", 0, -1)
+    back:SetHeight(22)
+    Background(back, 0.92)
+    back.picture = back:CreateTexture(nil, "ARTWORK")
+    back.picture:SetPoint("LEFT", 5, 0)
+    back.picture:SetWidth(16)
+    back.picture:SetHeight(16)
+    back.text = back:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    back.text:SetPoint("LEFT", 26, 0)
+    back:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 0.82, 0) end)
+    back:SetScript("OnLeave", function(self) self.text:SetTextColor(1, 1, 1) end)
+  end
+
+  back.picture:SetTexture(one.picture)
+  back.text:SetText("Back to " .. one.name)
+  back:SetWidth(back.text:GetStringWidth() + 38)
+  back:SetScript("OnClick", function()
+    local x, y = panel:GetCenter()
+
+    panel:Hide()
+    one.open(x, y)
+  end)
 end
 
 -- whether you are looking at the groups right now
@@ -333,9 +381,10 @@ local function Build()
   Text(panel, "GameFontNormal", PAD + 21, -10, inner - 50):SetText("Frostveil Finder " .. FF.VERSION)
 
   panel.tabs = {}
-  Tab("gifts", "Gifts and Presents", PAD, 118)
-  Tab("event", "Bosses, merchant", PAD + 122, 108)
-  Tab("groups", "Boss groups", PAD + 234, 106)
+  Tab("gifts", "Gifts, Presents", PAD, 90)
+  Tab("mine", "My finds", PAD + 93, 58)
+  Tab("event", "Bosses, merchant", PAD + 154, 102)
+  Tab("groups", "Boss groups", PAD + 259, 81)
 
   local gifts = panel.gifts
 
@@ -400,13 +449,18 @@ local function Build()
   panel.likely = Button("Show " .. FF.PREDICTED, PAD, y - 100, function() FF.SetLikely(not FF.db.likely) end, inner)
   Button("Export a code", PAD, y - 125, function() FF.OpenExport() end)
   Button("Import a code", right, y - 125, function() FF.OpenImport() end)
+  FF.BuildMine(panel.mine, -62)
   FF.BuildEvent(panel.event, -62)
   FF.BuildGroups(panel.groups, -62)
 
   y = y - 156
   panel.state = Text(panel, "GameFontHighlightSmall", PAD, y, inner)
   panel.total = Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
-  panel:SetHeight(-y + 36)
+  -- how many use this, and how to reach Moophisto
+  panel.footer = MooHerd:Footer(panel, "F")
+  panel.footer:SetPoint("TOPLEFT", PAD, y - 31)
+  panel.footer:SetWidth(inner)
+  panel:SetHeight(-y + 52)
 
   local since = 0
 
@@ -467,7 +521,7 @@ local function BuildPopup()
   popup = CreateFrame("Button", nil, UIParent)
   popup:SetWidth(270)
   popup:SetHeight(44)
-  popup:SetPoint("TOP", UIParent, "TOP", 0, -90)
+  FF.Drag(popup, "popup", "TOP", 0, -90)
   popup:SetFrameStrata("HIGH")
   popup:Hide()
   Background(popup, 0.9)
@@ -533,6 +587,7 @@ local function OpenMenu()
     Switch("Show possible finds, not confirmed yet", "possible", FF.SetPossible),
     Switch(FF.PREDICTED, "likely", FF.SetLikely),
     Switch("Tell me about world bosses and their groups", "bossnews"),
+    { text = "My finds, all characters", notCheckable = true, func = function() FF.OpenPage("mine") end },
     { text = "World bosses and their timers", notCheckable = true, func = FF.OpenEvent },
     { text = "World Boss Group Finder", notCheckable = true, func = FF.OpenGroups },
     { text = "Export a code", notCheckable = true, func = function() FF.OpenExport() end },
