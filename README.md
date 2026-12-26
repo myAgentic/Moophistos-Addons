@@ -7,9 +7,9 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.1 | **[FrostveilFinder-2.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.1/FrostveilFinder-2.1.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.0 | **[FrostveilFinder-2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.0/FrostveilFinder-2.0.zip)** |
 | **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.0 | **[MoophistosTradesmanPanel-1.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.0/MoophistosTradesmanPanel-1.0.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.1 | **[MooRanks-1.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.1/MooRanks-1.1.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.0 | **[MooRanks-1.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.0/MooRanks-1.0.zip)** |
 | **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.2.0 | **[EbonForge-1.2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.2.0/EbonForge-1.2.0.zip)** |
 
 Use the download links in the table, not the green Code button. That one gives you the whole project.
@@ -20,7 +20,7 @@ Use the download links in the table, not the green Code button. That one gives y
 
 ## Frostveil Finder
 
-![Frostveil Finder 2.1: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
+![Frostveil Finder 2.0: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
 
 For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow, icons on the map and the minimap for Gifts and Presents, and everything about the six world bosses. It works on its own, EbonAPI is not needed.
 
@@ -38,21 +38,12 @@ For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow,
 - Marks what only one player has opened as possible, and confirms it by itself once a second one opens it too
 - Lets you report spots where nothing is
 - Remembers what you opened, since each one only opens once per account
-- Shows all of your characters on one page: who found what, how far your account is, and in which zones some are left
 - Starts with about 500 Present spots under the trees and 360 Gifts found by players. The rest fills in as people find them
 - Exports your finds as a short code, and imports the codes of others
 
 ### 🤝 Terms of use
 
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch for that. If you don't want to share, please don't use this addon.
-
-### 🎁 My finds
-
-`/fv finds` shows how many of the 605 Gifts and 485 Presents your account has, which character found what, and in which zones some are left. A click on a zone points the arrow there.
-
-- What one character has opened is off the arrow and the map for all of them.
-- Finds from before 2.1 have no name yet. One click gives them to the character that you're on.
-- **Save now:** the game only writes down what you've opened when you log out or reload, so a crash takes everything since then. The button on this page, or `/fv save`, saves it right away, and every 25 finds a line in chat reminds you.
 
 ### 👹 World bosses
 
@@ -64,7 +55,7 @@ You get what everyone finds, and everyone gets what you find. Every new find of 
 
 ### 👥 World Boss Group Finder
 
-`/fv groups` is a list that everybody with version 2.0 or newer sees.
+`/fv groups` is a list that everybody with version 2.0 sees.
 
 - **Join:** press Join. The leader sees your level, class and role, and says yes or no. On a yes, the addon takes the invitation for you and points the arrow at the boss.
 - **Lead:** pick the boss and the size, press "Look for players". Decide about everybody yourself, or let everybody in. Only players who are in no other group or raid get an invitation. The sixth player turns the party into a raid. When the boss is dead or you no longer lead, the group is off the list.
@@ -109,8 +100,6 @@ To catch up on what others found, copy a code from there, type `/fv import`, pas
 | `/fv find <name>` | Look out for any NPC and get an alert |
 | `/fv npc` | Look out for the NPC next to the arrow's target |
 | `/fv scan` | What's known in your zone, and arrow on |
-| `/fv finds` | All of your characters: who found what, and where some are left |
-| `/fv save` | Save your finds now, by reloading the interface |
 | `/fv skip` | Go to the next one (or right-click the arrow) |
 | `/fv reset` | Bring skipped spots back |
 | `/fv undo` | Take back the last "already opened" |
@@ -134,9 +123,7 @@ In the window, on the map and on the minimap, a click sends the arrow there, Ctr
 
 - It can't scan for hidden Gifts. The server doesn't tell addons where they are, so someone has to find each one first, and the icons show what is on your list. The more people run it, the faster the map fills up.
 - The game allows 10 chat channels. If yours are all taken, finds go to your guild and group until you leave one.
-- At the bottom of the window you see how many players use it. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted.
-- If you have EbonAPI, its update window tells you when there's a newer version.
-- If you remove the addon, type `/leave Frostveil2` and `/leave MooHerd` once. The game remembers channels.
+- If you remove the addon, type `/leave Frostveil2` once. The game remembers channels.
 
 ### Thanks to
 
@@ -228,8 +215,6 @@ Everybody always moves into a rank with the same name and the same rights. So no
 - A guild can have 5 to 10 ranks. If you have 10 and one is empty, a new rank can take its place.
 - Please don't promote, demote or change ranks yourself while it works.
 - `/mr stop` stops it, too.
-- The window can be dragged and stays where you've put it. At its bottom you see how many players use MooRanks. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted. If you remove the addon, type `/leave MooHerd` once.
-- If you have EbonAPI, its update window tells you when there's a newer version.
 
 ---
 
