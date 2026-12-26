@@ -8,12 +8,13 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 | Name | What it does | Version | Download |
 |---|---|---|---|
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.0 | **[FrostveilFinder-2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.0/FrostveilFinder-2.0.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.0 | **[MoophistosTradesmanPanel-1.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.0/MoophistosTradesmanPanel-1.0.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.0 | **[MooRanks-1.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.0/MooRanks-1.0.zip)** |
 | **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.2.0 | **[EbonForge-1.2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.2.0/EbonForge-1.2.0.zip)** |
 
 Use the download links in the table, not the green Code button. That one gives you the whole project.
 
-**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder `FrostveilFinder` or `MooRanks` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
+**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder `FrostveilFinder`, `MoophistosTradesmanPanel` or `MooRanks` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
 
 ---
 
@@ -130,6 +131,61 @@ Hendrik (votes on finds, and reporting only where you stand), Egerborn (the syst
 
 ---
 
+## Moophisto's Tradesman Panel
+
+![Moophisto's Tradesman Panel, the trading addon for Project Ebonhold. DP market: shop items for gold, DP for sale. Sell: the right price is filled in. Lasso: spots tomes at your price. Mail: open all of it with one click](docs/moophistos-tradesman-panel.png)
+
+Buying, selling, Echo tomes, mail, gold and Donation Points in one simple window, made for Project Ebonhold. No groups, no operations, nothing to set up. Talk to an auctioneer, type `/mtp`, or click Moophisto at the minimap.
+
+This is the first public version, so not everything will be perfect yet. If something is off, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
+
+![The first page: how many players sell DP and for how much, what's worth doing right now with a button for each, and the Toolbelt](docs/tradesman-panel-home.png)
+
+### 🪙 DP market
+
+Donation Points for gold, and things from Ebonhold's shop for gold.
+
+![The DP market: sellers with their reviews, how many DP they have, and how much gold they want for one](docs/tradesman-panel-dp-market.png)
+
+- **You want something from the shop?** Pick the items and how many of each. Order them from a DP seller, or put up a request and let sellers come to you.
+- **You have Donation Points?** Say how many you'd spend for others and how much gold you want for one. A shopping list shows what to buy for whom, with a button that opens each item's page in your browser.
+- **Nobody pays in advance.** The seller buys the items, you meet, and gold and items change hands in the trade window. The panel puts your side in and says if theirs is right. It never accepts for you. "TP to Dalaran" takes you to the meeting.
+- **A deal is a deal.** Before every offer, order and yes the terms come up, with a link to the GMs' post: whoever backs out of an agreed trade gets punished like a thief, up to a ban. Both panels write down what was agreed on and what has changed hands. If something goes wrong, "Report" turns that into a ticket for the GMs.
+- **Reviews:** after an order both can review each other, and everybody with the panel sees that.
+
+### 🐂 Everything else
+
+- **Sell:** every item in your bags with what it brings after the auction house's 15%, or the word "Vendor" if a vendor pays more. The price is filled in, and one click posts it.
+- **Buy:** the auction house sorted the way people look for things, like all one-handed weapons together. "Scan all" takes some seconds.
+- **Affixes:** only rank V counts, and it has its own search and its own price. From item level 200 on, the panel looks at both, the item and its affix, and takes the higher price.
+- **TomeSearch:** your wishlist for Echo tomes, for all your characters. Builds from EbonAPI come in by themselves, and "Import build" takes a code or a link from Ebonhold's Echo Builder.
+- **Lasso Tome:** set your max price for a tome. While the panel is open at the auction house it looks again and again, and rings when one is cheap enough. One click, and it's yours.
+- **TomeRanks:** all tomes by price, and which ones are overpriced because a boss drops them every time.
+- **Quest items:** what your contracts from the call board still need, what that costs, and one lasso for all of it.
+- **Mail and gold:** one click takes everything out of all mails, more than 50 as well. The gold of all your characters and the Warband bank is on one page, and you can move it with a click.
+- **Direct deals:** ask a seller if they'd skip the auction house. You split the 15% that it would keep.
+- **Services:** players offer runs, Torment unlocks and crafting for gold, up to three posts each.
+- **Clean up:** gray items, tomes you know, quest items from below level 80, and everything that a vendor pays more for.
+- **Walkthrough:** 13 short tours that point at the real buttons.
+
+![TomeSearch: wishlists of three characters, which tomes are missing, what they cost, and a max price and a lasso for each](docs/tradesman-panel-tomesearch.png)
+
+![My bags: what each item brings, the price that is filled in, the fee, and what others want for it](docs/tradesman-panel-sell.png)
+
+### Good to know
+
+- It never buys, posts, whispers or throws away anything without a click from you. A lasso can't buy alone either, the game doesn't allow that.
+- The DP market and Services only show players who have this addon and are online. So the more people have it, the better it gets.
+- Nobody checks reviews, or whether a player keeps their word. A friend can write a good review, too.
+- The DP prices are from the shop for Fresh I on December 25, 2026. If the shop shows another price, talk to the buyer first.
+- One trade window moves 214,748 gold at the most. A bigger order goes through in several trades, but a single item that costs more than that can't be ordered.
+- The offers travel through a chat channel called `MooServices`. Its lines don't show up in your chat. If you remove the addon, type `/leave MooServices` once.
+- The background and Moophisto himself can be turned off in the settings, the wheel at the top.
+- `/mtp help` explains the page you're on, `/mtp walkthrough` has the tours. All other commands are in the addon's README.
+- The names and prices in these pictures are made up, and the symbols in them are from [game-icons.net](https://game-icons.net) (CC BY 3.0). In the game every line has the item's own picture.
+
+---
+
 ## MooRanks
 
 ![MooRanks: a new guild rank, right where you want it](docs/mooranks.png)
@@ -183,7 +239,7 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 ![Get addons in EbonForge: categories, downloads, comments and reactions](docs/ebonforge-get.png)
 
-- **Get addons:** 39 addons for the Fresh server, each one straight from its author's GitHub page. 15 were made or updated for it, and 24 are older ones that don't use anything that has changed. For anything else, paste the link of its GitHub page.
+- **Get addons:** 40 addons for the Fresh server, each one straight from its author's GitHub page. 16 were made or updated for it, and 24 are older ones that don't use anything that has changed. For anything else, paste the link of its GitHub page.
 - **Only on Discord:** 27 more have no GitHub page, only a zip in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
 - **See what others use:** downloads, comments and reactions of each addon, and sorting by them. The comments and reactions are counted by hand, so they're from the day that the page names.
 - **👍 👎 🐞 Feedback:** a thumb or a short bug form becomes a ready message that tags whoever made the addon's post. EbonForge copies it and opens the post, and you paste it there. EbonForge itself never writes on Discord.
@@ -224,6 +280,6 @@ It reads the files of all addons in your game and tells you what doesn't go toge
 
 ## License
 
-[GNU GPL v2](LICENSE). Use it, change it, share it, and keep the license file in. The positions of the Presents under the trees and of the NPCs come from [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk)'s public database, which has the same license. EbonForge uses the fonts Germania One and Alegreya Sans, which have the SIL Open Font License. The addons that it installs belong to their authors.
+[GNU GPL v2](LICENSE). Use it, change it, share it, and keep the license file in. The positions of the Presents under the trees and of the NPCs, and the list of quest items, come from [AzerothCore](https://github.com/azerothcore/azerothcore-wotlk)'s public database, which has the same license. EbonForge uses the fonts Germania One and Alegreya Sans, which have the SIL Open Font License. The addons that it installs belong to their authors.
 
 Fan-made. Not affiliated with Project Ebonhold, Blizzard Entertainment or CurseForge.

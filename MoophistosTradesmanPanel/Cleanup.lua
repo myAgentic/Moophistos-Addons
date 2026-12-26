@@ -1,0 +1,440 @@
+-- Vendor or auction house? And what in your bags is only in the way: gray things, tomes that you know and that bring little, everything
+-- else that a vendor pays more for, and items of old quests. It only ever suggests. What happens is up to you, item by item.
+
+local _, TP = ...
+
+local max = math.max
+local format = string.format
+
+local OLD = 7 * 86400                   -- a price from longer ago isn't good enough to tick something right away
+local PAUSE = 0.18                      -- seconds between two items at the vendor
+
+local atVendor = false
+local selling, posting
+
+-- is a vendor's window open? Without one, using an item would really use it.
+function TP.AtVendor()
+  return atVendor and MerchantFrame and MerchantFrame:IsShown() and true or false
+end
+
+-- Where does one piece of it bring more? Returns "auction", "vendor" or nil if that can't be told, what you'd have more there, a line
+-- that says why, and when the price was seen. The auction house has to bring more than the vendor even after its fee, and enough that
+-- it's worth the deposit, which is lost when nobody buys. price: another one than the lowest that was seen. pieces: how many of them
+-- the line talks about.
+function TP.Where(key, bound, price, hours, pieces)
+  local link = TP.Link(key)
+  local vendor, _, _, quality = TP.Vendor(link), GetItemInfo(link)
+  local when
+
+  pieces = pieces or 1
+
+  if bound then
+    return vendor > 0 and "vendor" or nil, vendor, vendor > 0 and "It's soulbound, so only a vendor takes it."
+      or "It's soulbound, and no vendor wants it."
+  elseif quality == 0 and not TP.Affix(key) then
+    return vendor > 0 and "vendor" or nil, vendor, vendor > 0 and "Nobody buys gray things, but a vendor does."
+      or "Gray, and not even a vendor wants it."
+  elseif not price then
+    price, when = TP.Fair(key)
+  end
+
+  if not price then
+    return nil, 0, TP.CheckedAt(key) > 0 and "Nobody sells one right now, so I can't say what it's worth."
+      or "I don't know its price yet. Look it up at the auction house."
+  end
+
+  local net = TP.Net(price)
+  local more, risk = net - vendor, TP.DepositFor(vendor, hours)
+  local id = TP.Id(key)
+
+  if vendor == 0 then
+    return "auction", net, "No vendor pays for it.", when
+  elseif more <= 0 then
+    return "vendor", -more, format("The auction house only leaves you %s after its fee, a vendor pays %s.", TP.Money(net * pieces),
+      TP.Money(vendor * pieces)), when
+  elseif more < risk then
+    return "vendor", 0, format("The auction house brings just %s more. If nobody buys it, the deposit of %s is gone.",
+      TP.Money(more * pieces), TP.Money(risk * pieces)), when
+  elseif TP.Tome(id) and net < TP.opt.tomes * 10000 and TP.Has(id) and not TP.Learner(id) then
+    return "vendor", 0, format("You know this tome, and it only brings %s. Your limit for an auction is %s gold.", TP.Money(net * pieces),
+      TP.Number(TP.opt.tomes)), when
+  end
+
+  return "auction", more, format("That's %s more than from a vendor, after the fee of %d%%.", TP.Money(more * pieces),
+    TP.Cut() * 100 + 0.5), when
+end
+
+-- is a quest in the log that asks for it?
+local function Wanted(name)
+  for quest = 1, (GetNumQuestLogEntries()) do
+    for index = 1, GetNumQuestLeaderBoards(quest) or 0 do
+      local text = GetQuestLogLeaderBoard(index, quest)
+
+      if text and string.find(text, name, 1, true) then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- how old a price is, if that matters
+local function Age(when)
+  return not when and ", says another addon" or time() - when >= OLD and ", " .. TP.Ago(when) or ""
+end
+
+-- What to do with an item: "vendor", "post" or "delete", why, and whether that's clear enough to be ticked right away. nil: keep it.
+local function Verdict(bag, slot, link, key, count)
+  local id = TP.Id(key)
+  local name, _, quality = GetItemInfo(link)
+  local vendor = TP.Vendor(link)
+
+  if not name or TP.Protected(id) then
+    return nil
+  elseif quality == 0 and not TP.Affix(key) then       -- a V can be worth a lot, even on something gray
+    if vendor > 0 then
+      return "vendor", "Gray, nobody needs it.", true
+    end
+
+    return nil
+  end
+
+  local tome = TP.Tome(id)
+
+  if tome then
+    if not TP.Knows(id) then
+      return nil
+    end
+
+    local _, others = TP.WhoKnows(id)
+
+    if TP.opt.spare and others[1] then
+      return nil
+    end
+
+    local price, when = TP.Fair(key)
+    local net = price and TP.Net(price)
+    local fresh = when and time() - when < OLD or false
+
+    if not price then
+      return "post", "You know this tome. I don't know its price yet.", false
+    elseif net >= TP.opt.tomes * 10000 or vendor == 0 then
+      return "post", format("You know this tome. It brings %s%s.", TP.Money(net), Age(when)), fresh
+    end
+
+    return "vendor", format("You know this tome, and it only brings %s%s.", TP.Money(net), Age(when)), fresh
+  end
+
+  if TP.IsOldQuestItem(id) then
+    if UnitLevel("player") >= 80 and not Wanted(name) then
+      return "delete", "For a quest below level 80 that you don't have.", false
+    end
+
+    return nil
+  end
+
+  -- Everything else that the page Sell would give to a vendor. It could be something that you still need, so it isn't ticked.
+  local look = TP.Look(bag, slot)
+
+  if not look.bound and not look.quest and not look.conjured and TP.Where(key) == "vendor" then
+    local price, when = TP.Fair(key)
+    local more = TP.Net(price) - vendor
+
+    return "vendor", format(more > 0 and "Just %s more at the auction house, if it sells%s." or "Only %s at the auction house after the fee%s.",
+      TP.Money((more > 0 and more or TP.Net(price)) * count), Age(when)), false
+  end
+end
+
+-- The list: { bag, slot, link, key, name, count, texture, quality, what, why, value, tick }. What you have decided before counts.
+function TP.Suggest()
+  local list = {}
+
+  TP.EachItem(function(bag, slot, link, count, locked)
+    local key = TP.Key(link)
+    local choice = TP.realm.choice[TP.Id(key)]
+
+    if locked or choice == "keep" then
+      return
+    end
+
+    local what, why, tick = Verdict(bag, slot, link, key, count)
+
+    if what then
+      local name, _, quality, _, _, _, _, _, _, texture = GetItemInfo(link)
+      local value = what == "vendor" and TP.Vendor(link) * count or what == "post" and TP.Net(TP.Fair(key) or 0) * count or 0
+
+      list[#list + 1] = { bag = bag, slot = slot, link = link, key = key, name = name, count = count, texture = texture, quality = quality,
+        what = what, why = why, value = value, tick = tick }
+    end
+  end)
+
+  local order = { post = 1, vendor = 2, delete = 3 }
+
+  table.sort(list, function(a, b)
+    if a.what ~= b.what then
+      return order[a.what] < order[b.what]
+    elseif a.value ~= b.value then
+      return a.value > b.value
+    elseif a.name ~= b.name then
+      return a.name < b.name
+    end
+
+    return a.bag * 100 + a.slot < b.bag * 100 + b.slot
+  end)
+
+  return list
+end
+
+-- Something that you want to keep: "kept" (a right-click on the pages My bags or Clean up), "protected" (an alt-click for Ebonhold's own scrap
+-- button), "wish" (a tome from your wishlist), or nil
+function TP.Kept(key)
+  local id = TP.Id(key)
+
+  return TP.realm.choice[id] == "keep" and "kept" or TP.Protected(id) and "protected" or TP.IsWished(id) and "wish" or nil
+end
+
+-- never suggest this one again, or do so again
+function TP.KeepItem(id, on)
+  TP.realm.choice[id] = on and "keep" or nil
+  TP.Turn()
+end
+
+-- is it still there?
+local function There(item)
+  local link = GetContainerItemLink(item.bag, item.slot)
+  local _, count, locked = GetContainerItemInfo(item.bag, item.slot)
+
+  return link == item.link and count == item.count and not locked
+end
+
+-- Sells items to the vendor, one after the other. done(number, copper)
+function TP.SellItems(list, done)
+  if not TP.AtVendor() then
+    return false, "Open a vendor first."
+  elseif selling then
+    return false, "I'm already at it."
+  end
+
+  local at, sold, before = 0, 0, GetMoney()
+
+  selling = { all = #list, sold = 0 }
+
+  local function Stop()
+    selling = nil
+    -- the money comes a moment after the last item
+    TP.After(0.6, function()
+      if done then
+        done(sold, max(0, GetMoney() - before))
+      end
+
+      TP.Changed()
+    end)
+  end
+
+  local function One()
+    at = at + 1
+
+    local item = list[at]
+
+    if not item or not TP.AtVendor() then
+      return Stop()
+    end
+
+    -- using an item at a vendor sells it. Without a price it would really be used, so those are left alone.
+    if There(item) and TP.Vendor(item.link) > 0 then
+      UseContainerItem(item.bag, item.slot)
+      sold = sold + 1
+      selling.sold = sold
+    end
+
+    TP.Changed()
+    TP.After(PAUSE, One)
+  end
+
+  One()
+
+  return true
+end
+
+function TP.Selling()
+  return selling
+end
+
+-- Posts items at the auction house, one after the other: looks up the price of each, and leaves out what a vendor pays more for.
+-- done(number of auctions, copper that they bring when all of them sell, lines about those that stay)
+function TP.PostItems(list, done)
+  if not TP.AtAuction() then
+    return false, "Open the auction house first."
+  elseif posting then
+    return false, "I'm already at it."
+  end
+
+  local keys, all, at, up, sum, stay = {}, {}, 0, 0, 0, {}
+
+  -- each kind once, with all of its pieces
+  for _, item in ipairs(list) do
+    if not all[item.key] then
+      all[item.key] = item
+      keys[#keys + 1] = item.key
+    end
+  end
+
+  posting = { all = #keys, at = 0 }
+
+  local function Next()
+    at = at + 1
+    posting.at = at
+
+    local item = all[keys[at]]
+
+    if not item or not TP.AtAuction() then
+      posting = nil
+      TP.Changed()
+
+      return done(up, sum, stay)
+    end
+
+    posting.name = item.name
+    TP.Changed()
+
+    TP.Market(item.key, function(rows, why, basis)
+      local unit = not why and TP.Advice(rows, basis)
+      local count = TP.CountItem(item.key)
+      local where, _, reason
+
+      if unit then
+        local usual = TP.TooCheap(basis or item.key, unit)
+
+        where, _, reason = TP.Where(item.key, false, unit)
+
+        if usual then
+          why = format("It usually costs %s, and right now only %s. Post it on the page Sell if you still want to.", TP.Money(usual), TP.Money(unit))
+        end
+      end
+
+      if why or not unit or where == "vendor" or count < 1 then
+        stay[#stay + 1] = format("%s: %s", item.link, why or not unit and "Nobody sells one, so I don't know a good price."
+          or count < 1 and "It isn't in your bags any more." or reason)
+
+        return TP.After(0.1, Next)
+      end
+
+      -- one by one, nobody needs two of the same tome
+      TP.Post({ key = item.key, stack = 1, stacks = count, unit = unit, hours = TP.opt.hours }, function(number, problem)
+        up, sum = up + number, sum + TP.Net(unit) * number
+
+        if problem then
+          stay[#stay + 1] = format("%s: %s", item.link, problem)
+        end
+
+        TP.After(0.3, Next)
+      end)
+    end, true)
+  end
+
+  Next()
+
+  return true
+end
+
+function TP.PostingAll()
+  return posting
+end
+
+-- Throws items away for good. The window asks first, with their names. Returns how many are gone.
+function TP.DeleteItems(list)
+  local gone = 0
+
+  if CursorHasItem() then
+    ClearCursor()
+  end
+
+  for _, item in ipairs(list) do
+    if item.what == "delete" and There(item) and TP.IsOldQuestItem(TP.Id(item.key)) then
+      PickupContainerItem(item.bag, item.slot)
+
+      local kind, _, link = GetCursorInfo()
+
+      if kind == "item" and TP.Key(link) == item.key then
+        DeleteCursorItem()
+        gone = gone + 1
+      else
+        ClearCursor()
+      end
+    end
+  end
+
+  TP.Changed()
+
+  return gone
+end
+
+-- at a vendor, without a click: gray items, and known tomes that aren't worth an auction, if you want that
+local function SellJunk()
+  local list = {}
+
+  for _, item in ipairs(TP.Suggest()) do
+    if item.what == "vendor" and item.tick and (item.quality == 0 and TP.opt.grey or item.quality > 0 and TP.opt.junk) then
+      list[#list + 1] = item
+    end
+  end
+
+  if #list > 0 then
+    TP.SellItems(list, function(count, copper)
+      if count > 0 then
+        TP.Say("Sold %s for %s.", TP.Plural(count, "piece of junk", "pieces of junk"), TP.Money(copper))
+      end
+    end)
+  end
+end
+
+-- With the Toolbelt's vendor: opens it and sells these items. Returns false and why not.
+local wanted
+
+function TP.SellFromHere(list, done)
+  if TP.AtVendor() then
+    return TP.SellItems(list, done)
+  end
+
+  local ok, why = TP.OpenPart("vendor")
+
+  wanted = ok and { at = GetTime(), list = list, done = done } or nil
+
+  return ok, why
+end
+
+TP.On("MERCHANT_SHOW", function()
+  local job = wanted
+
+  atVendor, wanted = true, nil
+
+  TP.After(0.3, function()
+    if not TP.AtVendor() then
+      return
+    elseif job and GetTime() - job.at < 12 then
+      TP.SellItems(job.list, job.done)
+    elseif not TP.opt.ready then
+      local list, worth = TP.Junk()
+
+      -- the only question that has to be asked, and only once: may gray things be sold without a click?
+      if #list > 0 then
+        TP.opt.ready, TP.opt.grey = true, false
+        TP.UI.Ask("Sell your gray things?", format("%s for %s. Nobody else buys them. I can do that whenever you open a vendor. Settings has a tick "
+          .. "for it.", TP.Plural(#list, "thing"), TP.Money(worth)), "Yes, always", function()
+            TP.opt.grey = true
+            SellJunk()
+          end, "No")
+      end
+    elseif TP.opt.grey or TP.opt.junk then
+      SellJunk()
+    end
+  end)
+
+  TP.Changed()
+end)
+
+TP.On("MERCHANT_CLOSED", function()
+  atVendor = false
+  TP.Changed()
+end)

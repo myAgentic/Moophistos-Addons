@@ -1,0 +1,128 @@
+-- What tooltips say about an item: its price at the auction house and what's left of it after the fee, what a vendor pays, where it's
+-- better to sell it, who of your characters knows a tome, and which boss drops it.
+
+local _, TP = ...
+
+local format = string.format
+
+local R, G, B = 1, 0.7, 0.28            -- the color of the words at the left
+
+-- is it soulbound? That's one of the first lines.
+local function Bound(tooltip)
+  local name = tooltip:GetName()
+
+  for index = 2, math.min(tooltip:NumLines(), 6) do
+    local line = _G[name .. "TextLeft" .. index]
+    local text = line and line:GetText()
+
+    if text and (text == ITEM_SOULBOUND or text == ITEM_ACCOUNTBOUND or text == ITEM_BIND_TO_ACCOUNT or text == ITEM_BIND_QUEST) then
+      return true
+    end
+  end
+
+  return false
+end
+
+local function Add(tooltip)
+  local _, link = tooltip:GetItem()
+  local key = TP.Key(link)
+
+  if not TP.opt or not TP.opt.tips or tooltip.tradesman or not key then
+    return
+  end
+
+  tooltip.tradesman = true
+
+  local bound, id = Bound(tooltip), TP.Id(key)
+  local price, when, basis = TP.Fair(key)
+  local vendor, affix = TP.Vendor(link), TP.Affix(key)
+  local lines = {}
+
+  local function Line(left, right)
+    lines[#lines + 1] = { left, right }
+  end
+
+  if price and not bound then
+    Line("Auction house", format("%s, you get %s", TP.Money(price), TP.Money(TP.Net(price))))
+
+    -- somebody's typo, or a bargain
+    if TP.Value(key) < price then
+      Line(" ", format("|cff60e070the cheapest was %s|r", TP.Money((TP.Value(key)))))
+    end
+  end
+
+  -- what a V is worth, and whether it's news for this character. On something soulbound it can still be taken out.
+  if affix then
+    local known, one = TP.KnowsAffix(affix.key), TP.Price(affix.key)
+
+    Line(affix.name, format("%s%s", one and one.low and format("from %s", TP.Money(one.low)) or "no price yet",
+      not TP.AffixSuits(affix, TP.me.class) and ", only for " .. TP.AffixClass(affix) or known and ", you know it"
+      or known == false and ", |cff60e070you don't know it yet|r" or ""))
+
+    if price and basis ~= affix.key then
+      Line(" ", "The thing itself is worth more.")
+    end
+  end
+
+  if vendor > 0 then
+    Line("Vendor", TP.Money(vendor))
+  end
+
+  if price and not bound then
+    local where, more = TP.Where(key)
+
+    if where == "vendor" and TP.Learner(id) then
+      Line("Better", "|cff4fa3fflearn it|r")
+    else
+      Line("Better at", (where == "auction" and "|cff60e070the auction house|r" or "|cffff9040a vendor|r") .. (more > 0 and vendor > 0
+        and ", +" .. TP.Money(more) or ""))
+    end
+  end
+
+  if price and when then
+    Line("Price seen", TP.Ago(when))
+  end
+
+  local tome = TP.Tome(id)
+
+  if tome then
+    local yes, no = TP.WhoKnows(id)
+
+    if #yes > 0 then
+      Line("Known by", table.concat(yes, ", "))
+    end
+
+    if #no > 0 then
+      Line("Can learn it", table.concat(no, ", "))
+    end
+  end
+
+  for index, drop in ipairs(TP.Drops(id)) do
+    if index <= 2 then
+      Line(index == 1 and "Drops from" or " ", format("%s, %s, %s", drop.boss, drop.place, TP.Often(drop)))
+    end
+  end
+
+  if TP.Drops(id)[1] and TP.IsOpen(TP.Drops(id)[1]) == false then
+    Line(" ", "|cffff9040That raid isn't open yet.|r")
+  end
+
+  for index, line in ipairs(lines) do
+    if index == 1 then
+      tooltip:AddLine(" ")
+    end
+
+    tooltip:AddDoubleLine(line[1], line[2], R, G, B, 1, 1, 1)
+  end
+
+  if lines[1] then
+    tooltip:Show()
+  end
+end
+
+TP.OnStart(function()
+  for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
+    tooltip:HookScript("OnTooltipSetItem", function(self) TP.Safe(Add, self) end)
+    tooltip:HookScript("OnTooltipCleared", function(self) self.tradesman = nil end)
+  end
+end)

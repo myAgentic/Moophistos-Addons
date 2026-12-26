@@ -1,0 +1,611 @@
+-- Moophisto's Tradesman Panel for Project Ebonhold: buying, selling, tomes, mail, gold and direct deals in one simple window.
+-- Copyright (C) 2026 Moophisto. License: GNU GPL v2, see LICENSE.txt.
+-- This file: settings, events, timers, money in words, and what is in the bags.
+
+local ADDON, TP = ...
+
+local floor, max = math.floor, math.max
+local format, gsub, match, reverse = string.format, string.gsub, string.match, string.reverse
+
+TP.VERSION = GetAddOnMetadata(ADDON, "Version")
+TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
+TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold
+
+local GOLD = 10000
+
+-- Settings. What isn't in the saved ones comes from here.
+
+local DEFAULTS = {
+  first = true,                         -- the auction house opens with this panel
+  tips = true,                          -- prices in tooltips
+  keep = 1000,                          -- gold that stays on a character
+  deposit = false,                      -- put the rest into the Warband bank whenever a bank opens
+  fill = false,                         -- get gold from there when there is less than that
+  shut = false,                         -- close a bank that you've opened yourself after that
+  anywhere = false,                     -- with the Toolbelt's bank: also after collecting mail
+  grey = true,                          -- sell gray items whenever a vendor opens
+  junk = false,                         -- and known tomes that aren't worth an auction
+  tomes = 5,                            -- those are the ones that bring less than this many gold
+  spare = true,                         -- keep tomes that another character of yours could learn
+  pending = true,                       -- throw away the auction house's "sale pending" notes
+  hours = 2,                            -- how long auctions run: 1, 2 or 3 for 12, 24 or 48 hours
+  way = "cod",                          -- how you like to trade: "cod" or "meet"
+  button = true,                        -- button at the minimap
+  cow = true,                           -- the picture in the background of the window. It used to be a cow.
+  face = true,                          -- Moophisto on top of the window
+  guide = true,                         -- nobody has seen the first card yet, see Guide.lua
+  walked = {},                          -- the walkthroughs that you've been through
+  draw = false,                         -- get missing gold out of the Warband bank when something is bought
+  mine = false,                         -- the page Buy only shows what this character can use
+  scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
+  ready = false,                        -- at the first vendor it has asked whether it may sell gray things by itself
+}
+
+local failed = {}
+
+-- An error in one part must not stop the others, and the game should still show it.
+local function Safe(run, ...)
+  local ok, problem = pcall(run, ...)
+
+  if not ok and not failed[problem] then
+    failed[problem] = true
+    geterrorhandler()(problem)
+  end
+
+  return ok
+end
+
+TP.Safe = Safe
+
+function TP.Say(text, ...)
+  DEFAULT_CHAT_FRAME:AddMessage("|cffffb347[Moophisto's Tradesman Panel]|r " .. (select("#", ...) > 0 and format(text, ...) or text))
+end
+
+-- Events
+
+local frame = CreateFrame("Frame")
+local handlers = {}
+
+function TP.On(event, run)
+  if not handlers[event] then
+    handlers[event] = {}
+    frame:RegisterEvent(event)
+  end
+
+  handlers[event][#handlers[event] + 1] = run
+end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+  for _, run in ipairs(handlers[event]) do
+    Safe(run, ...)
+  end
+end)
+
+-- Timers
+
+local timers = {}
+
+function TP.After(seconds, run)
+  local timer = { at = GetTime() + seconds, run = run }
+
+  timers[#timers + 1] = timer
+
+  return timer
+end
+
+frame:SetScript("OnUpdate", function()
+  local now, due = GetTime(), nil
+
+  for index = #timers, 1, -1 do
+    local timer = timers[index]
+
+    if not timer.run then
+      table.remove(timers, index)
+    elseif timer.at <= now then
+      table.remove(timers, index)
+      due = due or {}
+      due[#due + 1] = timer
+    end
+  end
+
+  if due then
+    table.sort(due, function(a, b) return a.at < b.at end)
+
+    for _, timer in ipairs(due) do
+      if timer.run then
+        Safe(timer.run)
+      end
+    end
+  end
+end)
+
+-- Other files call this when something that the window shows has changed. Window.lua puts something real here.
+function TP.Changed()
+end
+
+-- A number that goes up when the bags, prices or choices change, so that lists are only made again when they have to be
+TP.turn = 0
+
+function TP.Turn()
+  TP.turn = TP.turn + 1
+  TP.Changed()
+end
+
+-- What gets saved
+
+local function Under(parent, name)
+  if type(parent[name]) ~= "table" then
+    parent[name] = {}
+  end
+
+  return parent[name]
+end
+
+-- the builds that a character has noted down, see Builds.lua: only what looks like one
+local function CleanBuilds(person, name)
+  local good = {}
+
+  for _, one in ipairs(type(person[name]) == "table" and person[name] or {}) do
+    if type(one) == "table" and type(one.name) == "string" and type(one.items) == "table" then
+      good[#good + 1] = one
+    end
+  end
+
+  person[name] = good
+end
+
+function TP.Load()
+  if type(TradesmanPanelDB) ~= "table" then
+    TradesmanPanelDB = {}
+  end
+
+  local db = TradesmanPanelDB
+
+  TP.opt = Under(db, "options")
+
+  for name, value in pairs(DEFAULTS) do
+    if type(TP.opt[name]) ~= type(value) then
+      TP.opt[name] = value
+    end
+  end
+
+  -- In the test versions a tome that you know was junk below 50 gold, and that gave good ones away. Whoever has never touched that gets the
+  -- new limit, once.
+  if not db.since and TP.opt.tomes == 50 then
+    TP.opt.tomes = DEFAULTS.tomes
+  end
+
+  db.since = 2
+
+  -- every realm has its own auction house, its own gold and its own characters
+  local realm = Under(Under(db, "realms"), GetRealmName())
+
+  for _, name in ipairs({ "prices", "sold", "people", "asked", "choice", "stacks", "recent", "warband", "contracts", "wares",
+    "reviews" }) do
+    Under(realm, name)
+  end
+
+  -- the last scan: when it was, and since when nothing was missing
+  local scan = realm.scan
+
+  if type(scan) ~= "table" or type(scan.when) ~= "number" then
+    realm.scan = nil
+  else
+    scan.whole, scan.full = tonumber(scan.whole), tonumber(scan.full)
+  end
+
+  TP.realm = realm
+
+  local who = UnitName("player")
+  local me = Under(realm.people, who)
+  local _, class = UnitClass("player")
+
+  me.class, me.level, me.side = class, UnitLevel("player"), UnitFactionGroup("player")
+  Under(me, "tomes")
+  Under(me, "wished")                   -- tomes that you've put on the wishlist yourself: item -> true
+  Under(me, "unwished")                 -- those that you've taken off, so that no build brings them back
+  Under(me, "follow")                   -- builds that you've ticked or unticked: id -> true or false
+  Under(me, "lasso")                    -- item -> the most copper that Lasso Tome may pay for it
+  Under(me, "wares")                    -- the same for quest items: name -> { most copper for one, how many to buy, how many it has got }
+
+  for item, copper in pairs(me.lasso) do
+    if type(item) ~= "number" or type(copper) ~= "number" or copper < 1 then
+      me.lasso[item] = nil
+    end
+  end
+
+  Under(me, "services")                 -- your posts on the services list, see Services.lua
+  Under(me, "orders")                   -- your orders on the DP market, see Orders.lua. me.dp and me.want are your posts there.
+  Under(me, "coming")                   -- what you've bought and what is still in the mailbox, see Contracts.lua
+
+  for name, ware in pairs(me.wares) do
+    if type(name) ~= "string" or type(ware) ~= "table" or type(ware.most) ~= "number" or type(ware.want) ~= "number"
+      or type(ware.got) ~= "number" then
+      me.wares[name] = nil
+    end
+  end
+
+  -- the offers of a lasso that you've said no to: item or name -> { unit, buyout } each
+  Under(me, "noes")
+
+  for id, list in pairs(me.noes) do
+    local good = {}
+
+    for _, no in ipairs((me.lasso[id] or me.wares[id]) and type(list) == "table" and list or {}) do
+      if type(no) == "table" and type(no.unit) == "number" and type(no.buyout) == "number" then
+        good[#good + 1] = no
+      end
+    end
+
+    me.noes[id] = good[1] and good or nil
+  end
+
+  for name, one in pairs(me.coming) do
+    if type(name) ~= "string" or type(one) ~= "table" or type(one.count) ~= "number" or type(one.from) ~= "number"
+      or type(one.when) ~= "number" then
+      me.coming[name] = nil
+    end
+  end
+
+  -- imports: builds from a code, { name, class, items }. journal: the wishlists in the Echo journal, for the times when you're on another
+  -- character.
+  for name, person in pairs(realm.people) do
+    if type(person) == "table" then
+      CleanBuilds(person, "imports")
+      CleanBuilds(person, "journal")
+    else
+      realm.people[name] = nil
+    end
+  end
+
+  -- the first test version called these wishes stars
+  for item in pairs(type(me.stars) == "table" and me.stars or {}) do
+    me.wished[item] = true
+  end
+
+  me.stars = nil
+
+  -- in the test versions a tome from a code only had the name of its build
+  local builds = {}
+
+  for item, name in pairs(me.wished) do
+    if type(name) == "string" then
+      builds[name] = builds[name] or {}
+      builds[name][#builds[name] + 1], me.wished[item] = item, true
+    end
+  end
+
+  for name, items in pairs(builds) do
+    for _, item in ipairs(items) do
+      me.wished[item] = nil
+    end
+
+    me.imports[#me.imports + 1] = { name = name, class = class, items = items }
+  end
+
+  TP.me, TP.name = me, who
+end
+
+-- Money in words. TP.Money rounds big sums to what matters, TP.Exact doesn't.
+
+local COINS = { { GOLD, "|cffffd700g|r" }, { 100, "|cffc7c7cfs|r" }, { 1, "|cffeda55fc|r" } }
+
+function TP.Number(number)
+  local text = reverse(gsub(reverse(tostring(floor(number + 0.5))), "(%d%d%d)", "%1,"))
+
+  return (gsub(text, "^,", ""))
+end
+
+local function Coins(copper, most)
+  local text, used, rest = "", 0, copper
+
+  for _, coin in ipairs(COINS) do
+    local count = floor(rest / coin[1])
+
+    rest = rest - count * coin[1]
+
+    if used > 0 or count > 0 then
+      used = used + 1
+
+      if count > 0 then
+        text = text .. (text ~= "" and " " or "") .. TP.Number(count) .. coin[2]
+      end
+    end
+
+    if used >= most then
+      break
+    end
+  end
+
+  return text ~= "" and text or "0" .. COINS[3][2]
+end
+
+function TP.Exact(copper)
+  copper = floor((copper or 0) + 0.5)
+
+  return copper < 0 and "-" .. Coins(-copper, 3) or Coins(copper, 3)
+end
+
+function TP.Money(copper)
+  copper = floor((copper or 0) + 0.5)
+
+  if copper < 0 then
+    return "-" .. TP.Money(-copper)
+  elseif copper >= 100 * GOLD then
+    return Coins(floor(copper / GOLD + 0.5) * GOLD, 1)
+  elseif copper >= GOLD then
+    return Coins(floor(copper / 100 + 0.5) * 100, 2)
+  end
+
+  return Coins(copper, 2)
+end
+
+-- without colors, for texts that have a color of their own
+function TP.Coins(copper)
+  return (gsub(TP.Money(copper), "|c%x%x%x%x%x%x%x%x(%a)|r", "%1"))
+end
+
+function TP.Plural(count, word, words)
+  return format("%s %s", TP.Number(count), count == 1 and word or words or word .. "s")
+end
+
+function TP.Ago(when)
+  local seconds = max(0, time() - (when or 0))
+
+  if seconds < 90 then
+    return "just now"
+  elseif seconds < 5400 then
+    return format("%d min ago", floor(seconds / 60 + 0.5))
+  elseif seconds < 129600 then
+    return TP.Plural(floor(seconds / 3600 + 0.5), "hour") .. " ago"
+  end
+
+  return TP.Plural(floor(seconds / 86400 + 0.5), "day") .. " ago"
+end
+
+-- Items. A key is the item's number. An affix of rank V makes another thing out of it, so then its number follows after a ":". All other
+-- endings are left out, see Affixes.lua. The second return is the key for the price of the V, if there's one on it.
+
+function TP.Key(link)
+  if type(link) ~= "string" then
+    return nil
+  end
+
+  local id, suffix = match(link, "item:(%d+):%-?%d*:%-?%d*:%-?%d*:%-?%d*:%-?%d*:(%-?%d+)")
+
+  if not id or suffix == "0" then
+    return id or match(link, "item:(%d+)")
+  elseif TP.LowAffix(tonumber(suffix), link) then
+    return id
+  end
+
+  return id .. ":" .. suffix, TP.ReadAffix(tonumber(suffix), link)
+end
+
+function TP.Id(key)
+  return tonumber(match(key or "", "^%d+"))
+end
+
+-- a text that GetItemInfo and tooltips take
+function TP.Link(key)
+  return format("item:%d:0:0:0:0:0:%s", TP.Id(key), match(key, ":(%-?%d+)$") or "0")
+end
+
+function TP.Vendor(link)
+  return select(11, GetItemInfo(link)) or 0
+end
+
+-- a tooltip that nobody sees, for what the game only tells in a tooltip
+local reader
+
+local function Reader()
+  reader = reader or CreateFrame("GameTooltip", "TradesmanPanelReader", nil, "GameTooltipTemplate")
+  reader:SetOwner(WorldFrame, "ANCHOR_NONE")
+  reader:ClearLines()
+
+  return reader
+end
+
+-- What the game has never seen has no picture yet. The server tells about an item as soon as a tooltip wants to show it, so the hidden one
+-- asks: for each item once, and one after the other.
+local asked, waiting, asking = {}, {}, false
+
+local function AskNext()
+  local id = table.remove(waiting, 1)
+
+  asking = id ~= nil
+
+  if id then
+    Reader():SetHyperlink("item:" .. id)
+    reader:Hide()
+    TP.After(0.3, AskNext)
+  end
+
+  TP.Changed()
+end
+
+-- The picture of an item, straight from the game. item: its number or its key. nil as long as the game doesn't know it.
+function TP.Icon(item)
+  local id = tonumber(item) or TP.Id(item)
+  local icon = id and GetItemIcon(id)
+
+  if id and (not icon or match(icon, "QuestionMark")) then
+    icon = select(10, GetItemInfo(id)) or nil
+  end
+
+  if id and not icon and not asked[id] then
+    asked[id] = true
+    waiting[#waiting + 1] = id
+
+    if not asking then
+      asking = true
+      TP.After(0, AskNext)
+    end
+  end
+
+  return icon
+end
+
+-- the same as a part of a text, to stand in front of a name
+function TP.Picture(item, size)
+  local icon = TP.Icon(item)
+
+  return icon and format("|T%s:%d|t ", icon, size or 14) or ""
+end
+
+-- A name in the color of its quality. Blue and purple are a bit brighter than in the game, or they'd be hard to read on a cow.
+local BRIGHT = { [3] = "|cff4fa3ff", [4] = "|cffc27bff" }
+
+function TP.Colored(name, quality)
+  local color = ITEM_QUALITY_COLORS[quality or 1]
+
+  return (BRIGHT[quality] or color and color.hex or "|cffffffff") .. (name or "?") .. "|r"
+end
+
+-- What a tooltip says about an item in the bags, and the game has no function for: { bound, quest, conjured }
+
+local looks = {}                        -- bag -> place -> what it said, until something in that bag changes
+
+function TP.Look(bag, slot)
+  local known = looks[bag] and looks[bag][slot]
+
+  if known then
+    return known
+  end
+
+  Reader():SetBagItem(bag, slot)
+
+  local seen = {}
+
+  for index = 2, reader:NumLines() do
+    local line = _G["TradesmanPanelReaderTextLeft" .. index]
+    local text = line and line:GetText()
+
+    if text then
+      if text == ITEM_SOULBOUND or text == ITEM_ACCOUNTBOUND or text == ITEM_BIND_TO_ACCOUNT then
+        seen.bound = true
+      elseif text == ITEM_BIND_QUEST then
+        seen.quest = true
+      elseif text == ITEM_CONJURED then
+        seen.conjured = true
+      end
+    end
+  end
+
+  reader:Hide()
+  looks[bag] = looks[bag] or {}
+  looks[bag][slot] = seen
+
+  return seen
+end
+
+TP.On("BAG_UPDATE", function(bag)
+  looks[bag] = nil
+  TP.Turn()
+end)
+
+-- everything in the bags: run(bag, slot, link, count, locked)
+function TP.EachItem(run)
+  for bag = 0, 4 do
+    for slot = 1, GetContainerNumSlots(bag) do
+      local link = GetContainerItemLink(bag, slot)
+
+      if link then
+        local _, count, locked = GetContainerItemInfo(bag, slot)
+
+        run(bag, slot, link, count or 1, locked)
+      end
+    end
+  end
+end
+
+-- free places for ordinary items
+function TP.FreeSlots()
+  local free = 0
+
+  for bag = 0, 4 do
+    local slots, family = GetContainerNumFreeSlots(bag)
+
+    if slots and (family or 0) == 0 then
+      free = free + slots
+    end
+  end
+
+  return free
+end
+
+-- would this many of an item fit into the bags?
+function TP.Fits(link, count)
+  if TP.FreeSlots() > 0 then
+    return true
+  end
+
+  local stack = select(8, GetItemInfo(link)) or 1
+  local id, room = match(link, "item:(%d+)"), 0
+  local family = GetItemFamily(link) or 0
+
+  if stack > 1 then
+    TP.EachItem(function(_, _, other, have)
+      if match(other, "item:(%d+)") == id then
+        room = room + stack - have
+      end
+    end)
+  end
+
+  if room >= count then
+    return true
+  elseif family ~= 0 then
+    for bag = 1, 4 do
+      local slots, kind = GetContainerNumFreeSlots(bag)
+
+      if (slots or 0) > 0 and (kind or 0) ~= 0 and bit.band(kind, family) ~= 0 then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- the game's own messages as patterns, whatever language it is in: "%s has won" fits "(.+) has won"
+function TP.Pattern(text)
+  local pattern = gsub(text, "([%(%)%.%[%]%*%+%-%?%^%$])", "%%%1")
+
+  pattern = gsub(pattern, "%%%d%%%$s", "(.+)")
+  pattern = gsub(pattern, "%%s", "(.+)")
+  pattern = gsub(pattern, "%%d", "(%%d+)")
+
+  return "^" .. pattern .. "$"
+end
+
+-- Your gold
+
+local function CountGold()
+  if TP.me then
+    TP.me.money, TP.me.seen = GetMoney(), time()
+    TP.Changed()
+  end
+end
+
+TP.On("PLAYER_MONEY", CountGold)
+TP.On("PLAYER_LOGOUT", CountGold)
+
+TP.On("PLAYER_LEVEL_UP", function(level)
+  TP.me.level = tonumber(level) or UnitLevel("player")
+end)
+
+TP.On("PLAYER_LOGIN", function()
+  TP.Load()
+  CountGold()
+
+  -- the other files get going in the order of the list
+  for _, start in ipairs(TP.starts) do
+    Safe(start)
+  end
+end)
+
+TP.starts = {}
+
+function TP.OnStart(run)
+  TP.starts[#TP.starts + 1] = run
+end

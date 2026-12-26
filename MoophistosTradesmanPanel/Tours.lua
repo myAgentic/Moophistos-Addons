@@ -1,0 +1,223 @@
+-- What the walkthrough teaches, see Walk.lua. Each one: { name, title, icon, page: the one that it's about, steps }. A step: { page; at: the
+-- parts of that page to point at, the first one that shows; title: what to do, it's also a line in the menu; text: a bit more about it, words
+-- or a function; start(): gets the page ready; done(now, before): has somebody done it? now and before are the parts of the page, see
+-- TP.Parts; skip(): it doesn't make sense right now, so it's left out; anywhere: done() also counts on another page }
+
+local _, TP = ...
+
+-- the first step of everything that needs an auctioneer
+local function House(page, button)
+  return { page = page, at = { button }, title = "Open the auction house", skip = TP.AtAuction, done = TP.AtAuction, anywhere = true, wait = true,
+    text = function()
+      return TP.Owns("auction") and "Press this button. The Toolbelt's auction house opens from anywhere, and this panel with it."
+        or "Go to any auctioneer and talk to them. This panel opens together with the auction house, and I go on there."
+    end }
+end
+
+-- has something on the page changed?
+local function Changed(name)
+  return function(now, before) return now[name] ~= before[name] end
+end
+
+-- is it there, and wasn't before?
+local function Now(name)
+  return function(now) return now[name] and true or false end
+end
+
+TP.TOURS = {
+  { name = "around", title = "Show me around", icon = "INV_Misc_Map_01", page = "home", steps = {
+    { page = "home", at = { "menu" }, title = "The menu",
+      text = "Seven lines, and each one says what's behind it right now. The open one shows its pages below it." },
+    { page = "home", at = { "now" }, title = "Worth doing now",
+      text = "What brings you gold right now, the most at the top. The button does it, or it takes you there." },
+    { page = "home", at = { "trade" }, title = "DP market",
+      text = "Things from Ebonhold's shop for gold, or gold for your Donation Points. The panel writes down what both of you agree on." },
+    { page = "home", at = { "belt" }, title = "Your Toolbelt",
+      text = "The bright ones are yours, and a click opens them from anywhere. A plus means that it isn't yours yet. Somebody on the DP market can "
+        .. "get it for you, for gold." },
+    { page = "home", at = { "walk" }, title = "Come back any time",
+      text = "This button has a walkthrough for each job. The question mark next to it explains the page that you're on." },
+  } },
+  { name = "dpbuy", title = "Get shop items for gold", icon = "*Coin", page = "market", steps = {
+    { page = "market", at = { "list" }, title = "Look who sells DP", start = function() TP.ShowTrades("sellers") end,
+      text = "How many DP they have, how much gold one costs, and how other players have rated them." },
+    { page = "market", at = { "foot" }, title = "Click a seller, then Order items",
+      done = Now("picking"), text = "Pick what you want from Ebonhold's shop. The seller buys it with their DP, and you pay them in gold." },
+    { page = "market", at = { "want" }, title = "Or ask everybody", start = function() TP.ShowTrades("seekers") end,
+      text = "Request items puts what you need on a list. Then sellers come to you." },
+    { page = "market", at = { "orders" }, title = "Follow your order", start = function() TP.ShowTrades("orders") end,
+      text = "My orders shows what happens next. It only counts when both of you have said yes, and then nobody may back out." },
+    { page = "market", at = { "lift" }, title = "Meet and trade",
+      text = "Dalaran is a good place for that, and this button takes you there. The panel checks the gold and the items in the trade window." },
+    { page = "market", at = { "foot" }, title = "Say how it went",
+      text = "Press It's all done, and then review the seller. If somebody has cheated you, Report writes the ticket for the GMs." },
+  } },
+  { name = "dpsell", title = "Sell my DP", icon = "*Coin", page = "market", steps = {
+    { page = "market", at = { "sell" }, title = "Press Sell DP", start = function() TP.ShowTrades("sellers") end, done = Now("forming"),
+      text = "Your Donation Points buy things for other players in Ebonhold's shop, and they pay you in gold." },
+    { page = "market", at = { "form", "sell" }, title = "Say how many, and for how much",
+      text = "You also see what others want for one DP. Your offer is on the list as long as you're online." },
+    { page = "market", at = { "orders" }, title = "Answer an order", start = function() TP.ShowTrades("orders") end,
+      text = "When somebody wants to order from you, it's under My orders. It only counts when both of you have said yes." },
+    { page = "market", at = { "foot" }, title = "Buy the items in the shop",
+      text = "Wait until the order says Agreed. Then the shopping list opens the page of each item in your browser." },
+    { page = "market", at = { "lift" }, title = "Meet and trade",
+      text = "Dalaran is a good place for that, and this button takes you there. The panel checks the gold and the items in the trade window." },
+    { page = "market", at = { "foot" }, title = "Say how it went",
+      text = "Press It's all done, and then review the buyer. If somebody backs out, Report writes the ticket for the GMs." },
+  } },
+  { name = "sell", title = "Sell something", icon = "INV_Misc_Coin_02", page = "sell", steps = {
+    House("sell", "open"),
+    { page = "sell", at = { "list" }, title = "Click a thing in your bags", done = Changed("clicks"),
+      text = "The number at the right is what you get for it, after the fee. Orange means that a vendor pays more. The best ones are at the top." },
+    { page = "sell", at = { "price" }, title = "Check the price",
+      text = "It's just below the cheapest one that's for sale. You can type your own." },
+    { page = "sell", at = { "stacks" }, title = "Choose how many",
+      text = "The first number says how many auctions, the second one how many pieces are in each." },
+    { page = "sell", at = { "hours" }, title = "Choose for how long",
+      text = "If nobody buys it in that time, it comes back by mail. A longer time costs more deposit." },
+    { page = "sell", at = { "others" }, title = "Compare with the others",
+      text = "These are for sale right now. Click one, and your price goes just below it." },
+    { page = "sell", at = { "sums" }, title = "See what you get",
+      text = "The auction house's share is off already. The deposit comes back when it sells, and it's gone when nobody buys." },
+    { page = "sell", at = { "post" }, title = "Press Post",
+      done = function(now, before)
+        before.posted = before.posted or now.posting
+
+        return before.posted and not now.posting
+      end,
+      text = "Then it's up. The next thing in your bags is picked by itself, so you can go on like that." },
+    { page = "mine", at = { "check" }, title = "Ask if you're the cheapest",
+      text = "Do that later, from time to time. You can also take an auction back here, but then its deposit is gone." },
+    { page = "mail", at = { "all" }, title = "Collect the gold",
+      text = "When something has sold, the gold comes by mail. One click takes all of it out." },
+  } },
+  { name = "buy", title = "Buy something", icon = "INV_Misc_Bag_10_Green", page = "buy", steps = {
+    House("buy", "scan"),
+    { page = "buy", at = { "scan" }, title = "Press Scan all", skip = function() return TP.AtAuction() and not TP.CanScanWhole() end, done = Changed("scanned"),
+      text = "It looks at every auction, so the panel knows what's there and what it costs. That takes some seconds. The game allows it once in "
+        .. "15 minutes." },
+    { page = "buy", at = { "kinds" }, title = "Pick a kind of thing", done = Changed("kind"),
+      text = "All one-handed weapons are together, all two-handed ones, everything that shoots, armor, tomes, materials and so on." },
+    { page = "buy", at = { "filter" }, title = "Show less of it",
+      text = "These buttons show only a part of the kind. I can use leaves out what your class can't wear and what you're too low for." },
+    { page = "buy", at = { "search" }, title = "Or search for a name",
+      text = "Type a part of the name and press Search. A shift-click on an item in your bags looks it up, too." },
+    { page = "buy", at = { "list" }, title = "Click a thing, then an auction", done = Now("row"),
+      text = "You see its auctions right now, the cheapest one at the top and already picked." },
+    { page = "buy", at = { "buy" }, title = "Press Buy",
+      text = "A small window shows the price once more. One click there, and it's yours. It comes by mail." },
+    { page = "buy", at = { "ask" }, title = "Or whisper the seller",
+      text = "Without the auction house's fee you pay less, and they get more. The panel writes the whisper for you." },
+  } },
+  { name = "affix", title = "Find a V affix", icon = "Trade_BlackSmithing", page = "buy", steps = {
+    House("buy", "scan"),
+    { page = "buy", at = { "affixes" }, title = "Press V affixes", done = function(now) return now.by == "affix" end,
+      text = "This search is about the affix, and it doesn't matter what it's on. Ranks I to IV don't count at all." },
+    { page = "buy", at = { "input" }, title = "Type its name",
+      text = "A part of it is enough, for example stalwart. Or go through the list, the buttons above it show only a part." },
+    { page = "buy", at = { "list" }, title = "Click the affix", done = Now("group"),
+      text = "The column You says whether you know it already. When there's the name of a class, only that class can use it." },
+    { page = "buy", at = { "list" }, title = "Compare what it's on",
+      text = "Everything with this V, the cheapest one at the top. If you only want the affix, take that one." },
+    { page = "buy", at = { "buy" }, title = "Buy it and go to the anvil",
+      text = "Taking a V out of an item costs 1,000g at the anvil, and putting it on another one 200g." },
+  } },
+  { name = "tome", title = "Get an Echo tome", icon = "INV_Misc_Book_09", page = "tomes", steps = {
+    { page = "tomes", at = { "side", "ways" }, title = "Pick a character or a build", start = function() TP.ShowWishes() end,
+      text = "The builds come in by themselves from EbonAPI and the Echo journal. Each line shows how many of its tomes are known. Without a "
+        .. "tick, a build doesn't count." },
+    { page = "tomes", at = { "import" }, title = "No EbonAPI? Import a build",
+      text = "Make your build with the Echo Builder on project-ebonhold.com, copy its code, and paste it here." },
+    { page = "tomes", at = { "list" }, title = "See what's missing",
+      text = "The missing tomes that are for sale come first, the cheapest one at the top. What's known already is at the end." },
+    { page = "tomes", at = { "scan" }, title = "Get the prices",
+      text = "At the auction house, Scan all asks for every Echo tome. That takes a few seconds." },
+    { page = "tomes", at = { "most", "list" }, title = "Type your Max price",
+      text = "That's the most gold that you'd pay. The gray numbers are my suggestions. Click one and type your own." },
+    { page = "tomes", at = { "lasso", "list" }, title = "Press Lasso",
+      done = function(now, before) return now.lassos > before.lassos end,
+      text = "The lasso looks for that tome again and again, as long as this panel is open at the auction house." },
+    { page = "tomes", at = { "lasso", "list" }, title = "Wait until it rings",
+      text = "On means that it's out there. When it catches one, a window comes up, and one click buys it. Not this one waits for a better "
+        .. "price, and Cancel this lasso ends it." },
+    { page = "ranks", at = { "list" }, title = "Don't pay too much",
+      text = "TomeRanks shows which tomes are overpriced, because a boss drops them every time." },
+  } },
+  { name = "quest", title = "Get quest items", icon = "INV_Misc_Note_02", page = "quests", steps = {
+    { page = "quests", at = { "head" }, title = "Take your contracts",
+      text = "Take the daily and weekly profession contracts from the call board first. The panel reads in your quest log what they want." },
+    { page = "quests", at = { "list" }, title = "See what's missing",
+      text = "What's in your bags or in your mailbox counts already." },
+    { page = "quests", at = { "scan" }, title = "Look up the prices",
+      text = "At the auction house, Scan looks up what these things cost right now." },
+    { page = "quests", at = { "most", "list" }, title = "Check the Max price",
+      text = "That's the most that you'd pay for one piece. The gray numbers are my suggestions. Click one and type your own." },
+    { page = "quests", at = { "lasso" }, title = "Press Lasso Quest Items", done = function(now, before) return now.lassos > before.lassos end,
+      text = "It shows all prices and the sum first. Then it waits for everything at once, as long as this panel is open at the auction house." },
+    { page = "quests", at = { "list" }, title = "Click whenever it rings",
+      text = "Each click buys one auction, and the next one comes up by itself, until nothing is missing. It all comes by mail." },
+  } },
+  { name = "mail", title = "Empty my mailbox", icon = "INV_Letter_15", page = "mail", steps = {
+    { page = "mail", at = { "all" }, title = "Press Collect all mail",
+      text = function()
+        return "It takes the gold and the items out of all mails, even if there are more than 50. " .. (TP.Owns("mail") and "With your Toolbelt "
+          .. "that works from anywhere." or "It works at any mailbox.")
+      end },
+    { page = "mail", at = { "box" }, title = "See what stays",
+      text = "It says so here when something doesn't fit into your bags, or when a mail is from a GM and you should read it yourself." },
+    { page = "mail", at = { "cod" }, title = "Pay for mail that wants money",
+      text = "That never happens by itself. Pick one here, look at the price, and pay with a click." },
+  } },
+  { name = "gold", title = "Use the Warband bank", icon = "INV_Misc_Coin_01", page = "gold", steps = {
+    { page = "gold", at = { "list" }, title = "See all of your gold",
+      text = "Every character that you've logged in with since you have this panel, and the Warband bank, which all of them share." },
+    { page = "gold", at = { "keep" }, title = "Type how much to keep", text = "That's what this character always has on hand." },
+    { page = "gold", at = { "move" }, title = "Press the button below it",
+      text = function()
+        return "It puts away what's too much, or gets what's missing. " .. (TP.Owns("bank") and "With your Toolbelt that works from anywhere, and the "
+          .. "bank closes again right after." or "It works at any bank.")
+      end },
+    { page = "gold", at = { "take" }, title = "Take some out again",
+      text = "Type how much and press the button. The bank gives it back to this character." },
+    { page = "gold", at = { "ticks" }, title = "Or let it happen by itself",
+      text = "With the first tick, it goes into the Warband bank whenever you open a bank." },
+  } },
+  { name = "clean", title = "Clean up my bags", icon = "INV_Misc_Bag_08", page = "clean", steps = {
+    { page = "clean", at = { "list" }, title = "Look through the list",
+      text = "It says what to do with each thing, why, and what you get for it. A click ticks a line or leaves it out. A right-click keeps a "
+        .. "thing for good." },
+    { page = "clean", at = { "sell" }, title = "Sell the junk",
+      text = function()
+        return "Everything with a tick that a vendor pays more for. " .. (TP.Owns("vendor") and "Your Toolbelt's vendor comes to you." or "You need "
+          .. "a vendor for that.") .. " A vendor gives the last 12 things back if you change your mind."
+      end },
+    { page = "clean", at = { "post" }, title = "Post what's worth more",
+      text = "At the auction house this puts up everything with a tick, each one just below the cheapest." },
+    { page = "clean", at = { "delete" }, title = "Throw old quest items away",
+      text = "Only things for quests below level 80 that you don't have any more. You tick them yourself, and it asks you once more." },
+  } },
+  { name = "direct", title = "Buy without the fee", icon = "INV_Misc_Note_01", page = "deals", steps = {
+    House("buy", "scan"),
+    { page = "buy", at = { "list" }, title = "Pick an auction", done = Now("row"),
+      text = "Search for something, or pick a kind at the left and click a thing, until you see its auctions. It's worth it for tomes and gear, "
+        .. "not for cheap materials." },
+    { page = "buy", at = { "ask" }, title = "Press Whisper seller", done = Now("offering"),
+      text = "The panel works out a price that's better for both of you." },
+    { page = "buy", at = { "offer", "ask" }, title = "Check your offer",
+      text = "Change the price or the words if you like. By mail means cash on delivery: you pay when you take it out of the mailbox." },
+    { page = "buy", at = { "send", "ask" }, title = "Press Whisper it", text = "One click is one whisper. Nobody is asked twice a day for the same thing." },
+    { page = "deals", at = { "list" }, title = "Wait for the answer",
+      text = "What they write shows up here. You can write back, invite them, or pay for their mail when the price is right." },
+  } },
+  { name = "service", title = "Offer or book a service", icon = "INV_Misc_GroupLooking", page = "services", steps = {
+    { page = "services", at = { "kinds" }, title = "Pick a kind of service",
+      text = "For example runs or Torment unlocks. The list comes from the players who are online with this panel." },
+    { page = "services", at = { "foot", "list" }, title = "Whisper a player",
+      text = "Click a post, then the button with the whisper. The words are ready in your chat, just press Enter." },
+    { page = "services", at = { "offer" }, title = "Press Post yours", done = Now("forming"),
+      text = "Say what you offer and what it costs. You can have three posts, and they show while you're online." },
+    { page = "services", at = { "form", "offer" }, title = "Fill it in",
+      text = "Leave the gold empty if people should ask for the price. Under Mine you can change it, take it off or delete it." },
+  } },
+}
