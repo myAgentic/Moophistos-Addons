@@ -7,9 +7,9 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.0 | **[FrostveilFinder-2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.0/FrostveilFinder-2.0.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.0 | **[MoophistosTradesmanPanel-1.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.0/MoophistosTradesmanPanel-1.0.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.0 | **[MooRanks-1.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.0/MooRanks-1.0.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.1 | **[FrostveilFinder-2.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.1/FrostveilFinder-2.1.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, storage, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.2 | **[MoophistosTradesmanPanel-1.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.2/MoophistosTradesmanPanel-1.2.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.1 | **[MooRanks-1.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.1/MooRanks-1.1.zip)** |
 | **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.2.0 | **[EbonForge-1.2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.2.0/EbonForge-1.2.0.zip)** |
 
 Use the download links in the table, not the green Code button. That one gives you the whole project.
@@ -20,7 +20,7 @@ Use the download links in the table, not the green Code button. That one gives y
 
 ## Frostveil Finder
 
-![Frostveil Finder 2.0: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
+![Frostveil Finder 2.1: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
 
 For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow, icons on the map and the minimap for Gifts and Presents, and everything about the six world bosses. It works on its own, EbonAPI is not needed.
 
@@ -38,12 +38,21 @@ For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow,
 - Marks what only one player has opened as possible, and confirms it by itself once a second one opens it too
 - Lets you report spots where nothing is
 - Remembers what you opened, since each one only opens once per account
+- Shows all of your characters on one page: who found what, how far your account is, and in which zones some are left
 - Starts with about 500 Present spots under the trees and 360 Gifts found by players. The rest fills in as people find them
 - Exports your finds as a short code, and imports the codes of others
 
 ### 🤝 Terms of use
 
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch for that. If you don't want to share, please don't use this addon.
+
+### 🎁 My finds
+
+`/fv finds` shows how many of the 605 Gifts and 485 Presents your account has, which character found what, and in which zones some are left. A click on a zone points the arrow there.
+
+- What one character has opened is off the arrow and the map for all of them.
+- Finds from before 2.1 have no name yet. One click gives them to the character that you're on.
+- **Save now:** the game only writes down what you've opened when you log out or reload, so a crash takes everything since then. The button on this page, or `/fv save`, saves it right away, and every 25 finds a line in chat reminds you.
 
 ### 👹 World bosses
 
@@ -55,7 +64,7 @@ You get what everyone finds, and everyone gets what you find. Every new find of 
 
 ### 👥 World Boss Group Finder
 
-`/fv groups` is a list that everybody with version 2.0 sees.
+`/fv groups` is a list that everybody with version 2.0 or newer sees.
 
 - **Join:** press Join. The leader sees your level, class and role, and says yes or no. On a yes, the addon takes the invitation for you and points the arrow at the boss.
 - **Lead:** pick the boss and the size, press "Look for players". Decide about everybody yourself, or let everybody in. Only players who are in no other group or raid get an invitation. The sixth player turns the party into a raid. When the boss is dead or you no longer lead, the group is off the list.
@@ -100,6 +109,8 @@ To catch up on what others found, copy a code from there, type `/fv import`, pas
 | `/fv find <name>` | Look out for any NPC and get an alert |
 | `/fv npc` | Look out for the NPC next to the arrow's target |
 | `/fv scan` | What's known in your zone, and arrow on |
+| `/fv finds` | All of your characters: who found what, and where some are left |
+| `/fv save` | Save your finds now, by reloading the interface |
 | `/fv skip` | Go to the next one (or right-click the arrow) |
 | `/fv reset` | Bring skipped spots back |
 | `/fv undo` | Take back the last "already opened" |
@@ -123,7 +134,9 @@ In the window, on the map and on the minimap, a click sends the arrow there, Ctr
 
 - It can't scan for hidden Gifts. The server doesn't tell addons where they are, so someone has to find each one first, and the icons show what is on your list. The more people run it, the faster the map fills up.
 - The game allows 10 chat channels. If yours are all taken, finds go to your guild and group until you leave one.
-- If you remove the addon, type `/leave Frostveil2` once. The game remembers channels.
+- At the bottom of the window you see how many players use it. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted.
+- If you have EbonAPI, its update window tells you when there's a newer version.
+- If you remove the addon, type `/leave Frostveil2` and `/leave MooHerd` once. The game remembers channels.
 
 ### Thanks to
 
@@ -135,9 +148,9 @@ Hendrik (votes on finds, and reporting only where you stand), Egerborn (the syst
 
 ![Moophisto's Tradesman Panel, the trading addon for Project Ebonhold. DP market: shop items for gold, DP for sale. Sell: the right price is filled in. Lasso: spots tomes at your price. Mail: open all of it with one click](docs/moophistos-tradesman-panel.png)
 
-Buying, selling, Echo tomes, mail, gold and Donation Points in one simple window, made for Project Ebonhold. No groups, no operations, nothing to set up. Talk to an auctioneer, type `/mtp`, or click Moophisto at the minimap.
+Buying, selling, Echo tomes, professions, mail, gold and Donation Points in one simple window, made for Project Ebonhold. No groups, no operations, nothing to set up. Talk to an auctioneer, type `/mtp`, or click Moophisto at the minimap.
 
-This is the first public version, so not everything will be perfect yet. Start with small trades, and if something is off, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
+It's being actively updated, so not everything will be perfect yet. Start with small trades, and if something is off, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
 
 ![The first page: how many players sell DP and for how much, what's worth doing right now with a button for each, and the Toolbelt](docs/tradesman-panel-home.png)
 
@@ -162,15 +175,24 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **Lasso Tome:** set your max price for a tome. While the panel is open at the auction house it looks again and again, and rings when one is cheap enough. One click, and it's yours.
 - **TomeRanks:** all tomes by price, and which ones are overpriced because a boss drops them every time.
 - **Quest items:** what your contracts from the call board still need, what that costs, and one lasso for all of it.
-- **Mail and gold:** one click takes everything out of all mails, more than 50 as well. The gold of all your characters and the Warband bank is on one page, and you can move it with a click.
+- **Professions:** the recipes of all your professions in one list, what they cost and bring, and one queue. The materials come straight out of your banks, and "Craft next" makes one thing after the other.
+- **Tormented Artisan:** how to get there with each of the nine professions, step by step. It sees your Artisan Souls, your skill and your recipes, and shows each Torment Master on the map of Dalaran.
+- **Storage:** everything you have, on all of your characters, in bags, banks, mail and auctions, with a search.
+- **Fill the Warband bank:** tomes that this character knows and another one still needs, Ebonhold's own items, and materials for profession contracts. You see the list first.
+- **Find it yourself:** who drops a tome, how often, and about how many runs that is. It stays in view and counts your tries.
+- **Mail and gold:** one click takes everything out of all mails, more than 50 as well, or only one kind, like sales. The gold of all your characters and the Warband bank is on one page, and you can move it with a click.
 - **Direct deals:** ask a seller if they'd skip the auction house. You split the 15% that it would keep.
 - **Services:** players offer runs, Torment unlocks and crafting for gold, up to three posts each.
 - **Clean up:** gray items, tomes you know, quest items from below level 80, and everything that a vendor pays more for.
-- **Walkthrough:** 13 short tours that point at the real buttons.
+- **Walkthrough:** 16 short tours that point at the real buttons.
 
 ![TomeSearch: wishlists of three characters, which tomes are missing, what they cost, and a max price and a lasso for each](docs/tradesman-panel-tomesearch.png)
 
 ![My bags: what each item brings, the price that is filled in, the fee, and what others want for it](docs/tradesman-panel-sell.png)
+
+![Tormented Artisan for Tailoring: six steps, what's done of them, and a button for the next one](docs/tradesman-panel-artisan.png)
+
+![What goes into the Warband bank: tomes for other characters, Ebonhold's own items, materials for contracts](docs/tradesman-panel-warband-bank.png)
 
 ### Good to know
 
@@ -179,9 +201,12 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - Nobody checks reviews, or whether a player keeps their word. A friend can write a good review, too.
 - The DP prices are from the shop for Fresh I on December 25, 2026. If the shop shows another price, talk to the buyer first.
 - One trade window moves 214,748 gold at the most. A bigger order goes through in several trades, but a single item that costs more than that can't be ordered.
-- The offers travel through a chat channel called `MooServices`. Its lines don't show up in your chat. If you remove the addon, type `/leave MooServices` once.
+- The offers travel through a chat channel called `MooServices`. Its lines don't show up in your chat. If you remove the addon, type `/leave MooServices` and `/leave MooHerd` once.
+- Mail, Gold, Storage, Professions, Services and the DP market can have windows of their own, next to each other. Every window can be dragged and stays where you've put it.
+- At the bottom of the window you see how many players use it. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted.
+- If you have EbonAPI, its update window tells you when there's a newer version.
 - The background and Moophisto himself can be turned off in the settings, the wheel at the top.
-- `/mtp help` explains the page you're on, `/mtp walkthrough` has the tours. All other commands are in the addon's README.
+- `/mtp help` explains the page you're on, `/mtp walkthrough` has the tours, `/mtp artisan` the guide to a Tormented Artisan. All other commands are in the addon's README.
 - The names and prices in these pictures are made up, and the symbols in them are from [game-icons.net](https://game-icons.net) (CC BY 3.0). In the game every line has the item's own picture.
 
 ---
@@ -215,6 +240,8 @@ Everybody always moves into a rank with the same name and the same rights. So no
 - A guild can have 5 to 10 ranks. If you have 10 and one is empty, a new rank can take its place.
 - Please don't promote, demote or change ranks yourself while it works.
 - `/mr stop` stops it, too.
+- The window can be dragged and stays where you've put it. At its bottom you see how many players use MooRanks. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted. If you remove the addon, type `/leave MooHerd` once.
+- If you have EbonAPI, its update window tells you when there's a newer version.
 
 ---
 
