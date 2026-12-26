@@ -137,7 +137,7 @@ Hendrik (votes on finds, and reporting only where you stand), Egerborn (the syst
 
 Buying, selling, Echo tomes, mail, gold and Donation Points in one simple window, made for Project Ebonhold. No groups, no operations, nothing to set up. Talk to an auctioneer, type `/mtp`, or click Moophisto at the minimap.
 
-This is the first public version, so not everything will be perfect yet. If something is off, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
+This is the first public version, so not everything will be perfect yet. Start with small trades, and if something is off, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
 
 ![The first page: how many players sell DP and for how much, what's worth doing right now with a button for each, and the Toolbelt](docs/tradesman-panel-home.png)
 
