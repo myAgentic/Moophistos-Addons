@@ -1,4 +1,6 @@
--- Moo Chat: whispers in a window of their own, one talk per player, with everything that was said before. Guild, party, raid and the world chat can be in there, too.
+-- Moo Chat: whispers in a window of their own, one talk per player, with everything that was said before. What's said around you, guild, party, raid, the world chat and all other channels
+-- can be in there, too, and "Game" has whatever else the game's own chat window says: loot, experience, messages of the server and of other addons. "Main" has all of it in one, except for
+-- the channels. So it can take the place of the game's chat.
 -- This file knows and remembers the talks, PageChat.lua shows them.
 --
 -- Whispers are kept for 30 days on this computer, for each of your characters. What groups say is only kept until you log out.
@@ -17,16 +19,29 @@ local Chat = {}
 
 BN.Chat = Chat
 
--- the ones that aren't about a single player: key -> { title, how to send there, its events, option }
+-- the ones that aren't about a single player: { key, title, how to send there, its events, quiet = there's always something new }
 local GROUPS = {
+  { "#say", "Nearby", "SAY", { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_EMOTE", "CHAT_MSG_TEXT_EMOTE" }, quiet = true },
   { "#guild", "Guild", "GUILD", { "CHAT_MSG_GUILD" } },
   { "#officer", "Officers", "OFFICER", { "CHAT_MSG_OFFICER" } },
   { "#party", "Party", "PARTY", { "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER" } },
   { "#raid", "Raid", "RAID", { "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RAID_WARNING" } },
-  { "#world", "World", "CHANNEL", {} },
+  { "#battle", "Battleground", "BATTLEGROUND", { "CHAT_MSG_BATTLEGROUND", "CHAT_MSG_BATTLEGROUND_LEADER" } },
+  { "#world", "World", "CHANNEL", {}, quiet = true },
 }
+-- these two only show, nobody can write there
+local MAIN = { "#main", "Main", nil, {}, quiet = true }
+local GAME = { "#game", "Game", nil, {}, quiet = true }
+local ABOUT = { ["#main"] = "All in one: whispers, what's said around you, your guild and your group, and what the game says. World, Trade and other channels only have their own tabs.",
+  ["#say"] = "What's said, yelled and done around you.", ["#guild"] = "Your guild.", ["#officer"] = "The officers of your guild.", ["#party"] = "Your party.", ["#raid"] = "Your raid.",
+  ["#battle"] = "Everybody on your side of the battleground.", ["#world"] = "The world chat of the server.", ["#game"] =
+  "What the game says: loot, experience, messages of the server and of other addons." }
+local KIND = { CHAT_MSG_YELL = "yell", CHAT_MSG_EMOTE = "emote", CHAT_MSG_TEXT_EMOTE = "sentence" }
+-- what has a talk of its own doesn't show up in "Game" as well
+local ELSEWHERE = { "SAY", "YELL", "EMOTE", "TEXT_EMOTE", "GUILD", "OFFICER", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "BATTLEGROUND", "BATTLEGROUND_LEADER", "WHISPER",
+  "WHISPER_INFORM", "AFK", "DND" }
 
-local group = {}                        -- key -> its line in GROUPS
+local group = { ["#main"] = MAIN, ["#game"] = GAME }    -- key -> its line in GROUPS, or one like that for a channel
 
 for _, one in ipairs(GROUPS) do
   group[one[1]] = one
@@ -38,6 +53,7 @@ local tolds = {}                        -- run(key, line): who wants to know abo
 local classes = {}                      -- name -> class
 local away = {}                         -- name -> "AFK" or "DND"
 local filtering = false                 -- this addon asks the filters itself right now
+local spoken = {}                       -- key of a channel -> somebody has said something in it that one may see
 
 -- The talks that are saved: BN.me.chat[name] = { at, class, "time|who|text", ... }, who: 1 = you, 0 = the other one, 2 = the game
 
@@ -72,11 +88,40 @@ function Chat.Name(text)
 end
 
 function Chat.IsGroup(key)
-  return group[key] ~= nil
+  return key ~= nil and sub(key, 1, 1) == "#"
 end
+
 
 function Chat.Title(key)
   return group[key] and group[key][2] or key
+end
+
+-- what a tab is for
+function Chat.About(key)
+  return ABOUT[key] or nil
+end
+
+-- is it a channel, whose name is the game's and stays as it is?
+function Chat.IsChannel(key)
+  return group[key] ~= nil and group[key][3] == "CHANNEL" and key ~= "#world"
+end
+
+-- does "Main" have what's said there?
+function Chat.InMain(key)
+  return not Chat.IsGroup(key) or group[key] ~= nil and group[key][3] ~= "CHANNEL" and key ~= "#main"
+end
+
+-- the game's own name for that kind of chat, which has its color
+function Chat.Kind(key)
+  local one = group[key]
+
+  if not one then
+    return "WHISPER"
+  elseif one[3] == "CHANNEL" then
+    return "CHANNEL" .. (key == "#world" and Chat.World() or key ~= "#world" and Chat.Number(key) or 1)
+  end
+
+  return one[3] or "SYSTEM"
 end
 
 function Chat.Class(name)
@@ -111,15 +156,26 @@ end
 
 -- does a group chat belong into the list right now?
 local function Here(key)
-  if key == "#guild" or key == "#officer" then
-    return IsInGuild() and (key == "#guild" or (rooms[key] and rooms[key].lines[1]) ~= nil)
+  if key == "#main" or key == "#say" or key == "#game" then
+    return true
+  elseif key == "#guild" or key == "#officer" then
+    return IsInGuild() and (key == "#guild" or (rooms[key] and rooms[key].lines[1]) ~= nil or CanEditOfficerNote ~= nil and CanEditOfficerNote()) and true or false
   elseif key == "#party" then
     return (GetNumPartyMembers() or 0) > 0
   elseif key == "#raid" then
     return (GetNumRaidMembers() or 0) > 0
+  elseif key == "#battle" then
+    return select(2, IsInInstance()) == "pvp"
+  elseif key == "#world" then
+    return Chat.World() ~= nil
   end
 
-  return Chat.World() ~= nil
+  return Chat.Number(key) ~= nil
+end
+
+-- can one write there right now?
+function Chat.Writes(key)
+  return key ~= nil and key ~= "#main" and key ~= "#game" and (not Chat.IsGroup(key) or group[key] ~= nil and BN.opt.chatgroups and Here(key)) and true or false
 end
 
 -- the number and the name of the world chat that you're in, or nil
@@ -133,6 +189,68 @@ function Chat.World()
   end
 end
 
+-- "General - Dalaran" is "General" wherever you are
+local function Base(name)
+  return match(name, "^(.-) %- .+$") or name
+end
+
+-- Does one of the game's own chat windows have this channel? Addons talk to each other in channels of their own, and nobody wants to read those. Whoever asks for every line there gets the
+-- same answer for a few seconds.
+local visible = {}                      -- name in small letters -> { yes or no, until when that's true }
+
+local function Visible(channel)
+  local base = lower(Base(channel))
+  local known = visible[base]
+
+  if known and GetTime() < known[2] then
+    return known[1]
+  end
+
+  local on = false
+
+  for _, one in ipairs(BN.Channels()) do
+    on = on or lower(Base(one[2])) == base and not one.hidden
+  end
+
+  visible[base] = { on, GetTime() + 10 }
+
+  return on
+end
+
+-- The other channels that you're in: Trade, General and whatever else you've joined, as long as the game's own chat shows them. The first two are always there, and the others from the
+-- moment on when somebody says something.
+local function Channels()
+  local found, servers = {}, {}
+
+  for _, name in ipairs(EnumerateServerChannels and { EnumerateServerChannels() } or {}) do
+    servers[name] = true
+  end
+
+  for _, one in ipairs(BN.Channels()) do
+    local number, name = one[1], one[2]
+    local base = Base(name)
+    local key = "#c:" .. lower(base)
+
+    if not one.hidden and not match(lower(name), "^world%-?%a?%a?$") and (number <= 2 and servers[base] or spoken[key]) then
+      group[key] = group[key] or { key, base, "CHANNEL", {}, quiet = true }
+      found[#found + 1] = group[key]
+    end
+  end
+
+  return found
+end
+
+-- the number that such a channel has right now, or nil when you aren't in it
+function Chat.Number(key)
+  local list = { GetChannelList() }
+
+  for index = 1, #list - 1 do
+    if type(list[index]) == "number" and type(list[index + 1]) == "string" and "#c:" .. lower(Base(list[index + 1])) == key then
+      return list[index]
+    end
+  end
+end
+
 -- All talks for the list: players with something new first, then the groups, then the other players, and the last one that wrote on top. words: only the ones that have them in the
 -- name or in what was said.
 -- { { key, title, class, unread, at, last = the last line, group }, ... }
@@ -141,8 +259,17 @@ function Chat.List(words)
 
   words = lower(words or "")
 
-  for _, one in ipairs(BN.opt.chatgroups and GROUPS or {}) do
-    if Here(one[1]) then
+  local all = {}
+
+  for _, from in ipairs(BN.opt.chatgroups and { { MAIN }, GROUPS, Channels(), { GAME } } or {}) do
+    for _, one in ipairs(from) do
+      all[#all + 1] = one
+    end
+  end
+
+  for _, one in ipairs(all) do
+    -- what your group has said can still be read when it's gone
+    if Here(one[1]) or rooms[one[1]] and rooms[one[1]].lines[1] and (one[1] == "#party" or one[1] == "#raid" or one[1] == "#battle") then
       local room = Room(one[1])
       local last = room.lines[#room.lines]
       local has = words == "" or find(lower(one[2]), words, 1, true) ~= nil
@@ -155,9 +282,8 @@ function Chat.List(words)
         has = find(lower(room.lines[index].text), words, 1, true) ~= nil
       end
 
-      -- the world chat always has something new
-      groups[#groups + 1] = has and { key = one[1], title = one[2], unread = one[1] == "#world" and 0 or room.unread, at = room.at, last = last and last.name .. ": " .. last.text or "",
-        group = true } or nil
+      groups[#groups + 1] = has and { key = one[1], title = one[2], unread = one.quiet and 0 or room.unread, at = room.at, last = last and ((last.kind == "sentence" or last.kind == "raw") and
+        "" or last.name .. ": ") .. last.text or "", group = true } or nil
     end
   end
 
@@ -247,11 +373,28 @@ function Chat.OnLine(run)
 end
 
 local function Tell(key, line)
+  line.from = key
+
+  -- what you say yourself is in "Main", too, wherever it went
+  if BN.opt.chatgroups and (Chat.InMain(key) or line.who == "me") then
+    local main = Room("#main")
+
+    line.main = true
+    main.lines[#main.lines + 1], main.at = line, line.at
+
+    while #main.lines > LINES do
+      table.remove(main.lines, 1)
+    end
+  end
+
   for _, run in ipairs(tolds) do
     BN.Safe(run, key, line)
   end
 
-  BN.Changed()
+  -- a busy channel that nobody looks at right now changes nothing on the screen
+  if not (group[key] and group[key].quiet) then
+    BN.Changed()
+  end
 end
 
 -- the oldest talks go, and the ones that are too old
@@ -296,12 +439,16 @@ local function Write(name, who, text, class)
   Tell(name, { at = time(), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or name, text = text, class = who == "1" and BN.class or talk.class })
 end
 
-local function WriteGroup(key, name, text, class)
+-- kind: "yell", "emote" for "Moobert scratches his head", "sentence" when the name is in it, or "raw" for a line of the game with its color
+local function WriteGroup(key, name, text, class, kind, color)
   local room = Room(key)
-  local line = { at = time(), who = name == BN.name and "me" or "them", name = name, text = text, class = class }
+  local line = { at = time(), who = name == BN.name and "me" or "them", name = name, text = text, class = class, kind = kind, color = color }
 
-  classes[name] = class or classes[name]
-  line.class = classes[name]
+  if name ~= "" then
+    classes[name] = class or classes[name]
+    line.class = classes[name]
+  end
+
   room.lines[#room.lines + 1], room.at = line, time()
 
   while #room.lines > LINES do
@@ -351,12 +498,22 @@ function Chat.Send(key, text)
 
   local one, number = group[key], nil
 
-  if key == "#world" then
+  if not Chat.Writes(key) then
+    return false, "Nobody can write there. It only shows what the game says."
+  elseif key == "#world" then
     number = Chat.World()
 
     if not number then
       return false, "You aren't in the world chat."
     end
+  elseif one and one[3] == "CHANNEL" then
+    number = Chat.Number(key)
+
+    if not number then
+      return false, "You aren't in this channel any more."
+    end
+  elseif one and not Here(key) then
+    return false, "You aren't in this group any more."
   end
 
   for _, part in ipairs(Cut(text)) do
@@ -446,7 +603,7 @@ for _, one in ipairs(GROUPS) do
   for _, event in ipairs(one[4]) do
     BN.On(event, function(text, name, ...)
       if BN.opt.chat and BN.opt.chatgroups and name and name ~= "" and not Hidden(event, text, name, ...) then
-        WriteGroup(one[1], name, text, ClassOf(select(10, ...)))
+        WriteGroup(one[1], name, text, ClassOf(select(10, ...)), KIND[event])
       end
     end)
   end
@@ -455,9 +612,74 @@ end
 BN.On("CHAT_MSG_CHANNEL", function(...)
   local text, name, _, _, _, _, _, _, channel, _, _, guid = ...
 
-  if BN.opt.chat and BN.opt.chatgroups and type(channel) == "string" and match(lower(channel), "^world%-?%a?%a?$") and name and name ~= "" and text and not Hidden(
-    "CHAT_MSG_CHANNEL", ...) then
-    WriteGroup("#world", name, text, ClassOf(guid))
+  if BN.opt.chat and BN.opt.chatgroups and type(channel) == "string" and channel ~= "" and name and name ~= "" and text then
+    local world = match(lower(channel), "^world%-?%a?%a?$")
+
+    if not world and not Visible(channel) or Hidden("CHAT_MSG_CHANNEL", ...) then
+      return
+    elseif world then
+      WriteGroup("#world", name, text, ClassOf(guid))
+    else
+      local base = Base(channel)
+      local key = "#c:" .. lower(base)
+
+      group[key] = group[key] or { key, base, "CHANNEL", {}, quiet = true }
+
+      -- the first time it gets its tab
+      if not spoken[key] then
+        spoken[key] = true
+        BN.Changed()
+      end
+
+      WriteGroup(key, name, text, ClassOf(guid))
+    end
+  end
+end)
+
+-- "Game": whatever the game's own chat windows say, except for what has a talk of its own. The combat log stays out.
+local LOG = 2                           -- the window that it's in
+local elsewhere = {}                    -- the game's numbers for the kinds of lines that have a talk of their own
+local before = {}                       -- the last line, because the same one can be in several windows
+local writing = false
+
+local function Raw(frame, text, red, green, blue, id)
+  -- when something goes wrong in here, that's written into the chat, too
+  if writing or type(text) ~= "string" or text == "" or not BN.opt.chat or not BN.opt.chatgroups or id and elsewhere[id] then
+    return
+  end
+
+  local now = GetTime()
+
+  if before.text == text and before.frame ~= frame and now - before.at < 0.05 then
+    return
+  end
+
+  writing, before.text, before.frame, before.at = true, text, frame, now
+  BN.Safe(WriteGroup, "#game", "", text, nil, "raw", { red or 1, green or 1, blue or 1 })
+  writing = false
+end
+
+BN.Start(function()
+  for _, kind in ipairs(ELSEWHERE) do
+    local info = ChatTypeInfo and ChatTypeInfo[kind]
+
+    elsewhere[info and info.id or 0] = true
+  end
+
+  for index = 1, 10 do
+    local info = ChatTypeInfo and ChatTypeInfo["CHANNEL" .. index]
+
+    elsewhere[info and info.id or 0] = true
+  end
+
+  elsewhere[0] = nil
+
+  for index = 1, NUM_CHAT_WINDOWS or 1 do
+    local frame = index == 1 and DEFAULT_CHAT_FRAME or _G["ChatFrame" .. index]
+
+    if index ~= LOG and type(frame) == "table" and frame.AddMessage then
+      hooksecurefunc(frame, "AddMessage", Raw)
+    end
   end
 end)
 

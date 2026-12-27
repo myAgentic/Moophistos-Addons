@@ -20,13 +20,18 @@ local current = "routes"
 
 -- A page: { name, title, plain = what that is, second = the title goes on in the second line, moo = the place of its picture in Moos.tga, hat = what
 -- Moophisto wears there, build(frame), refresh(), show(), running() = is something of it on right now, go() = its door leads
--- out of this window, and it returns false when it can't }
+-- out of this window, and it returns false when it can't, open() = does the window that it leads to show it right now, shut() closes that one }
 function BN.Page(page)
   pages[page.name] = page
 
   if page.title then
     order[#order + 1] = page
   end
+end
+
+-- all that have a door in the menu, in their order
+function BN.Pages()
+  return order
 end
 
 function BN.PageOpen(name)
@@ -110,6 +115,13 @@ function BN.OpenPage(name, more)
     window:Show()
     window:Fold(false)
     Open(name, more)
+  end
+end
+
+-- something has moved above the window: does Moophisto still have room there?
+function BN.FitWindow()
+  if window and window:IsShown() and not window.folded then
+    window.face:Fit()
   end
 end
 
@@ -363,6 +375,7 @@ local HELP = {
   { "artisan", "shows how to become a Tormented Artisan" },
   { "cooldowns", "shows what can only be made once a day, for all of your characters, and what can be taken apart" },
   { "tools", "shows or hides the bar with all tools of the Toolbelt" },
+  { "modules", "shows or hides the bar with all modules" },
   { "swap", "forgets Echoes that aren't in your build with orbs, and takes what it wants instead" },
   { "ask", "asks your target what it plays: Echoes, talents, gear. /bull ask Moobert asks Moobert" },
   { "web", "shows all Echoes of this life, and your past lives" },
@@ -476,6 +489,7 @@ local COMMANDS = {
   end,
   tree = function() BN.OpenPage("tree") end,
   tool = function() BN.Tools.SetBar(not BN.Tools.BarIsOn()) end,
+  module = function() BN.Modules.Set(not BN.opt.modules) end,
   web = function() BN.OpenPage("web", "web") end,
   live = function() BN.OpenPage("web", "web") end,
   farm = function(rest) BN.OpenPage("farm", rest ~= "" and rest or nil) end,
@@ -604,7 +618,7 @@ function BullNecessities_Key(what)
       elseif what == "map" then
         BN.Over.Switch(not BN.opt.over)
       elseif what == "chat" then
-        BN.AnswerChat()
+        BN.AnswerChat(BN.KeyLetters("BULLNECESSITIES_CHAT"))
       else
         BN.SayNo()
       end

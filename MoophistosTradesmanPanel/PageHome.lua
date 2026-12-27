@@ -157,9 +157,12 @@ local function Jobs()
     Add("INV_Misc_Book_09", format("%d of your %d missing tomes are for sale", sale, missing), format("From %s.", TP.Coins(low)), 0, "Look at them", "tomes")
   end
 
-  local _, new, cheap, anvil = TP.AffixNews()
+  local _, new, cheap, anvil, mine, least, work = TP.AffixNews()
 
-  if (new or 0) > 0 then
+  if mine > 0 then
+    Add("Trade_BlackSmithing", format("%s for sale", TP.Plural(mine, "V affix for your build is", "V affixes for your build are")), format("From %s%s to get it out and onto your own gear.", TP.Coins(least), work and format(", and %s at the anvil",
+      TP.Coins(work)) or ", and the anvil's price"), 0, "Look at them", TP.ShowBuildAffixes)
+  elseif (new or 0) > 0 then
     Add("Trade_BlackSmithing", format("%s for sale that you don't know yet", TP.Plural(new, "V affix", "V affixes")), format("From %s%s to get it out and onto your "
       .. "own gear.", TP.Coins(cheap), anvil and format(", and %s at the anvil", TP.Coins(anvil)) or ", and the anvil's price"), 0, "Look at them", "affixes")
   end
@@ -406,7 +409,7 @@ local TICKS = {
   { "cow", "Picture in the background" },
   { "face", "Moophisto on top of the window" },
   { "button", "Button at the minimap" },
-  { "first", "Open the auction house with this panel" },
+  { "house", "Open the auction house whenever I open this panel" },
   { "tips", "Show prices, tomes and drops in tooltips" },
   { "where", "And where you have more of it, on all characters" },
   { "Vendor" },
@@ -448,6 +451,8 @@ local function BuildSettings(page)
     end
   end
 
+  UI.Tip(set.ticks.house, "The auction house comes along", "With the Toolbelt's auction house from Ebonhold's shop. Who doesn't have that one gets the panel by itself.")
+
   local right = UI.Box(page, 382, 0, 294, TP.HIGH)
 
   UI.Label(right, "GameFontNormalSmall", 14, -14, 260):SetText("A character keeps this much gold")
@@ -460,24 +465,26 @@ local function BuildSettings(page)
   end)
   UI.Label(right, "GameFontHighlightSmall", 92, -97, 190):SetText("gold, after the auction house's fee.")
   UI.Label(right, "GameFontNormalSmall", 14, -126, 260):SetText("Auction house")
-  set.ticks.scan = UI.Tick(right, 12, -138, 240, "Scan it by itself when many prices are missing", function(on) TP.opt.scan = on end)
+  set.ticks.first = UI.Tick(right, 12, -138, 240, "At an auctioneer, show this panel first", function(on) TP.opt.first = on end)
+  UI.Tip(set.ticks.first, "This panel first", "Without the tick the game's own page is the first one, and this panel is on the tabs next to it.")
+  set.ticks.scan = UI.Tick(right, 12, -158, 240, "Scan it by itself when many prices are missing", function(on) TP.opt.scan = on end)
   UI.Tip(set.ticks.scan, "Scan by itself", "Only the quick scan of some seconds, and only after Scan all has worked once with one click. When your "
     .. "game closes during a scan, this turns itself off.")
-  UI.Label(right, "GameFontNormalSmall", 14, -168, 260):SetText("Things that you wanted to keep")
-  set.kept = UI.Label(right, "GameFontHighlightSmall", 14, -184, 266)
-  set.again = UI.Quiet(UI.Push(right, "Suggest them again", 14, -200, 160, function()
+  UI.Label(right, "GameFontNormalSmall", 14, -186, 260):SetText("Things that you wanted to keep")
+  set.kept = UI.Label(right, "GameFontHighlightSmall", 14, -202, 266)
+  set.again = UI.Quiet(UI.Push(right, "Suggest them again", 14, -218, 160, function()
     for id in pairs(TP.realm.choice) do
       TP.realm.choice[id] = nil
     end
 
     TP.Turn()
   end))
-  UI.Label(right, "GameFontNormalSmall", 14, -234, 260):SetText("Support")
-  set.give = UI.Quiet(UI.Push(right, "Tip the creator", 14, -250, 130, function() MooHerd:Tip() end))
+  UI.Label(right, "GameFontNormalSmall", 14, -250, 260):SetText("Support")
+  set.give = UI.Quiet(UI.Push(right, "Tip the creator", 14, -266, 130, function() MooHerd:Tip() end))
   UI.Tip(set.give, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
-  set.ideas = UI.Quiet(UI.Push(right, "Ideas or bugs?", 150, -250, 130, function() MooHerd:Ideas() end))
+  set.ideas = UI.Quiet(UI.Push(right, "Ideas or bugs?", 150, -266, 130, function() MooHerd:Ideas() end))
   UI.Tip(set.ideas, "Ideas or bugs?", "Message Moophisto on Discord.")
-  set.about = UI.Label(right, "GameFontHighlightSmall", 14, -286, 272)
+  set.about = UI.Label(right, "GameFontHighlightSmall", 14, -300, 272)
 end
 
 local function RefreshSettings()

@@ -74,7 +74,7 @@ BN.ZONES = {
   [496] = { "ZulDrak", "Zul'Drak", 571, 66, -600.0, -5593.8, 7668.7, 4339.6 },
   [499] = { "Sunwell", "Isle of Quel'Danas", 530, 4080, -5302.1, -8629.2, 13568.7, 11350.0 },
   [501] = { "LakeWintergrasp", "Wintergrasp", 571, 4197, 4329.2, 1354.2, 5716.7, 3733.3 },
-  [504] = { "Dalaran", "Dalaran", 571, 4395, 0.0, 0.0, 0.0, 0.0 },
+  [504] = { "Dalaran", "Dalaran", 571, 4395, 1052.5, 222.5, 6066.7, 5513.3 },
   [510] = { "CrystalsongForest", "Crystalsong Forest", 571, 2817, 1443.8, -1279.2, 6502.1, 4687.5 },
   [541] = { "HrothgarsLanding", "Hrothgar's Landing", 571, 4742, 2797.9, -879.2, 10781.2, 8329.2 },
 }

@@ -27,6 +27,8 @@ local DEFAULTS = {
   cheer = true,                         -- thumbs up when something is done
   bar = "auto",                         -- the bar with the tools: "on", "off", or by itself for those who have a few of them
   barfold = false,                      -- only its head is left of it
+  modules = true,                       -- the bar with a tab for every module
+  modfold = false,                      -- folded up
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
   saveboard = true,                     -- and so are materials that profession contracts ask for
   savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
@@ -38,10 +40,11 @@ local DEFAULTS = {
   overworld = false,                    -- also out in the world, and not only in dungeons and raids
   overmini = true,                      -- the minimap goes away meanwhile
   overroute = true,                     -- with the way to the nearest boss
-  overalpha = 30, oversize = 100, overzoom = 100,  -- in percent
-  overshape = 1.33,                     -- how much wider than high it is
+  overalpha = 30, oversize = 241, overzoom = 130,  -- in percent, the way Moophisto plays with it. It's smaller on a screen where that wouldn't fit.
+  overshape = 1.92,                     -- how much wider than high it is
   overlock = false,                     -- nothing on it to move it or to change its size
   overnew = false,                      -- has the first look of it, which was too solid, been put away?
+  overbig = false,                      -- and the first size, which was small?
   sound = true,                         -- a sound when the hand goes on to the next place
   ask = false,                          -- whatever it does for you waits for your click
   -- Moo's Routes
@@ -50,7 +53,8 @@ local DEFAULTS = {
   claim = true,                         -- turn in whatever is done, also when nothing is on
   raids = true,                         -- take the daily and weekly contracts for raids by itself
   once = true,                          -- ask before Torment contracts, because each of them works once for the whole account
-  outgrown = 60,                        -- leave out contracts that pay less than this many percent because you're past their level
+  outgrown = 40,                        -- leave out contracts that pay less than this many percent because you're past their level
+  forty = false,                        -- has the first number for that, 60, been put away?
   -- Moovelong
   take = true,                          -- take the chosen contract by itself when the Spirit Healer's window is open
   travel = true,                        -- teleport to the next Spirit Healer by itself when a contract or a dungeon is done
@@ -71,6 +75,7 @@ local DEFAULTS = {
   portaltrip = false,                   -- teleport to the next one by itself when you've survived one
   portalmap = true,                     -- all open ones are on the world map
   -- By the Tomes
+  ear = true,                           -- without EbonAPI: listen to what its players tell each other
   setup = true,                         -- trade setups with other players: what you play for what they play
   echoes = true,                        -- take the Echoes of the build that you follow
   think = 4,                            -- seconds that you have to say no
@@ -85,6 +90,8 @@ local DEFAULTS = {
   chatopen = true,                      -- a whisper opens the small window
   chatown = false,                      -- the normal chat does without whispers
   chatgroups = true,                    -- guild, group, raid and world chat, too
+  chatenter = true,                     -- Enter writes in here, in the talk that you had last
+  chatonly = false,                     -- the game's own chat is hidden, this one takes its place
   -- the Toolbelt
   belt = true,                          -- its page takes the place of Ebonhold's own two windows
 }
@@ -256,6 +263,17 @@ local function Load()
   if not BN.opt.overnew then
     BN.opt.overalpha = BN.opt.overalpha == 60 and 30 or BN.opt.overalpha
     BN.opt.overnew = true
+  end
+
+  -- And it was small. The same for that, see Over.lua for the rest.
+  if not BN.opt.overbig and BN.opt.oversize == 100 and BN.opt.overzoom == 100 and BN.opt.overshape == 1.33 then
+    BN.opt.oversize, BN.opt.overzoom, BN.opt.overshape = nil, nil, nil
+  end
+
+  -- The same for contracts that pay less because of your level
+  if not BN.opt.forty then
+    BN.opt.outgrown = BN.opt.outgrown == 60 and 40 or BN.opt.outgrown
+    BN.opt.forty = true
   end
 
   -- The first try asked before it took an Echo. Who was never asked gets what a new player gets.

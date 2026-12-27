@@ -1,6 +1,6 @@
 -- Setups: everything that a character at level 80 has, for a bigger picture of what works. Echoes, talents, glyphs, affixes, gear with its enchants and
--- gems, stats, the path through the skill tree, the Torment and the prestige. Each player with this addon gives his and gets those of the others, only
--- for his own class. Whoever switches that off in the settings neither gives nor gets.
+-- gems, stats, the path through the skill tree, the Torment and the prestige. Each player with this addon gives his and gets those of the others, first
+-- of all for his own class. Whoever switches that off in the settings neither gives nor gets.
 --
 -- In the hidden channel there's only one short line when somebody comes in, one when his setup has changed, and one in half an hour for those who came later.
 -- The setup itself goes from one player to another as a whisper between the two addons, once, and stays here for the next time.
@@ -11,7 +11,7 @@ local floor, max, min, random = math.floor, math.max, math.min, math.random
 local format, gmatch, match, sub = string.format, string.gmatch, string.match, string.sub
 
 local FULL = 80                         -- only at this level
-local KEPT = 40                         -- setups of a class that are kept
+local KEPT, OTHERS = 40, 12             -- setups that are kept of your class, and of each other one
 local OLD = 45 * 86400                  -- and for how long
 local EVERY = 45                        -- seconds between two that are asked for
 local CALM = 240                        -- a change has to be this old, so that trying something out isn't told
@@ -136,6 +136,7 @@ local function Make(any)
   end
 
   table.sort(build.affixes)
+  build.spots = BN.WornSpots()
   build.role, build.goal = followed and followed.role, followed and followed.goal or "farm"
   build.stats = followed and followed.stats or {}
 
@@ -219,12 +220,25 @@ function Setups.List(class)
     return list
   end
 
-  for name, kept in pairs(type(Store()[class]) == "table" and Store()[class] or {}) do
+  local names = {}
+
+  local function Add(name, kept)
     local one = type(kept) == "table" and type(kept[2]) == "string" and Setups.Read(kept[2])
 
     if one and one.build.class == class then
       one.by, one.at = name, tonumber(kept[1]) or 0
-      list[#list + 1] = one
+      list[#list + 1], names[name] = one, true
+    end
+  end
+
+  for name, kept in pairs(type(Store()[class]) == "table" and Store()[class] or {}) do
+    Add(name, kept)
+  end
+
+  -- the ones that came with the addon, until somebody has told a newer one, see Data/Players.lua
+  for _, one in ipairs(BN.TOLD_SETUPS or {}) do
+    if one[1] == class and not names[one[2]] and one[2] ~= BN.name and time() - one[3] < OLD then
+      Add(one[2], { one[3], one[4] })
     end
   end
 
@@ -279,7 +293,7 @@ function Setups.Keep(name, class, at, code)
   -- the oldest ones go
   table.sort(names, function(a, b) return a[2] > b[2] end)
 
-  for index = KEPT + 1, #names do
+  for index = (class == BN.class and KEPT or OTHERS) + 1, #names do
     list[names[index][1]] = nil
   end
 
@@ -303,16 +317,26 @@ BN.Channel.On("set", function(rest, sender)
   end
 end)
 
--- one that isn't here yet, or that has changed
+-- One that isn't here yet, or that has changed: your own class first, then a few of the others, and always the highest Torment first.
 local function Next()
-  local list = type(Store()[BN.class]) == "table" and Store()[BN.class] or {}
-  local best
+  local best, most
+  local sizes = {}
+
+  for class, list in pairs(Store()) do
+    sizes[class] = 0
+
+    for _ in pairs(type(list) == "table" and list or {}) do
+      sizes[class] = sizes[class] + 1
+    end
+  end
 
   for name, one in pairs(heard) do
-    local kept = list[name]
+    local list = type(Store()[one.class]) == "table" and Store()[one.class] or {}
+    local kept, mine = list[name], one.class == BN.class
+    local worth = one.torment + (mine and 1000 or 0)
 
-    if one.class == BN.class and GetTime() - (tried[name] or -9999) > LATER and (not kept or (tonumber(kept[1]) or 0) < one.at) and (not best or one.torment > heard[best].torment) then
-      best = name
+    if GetTime() - (tried[name] or -9999) > LATER and (not kept and (mine or (sizes[one.class] or 0) < OTHERS) or kept and (tonumber(kept[1]) or 0) < one.at) and (not best or worth > most) then
+      best, most = name, worth
     end
   end
 

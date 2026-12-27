@@ -5,12 +5,12 @@
 local _, TP = ...
 
 local min = math.min
-local match = string.match
+local format, match = string.format, string.match
 
 -- The kinds: { name, title, icon, parts, gear }. A part has a title, the width of its button, and what belongs to it: numbers of the game's own
 -- sorts in the order of GetAuctionItemSubClasses(), or names of places. gear: things that are worn, so their item level matters.
 TP.KINDS = {
-  { "affixes", "V affixes", "Trade_BlackSmithing", { { "Not known yet", 90, "NEW" }, { "For my class", 80, "OWN" }, { "Offensive", 64, 1 },
+  { "affixes", "V affixes", "Trade_BlackSmithing", { { "In my build", 76, "BUILD" }, { "Not known yet", 90, "NEW" }, { "For my class", 80, "OWN" }, { "Offensive", 64, 1 },
     { "Defensive", 66, 2 }, { "Resource", 62, 3 }, { "Utility", 48, 4 }, { "Mobility", 58, 5 } } },
   { "one", "One-handed weapons", "INV_Sword_04", { { "Axes", 40, 1 }, { "Maces", 48, 5 }, { "Swords", 52, 8 }, { "Daggers", 56, 13 },
     { "Fist weapons", 84, 11 } }, true },
@@ -173,7 +173,9 @@ end
 local function Belongs(item, kind, part)
   local what = kinds[kind][4][part][3]
 
-  if kind == "affixes" and (what == "NEW" or what == "OWN") then
+  if what == "BUILD" then
+    return TP.BuildWants(item.key) ~= nil
+  elseif kind == "affixes" and (what == "NEW" or what == "OWN") then
     return TP.AffixSuits(item, TP.me.class) and (what == "OWN" or TP.KnowsAffix(item.key) ~= true)
   elseif kind == "affixes" then
     return item.sort == what
@@ -195,11 +197,16 @@ local ORDERS = {
   usual = function(item) return item.usual or 0 end,
 }
 
--- An affix as something for the list. What it does is in its tooltip, and whether this character knows it takes the place of a level.
+-- An affix as something for the list. What it does is in its tooltip. What it is for you takes the place of a level: first those that your build is missing, then
+-- the ones of your build that you know, the others that you could learn, those that you know, and at the end the ones for other classes.
 local function Dress(affix)
+  local wants, knows = TP.BuildWants(affix.key), TP.KnowsAffix(affix.key)
+
   affix.kind, affix.texture, affix.quality, affix.power = "affixes", affix.icon, 4, 0
-  affix.tip = affix.tip or TP.Colored(affix.name, 4) .. "\n" .. TP.AffixWords(affix)
-  affix.level = TP.KnowsAffix(affix.key) and 1 or 0
+  affix.level = wants == "new" and 0 or wants and 1 or not TP.AffixSuits(affix, TP.me.class) and 4 or knows and 3 or 2
+  affix.words = affix.words or TP.AffixWords(affix)
+  affix.tip = TP.Colored(affix.name, 4) .. (wants and format("\n%s|r", wants == "new" and "|cffffd100Your build wants it, and you don't know it yet." or "|cff60e070Your build wants it, and you know it.") or "")
+    .. "\n" .. affix.words
 
   return affix
 end
@@ -245,8 +252,8 @@ function TP.Stock(kind, how)
     end
   end
 
-  -- somebody looks for an affix by name: those that nobody sells show up, too
-  for _, affix in ipairs(kind == "affixes" and (how.all or (how.words or "") ~= "") and TP.Affixes() or {}) do
+  -- somebody looks for an affix by name, or for all that the build wants: those that nobody sells show up, too
+  for _, affix in ipairs(kind == "affixes" and (how.all or (how.words or "") ~= "" or how.part and kinds[kind][4][how.part][3] == "BUILD") and TP.Affixes() or {}) do
     if affix.turn ~= turn then
       affix.turn, affix.low, affix.count = turn, nil, 0
 

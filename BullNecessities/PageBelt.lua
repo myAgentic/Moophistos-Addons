@@ -370,17 +370,35 @@ end
 
 local ATONCE = 8                        -- so many pieces are destroyed with one yes, because so many names fit into the question
 
-local function Ask(list)
-  local names, sum, dear = {}, 0, nil
+-- what it costs, and where the gold for it comes from
+local function Costs(list)
+  local sum, enough, need = Belt.Price(list)
+  local have = BN.Money(GetMoney())
+
+  if sum == 0 then
+    return ""
+  elseif not need then
+    return format(" It costs %s.", BN.Money(sum))
+  elseif BN.CanPay(sum) then
+    return format(" It costs %s. You have %s on hand, the rest comes out of your Warband bank.", BN.Money(sum), have)
+  elseif BN.CanPay(need) then
+    return format(" It costs %s. You have %s on hand, and your Warband bank has a part of the rest. I'll learn as many as that's enough for.", BN.Money(sum), have)
+  end
+
+  return format(enough > 0 and " It costs %s. You have %s on hand, that's enough for %d of them." or " It costs %s. You only have %s on hand.", BN.Money(sum), have, enough)
+end
+
+-- the page By the Tomes asks the same way
+function BN.AskLearn(list)
+  local names, dear = {}, nil
 
   for index, one in ipairs(list) do
     names[index] = format("%s%s|r teaches you %s", COLORS[one.quality], one.name, one.affix)
-    sum = sum + one.cost
     dear = dear or one.worth and one.worth > one.cost * 2 and one.worth > 5000000 and one or nil
   end
 
   UI.Ask(#list == 1 and "Learn this affix?" or format("Learn %d affixes?", #list), format("%s\n\n%s%s|r%s%s", table.concat(names, "\n"), UI.EMBER, #list == 1 and
-    "The item is destroyed for that." or "These items are destroyed for that.", sum > 0 and format(" It costs %s.", BN.Money(sum)) or "", dear and format("\n\n%sAt the auction house %s brings about %s.|r",
+    "The item is destroyed for that." or "These items are destroyed for that.", Costs(list), dear and format("\n\n%sAt the auction house %s brings about %s.|r",
     UI.EMBER, dear.name, BN.Money(dear.worth)) or ""), "Destroy and learn", function() Belt.Learn(list) end, "Keep " .. (#list == 1 and "it" or "them"), true)
 end
 
@@ -422,10 +440,10 @@ local function BuildSalvage(frame)
   salvage.note = Note(box, 12, -258, 340)
   salvage.one = UI.Button(box, "Learn this one", 372, -264, 124, function()
     if salvage.chosen then
-      Ask({ salvage.chosen })
+      BN.AskLearn({ salvage.chosen })
     end
   end, "plain", 26)
-  salvage.all = UI.Button(box, "", 502, -264, 140, function() Ask(salvage.fresh) end, "main", 26)
+  salvage.all = UI.Button(box, "", 502, -264, 140, function() BN.AskLearn(salvage.fresh) end, "main", 26)
   UI.Tip(salvage.all, "Learn all new ones", "One piece for every affix of rank V that you don't know yet, for your class. It asks first, with all of their names, so not more than eight at once. "
     .. "Lower ranks are never in it, and what's in one of the game's equipment sets stays.")
 end
@@ -491,7 +509,7 @@ local function RefreshSalvage()
   salvage.list:Set(list, hidden > 0 and format("Nothing in your bags has an affix of rank V. %s with a lower rank.", BN.Plural(hidden, "piece")) or "Nothing in your bags has an affix.")
   salvage.one:Usable(can and not busy and here and here.fresh)
   salvage.all:Usable(can and not busy and #fresh > 0)
-  salvage.all:Words(busy and format("%d of %d...", busy.done, #busy.list) or #fresh > 0 and (more > #fresh and format("Learn the first %d", #fresh) or format("Learn all new (%d)", #fresh)) or "Nothing new")
+  salvage.all:Words(busy and (busy.paying and "Getting gold..." or format("%d of %d...", busy.done, #busy.list)) or #fresh > 0 and (more > #fresh and format("Learn the first %d", #fresh) or format("Learn all new (%d)", #fresh)) or "Nothing new")
   salvage.note:SetText(can and "Learning destroys the item. After that you can put the affix on other gear, at the anvil." or not Belt.Ready() and "Asking the server what you own..." or
     UI.EMBER .. "You don't have the Portable Affix-Anvil from Ebonhold's shop.|r It also works next to an Enchanted Anvil, while its window is open.")
 end

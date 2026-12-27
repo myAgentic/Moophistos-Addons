@@ -40,8 +40,7 @@ end
 local function Whisper()
   local post = view.chosen
 
-  ChatFrame_OpenChat(format("/w %s Hi! Is this still open: %s%s?", post.who, post.text, post.gold > 0 and format(" for %s gold%s",
-    TP.Number(post.gold), post.each and " a slot" or "") or ""))
+  TP.Whisper(post.who, format("Hi! Is this still open: %s%s?", post.text, post.gold > 0 and format(" for %s gold%s", TP.Number(post.gold), post.each and " a slot" or "") or ""))
 end
 
 local function BuildForm(page)

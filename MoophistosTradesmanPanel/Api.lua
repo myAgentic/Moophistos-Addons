@@ -5,8 +5,8 @@ local _, TP = ...
 
 local api = { version = TP.VERSION }
 
--- Shows the panel, on a page if you want ("sell", "buy", "tomes", ... like the words after /mtp). x, y: where its middle should be, in the units
--- of the screen.
+-- Shows the panel, on a page if you want ("sell", "buy", "tomes", ... like the words after /mtp). Without one, and for pages about auctions, the auction house opens
+-- with it, for everybody who has the Toolbelt's one. x, y: where its middle should be, in the units of the screen.
 function api.Open(page, x, y)
   if page == "artisan" then
     TP.ShowArtisan()
@@ -22,8 +22,20 @@ function api.Open(page, x, y)
     page = "crafts"
   end
 
-  TP.Go(TP.HasPage(page) and page or TP.LastPage())
-  TP.PlaceWindow(x, y)
+  local last = TP.LastPage()
+
+  -- professions have a door of their own
+  TP.OpenUp(TP.HasPage(page) and page or nil, function() TP.PlaceWindow(x, y) end, last == "crafts" and "home" or last)
+end
+
+-- What's for sale with an affix of rank V, by Ebonhold's number for its family. nil: all those that the build wants that you follow.
+function api.BuyAffix(family)
+  TP.BuyAffix(family and "V" .. tostring(family))
+end
+
+-- the tomes that the build is missing that you follow
+function api.BuyTomes()
+  TP.BuyTomes()
 end
 
 function api.Close()
@@ -32,6 +44,11 @@ end
 
 function api.Shown()
   return TP.Visible()
+end
+
+-- the page that shows right now, or nil. last: the one that would show, also while the window is closed.
+function api.Page(last)
+  return last and TP.LastPage() or TP.Current()
 end
 
 -- A page in a window of its own, next to whatever else is open: "mail", "piggy", "crafts", "market", "peers" or "services". "storage", "gold" and "bank" are views of
@@ -60,13 +77,11 @@ function api.House(on)
     TP.Close()
 
     return false
-  elseif TP.AtAuction() or not TP.Owns("auction") then
-    TP.Go("sell")
-
-    return true
   end
 
-  return TP.OpenPart("auction") and true or false
+  TP.GoHouse("sell")
+
+  return true
 end
 
 function api.AtHouse()
@@ -129,6 +144,36 @@ function api.Worth(link)
   local key = TP.realm and TP.Key(link)
 
   return key and (TP.Fair(key)) or nil
+end
+
+-- Gold for something that costs this much copper. What's missing comes out of the Warband bank, if its owner lets this panel do that: at a bank, or with the
+-- Toolbelt's one anywhere.
+
+-- can it be paid, with the bank's help if need be?
+function api.CanPay(copper)
+  if TP.realm then
+    return TP.CanPay(copper)
+  end
+
+  return GetMoney() >= copper
+end
+
+-- need: what has to be on hand. most: take out enough for this much, so that several things only need one trip. done(ok, why) comes when it's there.
+function api.Draw(need, most, done)
+  if TP.realm then
+    return TP.Draw(need, most, done)
+  end
+
+  done(GetMoney() >= need, "You don't have enough gold.")
+end
+
+-- how much gold is in there, in copper, or nil as long as nobody has looked, and what to do when it's too little
+function api.Bank()
+  return TP.realm and TP.realm.warband.gold or nil
+end
+
+function api.Short(copper)
+  return TP.realm and TP.Short(copper) or "You don't have enough gold."
 end
 
 _G.MoophistosTradesmanPanel = api

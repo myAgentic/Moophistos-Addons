@@ -1,0 +1,214 @@
+-- Listening to EbonAPI's players without EbonAPI. They tell each other their Echo builds, and at level 80 their talents and glyphs, in a chat channel of their own that everybody can join.
+-- Who has EbonAPI gets all of that at its door, see Api.lua and Heard.lua. For everybody else this sits in the channel, says nothing, and keeps what goes by. A line looks like this, and
+-- a long one comes in up to sixteen parts:
+--   EA1:EbonAPI:E:<number>/<part>/<parts>:<class>:<slot>:<sum>:<Echoes>:<locked ones>
+--   EA1:EbonAPI:T:<number>/<part>/<parts>:<class and role>:<talents>,<glyphs>
+-- Everybody says a build once when it's new or when a new session begins, so the list fills up while you play.
+
+local _, BN = ...
+
+local floor = math.floor
+local find, gsub, lower, match, sub = string.find, string.gsub, string.lower, string.match, string.sub
+
+local CHANNEL, TAG, WHO = "ebonapi", "EA1:", "EbonAPI"
+local JOIN_AFTER = 45                   -- seconds after login. The game and our own channels come first.
+local TRIES, LATER = 3, 600             -- after so many tries it waits longer
+local ROOM = 8                          -- with more channels than that there's no room for this one: the game allows ten
+local PARTS, PATIENCE = 16, 30          -- how many parts a line can have, and how many seconds they may take
+local LONG = 800                        -- signs of a build at most
+local KEPT, OTHERS, OLD = 150, 40, 30   -- players of your class and of each other one, and days
+local SLOTS = 3                         -- builds that are kept of one player
+local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+
+local Ear = {}
+
+BN.Ear = Ear
+
+local halves = {}                       -- sender and number -> { at, parts, have, all }
+local tries, tryAt = 0, 0
+local news = {}                         -- class -> goes up with everything that's new
+
+-- class -> name -> "day|slot,Echoes,locked;slot,Echoes,locked"
+local function Store(class)
+  return BN.Under(BN.Under(BN.db, "ear"), class)
+end
+
+-- is it needed? Only without EbonAPI, and only for those who want to see what others play.
+function Ear.On()
+  return _G.EbonAPI == nil and BN.opt.setup and BN.opt.ear and true or false
+end
+
+local function Today()
+  return floor(time() / 86400)
+end
+
+-- what's too old goes, and then the oldest of too many
+local function Clean(class)
+  local store, list = Store(class), {}
+
+  for name, text in pairs(store) do
+    local day = tonumber(match(type(text) == "string" and text or "", "^(%d+)|"))
+
+    if not day or Today() - day > OLD then
+      store[name] = nil
+    else
+      list[#list + 1] = { name, day }
+    end
+  end
+
+  table.sort(list, function(a, b)
+    if a[2] ~= b[2] then
+      return a[2] > b[2]
+    end
+
+    return a[1] < b[1]
+  end)
+
+  for index = (class == BN.class and KEPT or OTHERS) + 1, #list do
+    store[list[index][1]] = nil
+  end
+end
+
+-- a build: the new one of a slot takes the place of the old one
+local function Build(sender, body)
+  local number, slot, echoes, locked = match(body, "^(%d+):(%d+):[%w%-_]+:([%w%-_]+):([%w%-_]*)$")
+  local class = CLASSES[tonumber(number) or 0]
+
+  if not class or #echoes % 5 ~= 0 or #echoes > LONG or #locked % 4 ~= 0 or #locked > LONG or #slot > 2 then
+    return
+  end
+
+  local store, list = Store(class), { table.concat({ slot, echoes, locked }, ",") }
+
+  for one in string.gmatch(match(store[sender] or "", "|(.*)$") or "", "[^;]+") do
+    if match(one, "^%d+") ~= slot and #list < SLOTS then
+      list[#list + 1] = one
+    end
+  end
+
+  store[sender] = Today() .. "|" .. table.concat(list, ";")
+  news[class] = (news[class] or 0) + 1
+end
+
+local WORDS = { E = Build, T = function(sender, body) BN.Heard.Listen(sender, body) end }
+
+-- The builds that it has heard of a class: { { by, slot, echoes = text, locked = text }, ... }, and a number that goes up when there are new ones
+function Ear.Builds(class)
+  local list = {}
+
+  for name, text in pairs(BN.db and Store(class) or {}) do
+    for slot, echoes, locked in string.gmatch(match(type(text) == "string" and text or "", "|(.*)$") or "", "(%d+),([^,;]*),([^,;]*)") do
+      list[#list + 1] = { by = name, slot = tonumber(slot), echoes = echoes, locked = locked }
+    end
+  end
+
+  table.sort(list, function(a, b)
+    if a.by ~= b.by then
+      return a.by < b.by
+    end
+
+    return a.slot < b.slot
+  end)
+
+  return list, news[class] or 0
+end
+
+local function Ours(channel, name)
+  return lower(name or "") == CHANNEL or gsub(lower(channel or ""), "^%d+%.%s*", "") == CHANNEL
+end
+
+-- a dot and an exclamation mark travel as two signs each
+local SIGNS = { ["!0"] = ".", ["!1"] = "!" }
+
+local function Hear(text, sender, _, channel, _, _, _, _, name)
+  if type(text) ~= "string" or not Ear.On() or not Ours(channel, name) or not sender or sender == "" or sender == BN.name then
+    return
+  end
+
+  -- Ebonhold's server puts "[Torment IV]" in front of what a player on a Torment says
+  local at = find(text, TAG, 1, true)
+  local who, word, number, part, parts, body = match(at and at < 90 and sub(text, at) or "", "^EA1:([%w_]+):(%w+):(%d+)/(%d+)/(%d+):(.*)$")
+  local run = who == WHO and WORDS[word]
+
+  part, parts = tonumber(part), tonumber(parts)
+
+  if not run or part < 1 or part > parts or parts > PARTS then
+    return
+  end
+
+  if parts > 1 then
+    local key = sender .. ":" .. word .. number
+    local one = halves[key]
+
+    if not one or one.all ~= parts or GetTime() - one.at > PATIENCE then
+      one = { at = GetTime(), have = 0, all = parts, list = {} }
+      halves[key] = one
+    end
+
+    one.have, one.list[part] = one.have + (one.list[part] and 0 or 1), body
+
+    if one.have < parts then
+      return
+    end
+
+    halves[key], body = nil, table.concat(one.list)
+  end
+
+  run(sender, (gsub(body, "![01]", SIGNS)))
+end
+
+-- nothing of it shows in the chat
+local function Filter(_, _, _, _, _, channel, _, _, _, _, name)
+  return Ear.On() and Ours(channel, name)
+end
+
+local function Channels()
+  local count = 0
+
+  for _, value in ipairs({ GetChannelList() }) do
+    count = count + (type(value) == "string" and 1 or 0)
+  end
+
+  return count
+end
+
+-- Going in, and out again when it isn't wanted any more. With EbonAPI that one does it all.
+local function Work()
+  local index = GetChannelName(CHANNEL)
+  local inside = index and index > 0
+  local now = GetTime()
+
+  for key, one in pairs(halves) do
+    halves[key] = now - one.at <= PATIENCE and one or nil
+  end
+
+  if not Ear.On() then
+    if inside and _G.EbonAPI == nil and now >= tryAt then
+      tryAt = now + 15
+      LeaveChannelByName(CHANNEL)
+    end
+  elseif inside then
+    tries = 0
+  elseif now >= tryAt and Channels() <= ROOM then
+    tries, tryAt = tries + 1, now + (tries < TRIES and 10 or LATER)
+    JoinChannelByName(CHANNEL, nil, DEFAULT_CHAT_FRAME:GetID())
+  end
+end
+
+BN.Start(function()
+  if _G.EbonAPI ~= nil then
+    return
+  end
+
+  for _, class in ipairs(CLASSES) do
+    Clean(class)
+  end
+
+  for _, event in ipairs({ "CHAT_MSG_CHANNEL", "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST" }) do
+    ChatFrame_AddMessageEventFilter(event, Filter)
+  end
+
+  BN.On("CHAT_MSG_CHANNEL", Hear)
+  tryAt = GetTime() + JOIN_AFTER
+  BN.Every(5, Work)
+end)

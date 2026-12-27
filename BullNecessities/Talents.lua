@@ -44,6 +44,36 @@ local function Needs(tree, ...)
   return list
 end
 
+-- Builds have their points in the order of the website's calculator. For some classes the game has a few talents more than that, and those come behind the others, so that a build means the
+-- same for everybody.
+local function Arrange(tree, tab)
+  local text = BN.TALENT_TREES and BN.TALENT_TREES[BN.class] and BN.TALENT_TREES[BN.class][tab]
+  local at, list = {}, { name = tree.name }
+
+  for _, talent in ipairs(tree) do
+    at[talent.row .. "." .. talent.column] = talent
+  end
+
+  for row, column in gmatch(match(text or "", "/(.*)$") or "", "(%w)(%d)%d%w+") do
+    local key = tonumber(row, 36) .. "." .. column
+
+    -- one that the game doesn't have: then nobody knows how the two belong together
+    if not at[key] then
+      return tree
+    end
+
+    list[#list + 1], at[key] = at[key], nil
+  end
+
+  for _, talent in ipairs(tree) do
+    if at[talent.row .. "." .. talent.column] then
+      list[#list + 1] = talent
+    end
+  end
+
+  return list
+end
+
 -- { { name, { tab, index, name, icon, row, column, most, needs }, ... }, ... }, each tree row by row. The game only knows the ones of your class.
 function Talents.Trees()
   if trees then
@@ -71,6 +101,8 @@ function Talents.Trees()
       return a.column < b.column
     end)
 
+    tree = Arrange(tree, tab)
+
     for _, talent in ipairs(tree) do
       talent.needs = Needs(tree, GetTalentPrereqs(tab, talent.index, false, false, Group()))
     end
@@ -83,6 +115,53 @@ function Talents.Trees()
   end
 
   return list
+end
+
+-- The same for any class. Those of another one come from Ebonhold's talent calculator, see Data/Trees.lua: { name, { tab, name, icon, row, column, most, spell }, ... }
+local others = {}
+
+function Talents.TreesOf(class)
+  if not class or class == BN.class then
+    return Talents.Trees()
+  elseif not others[class] then
+    others[class] = {}
+
+    for tab, text in ipairs(BN.TALENT_TREES and BN.TALENT_TREES[class] or {}) do
+      local name, list = match(text, "^([^/]*)/(.*)$")
+      local tree = { name = (gsub(name, "_", " ")) }
+
+      for row, column, most, spell in gmatch(list, "(%w)(%d)(%d)(%w+)") do
+        local id = tonumber(spell, 36)
+        local called, _, icon = GetSpellInfo(id)
+
+        tree[#tree + 1] = { tab = tab, name = called or "?", icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark", row = tonumber(row, 36), column = tonumber(column), most =
+          tonumber(most), spell = id, needs = {} }
+      end
+
+      others[class][tab] = tree
+    end
+  end
+
+  return others[class]
+end
+
+-- What a tree of the game looks like: row, column and points of each talent, row by row. website: the same for the one of the calculator. nil when there's none.
+function Talents.Shape(class, tab, website)
+  local list = {}
+
+  if website then
+    for row, column, most in gmatch(match(BN.TALENT_TREES and BN.TALENT_TREES[class] and BN.TALENT_TREES[class][tab] or "", "/(.*)$") or "", "(%w)(%d)(%d)%w+") do
+      list[#list + 1] = row .. column .. most
+    end
+  else
+    for _, talent in ipairs(Talents.TreesOf(class)[tab] or {}) do
+      list[#list + 1] = ("123456789abcdefgh"):sub(talent.row, talent.row) .. talent.column .. talent.most
+    end
+
+    table.sort(list)
+  end
+
+  return list[1] and table.concat(list) or nil
 end
 
 -- Points as a text: one digit for each talent, row by row, and a line between the trees: "0533030313-23-". Zeros at the end aren't written.
@@ -142,11 +221,11 @@ function Talents.Short(text)
   return format("%d/%d/%d", a, b, c), a + b + c
 end
 
--- with a number for each talent of your trees, and none higher than the game allows
-local function Fit(ranks)
+-- with a number for each talent of the trees, and none higher than the game allows
+local function Fit(ranks, class)
   local fit = {}
 
-  for tab, tree in ipairs(Talents.Trees()) do
+  for tab, tree in ipairs(Talents.TreesOf(class)) do
     fit[tab] = {}
 
     for place, talent in ipairs(tree) do
@@ -157,8 +236,8 @@ local function Fit(ranks)
   return fit
 end
 
-function Talents.Ranks(text)
-  return Fit(Read(text))
+function Talents.Ranks(text, class)
+  return Fit(Read(text), class)
 end
 
 -- what you've learned: { at, ranks, spent, free }
@@ -273,25 +352,21 @@ local function Order(want)
   end)
 
   for _, tab in ipairs(tabs) do
-    local tree, ranks, first = Talents.Trees()[tab], {}, 1
+    local tree, ranks, deepest = Talents.Trees()[tab], {}, 0
 
-    for place in ipairs(tree) do
-      ranks[place] = 0
+    for place, talent in ipairs(tree) do
+      ranks[place], deepest = 0, max(deepest, talent.row)
     end
 
-    while tree[first] do
-      local last, more = first, true
-
-      while tree[last + 1] and tree[last + 1].row == tree[first].row do
-        last = last + 1
-      end
+    for row = 1, deepest do
+      local more = true
 
       -- the same row again, as long as something in it has become possible
       while more do
         more = false
 
-        for place = first, last do
-          if ranks[place] == 0 and want[tab][place] > 0 and Reached(tree, ranks, place) then
+        for place, talent in ipairs(tree) do
+          if talent.row == row and ranks[place] == 0 and want[tab][place] > 0 and Reached(tree, ranks, place) then
             ranks[place], more = want[tab][place], true
 
             for rank = 1, want[tab][place] do
@@ -300,8 +375,6 @@ local function Order(want)
           end
         end
       end
-
-      first = last + 1
     end
   end
 

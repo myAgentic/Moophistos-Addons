@@ -17,6 +17,7 @@ local SELF = { {
   { "board", "Turn in and take the call board's contracts for me", "While a route is on, and only at a call board or with the Toolbelt's." },
   { "claim", "Turn in every finished one, whatever is on", "As soon as a call board is close, or anywhere with the Toolbelt's. It says so three seconds before, with a No." },
   { "again", "Take them again until their tally is full", "2 of 7 means that it can be done five more times." },
+  { "outgrown", "Not those that pay less than", "The call board's contracts for lower levels than yours pay only a part of their ashes. This leaves out those that pay less than so much.", low = 0, high = 100, step = 10, look = "%d%%" },
   { "raids", "Take daily and weekly raid contracts", "At level 80, as soon as a call board is close, or anywhere with the Toolbelt's. A bar says which one a few seconds before, and a No counts for good." },
   { "once", "Ask me about Torment contracts", "Each of them works once for your whole account, whichever character does it. So they're never taken by themselves. It asks when you're where they can be done." },
   "By the Tomes",
@@ -27,13 +28,12 @@ local SELF = { {
   { "swap", "Swap Echoes with orbs at level 80", "Forgets what isn't in your build with Orbs of Lost Memories, one after the other, and takes what it wants out of the new choices. Not in a fight or a dungeon, and with a No. By the Tomes has more under Swap: what you want to keep, and how many orbs stay.", function(on) BN.Swap.Switch(on) end },
   { "talents", "Learn talents for me", "Only with a build that you follow. It says where the points go a few seconds before, with a No. Without this the pointer has a button for it." },
   { "tips", "Show in tooltips what your build wants of an item" },
-  { "setup", "Share what I play, and see what others play", "Players with this addon pass on what they play at level 80: Echoes, talents, affixes, gear, enchants, gems, stats, prestige and skill tree. That's what the builds here learn from. Without the tick nothing goes out, and nothing comes in." },
+  { "setup", "Share what I play, and see what others play", "Players with this addon pass on what they play at level 80: Echoes, talents, affixes, gear, enchants, gems, stats, prestige and skill tree. They pass on the talents that they've heard of others, too. That's what the builds here learn from. Without the tick nothing goes out, and nothing comes in." },
 }, {
   "Moovelong",
   { "travel", "Teleport to the Spirit Healer when a contract is done", "Out of the finder's dungeon, too. You have some seconds for the loot and for a No, and it waits while you walk, loot or fight." },
   { "home" },
   { "take", "Take the best contract at the Spirit Healer", "One at a time, the one that you've chosen on the page or the one with the highest bonus. Three seconds after the healer's window opens, with a No." },
-  { "outgrown", "Not those that pay less than", "Contracts for lower levels than yours pay only a part. This leaves out those that pay less than so much.", low = 0, high = 100, step = 10, look = "%d%%" },
   { "find", "Join the dungeon finder for a dungeon contract", "It joins, leaves the wrong ones and joins again until it's yours, each time with a No. Your only click is the game's own button Enter Dungeon." },
   { "wait", "Seconds to say no", low = 3, high = 10, step = 1, look = "%d s" },
   { "boardtoo", "Take the call board's contracts for a dungeon", "Daily and weekly ones for the dungeon of your contract, and those about the dungeon finder." },
@@ -59,7 +59,7 @@ local LOOK = { {
   { "overworld", "Out in the world, too", "Without the tick it only comes in dungeons and raids.", function() BN.Over.Look() end },
   { "overmini", "Hide the minimap meanwhile", nil, function() BN.Over.Look() end },
   { "overroute", "Show the way to the nearest boss", "The route with the moving arrows. It learns from every run, because Ebonhold has changed some dungeons.", function() BN.Over.Look() end },
-  { "overlock", "Lock it: it stays where it is, as it is", "Without the tick there's a small bar at its top while your mouse is on the map. Drag it to move the map, turn the wheel on it to get closer, or with Shift to make it more or less see-through. Pull at the lower right corner for another size. /bull map reset puts everything back." },
+  { "overlock", "Lock it: it stays where it is, as it is", "Without the tick there's a small bar at its top while your mouse is at its edge. Drag it to move the map, turn the wheel on it to get closer, or with Shift to make it more or less see-through. Pull at the lower right corner for another size. /bull map reset puts everything back." },
   { "overalpha", "How solid it is", low = 5, high = 100, step = 5, look = "%d%%" },
   { "oversize", "How big it is", low = 40, high = 250, step = 10, look = "%d%%" },
   { "overzoom", "How close it is", low = 30, high = 400, step = 10, look = "%d%%" },
@@ -68,6 +68,7 @@ local LOOK = { {
   "Around it",
   { "belt", "Page Toolbelt instead of Ebonhold's windows", "The Toolbelt's button at the bottom of the screen opens this addon's page for the vendor's rules and for Scavenger's Eye." },
   { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
+  { "modules", "Bar with all modules", "A tab for every module, right on the screen. It folds up and can be dragged anywhere. /bull modules does the same." },
 } }
 
 local parts = {}
@@ -109,7 +110,10 @@ local function Number(frame, one, x, y, width)
 
   local function Step(way)
     return function()
-      BN.opt[one[1]] = BN.Clamp(BN.opt[one[1]] + way * one.step, one.low, one.high)
+      -- from a number in between to the next round one
+      local at = BN.opt[one[1]] / one.step
+
+      BN.opt[one[1]] = BN.Clamp((way > 0 and math.floor(at) + 1 or math.ceil(at) - 1) * one.step, one.low, one.high)
 
       if one[1] == "scale" then
         BN.LayoutPointer()

@@ -1,8 +1,8 @@
 -- The map over the screen (beta): the game's own map, see-through and in the middle, with you in the middle of it and always the way around that you
--- know, like in Diablo 2. In dungeons and raids it shows where the bosses are, and arrows run along the shortest way to the nearest one that's
--- still alive. The minimap is gone meanwhile.
+-- know, like in Diablo 2. In dungeons and raids it shows where the bosses and your group are, and arrows run along the shortest way to the nearest
+-- one that's still alive. The minimap is gone meanwhile.
 --
--- Clicks go through it. Only while the mouse is on it there's a small bar at its top to drag it with, and a corner to pull at.
+-- Clicks go through it. Only while the mouse is at its edge there's a small bar at its top to drag it with, and a corner to pull at.
 --
 -- Where the bosses are comes from Ebonhold's own Adventure Journal. Where one can walk comes from Data\Paths.lua as a start, and from every step that
 -- you take: Ebonhold has changed some dungeons and changes more of them over time, so the ways that you've walked yourself count more.
@@ -13,11 +13,14 @@ local UI = BN.UI
 local cos, floor, max, min, sin, sqrt = math.cos, math.floor, math.max, math.min, math.sin, math.sqrt
 local byte, format, sub = string.byte, string.format, string.sub
 
-local WIDTH, HEIGHT = 560, 420          -- how big it is at 100%, and with the shape that it has at first
-local LEAST, LOW = 180, 130             -- and at least
+local WIDTH, HEIGHT = 560, 420          -- so much room is 100%
+local LEAST, LOW = 180, 130             -- how big it is at least
+local PART_WIDE, PART_HIGH = 0.85, 0.72 -- so much of the screen it takes at first, at most
+local RIM = 80                          -- its bar, its corner and its outline show while the mouse is this close to its edge
 local CLEAR = 0.5                       -- the way, the bosses and you stay at least so clear, however see-through the map is
 local WIDE, HIGH = 1002, 668            -- the part of the game's map pictures that has something on it
-local INSIDE, OUTSIDE = 1.5, 0.32       -- dots on the screen for a yard, in dungeons and out in the world
+local INSIDE, OUTSIDE = 1.5, 0.32       -- dots on the screen for a yard, in dungeons and out in the world. A city's map is at least as big as the game's own.
+local BELOW = 563                       -- the Underbelly is smaller than the city above it
 local UNKNOWN = 700                     -- yards from one side to the other for a map that nobody has measured
 local STEP = 7                          -- yards between two points that are learned from your steps
 local JOIN = 5                          -- a point that's this close counts as the same one
@@ -27,6 +30,11 @@ local OWN, SURE = 0.6, 0.8              -- how long a yard counts on a way that 
 local STAIRS = 15                       -- yards from one floor to the next
 local GAP, SPEED = 26, 34               -- dots between two of the running arrows, and how fast they are
 local NEAR = 70                         -- further away from every known way than this it only points
+local CELLS = { VioletHold = true }     -- where the bosses come out one by one, wherever you are: no way leads to them
+local BESIDE = 0.6                      -- so far outside of its picture a place still belongs to a map, as a part of its size
+-- Ways in that lie outside of their picture, out of data/doors.py: name of the map -> { floor, x, y }. Whoever has just come in is there, even when the game doesn't say it.
+local DOORS = { VioletHold = { 1, 0.46, 1.03 }, BlackrockDepths = { 1, 0.31, 1.25 }, AzjolNerub = { 1, -0.1, 0.77 }, SunwellPlateau = { 1, -0.18, 0.32 }, TheArcatraz = { 2, 0.55, 1.12 },
+  HallsofLightning = { 2, -0.13, 0.21 } }
 
 local Over = {}
 
@@ -43,6 +51,7 @@ local goal                              -- { name, yards, floor }
 local living                            -- a boss of this map that's alive, wherever he is
 local dead = {}                         -- bosses that have died while you were there
 local last                              -- the learned point where you were last
+local seen = {}                         -- where the game has said last that you are: { file, level, x, y }
 local hidden = false                    -- have we hidden the minimap?
 local shownAt = -99                     -- since when it's on the screen
 local SAYS = 12                         -- so many seconds it says how to get rid of it
@@ -76,26 +85,44 @@ local function MapOpen()
   return WorldMapFrame:IsShown() and WorldMapFrame:GetAlpha() > 0.05
 end
 
--- where you are on the map that's shown, both from 0 to 1, or nil
+-- Where you are on the map that's shown, both from 0 to 1, or nil. Less than 0 or more than 1 is a place beside its picture, like the way in of the Violet Hold.
+-- And how it knows that: "map" when the game's map says it, "place" when it's worked out, "about" when you must be somewhere around there.
 local function Me()
   local x, y = GetPlayerMapPosition("player")
 
   if x and (x > 0 or y > 0) then
-    return x, y
+    seen.file, seen.level, seen.x, seen.y = file, level, x, y
+
+    return x, y, "map"
+  elseif not Inside() then
+    return nil
   end
 
   local path = BN.PATHS[file]
   local size = path and path.floors[level]
 
-  -- a map that doesn't say it, but that we've measured
+  -- a place that the map doesn't have, on one that we've measured
   if size and _G.EbonholdGetPlayerPosition then
     local north, west = _G.EbonholdGetPlayerPosition()
 
     if type(north) == "number" and type(west) == "number" then
       x, y = (size[1] - west) / size[3], (size[2] - north) / (size[3] * HIGH / WIDE)
 
-      return x > 0 and x < 1 and y > 0 and y < 1 and x or nil, y
+      if x > -BESIDE and x < 1 + BESIDE and y > -BESIDE and y < 1 + BESIDE then
+        return x, y, "place"
+      end
     end
+  end
+
+  -- nobody says it: you've just left the picture, or you haven't been on it yet
+  if seen.file == file and seen.level == level then
+    return seen.x, seen.y, "about"
+  end
+
+  local door = DOORS[file]
+
+  if door and door[1] == level then
+    return door[2], door[3], "about"
   end
 end
 
@@ -205,8 +232,10 @@ local function Size(on)
   end
 
   local zone = BN.zone
+  local wide = not Inside() and zone and zone.key == file and (file == "Dalaran" and on == 2 and BELOW or zone.left - zone.right) or 0
 
-  return not Inside() and zone and zone.key == file and zone.left - zone.right or UNKNOWN
+  -- without a width all of its tiles would lie on top of each other
+  return wide > 0 and wide or UNKNOWN
 end
 
 -- how many yards lie between two places of this map
@@ -463,7 +492,7 @@ local function Way(x, y)
 
   living = alive[1]
 
-  if not living then
+  if not living or CELLS[file] then
     return list
   end
 
@@ -731,36 +760,84 @@ local function Run()
   HideFrom(arrows, used + 1)
 end
 
+-- the dot of somebody in your group, with his name below it while you're five at most
+local function Friend(index, unit, name, small)
+  local dot = friends[index]
+
+  if not dot then
+    dot = CreateFrame("Frame", nil, board)
+    dot.ring = dot:CreateTexture(nil, "ARTWORK")
+    dot.ring:SetTexture(BN.ART .. "Dot")
+    dot.ring:SetVertexColor(0.06, 0.04, 0.03)
+    dot.ring:SetAllPoints()
+    dot.full = dot:CreateTexture(nil, "OVERLAY")
+    dot.full:SetTexture(BN.ART .. "Dot")
+    dot.full:SetPoint("TOPLEFT", 2, -2)
+    dot.full:SetPoint("BOTTOMRIGHT", -2, 2)
+    dot.name = dot:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    dot.name:SetPoint("TOP", dot, "BOTTOM", 0, 0)
+    friends[index] = dot
+  end
+
+  local color = RAID_CLASS_COLORS[select(2, UnitClass(unit)) or ""] or { r = 0.4, g = 0.8, b = 1 }
+  local down = UnitIsDeadOrGhost(unit) or not UnitIsConnected(unit)
+
+  dot:SetWidth(small and 11 or 15)
+  dot:SetHeight(small and 11 or 15)
+  dot.full:SetVertexColor(down and 0.45 or color.r, down and 0.45 or color.g, down and 0.45 or color.b)
+  dot.name:SetText(small and "" or name)
+  dot.name:SetTextColor(down and 0.6 or color.r, down and 0.6 or color.g, down and 0.6 or color.b)
+  dot:SetAlpha(max(0.8, Clear()))
+  dot:ClearAllPoints()
+  dot:Show()
+
+  return dot
+end
+
+-- Everybody in your group. The game's map says where they are, and beside its picture those with this addon tell each other. Of all others the game at least says when they're close to
+-- you, then their dots are in a row right below you.
 local function Friends()
-  local used = 0
+  local raid = GetNumRaidMembers()
+  local used, close = 0, {}
 
-  for index = 1, GetNumPartyMembers() do
-    local x, y = GetPlayerMapPosition("party" .. index)
+  for index = 1, raid > 0 and raid or GetNumPartyMembers() do
+    local unit = (raid > 0 and "raid" or "party") .. index
+    local name = UnitName(unit)
 
-    if x and (x > 0 or y > 0) then
-      used = used + 1
+    if name and not UnitIsUnit(unit, "player") then
+      local x, y = GetPlayerMapPosition(unit)
 
-      local dot = Texture(friends, used, "OVERLAY", BN.ART .. "Dot")
-      local color = RAID_CLASS_COLORS[select(2, UnitClass("party" .. index)) or ""] or { r = 0.4, g = 0.8, b = 1 }
+      if not x or x <= 0 and y <= 0 then
+        x, y = BN.Mates.Of(name, file, level)
+      end
 
-      dot:SetVertexColor(color.r, color.g, color.b, Clear())
-      dot:SetWidth(9)
-      dot:SetHeight(9)
-      dot:ClearAllPoints()
-      dot:SetPoint("CENTER", board, "CENTER", Dots(x, y))
+      if x then
+        used = used + 1
+        Friend(used, unit, name, raid > 5):SetPoint("CENTER", board, "CENTER", Dots(x, y))
+      elseif raid <= 5 and Inside() and CheckInteractDistance(unit, 4) then
+        close[#close + 1] = { unit, name }
+      end
     end
+  end
+
+  for index, one in ipairs(close) do
+    used = used + 1
+    Friend(used, one[1], one[2]):SetPoint("CENTER", me, "CENTER", (index - (#close + 1) / 2) * 62, -30)
   end
 
   HideFrom(friends, used + 1)
 end
 
-local function Words()
+-- how: how it knows where you are
+local function Words(how)
   if goal and goal.name then
     local more = goal.next and BN.Speak(", first to floor %d", max(1, goal.next)) or goal.guess and BN.Tongue(", straight ahead") or ""
 
     words:SetText(format("%s: %s%s", goal.name, BN.Tongue(BN.Plural(BN.Round(goal.yards), "yard")), more))
   elseif goal then
     words:SetText(BN.Plural(BN.Round(goal.yards), "yard"))
+  elseif living and CELLS[file] then
+    words:SetText("The bosses come out one by one")
   elseif living then
     -- he's on another floor, and nobody knows the way there yet
     words:SetText(living.floor ~= level and living.floor > 0 and BN.Speak("%s is alive, on floor %d", living.name, living.floor) or BN.Speak("%s is alive", living.name))
@@ -769,8 +846,8 @@ local function Words()
   end
 
   -- that it's a beta, and how to get rid of it, only stands there for the first moments
-  note:SetText(GetTime() - shownAt < SAYS and (Inside() and "Beta: the way can be wrong. It learns from your steps. /bull map hides this map." or "/bull map hides this map.") .. (BN.opt.overlock
-    and "" or "\n" .. BN.Tongue("Put the mouse on it to move it or to change its size.")) or "")
+  note:SetText(how == "about" and "You're about here, just outside of this map. From the first steps on it on you're exactly where the arrow is." or GetTime() - shownAt < SAYS and (Inside() and "Beta: the way can be wrong. It learns from your steps. /bull map hides this map." or "/bull map hides this map.") .. (BN.opt.overlock
+    and "" or "\n" .. BN.Tongue("Put the mouse at its edge to move it or to change its size.")) or "")
 end
 
 -- When it's there
@@ -798,8 +875,17 @@ end
 -- The number in the settings says how much room it takes, and pulling at its corner changes its shape, too
 local function Extent()
   local room, shape = sqrt(WIDTH * HEIGHT) * BN.opt.oversize / 100, sqrt(BN.Clamp(BN.opt.overshape, 0.3, 4))
+  -- never bigger than the screen, whatever somebody has done to the size of the whole interface since then
+  local part = min(1, UIParent:GetWidth() / (room * shape), (UIParent:GetHeight() - 36) / (room / shape))
 
-  return max(LEAST, room * shape), max(LOW, room / shape)
+  return max(LEAST, room * shape * part), max(LOW, room / shape * part)
+end
+
+-- the size that it has at first: Moophisto's own, or less on a screen where that's too much
+local function First()
+  local room, shape = sqrt(WIDTH * HEIGHT) / 100, sqrt(BN.DEFAULTS.overshape)
+
+  return floor(min(BN.DEFAULTS.oversize, UIParent:GetWidth() * PART_WIDE / (room * shape), UIParent:GetHeight() * PART_HIGH / (room / shape)))
 end
 
 -- what's inside of it goes along with its size, and the words get as many lines as they need
@@ -914,14 +1000,20 @@ local function Handles()
   frame:SetScript("OnHide", Keep)
 end
 
--- is the mouse on the map? It doesn't notice it itself, because clicks go through.
+-- Is the mouse at the edge of the map? It doesn't notice that itself, because clicks go through. In its middle it's quiet: that's where one plays.
 local function On(more)
   local x, y = GetCursorPosition()
   local scale, left = frame:GetEffectiveScale(), frame:GetLeft()
 
+  if not left then
+    return false
+  end
+
   x, y = x / scale, y / scale
 
-  return left ~= nil and x > left - more and x < frame:GetRight() + more and y > frame:GetBottom() - more and y < frame:GetTop() + more
+  local far = max(left - x, x - frame:GetRight(), frame:GetBottom() - y, y - frame:GetTop())
+
+  return far < more and far > -RIM
 end
 
 local function Grips()
@@ -953,6 +1045,7 @@ function Over.Reset()
     BN.opt[name] = BN.DEFAULTS[name]
   end
 
+  BN.opt.oversize = First()
   BN.SetPlace("over", nil)
   Over.Look()
   BN.Changed()
@@ -983,10 +1076,11 @@ local function Build()
   me:SetWidth(30)
   me:SetHeight(30)
   me:SetPoint("CENTER")
-  note = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
-  note:SetPoint("BOTTOM", 0, 6)
+  -- at its top: a big one reaches down to your action bars, and nobody could read it there
   words = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontNormal"))
-  words:SetPoint("BOTTOM", note, "TOP", 0, 3)
+  words:SetPoint("TOP", 0, -8)
+  note = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
+  note:SetPoint("TOP", words, "BOTTOM", 0, -3)
   note:SetTextColor(0.85, 0.8, 0.85)
   Handles()
 end
@@ -1003,14 +1097,14 @@ local function Layout()
   end
 
   yards = Size(level)
-  zoom = yards * (Inside() and INSIDE or OUTSIDE) * BN.opt.overzoom / 100 / WIDE
+  zoom = (Inside() and yards * INSIDE / WIDE or max(1, yards * OUTSIDE / WIDE)) * BN.opt.overzoom / 100
 end
 
 local drawn = ""                        -- what the tiles have been made for
-local thoughtAt = 0
+local thoughtAt, friendsAt = 0, 0
 
 local function Draw(elapsed)
-  local x, y = Me()
+  local x, y, how = Me()
 
   -- the picture lets the game through, what matters stays clearer. In a fight all of it steps back.
   frame:SetAlpha(UnitAffectingCombat("player") and FIGHT or 1)
@@ -1030,6 +1124,8 @@ local function Draw(elapsed)
   if not x then
     -- the game doesn't say where you are here
     words:SetText(Inside() and "The game doesn't say where you are in here" or "")
+    note:SetText("")
+    HideFrom(friends, 1)
     route, goal = {}, nil
     Lines()
     Run()
@@ -1042,17 +1138,21 @@ local function Draw(elapsed)
   end
 
   me:Show()
-  me:SetAlpha(max(0.8, Clear()))
+  me:SetAlpha(how == "about" and 0.6 or max(0.8, Clear()))
 
   if GetTime() - thoughtAt > 0.5 then
     thoughtAt = GetTime()
     route = Way(x, y)
     Lines()
     Pins()
-    Friends()
-    Words()
+    Words(how)
   elseif route[1] then
     route[1][1], route[1][2] = x, y
+  end
+
+  if GetTime() - friendsAt > 0.1 then
+    friendsAt = GetTime()
+    Friends()
   end
 
   local px, py = Dots(x, y)
@@ -1083,7 +1183,7 @@ local function Where()
     end
 
     file, level = now, on
-    route, goal, thoughtAt = {}, nil, 0
+    route, goal, thoughtAt, friendsAt = {}, nil, 0, 0
 
     if frame then
       Layout()
@@ -1150,7 +1250,7 @@ BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, _, name)
 end)
 
 BN.On("PLAYER_ENTERING_WORLD", function()
-  dead, net, last = {}, nil, nil
+  dead, net, last, seen = {}, nil, nil, {}
   BN.After(1.5, Over.Look)
   BN.After(9, Offer)
 end)
@@ -1159,6 +1259,15 @@ end)
 BN.On("PLAYER_LOGOUT", function() Mini(false) end)
 
 BN.Start(function()
+  -- the first time: as big as Moophisto has it, as long as that fits on this screen
+  if not BN.opt.overbig then
+    BN.opt.overbig = true
+
+    if BN.opt.oversize == BN.DEFAULTS.oversize and BN.opt.overshape == BN.DEFAULTS.overshape then
+      BN.opt.oversize = First()
+    end
+  end
+
   Build()
   Layout()
 
@@ -1174,11 +1283,14 @@ BN.Start(function()
   end)
   -- where you walk is remembered whether the map is on or not, so that it knows the way when you turn it on
   BN.Every(0.25, function()
-    if Inside() and not MapOpen() then
-      local x, y = Me()
+    if Inside() and not MapOpen() and not BN.ZoneOnMap() and file ~= "" then
+      local x, y, how = Me()
 
-      if x and file ~= "" then
+      if how == "map" then
         Learn(x, y)
+      elseif how == "place" then
+        last = nil
+        BN.Mates.Tell(file, level, x, y)
       end
     end
   end)

@@ -1,17 +1,23 @@
--- Moo Chat on the screen: at the left who you talk to, at the right what was said, and below it the line to write in. The page in the big window and the small
--- window of its own show the same. What was said is in Chat.lua.
+-- Moo Chat on the screen: at the top a tab for everything that isn't about a single player, at the left the players who you talk to, at the right what was said, and below it the line to
+-- write in. The page in the big window and the small window of its own show the same. What was said is in Chat.lua, and ChatGame.lua has what it takes over from the game's own chat.
 
 local _, BN = ...
 
 local UI, Chat = BN.UI, BN.Chat
-local floor, max = math.floor, math.max
+local floor, max, min = math.floor, math.max, math.min
 local date, find, format, gsub, lower, match, sub, upper = date, string.find, string.format, string.gsub, string.lower, string.match, string.sub, string.upper
 
 local SIDE, ROW = 142, 30               -- how wide the list is, and how high one of its lines
+local TAB = 19                          -- how high a tab is
+local TABS = 8                          -- so many talks that you've had open are remembered
 local OLDER = 60                        -- so many lines of the past are shown at first
-local WEB, NAME, OLD = "bnweb:", "bnname:", "bnold:"    -- our own links: an address, a player, and the lines before the first one
+-- our own links: an address, a player, a tab, and the lines before the first one
+local WEB, NAME, KEY, OLD = "bnweb:", "bnname:", "bnkey:", "bnold:"
 
 local current                           -- the talk that's open, in both places
+local aim                               -- who gets what you write while that's one that is only for reading
+-- a few kinds of lines have a color of their own, like in the game
+local YELL, EMOTE = { 1, 0.35, 0.3 }, { 1, 0.6, 0.36 }
 local views = {}
 local window, waits                     -- the small window, and who has written during a fight
 local later = {}                        -- key -> how many lines of the past are shown
@@ -45,19 +51,55 @@ local function Web(text)
   end))
 end
 
+local function Name(line)
+  return "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h"
+end
+
+-- the color that the game gives to a kind of chat
+local function Info(key)
+  local info = ChatTypeInfo and ChatTypeInfo[Chat.Kind(key)]
+
+  return info and info.r and info or nil
+end
+
 -- before: what the clock said at the line before. The same time isn't written twice.
 local function Words(key, line, before)
   local time = Clock(line.at) ~= before and "|cff8a7f90" .. Clock(line.at) .. "|r " or ""
+  local group = Chat.IsGroup(line.from)
 
-  if line.who == "game" then
+  if line.kind == "raw" then
+    return time .. line.text
+  elseif line.who == "game" then
     return time .. "|cffa79cae" .. BN.Tongue(line.text) .. "|r"
-  elseif line.who == "me" then
-    return time .. Hex(line.class) .. BN.Tongue("You") .. "|r: |cffc9bfd6" .. Web(line.text) .. "|r"
   end
 
-  local name = Chat.IsGroup(key) and "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h" or line.name
+  -- "Main" says where each line is from. A click on that opens its tab.
+  if key == "#main" then
+    if not group then
+      return time .. (line.who == "me" and BN.Speak("To %s", "|H" .. NAME .. line.from .. "|h" .. Hex(Chat.Class(line.from)) .. line.from .. "|r|h") or BN.Speak("%s whispers", Hex(line.class) ..
+        Name(line) .. "|r")) .. ": " .. Web(line.text)
+    elseif line.from ~= "#say" then
+      time = time .. "|H" .. KEY .. line.from .. "|h[" .. (Chat.IsChannel(line.from) and Chat.Title(line.from) or BN.Tongue(Chat.Title(line.from))) .. "]|h "
+    end
+  end
 
-  return time .. Hex(line.class) .. name .. "|r: " .. Web(line.text)
+  if line.kind == "sentence" then
+    return time .. line.text
+  elseif line.kind == "emote" then
+    return time .. line.name .. " " .. line.text
+  elseif line.who == "me" then
+    return time .. Hex(line.class) .. BN.Tongue("You") .. "|r: " .. (key == "#main" and Web(line.text) or "|cffc9bfd6" .. Web(line.text) .. "|r")
+  end
+
+  return time .. Hex(line.class) .. (group and Name(line) or line.name) .. "|r: " .. Web(line.text)
+end
+
+-- A line onto the screen. What the game says keeps its color, and in "Main" everything has the one that the game gives it.
+local function Put(talk, key, line, before)
+  local color = line.color or line.kind == "yell" and YELL or (line.kind == "emote" or line.kind == "sentence") and EMOTE
+  local info = not color and key == "#main" and Info(line.from)
+
+  talk:AddMessage(Words(key, line, before), color and color[1] or info and info.r or 0.98, color and color[2] or info and info.g or 0.94, color and color[3] or info and info.b or 0.88)
 end
 
 local function Day(at)
@@ -96,12 +138,23 @@ local function Fill(view)
       talk:AddMessage("|cffd9b877" .. day .. "|r")
     end
 
-    talk:AddMessage(Words(current, line, view.clock), 0.98, 0.94, 0.88)
+    Put(talk, current, line, view.clock)
     view.clock = Clock(line.at)
   end
 
   view.day, view.key, view.filled = last, current, true
   talk:ScrollToBottom()
+end
+
+-- a name that the game has written: a click opens the talk with him, and everything else is the game's business
+local function Player(link, button)
+  local name = button ~= "RightButton" and not IsShiftKeyDown() and Chat.Name(match(link, "^player:([^:]+)") or "")
+
+  if name and name ~= BN.name then
+    BN.OpenTalk(name, true)
+
+    return true
+  end
 end
 
 local function OnLink(_, link, text, button)
@@ -113,6 +166,8 @@ local function OnLink(_, link, text, button)
     if name ~= BN.name then
       BN.OpenTalk(name, true)
     end
+  elseif sub(link, 1, #KEY) == KEY then
+    BN.OpenTalk(sub(link, #KEY + 1), true)
   elseif sub(link, 1, #OLD) == OLD then
     later[current] = (later[current] or OLDER) + 100
 
@@ -121,7 +176,7 @@ local function OnLink(_, link, text, button)
     end
 
     BN.Changed()
-  else
+  elseif not Player(link, button) then
     SetItemRef(link, text, button)
   end
 end
@@ -130,11 +185,67 @@ local function Look(view)
   return view.frame:IsVisible() and true or false
 end
 
+-- the talks that you've had open, the last one first, also after a logout
+local function Had()
+  return BN.Under(BN.me, "chattabs")
+end
+
+local function Remember(key)
+  local list = Had()
+
+  for index = #list, 1, -1 do
+    if list[index] == key then
+      table.remove(list, index)
+    end
+  end
+
+  table.insert(list, 1, key)
+  list[TABS + 1] = nil
+end
+
+-- the player who has written last, or who you've written to
+local function Newest()
+  for _, one in ipairs(Chat.List()) do
+    if not one.group then
+      return one.key
+    end
+  end
+end
+
+-- the talk that you've had open last, also before a logout, or nil
+local function Before()
+  for _, key in ipairs(Had()) do
+    if type(key) == "string" and (Chat.Writes(key) or BN.opt.chatgroups and (key == "#main" or key == "#game")) and (Chat.IsGroup(key) or Chat.Lines(key)[1]) then
+      return key
+    end
+  end
+
+  return Newest()
+end
+
+-- Where you were last, as long as one can write there right now. Whoever has never opened a talk doesn't write to a group just like that, only to those who stand around him.
+local function Last()
+  for _, key in ipairs(Had()) do
+    if type(key) == "string" and Chat.Writes(key) and (Chat.IsGroup(key) or Chat.Lines(key)[1]) then
+      return key
+    end
+  end
+
+  return Newest() or BN.opt.chatgroups and "#say" or nil
+end
+
 -- Another talk. What you've begun to write stays with the one that it was meant for, so that it never goes to somebody else.
 local function Switch(key)
+  if key then
+    Remember(key)
+  end
+
   if key == current then
     return
   end
+
+  -- "Main" and "Game" begin with the one that you were in before
+  aim = nil
 
   for _, view in ipairs(views) do
     if current and Look(view) then
@@ -154,14 +265,140 @@ local function Pick(key)
   BN.Changed()
 end
 
+-- Who gets what you write: the one whose talk is open. "Main" and "Game" are only for reading, so there it's the one that you were in last, and you stay where you are.
+local function Target()
+  if Chat.Writes(current) then
+    return current
+  elseif current == "#main" or current == "#game" then
+    aim = Chat.Writes(aim) and aim or Last()
+
+    return aim
+  end
+end
+
+local function Tint(key)
+  local info = Info(key)
+
+  return info and format("|cff%02x%02x%02x", floor(info.r * 255 + 0.5), floor(info.g * 255 + 0.5), floor(info.b * 255 + 0.5)) or UI.GOLD
+end
+
+-- at the beginning of the line to write in it always says who's going to read it
+local function Aim(view, key)
+  local text = key and (Chat.IsGroup(key) and Tint(key) .. (Chat.IsChannel(key) and Chat.Title(key) or BN.Tongue(Chat.Title(key))) or Hex(Chat.Class(key)) .. key) .. "|r:" or ""
+
+  if view.aimed == text then
+    return
+  end
+
+  view.aimed = text
+  view.to:SetWidth(0)
+  BN.Verbatim(view.to, text)
+
+  local wide = min(110, max(1, view.to:GetStringWidth() + 2))
+
+  view.to:SetWidth(wide)
+  view.box:SetTextInsets(wide + 10, 6, 0, 0)
+  view.box.hint:ClearAllPoints()
+  view.box.hint:SetPoint("TOPLEFT", wide + 12, -6)
+  view.box.hint:SetWidth(max(1, view.box:GetWidth() - wide - 18))
+end
+
+-- The tabs, as many lines of them as they need. Returns how high all of them are.
+local function Tabs(view, list)
+  local x, lines, sign = 0, 1, tostring(view.wide)
+
+  for _, one in ipairs(list) do
+    sign = sign .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. ";"
+  end
+
+  if view.sign ~= sign then
+    view.sign = sign
+
+    for index, one in ipairs(list) do
+      local tab = view.tabs[index]
+
+      if not tab then
+        tab = UI.Button(view.frame, "", 0, 0, 40, function(self) Pick(self.key) end, "tab", TAB)
+        tab.under = tab:CreateTexture(nil, "OVERLAY")
+        tab.under:SetTexture(0.93, 0.68, 0.24, 1)
+        tab.under:SetPoint("BOTTOMLEFT")
+        tab.under:SetPoint("BOTTOMRIGHT")
+        tab.under:SetWidth(1)
+        tab.under:SetHeight(2)
+        tab.spot = UI.Art(tab, "Dot", 0, 0, 7, 7, "OVERLAY")
+        tab.spot:SetVertexColor(1, 0.55, 0.2)
+        tab.spot:ClearAllPoints()
+        tab.spot:SetPoint("TOPRIGHT", -2, -2)
+        view.tabs[index] = tab
+        UI.Tip(tab, function() return Chat.Title(tab.key) end, function() return Chat.About(tab.key) end)
+      end
+
+      tab.key = one.key
+      tab.label:SetWidth(0)
+
+      -- the names of channels are the game's
+      if Chat.IsChannel(one.key) then
+        BN.Verbatim(tab.label, one.title)
+      else
+        tab:Words(one.title)
+      end
+
+      local wide = floor(tab.label:GetStringWidth() + 15)
+
+      if x > 0 and x + wide > view.wide then
+        x, lines = 0, lines + 1
+      end
+
+      tab:Wide(wide, TAB)
+      tab:ClearAllPoints()
+      tab:SetPoint("TOPLEFT", x, (1 - lines) * (TAB + 2))
+      x = x + wide + 2
+    end
+
+    view.lines = list[1] and lines or 0
+  end
+
+  for index, tab in ipairs(view.tabs) do
+    local one = list[index]
+
+    UI.Show(tab, one)
+
+    if one then
+      tab:Look(one.key == current and "tabon" or "tab")
+      UI.Show(tab.under, one.key == current)
+      UI.Show(tab.spot, one.unread > 0 and one.key ~= current)
+    end
+  end
+
+  return view.lines > 0 and view.lines * (TAB + 2) + 3 or 0
+end
+
 local function Refresh(view)
   if not Look(view) then
     return
   end
 
-  local list = Chat.List(view.words)
-  local name = view.words ~= "" and Chat.Name(view.words)
+  local searching = view.words ~= ""
+  local all = Chat.List()
+  local found, list, tabs = searching and Chat.List(view.words) or all, {}, {}
+  local name = searching and Chat.Name(view.words)
   local chosen
+
+  -- the first time that it's open: the talk that you had last, if there is one
+  if not current then
+    Switch(Before() or BN.ChatOnly() and "#main" or nil)
+  end
+
+  for _, one in ipairs(all) do
+    tabs[#tabs + 1] = one.group and one or nil
+  end
+
+  -- the groups have their tabs. Whoever searches finds them in the list, too.
+  for _, one in ipairs(found) do
+    if searching or not one.group then
+      list[#list + 1] = one
+    end
+  end
 
   -- a name that you haven't talked to yet
   if name and #name > 1 then
@@ -176,14 +413,15 @@ local function Refresh(view)
     end
   end
 
-  if current and view.words == "" then
+  if current then
     Chat.Seen(current)
   end
 
-  -- Never a group by itself: whoever tries out the line would write to the whole guild
-  for _, one in ipairs(not current and list or {}) do
-    if not current and not one.fresh and not one.group then
-      Switch(one.key)
+  -- "Main" shows what your groups say, so that's read, too
+  for _, one in ipairs(current == "#main" and tabs or {}) do
+    if Chat.InMain(one.key) then
+      Chat.Seen(one.key)
+      one.unread = 0
     end
   end
 
@@ -193,46 +431,61 @@ local function Refresh(view)
     end
   end
 
-  if current then
-    Chat.Seen(current)
+  local high = Tabs(view, tabs)
+
+  if high ~= view.top then
+    view.top = high
+    view:Fit(view.wide, view.high)
   end
 
   view.list.selected = chosen
-  view.list:Set(list, view.words ~= "" and "Nobody by that name, and nobody said that." or "Nobody has written to you yet.")
+  view.list:Set(list, searching and "Nobody by that name, and nobody said that." or "Nobody has written to you yet.")
 
-  local group = current and Chat.IsGroup(current)
+  local group, target = current and Chat.IsGroup(current), Target()
   local player = current ~= nil and not group
 
-  UI.Show(view.box, current)
-  UI.Show(view.send, current)
+  UI.Show(view.box, target)
+  UI.Show(view.send, target)
   UI.Show(view.invite, player)
   UI.Show(view.build, player)
   UI.Show(view.forget, player)
   view.title:SetText(current and (group and Chat.Title(current) or Hex(Chat.Class(current)) .. current .. "|r" .. (Chat.Away(current) and UI.GREY .. (Chat.Away(current) == "AFK" and "  away" or
     "  busy") .. "|r" or "")) or "Moo Chat")
-  view.box.hint:SetText(current and "Write to " .. (group and (current == "#guild" and "your guild" or current == "#world" and "the world chat" or "your " .. lower(Chat.Title(current))) or current .. (BN.opt.chatown and ", it only shows up here" or "")) or "")
+  Aim(view, target)
+  view.box.hint:SetText(not target and "" or BN.opt.chat and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
+  view.gone:SetText(current and not target and "You aren't in this group any more." or "")
 
   if view.key ~= current or not view.filled then
     Fill(view)
   end
 
-  view.none:SetText(not current and "Whispers show up here, one talk per player.\n\nType a name at the top left to write to somebody, or pick one of the groups." or #Chat.Lines(current) == 0 and (group and
+  view.none:SetText(not current and "Whispers show up here, one talk per player.\n\nType a name at the top left to write to somebody, or pick one of the tabs." or #Chat.Lines(current) == 0 and (group and
     "Nothing said since you logged in." or "Nothing yet. Write the first line.") or "")
   UI.Show(view.down, not view.talk:AtBottom())
 end
 
 local function Send(view)
-  local text = view.box:GetText()
+  local target, text = Target(), view.box:GetText()
 
-  if not current or strtrim(text) == "" then
+  -- a command: only the game's own line can do those
+  if sub(text, 1, 1) == "/" then
+    BN.Command(view, text)
+    return
+  elseif not target or strtrim(text) == "" then
     return
   end
 
-  local ok, why = Chat.Send(current, text)
+  local ok, why = Chat.Send(target, text)
 
   if ok then
     view.box:AddHistoryLine(text)
     drafts[current] = nil
+    Remember(target)
+
+    -- "Main" stays the one that you were in last
+    if current ~= target then
+      Remember(current)
+    end
 
     for _, one in ipairs(views) do
       one.box:Write("")
@@ -244,14 +497,47 @@ local function Send(view)
   end
 end
 
--- Builds all of it into a frame. w, h: how much room there is
-function BN.ChatView(frame, w, h)
-  local view = { frame = frame, words = "" }
+-- hands a command over to the game's own line
+function BN.Command(view, text)
+  view.box:Write("")
+  view.box:ClearFocus()
+  drafts[current or ""] = nil
+  ChatFrame_OpenChat(text)
+end
+
+-- Tab in the line: the next one of those that you've talked to
+local function Next(view)
+  local now, first, take = Target(), nil, false
+
+  for _, one in ipairs(view.ring or {}) do
+    if Chat.Writes(one) then
+      first = first or one
+
+      if take then
+        first = one
+        break
+      end
+
+      take = one == now
+    end
+  end
+
+  if not first or first == now then
+    return
+  elseif current == "#main" or current == "#game" then
+    aim = first
+  else
+    Switch(first)
+  end
+
+  BN.Changed()
+end
+
+-- Builds all of it into a frame. w, h: how much room there is, and most: how high it can get
+function BN.ChatView(frame, w, h, most)
+  local view = { frame = frame, words = "", tabs = {}, top = 0, lines = 0, wide = w, high = h }
 
   views[#views + 1] = view
-
-  local rows = floor((h - 26) / ROW)
-
   view.find = UI.Input(frame, 0, 0, SIDE, 40, "Search, or a new name", function(text) view.words = strtrim(text) end, function(text)
     -- Enter takes the first one that was found, and only when there's none it's somebody new
     local found = strtrim(text) ~= "" and Chat.List(strtrim(text))[1]
@@ -260,14 +546,15 @@ function BN.ChatView(frame, w, h)
     if name then
       view.find:Write("")
       view.words = ""
-      BN.OpenTalk(name, frame ~= (window and window.body))
-      view.box:SetFocus()
+      BN.OpenTalk(name, frame ~= (window and window.inside))
+      view:Focus()
     end
   end)
 
-  local side = UI.Box(frame, 0, -24, SIDE, h - 24)
+  local side = UI.Box(frame, 0, 0, SIDE, 40)
 
-  view.list = UI.List(side, 1, -1, SIDE - 2, rows, ROW, function(row)
+  view.side = side
+  view.list = UI.List(side, 1, -1, SIDE - 2, floor(((most or h) - 26) / ROW), ROW, function(row)
     row.name = UI.Line(row, "GameFontHighlight", 6, -3, SIDE - 34)
     row.last = UI.Line(row, "GameFontHighlightSmall", 6, -17, SIDE - 16)
     row.last:SetTextColor(0.62, 0.57, 0.65)
@@ -281,7 +568,7 @@ function BN.ChatView(frame, w, h)
     row.count:ClearAllPoints()
     row.count:SetPoint("CENTER", row.spot, "CENTER")
   end, function(row, one)
-    BN.Verbatim(row.name, one.group and UI.GOLD .. BN.Tongue(one.title) .. "|r" or Hex(one.class) .. one.title .. "|r")
+    BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Hex(one.class) .. one.title .. "|r")
     BN.Verbatim(row.last, Short(one.last or "", 22))
     row.count:SetText(one.unread > 0 and (one.unread > 99 and "99" or one.unread) or "")
     UI.Show(row.spot, one.unread > 0)
@@ -296,15 +583,12 @@ function BN.ChatView(frame, w, h)
     view.words = ""
     Pick(one.key)
   end)
-
-  local x, wide = SIDE + 8, w - SIDE - 8
-
-  view.title = UI.Line(frame, "GameFontNormalLarge", x + 2, -2, wide - 190)
-  view.invite = UI.Button(frame, "Invite", x + wide - 182, 0, 52, function() InviteUnit(current) end, "quiet", 20)
+  view.title = UI.Line(frame, "GameFontNormalLarge", 0, 0, 40)
+  view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() InviteUnit(current) end, "quiet", 20)
   UI.Tip(view.invite, "Invite", "Into your group.")
-  view.build = UI.Button(frame, "Their build", x + wide - 127, 0, 74, function() BN.Live.Open(current) end, "quiet", 20)
+  view.build = UI.Button(frame, "Their build", 0, 0, 74, function() BN.Live.Open(current) end, "quiet", 20)
   UI.Tip(view.build, "Their build", "Asks what they play: Echoes, talents, gear. Players with Bull Necessities by Moophisto tell everything.")
-  view.forget = UI.Button(frame, "Delete", x + wide - 50, 0, 50, function()
+  view.forget = UI.Button(frame, "Delete", 0, 0, 50, function()
     local key = current
 
     UI.Ask("Delete this talk?", format("Everything that you and %s have written goes away, for good.", key), "Delete it", function()
@@ -326,7 +610,7 @@ function BN.ChatView(frame, w, h)
     end, "Keep it", true)
   end, "quiet", 20)
 
-  local back = UI.Box(frame, x, -24, wide, h - 50)
+  local back = UI.Box(frame, 0, 0, 40, 40)
   local there, talk = pcall(CreateFrame, "ScrollingMessageFrame", nil, back, "BullNecessitiesTalk")
 
   -- without Chat.xml, long lines aren't indented
@@ -336,12 +620,10 @@ function BN.ChatView(frame, w, h)
     talk:SetJustifyH("LEFT")
   end
 
-  view.talk = talk
-  view.none = UI.Label(back, "GameFontHighlight", 24, -40, wide - 48, "CENTER")
+  view.talk, view.back = talk, back
+  view.none = UI.Label(back, "GameFontHighlight", 24, -30, 40, "CENTER")
   view.none:SetTextColor(0.72, 0.67, 0.74)
   talk:SetPoint("TOPLEFT", 7, -6)
-  talk:SetWidth(wide - 14)
-  talk:SetHeight(h - 62)
   talk:SetFading(false)
   talk:SetMaxLines(400)
   talk:EnableMouse(true)
@@ -363,22 +645,100 @@ function BN.ChatView(frame, w, h)
 
     UI.Show(view.down, not self:AtBottom())
   end)
-  view.down = UI.Button(back, "", wide - 24, 28 - (h - 50), 20, function()
+  view.down = UI.Button(back, "", 0, 0, 20, function()
     talk:ScrollToBottom()
     UI.Show(view.down, false)
   end, "main", 20)
   view.down:SetFrameLevel(talk:GetFrameLevel() + 3)
   UI.Art(view.down, "Down", 5, -5, 10, 10, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
   UI.Tip(view.down, "To the newest line")
-  view.box = UI.Input(frame, x, 22 - h, wide - 62, 1000, "", nil, function() Send(view) end)
+  view.box = UI.Input(frame, 0, 0, 40, 1000, "", function(text)
+    -- a command begins like that, and those only work in the game's own line
+    if text == "/" then
+      BN.Command(view, text)
+    end
+  end, function() Send(view) end)
   view.box:SetHeight(22)
   -- the arrow keys move in the text, and up brings back what you've sent
   view.box:SetAltArrowKeyMode(false)
   view.box:SetHistoryLines(20)
-  view.send = UI.Button(frame, "Send", x + wide - 58, 22 - h, 58, function()
+  view.to = UI.Line(view.box, "GameFontHighlightSmall", 7, -6, 40)
+  view.gone = UI.Label(frame, "GameFontHighlightSmall", 0, 0, 40)
+  view.gone:SetTextColor(0.72, 0.67, 0.74)
+  view.box:SetScript("OnEditFocusGained", function()
+    view.ring = {}
+
+    for _, key in ipairs(Had()) do
+      view.ring[#view.ring + 1] = key
+    end
+  end)
+  view.box:SetScript("OnTabPressed", function() Next(view) end)
+  view.send = UI.Button(frame, "Send", 0, 0, 58, function()
     view.box:ClearFocus()
     Send(view)
   end, "main", 22)
+
+  -- everything to its place, for this much room
+  function view:Fit(wide, high)
+    self.wide, self.high = wide, high
+
+    local top, x = self.top, SIDE + 8
+    local rest = wide - x
+
+    local function At(what, left, down)
+      what:ClearAllPoints()
+      what:SetPoint("TOPLEFT", left, down)
+    end
+
+    At(self.find, 0, -top)
+    At(side, 0, -top - 24)
+    side:SetHeight(high - top - 24)
+    self.list:Rows(floor((high - top - 26) / ROW))
+    At(self.title, x + 2, -top - 2)
+    self.title:SetWidth(max(40, rest - 190))
+    At(self.invite, x + rest - 182, -top)
+    At(self.build, x + rest - 127, -top)
+    At(self.forget, x + rest - 50, -top)
+    At(back, x, -top - 24)
+    back:SetWidth(rest)
+    back:SetHeight(high - top - 50)
+    self.none:SetWidth(rest - 48)
+    talk:SetWidth(rest - 14)
+    talk:SetHeight(high - top - 62)
+    At(self.down, rest - 24, 28 - (high - top - 50))
+    At(self.box, x, 22 - high)
+    self.box:SetWidth(rest - 62)
+    At(self.gone, x + 2, 16 - high)
+    self.gone:SetWidth(rest)
+    At(self.send, x + rest - 58, 22 - high)
+    -- the words in front of the line have to be made anew
+    self.aimed = nil
+  end
+
+  -- The cursor into the line. letters: when a key has brought you here that writes something, like R, then that letter isn't meant to be in the text.
+  function view:Focus(letters)
+    Refresh(self)
+
+    if not Target() then
+      return
+    end
+
+    local text = self.box:GetText()
+
+    self.box:SetFocus()
+
+    if letters and letters ~= "" then
+      BN.After(0, function()
+        local now = self.box:GetText()
+
+        if #now == #text + 1 and sub(now, 1, #text) == text and find(letters, lower(sub(now, -1)), 1, true) then
+          self.box:Write(text)
+        end
+      end)
+    end
+  end
+
+  view:Fit(w, h)
 
   return view
 end
@@ -401,12 +761,33 @@ function Chat.Shows()
   return window ~= nil and window:IsShown() or BN.PageOpen("chat") or BN.opt.chatopen and not Other() and not Busy() and not UnitAffectingCombat("player") or false
 end
 
+-- You've said something in the game's own line: that's the one that you've talked to last, and Enter goes on with them. What other addons say for you doesn't count.
+local typedAt = -99
+
+function BN.ChatTyped()
+  typedAt = GetTime()
+end
+
+local function Followed(key)
+  if current == "#main" or current == "#game" then
+    Remember(key)
+    Remember(current)
+    aim = key
+  elseif not (window and window:IsShown()) and not BN.PageOpen("chat") then
+    Switch(key)
+  end
+end
+
 Chat.OnLine(function(key, line)
   local seen = false
 
+  if line.who == "me" and GetTime() - typedAt < 3 and key ~= current then
+    Followed(key)
+  end
+
   for _, view in ipairs(views) do
     if Look(view) then
-      if key == current and view.key == key and view.filled then
+      if (key == current or line.main and current == "#main") and view.key == current and view.filled then
         local day = Day(line.at)
 
         if day ~= view.day then
@@ -414,13 +795,17 @@ Chat.OnLine(function(key, line)
           view.talk:AddMessage("|cffd9b877" .. day .. "|r")
         end
 
-        view.talk:AddMessage(Words(key, line, view.clock), 0.98, 0.94, 0.88)
+        Put(view.talk, current, line, view.clock)
         view.clock = Clock(line.at)
         seen = true
       end
-    elseif key == view.key then
+    elseif key == view.key or line.main and view.key == "#main" then
       view.filled = false
     end
+  end
+
+  if seen then
+    BN.Changed()
   end
 
   if line.who ~= "them" or Chat.IsGroup(key) then
@@ -455,34 +840,96 @@ BN.On("PLAYER_REGEN_ENABLED", function()
   end
 end)
 
--- The small window
+-- The small window. It's as big as you've pulled it, and when it takes the place of the game's own chat it's always there.
 
-local WIDE, HIGH, FOLDED, BAR = 470, 220, 250, 34
+local WIDE, HIGH, FOLDED, BAR = 470, 244, 250, 34
+local LEAST, LOW, MOST, TALL = 380, 180, 1100, 760      -- how small and how big it can get
+local CALM = 8                          -- seconds until it steps back while nobody uses it
+
+local usedAt = 0
+local standing                          -- does it take the place of the game's own chat?
+
+-- everything inside for the size that it has
+local function Arrange(wide, high)
+  window.full = { wide, high }
+  window.body:SetWidth(wide)
+  window.body:SetHeight(high)
+  window.inside:SetWidth(wide - 16)
+  window.inside:SetHeight(high - BAR - 8)
+  window.view:Fit(wide - 16, high - BAR - 8)
+end
+
+local function Pulled()
+  if not window.pulled then
+    return
+  end
+
+  window.pulled = false
+  window:StopMovingOrSizing()
+
+  local wide, high = BN.Round(window:GetWidth()), BN.Round(window:GetHeight())
+  local x, y = UI.Middle(window)
+
+  BN.SetPlace("chatsize", { wide, high })
+
+  if x then
+    BN.SetPlace("chat", { BN.Round(x), BN.Round(y) })
+  end
+
+  Arrange(wide, high)
+  BN.Changed()
+end
+
+-- Escape closes it, but not while it's the only chat
+local function Escapes(on)
+  for index = #UISpecialFrames, 1, -1 do
+    if UISpecialFrames[index] == "BullNecessitiesChat" then
+      table.remove(UISpecialFrames, index)
+    end
+  end
+
+  if on then
+    tinsert(UISpecialFrames, "BullNecessitiesChat")
+  end
+end
 
 local function Build()
+  local size = BN.Place("chatsize")
+  local wide = BN.Clamp(type(size) == "table" and tonumber(size[1]) or WIDE, LEAST, MOST)
+  local high = BN.Clamp(type(size) == "table" and tonumber(size[2]) or HIGH, LOW, TALL)
+
   window = CreateFrame("Frame", "BullNecessitiesChat", UIParent)
-  window:SetWidth(WIDE)
-  window:SetHeight(HIGH)
+  window:SetWidth(wide)
+  window:SetHeight(high)
   window:SetFrameStrata("HIGH")
   window:SetToplevel(true)
   window:Hide()
-  UI.Fill(window, 0.085, 0.065, 0.115, 0.96)
-  UI.Edge(window, 0.75)
+  window.ground = UI.Fill(window, 0.085, 0.065, 0.115, 0.96)
+  window.edge = UI.Edge(window, 0.75)
   -- above the game's own chat
   UI.Place(window, "chat", -262, -32)
   UI.Drag(window, "chat")
-  tinsert(UISpecialFrames, "BullNecessitiesChat")
+  window:SetResizable(true)
+  window:SetMinResize(LEAST, LOW)
+  window:SetMaxResize(MOST, TALL)
+  Escapes(not BN.ChatOnly())
 
   local body = UI.Body(window)
 
   UI.Moo(window, 12, 6, -4, 26)
   window.words = UI.Line(window, "GameFontNormal", 38, -11, 190)
-  window.wide = UI.Button(body, "Big window", WIDE - 142, -7, 82, function()
+  window.wide = UI.Button(body, "Big window", 0, 0, 82, function()
     window:Hide()
     BN.OpenPage("chat")
   end, "quiet", 20)
+  UI.Corner(window.wide, -60, -7)
 
   local close = UI.Button(window, "", 0, 0, 20, function(_, which)
+    if BN.ChatOnly() then
+      window:Fold(true)
+      return
+    end
+
     window:Hide()
 
     if which == "RightButton" then
@@ -493,18 +940,39 @@ local function Build()
 
   close:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   UI.Corner(close, -7, -7)
-  UI.Tip(close, "Close", "What was said stays. /bull chat opens it again. For ten minutes the next whisper only brings the bar at the top.\n\nRight-click: it doesn't open by itself any more.")
+  UI.Tip(close, "Close", function()
+    return BN.ChatOnly() and "It's your only chat right now, so its bar stays." or
+      "What was said stays. /bull chat opens it again. For ten minutes the next whisper only brings the bar at the top.\n\nRight-click: it doesn't open by itself any more."
+  end)
   UI.Art(close, "Cross", 4, -4, 12, 12, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
   UI.Fold(window, FOLDED, BAR, -31, -7, 20)
 
   local inside = CreateFrame("Frame", nil, body)
 
   inside:SetPoint("TOPLEFT", 8, -BAR)
-  inside:SetWidth(WIDE - 16)
-  inside:SetHeight(HIGH - BAR - 8)
-  window.view = BN.ChatView(inside, WIDE - 16, HIGH - BAR - 8)
-  window:SetScript("OnShow", BN.Changed)
+  window.inside = inside
+  window.view = BN.ChatView(inside, wide - 16, high - BAR - 8, TALL)
+
+  local grip = UI.Grip(body, 13)
+
+  grip:SetScript("OnMouseDown", function()
+    window.pulled = true
+    window:StartSizing("BOTTOMRIGHT")
+  end)
+  grip:SetScript("OnMouseUp", Pulled)
+  UI.Tip(grip, "Size", "Pull here to make it bigger or smaller.")
+  window:SetScript("OnSizeChanged", function(_, now, tall)
+    if window.pulled then
+      Arrange(now, tall)
+    end
+  end)
+  Arrange(wide, high)
+  window:SetScript("OnShow", function()
+    usedAt = GetTime()
+    BN.Changed()
+  end)
   window:SetScript("OnHide", function()
+    Pulled()
     closedAt = GetTime()
     BN.Changed()
   end)
@@ -553,25 +1021,106 @@ function BN.ToggleChat(name)
 
   if name then
     BN.OpenTalk(name)
-    window.view.box:SetFocus()
+    window.view:Focus()
   elseif window and window:IsShown() and not window.folded then
-    window:Hide()
+    if BN.ChatOnly() then
+      window:Fold(true)
+    else
+      window:Hide()
+    end
   else
     BN.OpenTalk()
   end
 end
 
--- the key: opens it with the one who has written last, ready to answer
-function BN.AnswerChat()
-  local best
+-- Is it the only chat? Then the game's own one is hidden, see ChatGame.lua.
+function BN.ChatOnly()
+  return BN.opt.chat and BN.opt.chatgroups and BN.opt.chatonly and true or false
+end
 
-  for _, one in ipairs(Chat.List()) do
-    best = best or not one.group and one.key or nil
+-- the line that one writes in, for the game's own line, which comes to the same place when there's no other chat
+function BN.ChatLine()
+  return window and window.view
+end
+
+-- As the only chat it's always there, except for when its page is open. The first time it's where the game's chat was.
+local function Stand()
+  local only = BN.ChatOnly()
+
+  if only ~= standing then
+    standing = only
+
+    if only and not window then
+      Build()
+
+      local old = _G.ChatFrame1
+      local left, bottom = old and old:GetLeft(), old and old:GetBottom()
+
+      if not BN.Place("chat") and left then
+        window:ClearAllPoints()
+        window:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", max(4, left - 10), max(4, bottom - 32))
+      end
+    end
+
+    if window then
+      Escapes(not only)
+    end
   end
 
-  BN.OpenTalk(best)
-  window.view.box:SetFocus()
+  if only and not window:IsShown() and not BN.PageOpen("chat") then
+    window:Show()
+  end
 end
+
+-- While nobody uses it, the only chat steps back: the words stay, and one sees the game through the rest of it.
+local function Calm()
+  if not window or not window:IsShown() then
+    return
+  end
+
+  local view = window.view
+  local writing = view.box:HasFocus() or view.find:HasFocus()
+  local strata = standing and not writing and "LOW" or "HIGH"
+
+  -- the only chat lies below your bags and the other windows of the game, like that one did, but not while you write
+  if window.strata ~= strata then
+    window.strata = strata
+    window:SetFrameStrata(strata)
+  end
+
+  if not standing or window.folded or window.pulled or writing or MouseIsOver(window) then
+    usedAt = GetTime()
+  end
+
+  local calm = GetTime() - usedAt > CALM
+
+  if calm == (window.calm or false) then
+    return
+  end
+
+  window.calm = calm
+  window.ground:SetAlpha(calm and 0.35 or 1)
+  view.back.back:SetAlpha(calm and 0.35 or 1)
+
+  for _, line in ipairs(window.edge) do
+    line:SetAlpha(calm and 0.3 or 1)
+  end
+
+  for _, part in ipairs({ view.side, view.find, view.box, view.send, view.title, view.invite, view.build, view.forget, window.wide }) do
+    part:SetAlpha(calm and 0.45 or 1)
+  end
+
+  for _, tab in ipairs(view.tabs) do
+    tab:SetAlpha(calm and 0.6 or 1)
+  end
+end
+
+BN.Start(function()
+  BN.Every(0.2, function()
+    Stand()
+    Calm()
+  end)
+end)
 
 BN.View(function()
   for _, view in ipairs(views) do
@@ -607,23 +1156,35 @@ end
 -- The page
 
 local page = { name = "chat", title = "Moo Chat", plain = "whispers, groups", moo = 12, hat = "HatChat", tip =
-  "Whispers like in a messenger: one talk per player, with everything that was said before. Guild, group and world chat, too." }
+  "Whispers like in a messenger: one talk per player, with everything that was said before. Guild, group and world chat, too, and it can take the place of the game's own chat." }
 local ticks = {}
 local TICKS = { { "chat", "Moo Chat is on", "Without the tick nothing is written down, and no window opens." },
   { "chatopen", "Open by itself when somebody whispers", "The small window. In a fight it waits until that's over." },
   { "chatown", "Take whispers out of the normal chat", "They're only here then. In a fight, and while this window doesn't open by itself, they're in the normal chat, too, so that you never miss one." },
-  { "chatgroups", "Guild, group, raid and world chat, too", "What's said there is only kept until you log out." } }
+  { "chatgroups", "Tabs for all other chats, too", "What's said around you, guild, group, raid, world chat, Trade and other channels, and what the game says. That's only kept until you log out." },
+  { "chatenter", "Enter writes in here", "The key that you write with opens Moo Chat, in the tab that you were in last. R answers whoever has whispered last. A / still opens the game's own line, for commands." },
+  { "chatonly", "Hide the game's own chat", "Then Moo Chat is the only one. It stays open, and while you don't use it, one sees the game through it. The combat log is hidden, too. You can pull at its lower right corner to "
+    .. "change its size." } }
 
 -- how many are new, for the door
 page.badge = Chat.Unread
 
 function page.build(frame)
-  local high = BN.HIGH - 50
+  local high = BN.HIGH - 69
 
   page.view = BN.ChatView(frame, BN.WIDE, high)
 
   for index, one in ipairs(TICKS) do
-    local tick = UI.Tick(frame, one[2], index > 2 and 282 or 2, -high - 10 - (index - 1) % 2 * 19, 262, function(on) BN.opt[one[1]] = on end)
+    local tick = UI.Tick(frame, one[2], index > 3 and 282 or 2, -high - 10 - (index - 1) % 3 * 19, 262, function(on)
+      BN.opt[one[1]] = on
+
+      -- the only chat has to have everything
+      if one[1] == "chatonly" and on then
+        BN.opt.chat, BN.opt.chatgroups = true, true
+      end
+
+      BN.ChatKeys()
+    end)
 
     UI.Tip(tick, one[2], one[3])
     ticks[#ticks + 1] = { tick, one[1] }
@@ -656,13 +1217,17 @@ function page.show(key)
 end
 
 function page.refresh()
+  local only = BN.ChatOnly()
+
   for _, one in ipairs(ticks) do
-    one[1]:Set(BN.opt[one[2]])
+    one[1]:Set(BN.opt[one[2]] and (one[2] ~= "chatonly" or only))
 
     -- another addon opens a window already
     if one[2] == "chatopen" then
-      one[1]:Usable(not Other())
+      one[1]:Usable(not Other() and not only)
       one[1].label:SetText(Other() and "WIM opens a window already, so this one doesn't" or TICKS[2][2])
+    elseif one[2] == "chatown" then
+      one[1]:Usable(not only)
     end
   end
 
@@ -670,3 +1235,65 @@ function page.refresh()
 end
 
 BN.Page(page)
+
+-- Writing, without the mouse
+
+-- the cursor goes into the line, wherever that's open
+local function Write(letters)
+  if BN.PageOpen("chat") then
+    page.view:Focus(letters)
+  else
+    BN.OpenTalk()
+    window.view:Focus(letters)
+  end
+end
+
+-- The key that one writes with: into the talk that you were in last. letters: what that key would write itself, see ChatGame.lua.
+function BN.WriteChat(letters)
+  if not current then
+    Switch(Before() or Last())
+  elseif not Target() then
+    Switch(Last())
+  end
+
+  -- there's nobody to write to in here, so the game's own line has to do
+  if not current or not Target() then
+    ChatFrame_OpenChat("")
+    return
+  end
+
+  Write(letters)
+
+  if not BN.db.toldEnter then
+    BN.db.toldEnter = true
+    BN.Say("%s writes in Moo Chat now, in the tab that you were in last. A / still opens the game's own line for commands. The page Moo Chat has a tick to switch that off, and one to hide the game's own chat.",
+      BN.EnterKey() or "Enter")
+  end
+end
+
+-- a whisper to somebody. text: what's in the line already
+function BN.WriteTo(name, text, letters)
+  Chat.Begin(name)
+  Switch(name)
+
+  if text and text ~= "" then
+    for _, view in ipairs(views) do
+      view.box:Write(text)
+    end
+
+    drafts[name] = text
+  end
+
+  Write(letters)
+end
+
+-- the key that answers: opens it with the one who has written last
+function BN.AnswerChat(letters)
+  local name = Newest()
+
+  if name then
+    BN.WriteTo(name, nil, letters)
+  else
+    BN.WriteChat(letters)
+  end
+end

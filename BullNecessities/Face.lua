@@ -246,9 +246,9 @@ function UI.Face(parent, width, x, tip, onClick)
     UI.Tip(head, "Moophisto", tip)
   end
 
-  -- He needs room above the window. When there is less of it, he gets smaller.
+  -- He needs room above the window. When there is less of it, he gets smaller. The bar with the modules may hang there, too.
   function face:Fit()
-    local top, edge, need = UIParent:GetTop(), parent:GetTop(), EDGE * self.k + 4
+    local top, edge, need = BN.Modules and BN.Modules.Above(parent) or UIParent:GetTop(), parent:GetTop(), EDGE * self.k + 4
     local scale = top and edge and max(0.5, min(1, (top - edge) / need)) or 1
 
     self:SetScale(scale)

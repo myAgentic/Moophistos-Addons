@@ -886,9 +886,56 @@ end)
 
 -- For other addons: BullNecessities.Farm(item) opens the guide for an item, BullNecessities.CanFarm(item) says whether there is one, and
 -- BullNecessities.Lead("Dalaran", 48.2, 39.1, "Tailoring: Torment Master") lets the hand lead to a place on a map of the game.
+-- BullNecessities.BuildAffixes() says which affixes the build that you follow wants, as Ebonhold's numbers for their families, and the name of that build.
+-- BullNecessities.Builds() says which build every character of yours on this realm follows, and the Echoes in it.
 local door = {}
 
+-- A whisper that's ready to go out, for Moophisto's Tradesman Panel and whoever else wants to. true when Moo Chat has taken it.
+function door.Whisper(name, text)
+  return BN.TakeWhisper and BN.TakeWhisper(name, text) or false
+end
+
 _G.BullNecessities = door
+
+function door.BuildAffixes()
+  local build = BN.ready and BN.Build()
+
+  if build then
+    return BN.Copy(build.affixes or {}), build.name
+  end
+end
+
+-- name of the character -> { id, at, name, class, echoes = { { number of the Echo, stacks }, ... } }, what counts most first. at: when it was changed for the last time
+local told = {}                         -- the same, until something in the build changes
+
+function door.Builds()
+  local list, realm = {}, "-" .. GetRealmName()
+
+  for key, one in pairs(BN.ready and BN.db.characters or {}) do
+    local who = type(key) == "string" and string.sub(key, -#realm) == realm and string.sub(key, 1, -#realm - 1)
+    local build = who and type(one) == "table" and one.build and BN.BuildById(one.build)
+
+    if build and build.class == (key == BN.name .. realm and BN.class or one.class) then
+      local old, echoes = told[who], {}
+
+      if not old or old.id ~= build.id or old.at ~= build.at or old.name ~= build.name or old.count ~= #build.echoes then
+        for _, wish in ipairs(build.echoes) do
+          local echo = BN.Echoes.Echo(wish.g, build.class)
+
+          echoes[#echoes + 1] = echo and { BN.Echoes.TomeOf(echo), wish.n or 0 } or nil
+        end
+
+        -- as long as the game doesn't know all of them it's asked again
+        old = { id = build.id, at = build.at, name = build.name, class = build.class, echoes = echoes, count = #echoes }
+        told[who] = old
+      end
+
+      list[who] = old
+    end
+  end
+
+  return list
+end
 
 function door.CanFarm(item)
   local thing = BN.ready and Farm.Thing(item)

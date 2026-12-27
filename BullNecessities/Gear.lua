@@ -13,6 +13,7 @@ local RARE = 3                          -- affixes only go on gear that's at lea
 local OLD = 10000                       -- affixes have numbers from here up, smaller ones are the game's own endings
 local MORE = 1.04                       -- something in the bags has to be this much better before it's worth a word
 local PATIENCE = 6                      -- seconds for the server to answer
+local BANK = 30                         -- and for the gold to come out of the Warband bank
 
 -- the places of the body, and which kinds of affixes go there: 1 offense, 2 defense, 3 resource, 4 utility, 5 movement
 local PLACES = { { 1, "Head", "24" }, { 2, "Neck", "13" }, { 3, "Shoulders", "24" }, { 15, "Back", "24" }, { 5, "Chest", "24" }, { 9, "Wrists", "24" }, { 10, "Hands", "14" },
@@ -45,10 +46,13 @@ Gear.PLACES = PLACES
 Gear.TWICE = "On a two-handed weapon an affix counts double. With Titan's Grip, the talent or the Echo, you can hold two of them, but then an axe, a mace or a sword only counts once, like any "
   .. "other weapon. Polearms and staves still count double."
 
+Gear.ANVIL = "That takes an Enchanted Anvil: next to one with its window open, or anywhere with the portable one from Ebonhold's shop."
+
 local worn, wornAt = {}, -1             -- what you wear, read again when it has changed
 local bags, bagsAt
 local words = {}                        -- an enchant's number -> what it does
 local job                               -- the affix that's being put on: { slot, family, at, why, done }
+local round                             -- several of them, one after the other: { list, at = the place in it, done, rest = when the next one is due }
 
 -- Reading
 
@@ -196,20 +200,60 @@ local function PlaceOf(slot)
   end
 end
 
--- slot -> family. What's high on the list gets its place first, a place that takes few kinds goes before one that takes all, and what you wear already stays
--- where it is.
+function Gear.PlaceName(slot)
+  local _, place = PlaceOf(slot)
+
+  return place and place[2]
+end
+
+-- slot -> family. What you wear already stays where it is, and an affix goes where the build has it, when somebody has seen that. All others: what's high on the
+-- list gets its place first, and a place that takes few kinds goes before one that takes all.
 function Gear.Plan(build)
-  local held, plan = {}, {}             -- index of a place -> index in the list
+  local held, plan, spots = {}, {}, build.spots or {}     -- index of a place -> index in the list
+  local shut, fixed = {}, {}            -- places, and what's on the list, that nothing moves any more
+
+  local function Fix(at, index)
+    held[at], shut[at], fixed[index] = index, true, true
+  end
+
+  for index, family in ipairs(build.affixes) do
+    local best, most
+
+    for at, place in ipairs(PLACES) do
+      local one = Gear.Worn(place[1])
+      local worth = one and one.affix == family and not shut[at] and Takes(place, family) and (one.rank or 0) + (one.double and 0.5 or 0)
+
+      if worth and (not best or worth > most) then
+        best, most = at, worth
+      end
+    end
+
+    if best then
+      Fix(best, index)
+    end
+  end
+
+  for at, place in ipairs(PLACES) do
+    for index, family in ipairs(build.affixes) do
+      if spots[place[1]] == family and not fixed[index] and not shut[at] and Takes(place, family) and Gear.Worn(place[1]) then
+        Fix(at, index)
+      end
+    end
+  end
+
+  local main = Gear.Worn(16)
+  local bare = false                    -- the second time it's about the places where you wear nothing yet
 
   local function Try(index, seen)
     local family, order = build.affixes[index], {}
 
     for at, place in ipairs(PLACES) do
-      if not seen[at] and Takes(place, family) then
-        local one = Gear.Worn(place[1])
+      local one = Gear.Worn(place[1])
 
-        -- A two-handed weapon doubles it, so what matters most goes there. A place where you wear nothing yet comes last, but it wants one, too.
-        order[#order + 1] = { at, (not one and 30 or one.affix == family and 0 or 10) + #place[3] + at / 100 - (one and one.double and 0.5 or 0) }
+      -- next to a two-handed weapon the other hand has nothing to put it on
+      if not seen[at] and not shut[at] and Takes(place, family) and (one == nil) == bare and (one or place[1] ~= 17 or not main or main.kind ~= "INVTYPE_2HWEAPON") then
+        -- a two-handed weapon doubles it, so what matters most goes there
+        order[#order + 1] = { at, #place[3] + at / 100 - (one and one.double and 0.5 or 0) }
       end
     end
 
@@ -228,8 +272,12 @@ function Gear.Plan(build)
     return false
   end
 
-  for index = 1, #build.affixes do
-    Try(index, {})
+  for _, empty in ipairs({ false, true }) do
+    bare = empty
+
+    for index = 1, #build.affixes do
+      fixed[index] = fixed[index] or Try(index, {}) or nil
+    end
   end
 
   for at, index in pairs(held) do
@@ -543,7 +591,7 @@ function Gear.Look(build, slot, plan)
     local now, known = one.affix.now, one.affix.rank
 
     if now < TOP and (known or 0) > now then
-      one.todo[#one.todo + 1] = "affix learned, put it on"
+      one.todo[#one.todo + 1] = "affix learned"
     elseif now == 0 then
       one.todo[#one.todo + 1] = "affix not learned"
     elseif now < TOP then
@@ -582,28 +630,43 @@ function Gear.CanPut(one)
     return false, "It's on there already."
   elseif piece.foreign then
     return false, "This piece has one of the game's own endings, so no affix goes on it."
-  elseif GetMoney() < affix.cost then
+  elseif not BN.CanPay(affix.cost) then
     return false, "You don't have enough gold for it."
   elseif not BN.Belt.CanSalvage() then
-    return false, "That takes an Enchanted Anvil: next to one with its window open, or anywhere with the portable one from Ebonhold's shop."
+    return false, Gear.ANVIL
   end
 
   return true
 end
 
 function Gear.Putting()
-  return job
+  return job or round
 end
 
-function Gear.Put(one)
+-- most: what else needs gold right after this, so that one trip to the bank is enough
+function Gear.Put(one, most)
   local ok, why = Gear.CanPut(one)
 
   if job or not ok then
     return false, why or "One moment, the last one is still going."
   end
 
-  job = { slot = one.slot, name = one.affix.name, at = GetTime() }
-  BN.Call(_G.ExtractionService.RequestApplyAffix, one.affix.spell, BODY, one.slot - 1)
+  local mine = { slot = one.slot, name = one.affix.name, at = GetTime(), paying = true }
+
+  job = mine
+  BN.Pay(one.affix.cost, max(most or 0, one.affix.cost), function(paid)
+    if job ~= mine then
+      return
+    end
+
+    mine.paying, mine.at = nil, GetTime()
+
+    if paid then
+      BN.Call(_G.ExtractionService.RequestApplyAffix, one.affix.spell, BODY, one.slot - 1)
+    else
+      mine.why = "there's not enough gold."
+    end
+  end)
 
   return true
 end
@@ -619,8 +682,8 @@ function Gear.AskPut(one)
 
   local affix, old = one.affix, one.worn.affix
 
-  BN.UI.Ask("Put this affix on?", format("%s goes on your %s for %s.%s", BN.Kind(affix.sort, affix.name .. " " .. (BN.ROMAN[affix.rank] or affix.rank)), one.worn.name, BN.Money(affix.cost), old and
-    old ~= affix.family and format(" It takes the place of %s.", (BN.Affix(old) or {}).name or "the old one") or ""), "Put it on", function()
+  BN.UI.Ask("Enhance this item?", format("%s goes on your %s for %s.%s", BN.Kind(affix.sort, affix.name .. " " .. (BN.ROMAN[affix.rank] or affix.rank)), one.worn.name, BN.Money(affix.cost), old and
+    old ~= affix.family and format(" It takes the place of %s.", (BN.Affix(old) or {}).name or "the old one") or ""), "Enhance it", function()
       local done, no = Gear.Put(one)
 
       if not done then
@@ -629,15 +692,128 @@ function Gear.AskPut(one)
     end, "Not now")
 end
 
+-- Everything that a build wants and you've learned at rank V, but that isn't on your gear yet, as Gear.For gives it: { one, ... }, and what all of it costs. Lower ranks are only put on
+-- one by one, by hand.
+function Gear.Ready(build)
+  local list, plan, sum = {}, Gear.Plan(build), 0
+
+  for _, place in ipairs(PLACES) do
+    local one = plan[place[1]] and Gear.For(plan[place[1]], place[1])
+    local piece, affix = one and one.worn, one and one.affix
+
+    if piece and affix.spell and affix.rank == TOP and affix.now < TOP and piece.quality >= RARE and not piece.foreign then
+      list[#list + 1], sum = one, sum + affix.cost
+    end
+  end
+
+  return list, sum
+end
+
+-- the round is over: how many are on, and what has stopped it
+local function Finish(why)
+  local one = round
+
+  round = nil
+  BN.Say(why and "%s on now. %s" or "%s on now.", BN.Plural(one.done, "affix is", "affixes are"), why)
+  BN.Changed()
+end
+
+local function Next()
+  local rest = 0
+
+  round.at, round.rest = round.at + 1, nil
+
+  for index = round.at, #round.list do
+    rest = rest + round.list[index].affix.cost
+  end
+
+  local old = round.list[round.at]
+
+  if not old then
+    return Finish()
+  end
+
+  -- what you wear may have changed since the click
+  local one = Gear.For(old.affix.family, old.slot)
+
+  if not one or not one.worn or one.worn.link ~= old.worn.link then
+    return Next()
+  end
+
+  local ok, why = Gear.Put(one, rest)
+
+  if not ok then
+    Finish(why)
+  end
+end
+
+function Gear.PutAll(list)
+  if not Gear.Putting() and list[1] then
+    round = { list = list, at = 0, done = 0 }
+    Next()
+  end
+end
+
+-- the one that's going on right now is still finished
+function Gear.StopAll()
+  if round then
+    round.list = { unpack(round.list, 1, round.at) }
+  end
+end
+
+-- how far the round is: which one it's at, and of how many. nil when there's none.
+function Gear.Round()
+  if round then
+    return min(round.at, #round.list), #round.list
+  end
+end
+
+-- the same with a question before it that names all of them
+function Gear.AskAll(build)
+  local list, sum = Gear.Ready(build)
+  local lines = {}
+
+  if not list[1] then
+    return
+  elseif not BN.Belt.CanSalvage() then
+    return BN.Say(Gear.ANVIL)
+  elseif not BN.CanPay(list[1].affix.cost) then
+    return BN.Say("You don't have enough gold for it.")
+  end
+
+  for index, one in ipairs(list) do
+    local old = one.worn.affix and one.worn.affix ~= one.affix.family and BN.Affix(one.worn.affix)
+
+    lines[index] = BN.Kind(one.affix.sort, one.affix.name .. " " .. (BN.ROMAN[one.affix.rank] or one.affix.rank)) .. ": " .. one.worn.name
+      .. (old and BN.UI.GREY .. ", " .. BN.Tongue("instead of") .. " " .. old.name .. "|r" or "")
+  end
+
+  BN.UI.Ask(#list == 1 and "Enhance this item?" or format("Enhance %d items?", #list), table.concat(lines, "\n") .. "\n\n" .. BN.Speak("All of it costs %s.", BN.Money(sum))
+    .. (BN.CanPay(sum) and "" or " " .. BN.Tongue("You don't have that much, so I do as many as it's enough for.")), "Enhance them", function() Gear.PutAll(list) end, "Not now")
+end
+
 local function Watch()
-  if not job then
+  if round and not job and round.rest and GetTime() >= round.rest then
+    return Next()
+  elseif not job or job.paying and GetTime() - job.at < BANK then
     return
   end
 
   if job.done or job.why or GetTime() - job.at > PATIENCE then
-    BN.Say(job.done and "%s is on now." or "%s isn't on: %s", job.name, job.why or "the server hasn't answered.")
+    local one = job
+
     job = nil
     Gear.Forget()
+
+    if round and one.done then
+      -- the game needs a moment until it knows what you wear now
+      round.done, round.rest = round.done + 1, GetTime() + 0.5
+    elseif round then
+      Finish(BN.Speak("%s isn't on: %s", one.name, BN.Tongue(one.why or "the server hasn't answered.")))
+    else
+      BN.Say(one.done and "%s is on now." or "%s isn't on: %s", one.name, one.why or "the server hasn't answered.")
+    end
+
     BN.Changed()
   end
 end

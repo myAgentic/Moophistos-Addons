@@ -1,6 +1,6 @@
 -- What other players have, as far as EbonAPI knows it. Its players tell each other their builds, and since version 3.3.0 their talents and glyphs,
--- too, through a hidden channel of its own. It keeps all of that, and hands it out at a door that's meant for other addons. So nothing is taken from
--- the channel itself, and without EbonAPI there's nothing here.
+-- too, through a hidden channel of its own. It keeps all of that, and hands it out at a door that's meant for other addons. Without EbonAPI there's
+-- what Ear.lua has heard in that channel.
 
 local _, BN = ...
 
@@ -21,6 +21,7 @@ BN.Api = Api
 local builds = {}                       -- class -> { { by, slot, echoes = { { number, count }, ... }, locked = { number, ... } }, ... }
 local job                               -- what is being read: { names, at, class, list }
 local readAt = {}                       -- class -> when that was done last
+local earOf = {}                        -- class -> which state of what Ear.lua has heard is in there
 
 -- 64 signs stand for the numbers 0 to 63, four of them for an Echo and one more for how often one has it
 local value = {}
@@ -55,7 +56,32 @@ end
 
 -- is there somebody to ask?
 function Api.Ready()
-  return Handle() ~= nil
+  return Handle() ~= nil or BN.Ear.On()
+end
+
+-- one build out of its two texts, or nil when they make no sense
+local function Decode(name, slot, locked, echoes)
+  if #echoes < 5 or #echoes % 5 ~= 0 or #locked % 4 ~= 0 or #echoes > 800 then
+    return nil
+  end
+
+  local build = { by = name, slot = tonumber(slot), echoes = {}, locked = {} }
+
+  for at = 1, #echoes, 5 do
+    local id, count = Number(echoes, at), value[byte(echoes, at + 4) or 0]
+
+    if not id or not count or count == 0 then
+      return nil
+    end
+
+    build.echoes[#build.echoes + 1] = { id, count }
+  end
+
+  for at = 1, #locked, 4 do
+    build.locked[#build.locked + 1] = Number(locked, at)
+  end
+
+  return build
 end
 
 local function ReadPlayer(text, class, list)
@@ -68,24 +94,7 @@ local function ReadPlayer(text, class, list)
   for one in gmatch(all, "[^;]+") do
     local slot, locked, echoes = match(one, "^(%d+),[^,]*,[^,]*,([^,]*),([^,]*)$")
 
-    if slot and #echoes >= 5 and #echoes % 5 == 0 and #locked % 4 == 0 and #echoes <= 800 then
-      local build, good = { by = name, slot = tonumber(slot), echoes = {}, locked = {} }, true
-
-      for at = 1, #echoes, 5 do
-        local id, count = Number(echoes, at), value[byte(echoes, at + 4) or 0]
-
-        good = good and id and count and count > 0
-        build.echoes[#build.echoes + 1] = { id, count }
-      end
-
-      for at = 1, #locked, 4 do
-        build.locked[#build.locked + 1] = Number(locked, at)
-      end
-
-      if good then
-        list[#list + 1] = build
-      end
-    end
+    list[#list + 1] = slot and Decode(name, slot, locked, echoes) or nil
   end
 end
 
@@ -116,10 +125,25 @@ local function Work()
   end
 end
 
--- The builds of the other players of a class. They are read a few at a time, so the first answer is an empty list, and the pages hear of it when it's
--- complete. The second value: is it still being read?
-function Api.Builds(class)
+local NONE = {}
+
+-- They are read a few at a time, so the first answer is an empty list, and the pages hear of it when it's complete.
+local function Live(class)
   local handle = Handle()
+
+  if not handle then
+    local heard, state = BN.Ear.Builds(class)
+
+    if earOf[class] ~= state then
+      earOf[class], builds[class] = state, {}
+
+      for _, one in ipairs(heard) do
+        builds[class][#builds[class] + 1] = Decode(one.by, one.slot, one.locked, one.echoes)
+      end
+    end
+
+    return builds[class], false
+  end
 
   if handle and not job and (not readAt[class] or GetTime() - readAt[class] > AGAIN) then
     local names = BN.Call(handle.SharedNames, handle, THEIRS)
@@ -132,7 +156,37 @@ function Api.Builds(class)
     end
   end
 
-  return builds[class] or {}, job ~= nil and job.class == class
+  return builds[class] or NONE, job ~= nil and job.class == class
+end
+
+-- The builds of the other players of a class: those that you've heard of, and after them the ones that were known when this addon was made, see Data/Players.lua. The second value: is it
+-- still being read?
+local both = {}                         -- class -> { of = the ones that you've heard of, list = all }
+
+function Api.Builds(class)
+  local live, reading = Live(class)
+
+  if not both[class] or both[class].of ~= live then
+    local known, all = {}, {}
+
+    for _, one in ipairs(live) do
+      known[one.by .. ":" .. one.slot], all[#all + 1] = true, one
+    end
+
+    for _, text in ipairs(BN.PLAYERS and BN.PLAYERS[class] or {}) do
+      local name, slot, day, echoes, locked = match(text, "^([^|]+)|(%d+)|(%d+)|([^|]*)|([^|]*)$")
+      local build = name and name ~= BN.name and not known[name .. ":" .. slot] and Decode(name, slot, locked, echoes)
+
+      if build then
+        -- "Dec 23", like the ones from the website
+        build.day, all[#all + 1] = (string.gsub(date("!%b %d", tonumber(day) * 86400), " 0", " ")), build
+      end
+    end
+
+    both[class] = { of = live, list = all }
+  end
+
+  return both[class].list, reading
 end
 
 -- Talents and glyphs, only for your own class, and only while its part EbonSpecs is switched on: { { role = "tank"/"healer"/"dps", n = players with

@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.1 Beta
+Bull Necessities by Moophisto 1.2 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -25,29 +25,52 @@ This is a beta: it's new, it's being actively updated, and some info might be wr
 https://github.com/myAgentic/Moophistos-Addons
 
 
-NEW IN 1.1 BETA
+NEW IN 1.2 BETA
 
-A hotfix for the display errors:
-- Moophisto's Tradesman Panel, the professions and MooRanks open again, without a loose box in the corner of the screen, and the tabs at the
-  auction house have their pages. (Since 1.0.1.)
-- The window makes room when you open the auction house or the guild bank from the page Toolbelt.
-- No more cut-off words: contracts on the page Toolbelt have two lines now, and on every page a text that's too long for its place gets a
-  little smaller instead of ending in dots.
-- The map over the screen is far more see-through. Put the mouse on it: drag it by the small bar at its top, pull at its corner for another
-  size and shape, turn the wheel on the bar to get closer, or with Shift to make it more or less see-through. A tick locks it.
+The affixes of a build, with a button on every line:
+- "Enhance" when you know the affix already: it goes on your item in the same slot that the build shows. It asks first, with the item and the
+  price. "Enhance all" does it for everything that you know at rank V, one after the other.
+- "Learn" when something in your bags can teach you the V.
+- "Buy" when you don't have it: straight to the auction house, to everything that has this affix at rank V, the cheapest first. "Buy what's
+  missing" shows all of them at once, and on the tab Echoes a button leads to the tomes that your build still needs.
+- Where somebody has seen on which slot a player wears an affix, the build remembers it. What you wear already stays where it is.
 
-Fixed, too:
-- Builds that players on a Torment share, and their offers and reviews in Moophisto's Tradesman Panel, never got to anybody else, because
-  Ebonhold puts "[Torment IV]" in front of everything they say. Whoever wants to see them needs this version. The list Others also shows yours now.
-- "Craft next" on the page Professions: it says the game's own reason when something is in the way, like "Requires Anvil", gives a slow
-  server its time, and waits while you click the item that an enchant goes onto.
-- Learning affixes from old gear: only rank V is offered. Lower ranks are behind a tick, one by one.
-- "Tip the creator" has the right name now: Moophisto.
+Builds of real players:
+- 507 Echo builds of players on Fresh Start come along, in all ten classes: what players with EbonAPI had told each other until December 27.
+  Newer ones come in while you play. So the list Others is never empty, and Moophisto's pick knows what people really use.
+- A list for every class, with the talent trees of all ten.
+- Top Leaderboard Builds: the ten best of each class with their own gear and their own stats. 37 of these 100 have their own Echoes in here, too.
+  For the rest you see a real build of somebody else that goes best with their stats, and every tab says where it's from. They don't look
+  alike any more.
+- Talents and glyphs of players of every class. Players with EbonAPI and its module EbonSpecs say theirs at level 80. This listens, with or
+  without EbonAPI, and players with this addon pass on what they've heard. So the list grows while you play.
+- Talent trees of Hunters can be read, too. The game has more talents in them than Ebonhold's website shows, so whoever plays a class like that
+  tells the others how its trees really look.
+- Affixes: each one says which piece it goes on best, and the tabs Gear and Affixes agree with each other.
+- Stats: what a top player has, next to what you have.
+- "Ask a player" also says how far somebody is in the skill tree's Endless ones, like Endless Harvest and Endless Growth.
+
+Moo Chat can take the place of the game's own chat:
+- Enter opens Moo Chat in the tab that you were in last, with the cursor in its line. Enter again sends, and your keys walk again. R answers
+  whoever has whispered last, and "Whisper" in the game's menus opens the talk in there, too.
+- A tab for everything: Main has it all in one, then what's said nearby, guild, party, raid, battleground, World, General, Trade and your other
+  channels, and Game with loot and messages. In front of the line it always says who's going to read it.
+- "Hide the game's own chat" on its page makes it your only chat. Pull at its lower right corner for any size.
 
 Also new:
-- Orbs of Lost Memories: one click forgets whatever isn't in your build, one after the other, and takes what your build wants out of the
-  new choices. With a tick it does that by itself at level 80. "Swap" on the page By the Tomes, or /bull swap.
-- Real talents and glyphs of players who have EbonAPI, by name: in "Ask a player", in their builds, and for the best players of your class.
+- The map over the screen shows everybody in your group with their name, and also you and them beside the map's own picture. The way in of the
+  Violet Hold for example lies there, so nobody was to be seen.
+- A bar with a tab for every module, like the one for the Toolbelt. One click opens a module, a second one closes it. Drag it by the bull at its
+  left, fold it up with the minus, or hide it with a right-click on the minus. /bull modules brings it back.
+- Not enough gold for affixes? What's missing comes out of your Warband bank, when you learn them from old gear and when you put them on.
+- In Moophisto's Tradesman Panel the affixes that your build wants stand out: golden while you don't know them yet, green when you do.
+- Its TomeSearch goes by the build that you follow here, on all of your characters, and no longer by an old one from EbonAPI.
+- It opens the auction house along with itself, if you own that part of Ebonhold's shop. Its settings can switch that off.
+- The map over the screen is bigger and closer from the start. Its bar and its outline only show while your mouse is at its edge.
+- Contracts of the call board that pay less because you've outgrown them are left out below 40%, not below 60%. The settings have the number.
+
+Fixed:
+- In Dalaran the map over the screen was a solid square, and Moophisto pointed the wrong way there.
 
 
 INSTALL
@@ -120,7 +143,10 @@ THE MAP OVER THE SCREEN (BETA)
   or further away, and with Shift to make the map more or less see-through. Pull at its lower right corner for another size and shape. The
   settings can lock it, and /bull map reset puts it back into the middle.
 - In a dungeon it shows where the bosses are, and the shortest way to the nearest one with moving arrows. When the last one on this floor is
-  dead, it says who is still alive on another one.
+  dead, it says who is still alive on another one. In the Violet Hold they come out one by one, so no way leads there.
+- Your group is there, too, each in the color of their class, and gray when they're dead. The game only knows places on the map's own picture.
+  Beside it players with this addon tell their group where they stand. Of all others the game at least says that they're close to you: then
+  their dots are right below you.
 - Ebonhold has changed some dungeons and may change more, so a way can be wrong. It learns from every run where players really walk.
 - On the world map there's a flat arrow for yourself instead of the game's own one, because that one gets out of shape while the mouse
   moves.
@@ -224,8 +250,9 @@ BY THE TOMES
   order from the talents, Echoes and glyphs, and says that it's a guess.
 - "Gear" goes through your gear place by place: what the top players wear there, a better thing from your bags, enchants, gems, glyphs and
   which affix belongs there, also for places where you wear nothing yet.
-- "Affixes" has them by kind and color: offense, defense, mobility and so on. An affix on a two-handed weapon counts double. With Titan's
-  Grip you can hold two of them, but then only polearms and staves count double.
+- "Affixes" has them by kind and color: offense, defense, mobility and so on. Every line says how it stands with you and has the button for the
+  next step: "Enhance" your item in that slot, "Learn" it from a piece in your bags, or "Buy" it at the auction house. An affix on a two-handed
+  weapon counts double. With Titan's Grip you can hold two of them, but then only polearms and staves count double.
 - "Swap" has the Echoes that aren't in your build. "Swap them all for me" asks once, and then it forgets them for Orbs of Lost Memories, the
   poorest first, and takes what your build wants out of each new choice of three, until the build is complete or your orbs are spent. One
   orb is one new choice. When a choice has nothing for your build it rolls again, or keeps a good Echo and forgets a poorer one instead. Each
@@ -281,8 +308,8 @@ TOOLBELT
   things have come together or your bags are nearly full, four seconds before with a No. It repairs, too.
 - "Auto loot" is for Scavenger's Eye: for each quality leave, take, disenchant or destroy, and which kinds of things. Before it destroys
   anything better than gray it asks.
-- "Affixes" has two lists. "All affixes" is what your class can have, with your rank, dropdowns and a search, and "Put it on" for the gear
-  that you wear. "Learn from old gear" shows the gear in your bags that has an affix, whether you know it already, and what the thing brings
+- "Affixes" has two lists. "All affixes" is what your class can have, with your rank, dropdowns and a search, "Enhance" for the gear
+  that you wear, and "Buy V" for what you don't know yet. "Learn from old gear" shows the gear in your bags that has an affix, whether you know it already, and what the thing brings
   at the auction house. Learning an affix destroys the item, so it always asks first, with the names of everything that would go, eight at
   once at most. What's in one of the game's equipment sets is never in the big button.
 - Three ticks save things for good: one for Ebonhold's own items, like Tormented Cloth and tomes, one for materials that contracts can ask
@@ -333,9 +360,21 @@ FROSTVEIL FINDER
 
 MOO CHAT
 
-- Every whisper gets a talk of its own at the left, the newest on top, and the number says how many lines you haven't read. Guild, party,
-  raid and world chat are there, too. Type below and press Enter. Shift-click puts an item in.
-- It remembers your talks for 30 days, up to 60 of them, only on your computer. "Delete" throws one away. Groups are forgotten
+- Every whisper gets a talk of its own at the left, the newest on top, and the number says how many lines you haven't read.
+- The tabs at the top have everything else. Main is all of it in one: whispers, what's said nearby, your guild, your group and what the game
+  says. A click on a name or on [Guild] opens that talk. World, General, Trade and other channels only have their own tabs, because they'd
+  bury the rest. Game has loot, experience and messages of the server and of other addons.
+- Enter opens it in the tab that you were in last, also after a logout. Type, Enter again, and it's sent. In front of the line it says who's
+  going to read it: in Main that's the one that you've written to last, and the Tab key takes the next one. Escape leaves the line, Up brings
+  back what you've sent, and Shift-click puts an item in.
+- R answers whoever has whispered last. "Whisper" in the game's menus opens the talk here, and so does Moophisto's Tradesman Panel.
+- A / goes to the game's own line, because commands like /cast and /roll only work there.
+- Whatever keys you've given to the game's "Open Chat" and "Reply" are the ones for this. Without the tick "Enter writes in here" the game has
+  them back.
+- "Hide the game's own chat" makes it the only one. Then it stays open, and while you don't use it, you see the game through it. The combat
+  log is hidden, too. Pull at its lower right corner for another size, drag it wherever you like. Without the tick the game's chat is back,
+  just as it was.
+- It remembers your talks for 30 days, up to 60 of them, only on your computer. "Delete" throws one away. What the tabs have is forgotten
   when you log out. What you've begun to write stays with the talk that it was meant for.
 - New whispers can open its small window, folded up while you're in a dungeon or a raid. When you close it, only its bar comes for ten
   minutes. /bull chat opens it, and /bull chat Moobert writes to Moobert. The settings on that page say what comes in there, and whether the

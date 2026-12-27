@@ -62,7 +62,8 @@ function BN.ZoneAt(map, x, y)
   local best, size
 
   for _, zone in pairs(BN.ZONES) do
-    if zone.map == map and Inside(zone, x, y) then
+    -- Dalaran hangs in the air above Crystalsong Forest. Only somebody who is up there means Dalaran.
+    if zone.map == map and zone.key ~= "Dalaran" and Inside(zone, x, y) then
       local this = (zone.left - zone.right) * (zone.top - zone.bottom)
 
       if not best or this < size then

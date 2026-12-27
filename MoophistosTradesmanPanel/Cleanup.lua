@@ -195,11 +195,11 @@ function TP.Suggest()
 end
 
 -- Something that you want to keep: "kept" (a right-click on the pages My bags or Clean up), "protected" (an alt-click for Ebonhold's own scrap
--- button), "wish" (a tome from your wishlist), or nil
+-- button), "wish" (a tome from your wishlist), "build" (it has a V that your build is missing), or nil
 function TP.Kept(key)
   local id = TP.Id(key)
 
-  return TP.realm.choice[id] == "keep" and "kept" or TP.Protected(id) and "protected" or TP.IsWished(id) and "wish" or nil
+  return TP.realm.choice[id] == "keep" and "kept" or TP.Protected(id) and "protected" or TP.IsWished(id) and "wish" or TP.BuildWants(key) == "new" and "build" or nil
 end
 
 -- never suggest this one again, or do so again

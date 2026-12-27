@@ -91,7 +91,7 @@ end
 function TP.ListName(key, name, quality)
   local top = TP.Affix(key)
 
-  return (top and "|cffc27bff" .. top.name .. "|r  " or "") .. TP.Colored(TP.BareName(key, name), quality)
+  return (top and TP.AffixName(top) .. "  " or "") .. TP.Colored(TP.BareName(key, name), quality)
 end
 
 -- can the thing itself be worth more than the V on it?
@@ -175,6 +175,76 @@ function TP.KnowsAffix(key)
   return known[key] or false
 end
 
+-- Your build. Bull Necessities by Moophisto knows which affixes it wants: that's the one that you follow there.
+local ASK = 1                           -- seconds between two times that it's asked
+local build = { at = -ASK, list = {}, has = {} }
+local buildSign = "nil"                 -- which one it was the last time
+
+local function Build()
+  if GetTime() - build.at >= ASK then
+    local suite, families, name = _G.BullNecessities, nil, nil
+
+    if type(suite) == "table" and type(suite.BuildAffixes) == "function" then
+      families, name = TP.Call(suite.BuildAffixes)
+    end
+
+    build = { at = GetTime(), name = type(families) == "table" and tostring(name or "") or nil, list = {}, has = {} }
+    TP.Affixes()
+
+    for _, family in ipairs(build.name and families or {}) do
+      local affix = byKey and byKey["V" .. tostring(family)]
+
+      if affix and not build.has[affix.key] then
+        build.has[affix.key], build.list[#build.list + 1] = true, affix
+      end
+    end
+
+    -- another build, or another list in it: what's sorted by it gets made anew
+    local sign = tostring(build.name)
+
+    for _, affix in ipairs(build.list) do
+      sign = sign .. " " .. affix.key
+    end
+
+    if sign ~= buildSign then
+      buildSign = sign
+      TP.Turn()
+    end
+  end
+
+  return build
+end
+
+-- Does your build want the V on this? "new": yes, and you don't know it yet. "known": yes, and you know it already. nil: no, or there's no build.
+function TP.BuildWants(key)
+  local affix = TP.AffixKey(key)
+
+  return affix and Build().has[affix] and (TP.KnowsAffix(affix) and "known" or "new") or nil
+end
+
+-- the name of your build, how many of its affixes you know, and how many it has. Without a build that has some: nil, and whether there's an addon for builds
+function TP.BuildAffixes()
+  local one, known = Build(), 0
+
+  for _, affix in ipairs(one.list) do
+    known = known + (TP.KnowsAffix(affix.key) and 1 or 0)
+  end
+
+  if not one.list[1] then
+    return nil, type(_G.BullNecessities) == "table"
+  end
+
+  return one.name, known, #one.list
+end
+
+-- The name of a V in color. What your build wants stands out: golden with a "!" as long as you don't know it, and green with a tick when you do.
+function TP.AffixName(affix)
+  local wants = TP.BuildWants(affix.key)
+
+  return wants == "new" and "|TInterface\\GossipFrame\\AvailableQuestIcon:13|t|cffffd100" .. affix.name .. "|r"
+    or wants == "known" and "|TInterface\\RaidFrame\\ReadyCheck-Ready:13|t|cff60e070" .. affix.name .. "|r" or "|cffc27bff" .. affix.name .. "|r"
+end
+
 -- the color of each kind, the same as in Bull Necessities by Moophisto: offensive, defensive, resource, utility, mobility
 TP.SORT_COLORS = { { 1, 0.4, 0.5 }, { 0.455, 0.706, 1 }, { 0.31, 0.84, 0.784 }, { 0.81, 0.61, 1 }, { 0.953, 0.69, 0.878 } }
 
@@ -202,9 +272,11 @@ function TP.AffixSuits(affix, class)
 end
 
 -- The V affixes that are for sale, as far as the last look goes: how many there are, how many of those this character can still learn, and what
--- the cheapest one of these costs. The second one is nil when the game hasn't said yet which ones it knows.
+-- the cheapest one of these costs, and what the anvil wants for it. The second one is nil when the game hasn't said yet which ones it knows. Then the same three
+-- for those that your build is missing.
 function TP.AffixNews()
   local all, new, low, anvil = 0, nil, nil, nil
+  local mine, least, work = 0, nil, nil
 
   for _, affix in ipairs(TP.Affixes()) do
     local price = TP.Price(affix.key)
@@ -223,11 +295,19 @@ function TP.AffixNews()
         if not low or price.low < low then
           low, anvil = price.low, affix.out and affix.out + (affix.on or 0) or nil
         end
+
+        if TP.BuildWants(affix.key) then
+          mine = mine + 1
+
+          if not least or price.low < least then
+            least, work = price.low, affix.out and affix.out + (affix.on or 0) or nil
+          end
+        end
       end
     end
   end
 
-  return all, new, low, anvil
+  return all, new, low, anvil, mine, least, work
 end
 
 -- what it does, who can use it, and what the anvil wants

@@ -533,7 +533,7 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
     local long = #list.items > count
 
     for index, row in ipairs(list.rows) do
-      local item = list.items[list.first + index - 1]
+      local item = index <= count and list.items[list.first + index - 1] or nil
 
       row.item = item
       UI.Show(row, item)
@@ -607,6 +607,18 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
   -- the next items are shown from this one on
   function list:To(first)
     self.first = max(1, first)
+  end
+
+  -- so many rows from now on, but not more than it was made with
+  function list:Rows(rows)
+    rows = max(1, min(#self.rows, rows))
+
+    if rows ~= count then
+      count, self.count = rows, rows
+      self:SetHeight(rows * height)
+      bar:SetHeight(rows * height - 2)
+      self:Set(self.items, self.empty:GetText())
+    end
   end
 
   -- shows these items. The place in the list stays as long as it is one. empty: what it says when there's nothing
@@ -1014,6 +1026,27 @@ function UI.Body(window)
   window.body = body
 
   return body
+end
+
+-- three short lines across the lower right corner, to pull at
+function UI.Grip(parent, size)
+  local grip = CreateFrame("Button", nil, parent)
+
+  grip:SetPoint("BOTTOMRIGHT", -1, 1)
+  grip:SetWidth(size)
+  grip:SetHeight(size)
+  grip:SetFrameLevel(parent:GetFrameLevel() + 20)
+
+  for index = 1, 3 do
+    local line = grip:CreateTexture(nil, "ARTWORK")
+    local far = size / 2 - 1
+
+    line:SetTexture(BN.ART .. "Thread")
+    line:SetVertexColor(0.98, 0.72, 0.36)
+    UI.Stretch(line, grip, far - index * size * 0.28, -far, far, index * size * 0.28 - far, 7)
+  end
+
+  return grip
 end
 
 -- moves a button to the upper right corner of its window

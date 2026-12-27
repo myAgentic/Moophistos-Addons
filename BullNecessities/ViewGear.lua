@@ -88,11 +88,16 @@ local function BuildRight()
     local one = view.look
     local affix = one and one.affix
 
-    if affix then
+    if affix and view.buys then
+      BN.BuyAffix(affix.family)
+    elseif affix then
       Gear.AskPut(one)
     end
   end, "plain", 20)
-  UI.Tip(part.put, "Put the affix on", "At an Enchanted Anvil with its window open, or anywhere with the Portable Affix-Anvil from Ebonhold's shop. You must have learned the affix.")
+  UI.Tip(part.put, function() return view.buys and "Buy" or "Enhance" end, function()
+    return view.buys and "Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first."
+      or "At an Enchanted Anvil with its window open, or anywhere with the Portable Affix-Anvil from Ebonhold's shop. You must have learned the affix."
+  end)
 
   for place = 1, 6 do
     local row = CreateFrame("Frame", nil, view)
@@ -229,13 +234,18 @@ local function DrawPlace(one, counts)
 
   local ready = counts and affix and not affix.full and (affix.rank or 0) > affix.now
 
+  -- who doesn't know it yet can buy something that has it
+  view.buys = affix ~= nil and not ready and not (counts and (affix.full or affix.rank == 5))
   UI.Show(part.wear, counts and one.better)
-  UI.Show(part.put, ready)
-  part.what:SetHeight((ready or counts and one.better) and 26 or 52)
+  UI.Show(part.put, ready or view.buys)
+  part.what:SetHeight((ready or view.buys or counts and one.better) and 26 or 52)
 
   if ready then
-    part.put:Words(Gear.Putting() and "One moment..." or format("Put %s on", affix.name))
+    part.put:Words(Gear.Putting() and "One moment..." or "Enhance")
     part.put:Usable(not Gear.Putting())
+  elseif view.buys then
+    part.put:Words(format("Buy %s V", affix.name))
+    part.put:Usable(true)
   end
 end
 

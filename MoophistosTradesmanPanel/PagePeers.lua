@@ -92,8 +92,8 @@ local function Whisper()
   local link = select(2, GetItemInfo(TP.Link(post.key))) or "[" .. name .. "]"
   local price = post.gold > 0 and format(" for %s gold%s", TP.Number(post.gold), post.count > 1 and " each" or "") or ""
 
-  ChatFrame_OpenChat(post.want and format("/w %s Hi! You're looking for %s? I have one%s. Where do we meet?", post.who, link, price ~= "" and ", yours" .. price or "") or
-    format("/w %s Hi! Is %s still for sale%s?", post.who, link, price))
+  TP.Whisper(post.who, post.want and format("Hi! You're looking for %s? I have one%s. Where do we meet?", link, price ~= "" and ", yours" .. price or "") or
+    format("Hi! Is %s still for sale%s?", link, price))
 end
 
 local function BuildForm(page)

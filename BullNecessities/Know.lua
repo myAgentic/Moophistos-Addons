@@ -203,6 +203,17 @@ local function RoleOf(groups, class)
   return best
 end
 
+-- your own one, by the Echoes that you have
+function Know.MyRole()
+  local groups = {}
+
+  for group, one in pairs((Echoes.Mine())) do
+    groups[group] = one.count
+  end
+
+  return RoleOf(groups, BN.class)
+end
+
 -- one of ours out of such a list of Echoes
 local function Turn(one)
   return function()
@@ -218,6 +229,7 @@ local function Turn(one)
 
     if one.said then
       build.talents, build.glyphs = one.said.talents, one.said.glyphs
+      build.from = { talents = one.said.talents and (one.maybe and "Real, but this player may use them with another build." or "Real: told by this player's own addon.") or nil }
       build.note = format("Echoes, %s as EbonAPI knows them from this player.", BN.Heard.Words(one.said))
     end
 
@@ -251,6 +263,12 @@ local function Collect(class)
       one.groups, one.all, one.class, one.role = groups, all, class, one.role or RoleOf(groups, class)
       -- EbonAPI's players also say which talents they play, for each role
       one.said = one.source == "api" and BN.Heard.Of(one.by, class, BN.Api.Role(one.role)) or nil
+
+      -- EbonAPI may see another role in the same Echoes. Then it's what this player has told last.
+      if one.source == "api" and not one.said then
+        one.said = BN.Heard.Of(one.by, class)
+        one.maybe = one.said ~= nil or nil
+      end
       one.build = one.build or Turn(one)
       list[#list + 1] = one
     end
@@ -301,7 +319,7 @@ local function Collect(class)
   trouble = reading or trouble
 
   for _, one in ipairs(theirs) do
-    Add({ key = format("api%s:%d", one.by, one.slot), source = "api", name = format("%s's build %d", one.by, one.slot), by = one.by, echoes = one.echoes })
+    Add({ key = format("api%s:%d", one.by, one.slot), source = "api", name = format("%s's build %d", one.by, one.slot), by = one.by, echoes = one.echoes, day = one.day })
   end
 
   for _, one in ipairs(BN.EbonholdBuilds()) do
@@ -580,8 +598,40 @@ function Know.Sorted(list, order)
   return sorted
 end
 
--- Top Leaderboard Builds: the ten highest ranked players of a class. The website shows what they wear, and nothing of their Echoes or talents. When one of
--- them has shared a build somewhere else, that one's Echoes go with it, and when his EbonAPI has said his talents, those are real, too.
+-- Where the parts of a build are from that its player hasn't told: build.from = { echoes = words, talents = words, affixes = words, stats = words }. The tabs show them.
+local function From(build)
+  build.from = type(build.from) == "table" and build.from or {}
+
+  return build.from
+end
+
+-- The talents and glyphs of a player go into a build: his own, when they have been heard, or else what most of the class with that role have
+local function Dress(build, said)
+  local from = From(build)
+
+  if said and said.talents then
+    build.talents, from.talents = said.talents, "Real: told by this player's own addon."
+  end
+
+  if not build.talents then
+    local usual = BN.Heard.Usual(build.class, BN.Api.Role(build.role))
+
+    if usual then
+      build.talents = usual.talents
+      from.talents = usual.n > 1 and format("Not known. The most used ones for this role: %d of %d have these.", usual.n, usual.of) or usual.of > 1 and
+        format("Not known. The closest to what %d others of this role have.", usual.of) or "Not known. These are from another player of this role."
+    end
+  end
+
+  build.glyphs = said and said.glyphs or build.glyphs
+
+  if not build.glyphs then
+    build.glyphs = (select(2, BN.Heard.Usual(build.class, BN.Api.Role(build.role))) or {}).glyphs
+  end
+end
+
+-- Top Leaderboard Builds: the ten highest ranked players of a class. The website shows what they wear and their stats, and nothing of their Echoes, affixes or talents. When one of
+-- them has shared a build somewhere else, that one's Echoes go with it. When his EbonAPI has said his talents, those are real, and so are his affixes when somebody has looked at him.
 local leaders = {}
 
 local function LeaderGear(text)
@@ -600,60 +650,141 @@ local function LeaderGear(text)
   return gear
 end
 
--- { { rank, name, main = its main stat, level, points, first = in so many places, gear, class }, ... }
+local SHEET = { "crit", "haste", "hit", "exp", "arp", "vers", "mastery" }
+
+-- { { rank, name, main = its main stat, level, points, first = in so many places, gear, class, order = his stats, the ones that he has most of first, values = stat -> "16.9%" }, ... }
 function Know.Leaders(class)
   if not leaders[class] then
     leaders[class] = {}
 
-    for rank, one in ipairs(BN.LEADERS and BN.LEADERS[class] or {}) do
-      leaders[class][rank] = { rank = rank, name = one[1], main = one[2], level = one[4], points = one[5], first = one[6], gear = LeaderGear(one[7]), class = class }
+    for place, one in ipairs(BN.LEADERS and BN.LEADERS[class] or {}) do
+      local order, values = {}, {}
+
+      for key in gmatch(one[9], "%a+") do
+        order[#order + 1] = BN.Stat(key) and key or nil
+      end
+
+      for number in gmatch(one[10], "[%d%.]+") do
+        values[#values + 1] = number
+      end
+
+      for index, key in ipairs(SHEET) do
+        local number = tonumber(values[index]) or 0
+
+        values[key], values[index] = number > 0 and (key == "exp" and format("%d", number) or format("%.1f%%", number)) or nil, nil
+      end
+
+      leaders[class][place] = { rank = one[8], name = one[1], main = one[2], level = one[4], points = one[5], first = one[6], gear = LeaderGear(one[7]), class = class, order = order, values =
+        values }
     end
   end
 
   return leaders[class]
 end
 
--- one of them as a build of ours, and whether the Echoes are really theirs
-function Know.FromLeader(one)
-  local theirs, best
+-- the build that somebody has shared himself, the best one of them, or nil
+local function Shared(list, name)
+  local theirs
 
-  for _, build in ipairs((Know.List(one.class))) do
-    if build.by and lower(build.by) == lower(one.name) and (not best or build.moo > best) then
-      theirs, best = build, build.moo
+  for _, build in ipairs(list) do
+    if build.by and lower(build.by) == lower(name) and (not theirs or build.moo > theirs.moo) then
+      theirs = build
     end
   end
 
-  local caster = one.main == "int"
-  local role = caster and "caster" or one.class == "HUNTER" and "ranged" or "melee"
-  local build = theirs and BN.Mend(theirs.build()) or Know.Make(one.class, role)
-  local said = BN.Heard.Of(one.name, one.class, BN.Api.Role(theirs and theirs.role or role)) or not theirs and BN.Heard.Of(one.name, one.class) or nil
+  return theirs
+end
 
-  -- only the gear is really theirs, and the name says so
-  build.name, build.by, build.gear = format(theirs and "%s, number %d" or "Gear of %s, number %d", one.name, one.rank), theirs and one.name or nil, one.gear
-  build.guess = not theirs and (said and said.talents and "talents" or "gear") or nil
+-- are the Echoes of this one of the ten known?
+function Know.IsShared(one)
+  return Shared((Know.List(one.class)), one.name) ~= nil
+end
 
-  if said then
-    build.talents, build.glyphs = said.talents or build.talents, said.glyphs or build.glyphs
-  end
+-- which part of a build's Echoes talks of each stat: stat -> 0 to 1
+local function Talks(one)
+  if not one.talks then
+    local sum = 0
 
-  build.stats, build.armor = {}, nil
-  build.role = theirs and build.role or role
+    one.talks = {}
 
-  -- the order of the stats is that of the best players with the same main stat
-  for _, top in ipairs(BN.TOP_PLAYERS or {}) do
-    if top.class == one.class and (top.main == one.main or #build.stats == 0) then
-      build.stats, build.armor = BN.Copy(top.order), (top.part or 0) >= ALONE and top.armor or nil
+    for group, count in pairs(one.groups) do
+      local echo = Echoes.Echo(group, one.class)
+      local weight = min(count, 5)
+
+      if echo then
+        echo.text = echo.text or BN.SpellText(echo.ids[echo.best])
+
+        if not echo.talks and echo.text ~= "" then
+          echo.talks = {}
+
+          for _, stat in ipairs(BN.STATS) do
+            echo.talks[stat.key] = BN.TalksOf(echo.text, stat.key) or nil
+          end
+        end
+
+        for key in pairs(echo.talks or {}) do
+          one.talks[key] = (one.talks[key] or 0) + weight
+        end
+
+        sum = sum + weight
+      end
+    end
+
+    for key, weight in pairs(one.talks) do
+      one.talks[key] = weight / sum
     end
   end
 
-  build.note = theirs and "Gear from the armory, Echoes from a build that this player has shared." or said and "Gear and enchants from the armory. The Echoes aren't public, so these are the "
-    .. "usual ones of the class." or "Gear and enchants from the armory. Echoes and talents aren't public, so these are the usual ones of the class."
+  return one.talks
+end
 
-  if said then
-    build.note = build.note .. format(" EbonAPI knows this player's %s.", BN.Heard.Words(said))
+-- For the ones of the ten who haven't shared their Echoes: the real build of somebody else that goes best with their stats. Each of them gets another one, as long as there are enough.
+local CLOSE = 60                        -- so many of the best builds are looked at for that
+local LIKES = 2                         -- how much the stats count for it, compared to the rating
+local pairings = {}                     -- class -> { list, by = name -> entry of the list }
+
+local function Near(leader, list)
+  local now = pairings[leader.class]
+
+  if not now or now.list ~= list then
+    local taken = {}
+
+    now = { list = list, by = {} }
+    pairings[leader.class] = now
+
+    -- nobody gets the one of another one of the ten
+    for _, one in ipairs(Know.Leaders(leader.class)) do
+      for _, other in ipairs(list) do
+        taken[other] = taken[other] or other.by ~= nil and lower(other.by) == lower(one.name) or nil
+      end
+    end
+
+    for _, one in ipairs(Know.Leaders(leader.class)) do
+      local best, most
+
+      for index = 1, Shared(list, one.name) and 0 or min(CLOSE, #list) do
+        local other = list[index]
+
+        if not taken[other] and other.all >= ENOUGH and (other.role == "caster" or other.role == "healer") == (one.main == "int") then
+          local talks, worth = Talks(other), other.moo / 10
+
+          for place, key in ipairs(one.order) do
+            worth = worth + LIKES * (talks[key] or 0) / place
+          end
+
+          if not most or worth > most then
+            best, most = other, worth
+          end
+        end
+      end
+
+      if best then
+        now.by[one.name], taken[best] = best, true
+      end
+    end
   end
 
-  return BN.Mend(build), theirs ~= nil
+  return now.by[leader.name]
 end
 
 -- The affixes for these stats: the ones that belong to the class alone, the ones that raise what counts most, and the ones that many players of the class
@@ -693,6 +824,52 @@ local function Affixes(class, stats)
   end
 
   return picked
+end
+
+-- one of them as a build of ours, and whether the Echoes are really theirs
+function Know.FromLeader(one)
+  local list = Know.List(one.class, true)
+  local theirs = Shared(list, one.name)
+  local near = not theirs and Near(one, list) or nil
+  local given = theirs or near
+  local role = given and given.role or one.main == "int" and "caster" or one.class == "HUNTER" and "ranged" or "melee"
+  local said = BN.Heard.Of(one.name, one.class, BN.Api.Role(role)) or not theirs and BN.Heard.Of(one.name, one.class) or nil
+  local build = given and BN.Mend(given.build()) or Know.Make(one.class, role, one.order)
+  local seen = BN.Live.Of(one.name, one.class)
+  local from = {}
+
+  -- only the gear and the stats are really theirs, and the name says so
+  build.name, build.by, build.gear = format(theirs and "%s, number %d" or "Gear of %s, number %d", one.name, one.rank), theirs and one.name or nil, one.gear
+  build.guess = not theirs and (said and said.talents and "talents" or "gear") or nil
+  build.role, build.from = given and build.role or role, from
+  build.stats, build.values, build.armor = BN.Copy(one.order), BN.Copy(one.values), nil
+
+  for _, top in ipairs(BN.TOP_PLAYERS or {}) do
+    if top.class == one.class and (top.main == one.main or not build.armor) then
+      build.armor = (top.part or 0) >= ALONE and top.armor or nil
+    end
+  end
+
+  from.echoes = near and format("Not public. These are from %s's build, it goes best with these stats.", near.by or "another player") or not theirs and
+    "Not public. Put together from what others use, for these stats." or nil
+
+  if seen and seen.affixes[1] then
+    build.affixes, build.spots, from.affixes = BN.Copy(seen.affixes), seen.spots and BN.Copy(seen.spots), "Real: seen on this player's gear."
+  elseif not theirs or #build.affixes == 0 then
+    build.affixes, from.affixes = Affixes(one.class, one.order), "Not public. These go with the stats that this player has."
+  end
+
+  -- a real build that was only borrowed brings its own talents along
+  if near and build.talents and not (said and said.talents) then
+    from.talents = format("Not public. These are %s's, too.", near.by or "the other player")
+  elseif not given then
+    build.talents, build.glyphs = nil, nil
+  end
+
+  Dress(build, said)
+  build.note = theirs and "Gear and stats from the armory, Echoes from a build that this player has shared." or format("Gear, enchants and stats from the armory. %s", from.echoes)
+
+  return BN.Mend(build), theirs ~= nil
 end
 
 -- group -> how many of the builds of other classes have an Echo, from 0 to 1, among those with the same kind of role: weapons or spells
@@ -743,8 +920,8 @@ end
 
 -- Puts a build together for somebody who doesn't want to choose: the Echoes that most of the others have, first of all those that are easy to get,
 -- filled up with Echoes for the role that need no tome. Stats, armor and gear are those of the highest ranked players of the class, talents and glyphs
--- the most used ones, as far as somebody has told them.
-function Know.Make(class, role)
+-- the most used ones, as far as somebody has told them. stats: go by these, and not by the ones of the best players.
+function Know.Make(class, role, stats)
   class = class or BN.class
 
   local _, _, all = Know.List(class, true)
@@ -756,6 +933,7 @@ function Know.Make(class, role)
   role = build.role
 
   local top = BN.Gear.Top(class, build)
+  local wish = stats or top and top.order or {}
   local voices = all.voices or 0
   local others = Theirs(class, role)
   local mine, foreign = BN.Skills.Words(class, role)
@@ -782,8 +960,8 @@ function Know.Make(class, role)
     worth = worth + share * OTHERS / (1 + voices)
     echo.text = echo.text or BN.SpellText(echo.ids[echo.best])
 
-    for place = 1, top and echo.text ~= "" and min(5, #top.order) or 0 do
-      worth = worth + (BN.TalksOf(echo.text, top.order[place]) and (6 - place) * WEARS or 0)
+    for place = 1, echo.text ~= "" and min(5, #wish) or 0 do
+      worth = worth + (BN.TalksOf(echo.text, wish[place]) and (6 - place) * WEARS or 0)
     end
 
     local presses, elsewhere = 0, false
@@ -817,7 +995,7 @@ function Know.Make(class, role)
   end
 
   if top then
-    build.stats = BN.Copy(top.order)
+    build.stats = BN.Copy(wish)
     build.armor = (top.part or 0) >= ALONE and top.armor or nil
   end
 
@@ -877,18 +1055,21 @@ function Know.Hidden(build)
   return one and one.moo <= POOR and one.moo or nil
 end
 
--- What fits the stats and armor of the top players into a build that somebody made of Echoes alone
+-- What fits the stats and armor of the top players into a build that somebody made of Echoes alone, and the talents. The tabs say that it wasn't in there.
 function Know.Fill(build)
-  local top = BN.Gear.Top(build.class, build)
+  local top, from = BN.Gear.Top(build.class, build), From(build)
 
   if top and #build.stats == 0 then
-    build.stats = BN.Copy(top.order)
+    build.stats, from.stats = BN.Copy(top.order), "None in this build. What the best of the class go for."
     build.armor = build.armor or (top.part or 0) >= ALONE and top.armor or nil
   end
 
   if #build.affixes == 0 then
     build.affixes = Affixes(build.class, build.stats)
+    from.affixes = #build.affixes > 0 and "None in this build. These go with its stats." or nil
   end
+
+  Dress(build)
 
   return build
 end

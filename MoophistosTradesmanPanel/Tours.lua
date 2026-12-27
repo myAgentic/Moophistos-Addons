@@ -127,9 +127,9 @@ TP.TOURS = {
   } },
   { name = "tome", title = "Get an Echo tome", icon = "INV_Misc_Book_09", page = "tomes", steps = {
     { page = "tomes", at = { "side", "ways" }, title = "Pick a character or a build", start = function() TP.ShowWishes() end,
-      text = "The builds come in by themselves from EbonAPI and the Echo journal. Each line shows how many of its tomes are known. Without a "
-        .. "tick, a build doesn't count." },
-    { page = "tomes", at = { "import" }, title = "No EbonAPI? Import a build",
+      text = "The build that you follow in Bull Necessities by Moophisto comes first. Others come in by themselves from EbonAPI and the Echo journal. "
+        .. "Each line shows how many of its tomes are known. Without a tick, a build doesn't count." },
+    { page = "tomes", at = { "import" }, title = "Or import a build",
       text = "Make your build with the Echo Builder on project-ebonhold.com, copy its code, and paste it here." },
     { page = "tomes", at = { "list" }, title = "See what's missing",
       text = "The missing tomes that are for sale come first, the cheapest one at the top. What's known already is at the end." },

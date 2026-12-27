@@ -110,11 +110,54 @@ function BN.WornAffixes()
     local one = number and number >= FIRST and data.byEnchant[number]
 
     if type(one) == "table" and one.familyId and (not worn[one.familyId] or one.rank > worn[one.familyId].rank) then
-      worn[one.familyId] = { rank = one.rank, slot = SLOTS[slot] }
+      worn[one.familyId] = { rank = one.rank, slot = SLOTS[slot], at = slot }
     end
   end
 
   return worn
+end
+
+-- Where on the body a build has its affixes, as far as somebody has seen that: build.spots = { [slot] = family, ... }. As a text it's one sign for each affix, in the order of
+-- the list: the number of its slot, or 0 when nobody knows it.
+local SIGNS = "0123456789abcdefghi"
+
+function BN.WriteSpots(affixes, spots)
+  local at, signs, any = {}, {}, false
+
+  for slot, family in pairs(type(spots) == "table" and spots or {}) do
+    at[family] = type(slot) == "number" and slot > 0 and slot < #SIGNS and slot or nil
+  end
+
+  for index, family in ipairs(affixes) do
+    signs[index], any = string.sub(SIGNS, (at[family] or 0) + 1, (at[family] or 0) + 1), any or at[family] ~= nil
+  end
+
+  return any and table.concat(signs) or ""
+end
+
+function BN.ReadSpots(affixes, text)
+  local spots = {}
+
+  for index, family in ipairs(affixes) do
+    local slot = string.find(SIGNS, string.match(string.sub(tostring(text or ""), index, index), "^%w$") or "0", 1, true)
+
+    if slot and slot > 1 then
+      spots[slot - 1] = family
+    end
+  end
+
+  return next(spots) and spots or nil
+end
+
+-- the same for what you wear right now
+function BN.WornSpots()
+  local spots = {}
+
+  for family, one in pairs(BN.WornAffixes()) do
+    spots[one.at] = family
+  end
+
+  return next(spots) and spots or nil
 end
 
 -- the best rank that you've learned from the anvil, or nil
@@ -135,19 +178,4 @@ function BN.LearnedAffix(family)
   end
 
   return learned[family]
-end
-
--- how a wanted one stands: a word, whether it's as good as it gets, and what it is
-function BN.AffixState(family, worn)
-  local one, known = worn[family], BN.LearnedAffix(family)
-
-  if one and one.rank >= TOP then
-    return format("%s, on your %s", ROMAN[one.rank], string.lower(one.slot)), true
-  elseif known and known > (one and one.rank or 0) then
-    return BN.UI.GOLD .. BN.Tongue(format("%s learned, put it on", ROMAN[known] or known)) .. "|r", false
-  elseif one then
-    return format("%s, on your %s", ROMAN[one.rank] or one.rank, string.lower(one.slot)), false
-  end
-
-  return "not worn", false
 end

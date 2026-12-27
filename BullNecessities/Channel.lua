@@ -130,6 +130,19 @@ function Channel.Seen(name)
   here[name] = GetTime()
 end
 
+-- how many others have been heard from in the last while
+local WHILE = 2700
+
+function Channel.Others()
+  local count = 0
+
+  for _, at in pairs(here) do
+    count = count + (GetTime() - at < WHILE and 1 or 0)
+  end
+
+  return count
+end
+
 -- is this player still within what's fair?
 local function Fair(name)
   local now = GetTime()

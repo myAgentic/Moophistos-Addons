@@ -35,9 +35,7 @@ local function Gold(gold)
   return TP.DPGold(gold)
 end
 
-local function Whisper(name, text)
-  ChatFrame_OpenChat(format("/w %s %s", name, text or ""))
-end
+local Whisper = TP.Whisper
 
 -- The reviews of one player
 

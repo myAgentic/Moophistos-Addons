@@ -9,6 +9,7 @@ local format, gsub, match = string.format, string.gsub, string.match
 
 local PATIENCE = 6                      -- seconds for the server to answer
 local BREATH = 0.6                      -- seconds between two things at the anvil
+local BANK = 30                         -- seconds for the gold to come out of the Warband bank
 
 local Belt = {}
 
@@ -821,7 +822,7 @@ function Belt.CanSalvage()
   return Affixes() ~= nil and (Belt.Owns("anvil") or type(frame) == "table" and frame.IsShown and frame:IsShown() and true) or false
 end
 
-local job                               -- what is being learned right now: { list, at, index, done, why }
+local job                               -- what is being learned right now: { list, at, index, done, why, paying = the gold for it is on its way }
 
 function Belt.Learning()
   return job
@@ -863,15 +864,61 @@ local function Next()
   end
 end
 
--- Learns the affixes of these pieces, one after the other. All of them are gone after that, so it's only done after a question with their names in it.
-function Belt.Learn(list)
-  if not job and Belt.CanSalvage() and list[1] then
-    job = { list = list, index = 0, done = 0, at = GetTime() }
-    Next()
+-- What learning from these pieces costs, for how many of them the gold on hand is enough, and the smallest sum that's enough for one more
+function Belt.Price(list)
+  local sum, enough, need = 0, 0, nil
+
+  for _, one in ipairs(list) do
+    sum = sum + one.cost
+
+    if sum <= GetMoney() then
+      enough = enough + 1
+    else
+      need = need or sum
+    end
   end
+
+  return sum, enough, need
+end
+
+-- Learns the affixes of these pieces, one after the other. All of them are gone after that, so it's only done after a question with their names in it.
+-- When the gold on hand isn't enough for all of them, the rest comes out of the Warband bank before anything is destroyed.
+function Belt.Learn(list)
+  if job or not list[1] or not Belt.CanSalvage() then
+    return
+  end
+
+  local mine = { list = list, index = 0, done = 0, at = GetTime() }
+  local sum, _, need = Belt.Price(list)
+
+  job = mine
+
+  if not need or not BN.CanPay(need) then
+    return Next()
+  end
+
+  mine.paying = true
+  BN.Changed()
+  BN.Pay(need, sum, function(ok)
+    if job ~= mine then
+      return
+    end
+
+    mine.paying = nil
+
+    if ok and not Belt.CanSalvage() then
+      Finish("The gold is here. Open the anvil again and go on.")
+    else
+      Next()                            -- without it: as many as the gold on hand is enough for
+    end
+  end)
 end
 
 local function Watch()
+  if job and job.paying and GetTime() - job.at > BANK then
+    return Finish("Your bank hasn't answered.")
+  end
+
   local one = job and job.list[job.index]
 
   if not one or job.rest and GetTime() < job.rest then
@@ -887,6 +934,33 @@ local function Watch()
   elseif GetTime() - job.at > PATIENCE then
     Finish("The server hasn't answered.")
   end
+end
+
+-- Gold for something that costs this much copper. What's missing comes out of the Warband bank, when Moophisto's Tradesman Panel is there and its owner wants
+-- that: at a bank, or anywhere with the portable one from Ebonhold's shop.
+
+local function Purse(name)
+  local panel = _G.MoophistosTradesmanPanel
+
+  return type(panel) == "table" and type(panel[name]) == "function" and panel[name] or nil
+end
+
+-- can it be paid, with the bank's help if need be?
+function BN.CanPay(copper)
+  return GetMoney() >= copper or Purse("CanPay") ~= nil and BN.Call(Purse("CanPay"), copper) == true
+end
+
+-- need: what has to be on hand. most: take out enough for this much, so that several things only need one trip. done(ok) comes when it's there, or not.
+function BN.Pay(need, most, done)
+  local Draw = Purse("Draw")
+
+  if GetMoney() >= need or not Draw then
+    return done(GetMoney() >= need)
+  end
+
+  BN.Call(Draw, need, most, function(ok)
+    BN.After(0.1, function() done(ok and GetMoney() >= need) end)
+  end)
 end
 
 -- What something brings at the auction house in copper, when Moophisto's Tradesman Panel is there and has seen it. nil: nobody knows.

@@ -60,10 +60,63 @@ function BN.OpenPanel(what)
   return true
 end
 
--- both doors lead out of this window. Without the panel they show how to get it.
+-- Straight to the auction house, in the panel. Without the panel its page here says how to get it.
+local function Shopping(name, ...)
+  local panel = There()
+
+  if panel and type(panel[name]) == "function" then
+    BN.CloseWindow()
+    BN.Safe(panel[name], ...)
+  else
+    BN.OpenPage("panel")
+  end
+end
+
+-- what's for sale with this affix, by the number of its family, at rank V. nil: everything that the build that you follow is missing
+function BN.BuyAffix(family)
+  Shopping("BuyAffix", family)
+end
+
+-- the tomes that the build is missing that you follow
+function BN.BuyTomes()
+  Shopping("BuyTomes")
+end
+
+-- what its window shows right now, or with last what it would show
+local function Shows(last)
+  local panel = There()
+
+  if panel and type(panel.Page) == "function" then
+    return BN.Call(panel.Page, last)
+  end
+
+  return panel and panel.Shown and BN.Call(panel.Shown) and "home" or nil
+end
+
+-- both doors lead out of this window. Without the panel they show how to get it. The panel decides where it opens: at the auction house, if you can.
 function page.go()
   return BN.OpenPanel()
 end
+
+function page.open()
+  local now = Shows()
+
+  return now ~= nil and now ~= "crafts" or BN.PageOpen("panel")
+end
+
+function crafts.open()
+  return Shows() == "crafts" or BN.PageOpen("crafts")
+end
+
+function page.shut()
+  if There() then
+    BN.Safe(There().Close)
+  end
+
+  BN.CloseWindow()
+end
+
+crafts.shut = page.shut
 
 function crafts.go()
   return BN.OpenPanel("crafts")
@@ -83,6 +136,20 @@ function ranks.go()
   end
 
   return true
+end
+
+function ranks.open()
+  local mine = There(RANKS)
+
+  return mine and mine.Shown and BN.Call(mine.Shown) or BN.PageOpen("ranks")
+end
+
+function ranks.shut()
+  if _G.MooRanksWindow then
+    _G.MooRanksWindow:Hide()
+  end
+
+  BN.CloseWindow()
 end
 
 -- the guide to a Tormented Artisan, on the panel's page Professions

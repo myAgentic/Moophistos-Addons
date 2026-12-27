@@ -108,17 +108,22 @@ function BN.AffixView(frame, w, h)
     end
   end)
   view.note = UI.Label(view, "GameFontHighlightSmall", 12, -256, 326)
+  -- a few of them have a lot to say. All of it is in the tip of the line.
+  view.note:SetHeight(h - 260)
+  view.note:SetJustifyV("TOP")
+  view.buy = UI.Button(view, "Buy V", 280, -h + 32, 58, function() BN.BuyAffix(picked) end, "plain", 22)
+  UI.Tip(view.buy, "Buy", "Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first.")
   view.twice = UI.Button(view, "?", 344, -h + 32, 18, function() end, "quiet", 22)
   UI.Tip(view.twice, "Two-handed weapons", Gear.TWICE)
   view.target = UI.Drop(view, 366, -h + 33, 156, function() return Targets(BN.Affix(picked)) end, function() return target end, function(value) target = value end, 24)
-  view.put = UI.Button(view, "Put it on", 528, -h + 34, w - 538, function()
+  view.put = UI.Button(view, "Enhance", 528, -h + 34, w - 538, function()
     local one = target and Gear.For(picked, target)
 
     if one then
       Gear.AskPut(one)
     end
   end, "main", 26)
-  UI.Tip(view.put, "Put it on", function()
+  UI.Tip(view.put, "Enhance", function()
     local one = target and Gear.For(picked, target)
     local ok, why = false, "Pick an affix first."
 
@@ -169,7 +174,10 @@ function BN.AffixView(frame, w, h)
     end
 
     local one = affix and target and Gear.For(picked, target)
+    local buys = affix ~= nil and (here.rank or 0) < TOP and not (here.on and here.on.rank >= TOP)
 
+    UI.Show(self.buy, buys)
+    self.note:SetWidth(buys and 262 or 326)
     self.target:Refresh()
     UI.Show(self.target, targets[1] ~= nil)
     self.put:Usable(one ~= nil and Gear.CanPut(one) and not Gear.Putting())

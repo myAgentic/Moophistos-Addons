@@ -55,11 +55,15 @@ local function Add(tooltip)
 
   -- what a V is worth, and whether it's news for this character. On something soulbound it can still be taken out.
   if affix then
-    local known, one = TP.KnowsAffix(affix.key), TP.Price(affix.key)
+    local known, one, wants = TP.KnowsAffix(affix.key), TP.Price(affix.key), TP.BuildWants(affix.key)
 
     Line(affix.name, format("%s%s", one and one.low and format("from %s", TP.Money(one.low)) or "no price yet",
       not TP.AffixSuits(affix, TP.me.class) and ", only for " .. TP.AffixClass(affix) or known and ", you know it"
       or known == false and ", |cff60e070you don't know it yet|r" or ""))
+
+    if wants then
+      Line("Your build", wants == "new" and "|cffffd100wants this affix, so learn it|r" or "|cff60e070wants this affix, and you know it|r")
+    end
 
     if select(9, GetItemInfo(link)) == "INVTYPE_2HWEAPON" then
       Line(" ", "It counts double on a two-handed weapon, but not with Titan's Grip.")

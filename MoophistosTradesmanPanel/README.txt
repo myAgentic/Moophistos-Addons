@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.3.2
+Moophisto's Tradesman Panel 1.4
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -14,7 +14,8 @@ INSTALL
 1. Close the game.
 2. Unzip, and put the folder MoophistosTradesmanPanel into Interface\AddOns, so that you end up with
    Interface\AddOns\MoophistosTradesmanPanel\MoophistosTradesmanPanel.toc
-3. Start the game and talk to any auctioneer, or type /mtp, or click Moophisto at the minimap. There's nothing to set up.
+3. Start the game and talk to any auctioneer, or type /mtp, or click Moophisto at the minimap. There's nothing to set up. With the Toolbelt's
+   auction house from Ebonhold's shop, /mtp opens it wherever you are.
 4. New to this? Press "Walkthrough" at the top of the window. You pick what you want to do, and Moophisto takes you there step by step.
    The question mark next to it, a click on Moophisto or /mtp help explains the page that you're on.
 
@@ -26,52 +27,18 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
 
-NEW IN 1.3.2
+NEW IN 1.4
 
-- Fixed: whatever players on a Torment offered or asked for never got to anybody else, because Ebonhold puts "[Torment IV]" in front of
-  everything they say. That goes for the DP market, the player market, the services and the reviews. Whoever wants to see them needs this version.
-- Fixed: "Craft next" on the page Professions. It gives a slow server its time, says the game's own reason when something is in the way, like
-  "Requires Anvil", waits while you click the item that an enchant goes onto, and isn't gray any more because of unfinished reading.
-- "Tip the creator" has the right name now: Moophisto.
-
-NEW IN 1.3.1
-
-- Fixed: 1.3 couldn't open its window on Ebonhold, and the tabs at the auction house stayed empty.
-
-NEW IN 1.3
-
-- Moo's Piggy Bank: everything about the bank that all of your characters share (Ebonhold calls it the Warband bank) is on one page now.
-  "What it does" explains it and has the switches. "Gold" puts gold away and takes it out, "Fill it" has the things that go in for your
-  other characters, and "All my things" finds whatever you own, on every character. It also shows how far you are with Ebonhold's
-  achievement for the gold in there. /mtp bank opens it, and /mtp gold and /mtp storage still work.
-- Player market: WTB and WTS without the chat. Rare tomes and other valuable things often never get to the auction house, so say what you
-  want and what you'd pay, or what you sell. Everybody with this panel sees it, and whoever has the thing or wants it gets told. One click
-  prepares the whisper. You can have five posts, and there's no fee. /mtp players opens it.
-- When you lasso a tome, the panel asks whether to put up a request for it on the player market as well. It goes away with the lasso.
-- Every window can be folded up to its title bar: the small button next to the cross, or a double-click on the bar. A lasso goes on.
-- Reagents on the page Professions: where Ebonhold's own materials and the ones for your recipes come from, and "Track" counts what you
-  farm. /mtp reagents opens it.
-- Cooldowns on the page Professions: transmutes, Icy Prisms, Titansteel and everything else that can only be made once a day or less often,
-  for all of your characters, and one button that makes what's ready. Next to it: ore to prospect, herbs to mill and boxes to open, with a
-  click each. /mtp cooldowns opens it. With ideas from Alandessa.
-- Call board, below your professions: the 32 things that the daily profession contracts are known to ask for, from Light Armor Kits to Ethereal
-  Ink. How many you have of each, whether you can make it, or which of your characters can. Make some ahead, then you have them when the
-  board asks. They also go into Moo's Piggy Bank with your other contract materials. /mtp dailies opens it.
-- The queue knows how to get one material out of another: a right-click on a missing Eternal Fire makes it out of the Eternal Life that you
-  have, in several steps if it takes that. It waits for a cooldown instead of trying.
-- An affix on a two-handed weapon counts double, unless you have Titan's Grip or the Echo for it: then only on polearms and staves.
-  The page Buy and the tooltips say so.
-- Fixed: an ordinary profession contract on the call board could leave all pages empty, also after a new start.
-- Players with more bad reviews than good ones come last on the DP market and the player market, are never picked by themselves, and the
-  question before a trade begins with the bad review.
-- It asks before you post something for less than half of what the cheapest other one costs.
-- An offer goes off the player market when you don't have the thing any more, and a request changes with its lasso. The chat only shows
-  posts from 500 gold on, one every five minutes at most.
-- Mail: "Write a letter", with items and gold. Moo's Piggy Bank: ticks for what goes in, and what you take out stays out.
-- V affixes: a colored stripe for each kind, which class can use it, and a price that includes the anvil.
-- One golden button on each page, that's what comes next. Red ones can't be undone, and they ask first.
-- The number of players at the bottom can't be driven up by a single person any more.
-- It's also a module of Bull Necessities by Moophisto now: the suite's window has two doors to it, and a tab leads back.
+- Opening the panel opens the auction house, too, if you own the Toolbelt's one. /mtp or a click on Moophisto at the minimap, and you can buy.
+  The same again closes both. The settings can switch that off, and without the Toolbelt's one everything is like before.
+- The wishlist goes by the build that you follow in Bull Necessities by Moophisto, on all of your characters. An old wish in EbonAPI or in the
+  Echo journal is still on the list at the left, but only counts when you tick it.
+- "Buy" on an affix or on the missing tomes of a build in Bull Necessities by Moophisto leads straight to its auctions here.
+- Affixes that your build wants stand out: golden while you don't know them yet, green when you do. That's the build that you follow in
+  Bull Necessities by Moophisto. "In my build" at the left shows only those, also the ones that nobody sells, and the first page says when
+  something for your build is for sale. The page Sell keeps gear with such an affix for you, and tooltips say it, too.
+- Bull Necessities by Moophisto can pay for affixes at the anvil out of Moo's Piggy Bank. The tick for that is the same one as for buying.
+- Whispers that the panel prepares open in Moo Chat when you have Bull Necessities by Moophisto. You still send them yourself.
 
 
 WHAT IT DOES
@@ -111,10 +78,10 @@ Buy
   Direct deals The auction house keeps 15%. "Whisper seller" asks a seller directly, and you split that: they mail it with cash on delivery
                (up to 10,000 gold), or you meet. The answers are here.
 Echo tomes
-  TomeSearch   Your wishlist for Echo tomes, for all of your characters. The builds from EbonAPI and the wishlists in the Echo journal come
-               in by themselves, each with its progress: how many of its tomes you know, which ones are missing, and what those cost. A tick
-               says whether a build counts. No EbonAPI? "Import build" takes a code or a link from the Echo Builder on project-ebonhold.com.
-               The plus and minus signs add and remove single tomes.
+  TomeSearch   Your wishlist for Echo tomes, for all of your characters. The build that you follow in Bull Necessities by Moophisto comes
+               first. Builds from EbonAPI and the wishlists in the Echo journal come in by themselves, too, each with its progress: how many
+               of its tomes you know, which ones are missing, and what those cost. A tick says whether a build counts. "Import build" takes
+               a code or a link from the Echo Builder on project-ebonhold.com. The plus and minus signs add and remove single tomes.
   Lasso Tome   Lies in wait for a tome. Every line in TomeSearch has a box "Max price" with a recommended price in gray: take it or type
                your own, and press "Lasso". As long as the panel is open at the auction house, it looks again and again. When one costs that
                much or less, it rings and holds it ready: one click, and it's yours. "Not this one" means no to that price, so it only rings

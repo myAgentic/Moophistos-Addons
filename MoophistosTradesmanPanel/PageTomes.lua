@@ -16,7 +16,9 @@ local SIDE = 200                        -- the width of the list of characters a
 local ALL = "*"                         -- instead of a name: all of your characters
 
 local search, ranks = { show = "wish", words = "" }, { show = "all", ranks = true, sort = "low" }
-local people, wishes, wishedAt = {}, {}, -9
+local people, wishes, wishedAt, wishedFor = {}, {}, -9, nil
+-- in front of the build that a character follows in Bull Necessities by Moophisto
+local BULL = "|TInterface\\AddOns\\BullNecessities\\Art\\Icon:12|t "
 local import = {}
 
 -- Looks up all tomes at the auction house
@@ -51,9 +53,14 @@ end
 
 -- the wishlists of all characters, new ones every few seconds, because a build can change at any time
 local function Wish()
-  if GetTime() - wishedAt > 5 then
+  if GetTime() - wishedAt > 5 or wishedFor ~= TP.FollowedSign() then
     people, wishedAt = TP.People(), GetTime()
     wishes = people[1] and people[1].needs or {}
+
+    -- you follow another build in Bull Necessities by Moophisto: its tomes are what you want to see now
+    if wishedFor ~= TP.FollowedSign() then
+      wishedFor, search.build, search.turn = TP.FollowedSign(), nil, nil
+    end
   end
 end
 
@@ -452,7 +459,7 @@ local function BuildImport(page)
 
   import.box = box
   UI.Label(box, "GameFontNormal", 16, -12, 640):SetText("Import a build")
-  UI.Label(box, "GameFontHighlightSmall", 16, -32, 644):SetText("For everybody without EbonAPI. Make your build with the Echo Builder on "
+  UI.Label(box, "GameFontHighlightSmall", 16, -32, 644):SetText("For a build from the website. Make it with the Echo Builder on "
     .. "project-ebonhold.com, under Tools, and press \"Copy in-game code\" there. Then click into the box and press Ctrl+V. The Echo "
     .. "Builder's link works, too, and codes from the Echo journal.")
   import.note = UI.Note(box, 14, -76, 648, 78, 8000, ReadImport, true)
@@ -543,7 +550,7 @@ local function BuildSide(page)
     end
 
     row.icon:SetTexture(nil)
-    row.text[1]:SetText(build and (build.on and "" or UI.GREY) .. build.name or color and format("|cff%02x%02x%02x%s|r", color.r * 255,
+    row.text[1]:SetText(build and (build.on and "" or UI.GREY) .. (build.bull and BULL or "") .. build.name or color and format("|cff%02x%02x%02x%s|r", color.r * 255,
       color.g * 255, color.b * 255, one.title) or UI.GOLD .. one.title .. "|r")
     row.text[2]:SetText(all == 0 and "" or one.unsure and format("%s?/%d|r", UI.GREY, all) or format("%s%d/%d|r", known == all and UI.GREEN
       or build and "|cffffffff" or UI.GOLD, known, all))
@@ -610,7 +617,7 @@ local function RefreshSide()
   search.count:SetText(all == 0 and "" or unsure and UI.GREY .. "?" or format("%d of %d known", known, all))
   search.bar:SetValue(all > 0 and not unsure and known / all or 0)
   search.sum:SetText(unsure and person and format("%sLog in with %s once, then I know which ones are there already.|r", UI.ORANGE, person.name)
-    or missing == 0 and (all > 0 and UI.GREEN .. "Nothing is missing.|r" or "")
+    or missing == 0 and (all > 0 and UI.GREEN .. "Nothing is missing.|r" or build and build.bull and "No Echo in it needs a tome." or "")
     or format("%d missing. %s", missing, sale > 0 and format("%d for sale, %s together.", sale, TP.Money(sum)) or not TP.realm.tomesAt and "Scan all at the auction house shows which ones are for sale." or "None of them is for sale."))
   UI.Show(search.drop, build and build.import)
 end
@@ -785,7 +792,7 @@ local function Build(view, page)
     end)
     UI.Quiet(view.import)
     UI.Tip(view.import, "Import build", "Takes the code of a build from the Echo Builder on project-ebonhold.com, and puts its tomes on your "
-      .. "wishlist. With EbonAPI you don't need this, its builds come in by themselves.")
+      .. "wishlist. The build that you follow in Bull Necessities by Moophisto comes in by itself, and those of EbonAPI do, too.")
   end
 
   view.choice = UI.Choice(page, view.ranks and 0 or 178, -2, options, function() return view.show end, function(show)
@@ -870,16 +877,16 @@ local function Build(view, page)
   end
 
   UI.Tip(view.wish, function() return view.chosen.wish and "Remove from wishlist" or "Add to wishlist" end, "Tomes come onto the wishlist by "
-    .. "themselves from your builds in EbonAPI and the Echo journal. What you remove here stays off, and nothing changes in EbonAPI or in the "
-    .. "Echo journal.")
+    .. "themselves from the build that you follow in Bull Necessities by Moophisto. Without one it's your builds in EbonAPI and the Echo journal. What you "
+    .. "remove here stays off, and nothing changes in your builds.")
 
   if not view.ranks then
     BuildImport(page)
   end
 end
 
-local EMPTY = "This wishlist is empty.\n\nPress Wish on a build in EbonAPI, or make a wishlist in the Echo journal. Its tomes then come in by "
-  .. "themselves. No EbonAPI? Import build takes a code from the Echo Builder. Or look for a tome and press the plus sign."
+local EMPTY = "This wishlist is empty.\n\nFollow a build in Bull Necessities by Moophisto, and its tomes come in by themselves. A wish in EbonAPI and a wishlist in the "
+  .. "Echo journal work, too. Import build takes a code from the Echo Builder. Or look for a tome and press the plus sign."
 
 local function RefreshFoot(view)
   local one, there = view.chosen, TP.AtAuction()
@@ -1094,6 +1101,26 @@ TP.Lines.tomes = function()
   end
 
   return out > 0 and format("%s%s out|r", UI.GREEN, TP.Plural(out, "lasso")) or missing == 0 and "Your wishlist" or sale > 0 and format("%s%d|r of %d for sale", UI.GREEN, sale, missing) or format("%d missing", missing)
+end
+
+-- Straight to the tomes that the build that you follow is missing, from another addon
+function TP.BuyTomes()
+  TP.GoHouse("tomes", function()
+    TP.ShowWishes()
+    wishedAt = -9
+    Wish()
+    search.who, search.build = TP.name, nil
+
+    for _, one in ipairs(people) do
+      for _, build in ipairs(one.me and one.builds or {}) do
+        search.build = build.bull and build.id or search.build
+      end
+    end
+
+    if not TP.AtAuction() then
+      TP.Tell("Go to an auctioneer to buy them. With the Toolbelt's auction house from Ebonhold's shop it opens from here.", true)
+    end
+  end)
 end
 
 -- the wishlist, for the walkthrough

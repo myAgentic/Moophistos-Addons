@@ -1227,6 +1227,55 @@ function Tree.Code(path)
   return format("BULLT1:%s:%s", path.name, table.concat(parts, ","))
 end
 
+-- How far somebody is in the Endless ones, as words: "Endless Harvest 119, Endless Growth 40", the highest ones first. text: the code of a tree. Then how many steps the tree has.
+local endless = {}                      -- code -> { words, steps }
+
+function Tree.Endless(text, most)
+  if not text or text == "" then
+    return nil, 0
+  end
+
+  local key = text .. (most or "")
+
+  if not endless[key] then
+    local path = Tree.Read(text)
+    local top, list = {}, {}
+
+    for _, step in ipairs(path and path.steps or {}) do
+      top[step[1]] = max(top[step[1]] or 0, step[2])
+    end
+
+    for _, node in ipairs(Nodes()) do
+      if node.infinite and (top[node.id] or 0) > 0 then
+        local name = GetSpellInfo(type(node.spells) == "table" and node.spells[1] or 0)
+
+        list[#list + 1] = name and { name, top[node.id] } or nil
+      end
+    end
+
+    table.sort(list, function(a, b)
+      if a[2] ~= b[2] then
+        return a[2] > b[2]
+      end
+
+      return a[1] < b[1]
+    end)
+
+    for index, one in ipairs(list) do
+      list[index] = (most or 99) >= index and one[1] .. " " .. one[2] or nil
+    end
+
+    -- the tree of the game may still be on its way
+    if #Nodes() == 0 then
+      return nil, path and #path.steps or 0
+    end
+
+    endless[key] = { list[1] and table.concat(list, ", ") or nil, path and #path.steps or 0 }
+  end
+
+  return endless[key][1], endless[key][2]
+end
+
 -- A link of the Skill Tree Builder on project-ebonhold.com: "...skill-tree-builder-v2?b=90-2000.3" is node 90 once, and node 2000 up to rank 3. It says
 -- nothing about the order.
 function Tree.Link(path)

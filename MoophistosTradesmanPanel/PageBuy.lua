@@ -15,8 +15,9 @@ local BAR = 34                          -- the height of the bar with the way ba
 
 local LEFT = { "< 30 min", "< 2 h", "< 12 h", "> 12 h" }      -- how long an auction still runs
 
+local BUILD = 1                         -- the part with the affixes of your build
 -- pictures for the parts of the affixes, see TP.KINDS
-local SORTS = { "INV_Misc_QuestionMark", "INV_Misc_GroupLooking", "Ability_DualWield", "INV_Shield_04", "INV_Elemental_Mote_Mana", "INV_Misc_Wrench_01",
+local SORTS = { "INV_Misc_Book_11", "INV_Misc_QuestionMark", "INV_Misc_GroupLooking", "Ability_DualWield", "INV_Shield_04", "INV_Elemental_Mote_Mana", "INV_Misc_Wrench_01",
   "Ability_Rogue_Sprint" }
 
 local buy = { rows = {}, groups = {}, goods = {}, counts = {}, kind = "recent", by = "item", words = "" }
@@ -24,7 +25,7 @@ local offer = { way = "cod" }
 
 -- what somebody has picked and found on one of the two pages stays there while they are on the other one
 local STATE = { "kind", "part", "slot", "sort", "down", "words", "typed", "text", "affix", "from", "why", "group", "row", "rows", "groups" }
-local kept = { affix = { kind = "affixes", sort = "name", words = "", rows = {}, groups = {} } }
+local kept = { affix = { kind = "affixes", sort = "level", words = "", rows = {}, groups = {} } }
 
 TP.WHISPER = "The auction house keeps a part of every sale. Trade directly, and you both have more: you pay less, and they get more. I'll "
   .. "write the whisper, for a trade by mail or in person, and you can change it before it goes out."
@@ -457,14 +458,16 @@ end
 
 -- the column "You" for a V
 local function You(affix)
-  local knows = TP.KnowsAffix(affix.key)
+  local knows, wants = TP.KnowsAffix(affix.key), TP.BuildWants(affix.key)
 
+  if wants then
+    return wants == "new" and UI.GOLD .. "Build needs it|r" or UI.GREEN .. "Build, known|r"
   -- for another class it doesn't matter whether you know it, but somebody else may want it
-  if not TP.AffixSuits(affix, TP.me.class) then
+  elseif not TP.AffixSuits(affix, TP.me.class) then
     return UI.GREY .. "only " .. TP.AffixClass(affix, true) .. "|r"
   end
 
-  return knows and UI.GREEN .. "Known|r" or knows == false and "Not yet" or UI.GREY .. "?|r"
+  return knows and UI.GREY .. "Known|r" or knows == false and "Not yet" or UI.GREY .. "?|r"
 end
 
 -- rows with two lines have room for a bigger picture
@@ -534,22 +537,33 @@ local function BuildVees(box)
       local bargain = one.low and one.usual and one.low <= one.usual * 0.75
       local color = TP.SORT_COLORS[one.sort or 0]
 
-      -- a stripe in the color of its kind, the same as at the left
+      local wants = TP.BuildWants(one.key)
+
+      -- a stripe in the color of its kind, the same as at the left, and light behind what your build wants
       if not row.stripe then
         row.stripe = row:CreateTexture(nil, "ARTWORK")
         row.stripe:SetPoint("TOPLEFT", 32, -3)
         row.stripe:SetWidth(3)
         row.stripe:SetHeight(26)
+        row.glow = row:CreateTexture(nil, "BORDER")
+        row.glow:SetAllPoints()
       end
 
       UI.Show(row.stripe, color)
+      UI.Show(row.glow, wants)
+
+      if wants == "new" then
+        row.glow:SetTexture(1, 0.82, 0, 0.16)
+      elseif wants then
+        row.glow:SetTexture(0.38, 0.88, 0.44, 0.1)
+      end
 
       if color then
         row.stripe:SetTexture(color[1], color[2], color[3], 0.9)
       end
 
       row.icon:SetTexture(one.texture)
-      row.text[1]:SetText(TP.Colored(one.name, one.quality))
+      row.text[1]:SetText(wants and TP.AffixName(one) or TP.Colored(one.name, one.quality))
       row.text[2]:SetText(You(one))
       row.text[3]:SetText(one.low and TP.Number(one.count) or UI.GREY .. (TP.CheckedAt(one.key) > 0 and "0" or "?") .. "|r")
       row.text[4]:SetText(not one.low and "" or bargain and UI.GREEN .. TP.Coins(one.low) .. "|r" or TP.Money(one.low))
@@ -624,11 +638,17 @@ local function BuildBuy(page)
     buy.sorts[index + 1] = { index, part[1], SORTS[index], tonumber(part[3]) }
   end
 
-  buy.side = UI.List(left, 1, -4, 144, #buy.sorts, 24, { { 25, 116 } }, function(row, sort)
-    local color = TP.SORT_COLORS[sort[4] or 0] or { 1, 1, 1 }
+  buy.side = UI.List(left, 1, -4, 144, #buy.sorts, 22, { { 25, 116 } }, function(row, sort)
+    local mine = sort[1] == BUILD
+    local color = TP.SORT_COLORS[sort[4] or 0] or mine and { 1, 0.82, 0 } or { 1, 1, 1 }
+    local name, known, all = nil, nil, nil
+
+    if mine then
+      name, known, all = TP.BuildAffixes()
+    end
 
     row.icon:SetTexture("Interface\\Icons\\" .. sort[3])
-    row.text[1]:SetText(sort[2])
+    row.text[1]:SetText(sort[2] .. (name and format("  %d/%d", known, all) or ""))
     row.text[1]:SetTextColor(color[1], color[2], color[3])
   end, function(sort) PickPart(sort[1] ~= "all" and sort[1] or nil) end)
   buy.lesson = UI.Label(left, "GameFontHighlightSmall", 9, -205, 130)
@@ -861,7 +881,11 @@ local function RefreshVees(there)
 
   local at, busy = TP.ScannedAt(), TP.ScanBusy()
 
+  local build, suite = TP.BuildAffixes()
+
   buy.word:SetText(#buy.goods > 0 and "" or #TP.Affixes() == 0 and "Ebonhold's list of affixes isn't there. Is Ebonhold's own addon switched on?"
+    or buy.part == BUILD and not build and (suite and "Follow a build on the page By the Tomes. Then its affixes stand out here: golden when you don't know them yet, green when you do."
+      or "With Bull Necessities by Moophisto you can follow a build. Then its affixes stand out here: golden when you don't know them yet, green when you do.")
     or strtrim(buy.words) ~= "" and "There is no affix with that name." .. (buy.part and " Try All V affixes at the left." or "")
     or busy and "One moment, I'm looking at the whole auction house." or buy.part and "None of these are for sale. Try All V affixes at the left."
     or "Nobody sells anything with a V right now.")
@@ -883,7 +907,7 @@ local function Heading()
   local group = buy.group
 
   if buy.busy or #buy.groups == 0 then
-    return buy.affix and "|cffc27bff" .. buy.affix.name .. "|r" or format("\"%s\"", buy.text), buy.busy and "Looking for it" .. (buy.pages and ", " .. buy.pages
+    return buy.affix and TP.AffixName(buy.affix) or format("\"%s\"", buy.text), buy.busy and "Looking for it" .. (buy.pages and ", " .. buy.pages
       or "...") or "Nobody sells one."
   elseif not group then
     return format("\"%s\"", buy.text), TP.Plural(#buy.groups, "different thing") .. ". Click one to see its auctions."
@@ -893,7 +917,9 @@ local function Heading()
   local words = TP.Plural(#group.rows, "auction") .. (usual and format(", usually %s%s", TP.Coins(usual), what == "It" and not group.gear and " for one" or "") or "")
 
   if buy.affix then
-    return "|cffc27bff" .. buy.affix.name .. "|r", words
+    local wants = TP.BuildWants(buy.affix.key)
+
+    return TP.AffixName(buy.affix), words .. (wants == "new" and UI.GOLD .. "  Your build needs it.|r" or (wants or TP.KnowsAffix(buy.affix.key)) and UI.GREEN .. "  You know it already.|r" or "")
   end
 
   local power, level = select(4, GetItemInfo(TP.Id(group.key)))
@@ -1097,10 +1123,51 @@ hooksecurefunc("ChatEdit_InsertLink", function(link)
   Look(name)
 end)
 
-TP.Lines.affixes = function()
-  local all, new = TP.AffixNews()
+-- the page with nothing but the affixes of your build
+local function ShowMine()
+  if buy.by == "affix" then
+    buy.kind = "affixes"
+    PickPart(BUILD)
+    TP.Changed()
+  end
+end
 
-  return (new or 0) > 0 and format("%s%d|r new for you", UI.GREEN, new) or all > 0 and format("%d for sale", all) or "Find one by name"
+function TP.ShowBuildAffixes()
+  TP.Go("affixes")
+  ShowMine()
+end
+
+-- Straight to the auctions with a V, from another addon: key is "V" and Ebonhold's number for its family. nil: everything that your build is missing.
+function TP.BuyAffix(key)
+  local affix = key and TP.Affix(key)
+
+  TP.GoHouse("affixes", function()
+    if not affix then
+      return ShowMine()
+    elseif buy.by ~= "affix" then
+      return
+    end
+
+    buy.kind = "affixes"
+    PickPart(nil)
+    buy.words = affix.name
+    buy.input:SetText(affix.name)
+
+    if TP.AtAuction() then
+      Look(affix.name, nil, affix.key)
+    else
+      -- the list still says what it has cost the last time
+      TP.Tell("Go to an auctioneer to buy it. With the Toolbelt's auction house from Ebonhold's shop it opens from here.", true)
+    end
+
+    TP.Changed()
+  end)
+end
+
+TP.Lines.affixes = function()
+  local all, new, _, _, mine = TP.AffixNews()
+
+  return mine > 0 and format("%s%d|r for your build", UI.GOLD, mine) or (new or 0) > 0 and format("%s%d|r new for you", UI.GREEN, new) or all > 0 and format("%d for sale", all) or "Find one by name"
 end
 
 TP.Lines.buy = function()

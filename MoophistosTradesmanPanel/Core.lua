@@ -20,7 +20,8 @@ TP.HOUR, TP.LITTLE = 1500 * GOLD, 50 * GOLD
 -- Settings. What isn't in the saved ones comes from here.
 
 local DEFAULTS = {
-  first = true,                         -- the auction house opens with this panel
+  first = true,                         -- at an auctioneer this panel comes first
+  house = true,                         -- this panel opens with the auction house, if you own the Toolbelt's one
   tips = true,                          -- prices in tooltips
   keep = 1000,                          -- gold that stays on a character
   deposit = false,                      -- put the rest into the Warband bank whenever a bank opens
@@ -76,6 +77,17 @@ local function Safe(run, ...)
 end
 
 TP.Safe = Safe
+
+-- A whisper that's ready to go out, and you only have to send it: in Moo Chat when Bull Necessities by Moophisto is there and its key for writing is on, or else in the game's own line.
+function TP.Whisper(name, text)
+  local suite = _G.BullNecessities
+
+  if type(suite) == "table" and type(suite.Whisper) == "function" and suite.Whisper(name, text or "") == true then
+    return
+  end
+
+  ChatFrame_OpenChat(format("/w %s %s", name, text or ""))
+end
 
 function TP.Say(text, ...)
   DEFAULT_CHAT_FRAME:AddMessage("|cffffb347[Moophisto's Tradesman Panel]|r " .. (select("#", ...) > 0 and format(text, ...) or text))

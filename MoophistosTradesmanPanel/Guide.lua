@@ -65,8 +65,8 @@ local CARDS = {
     .. "\n\nA click on a thing shows its auctions, with their stats. |cffffd100Back|r takes you to where you were. Too little gold? With the Toolbelt's bank it comes out of "
     .. "Moo's Piggy Bank.\n\n|cffffd100Whisper seller|r asks for a better price without the auction house's fee. The answers are under |cffffd100Direct deals|r.",
     "buy", "buy" },
-  { "TomeSearch and Lasso Tome", "INV_Misc_Book_09", "The wishlist shows the builds of all your characters from EbonAPI and the Echo journal, how "
-    .. "far each one is, and what the missing tomes cost. No EbonAPI? Import build takes a code from the Echo Builder.\n\nRather go there? |cffffd100Find it yourself|r shows who drops it and how often.\n\nWant a tome for less? "
+  { "TomeSearch and Lasso Tome", "INV_Misc_Book_09", "The wishlist goes by the build that you follow in Bull Necessities by Moophisto, on all your characters. Builds from "
+    .. "EbonAPI, the Echo journal and codes show up, too. You see how far each one is, and what the missing tomes cost.\n\nRather go there? |cffffd100Find it yourself|r shows who drops it and how often.\n\nWant a tome for less? "
     .. "Type the most gold that you'd pay into |cffffd100Max price|r and press |cffffd100Lasso|r next to it. As long as this panel is open at the "
     .. "auction house, it looks again and again. When it catches one, it rings, and one click buys it.", "tomes", "tome" },
   { "V affixes", "Trade_BlackSmithing", "Every affix of |cffffd100rank V|r, what it does, and what it costs, whatever it's on. Ranks I to IV aren't worth "

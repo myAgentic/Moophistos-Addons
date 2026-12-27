@@ -466,7 +466,7 @@ end
 
 -- What a thing in the bags brings: green is the auction house, after its fee. A vendor is the exception, so that's said in words, too.
 local function Brings(item)
-  if item.learner or item.kept == "wish" then
+  if item.learner or item.kept == "wish" or item.kept == "build" then
     return LEARN
   elseif item.kept then
     return UI.GREY .. "Kept|r"
@@ -498,7 +498,7 @@ local function BuildSell(page)
 
       sell.clicks = (sell.clicks or 0) + 1
 
-      if which == "RightButton" and item.kept ~= "protected" then
+      if which == "RightButton" and item.kept ~= "protected" and item.kept ~= "build" then
         TP.KeepItem(id, TP.realm.choice[id] ~= "keep")
         TP.Tell(format(TP.realm.choice[id] == "keep" and "I'll leave %s alone from now on. Another right-click brings it back." or "%s is back on the list.",
           item.link))
@@ -664,10 +664,11 @@ local function RefreshSell()
   local learner = where == "vendor" and TP.Learner(TP.Id(item.key))
   local top = TP.Affix(item.key)
 
-  sell.verdict:SetText(item.kept == "wish" and "On your wishlist: |cff4fa3fflearn it!|r" or item.kept and "You want to keep this" or learner
+  sell.verdict:SetText(item.kept == "wish" and "On your wishlist: |cff4fa3fflearn it!|r" or item.kept == "build" and "Your build needs it: |cff4fa3fflearn it!|r" or item.kept and "You want to keep this" or learner
     and "Better |cff4fa3fflearn it|r" or not where and top and UI.GOLD .. "Nobody else sells this V|r" or where == "auction" and "Better at the " .. UI.GREEN .. "auction house|r"
     or where == "vendor" and "Better at a " .. UI.ORANGE .. "vendor|r" or "")
-  sell.reasonWhere:SetText(item.kept == "wish" and "One of your builds needs this tome." or item.kept == "protected" and "You've protected it with an "
+  sell.reasonWhere:SetText(item.kept == "wish" and "One of your builds needs this tome." or item.kept == "build" and format("You don't know %s yet. The anvil takes it out%s and destroys the item.", TP.AffixName(top),
+    top.out and format(" for %s", TP.Coins(top.out)) or "") or item.kept == "protected" and "You've protected it with an "
     .. "alt-click, for Ebonhold's own scrap button." or item.kept and "A right-click in the list brings it back." or not where and top
     and "It can be worth a lot. Type your own price below." or (learner and format("%s this tome yet, and it brings next to nothing.", learner == TP.name and "You don't know"
     or learner .. " doesn't know") or why) .. (kind == "soon" and format(" %sSell it soon: once %s opens, %s drops it %s.|r", UI.ORANGE, drop.place,

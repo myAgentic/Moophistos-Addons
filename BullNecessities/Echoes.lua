@@ -119,6 +119,17 @@ function Echoes.Echo(group, class)
   return Echoes.All(class)[group]
 end
 
+-- the one of its numbers that has the tome, or the best one when it needs none
+function Echoes.TomeOf(echo)
+  for _, id in pairs(echo.tome and echo.ids or {}) do
+    if Source()[id].isTome then
+      return id
+    end
+  end
+
+  return echo.ids[echo.best]
+end
+
 -- What can be found of an Echo: its name, its families, and what it does as soon as that has been read. Reading takes a moment, so while somebody
 -- looks at the page Echoes.Learn reads a few at a time.
 function Echoes.Words(echo)

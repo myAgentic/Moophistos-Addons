@@ -89,6 +89,7 @@ local function Mend(build)
 
   build.talents = BN.Talents.Mend(build.talents)
   build.armor = BN.Armor(build.armor) and build.armor or nil
+  build.spots = type(build.spots) == "table" and next(build.spots) and build.spots or nil
   build.glyphs, build.gear = BN.Glyphs.Mend(build.glyphs), BN.Gear.Mend(build.gear)
 
   for _, name in ipairs({ "echoes", "never", "affixes", "stats" }) do
@@ -102,7 +103,7 @@ BN.Mend = Mend
 
 function BN.AddBuild(build)
   build = Mend(build)
-  build.id, build.at = Number(), time()
+  build.id, build.at, build.values = Number(), time(), nil
   List()[#List() + 1] = build
   BN.Changed()
 
@@ -245,7 +246,7 @@ end
 -- something about a build is different now
 function BN.Touch(build)
   -- once somebody has changed it, it's his own and no guess any more
-  build.at, build.guess = time(), nil
+  build.at, build.guess, build.from = time(), nil, nil
 
   if BN.Share then
     BN.Share.Touch(build)
@@ -290,7 +291,7 @@ function BN.BuildFromNow(name)
   end
 
   table.sort(build.affixes)
-  build.talents, build.armor, build.glyphs, build.gear = BN.Talents.Mine(), BN.WornArmor(), BN.Glyphs.Mine(), BN.Gear.Mine()
+  build.talents, build.armor, build.glyphs, build.gear, build.spots = BN.Talents.Mine(), BN.WornArmor(), BN.Glyphs.Mine(), BN.Gear.Mine(), BN.WornSpots()
 
   return BN.AddBuild(build)
 end
@@ -374,13 +375,18 @@ local function Join(list, run)
   return table.concat(parts, ",")
 end
 
--- "BULL1:My build:Mfc:echoes:never:affixes:stats:by:note:armor:talents:glyphs:gear". The three letters are class, goal and role, armor is one letter,
--- the talents are a digit for each, see Talents.lua, and for the gear see Gear.lua.
+-- "BULL1:My build:Mfc:echoes:never:affixes:stats:by:note:armor:talents:glyphs:gear:spots". The three letters are class, goal and role, armor is one letter,
+-- the talents are a digit for each, see Talents.lua, for the gear see Gear.lua, and spots is where the affixes are, see Affixes.lua.
 function BN.BuildCode(build)
+  local spots = BN.WriteSpots(build.affixes, build.spots)
   local code = table.concat({ "BULL1", Clean(build.name, NAME), LETTERS[build.class] .. sub(build.goal, 1, 1) .. sub(build.role, 1, 1), Join(build.echoes, function(wish)
     return Pack(wish.g) .. (((wish.n or 0) > 0 or (wish.q or 0) > 0) and "." .. Pack(wish.n or 0) or "") .. ((wish.q or 0) > 0 and "." .. Pack(wish.q) or "")
   end), Join(build.never, Pack), Join(build.affixes, function(family) return Pack(family + 1) end), Join(build.stats, tostring), build.by or BN.name, Clean(
     build.note, NOTE), sub(build.armor or "", 1, 1), build.talents or "", Join(build.glyphs or {}, Pack), BN.Gear.Write(build.gear) }, ":")
+
+  if spots ~= "" then
+    return code .. ":" .. spots
+  end
 
   -- without glyphs and gear it's as long as it was before there were any
   return (gsub(code, "^([^:]*" .. string.rep(":[^:]*", 10) .. "):+$", "%1"))
@@ -477,6 +483,8 @@ local function ReadOwn(code)
       build.affixes[#build.affixes + 1] = Unpack(one) - 1
     end
   end
+
+  build.spots = BN.ReadSpots(build.affixes, parts[14])
 
   for one in gmatch(parts[7], "%w+") do
     if #build.stats < STATS and BN.Stat(one) then

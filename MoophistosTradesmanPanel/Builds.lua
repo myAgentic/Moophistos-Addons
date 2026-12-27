@@ -1,5 +1,6 @@
--- The wishlist: which Echo tomes your characters still need. Most of it comes from builds. EbonAPI has builds, and it keeps those of all your
--- characters in one place. The Echo journal has others, but only shows them to the character that's logged in, so they are remembered here.
+-- The wishlist: which Echo tomes your characters still need. Most of it comes from builds. The one that a character follows in Bull Necessities by
+-- Moophisto comes first, and with one of those the builds of others only count when you tick them. EbonAPI has builds, too, and it keeps those of all
+-- your characters in one place. The Echo journal has others, but only shows them to the character that's logged in, so they are remembered here.
 -- Everybody else brings in a build with a code from the Echo Builder. And single tomes can be added by hand. Every build says how many of its
 -- tomes are known already.
 
@@ -145,7 +146,73 @@ function TP.PersonKnows(person, item)
   return person.tomes[item] and true or false
 end
 
--- Where builds come from. Each of these calls add({ id, name, from, why, on: counts for the wishlist, order, items }).
+-- Where builds come from. Each of these calls add({ id, name, from, why, on: counts for the wishlist, order, items }). yours: you've put it here
+-- yourself, so it counts next to any other one.
+
+-- Bull Necessities by Moophisto: the build that each of your characters follows there, name -> { id, at, name, class, echoes }. sign: changes as soon as
+-- you follow another one or change something in it.
+local ASK = 1                           -- seconds between two times that it's asked
+local followed, followedAt, sign = {}, -ASK, ""
+
+local function Followed()
+  if GetTime() - followedAt < ASK then
+    return followed
+  end
+
+  local suite, names = _G.BullNecessities, {}
+  local list = type(suite) == "table" and Call(suite.Builds) or nil
+
+  followed, followedAt = {}, GetTime()
+
+  for name, one in pairs(type(list) == "table" and list or {}) do
+    if type(name) == "string" and type(one) == "table" and one.id and type(one.echoes) == "table" then
+      local person = TP.realm.people[name]
+      local id = tostring(one.id)
+
+      followed[name] = one
+      names[#names + 1] = format("%s:%s:%s:%s", name, id, tostring(one.at), tostring(one.name))
+
+      -- a new one: from now on it's this one, so older ticks for the builds of others go
+      if person and person.bull ~= id then
+        person.bull = id
+
+        for key in pairs(person.follow or {}) do
+          if key == "hunt" or match(key, "^api:") or match(key, "^journal:") then
+            person.follow[key] = nil
+          end
+        end
+      end
+    end
+  end
+
+  table.sort(names)
+  sign = table.concat(names, " ")
+
+  return followed
+end
+
+function TP.FollowedSign()
+  Followed()
+
+  return sign
+end
+
+local function FromSuite(name, class, add)
+  local one, echoes = Followed()[name], {}
+
+  if one then
+    local title = TP.BuildName(one.name)
+
+    for _, echo in ipairs(one.echoes) do
+      if type(echo) == "table" and tonumber(echo[1]) then
+        echoes[#echoes + 1] = { spellId = tonumber(echo[1]), stacks = tonumber(echo[2]) or 1 }
+      end
+    end
+
+    add({ id = "bull:" .. tostring(one.id), name = title ~= "" and title or "Your build", from = "The build you follow", why = format("from the build you follow, %s", title), on = true,
+      order = 0, items = TomesFor(echoes, class), bull = true, yours = true })
+  end
+end
 
 -- EbonAPI: the build that a character aims for, that's its button Wish, the favorites for that class, and the Echoes that it hunts
 local function FromEbonAPI(name, class, add)
@@ -160,13 +227,23 @@ local function FromEbonAPI(name, class, add)
   local favorites = type(saved.account) == "table" and saved.account.favorites
   local aim = type(mine) == "table" and mine.targetBuild or nil
 
-  for id, one in pairs(type(favorites) == "table" and favorites or {}) do
+  local function Favorite(id, one)
     if type(one) == "table" and (id == aim or one.class == class) then
       local title = TP.BuildName(one.name)
 
       add({ id = "api:" .. tostring(id), name = title ~= "" and title or "EbonAPI build", from = id == aim and "Your wish in EbonAPI"
         or "A favorite in EbonAPI", why = format("from your EbonAPI build %s", title), on = id == aim, order = id == aim and 1 or 7,
         items = TomesFor(one.echoes, class) })
+    end
+  end
+
+  favorites = type(favorites) == "table" and favorites or {}
+  -- of two with the same name the first one stays
+  Favorite(aim, aim and favorites[aim])
+
+  for id, one in pairs(favorites) do
+    if id ~= aim then
+      Favorite(id, one)
     end
   end
 
@@ -238,7 +315,7 @@ local function FromYou(person, add)
 
   for _, one in ipairs(person.imports or {}) do
     add({ id = "import:" .. one.name, name = one.name, from = "From a code", why = format("from the build %s", one.name), on = true, order = 2,
-      items = one.items, import = true })
+      items = one.items, import = true, yours = true })
   end
 
   for item in pairs(person.wished or {}) do
@@ -246,20 +323,22 @@ local function FromYou(person, add)
   end
 
   table.sort(own)
-  add({ id = "own", name = "Added by you", from = "One by one", why = "added by you", on = true, order = 5, items = own })
+  add({ id = "own", name = "Added by you", from = "One by one", why = "added by you", on = true, order = 5, items = own, yours = true })
 end
 
 -- all builds of a character, with their progress
 local function Builds(name, person)
-  local list, names = {}, {}
+  local list, names, follows = {}, {}, Followed()[name]
 
   local function Add(build)
-    if #build.items == 0 or build.order > 2 and names[lower(build.name)] then
+    if #build.items == 0 and not build.bull or not build.yours and names[lower(build.name)] then
       return                            -- EbonAPI puts the build that you wish for into the journal, too
     end
 
     names[lower(build.name)] = true
     build.missing, build.known = {}, 0
+    -- the build that you follow says what you want. Another one only counts next to it when you tick it.
+    build.on = build.on and (build.yours or not follows)
 
     if person.follow and person.follow[build.id] ~= nil then
       build.on = person.follow[build.id]
@@ -279,11 +358,12 @@ local function Builds(name, person)
 
     build.all = build.known + #build.missing
 
-    if build.all > 0 then
+    if build.all > 0 or build.bull then
       list[#list + 1] = build
     end
   end
 
+  FromSuite(name, person.class, Add)
   FromEbonAPI(name, person.class, Add)
   FromYou(person, Add)
   FromJournal(person, Add)
@@ -371,14 +451,14 @@ function TP.People()
 end
 
 -- is this tome on the wishlist of the character that you're on?
-local needs, neededAt = {}, -9
+local needs, neededAt, neededFor = {}, -9, nil
 
 function TP.IsWished(item)
   if not TP.Tome(item) then
     return false
-  elseif GetTime() - neededAt > 5 then
+  elseif GetTime() - neededAt > 5 or neededFor ~= TP.FollowedSign() then
     ReadJournal()
-    needs, neededAt = Read(TP.name, TP.me).needs, GetTime()
+    needs, neededAt, neededFor = Read(TP.name, TP.me).needs, GetTime(), TP.FollowedSign()
   end
 
   return needs[item] ~= nil

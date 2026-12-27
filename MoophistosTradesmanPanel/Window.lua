@@ -1112,15 +1112,101 @@ function TP.Close()
   end
 end
 
-function TP.Toggle(name)
-  if window and window:IsShown() and not window.folded and (not name or current == name) then
-    TP.Close()
-  else
-    TP.Go(name or current or "home")
+-- At the auction house
+
+-- the pages that are about auctions
+local HOUSE = { sell = true, mine = true, clean = true, buy = true, quests = true, deals = true, affixes = true, tomes = true, ranks = true }
+local WAIT = 1.6                        -- seconds for the server to open the auction house
+local knock                             -- { page, done } while it's on its way for this panel
+local ours = false                      -- the panel has opened it, so it also closes it
+
+-- the auction house is there, or it can't be opened: the page, and what should happen on it
+local function Enter(page, done)
+  TP.Go(page)
+
+  if done then
+    TP.Safe(done)
   end
 end
 
--- At the auction house
+-- Shows a page at the auction house. When that isn't open, the Toolbelt opens it first, and the panel comes with it, so that nothing jumps around. Without the Toolbelt's
+-- one it's just the page, or other instead. done: runs when the page is there, wherever that is.
+function TP.GoHouse(page, done, other)
+  if knock then
+    knock.page, knock.done, knock.other = page, done, other
+    return
+  end
+
+  local ok, _, rest = false, nil, nil
+
+  if TP.AtAuction() then
+    -- put away by hand before: on top of the game's window again
+    if not docked and tabs[1] and AuctionFrame and AuctionFrame:IsShown() then
+      AuctionFrameTab_OnClick(tabs[1])
+    end
+
+    return Enter(page, done)
+  elseif TP.Owns("auction") then
+    ok, _, rest = TP.OpenPart("auction", true)
+  end
+
+  if ok then
+    local mine = { page = page, done = done, other = other }
+
+    knock = mine
+    TP.After(WAIT, function()
+      if knock == mine then
+        knock = nil
+        Enter(mine.other or mine.page, mine.done)
+      end
+    end)
+    return
+  end
+
+  Enter(not rest and other or page, done)
+
+  -- it was only too soon after the last time: the auction house comes a moment later, if you're still there
+  if rest then
+    TP.After(rest, function()
+      if TP.Current() == page and not TP.AtAuction() and TP.OpenPart("auction", true) then
+        ours = true
+      end
+    end)
+  end
+end
+
+-- Is something open that the auction house would push off the screen? The game only ever keeps one of them.
+local function Busy()
+  for _, name in ipairs({ "BankFrame", "GuildBankFrame", "MailFrame", "MerchantFrame", "TradeFrame" }) do
+    if _G[name] and _G[name]:IsShown() then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Opens the panel, on a page if you want. Everything that's about auctions comes with the auction house, if you own the Toolbelt's one and haven't switched that off.
+-- other: the page for somebody who can't open it from here, or nil for the one that you've been on.
+function TP.OpenUp(name, done, other)
+  if name and not HOUSE[name] or not TP.opt.house or not name and Busy() then
+    return Enter(name or other or current or "home", done)
+  end
+
+  TP.GoHouse(name or HOUSE[current or ""] and current or "buy", done, name or other or current or "home")
+end
+
+function TP.Toggle(name)
+  if window and window:IsShown() and not window.folded and (not name or current == name) then
+    if docked and ours and AuctionFrame then
+      HideUIPanel(AuctionFrame)
+    end
+
+    TP.Close()
+  else
+    TP.OpenUp(name)
+  end
+end
 
 local function Dock(name)
   docked = true
@@ -1197,8 +1283,10 @@ TP.On("AUCTION_HOUSE_SHOW", function()
     end
 
     local page = coming and GetTime() - coming.at < 12 and coming.page or nil
+    local guest = knock
 
-    coming = nil
+    coming, knock = nil, nil
+    ours = guest ~= nil or ours
 
     if #tabs == 0 then
       AddTabs()
@@ -1207,14 +1295,14 @@ TP.On("AUCTION_HOUSE_SHOW", function()
 
     local was = window and window:IsShown() and current or nil
 
-    if TP.opt.first or was then
+    if TP.opt.first or was or guest then
       AuctionFrameTab_OnClick(tabs[was == "tomes" and 3 or (was == "buy" or was == "affixes") and 2 or 1])
     end
 
-    page = page or was == "affixes" and was
+    page = guest and guest.page or page or HOUSE[was or ""] and was
 
     if page and docked then
-      TP.Go(page)
+      Enter(page, guest and guest.done)
     end
 
     TP.LassoGo()
@@ -1222,7 +1310,7 @@ TP.On("AUCTION_HOUSE_SHOW", function()
 end)
 
 TP.On("AUCTION_HOUSE_CLOSED", function()
-  shutAt = GetTime()
+  shutAt, ours = GetTime(), false
 
   if docked and window then
     TP.Close()
@@ -1339,7 +1427,7 @@ SlashCmdList.TRADESMAN = function(text)
   elseif word == "bug" or word == "bugs" or word == "idea" or word == "ideas" then
     MooHerd:Ideas()
   elseif WORDS[word] then
-    TP.Go(WORDS[word])
+    TP.OpenUp(WORDS[word])
   else
     TP.Say("/mtp opens the panel, /mtp help explains the page that you're on, and /mtp walkthrough shows you everything step by step. You can add a page: sell, buy, "
       .. "auctions, history, affixes, tomesearch, tomeranks, quests, professions, dailies, queue, cooldowns, reagents, artisan, mail, piggy, gold, storage, clean, deals, dp, orders, players, services or settings. "

@@ -60,9 +60,9 @@ local function UnitOf(name)
   end
 end
 
--- the gear of somebody who has been inspected: slot -> { item, enchant, gems... }, its level, and the affixes on it
+-- the gear of somebody who has been inspected: slot -> { item, enchant, gems... }, its level, the affixes on it, and slot -> affix
 local function Read(unit)
-  local gear, affixes, seen = {}, {}, {}
+  local gear, affixes, seen, spots = {}, {}, {}, {}
   local sum, count = 0, 0
   local data = BN.Part("AffixDatabase", "byEnchant")
 
@@ -87,15 +87,16 @@ local function Read(unit)
 
       if type(affix) == "table" and affix.familyId and not seen[affix.familyId] then
         seen[affix.familyId], affixes[#affixes + 1] = true, affix.familyId
+        spots[place[1]] = affix.familyId
       end
     end
   end
 
-  return BN.Gear.Mend(gear), count > 0 and floor(sum / count + 0.5) or 0, affixes
+  return BN.Gear.Mend(gear), count > 0 and floor(sum / count + 0.5) or 0, affixes, next(spots) and spots or nil
 end
 
--- What's kept of somebody: { at, gear, affixes, level of the gear }
-local function Keep(name, class, gear, affixes, level)
+-- What's kept of somebody: { at, gear, affixes, level of the gear, where the affixes are }
+local function Keep(name, class, gear, affixes, level, spots)
   local store, names = Store(class), {}
   local codes = {}
 
@@ -103,7 +104,7 @@ local function Keep(name, class, gear, affixes, level)
     codes[index] = BN.Pack(family)
   end
 
-  store[name] = { time(), BN.Gear.Write(gear), table.concat(codes, "."), level }
+  store[name] = { time(), BN.Gear.Write(gear), table.concat(codes, "."), level, BN.WriteSpots(affixes, spots) }
 
   for one, kept in pairs(store) do
     if type(kept) ~= "table" or time() - (tonumber(kept[1]) or 0) > OLD then
@@ -120,7 +121,7 @@ local function Keep(name, class, gear, affixes, level)
   end
 end
 
--- everybody of a class whose gear has been seen: { { by, at, gear, affixes, level }, ... }
+-- everybody of a class whose gear has been seen: { { by, at, gear, affixes, level, spots }, ... }
 local read = {}                         -- the text -> what's in it
 
 function Live.Seen(class)
@@ -128,7 +129,7 @@ function Live.Seen(class)
 
   for name, kept in pairs(BN.db and BN.opt and Store(class) or {}) do
     if type(kept) == "table" and type(kept[2]) == "string" then
-      local key = kept[2] .. "/" .. tostring(kept[3])
+      local key = kept[2] .. "/" .. tostring(kept[3]) .. "/" .. tostring(kept[5])
       local one = read[key]
 
       if not one then
@@ -138,16 +139,26 @@ function Live.Seen(class)
           one.affixes[#one.affixes + 1] = BN.Unpack(code)
         end
 
+        one.spots = BN.ReadSpots(one.affixes, kept[5])
         read[key] = one
       end
 
-      list[#list + 1] = one.gear and { by = name, at = tonumber(kept[1]) or 0, gear = one.gear, affixes = one.affixes, level = tonumber(kept[4]) or 0 } or nil
+      list[#list + 1] = one.gear and { by = name, at = tonumber(kept[1]) or 0, gear = one.gear, affixes = one.affixes, spots = one.spots, level = tonumber(kept[4]) or 0 } or nil
     end
   end
 
   table.sort(list, function(a, b) return a.by < b.by end)
 
   return list
+end
+
+-- one of them by name, or nil
+function Live.Of(name, class)
+  for _, one in ipairs(Live.Seen(class)) do
+    if lower(one.by) == lower(name) then
+      return one
+    end
+  end
 end
 
 -- What share of the players of a class has an affix, from their setups and from what has been seen: family -> 0 to 1, and how many players that are
@@ -208,16 +219,14 @@ local function Looked()
     return
   end
 
-  local gear, level, affixes = Read(one.unit)
-
-  BN.Heard.Learn(one.class)
+  local gear, level, affixes, spots = Read(one.unit)
 
   if gear and one.level == FULL and BN.opt.setup then
-    Keep(one.name, one.class, gear, affixes, level)
+    Keep(one.name, one.class, gear, affixes, level, spots)
   end
 
   if now and now.name == one.name then
-    now.gear, now.level, now.affixes = gear, level, affixes
+    now.gear, now.level, now.affixes, now.spots = gear, level, affixes, spots
     BN.Changed()
   end
 
@@ -318,7 +327,7 @@ function Live.Now()
   if now and now.class and not now.theirs then
     now.theirs = {}
 
-    for _, build in ipairs(BN.Api.Ready() and now.class == BN.class and (BN.Api.Builds(now.class)) or {}) do
+    for _, build in ipairs(BN.Api.Ready() and (BN.Api.Builds(now.class)) or {}) do
       if lower(build.by) == lower(now.name) then
         now.theirs[#now.theirs + 1] = build
       end
@@ -343,7 +352,7 @@ local function Names(class)
       names.echoes[lower(echo.name)] = echo.group
     end
 
-    for _, tree in pairs(class == BN.class and BN.Talents.Trees() or {}) do
+    for _, tree in pairs(BN.Talents.TreesOf(class)) do
       for _, talent in ipairs(type(tree) == "table" and tree or {}) do
         if type(talent) == "table" and talent.name then
           names.talents[lower(talent.name)] = talent.name
@@ -428,6 +437,8 @@ function Live.Build()
     build.affixes[index] = family
   end
 
+  build.spots = one.spots and BN.Copy(one.spots)
+
   local real = { boss = Casts(one.casts[1]), mobs = Casts(one.casts[2]), by = one.name }
 
   if not build.gear and not build.echoes[1] and not real.boss and not real.mobs and not one.said then
@@ -502,7 +513,13 @@ local function Refresh()
     one.setup.torment, one.setup.prestige, one.setup.level, BN.Plural(#one.setup.build.echoes, "Echo", "Echoes"), one.setup.build.talents and "talents " .. BN.Talents.Short(
       one.setup.build.talents) or "no talents yet") or one.gear and format("Gear level %d%s, looked at right here.", one.level, one.affixes[1] and ", " .. BN.Plural(#one.affixes, "affix",
         "affixes") or "") or one.near and "Looking at the gear..." or format("Stand next to %s and ask again to see the gear.", one.name))
-  window.lines[3]:SetText((not one or one.setup) and "" or format("%s%s", Known(one),
+  local ends, steps = nil, 0
+
+  if one and one.setup then
+    ends, steps = BN.Tree.Endless(one.setup.path, 4)
+  end
+
+  window.lines[3]:SetText(one and one.setup and (steps > 0 and format("Skill tree: %d steps%s.", steps, ends and ". " .. ends or "") or "") or not one and "" or format("%s%s", Known(one),
     one.class and (one.count > 0 or next(one.casts[1]) or next(one.casts[2])) and format("Seen in fights so far: %s.", BN.Plural(one.count, "Echo", "Echoes")) or
       "While you fight together I note the skills and the Echoes that go off."))
   window.show:Usable(build ~= nil)
