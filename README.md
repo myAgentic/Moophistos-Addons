@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.1 Beta | **[BullNecessities-1.1-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.1-Beta/BullNecessities-1.1-Beta.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.2 Beta | **[BullNecessities-1.2-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.2-Beta/BullNecessities-1.2-Beta.zip)** |
 
 ### 📦 Standalones
 
@@ -18,7 +18,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 | Name | What it does | Version | Download |
 |---|---|---|---|
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.2.1 | **[FrostveilFinder-2.2.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.2.1/FrostveilFinder-2.2.1.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.3.2 | **[MoophistosTradesmanPanel-1.3.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.3.2/MoophistosTradesmanPanel-1.3.2.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.4 | **[MoophistosTradesmanPanel-1.4.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.4/MoophistosTradesmanPanel-1.4.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.2 | **[MooRanks-1.2.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.2/MooRanks-1.2.2.zip)** |
 
 ### 🔥 The launcher
@@ -50,26 +50,30 @@ One window for everything, and Moophisto on your screen, who turns toward the pl
 - **Moovelong** is the way from level 1 to 80, one step at a time. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%.
 - **Moo's Portals** shows the Demonic Portals that are open right now, leads you from one to the next, and counts down while you survive the horde.
 - **Moo's Farm** knows where to get cloth, leather, ore, herbs, tomes and Ebonhold's own materials, which creatures drop them, and how often. Moophisto leads you from group to group.
-- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and the way to the nearest one. Drag it anywhere, pull it to any size. Off until you want it.
+- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and the way to the nearest one. It shows everybody in your group with their name. Drag it anywhere, pull it to any size. Off until you want it.
 
 ![Moo's Portals: how it works, and a list with the portals that are open, their waystone and how far it is](docs/bull-portals.png)
 
 ### 📖 Your character
 
 - **By the Tomes:** whole builds with Echoes, talents, skills, gear, affixes and stats, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up. Share yours with a code, or ask a player nearby what they play.
+- **Affixes with a button on every line:** "Enhance" puts one that you know on your item in the same slot that the build shows, "Learn" takes it from a piece in your bags, and "Buy" opens the auction house and shows everything that has it at rank V. "Enhance all" does it for everything that you know. It always asks first, with the item and the price.
+- **Builds of real players:** 507 of them come along, for all ten classes, with a list of the ten best of each class. Newer ones come in while you play.
 - **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it does that by itself at level 80.
-- **Real talents:** level 80 players who have EbonAPI tell each other their talents and glyphs. If you have it, too, you see them by name, in their builds and when you ask about a player.
+- **Real talents:** level 80 players who have EbonAPI and its module EbonSpecs tell each other their talents and glyphs. This addon listens, whether you have EbonAPI or not, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player.
 - **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them.
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
 
 ![By the Tomes: a list of builds, and one of them with its Echoes and its ratings](docs/bull-tomes.png)
+
+![The affixes of a build: which slot each one goes on, whether you know it, and the buttons Enhance, Learn and Buy](docs/bull-affixes.png)
 
 ![Moo's Web: every Echo from level 2 to 80 as a knot on a spider web, and past lives in a list](docs/bull-web.png)
 
 ### 🧰 Tools
 
 - **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes and valuable things from being sold.
-- **Moo Chat:** every whisper gets a talk of its own, and your groups are there, too.
+- **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat.
 - **Modules:** [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
 
 ### Good to know
@@ -220,7 +224,7 @@ Hendrik (votes on finds, and reporting only where you stand), Egerborn (the syst
 
 ![Moophisto's Tradesman Panel, the trading addon for Project Ebonhold. DP market: shop items for gold, DP for sale. Sell: the right price is filled in. Lasso: spots tomes at your price. Mail: open all of it with one click](docs/moophistos-tradesman-panel.png)
 
-Buying, selling, Echo tomes, professions, mail, gold and Donation Points in one simple window, made for Project Ebonhold. No groups, no operations, nothing to set up. Talk to an auctioneer, type `/mtp`, or click Moophisto at the minimap.
+Buying, selling, Echo tomes, professions, mail, gold and Donation Points in one simple window, made for Project Ebonhold. No groups, no operations, nothing to set up. Talk to an auctioneer, type `/mtp`, or click Moophisto at the minimap. If you own the Toolbelt's auction house from Ebonhold's shop, it opens with the panel, wherever you are.
 
 It's being actively updated, so not everything will be perfect yet. Start with small trades, and if something is off, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
 
@@ -242,8 +246,8 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 
 - **Sell:** every item in your bags with what it brings after the auction house's 15%, or the word "Vendor" if a vendor pays more. The price is filled in, and one click posts it.
 - **Buy:** the auction house sorted the way people look for things, like all one-handed weapons together. "Scan all" takes some seconds.
-- **Affixes:** only rank V counts, and it has its own search and its own price. From item level 200 on, the panel looks at both, the item and its affix, and takes the higher price.
-- **TomeSearch:** your wishlist for Echo tomes, for all your characters. Builds from EbonAPI come in by themselves, and "Import build" takes a code or a link from Ebonhold's Echo Builder.
+- **Affixes:** only rank V counts, and it has its own search and its own price. What your build in Bull Necessities by Moophisto wants stands out. From item level 200 on, the panel looks at both, the item and its affix, and takes the higher price.
+- **TomeSearch:** your wishlist for Echo tomes, for all your characters. It goes by the build that you follow in Bull Necessities by Moophisto. Builds from EbonAPI come in by themselves, too, and "Import build" takes a code or a link from Ebonhold's Echo Builder.
 - **Lasso Tome:** set your max price for a tome. While the panel is open at the auction house it looks again and again, and rings when one is cheap enough. One click, and it's yours.
 - **TomeRanks:** all tomes by price, and which ones are overpriced because a boss drops them every time.
 - **Quest items:** what your contracts from the call board still need, what that costs, and one lasso for all of it.
