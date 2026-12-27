@@ -1,6 +1,6 @@
 # Get the newest version
 
-You're probably here because EbonAPI told you that one of Moophisto's addons has a new version. Here it is.
+You're probably here because one of Moophisto's addons has a new version. Here it is.
 
 | Addon | Newest version |
 |---|---|

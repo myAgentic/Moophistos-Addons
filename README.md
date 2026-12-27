@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.2 Beta | **[BullNecessities-1.2-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.2-Beta/BullNecessities-1.2-Beta.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.2.1 Beta | **[BullNecessities-1.2.1-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.2.1-Beta/BullNecessities-1.2.1-Beta.zip)** |
 
 ### 📦 Standalones
 
@@ -17,9 +17,9 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.2.1 | **[FrostveilFinder-2.2.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.2.1/FrostveilFinder-2.2.1.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.4 | **[MoophistosTradesmanPanel-1.4.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.4/MoophistosTradesmanPanel-1.4.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.2 | **[MooRanks-1.2.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.2/MooRanks-1.2.2.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.2.2 | **[FrostveilFinder-2.2.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.2.2/FrostveilFinder-2.2.2.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.4.1 | **[MoophistosTradesmanPanel-1.4.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.4.1/MoophistosTradesmanPanel-1.4.1.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.3 | **[MooRanks-1.2.3.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.3/MooRanks-1.2.3.zip)** |
 
 ### 🔥 The launcher
 
@@ -60,7 +60,7 @@ One window for everything, and Moophisto on your screen, who turns toward the pl
 - **Affixes with a button on every line:** "Enhance" puts one that you know on your item in the same slot that the build shows, "Learn" takes it from a piece in your bags, and "Buy" opens the auction house and shows everything that has it at rank V. "Enhance all" does it for everything that you know. It always asks first, with the item and the price.
 - **Builds of real players:** 507 of them come along, for all ten classes, with a list of the ten best of each class. Newer ones come in while you play.
 - **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it does that by itself at level 80.
-- **Real talents:** level 80 players who have EbonAPI and its module EbonSpecs tell each other their talents and glyphs. This addon listens, whether you have EbonAPI or not, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player.
+- **Real talents:** many level 80 players tell each other their talents and glyphs through a hidden channel. This addon listens, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player.
 - **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them.
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
 
@@ -82,7 +82,7 @@ One window for everything, and Moophisto on your screen, who turns toward the pl
 - It never fights, walks or targets for you, never spends gold without asking, and never offers your ashes. Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard.
 - Buying the skill tree, learning talents and selling between fights are off until you switch them on. Torment contracts always ask, because each one works only once per account.
 - You don't want Moophisto on your screen? The settings have a simple arrow, with horns or plain.
-- It needs Ebonhold's own addon, which comes with the game. EbonAPI can stay. If both want to take Echoes or buy the skill tree, it asks which one stays.
+- It needs Ebonhold's own addon, which comes with the game. Your other addons can stay. If one of them wants to take Echoes or buy the skill tree, too, it asks which one stays.
 - Places of creatures and drop chances are from the original game's database. Ebonhold has changed some, so they can be wrong.
 - Players share builds and call boards through a hidden chat channel called `BullHerd`, and are counted through `MooHerd`. The settings switch off that others see what you play. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
 - `/bull help` lists all commands, and the README in the folder explains every page.
@@ -98,7 +98,7 @@ Alandessa, a contributor: the ideas for goals in the skill tree, and for cooldow
 
 ![Frostveil Finder 2.2: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
 
-For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow, icons on the map and the minimap for Gifts and Presents, and everything about the six world bosses. It works on its own, EbonAPI is not needed.
+For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow, icons on the map and the minimap for Gifts and Presents, and everything about the six world bosses. It works on its own, no other addon is needed.
 
 > [!IMPORTANT]
 > **If you have 1.3.1 or older, please update.** Those versions made the game stutter once many players had them, and put spots like 1.0, 1.0 on the map where nothing is. 1.4 fixes both and uses a new channel, so finds of older versions no longer reach it.
@@ -211,7 +211,6 @@ In the window, on the map and on the minimap, a click sends the arrow there, Ctr
 - It can't scan for hidden Gifts. The server doesn't tell addons where they are, so someone has to find each one first, and the icons show what is on your list. The more people run it, the faster the map fills up.
 - The game allows 10 chat channels. If yours are all taken, finds go to your guild and group until you leave one.
 - At the bottom of the window you see how many players use it. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted.
-- If you have EbonAPI, its update window tells you when there's a newer version.
 - If you remove the addon, type `/leave Frostveil2` and `/leave MooHerd` once. The game remembers channels.
 
 ### Thanks to
@@ -247,7 +246,7 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **Sell:** every item in your bags with what it brings after the auction house's 15%, or the word "Vendor" if a vendor pays more. The price is filled in, and one click posts it.
 - **Buy:** the auction house sorted the way people look for things, like all one-handed weapons together. "Scan all" takes some seconds.
 - **Affixes:** only rank V counts, and it has its own search and its own price. What your build in Bull Necessities by Moophisto wants stands out. From item level 200 on, the panel looks at both, the item and its affix, and takes the higher price.
-- **TomeSearch:** your wishlist for Echo tomes, for all your characters. It goes by the build that you follow in Bull Necessities by Moophisto. Builds from EbonAPI come in by themselves, too, and "Import build" takes a code or a link from Ebonhold's Echo Builder.
+- **TomeSearch:** your wishlist for Echo tomes, for all your characters. It goes by the build that you follow in Bull Necessities by Moophisto. Builds in other addons come in by themselves, too, and "Import build" takes a code or a link from Ebonhold's Echo Builder.
 - **Lasso Tome:** set your max price for a tome. While the panel is open at the auction house it looks again and again, and rings when one is cheap enough. One click, and it's yours.
 - **TomeRanks:** all tomes by price, and which ones are overpriced because a boss drops them every time.
 - **Quest items:** what your contracts from the call board still need, what that costs, and one lasso for all of it.
@@ -282,7 +281,6 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - The offers travel through a chat channel called `MooServices`. Its lines don't show up in your chat. If you remove the addon, type `/leave MooServices` and `/leave MooHerd` once.
 - Mail, Moo's Piggy Bank, Professions, Services and both markets can have windows of their own, next to each other. Every window can be dragged and folded up to its title, and stays where you've put it.
 - At the bottom of the window you see how many players use it. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted.
-- If you have EbonAPI, its update window tells you when there's a newer version.
 - The background and Moophisto himself can be turned off in the settings, the wheel at the top.
 - `/mtp help` explains the page you're on, `/mtp walkthrough` has the tours, `/mtp artisan` the guide to a Tormented Artisan. All other commands are in the addon's README.
 - The names and prices in these pictures are made up, and the symbols in them are from [game-icons.net](https://game-icons.net) (CC BY 3.0). In the game every line has the item's own picture.
@@ -319,7 +317,6 @@ Everybody always moves into a rank with the same name and the same rights. So no
 - Please don't promote, demote or change ranks yourself while it works.
 - `/mr stop` stops it, too.
 - The window can be dragged and stays where you've put it. At its bottom you see how many players use MooRanks. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted. If you remove the addon, type `/leave MooHerd` once.
-- If you have EbonAPI, its update window tells you when there's a newer version.
 
 ---
 
@@ -371,7 +368,7 @@ If it finds something, you get a question, and an update like that never install
 
 It reads the files of all addons in your game and tells you what doesn't go together: two versions of the same addon, addons that use the same settings or commands or change the same part of the game, something that's missing, an addon for another version of the game, or a folder that was unpacked the wrong way, which it can repair. New addons get compared before they are installed. It can't see everything, and a shared name doesn't always do harm.
 
-![The Compatibility page: a folder with the wrong name, two bag addons, and two addons with the same command](docs/ebonforge-compatibility.png)
+![The Compatibility page: a folder with the wrong name, and two pairs of addons with the same command](docs/ebonforge-compatibility.png)
 
 ### Good to know
 
