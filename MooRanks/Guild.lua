@@ -28,7 +28,7 @@ function MR.GuildKey()
   return name and GetRealmName() .. "/" .. name
 end
 
--- 1 is the Guild Master, 2 the rank below him, and so on. The game counts from 0 in some places and from 1 in others.
+-- 1 is the Guild Master, 2 the rank below that, and so on. The game counts from 0 in some places and from 1 in others.
 function MR.MyRank()
   local _, _, rank = GetGuildInfo("player")
 

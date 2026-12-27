@@ -1,10 +1,27 @@
-MooRanks 1.1
+MooRanks 1.2
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once.
 
 This addon is being actively updated, and some info might be wrong. If something is off, say so on the Ebonhold Discord or at
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.2
+
+- The window can be folded up to its title and opened again: the small button next to the cross, or a double-click on the bar. A change that's
+  running goes on.
+- EbonForge, the launcher, can show how many players use this addon. The number is saved with your settings.
+- Moving many members can be taken back: "Put it back" stays until you close the window, also after you've stopped in the middle. Whoever was
+  promoted or demoted by somebody else meanwhile is left alone.
+- The question before it says what everybody becomes, like "30 Veteran become Officer", and how many of the ticked ones you don't see in
+  the list right now.
+- With ten ranks: if the new rank takes an empty one's place, it says which one is gone then. The same name twice isn't possible any more.
+- The rank that is being emptied is lit up while MooRanks works.
+- Whoever may not promote or demote anybody sees that at once, and has no button in the guild window.
+- A new look, the same as in Moophisto's other addons, with one golden button at a time.
+- The number of players can't be driven up by a single person any more.
+- It's also a module of Bull Necessities by Moophisto now: the suite's window has a door to it, and a tab leads back.
 
 
 NEW IN 1.1
@@ -55,7 +72,10 @@ GOOD TO KNOW
 - It takes about half a second per member and always waits for the server's answer. You can close the window and play on.
 - Everybody who is online sees a line in chat for each member who is moved, like "Anna has demoted Bob to Member". MooRanks can tell
   the guild first that nobody loses anything. The guild's own log fills up with these lines, too, and drops its oldest entries.
-- You can stop at any time. Then go on, or put everything back. After a logout or a /reload it reminds you.
+- You can stop at any time and go on later. After a logout or a /reload it reminds you.
+- "Put it back" takes back a new rank that isn't finished, and a move of many members: after a stop, and after it's done until you close the
+  window. A rank that has been removed is gone for good, with its rights.
+- Somebody else promotes or demotes one of them meanwhile? Then that counts, and MooRanks leaves them alone.
 - After a crash of the game two ranks can have the same name. MooRanks notices that and says how to repair it.
 - Please don't promote, demote or change ranks yourself while it works.
 - A guild can have 5 to 10 ranks. If you have 10 and one of them is empty, a new rank can take its place.

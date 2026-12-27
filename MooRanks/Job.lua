@@ -4,7 +4,7 @@
 -- The game can only add a rank at the end of the list, remove the last one, and move a member by one rank. So a new rank in the middle
 -- is made like this: add one at the end, give it the name and the rights of the rank above, bring the members of that one down into it,
 -- and go on with the next rank above, until the free place is where the new rank belongs. Everybody always goes into a rank that has
--- his own rank's name and rights, so nobody has other rights than before, not even in between.
+-- their own rank's name and rights, so nobody has other rights than before, not even in between.
 
 local _, MR = ...
 
@@ -29,6 +29,7 @@ local pace = GAP + 0.1                  -- seconds that a member takes, measured
 local belongs = {}                      -- where everybody has to be in the end
 local touched, late = {}, {}            -- who was moved by somebody else meanwhile, and whose line hasn't come yet
 local note = ""                         -- what it's doing right now
+local last                              -- the last move of members that's done: { list, text }. It can be put back until the window closes.
 
 -- Which rank stands where, once the first `count` steps are done. Every place has the number that its rank had in the beginning, or
 -- "new", or "gone".
@@ -249,7 +250,7 @@ local function Guard()
   end
 end
 
--- Moves one member by one rank. Returns what went wrong, if something did, or else the name of his new rank.
+-- Moves one member by one rank. Returns what went wrong, if something did, or else the name of their new rank.
 local function Shift(name, down)
   local member = MR.Member(name)
   local before = member.rank
@@ -338,10 +339,10 @@ local function Empty(from, down, called)
       elseif problem and problem ~= "again" then
         Fresh()
       elseif landed and landed ~= called and MR.Member(name).rank == to then
-        -- The server still has the old name there, so maybe the old rights, too. Back with him, and save that rank again.
+        -- The server still has the old name there, so maybe the old rights, too. Back with them, and save that rank again.
         Shift(name, not down)
         job.at = max(1, job.at - 1)
-        Halt("The server hasn't saved rank %d. %s is back where he was. Press Continue to try it again.", to, name)
+        Halt("The server hasn't saved rank %d. %s is back where they were. Press Continue to try it again.", to, name)
       elseif not problem then
         job.moved = job.moved + 1
       end
@@ -473,7 +474,7 @@ local function Goals()
   return goals, #places
 end
 
--- Everybody belongs where the rank goes that he has now. done: how many steps are done.
+-- Everybody belongs where the rank goes that they have now. done: how many steps are done.
 local function Baseline(done)
   local goals, last = Goals()
   local step = job.steps[done + 1]
@@ -601,12 +602,12 @@ local function Finish()
   end
 
   if job.kind == "new" then
-    MR.Say("done. %s is rank %d now, right below %s. %s moved, and everybody kept the name and the rights of his rank.", job.new.name,
+    MR.Say("done. %s is rank %d now, right below %s. %s moved, and everybody kept the name and the rights of their rank.", job.new.name,
       job.place, MR.RankName(job.place - 1), MR.Plural(job.moved, "member"))
     MR.Say("%s, and Guild Control changes them. To put members into the new rank, use the Members page.", job.like == job.empty
       and "it kept its own rights" or format("it has the same rights as %s for now", job.ranks[job.like].name))
   elseif job.kind == "remove" then
-    MR.Say("done. The rank %s is gone, and who was in it is in %s now. Everybody else kept the name and the rights of his rank.",
+    MR.Say("done. The rank %s is gone, and who was in it is in %s now. Everybody else kept the name and the rights of their rank.",
       job.name, job.other)
   else
     MR.Say("done. The ranks are the way they were before.")
@@ -625,14 +626,24 @@ local function Finish()
   end
 end
 
--- Many members at once
+-- Many members at once. Each entry of the list: { name, the rank that they go to, the one that they had when it was decided }
 
--- brings him to his new rank, one after the other
-local function MoveOne(name, goal, refused)
+-- Somebody else has brought them to a rank that isn't on the way: that counts, and not what was decided before it.
+local function Elsewhere(entry, member)
+  return entry[3] ~= nil and (member.rank < min(entry[2], entry[3]) or member.rank > max(entry[2], entry[3]))
+end
+
+-- brings them to their new rank, one after the other. others: those who were moved by somebody else meanwhile
+local function MoveOne(entry, refused, others)
+  local name, goal = entry[1], entry[2]
+
   for _ = 1, MR.MOST * 2 do
     local member = MR.Member(name)
 
     if not member or member.rank == goal or refused[name] then
+      return
+    elseif touched[name] or Elsewhere(entry, member) then
+      others[name] = true
       return
     end
 
@@ -658,29 +669,26 @@ local function MoveOne(name, goal, refused)
 end
 
 local function MoveAll()
-  local failed, gone, refused = {}, {}, {}
+  local failed, gone, left, refused, others = {}, {}, {}, {}, {}
 
   for round = 1, 2 do
+    -- the second time only those who aren't where they should be
     while job.list[job.at] do
-      local name, goal = job.list[job.at][1], job.list[job.at][2]
-
-      -- the second time only those who aren't where they should be, unless somebody else moved them
-      if round == 1 or not touched[name] then
-        MoveOne(name, goal, refused)
-      end
-
+      MoveOne(job.list[job.at], refused, others)
       job.at = job.at + 1
     end
 
     note = "Checking the result..."
     Fresh()
-    failed, gone = {}, {}
+    failed, gone, left = {}, {}, {}
 
     for _, entry in ipairs(job.list) do
       local member = MR.Member(entry[1])
 
       if not member then
         gone[#gone + 1] = entry[1]
+      elseif member.rank ~= entry[2] and (others[entry[1]] or Elsewhere(entry, member)) then
+        left[#left + 1] = entry[1]
       elseif member.rank ~= entry[2] then
         failed[#failed + 1] = entry[1]
       end
@@ -693,10 +701,15 @@ local function MoveAll()
     job.at = 1
   end
 
-  MR.Say("done. %s: %s.", job.text, MR.Plural(#job.list - #failed - #gone, "member"))
+  MR.Say("done. %s: %s.", job.text, MR.Plural(#job.list - #failed - #gone - #left, "member"))
+  last = not job.undo and { list = job.list, text = job.text, count = #job.list - #failed - #gone - #left } or nil
 
   if #failed > 0 then
     MR.Say("|cffff9040not in the rank where they should be: %s.|r", List(failed))
+  end
+
+  if #left > 0 then
+    MR.Say("promoted or demoted by somebody else meanwhile, so I left them alone: %s.", List(left))
   end
 
   if #gone > 0 then
@@ -820,7 +833,7 @@ function MR.Start(work, tell)
     return
   end
 
-  job = work
+  job, last = work, nil
   job.guild, job.at, job.moved, job.tell = MR.GuildKey(), 1, 0, tell and tell:gsub("[|\n]", "") or nil
   job.total = job.list and job.total or MR.Moves(job)
   Save()
@@ -828,14 +841,16 @@ function MR.Start(work, tell)
 end
 
 -- list: { name, number of the rank }, ...; text: what it was, for the last line in chat
-function MR.StartMoves(list, text)
+-- undo: this one puts something back, so it isn't put back itself
+function MR.StartMoves(list, text, undo)
   local total = 0
 
   for _, entry in ipairs(list) do
-    total = total + math.abs(entry[2] - MR.Member(entry[1]).rank)
+    entry[3] = MR.Member(entry[1]).rank
+    total = total + math.abs(entry[2] - entry[3])
   end
 
-  MR.Start({ kind = "move", list = list, total = total, text = text })
+  MR.Start({ kind = "move", list = list, total = total, text = text, undo = undo })
 end
 
 function MR.Stop()
@@ -851,13 +866,57 @@ function MR.Continue()
   end
 end
 
+-- Who has been moved by this list, and where they come from. Whoever is somewhere else by now stays there.
+local function Back(list)
+  local back = {}
+
+  for _, entry in ipairs(list) do
+    local member = MR.Member(entry[1])
+
+    if member and entry[3] and member.rank ~= entry[3] and not Elsewhere(entry, member) then
+      back[#back + 1] = { entry[1], entry[3] }
+    end
+  end
+
+  return back
+end
+
+-- the move that's done, as long as it can be put back: { text, count }, or nil
+function MR.Last()
+  return not job and last or nil
+end
+
+function MR.ForgetLast()
+  last = nil
+  MR.Changed()
+end
+
 function MR.CanGoBack()
-  return job and not thread and job.kind == "new" and job.steps[job.at] and true or false
+  if job and not thread and job.kind == "move" then
+    return #Back(job.list) > 0
+  elseif not job then
+    return last ~= nil and #Back(last.list) > 0
+  end
+
+  return not thread and job.kind == "new" and job.steps[job.at] and true or false
+end
+
+-- how many go back
+function MR.BackCount()
+  local list = job and job.kind == "move" and job.list or not job and last and last.list or nil
+
+  return list and #Back(list) or 0
 end
 
 function MR.GoBack()
   if not MR.CanGoBack() then
     return
+  elseif not job or job.kind == "move" then
+    local back = Back(job and job.list or last.list)
+
+    job = nil
+
+    return MR.StartMoves(back, "Put back where they were", true)
   end
 
   -- it stopped before the server had added a rank

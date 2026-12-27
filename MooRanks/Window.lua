@@ -7,33 +7,41 @@ local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
 local WIDTH, HEIGHT = 716, 522
+local ART = "Interface\\AddOns\\MooRanks\\"
 local TOP, DEEP, STRIP = -86, 344, 64    -- where the pages begin, how high they are, and the strip below them
 local FORM = 226                        -- width of the panel at the right
 local ROWS, LINE = 13, 18               -- members that show at once, and the height of one
-local GOLD, GREY, ORANGE, GREEN = "|cffffd100", "|cff9d948a", "|cffff9040", "|cff60e070"
+local GOLD, GREY, ORANGE, GREEN = "|cffffd473", "|cff9d948a", "|cffff9040", "|cff60e070"
+local MANY = 50                         -- more members than this are orange, because everybody online sees a line for each one
 
 local window, ranks, people, strip, menu, question
 local stale, clock, slow = false, 0, 0
 local picked = false                    -- is the list on the members page still right?
 local form                              -- what the panel at the right is for: { kind = "new", below = 2 } or { kind = "remove", rank = 3 }
 local tell = true                       -- tell the guild first?
+local host                              -- the addon that has this one as a module, see MooRanks at the end
 local ticked, shown, first = {}, {}, 1  -- the members page: who has a tick, who fits the filters, the first one that shows
 local filter = { words = "", low = 0, high = 0, away = 0 }
 local sorting, backwards = "rank", false
 
 -- Building blocks
 
-local function Edge(frame, r, g, b, a)
+local function Edge(frame, r, g, b, a, layer)
+  local lines = {}
+
   for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" },
     { "TOPRIGHT", "BOTTOMRIGHT" } }) do
-    local line = frame:CreateTexture(nil, "BORDER")
+    local line = frame:CreateTexture(nil, layer or "BORDER")
 
     line:SetTexture(r, g, b, a)
     line:SetPoint(side[1])
     line:SetPoint(side[2])
     line:SetWidth(1)
     line:SetHeight(1)
+    lines[#lines + 1] = line
   end
+
+  return lines
 end
 
 local function Back(frame, r, g, b, a, edge)
@@ -54,13 +62,27 @@ local function Label(parent, font, x, y, width, justify)
   return text
 end
 
+-- the gold of Moophisto's other addons
+local function Title(label)
+  label:SetTextColor(1, 0.83, 0.45)
+
+  return label
+end
+
+-- text: words, or a function that gives them. It shows on a button that's off, too, because that's when people wonder.
 local function Tip(frame, title, text)
+  if frame.SetMotionScriptsWhileDisabled then
+    frame:SetMotionScriptsWhileDisabled(true)
+  end
+
   frame:SetScript("OnEnter", function(self)
+    local words = type(text) == "function" and text() or type(text) == "string" and text or nil
+
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(title)
 
-    if text then
-      GameTooltip:AddLine(text, 1, 1, 1, 1)
+    if words then
+      GameTooltip:AddLine(words, 1, 1, 1, 1)
     end
 
     GameTooltip:Show()
@@ -68,19 +90,63 @@ local function Tip(frame, title, text)
   frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
-local function Push(parent, text, x, y, width, onClick)
+-- The looks of a button, the same as in Moophisto's other addons: "gold" is what brings you on, and there's only one of it in one place. "red" can't be undone.
+-- "quiet" is everything else, and "tab" and "open" are for the pages. Each: the button, its edge, dark words?
+local LOOKS = {
+  gold = { { 0.93, 0.68, 0.24 }, { 1, 0.88, 0.55, 0.9 }, true },
+  red = { { 0.45, 0.14, 0.1 }, { 0.9, 0.45, 0.32, 0.8 } },
+  quiet = { { 0.14, 0.11, 0.18 }, { 0.91, 0.6, 0.27, 0.5 } },
+  tab = { { 0.12, 0.09, 0.155 }, { 0.91, 0.6, 0.27, 0.3 } },
+  open = { { 0.23, 0.17, 0.28 }, { 0.91, 0.6, 0.27, 0.6 } },
+}
+
+-- dark words for the golden ones
+local DARK = CreateFont("MooRanksDark")
+
+DARK:SetFontObject(GameFontNormalSmall)
+DARK:SetTextColor(0.13, 0.07, 0.02)
+DARK:SetShadowColor(1, 0.94, 0.66, 0.6)
+
+local function Style(button, look)
+  if button.look == look then
+    return button
+  end
+
+  local color, edge, dark = unpack(LOOKS[look])
+
+  button.look = look
+
+  for name, shade in pairs({ Normal = 1, Pushed = 0.8 }) do
+    button["Get" .. name .. "Texture"](button):SetTexture(color[1] * shade, color[2] * shade, color[3] * shade, 1)
+  end
+
+  if not button.edge then
+    button:GetDisabledTexture():SetTexture(0.12, 0.1, 0.12, 0.95)
+    button:GetHighlightTexture():SetTexture(1, 0.92, 0.75, 0.16)
+    button:SetDisabledFontObject(GameFontDisableSmall)
+    button.edge = Edge(button, 1, 1, 1, 1, "OVERLAY")
+  end
+
+  for _, line in ipairs(button.edge) do
+    line:SetTexture(edge[1], edge[2], edge[3], edge[4])
+  end
+
+  button:SetNormalFontObject(dark and DARK or GameFontHighlightSmall)
+  button:SetHighlightFontObject(dark and DARK or GameFontHighlightSmall)
+
+  return button
+end
+
+local function Push(parent, text, x, y, width, onClick, look)
   local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 
   button:SetWidth(width)
   button:SetHeight(22)
   button:SetPoint("TOPLEFT", x, y)
   button:SetText(text)
-  button:SetNormalFontObject(GameFontNormalSmall)
-  button:SetHighlightFontObject(GameFontHighlightSmall)
-  button:SetDisabledFontObject(GameFontDisableSmall)
   button:SetScript("OnClick", onClick)
 
-  return button
+  return Style(button, look or "quiet")
 end
 
 local function Enable(button, on)
@@ -88,6 +154,10 @@ local function Enable(button, on)
     button:Enable()
   else
     button:Disable()
+  end
+
+  for _, line in ipairs(button.edge or {}) do
+    line:SetAlpha(on and 1 or 0.35)
   end
 end
 
@@ -153,7 +223,7 @@ local function OpenMenu(owner, options, onPick)
     menu = CreateFrame("Frame", nil, window)
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu:EnableMouse(true)
-    Back(menu, 0.05, 0.04, 0.03, 0.98)
+    Back(menu, 0.075, 0.057, 0.1, 0.985)
     menu.rows = {}
     menu:SetScript("OnUpdate", function(self, elapsed)
       self.left = (MouseIsOver(self) or MouseIsOver(self.owner)) and 1.5 or self.left - elapsed
@@ -250,6 +320,11 @@ local function Drag(frame, name, x, y)
 
     local middleX, middleY = self:GetCenter()
 
+    -- folded up: where the middle of the whole window would be
+    if self.folded then
+      middleX, middleY = self:Middle()
+    end
+
     if middleX then
       MR.db.places[name] = { floor(middleX + 0.5), floor(middleY + 0.5) }
     end
@@ -262,7 +337,8 @@ local function Drag(frame, name, x, y)
   end
 end
 
-local function Ask(title, text, yes, run)
+-- look: how the yes looks. no: the words on the other button
+local function Ask(title, text, yes, run, look, no)
   if menu then
     menu:Hide()
   end
@@ -272,9 +348,9 @@ local function Ask(title, text, yes, run)
     question:SetWidth(400)
     question:SetFrameStrata("FULLSCREEN_DIALOG")
     Drag(question, "question", 0, 60)
-    Back(question, 0.06, 0.045, 0.035, 0.98)
+    Back(question, 0.085, 0.065, 0.115, 0.985)
     tinsert(UISpecialFrames, "MooRanksQuestion")
-    question.title = Label(question, "GameFontNormal", 20, -18, 360, "CENTER")
+    question.title = Title(Label(question, "GameFontNormal", 20, -18, 360, "CENTER"))
     question.text = Label(question, "GameFontHighlightSmall", 20, -42, 360)
     question.yes = Push(question, "", 0, 0, 170, function()
       question:Hide()
@@ -292,6 +368,8 @@ local function Ask(title, text, yes, run)
   question.title:SetText(title)
   question.text:SetText(text)
   question.yes:SetText(yes)
+  Style(question.yes, look or "gold")
+  question.no:SetText(no or "Cancel")
   question:SetHeight(question.text:GetHeight() + 104)
   question:Show()
 end
@@ -353,7 +431,8 @@ local function OpenForm(what)
     ranks.form.name:SetText("")
     ranks.form.name:SetFocus()
   elseif form then
-    form.up = form.rank == MR.RankCount()
+    -- two of the same after a crash: the members of the second one belong into the one above it, see Hint
+    form.up = form.rank == MR.RankCount() or form.rank - 1 == MR.Twins()
   end
 
   MR.Changed()
@@ -396,10 +475,22 @@ local function Planned()
       .. "its place.", MR.MOST)
   end
 
+  -- twice the same name, and later nobody can tell them apart. One that only goes to another place keeps its own.
+  for index = 1, name ~= "" and MR.RankCount() or 0 do
+    if index ~= form.empty and MR.RankName(index):lower() == name:lower() then
+      return nil, "There's a rank with this name already."
+    end
+  end
+
   return MR.PlanNew(form.below, name, form.like, form.empty), name == "" and "Give it a name first." or nil
 end
 
--- what will happen, in words
+-- an empty rank whose place the new one takes, so that it's gone. Not when it's only that one that goes somewhere else.
+local function Replaced()
+  return form.kind == "new" and form.empty and CleanName():lower() ~= MR.RankName(form.empty):lower() and MR.RankName(form.empty) or nil
+end
+
+-- what will happen, in words, how many members have to be moved, and how long that takes
 local function Describe(work)
   local moving, up = {}, nil
 
@@ -422,19 +513,16 @@ local function Describe(work)
   local lines = {}
 
   if #moving > 0 then
-    lines[1] = format("%s %s one place %s, with name, rights and members. So nobody gets another rank.", #moving > 3
+    lines[1] = format("%s %s one place %s, with name, rights and members. %s", #moving > 3
       and format("The %d ranks from %s to %s", #moving, who[1], who[#who]) or List(who), #moving == 1 and "goes" or "go", up and "up"
-      or "down")
+      or "down", work.kind == "remove" and "Everybody else keeps their rank." or "So nobody gets another rank.")
   end
 
   if moves > 0 then
-    lines[#lines + 1] = format("%s to move, %s. Everybody online sees a line in chat for each one, like \"has %s Bob to Member\".",
-      MR.Plural(moves, "member"), Time(MR.Seconds(work, moves)), up == false and "demoted" or "promoted")
-  else
-    lines[#lines + 1] = "Nobody has to be moved."
+    lines[#lines + 1] = format("Everybody online sees a line in chat for each one, like \"has %s Bob to Member\".", up == false and "demoted" or "promoted")
   end
 
-  return table.concat(lines, "\n\n"), moves
+  return table.concat(lines, "\n\n"), moves, moves > 0 and Time(MR.Seconds(work, moves)) or nil
 end
 
 local function Message(work)
@@ -508,6 +596,8 @@ local function RefreshForm(busy)
   local isNew = form and form.kind == "new"
   local on = form and not busy and IsGuildLeader()
 
+  Show(f.count, on)
+  Show(f.gone, on)
   Show(f.nameLabel, on and isNew)
   Show(f.name, on and isNew)
   Show(f.choose, on)
@@ -549,9 +639,9 @@ local function RefreshForm(busy)
     end
 
     f.title:SetText("New rank below " .. MR.RankName(form.below))
-    f.choose:SetText("Rights for the start, the same as")
+    f.choose:SetText("Starts with the same rights as")
     f.place.text:SetText(form.empty and "Use " .. MR.RankName(form.empty) or "Add a rank")
-    f.start:SetText("Add this rank")
+    f.start:SetText(Replaced() and "Replace " .. Replaced() or form.empty and "Move it there" or "Add this rank")
   elseif MR.CountIn(form.rank) == 0 then
     form.up = form.rank == MR.RankCount()
     f.title:SetText("Remove " .. MR.RankName(form.rank))
@@ -584,17 +674,38 @@ local function RefreshForm(busy)
   end
 
   local work, problem = Planned()
+  local words, moves, time = "", 0, nil
 
-  f.text:SetText((work and Describe(work) or "") .. (problem and (work and "\n\n" or "") .. ORANGE .. problem .. "|r" or ""))
+  if work then
+    words, moves, time = Describe(work)
+  end
+
+  -- the number that matters stands on its own, and what can't be undone is orange
+  f.count:SetText(not work and "" or moves == 0 and "Nobody has to be moved" or format("%s%s, %s|r", moves > MANY and ORANGE or "|cffffffff", MR.Plural(moves, "member"), time))
+  f.gone:SetText(not work and "" or Replaced() and format("%s%s is gone then with its rights, the new rank takes its place.|r", ORANGE, Replaced())
+    or form.kind == "remove" and format("%s%s and its rights are gone for good then.|r", ORANGE, MR.RankName(form.rank)) or "")
+  Show(f.count, work)
+  Show(f.gone, f.gone:GetText() ~= "")
+  f.text:SetText(words .. (problem and (words ~= "" and "\n\n" or "") .. ORANGE .. problem .. "|r" or ""))
   f.tell:SetChecked(tell)
+  Style(f.start, isNew and "gold" or "red")
   Enable(f.start, work and not problem)
+  parts[#parts + 1] = { f.count, 5 }
+  parts[#parts + 1] = { f.gone, 5 }
   parts[#parts + 1] = { f.text, 8 }
-  parts[#parts + 1] = { f.tell, 0 }
   Flow(parts)
 end
 
 local function RefreshRanks(busy)
   local count, leader = MR.RankCount(), IsGuildLeader()
+  local job, running, note = MR.Job()
+  -- two ranks have the same name meanwhile: which one empties?
+  local from, to = nil, nil
+
+  if job and running and note then
+    from, to = note:match("from place (%d+) to (%d+)")
+    from, to = tonumber(from), tonumber(to)
+  end
 
   for index, row in ipairs(ranks.rows) do
     if index <= count then
@@ -602,12 +713,13 @@ local function RefreshRanks(busy)
 
       row.number:SetText(index)
       row.name:SetText(MR.RankName(index))
-      row.members:SetText(members == 0 and "nobody" or MR.Plural(members, "member"))
+      row.members:SetText(members)
+      row.word:SetText(index == from and format("%smoving %s|r", ORANGE, to > from and "down" or "up") or GREY .. (members == 1 and "member" or "members") .. "|r")
       Show(row.add, leader)
       Show(row.remove, leader and index > 1)
       Enable(row.add, not busy)
       Enable(row.remove, not busy and count > MR.FEWEST)
-      Show(row.lit, form and (form.below == index or form.rank == index))
+      Show(row.lit, form and (form.below == index or form.rank == index) or index == from)
       row:Show()
     else
       row:Hide()
@@ -637,9 +749,10 @@ local function BuildRanks()
     row.lit:SetTexture(0.91, 0.6, 0.27, 0.18)
     row.lit:SetAllPoints()
     row.number = Label(row, "GameFontDisableSmall", 4, -8, 16, "RIGHT")
-    row.name = Label(row, "GameFontNormal", 28, -7, 130)
+    row.name = Title(Label(row, "GameFontNormal", 28, -7, 120))
     row.name:SetHeight(14)
-    row.members = Label(row, "GameFontHighlightSmall", 162, -8, 78)
+    row.members = Label(row, "GameFontHighlightSmall", 148, -8, 28, "RIGHT")
+    row.word = Label(row, "GameFontHighlightSmall", 180, -8, 64)
     row.add = Push(row, "New rank below", 244, -3, 110, function() OpenForm({ kind = "new", below = index }) end)
     row.remove = Push(row, "Remove", 358, -3, 68, function() OpenForm({ kind = "remove", rank = index }) end)
     ranks.rows[index] = row
@@ -653,7 +766,9 @@ local function BuildRanks()
   f:SetWidth(FORM)
   f:SetHeight(DEEP)
   Back(f, 0, 0, 0, 0.35, 0.35)
-  f.title = Label(f, "GameFontNormal", 12, -12, FORM - 24)
+  f.title = Title(Label(f, "GameFontNormal", 12, -12, FORM - 24))
+  f.count = Label(f, "GameFontNormal", 12, 0, FORM - 24)
+  f.gone = Label(f, "GameFontHighlightSmall", 12, 0, FORM - 24)
   f.nameLabel = Label(f, "GameFontHighlightSmall", 12, 0, FORM - 24)
   f.nameLabel:SetText("Name")
   f.name = Input("MooRanksName", f, 18, 0, FORM - 34, MR.LETTERS, false, function() MR.Changed() end)
@@ -702,6 +817,9 @@ local function BuildRanks()
     MR.Changed()
   end)
   f.tell.label:SetText("Tell the guild first")
+  -- always in the same place above the buttons, so that nothing lies on it
+  f.tell:ClearAllPoints()
+  f.tell:SetPoint("BOTTOMLEFT", 12, 40)
   f.tell:SetScript("OnEnter", function(self)
     local work = form and Planned()
 
@@ -727,7 +845,7 @@ end
 
 -- The members
 
--- may you bring him there? The server has the last word.
+-- may you bring them there? The server has the last word.
 local function CanGo(member, goal)
   local mine = MR.MyRank()
 
@@ -789,16 +907,41 @@ local function Ticked()
   return list
 end
 
+-- how many of those with a tick aren't in the list that shows right now
+local function Hidden(list)
+  local there, hidden = {}, 0
+
+  for _, member in ipairs(shown) do
+    there[member.name] = true
+  end
+
+  for _, member in ipairs(list) do
+    hidden = hidden + (there[member.name or member[1]] and 0 or 1)
+  end
+
+  return hidden
+end
+
 -- goal: a rank, or how many ranks up (-1) or down (1)
 local function MoveTicked(goal, relative)
   local list, cant = {}, 0
   local steps = 0
+  local all = Ticked()
 
-  for _, member in ipairs(Ticked()) do
+  -- the highest ranks first, because with those it matters most
+  table.sort(all, function(a, b)
+    if a.rank ~= b.rank then
+      return a.rank < b.rank
+    end
+
+    return a.name < b.name
+  end)
+
+  for _, member in ipairs(all) do
     local there = relative and member.rank + goal or goal
 
     if CanGo(member, there) then
-      list[#list + 1] = { member.name, there }
+      list[#list + 1] = { member.name, there, member.rank }
       steps = steps + math.abs(there - member.rank)
     elseif there ~= member.rank then
       cant = cant + 1
@@ -815,18 +958,45 @@ local function MoveTicked(goal, relative)
   local title = relative and format("%s %s by one rank?", goal < 0 and "Promote" or "Demote", who)
     or format("Move %s to %s?", who, MR.RankName(goal))
   local done = relative and (goal < 0 and "Promoted by one rank" or "Demoted by one rank") or "Moved to " .. MR.RankName(goal)
-  local names = {}
+  local names, kinds, count = {}, {}, {}
 
   for index = 1, min(#list, 8) do
     names[index] = list[index][1]
   end
 
-  Ask(title, format("%s%s\n\nThat takes %s. Everybody online sees a line in chat for each step.%s", table.concat(names, ", "),
-    #list > 8 and format(" and %d more", #list - 8) or "", Time(steps * 0.6), cant > 0 and format(ORANGE .. "\n\nLeft out: %d that you "
-    .. "can't bring there.|r", cant) or ""), relative and (goal < 0 and "Promote" or "Demote") or "Move", function()
-    ticked = {}
-    MR.StartMoves(list, done)
-  end)
+  -- what they are now and what they become: "30 Veteran become Officer"
+  for _, one in ipairs(list) do
+    count[one[3]] = (count[one[3]] or 0) + 1
+  end
+
+  for rank = 1, MR.RankCount() do
+    if count[rank] then
+      kinds[#kinds + 1] = format("%s%d %s|r %s |cffffffff%s|r", GOLD, count[rank], MR.RankName(rank), count[rank] == 1 and "becomes" or "become", MR.RankName(relative and rank + goal or goal))
+    end
+  end
+
+  local hidden = Hidden(list)
+
+  Ask(title, format("%s\n\n%s%s\n\nThat takes %s. Everybody online sees a line in chat for each step. You can put it back until you close the window.%s%s", table.concat(kinds, "\n"),
+    table.concat(names, ", "), #list > 8 and format(" and %d more", #list - 8) or "", Time(steps * 0.6), hidden > 0 and format("\n\n%s%d of them %s in the list that you see right now.|r",
+    ORANGE, hidden, hidden == 1 and "isn't" or "aren't") or "", cant > 0 and format("\n\n%sLeft out: %d that you can't bring there.|r", ORANGE, cant) or ""),
+    relative and (goal < 0 and "Promote" or "Demote") or "Move", function()
+      ticked = {}
+      MR.StartMoves(list, done)
+    end)
+end
+
+-- why these buttons are off, or nil
+local function Barred(what)
+  local may = what == "up" and CanGuildPromote() or what == "down" and CanGuildDemote() or what == "go" and (CanGuildPromote() or CanGuildDemote())
+
+  if not may then
+    return format("Your rank may not %s anybody.", what == "up" and "promote" or what == "down" and "demote" or "promote or demote")
+  elseif MR.Job() then
+    return "Something else isn't done yet, see below."
+  end
+
+  return #Ticked() == 0 and "Tick somebody first. Only ranks below yours have a box." or nil
 end
 
 local function FillMember(row, member)
@@ -871,14 +1041,31 @@ local function RefreshPeople(busy)
   people.setting = false
   Show(people.slider, last > 1)
 
-  local count = #Ticked()
+  local all = Ticked()
+  local count, hidden = #all, Hidden(all)
 
   people.rank.text:SetText(filter.rank and MR.RankName(filter.rank) or "Every rank")
-  people.count:SetText(format("%s%d ticked|r, %d shown, %d in the guild", count > 0 and GOLD or "", count, #shown, #MR.Members()))
+  people.count:SetText(hidden > 0 and format("%s%d ticked, %d of them hidden by the filter|r", ORANGE, count, hidden)
+    or format("%s%d ticked|r, %d shown, %d in the guild", count > 0 and GOLD or "|cffffffff", count, #shown, #MR.Members()))
+
+  for name, head in pairs(people.heads) do
+    local on = name == sorting
+
+    head.text:SetTextColor(1, on and 1 or 0.83, on and 1 or 0.45)
+    Show(head.arrow, on)
+    head.arrow:SetTexCoord(0, 0.5625, backwards and 0 or 1, backwards and 1 or 0)
+  end
+
+  -- a normal member can only look
+  Show(people.barred, GetGuildInfo("player") and not CanGuildPromote() and not CanGuildDemote())
   Enable(people.up, count > 0 and not busy and CanGuildPromote())
   Enable(people.down, count > 0 and not busy and CanGuildDemote())
   Enable(people.go, count > 0 and not busy and (CanGuildPromote() or CanGuildDemote()))
   Show(people.none, #shown == 0)
+
+  for _, button in ipairs({ people.up, people.down, people.go, people.all, people.clear }) do
+    Show(button, not people.barred:IsShown())
+  end
 end
 
 local function Number(box)
@@ -890,7 +1077,7 @@ local function BuildPeople()
   people:SetPoint("TOPLEFT", 0, TOP)
   people:SetWidth(WIDTH)
   people:SetHeight(DEEP)
-  people.rows = {}
+  people.rows, people.heads = {}, {}
 
   local function Changed()
     filter.low, filter.high, filter.away = Number(people.low), Number(people.high), Number(people.away)
@@ -927,10 +1114,19 @@ local function BuildPeople()
     button:SetWidth(head[3])
     button:SetHeight(16)
     button:SetPoint("TOPLEFT", head[2], -28)
-    button.text = Label(button, "GameFontNormalSmall", 0, -2, head[3])
+    button.text = Title(Label(button, "GameFontNormalSmall", 0, -2, 0))
     button.text:SetText(head[1])
 
-    if head[4] then
+    if not head[4] then
+      button.text:SetTextColor(0.6, 0.56, 0.52)
+    else
+      -- the auction house's little arrow behind the one that the list is sorted by
+      button.arrow = button:CreateTexture(nil, "ARTWORK")
+      button.arrow:SetTexture("Interface\\Buttons\\UI-SortArrow")
+      button.arrow:SetPoint("LEFT", button.text, "RIGHT", 3, -1)
+      button.arrow:SetWidth(9)
+      button.arrow:SetHeight(8)
+      people.heads[head[4]] = button
       button:SetScript("OnClick", function()
         backwards = sorting == head[4] and not backwards
         sorting, first = head[4], 1
@@ -964,7 +1160,7 @@ local function BuildPeople()
     row.tick:SetPoint("LEFT", 2, 0)
     row.tick:EnableMouse(false)
     row.name = Label(row, "GameFontHighlightSmall", 24, -3, 110)
-    row.level = Label(row, "GameFontHighlightSmall", 138, -3, 40)
+    row.level = Label(row, "GameFontHighlightSmall", 138, -3, 22, "RIGHT")
     row.rank = Label(row, "GameFontHighlightSmall", 186, -3, 130)
     row.away = Label(row, "GameFontHighlightSmall", 320, -3, 90)
 
@@ -1013,7 +1209,7 @@ local function BuildPeople()
   local y = -50 - ROWS * LINE
 
   people.count = Label(people, "GameFontHighlightSmall", 24, y - 5, 300)
-  Push(people, "Tick all shown", 434, y, 120, function()
+  people.all = Push(people, "Tick all shown", 434, y, 120, function()
     for _, member in ipairs(shown) do
       if member.name ~= UnitName("player") and member.rank > (MR.MyRank() or MR.MOST) then
         ticked[member.name] = true
@@ -1022,10 +1218,12 @@ local function BuildPeople()
 
     MR.Changed()
   end)
-  Push(people, "Untick all", 558, y, 120, function()
+  people.clear = Push(people, "Untick all", 558, y, 120, function()
     ticked = {}
     MR.Changed()
   end)
+  people.barred = Label(people, "GameFontHighlightSmall", 24, y - 33, 500)
+  people.barred:SetText(ORANGE .. "Your rank may not promote or demote anybody, so here you can only look.|r")
   people.up = Push(people, "Promote by one rank", 22, y - 28, 160, function() MoveTicked(-1, true) end)
   people.down = Push(people, "Demote by one rank", 186, y - 28, 160, function() MoveTicked(1, true) end)
   people.go = Push(people, "Move to a rank...", 350, y - 28, 160, function(self)
@@ -1037,14 +1235,32 @@ local function BuildPeople()
 
     OpenMenu(self, options, function(rank) MoveTicked(rank) end)
   end)
+  Tip(people.up, "Promote by one rank", function() return Barred("up") or "Everybody who has a tick. It asks before it begins." end)
+  Tip(people.down, "Demote by one rank", function() return Barred("down") or "Everybody who has a tick. It asks before it begins." end)
+  Tip(people.go, "Move to a rank...", function() return Barred("go") or "Everybody who has a tick, wherever they are now. It asks before it begins." end)
 end
 
 -- How far it is
 
 local function RefreshStrip(job, running, note)
-  Show(strip, job)
+  local last = MR.Last()
 
-  if not job then
+  Show(strip, job or last)
+  Show(strip.fine, last)
+
+  -- done, and it can still be put back
+  if last then
+    strip.title:SetText(format("%s: %s", last.text, MR.Plural(last.count, "member")))
+    strip.note:SetText(GREEN .. "Done.|r " .. GREY .. "You can put it back until you close this window.|r")
+    strip.bar:SetMinMaxValues(0, 1)
+    strip.bar:SetValue(1)
+    Show(strip.back, MR.CanGoBack())
+    Show(strip.stop, false)
+    Show(strip.go, false)
+    Show(strip.leave, false)
+
+    return
+  elseif not job then
     return
   end
 
@@ -1069,7 +1285,7 @@ local function BuildStrip()
   strip:SetWidth(WIDTH - 44)
   strip:SetHeight(56)
   Back(strip, 0, 0, 0, 0.35, 0.35)
-  strip.title = Label(strip, "GameFontNormalSmall", 10, -7, 380)
+  strip.title = Title(Label(strip, "GameFontNormalSmall", 10, -7, 380))
   strip.bar = CreateFrame("StatusBar", nil, strip)
   strip.bar:SetPoint("TOPLEFT", 10, -23)
   strip.bar:SetWidth(380)
@@ -1080,20 +1296,29 @@ local function BuildStrip()
   strip.note = Label(strip, "GameFontHighlightSmall", 10, -37, 380)
   strip.note:SetHeight(12)
   strip.stop = Push(strip, "Stop", 556, -17, 106, MR.Stop)
-  strip.go = Push(strip, "Continue", 400, -17, 82, MR.Continue)
+  strip.go = Push(strip, "Continue", 400, -17, 82, MR.Continue, "gold")
   strip.back = Push(strip, "Put it back", 486, -17, 82, function()
-    Ask("Put everything back?", "The ranks and the members go back to where they were before, the same way they came. The new rank is gone "
-      .. "then.", "Put it back", MR.GoBack)
+    local job = MR.Job()
+
+    if job and job.kind ~= "move" then
+      return Ask("Put everything back?", "The ranks and the members go back to where they were before, the same way they came. The new rank is gone "
+        .. "then.", "Put it back", MR.GoBack)
+    end
+
+    Ask("Put them back?", format("%s back to the rank that they had before. Whoever was promoted or demoted by somebody else meanwhile stays there.",
+      MR.BackCount() == 1 and "One member goes" or MR.BackCount() .. " members go"), "Put them back", MR.GoBack)
   end)
   strip.leave = Push(strip, "Leave it as is", 572, -17, 90, function()
     local job = MR.Job()
 
     Ask("Leave it the way it is?", job.kind == "move" and "Who has been moved stays there, and the rest stays where they are."
       or "MooRanks forgets what was left to do. Two ranks have the same name then, and you would have to tidy up by hand in Guild Control.",
-      "Leave it", MR.Forget)
-  end)
+      "Leave it", MR.Forget, "red", "Go back")
+  end, "red")
+  strip.fine = Push(strip, "That's right", 572, -17, 90, MR.ForgetLast)
   Tip(strip.go, "Continue", "Goes on where it stopped.")
-  Tip(strip.back, "Put it back", "Takes back what was done so far.")
+  Tip(strip.back, "Put it back", "Takes back what was done.")
+  Tip(strip.fine, "That's right", "Closes this line. Then it can't be put back any more.")
   Tip(strip.leave, "Leave it as is", "Doesn't change anything any more.")
 end
 
@@ -1105,13 +1330,8 @@ local function Choose(page)
   Show(people, page == "people")
 
   for name, tab in pairs(window.tabs) do
-    if name == page then
-      tab:LockHighlight()
-      tab.lit:Show()
-    else
-      tab:UnlockHighlight()
-      tab.lit:Hide()
-    end
+    Style(tab, name == page and "open" or "tab")
+    Show(tab.lit, name == page)
   end
 
   MR.Changed()
@@ -1139,6 +1359,48 @@ local function Refresh()
   RefreshStrip(job, running, note)
 end
 
+-- A tab on top of the window, at the left. A click on it goes back to the addon that has this one as a module, in the same place.
+local function ShowHost()
+  if not window or not host then
+    return
+  end
+
+  if not window.host then
+    local tab = CreateFrame("Button", nil, window)
+
+    tab:SetPoint("BOTTOMLEFT", window, "TOPLEFT", 10, -1)
+    tab:SetHeight(27)
+    Back(tab, 0.105, 0.08, 0.14, 1)
+    tab.icon = tab:CreateTexture(nil, "ARTWORK")
+    tab.icon:SetPoint("TOPLEFT", 4, -3)
+    tab.icon:SetWidth(21)
+    tab.icon:SetHeight(21)
+    tab.label = Label(tab, "GameFontNormal", 30, -7, 300)
+
+    local lit = tab:CreateTexture(nil, "HIGHLIGHT")
+
+    lit:SetTexture(0.91, 0.6, 0.27, 0.2)
+    lit:SetAllPoints()
+    tab:SetScript("OnClick", function()
+      local x, y = window:GetCenter()
+
+      if window.folded then
+        x, y = window:Middle()
+      end
+
+      PlaySound("igCharacterInfoTab")
+      window:Hide()
+      host.open(x, y)
+    end)
+    Tip(tab, "Back to the big window", "This one closes. Work that's running goes on.")
+    window.host = tab
+  end
+
+  window.host.icon:SetTexture(host.picture)
+  window.host.label:SetText("Back to " .. host.name)
+  window.host:SetWidth(window.host.label:GetStringWidth() + 42)
+end
+
 local function Build()
   window = CreateFrame("Frame", "MooRanksWindow", UIParent)
   window:SetWidth(WIDTH)
@@ -1147,33 +1409,48 @@ local function Build()
   window:SetFrameStrata("HIGH")
   window:SetToplevel(true)
   window:Hide()
-  Back(window, 0.07, 0.05, 0.04, 0.95)
+  Back(window, 0.085, 0.065, 0.115, 0.97)
   tinsert(UISpecialFrames, "MooRanksWindow")
 
-  local cow = window:CreateTexture(nil, "ARTWORK")
+  local face = window:CreateTexture(nil, "ARTWORK")
 
-  cow:SetTexture("Interface\\AddOns\\MooRanks\\Cow")
-  cow:SetPoint("TOPLEFT", 20, -7)
-  cow:SetWidth(44)
-  cow:SetHeight(44)
+  face:SetTexture(ART .. "Icon")
+  face:SetPoint("TOPLEFT", 22, -9)
+  face:SetWidth(38)
+  face:SetHeight(38)
 
-  local title = Label(window, "GameFontNormalLarge", 72, -14, 400)
+  local title = Title(Label(window, "GameFontNormalLarge", 70, -12, 400))
 
   title:SetText("MooRanks " .. MR.VERSION)
-  window.guild = Label(window, "GameFontHighlightSmall", 72, -34, 510)
+  window.guild = Label(window, "GameFontHighlightSmall", 70, -32, 510)
 
-  local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
+  local close = Push(window, "", 0, 0, 22, function() window:Hide() end)
 
-  close:SetPoint("TOPRIGHT", 2, 2)
+  close:ClearAllPoints()
+  close:SetPoint("TOPRIGHT", -10, -10)
+
+  local cross = close:CreateTexture(nil, "OVERLAY")
+
+  cross:SetTexture(ART .. "Cross")
+  cross:SetPoint("TOPLEFT", 4, -4)
+  cross:SetWidth(14)
+  cross:SetHeight(14)
+
+  -- the same size and height as the cross next to it
+  local fold = MooHerd:Fold(window, 300, 56, -36, -10, function() stale = true end)
+
+  fold:SetWidth(22)
+  fold:SetHeight(22)
+  Style(fold, "quiet")
   window.tabs = {}
 
   for index, tab in ipairs({ { "ranks", "Ranks" }, { "people", "Members" } }) do
-    local button = Push(window, tab[2], 22 + (index - 1) * 112, -54, 108, function() Choose(tab[1]) end)
+    local button = Push(window, tab[2], 22 + (index - 1) * 112, -54, 108, function() Choose(tab[1]) end, "tab")
 
     button.lit = button:CreateTexture(nil, "OVERLAY")
-    button.lit:SetTexture(0.95, 0.6, 0.2, 1)
-    button.lit:SetPoint("BOTTOMLEFT", 2, -3)
-    button.lit:SetPoint("BOTTOMRIGHT", -2, -3)
+    button.lit:SetTexture(0.93, 0.68, 0.24, 1)
+    button.lit:SetPoint("BOTTOMLEFT")
+    button.lit:SetPoint("BOTTOMRIGHT")
     button.lit:SetHeight(2)
     window.tabs[tab[1]] = button
   end
@@ -1202,12 +1479,15 @@ local function Build()
       MR.Say("still working. /mr shows how far it is.")
     end
 
+    MR.ForgetLast()
     MR.HideOffline()
   end)
   window:SetScript("OnUpdate", function(_, elapsed)
     clock, slow = clock + elapsed, slow + elapsed
 
-    if stale and clock > 0.15 then
+    if window.folded then
+      return
+    elseif stale and clock > 0.15 then
       stale, clock = false, 0
       Refresh()
     end
@@ -1218,6 +1498,7 @@ local function Build()
       MR.KeepNew()
     end
   end)
+  ShowHost()
   Choose("ranks")
 end
 
@@ -1235,7 +1516,11 @@ function MR.Toggle()
     Build()
   end
 
-  Show(window, not window:IsShown())
+  if window:IsShown() and window.folded then
+    window:Fold(false)
+  else
+    Show(window, not window:IsShown())
+  end
 end
 
 -- a job from before isn't done yet
@@ -1285,4 +1570,38 @@ if GuildFrame then
   button:SetHighlightFontObject(GameFontHighlightSmall)
   button:SetScript("OnClick", MR.Toggle)
   Tip(button, "MooRanks", "New ranks anywhere in the list, and promoting or demoting many members at once.")
+
+  -- whoever may not change anything doesn't need it. /mr opens the window all the same.
+  local function Look()
+    Show(button, IsGuildLeader() or CanGuildPromote() or CanGuildDemote())
+  end
+
+  Look()
+  GuildFrame:HookScript("OnShow", Look)
+end
+
+-- Bull Necessities by Moophisto has this addon as one of its modules, and this is what it asks for. x, y: where the middle of the window should be, in
+-- the units of the screen. one: { name, picture, open = function(x, y) that shows the other window in the same place }
+_G.MooRanks = { version = MR.VERSION, Shown = MR.Shown }
+
+function _G.MooRanks.Open(x, y)
+  if not MR.Shown() then
+    MR.Toggle()
+  end
+
+  if window.folded then
+    window:Fold(false)
+  end
+
+  if x and y then
+    window:ClearAllPoints()
+    window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+  end
+end
+
+function _G.MooRanks.Host(one)
+  if type(one) == "table" and type(one.name) == "string" and type(one.open) == "function" then
+    host = one
+    ShowHost()
+  end
 end
