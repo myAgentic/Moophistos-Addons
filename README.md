@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.0 Beta | **[BullNecessities-1.0-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.0-Beta/BullNecessities-1.0-Beta.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.0.1 Beta | **[BullNecessities-1.0.1-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.0.1-Beta/BullNecessities-1.0.1-Beta.zip)** |
 
 ### 📦 Standalones
 
@@ -18,8 +18,8 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 | Name | What it does | Version | Download |
 |---|---|---|---|
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.2 | **[FrostveilFinder-2.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.2/FrostveilFinder-2.2.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.3 | **[MoophistosTradesmanPanel-1.3.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.3/MoophistosTradesmanPanel-1.3.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2 | **[MooRanks-1.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2/MooRanks-1.2.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.3.1 | **[MoophistosTradesmanPanel-1.3.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.3.1/MoophistosTradesmanPanel-1.3.1.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.1 | **[MooRanks-1.2.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.1/MooRanks-1.2.1.zip)** |
 
 ### 🔥 The launcher
 
