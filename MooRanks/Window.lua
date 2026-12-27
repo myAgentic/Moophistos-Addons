@@ -107,6 +107,18 @@ DARK:SetFontObject(GameFontNormalSmall)
 DARK:SetTextColor(0.13, 0.07, 0.02)
 DARK:SetShadowColor(1, 0.94, 0.66, 0.6)
 
+-- One of the pictures of a button. The game's own button has all of them, but Ebonhold's own addon replaces it with one that's drawn from three pieces, and that one only has the
+-- picture for the mouse. So whatever is missing gets made.
+local function Face(button, name)
+  local get = button["Get" .. name .. "Texture"]
+
+  if not get(button) then
+    button["Set" .. name .. "Texture"](button, "Interface\\Buttons\\WHITE8X8")
+  end
+
+  return get(button) or button:CreateTexture(nil, "BACKGROUND")
+end
+
 local function Style(button, look)
   if button.look == look then
     return button
@@ -117,12 +129,19 @@ local function Style(button, look)
   button.look = look
 
   for name, shade in pairs({ Normal = 1, Pushed = 0.8 }) do
-    button["Get" .. name .. "Texture"](button):SetTexture(color[1] * shade, color[2] * shade, color[3] * shade, 1)
+    Face(button, name):SetTexture(color[1] * shade, color[2] * shade, color[3] * shade, 1)
   end
 
   if not button.edge then
-    button:GetDisabledTexture():SetTexture(0.12, 0.1, 0.12, 0.95)
-    button:GetHighlightTexture():SetTexture(1, 0.92, 0.75, 0.16)
+    -- Ebonhold's three pieces would look out behind ours
+    for _, side in ipairs({ "Left", "Middle", "Right" }) do
+      if type(button[side]) == "table" and button[side].SetAlpha then
+        button[side]:SetAlpha(0)
+      end
+    end
+
+    Face(button, "Disabled"):SetTexture(0.12, 0.1, 0.12, 0.95)
+    Face(button, "Highlight"):SetTexture(1, 0.92, 0.75, 0.16)
     button:SetDisabledFontObject(GameFontDisableSmall)
     button.edge = Edge(button, 1, 1, 1, 1, "OVERLAY")
   end

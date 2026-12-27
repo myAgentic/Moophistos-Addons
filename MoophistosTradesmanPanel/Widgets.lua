@@ -298,8 +298,27 @@ local LOOKS = {
   quiet = { { 0.17, 0.125, 0.1 }, { R, G, B, 0.55 } },
 }
 
+-- One of the pictures of a button: "Normal", "Pushed", "Disabled" or "Highlight". The game's own button has all four, but Ebonhold's own addon replaces it with one that's drawn
+-- from three pieces, and that one only has the picture for the mouse. So whatever is missing gets made.
+local function Face(button, name)
+  local get = button["Get" .. name .. "Texture"]
+
+  if not get(button) then
+    button["Set" .. name .. "Texture"](button, "Interface\\Buttons\\WHITE8X8")
+  end
+
+  return get(button) or button:CreateTexture(nil, "BACKGROUND")
+end
+
 function UI.Push(parent, text, x, y, width, onClick)
   local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+
+  -- Ebonhold's three pieces would look out behind ours
+  for _, side in ipairs({ "Left", "Middle", "Right" }) do
+    if type(button[side]) == "table" and button[side].SetAlpha then
+      button[side]:SetAlpha(0)
+    end
+  end
 
   button:SetWidth(width)
   button:SetHeight(22)
@@ -307,8 +326,8 @@ function UI.Push(parent, text, x, y, width, onClick)
   button:SetText(text)
   button:SetDisabledFontObject(UI.OFF)
   button.edge = UI.Edge(button, 1, nil, nil, nil, "OVERLAY")
-  button:GetDisabledTexture():SetTexture(0.13, 0.115, 0.11, 0.95)
-  button:GetHighlightTexture():SetTexture(1, 0.92, 0.75, 0.16)
+  Face(button, "Disabled"):SetTexture(0.13, 0.115, 0.11, 0.95)
+  Face(button, "Highlight"):SetTexture(1, 0.92, 0.75, 0.16)
   button:SetScript("OnClick", function(self, which)
     onClick(self, which)
     TP.Changed()
@@ -335,7 +354,7 @@ function UI.Look(button, look)
   button.look = look
 
   for _, name in ipairs({ "Normal", "Pushed" }) do
-    local face = button["Get" .. name .. "Texture"](button)
+    local face = Face(button, name)
     local shade = name == "Pushed" and 0.8 or 1
 
     if golden then
