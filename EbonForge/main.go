@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.3.0"
+const appVersion = "1.4.0"
 
 // openLauncher is how another start of the program finds the one that is open.
 type openLauncher struct {

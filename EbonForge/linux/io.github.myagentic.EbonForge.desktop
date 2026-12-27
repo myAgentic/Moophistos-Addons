@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=EbonForge
+Comment=Addons for Project Ebonhold, always up to date
+Exec=ebonforge
+Icon=io.github.myagentic.EbonForge
+Terminal=false
+Categories=Game;
+Keywords=Ebonhold;WoW;Addons;
+StartupWMClass=io.github.myagentic.EbonForge
+Actions=play;
+
+[Desktop Action play]
+Name=Update addons and play
+Exec=ebonforge -play

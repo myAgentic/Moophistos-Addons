@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.myagentic.EbonForge</id>
+  <name>EbonForge</name>
+  <summary>Addons for Project Ebonhold, always up to date</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-only</project_license>
+  <developer id="io.github.myagentic"><name>Moophisto</name></developer>
+  <description>
+    <p>EbonForge installs addons for Project Ebonhold from their authors' GitHub pages, keeps them up to date and starts the game. It finds the game in Lutris, Steam, Bottles, Heroic and Wine.</p>
+    <p>Addons are made by other players, and a download can contain malicious software. EbonForge checks every download, but it can't find everything. Only install what you trust.</p>
+    <p>It's being actively updated, and some info might be wrong. A fan project, not connected to Project Ebonhold or Blizzard Entertainment.</p>
+  </description>
+  <launchable type="desktop-id">io.github.myagentic.EbonForge.desktop</launchable>
+  <url type="homepage">https://github.com/myAgentic/Moophistos-Addons</url>
+  <url type="bugtracker">https://github.com/myAgentic/Moophistos-Addons/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.4.0" date="2026-12-27"/>
+  </releases>
+</component>

@@ -1,11 +1,12 @@
-EbonForge 1.3.0
+EbonForge 1.4.0
 
 Installs addons for Project Ebonhold, keeps them up to date and starts the game.
 It is being actively updated, and some info might be wrong.
 
-GETTING STARTED
+GETTING STARTED ON WINDOWS
 
-1. Unzip it and put EbonForge.exe wherever you like, for example on your desktop.
+1. Unzip EbonForge-1.4.0-Windows.zip and put EbonForge.exe wherever you like, for
+   example on your desktop.
 2. Start it. Windows will say that it doesn't know this program, because it has no
    paid signature. Choose "More info", then "Run anyway".
 3. Read the warning about addons and accept it.
@@ -13,6 +14,33 @@ GETTING STARTED
 
 You need Windows 10 or 11 (64-bit). The window uses Microsoft Edge, which comes with
 Windows, or Chrome, Brave or Vivaldi.
+
+GETTING STARTED ON LINUX
+
+It runs natively, without Wine. There are two ways, take one of them:
+
+- The Flatpak, EbonForge-1.4.0-Linux.flatpak. Open it with your app store (Discover or
+  GNOME Software), or type this in the folder that it's in:
+      flatpak install --user ./EbonForge-1.4.0-Linux.flatpak
+  The first time it also gets the GNOME runtime from Flathub, which is a few hundred
+  megabytes. After that EbonForge is in your app menu.
+- Without Flatpak, EbonForge-1.4.0-Linux.tar.gz. Unpack it anywhere and start EbonForge
+  in it. Settings can put it into your app menu. The window uses Chrome, Chromium,
+  Brave, Edge or Vivaldi, or WebKit (gjs with WebKitGTK), or else a tab in your browser.
+
+It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those are
+Flatpaks. If it doesn't, pick the folder with Wow.exe in it. Play starts the game the
+same way as you do. For anything else, Settings has a line for a command of your own.
+
+Good to know on Linux:
+- The Flatpak may read and write your home folder, because the game can be anywhere, and
+  it may start programs outside of its box, because that's how Play works. So its box
+  doesn't protect you from a bad addon any better than Windows does.
+- It isn't on Flathub. When there's a newer EbonForge, the window says so, and you
+  install the new file the same way. Your addons update themselves as always.
+- If the service of ClamAV runs, it looks at every download. Without it there's only
+  EbonForge's own check, and the Settings say so.
+- You need a 64-bit PC (x86-64).
 
 ADDONS CAN DO HARM
 
@@ -68,8 +96,8 @@ WHAT IT DOES
   EbonForge itself never writes on Discord.
 - Before anything is replaced or removed, a copy is saved. "Go back to the older
   version" brings it back.
-- Play starts Ebonhold's own launcher, or Wow.exe if that isn't installed. You can
-  choose under Settings.
+- Play starts Ebonhold's own launcher, or Wow.exe if that isn't installed. On Linux it
+  goes through Lutris, Steam, Bottles, Heroic or Wine. You can choose under Settings.
 
 GOOD TO KNOW
 
@@ -78,14 +106,15 @@ GOOD TO KNOW
 - EbonForge only writes to Interface\AddOns. Your settings in the game (WTF) are never
   changed. It only reads the player numbers there that Moophisto's addons have saved.
 - It only connects to GitHub.
-- A newer EbonForge.exe takes over from an older one that's still open.
-- To get rid of EbonForge, choose Uninstall at the end of the Settings. It deletes
-  EbonForge.exe, its settings and the saved copies (%LOCALAPPDATA%\EbonForge). Your game
-  stays, and so do your addons, unless you say otherwise. A program can't delete itself
-  while it runs, so a copy does that. The copy stays in the temp folder of Windows
-  (EbonForge-uninstall-...), and you can delete it.
+- A newer EbonForge takes over from an older one that's still open.
+- To get rid of EbonForge, choose Uninstall at the end of the Settings. It deletes the
+  program, its settings and the saved copies (%LOCALAPPDATA%\EbonForge, on Linux
+  ~/.local/share/EbonForge). Your game stays, and so do your addons, unless you say
+  otherwise. On Windows a program can't delete itself while it runs, so a copy does that.
+  The copy stays in the temp folder (EbonForge-uninstall-...), and you can delete it.
 - A shortcut to "EbonForge.exe -play" updates your addons and starts the game without
-  opening the window. "EbonForge.exe -update" only updates.
+  opening the window. "EbonForge.exe -update" only updates. On Linux it's the same
+  without ".exe", or "flatpak run io.github.myagentic.EbonForge -play".
 
 Problems and ideas: https://github.com/myAgentic/Moophistos-Addons/issues
 

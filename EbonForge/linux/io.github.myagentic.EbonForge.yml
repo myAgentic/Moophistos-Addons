@@ -1,0 +1,54 @@
+# EbonForge as a Flatpak. build.sh makes the program first (dist/EbonForge), then:
+# flatpak-builder --repo=repo --force-clean build linux/io.github.myagentic.EbonForge.yml
+app-id: io.github.myagentic.EbonForge
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Platform
+command: ebonforge
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # the game can be anywhere, and its folder is where the addons go
+  - --filesystem=host
+  # Lutris, Steam, Bottles and Heroic keep their games in here when they are Flatpaks themselves
+  - --filesystem=~/.var/app
+  # Play starts the game outside of this box, and updates wait while it runs
+  - --talk-name=org.freedesktop.Flatpak
+build-options:
+  no-debuginfo: true
+  strip: false
+modules:
+  - name: ebonforge
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 EbonForge /app/bin/ebonforge
+      - install -Dm644 io.github.myagentic.EbonForge.desktop -t /app/share/applications
+      - install -Dm644 io.github.myagentic.EbonForge.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 icon128.png /app/share/icons/hicolor/128x128/apps/io.github.myagentic.EbonForge.png
+      - install -Dm644 icon256.png /app/share/icons/hicolor/256x256/apps/io.github.myagentic.EbonForge.png
+      - install -Dm644 mark.svg /app/share/icons/hicolor/scalable/apps/io.github.myagentic.EbonForge.svg
+      - install -Dm644 -t /app/share/licenses/io.github.myagentic.EbonForge LICENSE germania-one-license.txt alegreya-sans-license.txt go-license.txt
+    sources:
+      - type: file
+        path: ../dist/EbonForge
+      - type: file
+        path: ../dist/go-license.txt
+      - type: file
+        path: io.github.myagentic.EbonForge.desktop
+      - type: file
+        path: io.github.myagentic.EbonForge.metainfo.xml
+      - type: file
+        path: ../winres/icon128.png
+      - type: file
+        path: ../winres/icon256.png
+      - type: file
+        path: ../ui/mark.svg
+      - type: file
+        path: ../../LICENSE
+      - type: file
+        path: ../ui/fonts/germania-one-license.txt
+      - type: file
+        path: ../ui/fonts/alegreya-sans-license.txt

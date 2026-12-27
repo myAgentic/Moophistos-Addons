@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	_ "embed"
 	"encoding/binary"
 	"errors"
@@ -165,6 +166,10 @@ func openWindow(address, dir string, closed func()) error {
 			c := exec.Command("gjs", "-m", script, address, flatpakID, version)
 			// some graphics drivers only show an empty window otherwise
 			c.Env = append(os.Environ(), "WEBKIT_DISABLE_DMABUF_RENDERER=1")
+			// and without a language that knows UTF-8 WebKit doesn't start at all in the Flatpak
+			if language := strings.ToUpper(cmp.Or(os.Getenv("LC_ALL"), os.Getenv("LC_CTYPE"), os.Getenv("LANG"))); !strings.Contains(language, "UTF") {
+				c.Env = append(c.Env, "LC_ALL=C.UTF-8")
+			}
 			if start(c) {
 				return nil
 			}
@@ -374,7 +379,7 @@ func toMenu(on bool) error {
 		return nil
 	}
 	text := "[Desktop Entry]\nType=Application\nName=EbonForge\nComment=Addons for Project Ebonhold, always up to date\nExec=" + quoteExec(program) + "\nIcon=" + flatpakID +
-		"\nTerminal=false\nCategories=Game;Utility;\nKeywords=Ebonhold;WoW;Addons;\nStartupWMClass=" + flatpakID + "\nActions=play;\n\n[Desktop Action play]\nName=Update addons and play\nExec=" + quoteExec(program) + " -play\n"
+		"\nTerminal=false\nCategories=Game;\nKeywords=Ebonhold;WoW;Addons;\nStartupWMClass=" + flatpakID + "\nActions=play;\n\n[Desktop Action play]\nName=Update addons and play\nExec=" + quoteExec(program) + " -play\n"
 	if err := writeFile(icon, menuIcon); err != nil {
 		return err
 	}
