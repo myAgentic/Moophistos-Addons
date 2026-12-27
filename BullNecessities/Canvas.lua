@@ -97,6 +97,10 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
       Letter(pools.text[index])
     end
 
+    for index = 1, pools.badge and pools.badge.used or 0 do
+      pools.badge[index]:Seat()
+    end
+
     -- a frame that gets thinner than a pixel would lose some of its sides
     local rim = max(2, 1 / zoom)
 
@@ -247,11 +251,12 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
 
       lit:SetTexture(1, 0.9, 0.7, 0.35)
       lit:SetAllPoints()
+      one:RegisterForClicks("LeftButtonUp", "RightButtonUp")
       one:SetScript("OnMouseDown", Grab)
       one:SetScript("OnMouseUp", LetGo)
-      one:SetScript("OnClick", function(self)
+      one:SetScript("OnClick", function(self, which)
         if not moved and click and self.item then
-          click(self)
+          click(self, which)
         end
       end)
       one:SetScript("OnEnter", function(self)
@@ -278,9 +283,44 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     return node
   end
 
-  function canvas:Fit(left, bottom, right, top)
-    zoom = max(FAR, min(1.3, min(width / max(1, right - left), height / max(1, top - bottom))))
-    self.far = min(zoom * 0.8, 1)
+  -- a small round sign with a number, on top of a node. on: gold, otherwise gray
+  function canvas:Badge(px, py, words, on)
+    local badge = Next("badge", function()
+      local one = CreateFrame("Frame", nil, board)
+
+      one:SetFrameLevel(board:GetFrameLevel() + 3)
+      one.back = one:CreateTexture(nil, "BACKGROUND")
+      one.back:SetTexture(BN.ART .. "Dot")
+      one.back:SetAllPoints()
+      one.text = one:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+      one.text:SetPoint("CENTER", 0, 0)
+      one:SetHeight(18)
+
+      -- it stays as large on the screen as it is, whatever the zoom
+      function one:Seat()
+        local k = max(1, 0.85 / zoom)
+
+        self:SetScale(k)
+        self:ClearAllPoints()
+        self:SetPoint("CENTER", board, "CENTER", self.x / k, self.y / k)
+      end
+
+      return one
+    end)
+
+    badge.x, badge.y = px, py
+    badge.back:SetVertexColor(on and 0.92 or 0.32, on and 0.62 or 0.27, on and 0.2 or 0.36)
+    badge.text:SetText(words)
+    badge.text:SetTextColor(on and 0.1 or 0.95, on and 0.06 or 0.9, on and 0.02 or 0.95)
+    badge.text:SetShadowColor(0, 0, 0, on and 0 or 1)
+    badge:SetWidth(max(18, badge.text:GetStringWidth() + 9))
+    badge:Seat()
+  end
+
+  -- least: never further away than that, then only the middle of it shows
+  function canvas:Fit(left, bottom, right, top, least)
+    zoom = max(least or FAR, min(1.3, min(width / max(1, right - left), height / max(1, top - bottom))))
+    self.far = least and FAR * 0.9 or min(zoom * 0.8, 1)
     atX, atY = -(left + right) / 2 * zoom, -(bottom + top) / 2 * zoom
     Place()
   end

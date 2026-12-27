@@ -244,7 +244,7 @@ local function JoinSoon()
   end
 
   Set("joining")
-  BN.Soon({ key = "finder", text = "Next try", why = format("joins the dungeon finder, try %d", hunt.tries + 1), seconds = BN.opt.wait, click = NoJoin(), run = Step(Join), stop =
+  BN.Soon({ key = "finder", text = hunt.any and "Next dungeon" or "Next try", why = hunt.any and "joins the dungeon finder" or format("joins the dungeon finder, try %d", hunt.tries + 1), seconds = BN.opt.pause, click = NoJoin(), run = Step(Join), stop =
     Finder.Enough })
 end
 
@@ -276,6 +276,15 @@ function Arrived()
   end
 
   local here = BN.InDungeon()
+
+  -- right behind the loading screen the game may not know yet where that is
+  if not here and IsInInstance() and (hunt.blind or 0) < 10 then
+    hunt.blind = (hunt.blind or 0) + 1
+    BN.After(0.3, Arrived)
+    return
+  end
+
+  hunt.blind = nil
 
   if here and hunt.any then
     hunt = nil
@@ -321,7 +330,7 @@ function Arrived()
 
     hunt.here = here.name
     Set("wrong")
-    BN.Soon({ key = "finder", text = "Leaving", why = format("%s isn't %s", BN.ShortName(here), BN.ShortName(hunt.dungeon)), seconds = BN.opt.wait, click = NoLeave(), run = Step(Leave), stop =
+    BN.Soon({ key = "finder", text = "Leaving", why = format("%s isn't %s", BN.ShortName(here), BN.ShortName(hunt.dungeon)), seconds = BN.opt.pause, click = NoLeave(), run = Step(Leave), stop =
       Finder.Enough })
   elseif hunt.state == "leaving" or hunt.out then
     -- outside, but still in the group that the finder made
@@ -331,7 +340,8 @@ function Arrived()
       LeaveParty()
     end
 
-    BN.After(1.5, function()
+    -- the group is gone long before the bar for the next try has run down
+    BN.After(0.2, function()
       if hunt and hunt.state == "leaving" then
         JoinSoon()
       end
@@ -340,7 +350,7 @@ function Arrived()
 end
 
 BN.On("PLAYER_ENTERING_WORLD", function()
-  BN.After(2, Arrived)
+  BN.After(0.3, Arrived)
 end)
 
 -- your answer to "Is this Shadowfang Keep?"
@@ -511,6 +521,20 @@ BN.Start(function()
   end)
 end)
 
+-- Why it joins again and again until it's one certain dungeon: only the finder pays orbs, and it picks at random. In the contract's own dungeon both count.
+Finder.WHY = "Why: the finder pays 3 orbs, walking in none"
+Finder.LONG = "Why the finder: every dungeon through it pays 3 Orbs of Lost Memories, and walking in pays none. It picks one at random, so it takes a few tries until it's the one where your contract counts, too."
+
+local explained = false                 -- has the chat said it since the login?
+
+local function Explain()
+  if not explained and not hunt.any then
+    explained = true
+    BN.Say("I join the finder until it's %s. It pays 3 Orbs of Lost Memories for every dungeon, and walking in pays none. It picks one at random, and in this one your contract counts, too. \"Walk in\" on the "
+      .. "pointer goes there without the orbs.", hunt.dungeon.name)
+  end
+end
+
 -- joins once, whatever comes
 function Finder.Any()
   local why = Finder.No()
@@ -521,6 +545,17 @@ function Finder.Any()
     hunt = { dungeon = { name = "a random dungeon" }, any = true, tries = 0, rest = 1, state = "joining", at = GetTime(), next = JoinSoon }
     Join()
   end
+end
+
+-- The next random one, for whoever only wants to level fast. Out of a dungeon it leaves first. In a group its leader joins from inside.
+function Finder.Next()
+  if Finder.No() or not (BN.InDungeon() and Grouped() and GetNumPartyMembers() == 0) then
+    Finder.Any()
+    return
+  end
+
+  hunt = { dungeon = { name = "a random dungeon" }, any = true, tries = 0, rest = 1, state = "joining", at = GetTime(), next = JoinSoon }
+  Leave()
 end
 
 -- Begins to look for a dungeon. Returns false and why not.
@@ -535,6 +570,7 @@ function Finder.Hunt(dungeon)
   end
 
   hunt = { dungeon = dungeon, tries = 0, rest = TRIES, state = "joining", at = GetTime(), next = JoinSoon }
+  Explain()
 
   -- who has walked into a dungeon has no group to leave, and can join from in there
   if here and Finder.Rolls() and (Grouped() or IsInLFGDungeon and IsInLFGDungeon()) then
@@ -568,17 +604,15 @@ function Finder.Enough()
   if taken then
     BN.me.noFind = taken.key
     BN.Say("I don't look any more. \"Use finder\" on the pointer starts it again.")
+  elseif hunt and hunt.any and BN.Level.Fast() then
+    BN.Level.OnFoot(true)
   end
 
   Finder.Stop()
 end
 
 -- the words for the pointer while it's at it: title, line, button
-function Finder.Show()
-  if not hunt then
-    return nil
-  end
-
+local function Words()
   local state, name, short = hunt.state, hunt.dungeon.name, BN.ShortName(hunt.dungeon)
   local try = hunt.any and "it takes a moment" or hunt.tries > 0 and format("%s so far", BN.Plural(hunt.tries, "try", "tries")) or nil
 
@@ -626,4 +660,14 @@ function Finder.Show()
   end
 
   return { title = "Looking for " .. name, brief = "Looking for " .. short, line = state == "leaving" and "leaving this one" .. words or state == "looking" and "one moment" or try or "", button = stop }
+end
+
+function Finder.Show()
+  local view = hunt and Words() or nil
+
+  if view and not hunt.any then
+    view.note = view.note or Finder.WHY
+  end
+
+  return view
 end

@@ -3,7 +3,8 @@
 -- The posts travel through the hidden channel, see Channel.lua:
 --   offer;<1-3>;<category>;<gold>;<1: a slot, 0: in all>;<minutes since it was posted>;<text>;?
 --   gone;<1-3>;?               taken off the list
--- Every player has three places, and everybody else only listens to those three, so nobody can fill the list.
+-- Every player has three places, and everybody else only listens to those three, so nobody can fill the list. The three are for all of your characters together: the one
+-- that you play says them, and a post can also be for one character alone.
 
 local _, TP = ...
 
@@ -52,11 +53,14 @@ function TP.PostPrice(post)
   return post.gold == 0 and "Ask" or format("%s|cffffd700g|r%s", TP.Number(post.gold), post.each and " a slot" or "")
 end
 
--- Your own posts: place -> { category, gold, each, text, since, on }. on: it's on the list, otherwise it only waits here.
+-- Your own posts: place -> { category, gold, each, text, since, on, only }. on: it's on the list, otherwise it only waits here. only: the one character that offers it, or nil
+-- for all of yours.
 
 local function Mine()
-  return TP.me.services
+  return TP.realm.market.services
 end
+
+TP.MyPosts = Mine
 
 local function Count()
   local count = 0
@@ -74,13 +78,13 @@ for place = 1, PLACES do
   Channel.Post("offer" .. place, function()
     local post = Mine()[place]
 
-    return post and post.on and format("offer;%d;%d;%d;%d;%d;%s;?", place, post.category, post.gold, post.each and 1 or 0,
+    return TP.Offered(post) and format("offer;%d;%d;%d;%d;%d;%s;?", place, post.category, post.gold, post.each and 1 or 0,
       max(0, floor((time() - post.since) / 60)), Channel.Sober(post.text)) or nil
   end)
 end
 
--- Puts a post on the list, a new one or in the place of an old one. Returns true, or false and why not.
-function TP.PutPost(place, category, gold, each, text)
+-- Puts a post on the list, a new one or in the place of an old one. only: the one character that offers it. Returns true, or false and why not.
+function TP.PutPost(place, category, gold, each, text, only)
   text = Clean(text)
   gold = tonumber(gold) or 0
 
@@ -99,9 +103,15 @@ function TP.PutPost(place, category, gold, each, text)
   end
 
   Mine()[place] = { category = TP.SERVICES[category] and category or #TP.SERVICES, gold = floor(gold), each = each and true or false,
-    text = text, since = time(), on = true }
+    text = text, since = time(), on = true, only = only }
   Channel.Want()
-  Channel.Soon("offer" .. place)
+
+  if TP.Offered(Mine()[place]) then
+    Channel.Soon("offer" .. place)
+  else
+    Channel.Stop("offer" .. place, format("gone;%d;?", place))
+  end
+
   TP.Changed()
 
   return true
@@ -118,7 +128,8 @@ function TP.SwitchPost(place, on)
   post.on = on
 
   if on then
-    post.since = time()
+    -- whoever puts it up with another character wants it there, too
+    post.since, post.only = time(), post.only and TP.name or nil
     Channel.Want()
     Channel.Soon("offer" .. place)
   else
@@ -156,9 +167,9 @@ function TP.Posts(category, words)
 
   for place, post in pairs(Mine()) do
     -- one that isn't on the list only shows among your own
-    if post.on or category == "mine" then
+    if TP.Offered(post) or category == "mine" then
       Add({ who = TP.name, place = place, category = post.category, gold = post.gold, each = post.each, since = post.since,
-        text = post.text, on = post.on, mine = true })
+        text = post.text, on = post.on, only = post.only, mine = true })
     end
   end
 
@@ -238,28 +249,88 @@ local function Sweep()
   end
 end
 
+-- Up to 1.4 every character had posts of its own. The newest three of all of them stay, those on the list first.
+local function Gather()
+  local all, seen, more = {}, {}, 0
+
+  for _, person in pairs(TP.realm.people) do
+    for _, post in pairs(type(person.services) == "table" and person.services or {}) do
+      if type(post) == "table" and type(post.text) == "string" and type(post.since) == "number" then
+        all[#all + 1] = post
+      end
+    end
+
+    person.services = nil
+  end
+
+  table.sort(all, function(a, b)
+    if (a.on or false) ~= (b.on or false) then
+      return a.on or false
+    elseif a.since ~= b.since then
+      return a.since > b.since
+    end
+
+    return a.text < b.text
+  end)
+
+  for _, post in ipairs(all) do
+    local key, free = format("%s/%s/%s", tostring(post.category), tostring(post.gold), post.text), nil
+
+    for place = PLACES, 1, -1 do
+      free = not Mine()[place] and place or free
+    end
+
+    if not seen[key] and free then
+      Mine()[free] = post
+    elseif not seen[key] then
+      more = more + 1
+    end
+
+    seen[key] = true
+  end
+
+  if more > 0 then
+    TP.After(18, function()
+      TP.Say("Your services belong to all of your characters now, three in all. You had %d more on them, so the newest three have stayed.", more)
+    end)
+  end
+end
+
 TP.OnStart(function()
-  local away, count = time() - (TP.me.left or 0), 0
-  local late = away > RETURN
+  Gather()
+
+  local back, late, longest = 0, 0, 0
 
   for place, post in pairs(Mine()) do
     if type(place) ~= "number" or place < 1 or place > PLACES or type(post) ~= "table" or type(post.text) ~= "string"
       or type(post.gold) ~= "number" or type(post.category) ~= "number" or type(post.since) ~= "number" then
       Mine()[place] = nil
-    elseif post.on then
-      count, post.on = count + 1, not late        -- last week's offer may not be one today
+    elseif TP.Offered(post) then
+      local away = post.only and time() - (TP.me.left or 0) or TP.Away()
+
+      longest = max(longest, away)
+
+      -- last week's offer may not be one today
+      if away > RETURN then
+        post.on, late = false, late + 1
+      else
+        back = back + 1
+      end
     end
   end
 
-  if count > 0 and away > 600 then
+  if longest > 600 then
     TP.After(16, function()
-      TP.Say("%s %s /mtp services %s.", count == 1 and "Your service is" or format("Your %d services are", count), late and "off the list."
-        or "on the list again.", late and (count == 1 and "puts it back" or "puts them back") or count == 1 and "changes it" or "changes them")
+      for _, one in ipairs({ { late, "off the list.", "puts it back", "puts them back" }, { back, "on the list again.", "changes it", "changes them" } }) do
+        if one[1] > 0 then
+          TP.Say("%s %s /mtp services %s.", one[1] == 1 and "Your service is" or format("Your %d services are", one[1]), one[2], one[one[1] == 1 and 3 or 4])
+        end
+      end
     end)
   end
 
   for _, post in pairs(Mine()) do
-    if post.on then
+    if TP.Offered(post) then
       Channel.Want()
     end
   end

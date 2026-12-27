@@ -66,16 +66,18 @@ local function Items()
     if BN.AffixFits(affix, BN.class) and (sort == 0 or affix.sort == sort) and (place == 0 or Fits(affix, place)) and (text ~= "" or known == "all" or known == "yes" and rank or known == "no" and not rank or
       known == "worn" and on or known == "build" and wanted[affix.family]) and (text == "" or string.find(lower(affix.name .. " " .. affix.what), lower(text), 1, true)) then
       list[#list + 1] = { affix = affix, rank = rank, on = on, wanted = wanted[affix.family], tipTitle = affix.name, tip = format("%s. %s%s", BN.Kind(affix.sort), rank and format("You know rank %s: %s.", BN.ROMAN[
-        rank] or rank, BN.AffixWords(affix, rank)) or "Learn it from old gear that has it.", (rank or 0) < TOP and format("\n\nRank V: %s.", affix.what) or "") }
+        rank] or rank, BN.AffixWords(affix, rank)) or "Learn it from old gear that has it.", (rank or 0) < TOP and format("\n\nRank V: %s.", affix.what) or "") .. "\n\n" ..
+        BN.Tongue(BN.Drops.Line(affix) or "") }
     end
   end
 
   return list
 end
 
--- frame: where it goes, w and h: how big that is
-function BN.AffixView(frame, w, h)
+-- frame: where it goes, w and h: how big that is, rows: how many lines the list has
+function BN.AffixView(frame, w, h, rows)
   local view = CreateFrame("Frame", nil, frame)
+  local foot = -50 - (rows or ROWS) * HIGH
 
   view:SetAllPoints()
   view.sort = UI.Drop(view, 292, -7, 108, BN.Kinds, function() return sort end, function(value) sort = value end, 21)
@@ -89,7 +91,7 @@ function BN.AffixView(frame, w, h)
   -- looks through all of them, whatever the third dropdown says
   view.find = UI.Input(view, w - 172, -29, 164, 40, "Search all affixes", function(words) text = strtrim(words) end)
 
-  view.list = UI.List(view, 1, -50, w - 2, ROWS, HIGH, function(row)
+  view.list = UI.List(view, 1, -50, w - 2, rows or ROWS, HIGH, function(row)
     row.name = UI.Line(row, "GameFontHighlightSmall", 9, -4, 146)
     row.kind = UI.Line(row, "GameFontHighlightSmall", 157, -4, 64)
     row.rank = UI.Line(row, "GameFontHighlightSmall", 223, -4, 60)
@@ -107,11 +109,13 @@ function BN.AffixView(frame, w, h)
       picked, target = item.affix.family, nil
     end
   end)
-  view.note = UI.Label(view, "GameFontHighlightSmall", 12, -256, 326)
+  view.note = UI.Label(view, "GameFontHighlightSmall", 12, foot - 6, 264)
   -- a few of them have a lot to say. All of it is in the tip of the line.
-  view.note:SetHeight(h - 260)
+  view.note:SetHeight(h + foot - 10)
   view.note:SetJustifyV("TOP")
-  view.buy = UI.Button(view, "Buy V", 280, -h + 32, 58, function() BN.BuyAffix(picked) end, "plain", 22)
+  view.where = UI.Button(view, "Where", 280, -h + 32, 58, function() BN.OpenPage("farm", picked and "affix:" .. picked or nil) end, "plain", 22)
+  UI.Tip(view.where, "Where it drops", "Which raids and dungeons have it, how often on which Torment, and the way there.")
+  view.buy = UI.Button(view, "Buy V", 218, -h + 32, 58, function() BN.BuyAffix(picked) end, "plain", 22)
   UI.Tip(view.buy, "Buy", "Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first.")
   view.twice = UI.Button(view, "?", 344, -h + 32, 18, function() end, "quiet", 22)
   UI.Tip(view.twice, "Two-handed weapons", Gear.TWICE)
@@ -177,7 +181,8 @@ function BN.AffixView(frame, w, h)
     local buys = affix ~= nil and (here.rank or 0) < TOP and not (here.on and here.on.rank >= TOP)
 
     UI.Show(self.buy, buys)
-    self.note:SetWidth(buys and 262 or 326)
+    UI.Show(self.where, affix ~= nil)
+    self.note:SetWidth(buys and 200 or 262)
     self.target:Refresh()
     UI.Show(self.target, targets[1] ~= nil)
     self.put:Usable(one ~= nil and Gear.CanPut(one) and not Gear.Putting())

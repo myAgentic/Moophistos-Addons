@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.4.1
+Moophisto's Tradesman Panel 1.5
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -27,6 +27,20 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
 
+NEW IN 1.5
+
+- One bag: at every bank Moo's Piggy Bank opens with the game's bank, the Extended bank and the Warband bank as one sorted bag, next to your own
+  bags. A click moves a stack, whichever of the three it's in. The game's window is one button away, and a tick brings it back for good.
+- "Send to /world" on your DP offers, services and posts on the player market writes the ad and sends it to the world chat.
+- Services, DP offers and requests belong to your whole account now, so they show whichever of your characters you play. Rather not? Take the
+  tick out of "With all of my characters" in the form, and that one stays with the character that you're on.
+- The mailbox always opens in the panel's own window. Reading and writing letters works in there, too, and the game's mail window stays away.
+- The button that puts the items of a DP trade into the trade window works, and says what's wrong if something is. It also knows which order
+  it's about when you have several with the same player.
+- Gold buttons are easier to read, and tooltips stay inside their box.
+- Players with an older version hear from the others that there's a new one.
+- The walkthroughs have one more: all banks as one bag.
+
 NEW IN 1.4
 
 - Opening the panel opens the auction house, too, if you own the Toolbelt's one. /mtp or a click on Moophisto at the minimap, and you can buy.
@@ -49,13 +63,17 @@ Home           What's worth doing right now, the most gold at the top: collect m
                put gold away. Each line has one button that does it. Below that is your Toolbelt: a click opens what you own from
                anywhere, and what you don't own can be had for gold on the DP market.
 DP market      Donation Points for gold, see below. It's the golden line. "TP to Dalaran" on that page takes you to the meeting.
+               "Send to /world" under your own offers, here, on the player market and on the services list, writes an ad for you and sends it
+               to the world chat: what it is, how much, and the price. Its tooltip shows the line before. The same one can go out again after
+               three minutes, because Ebonhold doesn't allow spam.
 Player market
   WTB and WTS  What players want from each other and what they sell, straight from player to player. "For you" shows requests for things
                that you have on any of your characters, and offers from your wishlist. A right-click on a line prepares the whisper. "I want
                something" and "I sell" put up a post of your own: pick the item, say how many and how much gold, and add a note if you like.
                Settings has a tick for the lines in the chat.
   Services     A list on which players offer runs, Torment unlocks, crafting and other things for gold, by category. One click prepares a
-               whisper. "Post yours" puts up to three posts of your own on it. Everybody who has this panel sees them while you're online.
+               whisper. "Post yours" puts up to three posts of your own on it. Everybody who has this panel sees them while you're online,
+               whichever of your characters you play. Or offer one only with a single character: that's a tick in the form.
 Sell
   My bags      Each thing with what it brings, after the auction house's fee. Orange means that a vendor pays more. The price is filled in,
                and one click posts it. A right-click keeps something for good.
@@ -106,12 +124,14 @@ Moo's Piggy Bank
                out again. When you buy something, missing gold comes out of there by itself, there's a tick for that. At the auction house
                that needs the Toolbelt's bank. The bank closes right after the gold has moved, and you're still on the same page. If you've
                opened a bank yourself and the gold goes in by itself, the bank stays open, unless you tick "Then close the bank again".
+  One bag      Everything that's in the game's bank, in the Extended bank and in the Piggy Bank, sorted by kind, next to your own bags. A click
+               takes a stack out, or puts it into the bank that you've picked. It comes up by itself at every bank, there's a tick for that.
   Fill it      Tomes that this character knows and another one still needs, Ebonhold's own items like Tormented Cloth, and materials for
                profession contracts. You see the list first, a click keeps something here, and with a tick it happens by itself.
   All my things  Where everything lies, on all characters that you've logged in with. It knows a bank or a mailbox as soon as it was open
                once. "Get it" takes things out of your banks. A guild bank only counts with the tick, for a guild that's only yours.
 
-Walkthrough    18 short tours through the real window: sell something, buy something, get an Echo tome, empty the mailbox, sell your DP and
+Walkthrough    20 short tours through the real window: sell something, buy something, get an Echo tome, empty the mailbox, sell your DP and
                so on. Everything but the thing to click goes dark, a hand points at it, and when you've clicked it, the next step comes by
                itself. The steps are also there as a list to read. It only shows you around: nothing is bought or sold without your click.
 
@@ -150,6 +170,7 @@ price goes by the same number, and so do the Max price of a lasso and Clean up.
 
 THE DP MARKET
 
+- Your offer of DP and your request count for all of your characters, or for the single one that you choose in the form.
 - DP sellers say how many Donation Points they'd spend for others, and how much gold they want for one. Buyers put up a request: they pick
   the items from Ebonhold's shop, how many of each, and what they pay for one DP if they like. Then one orders from the other, or offers to
   get it.
@@ -166,7 +187,8 @@ THE DP MARKET
 - The shopping list shows the seller what to buy for whom, with a button that opens the page of the item in the browser. An addon can't show
   a web page inside of the game. With the game in a window you see both side by side. What has been bought ticks itself off as soon as it's
   in the bags, and then the buyer hears that it's time to meet.
-- In the trade window a small helper puts your side in with one click and says whether theirs is right. It never accepts for you. When the
+- In the trade window a small helper puts your side in with one click and says whether theirs is right. It never accepts for you. When
+  something can't go in, it says why. With several orders between you two it shows the right one, and "Other" shows the next. When the
   gold or the items that you agreed on aren't in there, it says so in red. It only goes by what your own trade window shows, never by what
   the other panel says.
 - When something goes wrong, "Report" makes a ticket for the GMs with all of that in it. You can change the text, and you send it yourself.
@@ -192,7 +214,8 @@ GOOD TO KNOW
   goes above the sum it has shown you, and what lies in your mailbox counts, so nothing is bought twice.
 - The player market, the services list and the DP market travel through a chat channel of their own, MooServices. Its lines don't show up
   in your chat, and you're in it from the moment you open the panel for the first time after logging in, or while you have a post up or an
-  order open. Everybody can read what you write there. A post shows while you're online and not AFK. Nobody checks whether a player keeps
+  order open. Everybody can read what you write there. A post shows while you're online and not AFK, with all of your
+  characters or with the one that you've chosen for it. Nobody checks whether a player keeps
   their word, so agree on when you pay.
 - Every line has the item's own picture. The mouse on it shows the item, shift-click puts it into the chat, ctrl-click tries it on.
 - Things you have protected with an alt-click for Ebonhold's own scrap button are left alone.

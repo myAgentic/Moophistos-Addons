@@ -1,0 +1,257 @@
+-- What the walkthroughs teach, see Walk.lua. There's one for each page, and a long one for builds, because everything else hangs on those. The parts that they point at are named by the pages
+-- themselves (page.parts), and those of the window are in Window.lua.
+
+local _, BN = ...
+
+local format = string.format
+
+-- opens a tab of By the Tomes, with a build to look at: the one that shows, the one that you follow, or Moophisto's pick
+local function Tab(name)
+  return function() BN.TomesTab(name) end
+end
+
+-- opens one of the Toolbelt's tools
+local function Tool(name)
+  return function() BN.OpenPage("belt", name) end
+end
+
+-- somebody has clicked another build, or the same one again
+local function Clicked(_, before)
+  before.looked = before.looked or { BN.TomesLooking() }
+
+  return BN.TomesLooking() ~= before.looked[1]
+end
+
+local function Overview() return BN.opt.overview end
+local function Single() return not BN.opt.overview end
+local function Follows() return BN.Build() ~= nil end
+local function Frost() return BN.FrostState() == "on" end
+local function NoFrost() return not Frost() end
+local function Alone() return #BN.Folk.Friends() == 0 and #BN.Folk.Guild() == 0 end
+
+-- somebody has to be there to look at
+local function Somebody()
+  if not BN.Parts("friends").player then
+    BN.OpenPage("friends", #BN.Folk.Friends() > 0 and "friends" or "guild")
+  end
+end
+
+-- wears nothing that takes an affix
+local function Bare()
+  for _, place in ipairs(BN.Gear.PLACES) do
+    if BN.Gear.Worn(place[1]) then
+      return false
+    end
+  end
+
+  return true
+end
+
+BN.TOURS = {
+  { name = "around", title = "Take the tour", page = "routes", roams = true, steps = {
+    { at = { "bar", "all" }, skip = Overview, title = "The small bar", text = "Each of the heads is a module. A click opens it in a window of its own, a second click closes it. Drag the bar wherever you like by the bull at its end." },
+    { at = { "menu" }, skip = Single, title = "The menu", text = "Each line is a module. A green dot says that something of it is on right now." },
+    { at = { "go" }, title = "Moo's Routes", text = "Farms the call board of your zone. One click, and it takes the contracts, Moophisto leads you to the creatures, and what's done is turned in and taken again." },
+    { page = "level", at = { "card" }, title = "Moovelong", text = "From level 1 to 80, one step at a time, with up to 400% more ashes at the end. There's always exactly one next thing to do, and it helps you with it." },
+    { page = "tomes", at = { "list" }, start = function() BN.TomesSide("others") end, title = "By the Tomes", text = "Whole builds, the best ones first. Follow one, and it takes your Echoes for you, learns your talents, locks what counts for "
+      .. "your next life, and shows which gear and affixes you still need." },
+    { page = "web", at = { "canvas" }, title = "Moo's Web", text = "Every Echo of this life as a spider web, with the choices that you didn't take, and all of your past lives." },
+    { page = "tree", at = { "page" }, title = "Skill tree", text = "It remembers the order in which you build your ash tree. After a prestige one click buys it back." },
+    { page = "belt", at = { "tools" }, title = "Toolbelt", text = "What you own from Ebonhold's shop, all in one place: call board, mailbox, auction house, banks, vendor, auto loot, affixes. It also says what's never sold." },
+    { page = "farm", at = { "list" }, title = "Moo's Farm", text = "Where to get cloth, ore, herbs, tomes and affixes, and how likely it is. Moophisto leads you there." },
+    { page = "portal", at = { "list" }, title = "Moo's Portals", text = "The Demonic Portals that are open right now, and the way to them." },
+    { page = "frost", at = { "whole", "missing" }, title = "Frostveil Finder", text = "The event's Gifts and Presents: what your whole account has opened, the nearest ones that are left, and the world bosses." },
+    { page = "chat", at = { "talk" }, title = "Moo Chat", text = "Whispers, guild, group, world and trade in one window, with quick emotes at its side. It fixes your typos and can take the place of the game's own chat." },
+    { page = "chat", at = { "others", "talk" }, title = "Three with a window of their own", text = "MooRanks for your guild's ranks. Professions with one queue for all of your characters. And Moophisto's Tradesman Panel: auction house, tomes, DP "
+      .. "market, services, mail and Moo's Piggy Bank." },
+    { at = { "dots" }, title = "More windows", text = "Behind the three dots: friends and guild with everybody's build, Moomog for the looks of your gear, the ash tree, the affix forge, prestige, vendors and all banks as one bag. "
+      .. "They also come up by themselves, in the place of the old windows." },
+    { page = "settings", at = { "views" }, title = "Settings", text = "What it does for you, the pointer and the map, and the windows. \"Wait for my click before each step\" is for those who want to decide everything themselves." },
+    { page = "settings", at = { "all" }, title = "All in one window, or one for each", text = "This switches between the two at any time." },
+    { page = "settings", at = { "walk" }, title = "That's all of them", text = "This button is on every window. It takes you through that module in all its details." },
+  } },
+  { name = "builds", title = "How builds work", page = "tomes", steps = {
+    { at = { "box", "page" }, start = Tab("echoes"), title = "What a build is", text = "The whole plan for a character: Echoes in the order in which they count, talents, gear with enchants, gems and glyphs, affixes, stats and "
+      .. "skills. You follow one, and from then on Echo picks, tooltips, the auction house and the pointer go by it." },
+    { at = { "where" }, start = function() BN.TomesSide("others") end, title = "Where builds come from", text = "\"Yours\" are the ones that you've saved. \"Others\" has builds that players here tell each other, builds from "
+      .. "Ebonhold's journal and its website, and those of the best players." },
+    { at = { "whose" }, title = "Which class", text = "Your own class first. You can look at every other class, too, and save a build for an alt." },
+    { at = { "list" }, title = "The list, best ones first", text = "\"Moophisto's pick\" is put together for your class from what works best and is easy to get. That's the one to begin with. \"Top Leaderboard Builds\" are the ten best "
+      .. "players of the class. Then come all others." },
+    { at = { "list" }, title = "What the four numbers mean", text = "Each one goes from 1 to 10. The skull is pushing: how high a Torment it takes. The ear of corn is farming: how fast it clears. The bull is the Moo rating of both, "
+      .. "and pushing counts twice. The tome says how hard its Echoes are to get." },
+    { at = { "sorting" }, title = "Sort them your way", text = "By the Moo rating, by pushing or farming alone, or by what's cheapest to get. Somebody new is better off with a build of 7 that costs little than with a 9 that he never "
+      .. "gets together." },
+    { at = { "list" }, title = "Click a build to look at it", done = Clicked, start = function() BN.TomesSide("others") end, text = "Nothing changes for your character by looking. At the right you see all of it." },
+    { at = { "card" }, start = Tab("echoes"), title = "Whose it is, and how far you are", text = "The card says who made it. The bar says how much of it you have already, and the four numbers are here again: hold the mouse on them for the "
+      .. "reasons, and for where its Echoes come from." },
+    { at = { "follow" }, title = "Follow it", done = Follows, text = "That's the most important click. It puts the build into your own list, and from now on everything goes by it. You can switch to another one at any time." },
+    { at = { "auto" }, title = "Echoes by themselves", text = "With this tick it takes the Echoes for you when you level up: the highest on the list first. You see each one four seconds before, with a No. While something is still missing it rolls "
+      .. "again, and it keeps some rerolls for later." },
+    { at = { "tabs" }, start = Tab("echoes"), title = "The parts of a build", text = "Eight tabs, and I show you each of them now. What's green you have, what's gold you can do right now, and what's gray is still missing." },
+    { at = { "echoes", "box" }, start = Tab("echoes"), title = "Echoes", text = "The order is the point: what stands at the top is taken first. The number says how many of it the build wants. Some only come from a tome that you have to learn "
+      .. "before, and the build is only complete with those." },
+    { at = { "tomes", "box" }, start = Tab("echoes"), title = "Buy the missing tomes", text = "This opens the auction house with the tomes of this build that you don't know yet, the cheapest "
+      .. "first. Moophisto's Tradesman Panel can also wait for one and buy it when it's cheap: that's \"Lasso Tome\"." },
+    { at = { "box" }, start = Tab("talents"), title = "Talents", text = "The three trees, with what the build wants and what you have. One button puts your free points where they belong, and with the tick \"Learn talents for me\" that happens by "
+      .. "itself when you level up." },
+    { at = { "box" }, start = Tab("glyphs"), title = "Glyphs", text = "Three major and three minor ones, and what they do. A glyph in your bags goes in with one click, and \"Buy it\" looks for the others at the auction house. A line "
+      .. "below says where they're from: from this player, from most players of the role, or the usual ones of the game." },
+    { at = { "box" }, start = Tab("gear"), title = "Gear, place by place", text = "Click a place on the body. You see what the best players wear there, whether something better is in your bags, and which enchant, gems and affix go on it." },
+    { at = { "box" }, start = Tab("affixes"), title = "Affixes", text = "Every line has the button for what comes next: \"Buy\" it, \"Learn\" it from a piece in your bags, or \"Enhance\" your item with it. Only rank V is offered. A click on "
+      .. "the line shows where it drops." },
+    { at = { "box" }, start = Tab("stats"), title = "Stats and armor", text = "What counts most stands first. The tooltips of items go by that, and so does the search for upgrades in your bags." },
+    { at = { "box" }, start = Tab("skills"), title = "Skills", text = "What to press against one boss, and what against many enemies. It's what players with this build really use, or a guess from its talents and Echoes. It says which." },
+    { at = { "tabs" }, start = Tab("echoes"), title = "Swap what doesn't fit", text = "The last tab has your Echoes that aren't in the build that you follow. Orbs of Lost Memories trade them for new choices, until the "
+      .. "build is complete. No orb is ever spent without your Yes, and what's forgotten is gone for good." },
+    { at = { "edit", "card" }, start = Tab("echoes"), title = "Make it your own", text = "Edit changes everything: the order of the Echoes, how many of each, those that you never want, talents, affixes and stats. \"Copy\" keeps the old one next to it, "
+      .. "for example one for bosses and one for farming." },
+    { at = { "new", "now" }, start = function() BN.TomesSide("mine") end, title = "Or begin with what you have", text = "\"What I have\" makes a build out of your character: Echoes, talents, glyphs, gear and affixes. \"New build\" is an empty "
+      .. "one." },
+    { at = { "live", "import" }, title = "Get one from somebody else", text = "\"Ask a player\" asks the addon of somebody who's online for everything that he plays. \"Paste a code\" takes codes of this addon and of Ebonhold's website." },
+    { at = { "share", "card" }, start = Tab("echoes"), title = "Give yours to others", text = "Share makes a code that you can post anywhere, or puts the build into the list \"Others\" of everybody who has this addon." },
+    { at = { "page" }, title = "What happens from now on", text = "Level up, and Echoes and talents come by themselves. Tooltips say what fits. The auction house shows what's missing. And at level 80 orbs swap what's left. You only have to look in here "
+      .. "when you want something else." },
+  } },
+  { name = "routes", title = "Moo's Routes: the call board", page = "routes", steps = {
+    { at = { "list" }, title = "The contracts of your zone", text = "What the call board has here, with your tally as dots: green is done, an open ring is what you're on. Take the tick out of what you don't like." },
+    { at = { "go" }, title = "Start the route", text = "It takes them all, sorts them by the shortest way, and Moophisto leads you to the creatures themselves. What's done is turned in and taken again until the tally is full." },
+    { at = { "zones" }, title = "The best zones", text = "Sorted by ashes, shards or caches. Click one to see its contracts. When your zone is empty the route goes on in the next one that's worth it." },
+    { at = { "travel" }, title = "Get there", text = "The nearest waystone that you have for the zone that you look at." },
+    { at = { "search" }, title = "Look for one", text = "By its name, by a creature or by a zone." },
+    { at = { "week" }, title = "What the week brings", text = "Every five turn-ins are a cache, and every twenty an elixir. Hold the mouse on the bars." },
+    { at = { "wheel" }, title = "Dungeons and raids", text = "Their daily and weekly contracts are taken by themselves, and those that work once per account always ask first. The settings have a tick for each." },
+  } },
+  { name = "level", title = "Moovelong: level 1 to 80", page = "level", steps = {
+    { at = { "way" }, title = "Your way to level 80", text = "\"Full bonus\" takes contracts from the Spirit Healer on the way, for up to +400% on the ashes that you offer at the end. \"Only fast\" is one dungeon after the other, without contracts." },
+    { at = { "road" }, title = "The road", text = "What comes at which level. The bright one is where you are now, and a click brings a step back that you've skipped." },
+    { at = { "card" }, title = "The next thing to do", text = "There's always exactly one, and the pointer on your screen says the same. The gold button helps with it: a teleport, the dungeon finder, or the healer." },
+    { at = { "bonus" }, title = "Your contract bonus", text = "Every contract adds to it, up to 400%. Dying loses it. Last Resort in the skill tree saves it, so get that one early." },
+    { at = { "list" }, title = "The Spirit Healer's contracts", text = "The one that comes next is green: always the highest bonus. Click another one, and that one is next. An orange ! means careful." },
+    { at = { "extras" }, title = "What it leaves out", text = "Dungeons of these places are only taken by themselves with the tick. Those in Outland hit hard for your level." },
+    { at = { "go", "one" }, title = "Start it, and it goes by itself", text = "It takes the contract, joins the dungeon finder until it's the right one, turns in and teleports you to the next healer. Each step has a No, two seconds long. Fighting is up to you." },
+  } },
+  { name = "web", title = "Moo's Web: your past lives", page = "web", steps = {
+    { at = { "canvas" }, title = "The web of this life", text = "Every Echo that you've taken is a knot, from level 2 in the middle to 80 at the rim. The small ones next to it are the choices that you didn't take. Drag it, and zoom with the wheel." },
+    { at = { "views" }, title = "The ash tree of that life", text = "The second tab shows which steps of the skill tree you had." },
+    { at = { "lives" }, title = "All your lives", text = "Each one is written down while you play: how far it came, and how it ended. Click one to see its web." },
+    { at = { "asBuild", "lives" }, title = "Do it again", text = "Pick a life that went well: \"Save it as a build\" takes its Echoes over, and \"Follow its skill tree\" the tree." },
+  } },
+  { name = "tree", title = "Skill tree: after a prestige", page = "tree", steps = {
+    { at = { "list", "page" }, title = "Your steps, in their order", text = "Build your tree in Ebonhold's window like always. Every step is written down in the order in which you buy it. It belongs to your whole account." },
+    { at = { "buy" }, title = "After a prestige: one click", text = "It buys the same steps again, as far as your ashes go. It asks before, because what's bought can't be taken back." },
+    { at = { "auto", "buy" }, title = "Or by itself", text = "With the tick \"Buy the next steps for me\" they're bought whenever there are enough ashes, five seconds before with a No." },
+    { at = { "ward" }, title = "Last Resort, and goals", text = "Last Resort saves your bonus when something would kill you. \"Goals\" are what you want next, up to six, picked by name. They come after your own steps." },
+    { at = { "paths" }, title = "Several trees", text = "\"Save my tree\" keeps one, for example one for farming and one for pushing. A click shows it, \"Follow this tree\" makes it the one that's bought next." },
+    { at = { "import" }, title = "Trees of others", text = "A code of this addon, or a link of the Skill Tree Builder on project-ebonhold.com." },
+  } },
+  { name = "ash", title = "Ash tree: pick and buy", page = "ash", steps = {
+    { at = { "map" }, title = "Your whole ash tree", text = "It comes in the place of Ebonhold's own window. Drag it, and zoom with the wheel. Bright with a gold line is what you have. A bright edge can come next, and dark ones still need something in "
+      .. "front of them." },
+    { at = { "costs" }, title = "What it costs", text = "The color of an edge says what a step costs: ashes, shards, essence or artisan souls, like up here. Point at one to see what it does and what it costs, with everything in front of it." },
+    { at = { "map" }, title = "Pick what you want", text = "Click one after the other. Each gets a number, and that's the order in which they're bought. Click one far out, and everything in front of it is picked, too. A right-click takes it off "
+      .. "again. Nothing is bought by picking." },
+    { at = { "pays" }, title = "Buy them in that order", text = "One click for all that you can pay now. The rest keeps its numbers and waits for the next ashes. It asks before, because what's bought can never be taken back." },
+    { at = { "auto" }, title = "Or by themselves", text = "With this tick they're bought as soon as you can pay, after a prestige your saved tree first." },
+    { at = { "picks" }, title = "Everything at once", text = "It picks all that's missing, always the cheapest one next. Good for somebody who only wants to spend his ashes well." },
+    { at = { "search" }, title = "Look for something", text = "By the name or by what it does: \"rested\", \"speed\" or \"gold\". What fits lights up." },
+    { at = { "map" }, title = "The endless ones", text = "They're in the middle. Click: one rank. With Shift ten, and with Ctrl as many as your ashes pay." },
+    { at = { "theirs" }, title = "Ebonhold's own window", text = "For the stars of your class, and for choices between several. The settings have a tick if you'd rather always have that one." },
+  } },
+  { name = "echoes", title = "My Echoes", page = "echoes", steps = {
+    { at = { "views" }, title = "Three lists", text = "What you have, what your build still misses, and every Echo that there is for your class." },
+    { at = { "list" }, title = "Pick one", text = "The words at the right say whether your build wants it, and at which place. A padlock means that it comes along into your next life." },
+    { at = { "card" }, start = function()
+      -- somebody without Echoes has nothing to look at yet
+      if not BN.Parts("echoes").item then
+        BN.OpenPage("echoes", "all")
+      end
+    end, title = "What it does", text = "Its description, how many of it you have, and whether it needs a tome." },
+    { at = { "acts" }, title = "And what you can do", text = "Lock it for your next life, swap one stack for an orb, put it into your build, or see where its tome drops. At level 1 its tome can be switched off here." },
+    { at = { "shelf" }, title = "For your next life", text = "Up to six places, one more with each milestone of Soul Ashes. With the tick the important ones of your build are locked by themselves." },
+  } },
+  { name = "friends", title = "Friends and guild", page = "friends", steps = {
+    { at = { "views" }, title = "Three lists", text = "Your friends, your guild, and players that you look for. The keys for the game's own window open this one now." },
+    { at = { "list" }, title = "Click somebody", text = "A green dot means online. A small bull at the right means that this player has Bull Necessities by Moophisto, too, and those can tell you everything about their build." },
+    { at = { "card" }, skip = Alone, start = Somebody, title = "Talk to them", text = "\"Whisper\" opens Moo Chat, \"Invite\" asks into your group. \"More\" has notes, friends, and what your rank in the guild allows." },
+    { at = { "from", "again" }, skip = Alone, title = "How sure it is", text = "This line says where the build is from: told by the player's own addon, or put together from what others have seen." },
+    { at = { "tabs" }, skip = Alone, title = "What they play", text = "Echoes, affixes, gear, stats, talents and glyphs, each on a tab. Nothing changes for you by looking." },
+    { at = { "take", "whole", "body" }, skip = Alone, title = "Play it, too", text = "\"Follow this build\" puts it into your list and goes by it. That's all it takes to play what your friend plays." },
+  } },
+  { name = "vendor", title = "Vendor", page = "vendor", steps = {
+    { at = { "goods" }, title = "What he sells", text = "Everything in one list, with a search above it. What you've learned already, and what isn't for your class, says so." },
+    { at = { "card" }, title = "Click a thing", text = "Then choose how many, and the button says what they cost together. A right-click in the list buys one right away." },
+    { at = { "bags" }, title = "Your own bags", text = "The dearest things first. A click sells one, and a right-click puts it on your list \"Never\"." },
+    { at = { "sell" }, title = "Or all at once", text = "Everything that your rules sell goes with one click." },
+    { at = { "saves" }, title = "What's too good for him", text = "Two ticks for the gear that's never sold by itself. \"All rules\" has the rest: qualities, kinds, item levels, disenchanting." },
+    { at = { "view" }, title = "Changed your mind?", text = "The last twelve things that you've sold can be bought back for the same price." },
+    { at = { "theirs" }, skip = function() return not BN.Trader.Open() end, title = "The game's own window", text = "This button brings it up. A tick in the settings brings it back for good." },
+  } },
+  { name = "moomog", title = "Moomog", page = "moomog", steps = {
+    { at = { "mirror" }, title = "Your mirror", text = "Your character with everything that you try on. Drag it to turn it around." },
+    { at = { "places" }, title = "Pick a place", text = "Each place of your body with the look that one sees there. The cross takes a look off again." },
+    { at = { "list", "box" }, title = "Click a look", text = "All that you have for this place. A click only tries it on. Without the tick above the list you see those that you don't have yet, too, and some of them can be had for coins." },
+    { at = { "pays" }, title = "Then put it on", text = "The button says what all changes cost together, and it asks once more. Gold in your Warband bank counts." },
+    { at = { "sets" }, skip = function() return not BN.Looks.Ready() end, title = "Outfits", text = "Save what you see under a name, and try on or change the whole outfit with one click later." },
+  } },
+  { name = "prestige", title = "Prestige", page = "prestige", steps = {
+    { at = { "ranks" }, title = "Your rank", text = "Each prestige counts, and after some of them you get a rank with a mount, looks or a title. This is how far it is to the next one." },
+    { at = { "ashes" }, title = "Enough ashes in the tree", text = "A prestige needs a certain amount of ashes in your skill tree. They're gone after it, and so are those that you haven't spent, on every character." },
+    { at = { "shards" }, title = "And enough shards", text = "They become Soul Essence. That buys the Prestige branch of the tree, and no prestige ever takes it back." },
+    { at = { "lines" }, title = "What to do before", text = "Your tree should be saved, so that one click buys it back. Ashes that are left go into the endless ones: those stay." },
+    { at = { "auto" }, title = "Afterwards", text = "With this tick your skill tree comes back by itself, step by step, as your ashes do." },
+  } },
+  { name = "anvil", title = "Affix forge", page = "anvil", steps = {
+    { at = { "pieces" }, start = function() BN.OpenPage("anvil", "gear") end, title = "Pick a piece", text = "Everything that you wear, with the affix that's on it. A green dot means that it's the one your build wants there, an orange one that it isn't. \"In my bags\" has the rest." },
+    { at = { "affixes" }, skip = Bare, title = "Pick an affix", text = "What fits on this piece. The one that your build wants here is at the top. Your rank stands behind the name, and more of what it does is in the tooltip." },
+    { at = { "put" }, skip = Bare, title = "Enhance", text = "Puts it on, after a question. When it's gray, the words above it say what's missing: gold, an anvil, or that you haven't learned it yet." },
+    { at = { "all", "sum" }, title = "All at once", text = "With a build that you follow, this button puts on everything that you've learned at rank V, each in its best place." },
+    { at = { "learn" }, start = function() BN.OpenPage("anvil", "learn") end, title = "Learn new ones", text = "Old gear in your bags teaches you its affix, and is destroyed for that. Only rank V is offered, and it always asks before." },
+    { at = { "theirs" }, start = function() BN.OpenPage("anvil", "gear") end, title = "Ebonhold's own window", text = "It's still there. Which one opens at an anvil is in the settings." },
+  } },
+  { name = "belt", title = "Toolbelt: board, vendor, loot", page = "belt", steps = {
+    { at = { "tools" }, title = "What you own", text = "The tools from Ebonhold's shop. The bright ones are yours and open from anywhere, a gray one is a book that you don't have. Without the book you can still look at the page." },
+    { at = { "bar" }, title = "The small bar", text = "Keeps the tools on your screen while this window is shut. The settings say to which side it unfolds." },
+    { at = { "view" }, start = Tool("board"), title = "Call board", text = "All contracts in one list, with a button on each: take it, turn it in, give it up. A click on a contract for a profession shows where to get what it wants." },
+    { at = { "view" }, start = Tool("vendor"), title = "Vendor: what gets sold", text = "At the left you say how much of your gear goes. At the right you see what would go right now and what it brings. A click keeps something for good, a right-click always sells it." },
+    { at = { "saves" }, start = Tool("vendor"), title = "What's never sold", text = "Ebonhold's own items, materials for contracts, good gear, and BoEs in the range of item levels that you set. With Enchanting, gear can also be disenchanted instead of sold, in a range of its own." },
+    { at = { "view" }, start = Tool("loot"), title = "Auto loot", text = "For Scavenger's Eye: for each quality leave, take, disenchant or destroy, and which kinds of things." },
+    { at = { "view" }, start = Tool("salvage"), title = "Affixes", text = "All that your class can have, with your rank. \"Enhance\" puts one on what you wear, \"Buy V\" looks at the auction house, \"Where\" shows where it drops. \"Learn from old gear\" is the second "
+      .. "list: that destroys the item, so it always asks." },
+  } },
+  { name = "farm", title = "Moo's Farm: where to get what", page = "farm", steps = {
+    { at = { "search" }, title = "Look for it", text = "Cloth, leather, ore, herbs, tomes and affixes, by a part of the name. Affixes are found by what they do, too: \"strength\", for example." },
+    { at = { "list" }, title = "Or pick it from the list", text = "What your contracts and your queue want stands on top. Affixes of your build and of your class are at the end." },
+    { at = { "right" }, title = "Where it is", text = "Creatures with their level, how often they have it and how many stand together. For an affix: which raids and dungeons, and the chance on each Torment." },
+    { at = { "gobutton" }, title = "Lead me there", text = "Moophisto goes to the nearest group, and on to the next one when you've been there. It counts what you get. What was on before waits, and one click brings it back." },
+  } },
+  { name = "portal", title = "Moo's Portals: Demonic Portals", page = "portal", steps = {
+    { at = { "how" }, title = "How a portal works", text = "Give half of your life to open it, survive 75 seconds within 100 yards, and everybody who survives opens a cache." },
+    { at = { "box" }, title = "Can you open one?", text = "After each one you're drained for about fifteen minutes. This says how long it still takes." },
+    { at = { "list" }, title = "The open ones", text = "On the continent that you're on, the nearest first, with the waystone that's closest." },
+    { at = { "go" }, title = "Lead me there", text = "Moophisto points the way. \"Skip it\" takes the next one, for example when somebody else is there already." },
+  } },
+  { name = "frost", title = "Frostveil Finder: Gifts and Presents", page = "frost", steps = {
+    { at = { "missing" }, skip = Frost, title = "Switch it on", text = "This module is a folder of its own, FrostveilFinder. It came in the same download, and this button switches it on." },
+    { at = { "whole" }, skip = NoFrost, title = "Your Gifts and Presents", text = "They count for your whole account: what one character has opened stays closed for all others. Each of them can be opened once." },
+    { at = { "list" }, skip = NoFrost, title = "The nearest ones", text = "Those that you haven't opened yet. The words next to it say whether it's above or below you." },
+    { at = { "go" }, skip = NoFrost, title = "Take me through all of them", text = "Moophisto leads you from one to the next, on the shortest way, and goes on when you've opened one." },
+    { at = { "likely" }, skip = NoFrost, title = "Predicted ones", text = "Places that nobody has reported yet, worked out by the AI Predictive Algorithm, with a hit rate of about 80%." },
+    { at = { "window" }, skip = NoFrost, title = "World bosses and groups", text = "Frostveil Finder's own window has the event's world bosses, when they come back, and groups for them." },
+  } },
+  { name = "chat", title = "Moo Chat: whispers, guild, world", page = "chat", steps = {
+    { at = { "tabs" }, title = "The tabs", text = "Main has all of it in one, except for the channels. World, Trade and others have a tab of their own. A number says how many lines are new." },
+    { at = { "side" }, title = "One talk per player", text = "The newest on top, kept for 30 days. Type a name above the list to write to somebody new." },
+    { at = { "talk" }, title = "What was said", text = "A click on a name opens the talk with that player. When somebody isn't online, your message can wait until he's back." },
+    { at = { "write", "talk" }, title = "Write", text = "Enter brings you here, in the tab that you were in last. Typos are fixed while you write, and Backspace brings your own word back. Commands like /roll work here, too. Tab takes the next one who's going to read it." },
+    { at = { "emotes" }, skip = function() return not BN.opt.emotes end, title = "Quick emotes", text = "A click does one. The arrow next to it picks another one for that place, and \"Add\" makes room for more." },
+    { at = { "ticks" }, title = "What it may do", text = "\"Hide the game's own chat\" makes this the only one: then it stays on your screen, and you see the game through it while you don't write." },
+    { at = { "small" }, title = "The small window", text = "The same, in a window that you can leave open while you play. Pull at its lower right corner for another size." },
+  } },
+  { name = "ranks", title = "MooRanks: your guild's ranks", page = "ranks", about = "MooRanks has a window of its own, and its own walkthrough: new ranks anywhere in the list, removing ranks, and promoting many members at once.", run = function()
+    BN.WalkElsewhere("MooRanks") end },
+  { name = "crafts", title = "Professions", page = "crafts", about = "Moophisto's Tradesman Panel has this one: recipes, the queue, what your alts can make, cooldowns and the Tormented Artisan guide.", run = function()
+    BN.WalkElsewhere("crafts") end },
+  { name = "panel", title = "Moophisto's Tradesman Panel", page = "panel", about = "It has a list of its own with a walkthrough for every job: buying and selling, affixes, tomes, DP market, services, gold and mail.", run = function()
+    BN.WalkElsewhere("panel") end },
+}

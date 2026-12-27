@@ -233,11 +233,65 @@ function BN.WornArmor(key)
   return key
 end
 
--- What an item has of what your build wants, in one line of its tooltip, and whether it's another type of armor
-local function OnItem(tooltip)
-  local build = BN.Build and BN.opt and BN.opt.tips ~= false and BN.Build()
+-- Tooltips
 
-  if not build or #build.stats == 0 and not build.armor or not tooltip.GetItem then
+local SIGN = "|T" .. BN.ART .. "Icon:14|t "     -- so that the eye finds this addon's line
+local PLACES = { "1st", "2nd", "3rd", "4th", "5th" }
+local EACH = 3                          -- so many stats in one line
+local FAR = 12                          -- more units than this between two lines, and the lower one is lost
+local moved = {}                        -- line -> where the game had it
+
+-- Ebonhold's own addon cuts the mark out of the tooltip of Torment gear ("@Torment X@") and leaves an empty line where it was. Next to an empty line the game doesn't know where to
+-- put the next one, so everything after it ends up somewhere else on the screen, next to the box. With a blank in it the line has a place again. Returns whether there was one.
+local function Mend(tooltip)
+  local name, mended = tooltip:GetName(), false
+
+  for index = 2, name and tooltip:NumLines() or 0 do
+    local line = _G[name .. "TextLeft" .. index]
+
+    if line and (line:GetText() or "") == "" then
+      line:SetText(" ")
+      line:Show()
+      mended = true
+    end
+  end
+
+  return mended
+end
+
+-- Is a line lost after all? Then it goes below the one before it, until the tooltip shows something else.
+local function Gather(tooltip)
+  local name, low, above = tooltip:GetName(), nil, nil
+
+  for index = 1, tooltip:NumLines() do
+    local line = _G[name .. "TextLeft" .. index]
+    local top = line and line:GetTop()
+
+    if above and top and math.abs(low - top) > FAR then
+      moved[line] = moved[line] or { line:GetPoint(1) }
+      line:ClearAllPoints()
+      line:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -2)
+    end
+
+    if line and line:GetBottom() then
+      above, low = line, line:GetBottom()
+    end
+  end
+end
+
+local function Scatter()
+  for line, at in pairs(moved) do
+    line:ClearAllPoints()
+    line:SetPoint(unpack(at))
+    moved[line] = nil
+  end
+end
+
+-- What an item has of what your build wants, the most important first, and whether it's another type of armor. Returns whether there was something to say.
+local function Tell(tooltip)
+  local build, lines = BN.Build and BN.opt and BN.opt.tips ~= false and BN.Build(), tooltip:NumLines()
+
+  if not build or #build.stats == 0 and not build.armor then
     return
   end
 
@@ -251,17 +305,18 @@ local function OnItem(tooltip)
 
   for place = 1, math.min(5, #build.stats) do
     local key = build.stats[place]
+    local words = byKey[key] and format("%s (%s)", BN.Tongue(byKey[key].name), BN.Tongue(PLACES[place]))
 
-    if has[key] and byKey[key] then
-      found[#found + 1] = format("%s (%d)", byKey[key].name, place)
+    if has[key] and words then
+      found[#found + 1] = words
     end
 
-    for index = 2, has[key] and 0 or tooltip:NumLines() do
+    for index = 2, has[key] and 0 or lines do
       local line = _G[name .. "TextLeft" .. index]
       local text = line and line:GetText()
 
-      if byKey[key] and text and find(text, "%d") and BN.TalksOf(text, key) then
-        found[#found + 1] = format("%s (%d)", byKey[key].name, place)
+      if words and text and find(text, "%d") and BN.TalksOf(text, key) then
+        found[#found + 1] = words
         break
       end
     end
@@ -270,22 +325,53 @@ local function OnItem(tooltip)
   local type = build.armor and BN.ArmorOf(link)
 
   if type == build.armor and type then
-    table.insert(found, 1, BN.Armor(type)[2])
+    table.insert(found, 1, BN.Tongue(BN.Armor(type)[2]))
   end
 
-  if found[1] then
-    tooltip:AddLine(format("%s wants: %s", build.name, table.concat(found, ", ")), 1, 0.7, 0.28, 1)
+  for index = 1, #found, EACH do
+    tooltip:AddDoubleLine(index == 1 and SIGN .. BN.Tongue("Your build wants") or " ", table.concat(found, ", ", index, math.min(#found, index + EACH - 1)), 1, 0.82, 0.4, 0.45, 0.95, 0.55)
+  end
+
+  if not found[1] and #build.stats > 0 and next(has) then
+    tooltip:AddDoubleLine(SIGN .. BN.Tongue("Your build wants"), BN.Tongue("none of its stats"), 1, 0.82, 0.4, 0.7, 0.65, 0.72)
   end
 
   if type and type ~= build.armor then
-    tooltip:AddLine(format("%s wears %s, not %s", build.name, lower(BN.Armor(build.armor)[2]), lower(BN.Armor(type)[2])), 0.7, 0.65, 0.72, 1)
+    tooltip:AddDoubleLine(SIGN .. BN.Tongue("Your build wears"), BN.Speak("%s, not %s", BN.Tongue(BN.Armor(build.armor)[2]), BN.Tongue(BN.Armor(type)[2])), 1, 0.82, 0.4, 1, 0.6, 0.3)
   end
 
-  if found[1] or type then
+  return tooltip:NumLines() > lines
+end
+
+local function OnItem(tooltip)
+  local mended, told = Mend(tooltip), Tell(tooltip)
+
+  -- the box grows with its lines
+  if mended or told then
     tooltip:Show()
   end
 end
 
-BN.Start(function()
-  GameTooltip:HookScript("OnTooltipSetItem", function(self) BN.Safe(OnItem, self) end)
+-- Right now, and not when everything is ready: then this comes before what other addons have to say about an item, and right after what the game says.
+local after = CreateFrame("Frame")
+
+after:Hide()
+
+for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
+  tooltip:HookScript("OnTooltipSetItem", function(self)
+    BN.Safe(OnItem, self)
+    after:Show()
+  end)
+  tooltip:HookScript("OnTooltipCleared", Scatter)
+end
+
+-- a moment later, when the game knows where everything is
+after:SetScript("OnUpdate", function(self)
+  self:Hide()
+
+  for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
+    if tooltip:IsShown() then
+      BN.Safe(Gather, tooltip)
+    end
+  end
 end)

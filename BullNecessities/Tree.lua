@@ -52,7 +52,7 @@ local function Applied()
   return type(list) == "table" and list or nil
 end
 
-Tree.Applied, Tree.Nodes = Applied, Nodes
+Tree.Applied, Tree.Nodes, Tree.Bridge = Applied, Nodes, Bridge
 
 -- Ebonhold builds the tree's window bit by bit after the login. Its last node says that it's all there.
 function Tree.Ready()
@@ -445,6 +445,7 @@ end
 -- the ones that you add later, so that buying your tree back never has to wait for them. When one is bought it becomes a part of your steps.
 -- Choosing goals instead of clicking every step is an idea from Alandessa's CherryPicker.
 local function Goals(path)
+  -- the ones that you've picked on the map go before them, see Chosen.lua
   if type(path.goals) ~= "table" then
     path.goals = {}
   end
@@ -762,10 +763,14 @@ local function Allowed(bridge, id, have)
   return true
 end
 
--- Endless nodes have locks of their own, on top of that. Ebonhold's own addon knows them.
+-- Endless nodes have locks of their own, on top of that. Ebonhold's own addon knows them. Returns why, too.
 local function Locked(button, id, rank, have)
-  return button.infinite and BN.Call(BN.Part("SkillTree", "InfiniteTiers", "BlockReason"), id, rank, function(other) return have[other] or 0 end) ~= nil
+  local why = button.infinite and BN.Call(BN.Part("SkillTree", "InfiniteTiers", "BlockReason"), id, rank, function(other) return have[other] or 0 end) or nil
+
+  return why ~= nil, why
 end
+
+Tree.Allowed, Tree.Locked = Allowed, Locked
 
 -- Brings the steps of a path into an order that the tree allows: a node needs its parents at their highest rank. One click on a locked node buys the
 -- whole way to it, and nobody can see in which order. Otherwise the order stays as it was. This is only done when the path has changed.
@@ -867,7 +872,15 @@ local function Work(path)
     Take(step)
   end
 
-  -- what you want on top comes when all of your own steps are there
+  -- what you want on top comes when all of your own steps are there, first what you've picked on the map
+  if #result.steps == 0 and #result.later == 0 and path == Tree.Path() then
+    for _, step in ipairs(Tree.ChosenSteps(MOST)) do
+      Take(step, true)
+    end
+
+    result.wish = #result.steps + #result.later > 0 and Tree.ChosenFirst() or nil
+  end
+
   if #result.steps == 0 and #result.later == 0 then
     local seen = {}
 
@@ -908,7 +921,7 @@ function Tree.Plan(path)
     return nil
   end
 
-  local money = format("%d:%s:%s:%s", #path.steps, Money(bridge), Mark(), table.concat(Goals(path), ","))
+  local money = format("%d:%s:%s:%s:%s", #path.steps, Money(bridge), Mark(), table.concat(Goals(path), ","), Tree.ChosenMark())
   local kept = plans[path.id]
 
   if not kept or kept.money ~= money then
@@ -977,25 +990,11 @@ function Tree.No()
   end
 end
 
--- most: not more steps than that, because so many have been announced
-function Tree.Buy(most)
-  local why = Tree.No()
-  local now = Tree.Plan()
+-- Marks these steps like clicks would, and applies them: { { node, rank, cost, currency }, ... }. wish: they aren't your own steps yet, so they become that when they're bought.
+function Tree.Send(steps, wish)
+  local bridge = Bridge()
 
-  if why then
-    BN.Say(why)
-    return false
-  elseif not now or #now.steps == 0 then
-    return false
-  end
-
-  local bridge, steps = Bridge(), {}
-
-  for index = 1, min(#now.steps, most or MOST) do
-    steps[index] = now.steps[index]
-  end
-
-  buying = { steps = steps, at = GetTime(), wish = now.wish }
+  buying = { steps = steps, at = GetTime(), wish = wish }
 
   for _, step in ipairs(steps) do
     BN.Call(bridge.PoolAdd, step[4], -step[3])
@@ -1011,6 +1010,27 @@ function Tree.Buy(most)
   BN.Changed()
 
   return true
+end
+
+-- most: not more steps than that, because so many have been announced
+function Tree.Buy(most)
+  local why = Tree.No()
+  local now = Tree.Plan()
+
+  if why then
+    BN.Say(why)
+    return false
+  elseif not now or #now.steps == 0 then
+    return false
+  end
+
+  local steps = {}
+
+  for index = 1, min(#now.steps, most or MOST) do
+    steps[index] = now.steps[index]
+  end
+
+  return Tree.Send(steps, now.wish)
 end
 
 -- Your click on "Buy". The first time, and whenever it's another one's path, it asks, because nobody can undo it.
@@ -1084,8 +1104,10 @@ local function Check()
     BN.Say("%s of your skill tree bought.", BN.Plural(#buying.steps, "step"))
 
     -- the way to a goal is a part of your own way from now on
-    for _, step in ipairs(buying.wish and Tree.Path() and buying.steps or {}) do
-      Add(Tree.Path(), step[1], step[2])
+    local path = buying.wish and (Tree.Path() or Own(Tree.StepsNow(buying.steps) or {}))
+
+    for _, step in ipairs(path and buying.steps or {}) do
+      Add(path, step[1], step[2])
     end
 
     buying, plans, ranks, boughtAt, fails = nil, {}, nil, GetTime(), 0

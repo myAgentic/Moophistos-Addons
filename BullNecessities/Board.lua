@@ -1,4 +1,4 @@
--- The Hero's Call Board: what is on it, how often each contract can still be done, and turning in and taking, one after the other.
+-- The Hero's Call Board: what is on it, how often each contract can still be done, and turning in and taking as fast as the server allows.
 --
 -- Ebonhold's own addon has the board's contracts, and the server only answers next to a board, or anywhere when you own the Toolbelt's Call
 -- Board. A contract that has been turned in can be taken again until its tally is full: 1/7 means six more times.
@@ -14,15 +14,20 @@ local SURE = 60                         -- a board that's still there after so m
 local MOST = 300                        -- boards that are remembered
 local SPARE = 5                         -- places in your quest log that stay free
 local GONE = 30 * 86400                 -- so long a place without a board is remembered, too, so that nobody brings it back
-local GAP = 0.7                         -- seconds between two requests
-local LOST = 10                         -- so long without an answer, and it's lost
+local GAPS = { 0.2, 0.4, 0.8, 1.5 }     -- seconds between two requests. The server drops what comes too fast, and says nothing. So the first one is tried, and when an
+                                        -- answer is missing the next one, and what works is remembered.
+local ABREAST = 4                       -- so many requests may be on their way at the same time
+local TRIES = 3                         -- so often a contract is asked for again when there was no answer
+local LOST = 6                          -- so long without an answer, and it's lost, at most
 local STALE = 4                         -- so long we wait for the new board after a yes, at most
 local FRESH = 90                        -- seconds until the board is asked for again
-local CALM = 3                          -- seconds to say no before something is turned in or taken
+local CALM = 2                          -- seconds to say no before raid contracts are taken
 local GRACE = 12                        -- seconds after turning one in, in which taking the same one again needs no other bar
 local LATER = 300                       -- seconds until something that you've said no to is offered again
-local THINGS = 8                        -- seconds to say no when turning in takes something out of your bags
-local TODAY = 20 * 3600                 -- so long a No to a raid contract counts
+local THINGS = 4                        -- seconds to say no when turning in takes something out of your bags
+local SETTLE = 2.5                      -- so long after turning one in the quest log may still have the old one
+local DAILY = { [1] = true, [2] = true }        -- the board's numbers for dungeons and raids
+local TODAY = 20 * 3600                 -- so long a No to one of those counts
 
 BN.BOARD_NAMES = { ["Hero's Call Board"] = true, ["Objectives Board"] = true }
 BN.KINDS = { [1] = "Dungeon", [2] = "Raid", [3] = "Open world", [4] = "Profession", [6] = "Other", [7] = "Torment", [8] = "Frostveil" }
@@ -31,8 +36,18 @@ BN.CADENCE = { [0] = "day", [1] = "week", [2] = "once" }
 local byId, byIdFrom = {}, nil
 local queue = {}                        -- { op = "claim" or "accept", id, ok = you've let its bar run down, or clicked for it yourself }
 local follows = {}                      -- what has just been turned in may be taken again without a word: number -> until when
-local waiting                           -- the request that has no answer yet
+local flying = {}                       -- the requests that have no answer yet, the oldest first: { op, id, at, til = when it's lost, close = right after another one }
+local told, boards = {}, 0              -- what an answer has said about a contract, until the next whole board comes: number -> { seen = boards, state, done }
+local claimed = {}                      -- when it was turned in: number -> time
+local coming = {}                       -- when it was taken, as long as your quest log doesn't have it yet: number -> time
+local peaceful = false                  -- the server has said no during a fight, so from now on it waits until the fight is over
 local spokeAt = 0
+local step, inRow, slowedAt = nil, 0, 0 -- which of the gaps, how many answers in a row came at it, and when it last became slower
+local trip = 0.4                        -- seconds until an answer comes
+local hasty = 2                         -- how often taking one again before the new board is here may still go wrong
+local took = 0                          -- contracts that have been taken since the last word about it
+local farAt = -99
+local deaf = 0                          -- how many requests in a row had no answer
 local askedAt = -FRESH
 local listening
 local pauseTil = -99                    -- the server said that there's no board here, so we leave it alone until then
@@ -78,15 +93,19 @@ end
 
 -- Its state. The quest log knows that something is done before the board does.
 function BN.State(one)
-  local quest = BN.Quest(one.questId)
+  local quest, news = BN.Quest(one.questId), told[one.questId]
+  local state = news and news.seen == boards and news.state or one.state
 
-  if one.state == TAKEN and quest and quest.done then
+  -- just turned in: the quest log still has the old one for a moment
+  if claimed[one.questId] and GetTime() - claimed[one.questId] < SETTLE then
+    return state
+  elseif state == TAKEN and quest and quest.done then
     return DONE
-  elseif one.state == FREE and quest then
+  elseif state == FREE and quest then
     return quest.done and DONE or TAKEN
   end
 
-  return one.state
+  return state
 end
 
 BN.FREE, BN.TAKEN, BN.DONE, BN.OVER = FREE, TAKEN, DONE, OVER
@@ -107,7 +126,9 @@ end
 
 -- how many more times it can be done, with the one that you're at
 function BN.Left(one)
-  return max(0, (one.max or 1) - (one.done or 0))
+  local news = told[one.questId]
+
+  return max(0, (one.max or 1) - (news and news.seen == boards and news.done or one.done or 0))
 end
 
 function BN.AskBoard(now)
@@ -278,11 +299,14 @@ BN.On("GOSSIP_SHOW", function()
 end)
 BN.On("GOSSIP_CLOSED", function() talking = nil end)
 
--- Turning in and taking. A bar says what's about to happen, and after that one goes after the other.
+-- Turning in and taking. Your route, your guide or your click has decided it already, so it happens at once. A bar comes first when it's about raids, when it
+-- takes something out of your bags, and when you want to click for each step yourself.
 
 function BN.Queued(id)
-  if waiting and (waiting.id == id or waiting.ids and waiting.ids[id]) then
-    return waiting.op
+  for _, one in ipairs(flying) do
+    if one.id == id or one.ids and one.ids[id] then
+      return one.op
+    end
   end
 
   for _, one in ipairs(queue) do
@@ -298,8 +322,16 @@ function BN.Room(taken)
 
   free = max(free - SPARE, taken == 0 and min(free, SPARE) or 0)
 
-  if waiting and waiting.op == "accept" then
-    free = free - 1
+  for _, one in ipairs(flying) do
+    free = free - (one.op == "accept" and 1 or 0)
+  end
+
+  for id, at in pairs(coming) do
+    if BN.Quest(id) or GetTime() - at > SETTLE then
+      coming[id] = nil
+    else
+      free = free - 1
+    end
   end
 
   for _, one in ipairs(queue) do
@@ -309,8 +341,8 @@ function BN.Room(taken)
   return free
 end
 
--- After every yes the server sends the whole board again, in many pieces. Until it's here ours still has the old numbers, and asking by them only
--- brings a no.
+-- After every yes the server sends the whole board again, in many pieces. Most answers say enough to go on without it. When one doesn't, asking by the old
+-- numbers would only bring a no.
 local function Old()
   local board = BN.Board()
 
@@ -318,14 +350,15 @@ local function Old()
 end
 
 function BN.BoardBusy()
-  return waiting ~= nil or #queue > 0 or Old()
+  return #flying > 0 or #queue > 0 or Old()
 end
 
--- can we turn in and take right now? false, and what it's waiting for
-local function CanWork()
+-- Can we turn in and take right now? false, and what it's waiting for. A fight doesn't matter to the board, so what you kill in it counts for the next one
+-- already. calm: for what a bar announces, because nobody reads during a fight.
+local function CanWork(calm)
   if UnitIsDeadOrGhost("player") then
     return false, "Waiting until you live again"
-  elseif UnitAffectingCombat("player") then
+  elseif (calm or peaceful) and UnitAffectingCombat("player") then
     return false, "Waiting until the fight is over"
   end
 
@@ -389,12 +422,12 @@ local function Announce()
     return
   end
 
-  BN.Soon({ key = "board", text = text, why = why, seconds = things and THINGS or CALM, can = CanWork, run = function()
+  BN.Soon({ key = "board", text = text, why = why, seconds = things and THINGS or CALM, can = function() return CanWork(true) end, run = function()
     for _, one in ipairs(queue) do
       one.ok = true
     end
   end, stop = function()
-    local raids = false
+    local daily = false
 
     for index = #queue, 1, -1 do
       local id = queue[index].id
@@ -404,29 +437,41 @@ local function Announce()
         quiet[id] = { til = GetTime() + LATER, why = "You've said no to it a moment ago.", yours = true }
         table.remove(queue, index)
 
-        -- a No to raids is one for this evening
-        if one.category == 2 then
+        -- a No to dungeons and raids is one for this evening
+        if DAILY[one.category] then
           BN.Under(BN.me, "noOnce")["raid" .. id] = time() + TODAY
-          raids = true
+          daily = true
         end
       end
     end
 
-    BN.Say(raids and "No raid contracts for now. I ask again tomorrow, and the settings have a tick for them." or "Not now. I ask again in 5 minutes.")
+    BN.Say(daily and "Not today. I ask again tomorrow, and the settings have a tick for dungeon and raid contracts." or "Not now. I ask again in 5 minutes.")
     BN.Changed()
   end })
 end
 
+-- does it go without a bar?
+local function Quick(op, one)
+  return not BN.opt.ask and not UnitIsAFK("player") and (op ~= "claim" or BN.Asks(one) == nil)
+end
+
 -- op: "claim" or "accept". ok: it's your own click, so nothing is announced. Returns whether it's going to be done.
 function BN.Queue(op, id, ok)
-  local one = BN.Contract(id)
+  local one, news = BN.Contract(id), told[id]
 
   -- one that takes gold is never touched. It isn't given back, and Ebonhold asks for each of them itself.
   if not one or (one.cost or 0) > 0 or BN.Queued(id) or Old() or quiet[id] and quiet[id].til >= GetTime() then
     return false
   end
 
-  queue[#queue + 1] = { op = op, id = id, ok = ok or op == "accept" and (follows[id] or 0) > GetTime() }
+  -- the server didn't like it that fast, so it waits for the new board
+  if op == "accept" and hasty <= 0 and news and news.seen == boards then
+    return false
+  end
+
+  local again = op == "accept" and (follows[id] or 0) > GetTime()
+
+  queue[#queue + 1] = { op = op, id = id, ok = ok or again or Quick(op, one), again = again }
   Announce()
 
   return true
@@ -474,17 +519,114 @@ function BN.Reason(reason)
   return REASONS[reason] or "The board said no."
 end
 
+-- How fast it may be
+
+local function Pace()
+  if not step then
+    local bad = BN.Under(BN.db, "boardPace")
+
+    step = 1
+
+    -- one that has gone wrong twice isn't tried any more
+    while step < #GAPS and (bad[step] or 0) >= 2 do
+      step = step + 1
+    end
+  end
+
+  return GAPS[step]
+end
+
+-- One has no answer. When it came right after another one it was probably too fast for the server, so from now on it's slower.
+local function Missing(index)
+  local one = table.remove(flying, index)
+
+  if one.close and one.at > slowedAt then
+    local bad = BN.Under(BN.db, "boardPace")
+
+    slowedAt, inRow = GetTime(), 0
+    bad[step] = min(2, (bad[step] or 0) + 1)
+    step = min(#GAPS, step + 1)
+  end
+
+  one.tries, deaf = (one.tries or 0) + 1, deaf + 1
+
+  if one.op == "accept" and one.tries < TRIES then
+    table.insert(queue, 1, one)
+  else
+    BN.AskBoard(true)
+  end
+end
+
+-- The request that an answer belongs to. Only an answer about taking says which contract it's about, so only one is turned in at a time.
+local function Landed(result)
+  local now = GetTime()
+
+  for index, one in ipairs(flying) do
+    if one.op == result.op and (one.op == "claim" or (result.questId or 0) == 0 or one.id == result.questId) then
+      table.remove(flying, index)
+      -- after a second try nobody knows which of the two it answers, so it only waits longer from now on
+      trip = one.tries and min(1.2, trip * 2) or trip * 0.7 + min(LOST, now - one.at) * 0.3
+      inRow, deaf = inRow + (one.close and 1 or 0), 0
+
+      -- the server answers in the same order, so there won't be one for those before it
+      for before = 1, index - 1 do
+        flying[before].til = min(flying[before].til, now + 0.5)
+      end
+
+      return one
+    end
+  end
+end
+
+-- what an answer says about the contract itself
+local function Note(id, state, done)
+  local one = BN.Contract(id)
+
+  if one then
+    told[id] = { seen = boards, state = state or done >= max(1, one.max or 1) and OVER or FREE, done = done or one.done or 0 }
+  end
+end
+
 local function Answer(result)
   if type(result) ~= "table" or result.op ~= "accept" and result.op ~= "claim" then
     return
   end
 
-  local one = waiting
+  local one = Landed(result)
 
-  waiting = nil
+  if result.ok and result.op == "accept" then
+    local id = result.questId or one and one.id or 0
+
+    Note(id, TAKEN)
+    coming[id] = GetTime()
+    took = took + (one and not one.again and 1 or 0)
+
+    -- an answer that came late: it isn't asked for again
+    for index = #queue, 1, -1 do
+      if queue[index].op == "accept" and queue[index].id == id then
+        table.remove(queue, index)
+      end
+    end
+  elseif result.ok and one then
+    for _, id in ipairs(one.all or { one.id }) do
+      local quest = BN.Contract(id)
+
+      claimed[id] = GetTime()
+
+      if quest and (not one.all or (result.count or 0) == #one.all) then
+        Note(id, nil, (quest.max or 1) - BN.Left(quest) + 1)
+      end
+    end
+  end
 
   if result.ok and one and one.all then
-    changedAt, pauses = GetTime(), 0
+    pauses = 0
+
+    -- not all of them: only the new board knows which ones
+    if (result.count or 0) ~= #one.all then
+      changedAt = GetTime()
+    end
+
     BN.Say("Turned in %s: +%s ashes.", BN.Plural(max(#one.all, result.count or 0), "board contract"), BN.Number(result.ashes or 0))
     earned.count = earned.count + max(#one.all, result.count or 0)
     earned.ashes = earned.ashes + (result.ashes or 0)
@@ -493,7 +635,7 @@ local function Answer(result)
   elseif result.ok then
     local x, y, _, map = BN.Here()
 
-    changedAt, pauses = GetTime(), 0
+    pauses = 0
 
     if x and not BN.Owns("callboard") then
       local board, far = BN.BoardNear(map, x, y)
@@ -505,8 +647,7 @@ local function Answer(result)
       local quest = one and BN.Contract(one.id)
 
       if quest then
-        BN.Say("%s: +%s ashes%s.", quest.title, BN.Number(result.ashes or quest.ashes or 0), (quest.max or 1) > 1 and format(", %d of %d", min(quest.max, (quest.done or 0) + 1), quest.max)
-          or "")
+        BN.Say("%s: +%s ashes%s.", quest.title, BN.Number(result.ashes or quest.ashes or 0), (quest.max or 1) > 1 and format(", %d of %d", quest.max - BN.Left(quest), quest.max) or "")
       end
 
       earned.count = earned.count + max(1, result.count or 1)
@@ -515,8 +656,13 @@ local function Answer(result)
       earned.caches = earned.caches + (type(result.caches) == "table" and #result.caches or 0)
     end
   elseif result.reason == "far" then
-    queue = {}
-    NoBoard()
+    queue, flying = {}, {}
+
+    -- all that were on their way say the same
+    if GetTime() - farAt > 2 then
+      farAt = GetTime()
+      NoBoard()
+    end
   elseif result.reason == "full" then
     for index = #queue, 1, -1 do
       if queue[index].op == "accept" then
@@ -525,6 +671,12 @@ local function Answer(result)
     end
   elseif one and one.all then
     alone = GetTime() + 60              -- then one after the other
+  elseif one and not peaceful and UnitAffectingCombat("player") and (result.reason == "cannot" or not REASONS[result.reason or ""]) then
+    -- maybe it's only the fight
+    peaceful = true
+  elseif one and one.again and told[one.id] and told[one.id].seen == boards then
+    -- right after turning it in, that was too early: it waits for the new board
+    told[one.id], changedAt, hasty = nil, GetTime(), hasty - 1
   elseif one then
     quiet[one.id] = { til = GetTime() + (FINAL[result.reason] and 120 or 8), why = BN.Reason(result.reason) }
   end
@@ -564,6 +716,12 @@ local function All(now)
     return nil
   end
 
+  for _, one in ipairs(flying) do
+    if one.op == "claim" then
+      return nil
+    end
+  end
+
   local list = {}
 
   for index = #queue, 1, -1 do
@@ -575,12 +733,34 @@ local function All(now)
   return { op = "claim", id = 0, ok = true, all = list, ids = ids }
 end
 
+-- may this one go now? Turning in goes one after the other, and nothing is taken again before it has been turned in.
+local function Free(item)
+  if not item.ok then
+    return false
+  end
+
+  for _, one in ipairs(flying) do
+    if one.op == "claim" and (item.op == "claim" or one.id == item.id or one.ids and one.ids[item.id]) then
+      return false
+    end
+  end
+
+  return true
+end
+
 local function Work()
   local now = GetTime()
 
-  if waiting and now - waiting.at > LOST then
-    waiting = nil
-    BN.AskBoard(true)
+  for index = #flying, 1, -1 do
+    if now > flying[index].til then
+      Missing(index)
+    end
+  end
+
+  -- everything has its answer
+  if took > 0 and #queue == 0 and #flying == 0 then
+    BN.Say("%s taken.", BN.Plural(took, "board contract"))
+    took = 0
   end
 
   local dropped = false
@@ -596,25 +776,32 @@ local function Work()
     Announce()
   end
 
-  if waiting or #queue == 0 or Old() or now - spokeAt < GAP or not CanWork() then
+  -- the clock isn't that exact, so a moment too early is all right
+  if #queue == 0 or #flying >= (inRow > 1 and ABREAST or 2) or Old() or now - spokeAt < Pace() - 0.03 or not CanWork() then
     return
   end
 
-  local one = All(now)
+  local one, yes = All(now), false
 
   for index, item in ipairs(not one and queue or {}) do
-    if item.ok then
+    yes = yes or item.ok
+
+    if Free(item) then
       one = table.remove(queue, index)
       break
     end
   end
 
   if not one then
-    Announce()
+    if not yes then
+      Announce()
+    end
+
     return
   end
 
-  one.at, spokeAt, waiting = now, now, one
+  one.at, one.til, one.close, spokeAt = now, now + min(LOST, max(1.5, trip * 5)) + min(10, deaf * 2), now - spokeAt < GAPS[#GAPS] + 0.3, now
+  flying[#flying + 1] = one
 
   for _, id in ipairs(one.all or { one.id }) do
     follows[id] = one.op == "claim" and now + GRACE or nil
@@ -638,7 +825,7 @@ BN.Start(function()
       if event == "result" then
         BN.Safe(Answer, payload)
       else
-        askedAt = GetTime()
+        askedAt, boards = GetTime(), boards + 1
         BN.Changed()
       end
     end)
@@ -649,10 +836,10 @@ BN.Start(function()
       BN.AskBoard(true)
     end
   end)
-  BN.Every(0.2, Work)
+  BN.Every(0.1, Work)
   -- whatever is done gets turned in, also when nothing is on
-  BN.Every(1, function()
-    if BN.opt.claim and not waiting and not Old() and BN.CanBoard() then
+  BN.Every(0.3, function()
+    if BN.opt.claim and not Old() and BN.CanBoard() then
       for _, one in ipairs(BN.Finished()) do
         BN.Queue("claim", one.questId)
       end
@@ -670,6 +857,9 @@ if SetAbandonQuest and AbandonQuest then
 
     -- not when it was this addon, because you've left a dungeon
     if one and not BN.giving then
+      -- it isn't taken again just like that (Raids.lua)
+      BN.Under(BN.me, "left")[leaving] = time()
+
       if BN.Routes.Drop(leaving) then
         BN.Say("I leave \"%s\" out of this route, because you've given it up.", one.title)
       end

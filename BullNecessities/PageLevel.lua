@@ -23,6 +23,8 @@ page.running = Level.On
 local function Card(frame)
   local card = UI.Box(frame, ROAD + 10, 0, SIDE, 104, 0.85, 0.55)
 
+  part.card = card
+
   part.title = UI.Line(card, "GameFontNormalLarge", 12, -11, SIDE - 24)
   part.line = UI.Line(card, "GameFontHighlight", 12, -33, SIDE - 24)
   part.note = UI.Label(card, "GameFontHighlightSmall", 12, -51, SIDE - 24)
@@ -50,7 +52,14 @@ local function Back(name)
 end
 
 function page.build(frame)
-  local road = UI.Box(frame, 0, 0, ROAD, 322)
+  local road = UI.Box(frame, 0, 0, ROAD, 306)
+
+  part.road = road
+
+  UI.Line(frame, "GameFontNormalSmall", 4, -315, ROAD):SetText("Your way to level 80")
+  part.way = UI.Choice(frame, 0, -332, { { "bonus", "Full bonus", 120, "With contracts from the Spirit Healer on the way up, for up to +400% on the ashes that you offer. That takes trips to the healer and "
+    .. "certain dungeons." }, { "fast", "Only fast", 121, "Nothing but experience: one random dungeon after the other, and creatures in between. No contracts before level 80. A contract that you click in the "
+    .. "list comes all the same." } }, function() return BN.me.way or "bonus" end, Level.SetWay, 24)
 
   part.now = road:CreateTexture(nil, "BACKGROUND")
   part.now:SetTexture(0.91, 0.6, 0.29, 0.16)
@@ -72,8 +81,8 @@ function page.build(frame)
 
     lit:SetTexture(0.91, 0.6, 0.29, 0.1)
     lit:SetAllPoints()
-    UI.Tip(row, step[3], function()
-      return step[4] .. Level.Quests(step[1]) .. (Level.IsDone(step[1]) and "\n\nYou've skipped it. Click to bring it back." or "")
+    UI.Tip(row, function() return (Level.Words(step)) end, function()
+      return select(2, Level.Words(step)) .. Level.Quests(step[1]) .. (Level.IsDone(step[1]) and "\n\nYou've skipped it. Click to bring it back." or "")
     end)
     row:SetScript("OnClick", function()
       Back(step[1])
@@ -243,8 +252,10 @@ local function Road()
 
     row:SetHeight(high)
     UI.Show(row.text, now)
-    row.text:SetText(now and step[4] or "")
-    row.name:SetText((now and UI.GOLD or (passed or skipped or done) and UI.GREY or UI.WHITE) .. step[3] .. "|r")
+    local title, words = Level.Words(step)
+
+    row.text:SetText(now and words or "")
+    row.name:SetText((now and UI.GOLD or (passed or skipped or done) and UI.GREY or UI.WHITE) .. title .. "|r")
     row.level:SetText(skipped and "skip" or step[2])
 
     if now then
@@ -298,7 +309,8 @@ function page.refresh()
   UI.Show(part.skip, run and Level.CanSkip() and not (now and now.other and (now.more or now.other[1] == "Skip it")))
   UI.Show(part.go, run)
   part.bonus:Set(bonus / BN.TOP_BONUS, format("Bonus of this run: %d of %d%%", bonus, BN.TOP_BONUS))
-  part.head:SetText(bonus >= BN.TOP_BONUS and "The bonus is full. Contracts bring nothing more until you offer your ashes." or UnitLevel("player") >= 80 and BN.opt.outdoors and
+  part.way:Refresh()
+  part.head:SetText(Level.Fast() and "Only fast: no contracts, but a click on one takes it all the same" or bonus >= BN.TOP_BONUS and "The bonus is full. Contracts bring nothing more until you offer your ashes." or UnitLevel("player") >= 80 and BN.opt.outdoors and
     "Contracts at the Spirit Healer, at 80 the open world first: it's quicker" or "Contracts at the Spirit Healer, the highest bonus first")
   part.list:Set(Contracts(), not BN.Loaded() and "Ebonhold's own addon isn't loaded, so I can't see the contracts." or UnitLevel("player") < 15 and
     "Spirit Healers have contracts for you from level 15 on." or not Healer.Ready() and "The server hasn't sent the list yet." or Healer.Unseen() and
@@ -316,13 +328,24 @@ function page.refresh()
   part.hint:SetWidth(run and SIDE - 132 or SIDE)
   part.hint:SetText((risk and UI.EMBER .. risk .. "|r\n" or "") .. (ashes > 0 and format(risk and "%s ashes wait, %s left this week." or "%s ashes wait for an offering, %s left this week.", BN.Number(ashes), BN.Plural(left, "offering")) or not risk and
     "An offering at a Spirit Healer pays your ashes out with the bonus." or ""))
-  BN.HeadLine(format("Level %d, %s", UnitLevel("player"), BN.TormentName(Healer.Torment())))
+  BN.HeadLine(format("Level %d", UnitLevel("player")))
 end
 
 function page.show()
   Level.Look()
   Healer.Ask()
   BN.AskBoard()
+end
+
+-- what a walkthrough can point at
+page.parts = function()
+  local ticks = {}
+
+  for _, tick in pairs(part.extras) do
+    ticks[#ticks + 1] = tick
+  end
+
+  return setmetatable({ extras = ticks }, { __index = part })
 end
 
 BN.Page(page)

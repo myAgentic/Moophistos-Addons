@@ -25,6 +25,8 @@ local function Connect()
   if type(api) == "table" and type(api.NewAddon) == "function" and version then
     linked = api:NewAddon(ADDON, nil, nil, { icon = "Interface\\AddOns\\" .. ADDON .. "\\Present", url = PAGE, updates = true,
       version = version })
+    -- one window about a new version is enough
+    MooHerd:Elsewhere("F", FF.Told)
   end
 end
 

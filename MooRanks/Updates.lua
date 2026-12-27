@@ -20,7 +20,10 @@ local function Connect()
   local api, version = _G[OTHER], Three(GetAddOnMetadata(ADDON, "X-Public") or MR.VERSION)
 
   if type(api) == "table" and type(api.NewAddon) == "function" and version then
-    api:NewAddon(ADDON, nil, nil, { icon = "Interface\\AddOns\\" .. ADDON .. "\\Cow", url = PAGE, updates = true, version = version })
+    local handle = api:NewAddon(ADDON, nil, nil, { icon = "Interface\\AddOns\\" .. ADDON .. "\\Cow", url = PAGE, updates = true, version = version })
+
+    -- one window about a new version is enough, see Herd.lua
+    MooHerd:Elsewhere("M", function() return handle.AvailableUpdate and handle:AvailableUpdate() ~= nil end)
   end
 end
 

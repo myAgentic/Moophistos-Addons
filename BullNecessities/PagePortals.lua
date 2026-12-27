@@ -65,7 +65,7 @@ function page.build(frame)
 
   local box = UI.Box(frame, LEFT + 10, -28, RIGHT, ROWS * HIGH + 22)
 
-  for _, head in ipairs({ { "Zone", 8, 150, "LEFT" }, { "Waystone", 166, 160, "LEFT" }, { "Yards", 330, 50, "RIGHT" } }) do
+  for _, head in ipairs({ { "Zone", 8, 150, "LEFT" }, { "Waystone", 166, 160, "LEFT" }, { "Yards", 325, 50, "RIGHT" } }) do
     local label = UI.Line(box, "GameFontHighlightSmall", head[2], -5, head[3], head[4])
 
     label:SetText(head[1])
@@ -74,8 +74,8 @@ function page.build(frame)
 
   part.list = UI.List(box, 1, -20, RIGHT - 2, ROWS, HIGH, function(row)
     row.zone = UI.Line(row, "GameFontHighlightSmall", 7, -5, 156)
-    row.stone = UI.Line(row, "GameFontHighlightSmall", 165, -5, 162)
-    row.far = UI.Line(row, "GameFontHighlightSmall", 325, -5, 56, "RIGHT")
+    row.stone = UI.Line(row, "GameFontHighlightSmall", 165, -5, 155)
+    row.far = UI.Line(row, "GameFontHighlightSmall", 320, -5, 54, "RIGHT")
   end, function(row, one)
     local px, py = 0, 0
 
@@ -140,6 +140,11 @@ function page.refresh()
   part.go:Usable(Portals.On() or all[1] ~= nil)
   part.other:Usable(target ~= nil)
   BN.HeadLine("Only of the continent that you're on")
+end
+
+-- what a walkthrough can point at
+page.parts = function()
+  return setmetatable({ how = page.frame and { page.frame, 0, 0, LEFT, 172 } }, { __index = part })
 end
 
 BN.Page(page)

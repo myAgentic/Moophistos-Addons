@@ -514,6 +514,9 @@ function BN.OnBoardAnswer(one, result)
     end
 
     run.ashes = run.ashes + (result.ashes or 0)
+
+    -- at once again, without waiting for the next look
+    AtBoard(Mine(run.zone))
   end
 end
 

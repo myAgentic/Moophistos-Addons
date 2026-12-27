@@ -1,38 +1,39 @@
--- When you leave a dungeon, what the call board wanted from it and didn't get is given up. Otherwise it sits in your quest log for good. The bar
--- says it first, with a No. What's done isn't touched, it gets turned in (Board.lua), and what takes several visits keeps what it has.
+-- When you leave a dungeon, what the call board wanted from it and didn't get is given up, however far it was. Otherwise it sits in your quest log for good. The bar says it first, with a No
+-- that counts for good, and gives way to whatever is more urgent. What's done isn't touched, it gets turned in (Board.lua).
 
 local _, BN = ...
 
+local max = math.max
 local find, format, lower = string.find, string.format, string.lower
 
-local CALM = 8                          -- seconds to say no
+local CALM = 5                          -- seconds to say no
 local GAP = 0.6                         -- seconds between two of them
 local SURE = 8                          -- seconds after which it doesn't wait any longer for the name of the part that you're in
 local MOST = 5                          -- so many dungeons that you've left are remembered
+local PATIENT = 12                      -- so many seconds long everything else that the pointer wants to do goes first
+local FIGHT = 30                        -- and so long it waits for the end of a fight
+local LATER = 1.5                       -- seconds until it looks whether one is really gone
+local TRIES = 5                         -- how often it tries, because in a loading screen that can get lost
 
 local since = 0                         -- when the last loading screen was over
+local first                             -- since when something waits to be given up
 
--- BN.me.visit is the dungeon that you're in, BN.me.visited are those that you've left with something open: { id = its map, wing, name, had = { number of
--- a contract = what it had when you came in }, bosses = { name = true }, over = everything there was done, back = it's not the first time }
-
-local function Progress(quest)
-  local sum = 0
-
-  for _, part in ipairs(quest.parts) do
-    sum = sum + (part.have or 0)
-  end
-
-  return sum
-end
+-- BN.me.visit is the dungeon that you're in, BN.me.visited are those that you've left with something open: { id = its map, wing, name, bosses = { name = true }, back = it's not the first
+-- time }. BN.me.kept[number of a contract] = you've said that it stays.
 
 -- the board's contracts for dungeons that are in your quest log and not done
 local function Open()
-  local list = {}
+  local list, quests, kept = {}, BN.Quests(), BN.Under(BN.me, "kept")
 
-  for id, quest in pairs(BN.Quests()) do
+  -- right after the login the game can say that you have none
+  for id in pairs(next(quests) and kept or {}) do
+    kept[id] = quests[id] and kept[id] or nil
+  end
+
+  for id, quest in pairs(quests) do
     local one = BN.Contract(id)
 
-    if one and one.category == 1 and not quest.done and BN.State(one) == BN.TAKEN then
+    if one and one.category == 1 and not quest.done and not kept[id] and BN.State(one) == BN.TAKEN then
       list[#list + 1] = one
     end
   end
@@ -83,10 +84,7 @@ local function Unfinished(visit)
   local list, later = {}, {}
 
   for _, one in ipairs(Open()) do
-    local have = Progress(BN.Quest(one.questId))
-
-    -- it takes several visits when it had something before this one, or when there was nothing left to do and it still isn't done
-    if About(one, visit) and (visit.had[one.questId] or 0) == 0 and not (visit.over and have > 0) then
+    if About(one, visit) then
       local goes = Wanted(one, visit) and later or list
 
       goes[#goes + 1] = one
@@ -119,16 +117,9 @@ local function Inside(here)
     end
   end
 
-  if not visit then
-    visit = { id = here.id, name = here.name, had = {}, bosses = {} }
-
-    for _, one in ipairs(Open()) do
-      visit.had[one.questId] = Progress(BN.Quest(one.questId))
-    end
-  end
+  visit = visit or { id = here.id, name = here.name, bosses = {} }
 
   local _, bosses = BN.BossList()
-  local count = BN.Bosses(here)
 
   for _, boss in ipairs(bosses or {}) do
     if not here.bosses or here.bosses[BN.Plain(boss.name)] then
@@ -136,25 +127,46 @@ local function Inside(here)
     end
   end
 
-  -- the finder can be content while some are still alive, so the server's list goes first
-  visit.over = count and count.cleared or not count and BN.Finder.Paid() or visit.over
   visit.wing = (here.wing or 0) > 0 and here.wing or visit.wing
   BN.me.visit = visit
 end
 
-local function Drop(list, index)
-  local one = list[index]
-  local quest = one and BN.Quest(one.questId)
+-- which of them are still in your quest log, and not done
+local function Left(list)
+  local left = {}
 
-  if not one then
-    return BN.AskBoard(true)
-  elseif quest and not quest.done then
-    BN.giving = true
-    BN.Call(BN.Part("Callboard", "Abandon"), one.questId)
-    BN.giving = nil
+  for _, one in ipairs(list) do
+    local quest = BN.Quest(one.questId)
+
+    if quest and not quest.done then
+      left[#left + 1] = one
+    end
   end
 
-  BN.After(GAP, function() Drop(list, index + 1) end)
+  return left
+end
+
+local function Drop(list, try)
+  for index, one in ipairs(list) do
+    BN.After((index - 1) * GAP, function()
+      if Left({ one })[1] then
+        -- so that it isn't taken again the next moment (Raids.lua)
+        BN.Under(BN.me, "left")[one.questId] = time()
+        BN.giving = true
+        BN.Call(BN.Part("Callboard", "Abandon"), one.questId)
+        BN.giving = nil
+      end
+    end)
+  end
+
+  BN.After(#list * GAP, function() BN.AskBoard(true) end)
+  BN.After((#list - 1) * GAP + LATER, function()
+    local left = Left(list)
+
+    if left[1] and try < TRIES then
+      Drop(left, try + 1)
+    end
+  end)
 end
 
 -- Your yes on the page Toolbelt: all of them go back to the board, one after the other. A route that's on leaves them out.
@@ -166,25 +178,30 @@ function BN.GiveUpAll(list)
   Drop(list, 1)
 end
 
+-- you're outside: the dungeon that you were in is one that you've left
 local function Outside()
   local visit, visited = BN.me.visit, BN.Under(BN.me, "visited")
 
-  if visit then
-    BN.me.visit = nil
+  BN.me.visit = nil
 
-    -- the finder has thrown you into the wrong one, and you go on to the next
-    if visit.back or not BN.Finder.Goal() then
-      table.insert(visited, 1, visit)
-      visited[MOST + 1] = nil
-    end
+  -- the finder has thrown you into the wrong one, and you go on to the next: that costs nothing
+  if visit and (visit.back or not BN.Finder.Goal()) then
+    table.insert(visited, 1, visit)
+    visited[MOST + 1] = nil
   end
+end
 
-  local list, name = {}, nil
+-- everything that goes back to the board, and the name of the dungeon that you've left last
+local function Gather()
+  local visited, list, name = BN.Under(BN.me, "visited"), {}, nil
+  local here = BN.InDungeon()
 
   for index = #visited, 1, -1 do
     local now, later = Unfinished(visited[index])
+    -- you're in there again, or in another part of it
+    local again = here and here.id and here.id == visited[index].id
 
-    for _, one in ipairs(now) do
+    for _, one in ipairs(again and {} or now) do
       list[#list + 1], name = one, Dungeon(visited[index]).name
     end
 
@@ -193,20 +210,53 @@ local function Outside()
     end
   end
 
-  if #list == 0 or BN.Finder.Goal() then
+  return list, name
+end
+
+-- That can happen anywhere, also while you look for the next dungeon or when you're in it already
+local function Offer()
+  local list, name = Gather()
+
+  if #list == 0 then
+    first = nil
     BN.StopSoon("leave")
-  elseif not BN.HasSoon("leave") then
-    BN.Soon({ key = "leave", text = "Giving up " .. BN.Plural(#list, "board contract"), why = format("you've left %s", name), seconds = CALM, can = function()
-        return not UnitAffectingCombat("player"), "Not during a fight"
-      end, run = function()
-        BN.Say("Given up, because you've left %s: %s. The call board still has %s.", name, BN.Titles(list), #list == 1 and "it" or "them")
-        BN.me.visited = {}
-        Drop(list, 1)
-      end, stop = function()
-        BN.me.visited = {}
-        BN.Say(#list == 1 and "It stays in your quest log." or "They stay in your quest log.")
-      end })
+    return
   end
+
+  first = first or GetTime()
+
+  local text, why = "Giving up " .. BN.Plural(#list, "board contract"), format("you've left %s", name)
+
+  if BN.HasSoon("leave") then
+    BN.SoonText("leave", text, why)
+    return
+  end
+
+  BN.Soon({ key = "leave", lazy = max(0, first + PATIENT - GetTime()), text = text, why = why, more = BN.Titles(list) .. ".", seconds = CALM, can = function()
+    if UnitAffectingCombat("player") and GetTime() - (first or 0) < FIGHT then
+      return false, "Not during a fight"
+    end
+
+    return not BN.Traveling(), "Goes on after the trip"
+  end, run = function()
+    list, name = Gather()
+
+    if list[1] then
+      BN.Say("Given up, because you've left %s: %s. The call board still has %s.", name, BN.Titles(list), #list == 1 and "it" or "them")
+      Drop(list, 1)
+    end
+
+    BN.me.visited = {}
+  end, stop = function()
+    list = Gather()
+
+    for _, one in ipairs(list) do
+      BN.Under(BN.me, "kept")[one.questId] = true
+    end
+
+    BN.me.visited = {}
+    BN.Say(#list == 1 and "It stays in your quest log." or "They stay in your quest log.")
+  end })
 end
 
 BN.On("PLAYER_ENTERING_WORLD", function() since = GetTime() end)
@@ -221,12 +271,17 @@ BN.Start(function()
     local here = BN.InDungeon()
 
     if here then
-      BN.StopSoon("leave")
       Inside(here)
-    elseif BN.opt.giveup then
-      Outside()
-    else
-      BN.me.visit, BN.me.visited = nil, nil
     end
+
+    if not BN.opt.giveup then
+      BN.StopSoon("leave")
+      BN.me.visited = nil
+      return
+    elseif not here then
+      Outside()
+    end
+
+    Offer()
   end)
 end)

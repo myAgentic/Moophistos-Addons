@@ -307,4 +307,9 @@ function page.show(more)
   BN.AskBoard()
 end
 
+-- what a walkthrough can point at
+page.parts = function()
+  return setmetatable({ week = { part.week, part.cache } }, { __index = part })
+end
+
 BN.Page(page)

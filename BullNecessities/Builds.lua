@@ -157,10 +157,13 @@ function BN.Follow(build)
   BN.Changed()
 end
 
+local gone = {}                         -- what has been deleted since you've logged in: { build, its place in the list, whether you've followed it }
+
 function BN.DropBuild(build)
-  for index, one in ipairs(List()) do
-    if one == build then
+  for index = #List(), 1, -1 do
+    if List()[index] == build then
       table.remove(List(), index)
+      gone[#gone + 1] = { build, index, BN.me.build == build.id }
     end
   end
 
@@ -173,6 +176,28 @@ function BN.DropBuild(build)
   end
 
   BN.Changed()
+end
+
+-- Brings the last deleted one back, until you log out. Returns it, or nil when there's none.
+function BN.UndropBuild()
+  local one = table.remove(gone)
+
+  if not one then
+    return nil
+  end
+
+  table.insert(List(), max(1, min(one[2], #List() + 1)), one[1])
+
+  -- whether others may find it is asked again
+  one[1].shared = nil
+
+  if one[3] and not BN.Build() then
+    BN.me.build = one[1].id
+  end
+
+  BN.Changed()
+
+  return one[1]
 end
 
 -- the same build again, for yourself
@@ -243,6 +268,21 @@ function BN.Move(list, index, way)
   end
 end
 
+-- The Echoes that are kept for the next life are the most important ones, so they come first, and the rest stays in its order.
+function BN.KeptFirst(build)
+  local list = {}
+
+  for _, kept in ipairs({ true, false }) do
+    for _, wish in ipairs(build.echoes) do
+      if (wish.k or false) == kept then
+        list[#list + 1] = wish
+      end
+    end
+  end
+
+  build.echoes = list
+end
+
 -- something about a build is different now
 function BN.Touch(build)
   -- once somebody has changed it, it's his own and no guess any more
@@ -258,11 +298,13 @@ end
 -- A list of Echoes as a build, the best and most first: group -> { count, best }
 local function Filled(build, mine)
   for group, one in pairs(mine) do
-    build.echoes[#build.echoes + 1] = { g = group, n = one.count, q = 0, best = one.best }
+    build.echoes[#build.echoes + 1] = { g = group, n = one.count, q = 0, best = one.best, k = one.locked or nil }
   end
 
   table.sort(build.echoes, function(a, b)
-    if a.best ~= b.best then
+    if a.k ~= b.k then
+      return a.k == true
+    elseif a.best ~= b.best then
       return a.best > b.best
     elseif a.n ~= b.n then
       return a.n > b.n
@@ -375,7 +417,7 @@ local function Join(list, run)
   return table.concat(parts, ",")
 end
 
--- "BULL1:My build:Mfc:echoes:never:affixes:stats:by:note:armor:talents:glyphs:gear:spots". The three letters are class, goal and role, armor is one letter,
+-- "BULL1:My build:Mfc:echoes:never:affixes:stats:by:note:armor:talents:glyphs:gear:spots:locks". The three letters are class, goal and role, armor is one letter,
 -- the talents are a digit for each, see Talents.lua, for the gear see Gear.lua, and spots is where the affixes are, see Affixes.lua.
 function BN.BuildCode(build)
   local spots = BN.WriteSpots(build.affixes, build.spots)
@@ -384,8 +426,15 @@ function BN.BuildCode(build)
   end), Join(build.never, Pack), Join(build.affixes, function(family) return Pack(family + 1) end), Join(build.stats, tostring), build.by or BN.name, Clean(
     build.note, NOTE), sub(build.armor or "", 1, 1), build.talents or "", Join(build.glyphs or {}, Pack), BN.Gear.Write(build.gear) }, ":")
 
-  if spots ~= "" then
-    return code .. ":" .. spots
+  local locks = {}
+
+  -- the Echoes that are worth a place for the next life
+  for _, wish in ipairs(build.echoes) do
+    locks[#locks + 1] = wish.k and wish.g or nil
+  end
+
+  if spots ~= "" or locks[1] then
+    return code .. ":" .. spots .. (locks[1] and ":" .. Join(locks, Pack) or "")
   end
 
   -- without glyphs and gear it's as long as it was before there were any
@@ -469,6 +518,14 @@ local function ReadOwn(code)
 
     if group and #build.echoes < ECHOES then
       build.echoes[#build.echoes + 1] = { g = group, n = min(80, Unpack(count) or 0), q = min(4, Unpack(quality) or 0) }
+    end
+  end
+
+  for one in gmatch(parts[15] or "", "%w+") do
+    local wish = build.echoes[BN.HasEcho(build, Unpack(one)) or 0]
+
+    if wish then
+      wish.k = true
     end
   end
 
@@ -574,6 +631,62 @@ local function ReadTheirs(text)
   return build
 end
 
+-- The code of another addon that picks Echoes: "EP2;pick=g12,g34;fallback=g5;avoid=g8;banish=g9;hunt=g12;targets=g12:3;desired=g12:3". g is the number of a group, s that of a spell. What it
+-- picks stands first, then what it rolls for, then what it takes when there's nothing better. It doesn't say for which class it is, so it's for yours.
+local function ReadPicks(text)
+  local code, parts, seen = match(text, "EP[12];([^\r\n]+)"), {}, {}
+
+  if not code then
+    return nil
+  end
+
+  for name, list in gmatch(code, "(%a+)=([^;]*)") do
+    parts[name] = list
+  end
+
+  local build = { name = "Echo picks", class = BN.class, echoes = {}, never = {}, affixes = {}, stats = {} }
+
+  local function Group(key)
+    local kind, number = match(key, "^%s*([gs])(%d+)")
+    local group = kind == "s" and BN.Echoes.Group(tonumber(number)) or kind == "g" and tonumber(number) or nil
+
+    return group and BN.Echoes.Echo(group) and group or nil
+  end
+
+  for _, name in ipairs({ "pick", "hunt", "fallback" }) do
+    for key in gmatch(parts[name] or "", "[^,]+") do
+      local group = Group(key)
+
+      if group and not seen[group] and #build.echoes < ECHOES then
+        seen[group] = { g = group, n = 0, q = 0 }
+        build.echoes[#build.echoes + 1] = seen[group]
+      end
+    end
+  end
+
+  for _, name in ipairs({ "targets", "desired" }) do
+    for key, count in gmatch(parts[name] or "", "([^,:]+):(%d+)") do
+      local wish = seen[Group(key) or 0]
+
+      if wish then
+        wish.n = min(80, tonumber(count))
+      end
+    end
+  end
+
+  for _, name in ipairs({ "banish", "avoid" }) do
+    for key in gmatch(parts[name] or "", "[^,]+") do
+      local group = Group(key)
+
+      if group and not seen[group] and #build.never < NEVER then
+        build.never[#build.never + 1], seen[group] = group, {}
+      end
+    end
+  end
+
+  return build.echoes[1] and build or nil
+end
+
 -- a build out of a text, or nil
 function BN.ReadBuild(text)
   text = tostring(text or "")
@@ -584,7 +697,7 @@ function BN.ReadBuild(text)
     return ReadOwn(own)
   end
 
-  return ReadTheirs(text)
+  return ReadPicks(text) or ReadTheirs(text)
 end
 
 -- Builds that Ebonhold's own addon knows: your loadouts and wishlists, and the ones that others have put there. { name, by, class, echoes, own }
@@ -595,19 +708,47 @@ function BN.EbonholdBuilds()
     return list
   end
 
-  local function Add(source, own)
-    for _, one in pairs(type(source) == "table" and source or {}) do
+  -- kind: "live" is a loadout that one can play, "wish" a wishlist that the server keeps, and "file" one that's only on this computer
+  local function Add(source, own, kind)
+    for key, one in pairs(type(source) == "table" and source or {}) do
       if type(one) == "table" and type(one.echoes) == "table" and #one.echoes > 0 then
-        list[#list + 1] = { name = one.name or "?", by = one.author, class = one.class or BN.class, echoes = one.echoes, own = own }
+        list[#list + 1] = { name = one.name or "?", by = one.author, class = one.class or BN.class, echoes = one.echoes, own = own, kind = kind or own and (one.verified == false and "wish" or "live") or nil,
+          slot = tonumber(one.slot) or tonumber(key), from = one }
       end
     end
   end
 
   Add(BN.Call(service.GetServerBuildSlots), true)
-  Add(BN.Call(service.GetEchoLoadouts), true)
+  Add(BN.Call(service.GetEchoLoadouts), true, "file")
   Add(BN.Call(service.GetSharedEchoLoadouts), false)
 
   return list
+end
+
+-- Deletes one of yours out of Ebonhold's Echo journal, for good. The server does that with wishlists, but never with a loadout that one can play. Returns false when it can't be done.
+function BN.DropEbonhold(one)
+  local service = BN.Part("PerkService")
+
+  if type(service) ~= "table" then
+    return false
+  elseif one.kind == "file" and type(service.DeleteEchoLoadout) == "function" then
+    -- by what it is and not by its number, that may have changed
+    for index, other in ipairs(BN.Call(service.GetEchoLoadouts) or {}) do
+      if other == one.from then
+        BN.Call(service.DeleteEchoLoadout, index)
+        BN.Changed()
+
+        return true
+      end
+    end
+  elseif one.kind == "wish" and type(service.DeleteServerBuildSlot) == "function" and BN.Call(service.DeleteServerBuildSlot, one.slot) ~= false then
+    BN.After(1.5, BN.AskEbonholdBuilds)
+    BN.After(3, BN.Changed)
+
+    return true
+  end
+
+  return false
 end
 
 function BN.AskEbonholdBuilds()

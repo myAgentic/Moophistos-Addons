@@ -1,22 +1,24 @@
--- Raids and Torment on the call board. The daily and weekly contracts for raids are taken by themselves, as soon as a call board is close or the
--- Toolbelt has one, and again as long as their tally isn't full. A bar says so before, and there's always room left in your quest log for other
--- contracts. What's done is turned in by Board.lua.
+-- Dungeons, raids and Torment on the call board. The daily and weekly contracts for dungeons and raids are taken by themselves, as soon as a call board is close or the Toolbelt has
+-- one, and again as long as their tally isn't full. There's always room left in your quest log for other contracts. What's done is turned in by Board.lua, and what you leave a
+-- dungeon with unfinished is given up by Leave.lua, and then only taken again when you go there once more, or tomorrow.
 --
--- A Torment contract is another matter: each of them works once for your whole account, whichever character does it. So those are never taken
--- without a question, and the question only names the ones that you can finish where you are, on the Torment that you play.
+-- What works once for your whole account is another matter, whichever character does it. So that's never taken without a question. The one for the Torment contracts only names those that
+-- you can finish where you are, on the Torment that you play.
 
 local _, BN = ...
 
 local max, min = math.max, math.min
 local find, format, lower, match = string.find, string.format, string.lower, string.match
 
-local RAID, TORMENT, ONCE = 2, 7, 2     -- the board's kinds, and what it calls something that works once for an account
+local DUNGEON, RAID, OTHER, TORMENT = 1, 2, 6, 7        -- the board's kinds
+local ONCE = 2                          -- what it calls something that works once for an account
 local TOP = 80
 local LOOK = 2                          -- seconds between two looks
 local NAMES = 8                         -- so many names fit into the question
 local AGAIN = 20 * 3600                 -- so long a No counts for the same place and the same Torment
-local ROMAN = { I = 1, V = 5, X = 10, L = 50, C = 100 }
-local ROOM = 15                         -- places in your quest log that stay free for everything that isn't a raid
+local ROOM = 10                         -- places in your quest log that stay free for everything else
+local MOST = 8                          -- so many of them can be raids, the others are for dungeons
+local LEFT = 20 * 3600                  -- so long one that you've left a dungeon with isn't taken again just like that
 local WORTH = 40                        -- a contract with fewer points than this isn't worth a question here
 
 local Raids = {}
@@ -24,6 +26,7 @@ local Raids = {}
 BN.Raids = Raids
 
 local asking                            -- what the question that's open is about
+local dismiss                           -- and what a No to it does, when it's more than usual
 local calm = 0                          -- since login or a loading screen: things have to settle first
 
 -- can it be taken by this character, and may it?
@@ -37,28 +40,11 @@ function BN.OnlyOnce(one)
   return one.category == TORMENT or (one.cadence or 0) == ONCE
 end
 
--- "CCLIV" is 254, and that's the last Torment
-function BN.FromRoman(text)
-  local sum, before = 0, 0
-
-  for index = #text, 1, -1 do
-    local value = ROMAN[string.sub(text, index, index)]
-
-    if not value then
-      return nil
-    end
-
-    sum, before = sum + (value < before and -value or value), max(before, value)
-  end
-
-  return sum > 0 and sum or nil
-end
-
 -- which Torment a contract asks for: "The Nexus in Torment III" is 3
 function BN.TormentOf(one)
   local text = format("%s %s", one.title or "", one.objectives or "")
 
-  return BN.FromRoman(match(text, "Torment ([IVXLC]+)") or "") or tonumber(match(text, "Torment (%d+)"))
+  return MooLadder.FromRoman(match(text, "Torment ([IVXLC]+)")) or tonumber(match(text, "Torment (%d+)"))
 end
 
 -- is this Torment open to your account? nil when nobody knows
@@ -73,23 +59,63 @@ function BN.InRaid()
   return inside and kind == "raid" and (GetInstanceInfo()) or nil
 end
 
+local function ByPay(a, b)
+  if (a.ashes or 0) ~= (b.ashes or 0) then
+    return (a.ashes or 0) > (b.ashes or 0)
+  end
+
+  return a.questId < b.questId
+end
+
+-- not given up lately, by you or because you've left the dungeon
+local function Fresh(one)
+  return (BN.Under(BN.me, "left")[one.questId] or 0) + LEFT < time()
+end
+
 -- the daily and weekly ones for raids that could be taken right now, the ones that pay most first
 function Raids.Open()
   local board, list = BN.Board(), {}
 
   for _, one in ipairs(board and board.quests or {}) do
-    if one.category == RAID and not BN.OnlyOnce(one) and Open(one) then
+    if one.category == RAID and not BN.OnlyOnce(one) and Open(one) and Fresh(one) then
       list[#list + 1] = one
     end
   end
 
-  table.sort(list, function(a, b)
-    if (a.ashes or 0) ~= (b.ashes or 0) then
-      return (a.ashes or 0) > (b.ashes or 0)
-    end
+  table.sort(list, ByPay)
 
-    return a.questId < b.questId
-  end)
+  return list
+end
+
+-- The same for dungeons, and for running the dungeon finder. Not those that pay too little because you've outgrown them.
+function Raids.Dungeons()
+  local board, here, list = BN.Board(), BN.InDungeon(), {}
+
+  for _, one in ipairs(board and board.quests or {}) do
+    local text = one.category == OTHER and lower(format("%s %s", one.title or "", one.objectives or "")) or ""
+    local fits = one.category == DUNGEON or find(text, "dungeon finder", 1, true) or find(text, "random dungeon", 1, true)
+
+    if fits and not BN.OnlyOnce(one) and (one.payPct or 100) >= BN.opt.outgrown and Open(one) and (Fresh(one) or here and BN.Level.About(one, here)) then
+      list[#list + 1] = one
+    end
+  end
+
+  table.sort(list, ByPay)
+
+  return list
+end
+
+-- Those that work once for your account and have nothing to do with a Torment
+function Raids.Single()
+  local board, list = BN.Board(), {}
+
+  for _, one in ipairs(board and board.quests or {}) do
+    if one.category ~= TORMENT and BN.OnlyOnce(one) and Open(one) then
+      list[#list + 1] = one
+    end
+  end
+
+  table.sort(list, ByPay)
 
   return list
 end
@@ -166,10 +192,28 @@ function Raids.Once()
   return list, torment, place
 end
 
-local function TakeRaids()
+local function TakeDaily()
+  local list, most = {}, MOST
+  local log, board = BN.Quests(), BN.Board()
+
+  -- those that are on their way count, too, or a quick look in between takes one too many
+  for _, one in ipairs(board and board.quests or {}) do
+    if one.category == RAID and (log[one.questId] or BN.State(one) == BN.TAKEN or BN.Queued(one.questId) == "accept") then
+      most = most - 1
+    end
+  end
+
+  for index, one in ipairs(BN.opt.raids and UnitLevel("player") >= TOP and Raids.Open() or {}) do
+    list[#list + 1] = index <= most and one or nil
+  end
+
+  for _, one in ipairs(BN.opt.dungeons and Raids.Dungeons() or {}) do
+    list[#list + 1] = one
+  end
+
   local free, some = BN.MAX_QUESTS - BN.QuestCount() - ROOM, false
 
-  for _, one in ipairs(Raids.Open()) do
+  for _, one in ipairs(list) do
     if free <= 0 then
       break
     elseif BN.Queue("accept", one.questId) then
@@ -182,9 +226,52 @@ end
 
 -- a No to the question, or Escape
 local function NotNow(key)
-  asking = nil
+  asking, dismiss = nil, nil
   BN.Under(BN.me, "noOnce")[key] = time() + AGAIN
   BN.Say("Not now. I ask again tomorrow. The settings have a tick for these questions.")
+end
+
+-- the question for those that have nothing to do with a Torment. Returns whether it's open now.
+local function AskSingle()
+  local list, no = {}, BN.Under(BN.me, "noOnce")
+
+  for _, one in ipairs(Raids.Single()) do
+    list[#list + 1] = (no["single" .. one.questId] or 0) <= time() and one or nil
+  end
+
+  local free = min(BN.MAX_QUESTS - BN.QuestCount(), #list)
+
+  if free <= 0 then
+    return false
+  end
+
+  local names = {}
+
+  for index = 1, min(NAMES, #list) do
+    names[index] = list[index].title
+  end
+
+  local function No()
+    for _, one in ipairs(list) do
+      no["single" .. one.questId] = time() + AGAIN
+    end
+
+    NotNow("single")
+  end
+
+  asking, dismiss = "single", No
+  BN.UI.Ask("Once per account", format("The call board has %s that can be done once for your whole account, with one character only:\n\n%s%s\n\nTake %s with this one?", BN.Plural(#list, "contract"),
+    table.concat(names, "\n"), #list > #names and format("\nand %d more", #list - #names) or "", free == 1 and "it" or free < #list and format("%d of them (your quest log has no room for more)", free)
+    or "them"), format("Take %s", free == 1 and "it" or free .. " of them"), function()
+    asking, dismiss = nil, nil
+    BN.AllowBoard()
+
+    for index = 1, free do
+      BN.Queue("accept", list[index].questId, true)
+    end
+  end, "Not now", nil, No)
+
+  return true
 end
 
 local function Ask()
@@ -227,15 +314,18 @@ local function Look()
 
   -- somebody has closed the question with Escape
   if asking and not BN.UI.Asking() then
-    NotNow(asking)
+    if dismiss then
+      dismiss()
+    else
+      NotNow(asking)
+    end
   end
 
-  if not can or asking or GetTime() - calm < 6 or UnitLevel("player") < TOP or BN.BoardBusy() or UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") or BN.GuideOpen()
-    or BN.opt.first then
+  if not can or asking or GetTime() - calm < 6 or BN.BoardBusy() or UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") or BN.GuideOpen() or BN.opt.first then
     return
-  elseif BN.opt.raids and TakeRaids() then
+  elseif TakeDaily() then
     return
-  elseif BN.opt.once and not BN.UI.Asking() then
+  elseif BN.opt.once and not BN.UI.Asking() and not AskSingle() then
     Ask()
   end
 end
@@ -243,6 +333,12 @@ end
 BN.On("PLAYER_ENTERING_WORLD", function() calm = GetTime() end)
 
 BN.Start(function()
+  local left = BN.Under(BN.me, "left")
+
+  for id, at in pairs(left) do
+    left[id] = at + LEFT > time() and at or nil
+  end
+
   calm = GetTime()
   BN.Every(LOOK, function() BN.Safe(Look) end)
 end)

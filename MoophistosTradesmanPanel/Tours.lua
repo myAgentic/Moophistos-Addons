@@ -56,7 +56,7 @@ TP.TOURS = {
     { page = "market", at = { "sell" }, title = "Press Sell DP", start = function() TP.ShowTrades("sellers") end, done = Now("forming"),
       text = "Your Donation Points buy things for other players in Ebonhold's shop, and they pay you in gold." },
     { page = "market", at = { "form", "sell" }, title = "Say how many, and for how much",
-      text = "You also see what others want for one DP. Your offer is on the list as long as you're online." },
+      text = "You also see what others want for one DP. Your offer is on the list as long as you're online. The button for /world puts an ad for it into the world chat." },
     { page = "market", at = { "orders" }, title = "Answer an order", start = function() TP.ShowTrades("orders") end,
       text = "When somebody wants to order from you, it's under My orders. It only counts when both of you have said yes." },
     { page = "market", at = { "foot" }, title = "Buy the items in the shop",
@@ -229,6 +229,15 @@ TP.TOURS = {
     { page = "piggy", at = { "put", "bulk" }, title = "Things for your other characters", start = function() TP.SetPiggy("fill") end,
       text = "Tomes that another one needs, Ebonhold's own items, and materials for contracts. A click on a line keeps it with this character." },
   } },
+  { name = "onebag", title = "All banks as one bag", icon = "INV_Misc_Bag_09", page = "piggy", steps = {
+    { page = "piggy", at = { "banks" }, title = "Everything in one place", start = function() TP.SetPiggy("bag") end,
+      text = "The game's bank, the Extended bank and Moo's Piggy Bank, sorted by kind. A click takes a stack out, whichever of the three it's in." },
+    { page = "piggy", at = { "places" }, title = "Or only one of them", start = function() TP.SetPiggy("bag") end, text = "And the search next to it finds a thing by its name." },
+    { page = "piggy", at = { "bags" }, title = "Your own bags", start = function() TP.SetPiggy("bag") end, text = "A click here puts a stack away." },
+    { page = "piggy", at = { "into" }, title = "Pick where it goes", start = function() TP.SetPiggy("bag") end, text = "What's in the Piggy Bank, all of your characters can take out again." },
+    { page = "piggy", at = { "always" }, title = "It comes up by itself", start = function() TP.SetPiggy("bag") end,
+      text = "At every bank, in the place of the game's window. Without the tick you get the old windows back." },
+  } },
   { name = "storage", title = "Find something I own", icon = "INV_Misc_Bag_10", page = "piggy", steps = {
     { page = "piggy", at = { "search" }, title = "Type a name", start = function() TP.SetPiggy("things") end, text = "It looks through your bags, all banks, your mailbox and your auctions, on every "
       .. "character that you've logged in with." },
@@ -278,8 +287,8 @@ TP.TOURS = {
     { page = "services", at = { "foot", "list" }, title = "Whisper a player",
       text = "Click a post, then the button with the whisper. The words are ready in your chat, just press Enter." },
     { page = "services", at = { "offer" }, title = "Press Post yours", done = Now("forming"),
-      text = "Say what you offer and what it costs. You can have three posts, and they show while you're online." },
+      text = "Say what you offer and what it costs. You can have three posts. They show while you're online, with all of your characters or with just one." },
     { page = "services", at = { "form", "offer" }, title = "Fill it in",
-      text = "Leave the gold empty if people should ask for the price. Under Mine you can change it, take it off or delete it." },
+      text = "Leave the gold empty if people should ask for the price. Under Mine you can change it, take it off or delete it. The button for /world puts an ad for it into the world chat." },
   } },
 }

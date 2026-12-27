@@ -317,6 +317,19 @@ function Live.Ask(what)
   return true
 end
 
+-- his Echo builds that are known, by name
+local function Theirs(name, class)
+  local list = {}
+
+  for _, build in ipairs(BN.Api.Ready() and (BN.Api.Builds(class)) or {}) do
+    if lower(build.by) == lower(name) then
+      list[#list + 1] = build
+    end
+  end
+
+  return list
+end
+
 function Live.Now()
   if now then
     -- it may only be said, or be readable, while the window is open
@@ -325,13 +338,7 @@ function Live.Now()
   end
 
   if now and now.class and not now.theirs then
-    now.theirs = {}
-
-    for _, build in ipairs(BN.Api.Ready() and (BN.Api.Builds(now.class)) or {}) do
-      if lower(build.by) == lower(now.name) then
-        now.theirs[#now.theirs + 1] = build
-      end
-    end
+    now.theirs = Theirs(now.name, now.class)
   end
 
   return now
@@ -406,10 +413,8 @@ local function Casts(from)
   return list[1] and list or nil
 end
 
--- What's known of the one you've asked for as a build, and what goes with it: { boss, mobs, by } like in a setup. nil when there's nothing.
-function Live.Build()
-  local one = Live.Now()
-
+-- What's known of somebody as a build, and what goes with it: { boss, mobs, by } like in a setup. nil when there's nothing.
+local function BuildOf(one)
   if not one or not one.class then
     return nil
   elseif one.setup then
@@ -420,17 +425,18 @@ function Live.Build()
     glyphs = one.said and one.said.glyphs }
   local theirs = one.theirs and one.theirs[1]
 
+  local have = {}
+
   for _, echo in ipairs(theirs and theirs.echoes or {}) do
     local group = BN.Echoes.Group(echo[1])
 
     if group then
-      build.echoes[#build.echoes + 1] = { g = group, n = echo[2] or 0, q = 0 }
-      one.echoes[group] = nil
+      build.echoes[#build.echoes + 1], have[group] = { g = group, n = echo[2] or 0, q = 0 }, true
     end
   end
 
   for group in pairs(one.echoes) do
-    build.echoes[#build.echoes + 1] = { g = group, n = 0, q = 0 }
+    build.echoes[#build.echoes + 1] = not have[group] and { g = group, n = 0, q = 0 } or nil
   end
 
   for index, family in ipairs(one.affixes or {}) do
@@ -456,6 +462,26 @@ function Live.Build()
     " Talents seen in fights: " .. table.concat(talents, ", ", 1, min(8, #talents)) .. "." or "")
 
   return BN.Mend(build), real
+end
+
+-- the same for the one that you've asked for
+function Live.Build()
+  return BuildOf(Live.Now())
+end
+
+-- Everything that's known of somebody without asking him: his setup, his Echo builds, the talents and glyphs that he has told, the gear that somebody has seen. Returns the build, what goes with it,
+-- and { setup, at, said, seen } for the words around it. nil when nobody knows anything.
+function Live.Known(name, class)
+  if not name or not class then
+    return nil
+  end
+
+  local setup, said, seen = BN.Setups.Of(name, class), BN.Heard.Of(name, class), Live.Of(name, class)
+  local one = { name = name, class = class, setup = setup, said = said, theirs = Theirs(name, class), casts = { {}, {} }, echoes = {}, talents = {}, gear = seen and seen.gear, affixes = seen and
+    seen.affixes, spots = seen and seen.spots }
+  local build, real = BuildOf(one)
+
+  return build, real, build and { setup = setup, at = setup and setup.at or seen and seen.at or nil, said = said, seen = seen, theirs = one.theirs[1] } or nil
 end
 
 BN.Start(function()

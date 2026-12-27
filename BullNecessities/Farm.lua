@@ -235,8 +235,12 @@ local function Theirs(id)
   return thing
 end
 
--- the guide for an item, or nil
+-- the guide for an item, or for an affix with "affix:88", or nil
 function Farm.Thing(id)
+  if match(tostring(id), "^affix:%d+$") then
+    return BN.Drops.Thing(match(id, "%d+"))
+  end
+
   id = tonumber(id) or 0
   Load()
 
@@ -298,17 +302,25 @@ function Farm.Groups()
     end
   end
 
-  return groups
+  local list = {}
+
+  for _, from in ipairs({ groups, BN.Drops.Groups() }) do
+    for _, group in ipairs(from) do
+      list[#list + 1] = group
+    end
+  end
+
+  return list
 end
 
--- everything with these words in its name, tomes too
+-- everything with these words in its name, tomes too, and affixes also by what they do
 function Farm.Search(text)
-  local list, words = {}, lower(text)
+  local list, words, seen = {}, lower(text), {}
 
   for _, group in ipairs(Farm.Groups()) do
     for _, thing in ipairs(group.things) do
-      if find(lower(thing.name), words, 1, true) then
-        list[#list + 1] = thing
+      if not seen[thing.id] and (find(lower(thing.name), words, 1, true) or thing.search and #words >= 3 and find(lower(thing.search), words, 1, true)) then
+        list[#list + 1], seen[thing.id] = thing, true
       end
     end
   end
@@ -497,6 +509,10 @@ end
 
 -- how many you have, in your bags and in your banks
 local function Count(id)
+  if type(id) == "string" then
+    return BN.Drops.InBags(id), 0
+  end
+
   local bags, banks = BN.Have(id)
 
   return bags + banks, banks
@@ -504,6 +520,10 @@ end
 
 -- "about 100 runs", or "nearly every time"
 function Farm.Runs(drop)
+  if drop.affix then
+    return format("rank V %s", BN.Drops.Words((select(2, BN.Drops.Chance(drop.affix, BN.Drops.Torment())))))
+  end
+
   local best = drop.best
 
   if best >= 99.5 then
@@ -517,6 +537,10 @@ end
 
 -- "1%", "8.7%", and "on Torment" for what doesn't drop on Normal
 function Farm.Percent(drop)
+  if drop.affix then
+    return format("%s items", BN.Drops.Words((BN.Drops.Chance(drop.affix, BN.Drops.Torment()))))
+  end
+
   local best = drop.best
 
   return (best >= 10 and format("%d%%", best + 0.5) or gsub(format("%.1f%%", best), "%.0%%", "%%")) .. (drop.normal <= 0 and best > 0 and " on Torment" or "")
@@ -599,7 +623,7 @@ function Farm.Begin(thing, place, goal)
   BN.SetMode("farm")
   run = now
   -- for after the next login
-  BN.me.farm = { id = thing.id, goal = run.goal, at = place.at, boss = place.boss, before = before }
+  BN.me.farm = { id = thing.id, goal = run.goal, at = place.at, boss = place.boss, where = place.boss and place.place or nil, before = before }
   Farm.Think()
 end
 
@@ -615,7 +639,7 @@ function Farm.Resume()
   local place = thing and kept.at and thing.places[kept.at]
 
   for _, drop in ipairs(thing and kept.boss and thing.bosses or {}) do
-    place = place or drop.boss == kept.boss and drop or nil
+    place = place or drop.boss == kept.boss and (not kept.where or drop.place == kept.where) and drop or nil
   end
 
   if place then
@@ -684,7 +708,7 @@ function Farm.Think()
   -- a tome that you've got, or that somebody has learned: there's nothing left to do
   local count = Count(run.thing.id)
 
-  run.full = run.goal and count >= run.goal or run.thing.tome and count > run.had or false
+  run.full = run.goal and count >= run.goal or (run.thing.tome or run.thing.affix) and count > run.had or false
 
   if run.place.boss then
     local dungeon = run.place.dungeon
@@ -759,7 +783,12 @@ end
 local function Sum()
   local got, rate = Farm.Got()
 
-  if run.thing.tome then
+  if run.thing.affix then
+    local rank = select(2, BN.Drops.InBags(run.thing.id))
+    local kills = run.kills > 0 and format("%s so far", BN.Plural(run.kills, "boss", "bosses")) or ""
+
+    return rank > 0 and format("%s%sin your bags at rank %s", kills, kills ~= "" and ", " or "", BN.ROMAN[rank] or rank) or kills
+  elseif run.thing.tome then
     return run.kills > 0 and format("%s so far", BN.Plural(run.kills, "kill")) or ""
   end
 
@@ -782,7 +811,7 @@ function Farm.Show()
 
   if run.full then
     view.target = nil
-    view.line = thing.tome and "You've got it!" or "That's enough"
+    view.line = (thing.tome or thing.affix) and "You've got it!" or "That's enough"
     view.note = banks > 0 and not thing.tome and format("%d of them are in your banks", banks) or nil
     view.button = { run.before and (run.before[1] == "routes" and "Back to the route" or "Back to leveling") or "Done", Back, run.before and "Goes on with what was on before." or "Ends the farming." }
 

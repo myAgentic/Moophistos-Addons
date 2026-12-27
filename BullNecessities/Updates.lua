@@ -21,6 +21,8 @@ local function Connect()
   if type(api) == "table" and type(api.NewAddon) == "function" and version then
     -- the same handle also opens the door in Api.lua
     BN.EbonHandle = api:NewAddon(ADDON, nil, nil, { icon = BN.ART .. "Icon", url = PAGE, updates = true, version = version })
+    -- one window about a new version is enough, see Herd.lua
+    MooHerd:Elsewhere("B", function() return BN.EbonHandle.AvailableUpdate and BN.EbonHandle:AvailableUpdate() ~= nil end)
   end
 end
 

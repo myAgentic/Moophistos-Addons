@@ -4,7 +4,7 @@
 -- works from a list of exact spots: the known tree piles, and every one that you or anyone else running the addon
 -- opens. Each one opens once per account, so what you opened is never shown again.
 
-local _, FF = ...
+local ADDON, FF = ...
 
 FF.VERSION = GetAddOnMetadata("FrostveilFinder", "Version")
 
@@ -1236,7 +1236,7 @@ local sinceLook, sinceTick, sinceSecond, wait = 0, 0, 0, nil
 
 function events.PLAYER_LOGIN()
   Load()
-  MooHerd:Join("F", "Frostveil Finder", FF.VERSION, db.herd)
+  MooHerd:Join("F", "Frostveil Finder", FF.VERSION, db.herd, GetAddOnMetadata(ADDON, "X-Public"))
   FF.StartArrow()
   FF.StartScan()
   FF.StartEvent()

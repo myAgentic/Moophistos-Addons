@@ -116,9 +116,8 @@ local function Pay(one)
     end)
 end
 
-local function TakeOne()
-  local one = view.chosen
-
+-- one mail: paid for, taken out, or read and thrown away
+function TP.TakeMail(one)
   if one.kind == "cod" then
     Pay(one)
   elseif one.kind == "support" then
@@ -126,6 +125,11 @@ local function TakeOne()
   else
     TP.CollectMail({ only = one })
   end
+end
+
+-- does the page show? A mailbox needs a window, see Mail.lua.
+function TP.MailShows()
+  return view.page ~= nil and view.page:IsVisible() and true or false
 end
 
 local function Icon(mail)
@@ -209,24 +213,39 @@ local function Build(page)
     row.text[3]:SetText(mail.cod > 0 and UI.ORANGE .. "wants|r " .. TP.Money(mail.cod) or mail.money > 0 and TP.Money(mail.money) or "")
     row.text[4]:SetText(Left(mail.days))
   end, function(mail)
-    view.chosen = mail
+    local key = mail.name .. mail.index
+
+    -- a second click opens it
+    if view.clicked == key then
+      TP.Letter.Read(mail)
+    end
+
+    view.clicked, view.chosen = view.clicked ~= key and key or nil, mail
   end)
   view.none = UI.Label(box, "GameFontHighlight", 60, -96, TP.WIDE - 120, "CENTER")
   view.go = UI.Quiet(UI.Push(box, "Open my mailbox", TP.WIDE / 2 - 90, -140, 180, function() TP.CollectMail() end))
 
-  view.take = UI.Quiet(UI.Push(page, "", 0, -297, 190, TakeOne))
-  view.money = UI.Quiet(UI.Push(page, "Only the gold", 196, -297, 110, function() TP.CollectMail({ money = true, kind = kind ~= "all" and kind or nil }) end))
+  view.take = UI.Quiet(UI.Push(page, "", 0, -297, 180, function() TP.TakeMail(view.chosen) end))
+  view.read = UI.Quiet(UI.Push(page, "Read it", 186, -297, 70, function() TP.Letter.Read(view.chosen) end))
+  UI.Tip(view.read, "Read it", "Shows what's written in it, and everything that's in it. A second click on a mail does the same.")
+  view.money = UI.Quiet(UI.Push(page, "Only the gold", 262, -297, 100, function() TP.CollectMail({ money = true, kind = kind ~= "all" and kind or nil }) end))
   UI.Tip(view.money, "Only the gold", "Takes the gold out and leaves the items where they are. For full bags.")
-  view.write = UI.Quiet(UI.Push(page, "Write a letter", TP.WIDE - 104, -297, 104, function()
-    TP.Close()
-    MailFrameTab_OnClick(nil, 2)
-  end))
-  UI.Tip(view.write, "Write a letter", "Opens the game's own page for it. It's right behind this window.")
-  view.itself = UI.Tick(page, 316, -296, 240, "Open this page by itself at a mailbox", function(on) TP.opt.post = on end)
-  UI.Tip(view.itself, "Open this page by itself at a mailbox", "In place of the game's own list. That one is still there, behind this window.")
+  view.write = UI.Quiet(UI.Push(page, "Write a letter", TP.WIDE - 104, -297, 104, function() TP.Letter.Write() end))
+  UI.Tip(view.write, "Write a letter", "To anybody, with up to twelve things in it, with gold, or with cash on delivery.")
+  view.itself = UI.Tick(page, 370, -296, 176, "In place of the game's window", function(on)
+    TP.opt.post = on
+    TP.HushMail()
+
+    -- without the tick it's there right away
+    if not on then
+      TP.GameMail(1)
+    end
+  end)
+  UI.Tip(view.itself, "In place of the game's window", "At a mailbox this page opens, and the game's own mail window stays shut. Without the tick that one is back.")
 
   view.bar = UI.Bar(page)
   view.all = UI.Big(UI.Push(view.bar, "", TP.WIDE - 178, -8, 170, CollectKind))
+  TP.Letter.Build(page)
 end
 
 -- what stays in the mailbox, and why, in one line
@@ -297,6 +316,22 @@ local function RefreshBar(box, work, wait)
 end
 
 local function Refresh()
+  local other = TP.Letter.Refresh()
+
+  for _, part in ipairs({ view.box, view.bar, view.itself, view.write }) do
+    UI.Show(part, not other)
+  end
+
+  if other then
+    view.chips:Set({}, kind)
+
+    for _, part in ipairs({ view.take, view.read, view.money }) do
+      UI.Show(part, false)
+    end
+
+    return
+  end
+
   local work, wait = TP.Mailing()
   local there, box, mails = TP.AtMail(), TP.Mailbox(), TP.Mails() or {}
   local chips = {}
@@ -339,6 +374,8 @@ local function Refresh()
   local one = view.chosen
 
   UI.Show(view.take, one)
+  UI.Show(view.read, one)
+  UI.Enable(view.write, there)
   view.take:SetText(one and (one.kind == "cod" and format("Pay %s and take it", TP.Coins(one.cod)) or one.kind == "support" and "This one, and throw it away" or "Only this one") or "")
   UI.Enable(view.take, one and not work and (one.kind == "support" or one.kind == "cod" and GetMoney() >= one.cod or one.kind ~= "cod" and (one.money > 0 or one.items > 0)))
   UI.Show(view.money, there)
@@ -353,6 +390,8 @@ TP.Page({
   icon = "INV_Letter_15", place = 7,
   build = Build,
   refresh = Refresh,
+  show = function() TP.Letter.Show() end,
+  hide = function() TP.Letter.Hide() end,
   parts = function() return { all = view.all, money = view.money, box = view.box, kinds = { view.page, 0, 2, TP.WIDE, 24 }, take = view.take } end,
   news = function()
     local box = TP.Mailbox()

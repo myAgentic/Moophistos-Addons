@@ -3,7 +3,7 @@
 local ADDON, TP = ...
 
 local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
-local format, match, sub = string.format, string.match, string.sub
+local format, gsub, match, sub = string.format, string.gsub, string.match, string.sub
 
 local ART = "Interface\\AddOns\\" .. ADDON .. "\\"
 
@@ -12,21 +12,21 @@ local UI = {}
 TP.UI = UI
 
 UI.GOLD, UI.GREY, UI.GREEN, UI.ORANGE, UI.RED = "|cffffd100", "|cffb5ada2", "|cff60e070", "|cffff9040", "|cffff7868"
-UI.DARKRED = "|cff8c0d05"               -- on something golden
 
 local R, G, B = 0.91, 0.6, 0.27         -- the color of all edges
 
--- two fonts of its own: dark words on something golden, and the words on a button that's off. Those often say why, so they stay readable.
+-- Two fonts of its own: dark words on something golden, and the words on a button that's off. Those often say why, so they stay readable. Dark words have no shadow, because
+-- right behind them it only smears them.
 UI.DARK, UI.OFF = CreateFont("TradesmanPanelDark"), CreateFont("TradesmanPanelOff")
 UI.DARK:SetFontObject(GameFontNormalSmall)
 UI.DARK:SetTextColor(0.16, 0.07, 0.02)
-UI.DARK:SetShadowColor(1, 0.94, 0.66, 0.6)
+UI.DARK:SetShadowColor(0, 0, 0, 0)
 UI.OFF:SetFontObject(GameFontDisableSmall)
 UI.OFF:SetTextColor(0.62, 0.59, 0.56)
 UI.DARKBIG = CreateFont("TradesmanPanelDarkBig")
 UI.DARKBIG:SetFontObject(GameFontNormal)
 UI.DARKBIG:SetTextColor(0.16, 0.07, 0.02)
-UI.DARKBIG:SetShadowColor(1, 0.94, 0.66, 0.6)
+UI.DARKBIG:SetShadowColor(0, 0, 0, 0)
 
 -- four lines around a frame. layer: where they're drawn. Returns them.
 function UI.Edge(frame, alpha, red, green, blue, layer)
@@ -323,9 +323,21 @@ function UI.Push(parent, text, x, y, width, onClick)
   button:SetWidth(width)
   button:SetHeight(22)
   button:SetPoint("TOPLEFT", x, y)
-  button:SetText(text)
   button:SetDisabledFontObject(UI.OFF)
   button.edge = UI.Edge(button, 1, nil, nil, nil, "OVERLAY")
+
+  -- Words on gold are dark, and so are the g, s and c in them: nobody could read a golden one there.
+  local write = button.SetText
+
+  function button:SetText(words)
+    if words and (self.look == "main" or self.look == "golden") then
+      words = gsub(words, "|c%x%x%x%x%x%x%x%x(%a)|r", "%1")
+    end
+
+    write(self, words)
+  end
+
+  button:SetText(text)
   Face(button, "Disabled"):SetTexture(0.13, 0.115, 0.11, 0.95)
   Face(button, "Highlight"):SetTexture(1, 0.92, 0.75, 0.16)
   button:SetScript("OnClick", function(self, which)
@@ -334,6 +346,16 @@ function UI.Push(parent, text, x, y, width, onClick)
   end)
 
   return UI.Look(button, "main")
+end
+
+-- Two buttons below each other, or next to each other in one line at y when there has to be room above them. one, two: where they are otherwise.
+function UI.Halves(first, second, y, x, one, two, width)
+  first:ClearAllPoints()
+  second:ClearAllPoints()
+  first:SetPoint("TOPLEFT", x, y or one)
+  second:SetPoint("TOPLEFT", y and x + width / 2 + 1 or x, y or two)
+  first:SetWidth(y and width / 2 - 1 or width)
+  second:SetWidth(y and width / 2 - 1 or width)
 end
 
 -- the words on it, dark on gold
@@ -549,6 +571,7 @@ function UI.Flat(parent, x, y, width, onClick)
 
     self.back:SetTexture(color[1], color[2], color[3], 0.95)
     self.label:SetTextColor(look == "main" and 0.16 or 1, look == "main" and 0.07 or 1, look == "main" and 0.02 or 1)
+    self.label:SetShadowColor(0, 0, 0, look == "main" and 0 or 1)
   end
 
   return button
@@ -781,6 +804,23 @@ function UI.Tick(parent, x, y, width, text, onClick, round)
     onClick(self:GetChecked() and true or false)
     TP.Changed()
   end)
+
+  return tick
+end
+
+-- A tick in the form for an offer: with all of your characters, or only with one of them? holder.only is the name of that one, or nil. tick:Read() shows how it stands.
+function UI.Everybody(parent, x, y, width, holder)
+  local tick = UI.Tick(parent, x, y, width, "", function(on)
+    holder.only = not on and TP.name or nil
+    TP.opt.all = on
+  end)
+
+  UI.Tip(tick, "With all of my characters", "Then it's on the list whichever of your characters you play, and each of them can change it. Without the tick only the one that you play now offers it.")
+
+  function tick:Read()
+    self:SetChecked(not holder.only)
+    self.label:SetText("With all of my characters" .. (holder.only and format("%s, now only with %s|r", UI.GREY, holder.only) or ""))
+  end
 
   return tick
 end

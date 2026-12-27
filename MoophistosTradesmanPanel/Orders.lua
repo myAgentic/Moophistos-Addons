@@ -85,8 +85,9 @@ function TP.OrderWaits(order)
     and order.role == "buy" and not order.mine.fine) or false
 end
 
--- the list: those that wait for you, then the other open ones, then the old ones
-function TP.Orders()
+-- the list: those that wait for you, then the other open ones, then the old ones. all: also the open ones of your other characters, with order.of = their name. Those are only for
+-- looking at, because an order is between two characters.
+function TP.Orders(all)
   local list = {}
 
   for id, order in pairs(Orders()) do
@@ -96,8 +97,16 @@ function TP.Orders()
     end
   end
 
+  for name, person in pairs(all and TP.realm.people or {}) do
+    for id, order in pairs(name ~= TP.name and type(person.orders) == "table" and person.orders or {}) do
+      if type(order) == "table" and type(order.at) == "number" and type(order.items) == "table" and not order.over and not order.away then
+        list[#list + 1] = setmetatable({ id = name .. id, of = name }, { __index = order })
+      end
+    end
+  end
+
   local function Rank(order)
-    return order.over and 3 or TP.OrderWaits(order) and 1 or 2
+    return order.over and 3 or order.of and 2.5 or TP.OrderWaits(order) and 1 or 2
   end
 
   table.sort(list, function(a, b)
@@ -401,11 +410,12 @@ local function LetGo(done)
     return
   end
 
-  local need = TP.me.want and (TP.ReadGoods(TP.me.want.items)) or {}
+  local want = TP.MyTrade("want")
+  local need = want and (TP.ReadGoods(want.items)) or {}
 
   for _, order in pairs(Orders()) do
     if order ~= done and order.role == "buy" and TP.OrderState(order) == "offered" then
-      local gone = not TP.me.want
+      local gone = not want
 
       for page, count in pairs(order.items) do
         gone = gone or done.items[page] and count > (need[page] or 0) or false
@@ -484,15 +494,20 @@ end
 -- The same for your DP, as far as your offer says how many you have. What you've offered to others counts as gone, as long as they can say yes.
 -- Returns nil when there's no offer of yours.
 function TP.DPFor(dp, but)
-  if not TP.me.dp then
+  local mine = TP.MyTrade("dp")
+
+  if not mine then
     return nil
   end
 
-  local free = TP.me.dp.amount
+  local free = mine.amount
 
-  for _, order in pairs(Orders()) do
-    if order ~= but and order.role == "sell" and not order.over and not order.deal and order.mine.yes then
-      free = free - order.dp
+  -- all of your characters sell the same DP
+  for _, person in pairs(TP.realm.people) do
+    for _, order in pairs(type(person.orders) == "table" and person.orders or {}) do
+      if order ~= but and order.role == "sell" and not order.over and not order.deal and order.mine.yes then
+        free = free - order.dp
+      end
     end
   end
 

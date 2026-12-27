@@ -1164,6 +1164,26 @@ function TP.BuyAffix(key)
   end)
 end
 
+-- any other item by its name, for example a glyph
+function TP.BuyNamed(name)
+  TP.GoHouse("buy", function()
+    if buy.by ~= "item" then
+      return
+    end
+
+    buy.words = name
+    buy.input:SetText(name)
+
+    if TP.AtAuction() then
+      Look(name)
+    else
+      TP.Tell("Go to an auctioneer to buy it. With the Toolbelt's auction house from Ebonhold's shop it opens from here.", true)
+    end
+
+    TP.Changed()
+  end)
+end
+
 TP.Lines.affixes = function()
   local all, new, _, _, mine = TP.AffixNews()
 

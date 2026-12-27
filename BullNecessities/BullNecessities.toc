@@ -1,9 +1,9 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.2.1 Beta
+## Title: |cffffb347Bull Necessities by Moophisto|r 1.3 Beta
 ## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.2.1
+## Version: 1.3
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -22,7 +22,9 @@ Data\Players.lua
 Data\Paths.lua
 Data\Mini.lua
 Data\Words.lua
+Data\Spelling.lua
 Herd.lua
+Ladder.lua
 Core.lua
 Lang.lua
 Ebonhold.lua
@@ -36,19 +38,24 @@ Wings.lua
 Soon.lua
 Finder.lua
 Tree.lua
+Chosen.lua
 Level.lua
 Leave.lua
 Raids.lua
 Ward.lua
 Belt.lua
+Dust.lua
 Farm.lua
 Lead.lua
 Portals.lua
 Stats.lua
+Meet.lua
 Echoes.lua
 Swap.lua
+Locks.lua
 Lives.lua
 Affixes.lua
+Drops.lua
 Talents.lua
 Glyphs.lua
 Gear.lua
@@ -64,14 +71,21 @@ Setups.lua
 Skills.lua
 Know.lua
 Live.lua
+Folk.lua
+Looks.lua
+Trader.lua
 Chat.lua
 Widgets.lua
+Strip.lua
+Torment.lua
 TalentTrees.lua
 Face.lua
 Figure.lua
 Cheer.lua
 Canvas.lua
 Pointer.lua
+Walk.lua
+Tours.lua
 Window.lua
 Tools.lua
 Mates.lua
@@ -80,7 +94,10 @@ Arrow.lua
 Pins.lua
 ViewBoard.lua
 ViewGear.lua
+ViewGlyphs.lua
+ViewPeek.lua
 ViewAffix.lua
+ViewLearn.lua
 ViewSkills.lua
 PageRoutes.lua
 PageLevel.lua
@@ -88,15 +105,28 @@ PageTomes.lua
 PageWeb.lua
 ViewGoals.lua
 PageTree.lua
+PageAsh.lua
+PagePrestige.lua
+PageEchoes.lua
+PageAnvil.lua
+PageFriends.lua
+PageMoomog.lua
+PageVendor.lua
+Instead.lua
 PageBelt.lua
+ViewDrops.lua
 PageFarm.lua
 PagePortals.lua
 PageFrost.lua
 Chat.xml
+Later.lua
+Spelling.lua
+Emotes.lua
 PageChat.lua
 ChatGame.lua
 Debug.lua
 Panel.lua
+Little.lua
 Modules.lua
 PageSettings.lua
 Guide.lua

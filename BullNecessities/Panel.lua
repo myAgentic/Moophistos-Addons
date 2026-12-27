@@ -48,10 +48,10 @@ function BN.OpenPanel(what)
   local x, y = BN.WindowPlace()
 
   if state == "on" then
-    BN.CloseWindow()
+    BN.MakeWay()
     BN.Safe(There().Open, what, x, y)
   elseif state == "old" and SlashCmdList.TRADESMAN then
-    BN.CloseWindow()
+    BN.MakeWay()
     BN.Safe(SlashCmdList.TRADESMAN, what or "home")
   else
     return false
@@ -65,7 +65,7 @@ local function Shopping(name, ...)
   local panel = There()
 
   if panel and type(panel[name]) == "function" then
-    BN.CloseWindow()
+    BN.MakeWay()
     BN.Safe(panel[name], ...)
   else
     BN.OpenPage("panel")
@@ -75,6 +75,11 @@ end
 -- what's for sale with this affix, by the number of its family, at rank V. nil: everything that the build that you follow is missing
 function BN.BuyAffix(family)
   Shopping("BuyAffix", family)
+end
+
+-- any item by its name, for example a glyph
+function BN.BuyNamed(name)
+  Shopping("BuyNamed", name)
 end
 
 -- the tomes that the build is missing that you follow
@@ -113,7 +118,8 @@ function page.shut()
     BN.Safe(There().Close)
   end
 
-  BN.CloseWindow()
+  BN.ClosePage("panel")
+  BN.ClosePage("crafts")
 end
 
 crafts.shut = page.shut
@@ -126,10 +132,10 @@ function ranks.go()
   local state, x, y = State(RANKS), BN.WindowPlace()
 
   if state == "on" then
-    BN.CloseWindow()
+    BN.MakeWay()
     BN.Safe(There(RANKS).Open, x, y)
   elseif state == "old" and SlashCmdList.MOORANKS then
-    BN.CloseWindow()
+    BN.MakeWay()
     BN.Safe(SlashCmdList.MOORANKS, "")
   else
     return false
@@ -149,7 +155,7 @@ function ranks.shut()
     _G.MooRanksWindow:Hide()
   end
 
-  BN.CloseWindow()
+  BN.ClosePage("ranks")
 end
 
 -- the guide to a Tormented Artisan, on the panel's page Professions
@@ -196,10 +202,7 @@ BN.Page(crafts)
 BN.Page(page)
 
 BN.Start(function()
-  local way = { name = BN.TITLE, picture = BN.ART .. "Icon", open = function(x, y)
-    BN.OpenPage(BN.LastPage())
-    BN.PlaceWindow(x, y)
-  end }
+  local way = { name = BN.TITLE, picture = BN.ART .. "Icon", open = BN.OpenOverview }
 
   for _, folder in ipairs({ NAME, RANKS }) do
     local one = There(folder)

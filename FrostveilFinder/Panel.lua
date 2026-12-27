@@ -495,6 +495,13 @@ local function Build()
     end
   end)
 
+  panel.walk = FF.Flat(panel, "quiet")
+  panel.walk:SetWidth(82)
+  panel.walk:SetHeight(18)
+  panel.walk:SetPoint("TOPRIGHT", -53, -8)
+  panel.walk:SetText("Walkthrough")
+  panel.walk:SetScript("OnClick", FF.Walkthrough)
+  FF.Explain(panel.walk, "Walkthrough", "Moophisto shows you this page step by step.")
   panel.tabs = {}
   Tab("gifts", "Gifts, Presents", PAD, 90)
   Tab("mine", "My finds", PAD + 93, 58)
@@ -528,7 +535,7 @@ local function Build()
   local right = PAD + (inner - 6) / 2 + 6
 
   panel.arrow = Button("Start the arrow", PAD, y, function() FF.ShowArrow(not FF.db.arrow) end, inner, nil, "main", "It points to the nearest one that your account hasn't opened, and then to the next.")
-  Button("Skip this one", PAD, y - 31, FF.Skip, nil, nil, nil, "On to the next one. This one comes again tomorrow, or with /fv reset.")
+  panel.skip = Button("Skip this one", PAD, y - 31, FF.Skip, nil, nil, nil, "On to the next one. This one comes again tomorrow, or with /fv reset.")
   panel.add = {}
   AddButton("g", PAD, y - 55)
   AddButton("p", right, y - 55)
@@ -546,6 +553,8 @@ local function Build()
     "As soon as somebody else opens one, too, it isn't only possible any more.")
 
   local travel = Button("TP to nearest waystone", right, y - 31, function() FF.TravelNear(FF.target) end)
+
+  panel.travel = travel
 
   travel:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -567,9 +576,10 @@ local function Build()
 
   local third = (inner - 10) / 3
 
-  Button("Export a code", PAD, y - 146, function() FF.OpenExport() end, third, nil, "quiet", "All of your finds as text, for somebody without this addon's channel.")
-  Button("Import a code", PAD + third + 5, y - 146, function() FF.OpenImport() end, third, nil, "quiet", "Takes the finds out of a code that somebody has posted.")
-  Button("Settings", PAD + 2 * (third + 5), y - 146, function() FF.OpenMenu() end, third, nil, "quiet", "Sound, pop-ups, the chat tab, the icons on the map, and more. The same menu as with a right-click on the button at the minimap.")
+  panel.codes = {}
+  panel.codes[1] = Button("Export a code", PAD, y - 146, function() FF.OpenExport() end, third, nil, "quiet", "All of your finds as text, for somebody without this addon's channel.")
+  panel.codes[2] = Button("Import a code", PAD + third + 5, y - 146, function() FF.OpenImport() end, third, nil, "quiet", "Takes the finds out of a code that somebody has posted.")
+  panel.codes[3] = Button("Settings", PAD + 2 * (third + 5), y - 146, function() FF.OpenMenu() end, third, nil, "quiet", "Sound, pop-ups, the chat tab, the icons on the map, and more. The same menu as with a right-click on the button at the minimap.")
   FF.BuildMine(panel.mine, -62)
   FF.BuildEvent(panel.event, -62)
   FF.BuildGroups(panel.groups, -62)
@@ -591,6 +601,13 @@ local function Build()
     if since >= 1 then
       since = 0
       FF.Refresh()
+
+      -- the first time that somebody sees a page
+      for page in pairs(panel.tabs) do
+        if panel[page]:IsShown() then
+          FF.OfferWalk(page)
+        end
+      end
     end
   end)
   panel:SetScript("OnShow", function()

@@ -13,7 +13,7 @@ local PLACES, TALL = 9, 26
 local BOSSES = 5                        -- bosses below the places of a material
 
 local page = { name = "farm", title = "Moo's Farm", plain = "where to get what", moo = 10, hat = "HatFarm", tip =
-  "Cloth, leather, ore, herbs, tomes: which creatures have it and where they stand. Moophisto leads you from one group of them to the next." }
+  "Cloth, leather, ore, herbs, tomes, affixes: who has it, how often, and where. Moophisto leads you there, and from one group of creatures to the next." }
 
 local text = ""                         -- what's in the search
 local open                              -- the group whose things are shown
@@ -63,6 +63,13 @@ local function Levels(one)
   return one.low == one.high and tostring(one.low) or format("%d-%d", one.low, one.high)
 end
 
+-- the rank that you know, or else which specialization it's for
+local function Knows(affix)
+  local rank = BN.LearnedAffix(affix.family)
+
+  return rank and (rank >= 5 and UI.GREEN or UI.WHITE) .. (BN.ROMAN[rank] or rank) .. "|r" or affix.spec ~= "" and UI.GREY .. (string.match(affix.spec, "^(%a+) ") or affix.spec) .. "|r" or ""
+end
+
 local function Percent(chance)
   return gsub(format("%.1f", chance), "%.0$", "") .. "%"
 end
@@ -93,7 +100,7 @@ local function PlaceTip(one)
 end
 
 function page.build(frame)
-  part.search = UI.Input(frame, 0, -2, LEFT, 40, "Search, tomes too", function(value) text = strtrim(value) end)
+  part.search = UI.Input(frame, 0, -2, LEFT, 40, "Search, tomes and affixes too", function(value) text = strtrim(value) end)
 
   local box = UI.Box(frame, 0, -30, LEFT, ROWS * HIGH + 6)
 
@@ -115,12 +122,12 @@ function page.build(frame)
       local short = gsub(thing.name, "^Tome of Echo: ", "")
       local tome = short ~= thing.name
 
-      row.icon:SetTexture(GetItemIcon(thing.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
+      row.icon:SetTexture(thing.icon or GetItemIcon(thing.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
       -- every one of them begins like that, and then there's no room for the word that you look for
-      row.name:SetText(short)
-      row.count:SetText(tome and UI.GREY .. "tome|r" or item.need and (item.need > 0 and format("%s%d/%d|r", item.have >= item.need and UI.GREEN or UI.WHITE, item.have, item.need) or tostring(item.have)) or "")
+      row.name:SetText(thing.affix and BN.Kind(thing.affix.sort, short) or short)
+      row.count:SetText(thing.affix and Knows(thing.affix) or tome and UI.GREY .. "tome|r" or item.need and (item.need > 0 and format("%s%d/%d|r", item.have >= item.need and UI.GREEN or UI.WHITE, item.have, item.need) or tostring(item.have)) or "")
       item.tipTitle = thing.name
-      item.tip = item.from == "track" and format("You track it in Moophisto's Tradesman Panel, and you have %d.", item.have) or item.need and format("%s wants %d, and you have %d.", item.from == "contract" and "The call board" or item.from == "wishlist" and "Your wishlist" or
+      item.tip = thing.affix and format("%s, for %s.\n\n%s.\n\n%s", BN.Kind(thing.affix.sort), BN.Drops.Who(thing.affix), thing.affix.what, BN.Drops.Line(thing.affix) or "") or item.from == "track" and format("You track it in Moophisto's Tradesman Panel, and you have %d.", item.have) or item.need and format("%s wants %d, and you have %d.", item.from == "contract" and "The call board" or item.from == "wishlist" and "Your wishlist" or
         "Your queue", item.need, item.have) or nil
     else
       local group = item.group
@@ -142,13 +149,16 @@ function page.build(frame)
     end
   end)
 
-  -- the right side
-  part.icon = UI.Icon(frame, AT, -2, 32, "ARTWORK")
-  part.name = UI.Line(frame, "GameFontNormalLarge", AT + 40, -2, RIGHT - 44)
-  part.sum = UI.Line(frame, "GameFontHighlightSmall", AT + 40, -22, RIGHT - 44)
+  -- the right side: one for things, and one for affixes (ViewDrops.lua)
+  part.drops = BN.DropsView(frame, AT, RIGHT)
+  part.plain = CreateFrame("Frame", nil, frame)
+  part.plain:SetAllPoints()
+  part.icon = UI.Icon(part.plain, AT, -2, 32, "ARTWORK")
+  part.name = UI.Line(part.plain, "GameFontNormalLarge", AT + 40, -2, RIGHT - 44)
+  part.sum = UI.Line(part.plain, "GameFontHighlightSmall", AT + 40, -22, RIGHT - 44)
   part.sum:SetTextColor(0.72, 0.67, 0.74)
 
-  local side = UI.Box(frame, AT, -42, RIGHT, PLACES * TALL + 22)
+  local side = UI.Box(part.plain, AT, -42, RIGHT, PLACES * TALL + 22)
 
   part.heads = {}
 
@@ -185,12 +195,12 @@ function page.build(frame)
     end
   end, function(one) place = one end)
 
-  part.about = UI.Label(frame, "GameFontHighlightSmall", AT + 2, -304, RIGHT - 4)
+  part.about = UI.Label(part.plain, "GameFontHighlightSmall", AT + 2, -304, RIGHT - 4)
   part.about:SetTextColor(0.72, 0.67, 0.74)
-  part.wantWord = UI.Line(frame, "GameFontHighlightSmall", AT + 2, -350, 66)
+  part.wantWord = UI.Line(part.plain, "GameFontHighlightSmall", AT + 2, -350, 66)
   part.wantWord:SetText("How many")
-  part.want = UI.Input(frame, AT + 60, -344, 52, 5, "any", function(value) part.goal = tonumber(value) end)
-  part.go = UI.Button(frame, "", AT + 124, -340, 176, function()
+  part.want = UI.Input(part.plain, AT + 60, -344, 52, 5, "any", function(value) part.goal = tonumber(value) end)
+  part.go = UI.Button(part.plain, "", AT + 124, -340, 176, function()
     if part.on then
       Farm.End()
       BN.SetMode(nil)
@@ -203,7 +213,7 @@ function page.build(frame)
     return part.on and "Moophisto is free again." or "Moophisto goes to the nearest group of them. When you've been there it goes on to the next one, and it comes back when they do." .. ((BN.Mode() == "routes" or
       BN.Mode() == "level") and "\n\nWhat's on right now waits, and one click brings it back when you have enough." or "")
   end)
-  part.travel = UI.Button(frame, "Teleport", AT + 308, -340, 98, function()
+  part.travel = UI.Button(part.plain, "Teleport", AT + 308, -340, 98, function()
     local spot = place and (place.dungeon or place)
     local stone = spot and spot.x and BN.StoneNear(spot)
 
@@ -252,6 +262,13 @@ function page.refresh()
 
   jump = false
   part.list:Set(list, text ~= "" and "Nothing has these words. Tomes need three letters." or "")
+  UI.Show(part.drops, chosen.affix ~= nil)
+  UI.Show(part.plain, chosen.affix == nil)
+
+  if chosen.affix then
+    BN.HeadLine(Farm.On() and Farm.Run().thing.id ~= chosen.id and format("Farming: %s", Farm.Run().thing.name) or "")
+    return part.drops:Refresh(chosen)
+  end
 
   local bags, banks = BN.Have(chosen.id)
   local places = {}
@@ -349,13 +366,13 @@ end
 
 -- more: the number of an item that something else has asked for, or words to look for
 function page.show(more)
-  local thing = tonumber(more) and Farm.Thing(more) or more and Farm.Named(more)
+  local thing = more and (Farm.Thing(more) or not tonumber(more) and Farm.Named(more))
 
   local before = chosen
 
   if thing then
-    chosen, place, clicked = thing, nil, thing.group and thing.group.key
-    open = thing.group and thing.group.key or open
+    chosen, place, clicked = thing, nil, thing.group and thing.group.key or thing.affix and (thing.affix.classes == 0 and "affixes" or "affixclass") or nil
+    open = clicked or open
     -- a tome is only in the list when somebody looks for it
     text = thing.tome and gsub(thing.name, "^Tome of Echo: ", "") or ""
     part.search:Write(text)
@@ -374,6 +391,11 @@ function page.show(more)
   end
 
   BN.AskBoard()
+end
+
+-- what a walkthrough can point at
+page.parts = function()
+  return setmetatable({ right = page.frame and { page.frame, AT, 0, RIGHT, 332 }, gobutton = part.drops and part.drops:IsShown() and part.drops.go or part.go }, { __index = part })
 end
 
 BN.Page(page)

@@ -4,11 +4,11 @@
 local _, BN = ...
 
 local Chat = BN.Chat
-local gsub, lower, match = string.gsub, string.lower, string.match
+local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match
 
--- The keys. Whatever you've given to the game's own "Open Chat" and "Reply" clicks on one of these two buttons, as long as the tick is on. The game's key settings stay as they are.
+-- The keys. Whatever you've given to the game's own "Open Chat", "Reply" and "Open Chat Slash" clicks on one of these buttons, as long as the tick is on. The game's key settings stay as they are.
 
-local KEYS = { { "OPENCHAT", "BullNecessitiesEnter" }, { "REPLY", "BullNecessitiesAnswer" } }
+local KEYS = { { "OPENCHAT", "BullNecessitiesEnter" }, { "REPLY", "BullNecessitiesAnswer" }, { "OPENCHATSLASH", "BullNecessitiesSlash" } }
 local owner = CreateFrame("Frame")
 local given = ""                        -- the keys that they have right now
 
@@ -20,8 +20,10 @@ for index, one in ipairs(KEYS) do
   button:SetScript("OnClick", function()
     if index == 1 then
       BN.WriteChat(BN.KeyLetters(one[1]))
-    else
+    elseif index == 2 then
       BN.AnswerChat(BN.KeyLetters(one[1]))
+    else
+      BN.SlashChat()
     end
   end)
 end
@@ -101,6 +103,59 @@ if ChatFrame_SendTell then
   end)
 end
 
+-- Ebonhold's windows write the code of an Echo or a boss into the game's own line when you click with Shift. It belongs into the line of Moo Chat then, unless you're writing something in the game's one.
+local moving = false
+
+local function Move(text)
+  if moving or not Taken() or not match(tostring(text or ""), "^{%a+:[%d:]+}$") then
+    return
+  end
+
+  moving = true
+  Quit()
+
+  -- nobody is there to write to
+  if not BN.ChatInsert(text) then
+    ChatFrame_OpenChat(text)
+  end
+
+  moving = false
+end
+
+if ChatFrame_OpenChat then
+  hooksecurefunc("ChatFrame_OpenChat", Move)
+end
+
+for index = 1, NUM_CHAT_WINDOWS or 1 do
+  local line = _G["ChatFrame" .. index .. "EditBox"]
+
+  if line and line.Insert then
+    hooksecurefunc(line, "Insert", function(self, text)
+      if self:GetText() == text then
+        self:SetText("")
+        Move(text)
+      end
+    end)
+  end
+end
+
+-- An Echo of this addon's own lists, with Shift. Says whether you've clicked with Shift.
+function BN.LinkEcho(id, quality)
+  if not id or not IsShiftKeyDown() then
+    return false
+  end
+
+  local code, line = format("{echo:%d:%d}", id, quality or 0), ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
+
+  if line then
+    line:Insert(code)
+  elseif not Taken() or not BN.ChatInsert(code) then
+    ChatFrame_OpenChat(code)
+  end
+
+  return true
+end
+
 -- what you say in the game's own line
 if ChatEdit_SendText then
   hooksecurefunc("ChatEdit_SendText", function() BN.ChatTyped() end)
@@ -126,21 +181,26 @@ local hidden = false
 
 away:Hide()
 
+local function Keep(frame)
+  if homes[frame] then
+    return
+  end
+
+  local home = { parent = frame:GetParent(), strata = frame:GetFrameStrata(), level = frame:GetFrameLevel() }
+
+  for index = 1, frame:GetNumPoints() do
+    home[index] = { frame:GetPoint(index) }
+  end
+
+  homes[frame] = home
+end
+
 local function Move(frame, to)
   if not frame or frame:GetParent() == to then
     return
   end
 
-  if not homes[frame] then
-    local home = { parent = frame:GetParent(), strata = frame:GetFrameStrata(), level = frame:GetFrameLevel() }
-
-    for index = 1, frame:GetNumPoints() do
-      home[index] = { frame:GetPoint(index) }
-    end
-
-    homes[frame] = home
-  end
-
+  Keep(frame)
   frame:SetParent(to)
 end
 
@@ -161,22 +221,72 @@ local function Home(frame)
   end
 end
 
--- the game's line stays, for commands. It lies on top of Moo Chat's own one.
+-- The game's line stays, for the few commands that only it can do. It lies on top of Moo Chat's own one. Ebonhold puts it below the game's chat again now and then, so this looks every time.
+local function Over(line, view)
+  Keep(line)
+
+  if line:GetParent() ~= UIParent then
+    line:SetParent(UIParent)
+  end
+
+  local _, to = line:GetPoint(1)
+
+  if view and (to ~= view.box or line:GetNumPoints() ~= 2) then
+    homes[line].moved = true
+    line:ClearAllPoints()
+    line:SetPoint("LEFT", view.box, "LEFT", -10, 0)
+    line:SetPoint("RIGHT", view.send, "RIGHT", 10, 0)
+  end
+end
+
 local function Line(name)
-  local line, view = _G[name .. "EditBox"], BN.ChatLine()
+  local line = _G[name .. "EditBox"]
+
+  if line then
+    Over(line, BN.ChatLine())
+  end
+end
+
+-- It has just opened, for this view of Moo Chat. Its own ground can be gone or black, so it gets one from here, for as long as one writes in it.
+local ground
+
+function BN.LineOver(view)
+  local line = ChatEdit_GetActiveWindow and ChatEdit_GetActiveWindow()
 
   if not line then
     return
   end
 
-  Move(line, UIParent)
+  Over(line, view)
+  line:SetFrameStrata("DIALOG")
+  line:SetFrameLevel(20)
+  line:SetAlpha(1)
 
-  if view and homes[line] and homes[line].moved ~= view then
-    homes[line].moved = view
-    line:ClearAllPoints()
-    line:SetPoint("LEFT", view.box, "LEFT", -10, 0)
-    line:SetPoint("RIGHT", view.send, "RIGHT", 10, 0)
+  if not ground then
+    ground = CreateFrame("Frame", nil, UIParent)
+    ground:SetFrameStrata("DIALOG")
+    BN.UI.Fill(ground, 0.03, 0.02, 0.05, 1)
+    BN.UI.Edge(ground, 0.75)
+    ground:SetScript("OnUpdate", function(self)
+      if ChatEdit_GetActiveWindow() == self.line and self.line:IsVisible() then
+        return
+      end
+
+      self:Hide()
+
+      -- while the game's chat is there, that line belongs to it
+      if not BN.ChatOnly() and homes[self.line] then
+        Home(self.line)
+      end
+    end)
   end
+
+  ground.line = line
+  ground:SetFrameLevel(10)
+  ground:ClearAllPoints()
+  ground:SetPoint("TOPLEFT", view.box, -1, 1)
+  ground:SetPoint("BOTTOMRIGHT", view.send, 1, -1)
+  ground:Show()
 end
 
 local function Look()

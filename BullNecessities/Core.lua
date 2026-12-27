@@ -30,10 +30,30 @@ local DEFAULTS = {
   cheer = true,                         -- thumbs up when something is done
   bar = "auto",                         -- the bar with the tools: "on", "off", or by itself for those who have a few of them
   barfold = false,                      -- only its head is left of it
+  barway = "left",                      -- where its tabs unfold: right, down, left or up
   modules = true,                       -- the bar with a tab for every module
   modfold = false,                      -- folded up
+  modway = "left",
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
   saveboard = true,                     -- and so are materials that profession contracts ask for
+  typos = true,                         -- fixes them while you write in Moo Chat
+  offline = "ask",                      -- a whisper to somebody who isn't online: "ask", "keep" it until he's back, or "never"
+  ownash = true,                        -- own windows in the place of Ebonhold's: the ash tree, Echoes, prestige, looks
+  ownechoes = true,
+  ownprestige = true,
+  ownanvil = true,
+  ownfriends = true,                    -- and in the place of the game's one for friends and guild
+  ownmog = true,
+  ownvendor = true,                     -- and in the place of the game's one at a vendor
+  overview = false,                     -- all modules in one window with a menu, instead of one window for each
+  emotes = true,                        -- the bar with quick emotes at Moo Chat
+  saveboe = true,                       -- and gear that binds when it's equipped, blue or better
+  boelow = 0,                           -- from which item level
+  boehigh = 0,                          -- to which one, 0: without an end
+  dust = false,                         -- gear is disenchanted instead of sold
+  dustlow = 0,                          -- the same for that
+  dusthigh = 0,
+  dustmost = 3,                         -- green 2, blue 3 or purple 4 at most
   savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
   autosell = false,                     -- the vendor's list gets sold between fights, with a bar and a No
   scale = 100,                          -- its size in percent
@@ -55,7 +75,8 @@ local DEFAULTS = {
   board = true,                         -- turn in and take by itself at a board
   claim = true,                         -- turn in whatever is done, also when nothing is on
   raids = true,                         -- take the daily and weekly contracts for raids by itself
-  once = true,                          -- ask before Torment contracts, because each of them works once for the whole account
+  dungeons = true,                      -- and those for dungeons
+  once = true,                          -- ask before the ones that work once for the whole account, like those for a Torment
   outgrown = 40,                        -- leave out contracts that pay less than this many percent because you're past their level
   forty = false,                        -- has the first number for that, 60, been put away?
   -- Moovelong
@@ -64,9 +85,10 @@ local DEFAULTS = {
   home = 10101,                         -- the waystone for that: Kharanos, or another one of BN.HOMES, or 0 for the nearest healer
   boardtoo = true,                      -- and the call board's contracts for the same dungeon
   giveup = true,                        -- give those up that aren't done when you leave it
+  meet = true,                          -- the tooltip of a player says when they have this addon, too
   quests = true,                        -- take and turn in the quests of the guide by itself
   find = true,                          -- join the random dungeon finder by itself when a contract is for a dungeon
-  wait = 4,                             -- seconds before it leaves or joins a dungeon by itself
+  pause = 2,                            -- seconds before it leaves or joins a dungeon by itself
   northrend = true,                     -- contracts for dungeons in Northrend, with a warning
   outland = false,                      -- and for these only with a tick, or when you choose one yourself
   gnomeregan = false,
@@ -86,7 +108,11 @@ local DEFAULTS = {
   keep = 3,                             -- rerolls that stay for later
   swap = false,                         -- at level 80: forget what isn't in the build with orbs, by itself
   orbkeep = 0,                          -- orbs that stay
+  tomes = true,                         -- at level 1: switch off the tomes that the build doesn't want
+  tally = false,                        -- the small list with the Echoes of the build
+  locks = true,                         -- lock the important Echoes of the build that you follow, so that they come along into the next life
   banish = true,                        -- banish what's on the never list
+  special = false,                      -- ask about a specialization, an Echo from the memory, and three that are never wanted
   tips = true,                          -- which stats of your build an item has, in its tooltip
   -- Moo Chat
   chat = true,                          -- it writes down what's said
@@ -279,6 +305,11 @@ local function Load()
     BN.opt.forty = true
   end
 
+  -- It used to wait for 4 seconds before it joined or left a dungeon. Whoever has chosen another number keeps it.
+  if BN.opt.wait then
+    BN.opt.pause, BN.opt.wait = BN.opt.pause or BN.opt.wait ~= 4 and tonumber(BN.opt.wait) or nil, nil
+  end
+
   -- The first try asked before it took an Echo. Who was never asked gets what a new player gets.
   if BN.opt.asked == false then
     BN.opt.echoes = nil
@@ -326,7 +357,7 @@ BN.On("PLAYER_LOGIN", function()
     BullNecessitiesDB.herd = {}
   end
 
-  MooHerd:Join("B", BN.TITLE, BN.VERSION, BullNecessitiesDB.herd)
+  MooHerd:Join("B", BN.TITLE, BN.VERSION, BullNecessitiesDB.herd, GetAddOnMetadata(ADDON, "X-Public"))
 
   for _, run in ipairs(starts) do
     Safe(run)

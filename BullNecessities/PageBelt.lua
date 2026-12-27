@@ -18,9 +18,7 @@ local part = { tools = {}, frames = {} }
 local view, shelf = nil, "next"         -- board, vendor, loot or salvage. shelf: which list the vendor shows
 
 Belt.VIEWHIGH = HIGH
-local chosen                            -- the piece of gear on the page salvage: its link and place
 local affixes = "all"                   -- what the tool Affixes shows: all of them, or learn
-local lower = false                     -- and whether gear with ranks below V is on the list. Nobody is ever asked to learn those.
 
 function page.running()
   return Belt.SellsItself() and Belt.Owns("vendor") or Belt.Looting()
@@ -80,7 +78,7 @@ local function Saves(parent, x, y, width)
   local saves = {}
 
   saves.saveown = UI.Tick(parent, "Save Ebonhold's items: Tormented Cloth, leather, tomes", x, y, width, function(on) Belt.SetSave("saveown", on) end)
-  saves.saveboard = UI.Tick(parent, "Save materials for contracts: linen, wool, silk, ore", x, y - 18, width, function(on) Belt.SetSave("saveboard", on) end)
+  saves.saveboard = UI.Tick(parent, "Save materials for contracts: linen, wool, silk, ore", x, y - 17, width, function(on) Belt.SetSave("saveboard", on) end)
   UI.Tip(saves.saveown, "Save Ebonhold's items", "What only exists on Ebonhold is never sold, whatever the rules say, and auto loot picks it up. Gear of a Torment isn't meant by that, it's sold by your rules.")
   UI.Tip(saves.saveboard, "Save materials for contracts", "Cloth, leather, ore, herbs, meat, essences and the like, and whatever a profession contract on the call board has ever asked for. It's never sold, "
     .. "whatever the rules say, and auto loot picks it up.")
@@ -129,20 +127,42 @@ local function BuildVendor(frame)
     vendor.rules[one[1]] = Switch(left, one[2], 12 + (index - 1) % 4 * 74, -111 - math.floor((index - 1) / 4) * 23, 70, nil, function() Belt.SetRule(one[1], not Belt.Rule(one[1])) end)
   end
 
-  vendor.sells = UI.Tick(left, "Sell by itself between fights", 12, -161, 290, function(on) Belt.SetSelling(on) end)
+  vendor.sells = UI.Tick(left, "Sell by itself between fights", 12, -154, 290, function(on) Belt.SetSelling(on) end)
   UI.Tip(vendor.sells, "Sell by itself between fights", "When eight things have come together, or when your bags are nearly full, what's on the list at the right is sold after a fight. You see it four seconds "
     .. "before, with a No. What's on Never stays.")
-  vendor.repairs = UI.Tick(left, "Repair by itself when a fight ends", 12, -178, 290, function(on) Belt.SetRule("vendorAutoRepair", on) end)
-  vendor.saves = Saves(left, 12, -200, 294)
-  vendor.savegood = UI.Tick(left, "Save good gear: upgrades, new V affixes, dear things", 12, -236, 294, function(on) Belt.SetSave("savegood", on) end)
+  vendor.repairs = UI.Tick(left, "Repair by itself when a fight ends", 12, -170, 290, function(on) Belt.SetRule("vendorAutoRepair", on) end)
+  vendor.saves = Saves(left, 12, -186, 294)
+  vendor.saveboe = UI.Tick(left, "Save BoEs, blue or better", 12, -235, 186, function(on) Belt.SetSave("saveboe", on) end)
+  UI.Tip(vendor.saveboe, "Save BoEs, blue or better", "Gear that binds when it's equipped, and that nobody has equipped yet, is never sold, whatever the rules say: you can still sell it to other players or give it to "
+    .. "another character of yours. What's soulbound goes by your rules.")
+  vendor.savegood = UI.Tick(left, "Save good gear: upgrades, new V affixes, dear things", 12, -219, 294, function(on) Belt.SetSave("savegood", on) end)
   UI.Tip(vendor.savegood, "Save good gear", "Never sold, whatever the rules say: for every place on your body the best thing in your bags that beats what you wear, one piece for every affix V that you don't know yet or that "
     .. "your build wants, and what the auction house pays three times as much for, from 100 gold on. The list Never says which is which.")
-  vendor.note = Note(left, 12, -259, LEFT - 24)
-  vendor.epics = UI.Button(left, "Switch it off", LEFT - 100, -274, 90, function() Belt.SetRule("sellEverything", false) end, "danger", 20)
+  vendor.boes = UI.Levels(left, 204, -235, "boelow", "boehigh", "Item level of the BoEs that are saved", "Only those from this item level to that one are saved. Empty: without a limit.", function()
+    Belt.KeepSaved()
+  end)
+  vendor.dust = UI.Tick(left, "Disenchant gear", 12, -252, 108, function(on)
+    BN.opt.dust = on
+    Belt.KeepSaved()
+    shelf = on and "dust" or shelf == "dust" and "next" or shelf
+    BN.Changed()
+  end)
+  UI.Tip(vendor.dust, "Disenchant gear instead of selling it", function()
+    return (BN.Dust.Can() and "" or UI.EMBER .. BN.Tongue("You need Enchanting for that.") .. "|r\n\n") .. BN.Tongue("Gear in this range of item levels isn't sold any more. It waits on the list "
+      .. "\"Disenchant\", and after a fight the pointer has a button for the next one. The game wants a click of yours for each piece, so it can't happen by itself. What's saved for something else, like "
+      .. "BoEs and good gear, isn't touched.")
+  end)
+  vendor.most = UI.Button(left, "", 122, -253, 76, function() BN.Dust.NextQuality() end, "quiet", 16)
+  UI.Tip(vendor.most, "How good it may be", "Click for the next one: green, up to blue, or up to purple.")
+  vendor.dusts = UI.Levels(left, 204, -253, "dustlow", "dusthigh", "Item level of the gear to disenchant", "Only gear from this item level to that one becomes dust. Empty: without a limit.", function()
+    Belt.KeepSaved()
+  end)
+  vendor.note = Note(left, 12, -272, LEFT - 24)
+  vendor.epics = UI.Button(left, "Switch it off", LEFT - 100, -276, 90, function() Belt.SetRule("sellEverything", false) end, "danger", 20)
 
-  vendor.shelves = UI.Choice(right, 10, -8, { { "next", "Would be sold", 96, "Everything in your bags that your rules sell right now." }, { "never", "Never", 72,
-    "These are never sold, whatever the rules say. A click takes one off." }, { "always", "Always", 72, "These are sold every time, whatever the rules say. A click takes one off." } },
-    function() return shelf end, function(value) shelf = value end)
+  vendor.shelves = UI.Choice(right, 8, -8, { { "next", "Would be sold", 86, "Everything in your bags that your rules sell right now." }, { "never", "Never", 62,
+    "These are never sold, whatever the rules say. A click takes one off." }, { "always", "Always", 62, "These are sold every time, whatever the rules say. A click takes one off." }, { "dust", "Disenchant", 84,
+    "Gear in your bags that becomes dust instead of being sold, with the tick at the left." } }, function() return shelf end, function(value) shelf = value end)
   vendor.list = UI.List(right, 1, -34, RIGHT - 2, ROWS - 1, ROW, function(row)
     Icon(row)
     row.word = UI.Line(row, "GameFontHighlightSmall", 206, -4, 102, "RIGHT")
@@ -151,7 +171,9 @@ local function BuildVendor(frame)
     row.name:SetText(COLORS[item.quality or 1] .. item.name .. "|r" .. ((item.count or 1) > 1 and " x" .. item.count or ""))
     row.word:SetText(item.word)
   end, function(item, which)
-    if shelf ~= "next" then
+    if shelf == "dust" then
+      Belt.Put(item.id, which == "RightButton" and "always" or "never")
+    elseif shelf ~= "next" then
       Belt.Put(item.id, nil)
     elseif which == "RightButton" then
       Belt.Put(item.id, "always")
@@ -162,10 +184,18 @@ local function BuildVendor(frame)
   vendor.hint = UI.Line(right, "GameFontHighlightSmall", 12, -220, RIGHT - 24)
   vendor.hint:SetTextColor(0.72, 0.67, 0.74)
   vendor.sum = UI.Line(right, "GameFontHighlight", 12, -243, RIGHT - 24)
-  vendor.sell = UI.Button(right, "Sell now", 10, -266, 104, Belt.Sell, "main", 24)
+  vendor.sell = UI.Button(right, "Sell now", 10, -266, 104, function()
+    if shelf ~= "dust" then
+      Belt.Sell()
+    end
+  end, "main", 24)
   vendor.repair = UI.Button(right, "Repair", 120, -266, 104, Belt.Repair, "plain", 24)
   vendor.open = UI.Button(right, "Merchant", 230, -266, 84, function() Belt.Use("vendor") end, "quiet", 24)
-  UI.Tip(vendor.sell, "Sell now", "Sells everything on the list. Any vendor's buyback tab still has the last twelve things.")
+  UI.Tip(vendor.sell, function() return shelf == "dust" and "Disenchant" or "Sell now" end, function()
+    return shelf == "dust" and "One click, one piece: the first one on the list. The dust comes into your bags when auto loot is on." or
+      "Sells everything on the list. Any vendor's buyback tab still has the last twelve things."
+  end)
+  UI.Cover(vendor.sell, function() return shelf == "dust" and BN.Dust.Macro() end, BN.Dust.Clicked)
   UI.Tip(vendor.repair, "Repair", "Repairs everything that you carry, at the full price. Without the book it works while a merchant who repairs is open.")
   UI.Tip(vendor.open, "Merchant", "Opens a merchant right here: buy, sell by hand, buy back, repair.")
 end
@@ -189,6 +219,12 @@ local function RefreshVendor()
 
   vendor.saves:Refresh()
   vendor.savegood:Set(BN.opt.savegood)
+  vendor.saveboe:Set(BN.opt.saveboe)
+  vendor.boes:Refresh()
+  vendor.dust:Set(BN.Dust.On())
+  vendor.dust:Usable(BN.Dust.Can())
+  vendor.dusts:Refresh()
+  vendor.most:Words(BN.Dust.Quality())
   vendor.sells:Set(mine and Belt.SellsItself())
   vendor.repairs:Set(mine and Belt.Rule("vendorAutoRepair"))
   -- what needs the book is gray without it
@@ -199,8 +235,13 @@ local function RefreshVendor()
   vendor.shelves.buttons[3]:Words(format("Always (%d)", #Belt.Listed("always")))
 
   local items, places, sum = Belt.Selling()
+  local dust = BN.Dust.List()
 
-  if shelf ~= "next" then
+  vendor.shelves.buttons[4]:Words(#dust > 0 and BN.Speak("Disenchant (%d)", #dust) or "Disenchant")
+
+  if shelf == "dust" then
+    items = dust
+  elseif shelf ~= "next" then
     items = Belt.Listed(shelf)
   end
 
@@ -210,6 +251,10 @@ local function RefreshVendor()
     saved = saved + (Belt.IsSaved(item.id) and 1 or 0)
   end
 
+  for _, item in ipairs(items) do
+    item.hover = function(tip) UI.ItemTip(tip, item.link or item.id) end
+  end
+
   for _, item in ipairs(shelf == "never" and items or {}) do
     local why = Belt.WhySaved(item.id)
 
@@ -217,7 +262,12 @@ local function RefreshVendor()
     item.tipTitle, item.tip = item.name, "Click to take it off this list."
   end
 
-  for _, item in ipairs(shelf ~= "never" and items or {}) do
+  for _, item in ipairs(shelf == "dust" and items or {}) do
+    item.word = BN.Speak("item level %d", item.level)
+    item.tipTitle, item.tip = item.name, "Click: keep it.\nRight-click: always sell it."
+  end
+
+  for _, item in ipairs(shelf ~= "never" and shelf ~= "dust" and items or {}) do
     local worth = shelf == "next" and item.quality > 0 and BN.Worth(item.link)
 
     -- somebody may pay a lot more for it
@@ -233,12 +283,13 @@ local function RefreshVendor()
   end
 
   vendor.list:Set(items, shelf == "next" and (saved > 0 and format("Nothing left to sell. %s saved, see Never.", BN.Plural(saved, "thing is", "things are")) or "Nothing in your bags fits your rules.") or
-    shelf == "never" and "Nothing yet. Click something on the list \"Would be sold\"." or
+    shelf == "never" and "Nothing yet. Click something on the list \"Would be sold\"." or shelf == "dust" and (not BN.Dust.Can() and "You need Enchanting for that." or not BN.opt.dust and
+    "Tick \"Disenchant gear\" at the left, and choose the item levels." or "Nothing in your bags is in that range.") or
     "Nothing yet. Right-click something on the list \"Would be sold\".")
   -- what the server has refused once it never takes again
   local taken = places > 0 and Belt.Taken() or 0
 
-  vendor.hint:SetText(shelf == "next" and "Click: never sell it. Right-click: always sell it." or "Click: take it off this list.")
+  vendor.hint:SetText(shelf == "next" and "Click: never sell it. Right-click: always sell it." or shelf == "dust" and "Click: keep it. Right-click: always sell it." or "Click: take it off this list.")
   UI.Show(vendor.hint, #items > 0)
   vendor.sum:SetText(shelf == "next" and places > 0 and (can and taken == 0 and UI.EMBER .. "The server doesn't take these. Sell them by hand.|r" or BN.Speak("%s for %s", BN.Tongue(BN.Plural(places, "thing")),
     BN.Money(sum))) or "")
@@ -246,7 +297,8 @@ local function RefreshVendor()
   local good, cost = Belt.Gear()
   local all = Belt.Rule("sellEverything")
 
-  vendor.sell:Usable(can and taken > 0)
+  vendor.sell:Words(shelf == "dust" and "Disenchant" or "Sell now")
+  vendor.sell:Usable(shelf == "dust" and #dust > 0 or shelf ~= "dust" and can and taken > 0)
   vendor.repair:Usable(Belt.CanRepair())
   vendor.open:Usable(mine)
   UI.Show(vendor.epics, all)
@@ -368,40 +420,6 @@ end
 
 -- Salvage
 
-local ATONCE = 8                        -- so many pieces are destroyed with one yes, because so many names fit into the question
-
--- what it costs, and where the gold for it comes from
-local function Costs(list)
-  local sum, enough, need = Belt.Price(list)
-  local have = BN.Money(GetMoney())
-
-  if sum == 0 then
-    return ""
-  elseif not need then
-    return format(" It costs %s.", BN.Money(sum))
-  elseif BN.CanPay(sum) then
-    return format(" It costs %s. You have %s on hand, the rest comes out of your Warband bank.", BN.Money(sum), have)
-  elseif BN.CanPay(need) then
-    return format(" It costs %s. You have %s on hand, and your Warband bank has a part of the rest. I'll learn as many as that's enough for.", BN.Money(sum), have)
-  end
-
-  return format(enough > 0 and " It costs %s. You have %s on hand, that's enough for %d of them." or " It costs %s. You only have %s on hand.", BN.Money(sum), have, enough)
-end
-
--- the page By the Tomes asks the same way
-function BN.AskLearn(list)
-  local names, dear = {}, nil
-
-  for index, one in ipairs(list) do
-    names[index] = format("%s%s|r teaches you %s", COLORS[one.quality], one.name, one.affix)
-    dear = dear or one.worth and one.worth > one.cost * 2 and one.worth > 5000000 and one or nil
-  end
-
-  UI.Ask(#list == 1 and "Learn this affix?" or format("Learn %d affixes?", #list), format("%s\n\n%s%s|r%s%s", table.concat(names, "\n"), UI.EMBER, #list == 1 and
-    "The item is destroyed for that." or "These items are destroyed for that.", Costs(list), dear and format("\n\n%sAt the auction house %s brings about %s.|r",
-    UI.EMBER, dear.name, BN.Money(dear.worth)) or ""), "Destroy and learn", function() Belt.Learn(list) end, "Keep " .. (#list == 1 and "it" or "them"), true)
-end
-
 local function BuildSalvage(frame)
   local whole = UI.Box(frame, 0, 0, BN.WIDE, HIGH)
   local salvage = {}
@@ -410,108 +428,14 @@ local function BuildSalvage(frame)
   salvage.choice = UI.Choice(whole, 8, -7, { { "all", "All affixes", 110, "Every affix that your class can have, what it does, and how good you know it." }, { "learn", "Learn from old gear", 150,
     "Gear in your bags with affixes of rank V that you can learn." } }, function() return affixes end, function(value) affixes = value end, 21, true)
   salvage.view = BN.AffixView(whole, BN.WIDE, HIGH)
-
-  local box = CreateFrame("Frame", nil, whole)
-
-  salvage.learn = box
-  box:SetAllPoints()
-
-  for _, one in ipairs({ { "Gear in your bags with an affix", 30, 240 }, { "The affix", 250, 150 }, { "You", 412, 110 }, { "Auction house", 536, 90, "RIGHT" } }) do
-    local head = UI.Line(box, "GameFontNormalSmall", one[2], -35, one[3], one[4])
-
-    head:SetText(one[1])
-  end
-
-  salvage.list = UI.List(box, 1, -50, BN.WIDE - 2, 10, 20, function(row)
-    row.icon = UI.Icon(row, 6, -2, 16)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 28, -4, 216)
-    row.affix = UI.Line(row, "GameFontHighlightSmall", 250, -4, 156)
-    row.you = UI.Line(row, "GameFontHighlightSmall", 412, -4, 120)
-    row.worth = UI.Line(row, "GameFontHighlightSmall", 536, -4, 90, "RIGHT")
-  end, function(row, item)
-    row.icon:SetTexture(item.icon)
-    row.name:SetText(COLORS[item.quality] .. item.name .. "|r")
-    row.affix:SetText(item.sort and BN.Kind(item.sort, item.affix) or item.affix)
-    row.you:SetText(item.word)
-    row.worth:SetText(item.worth and BN.Money(item.worth) or UI.GREY .. "?|r")
-  end, function(item) chosen = { item.link, item.bag, item.slot } end)
-  salvage.lower = UI.Tick(box, "Show ranks I to IV, too", 440, -9, 200, function(on) lower = on end)
-  UI.Tip(salvage.lower, "Show ranks I to IV, too", "Learning destroys the gear, so only rank V is worth it. If you want a lower one anyway, pick it yourself and press \"Learn this one\".")
-  salvage.note = Note(box, 12, -258, 340)
-  salvage.one = UI.Button(box, "Learn this one", 372, -264, 124, function()
-    if salvage.chosen then
-      BN.AskLearn({ salvage.chosen })
-    end
-  end, "plain", 26)
-  salvage.all = UI.Button(box, "", 502, -264, 140, function() BN.AskLearn(salvage.fresh) end, "main", 26)
-  UI.Tip(salvage.all, "Learn all new ones", "One piece for every affix of rank V that you don't know yet, for your class. It asks first, with all of their names, so not more than eight at once. "
-    .. "Lower ranks are never in it, and what's in one of the game's equipment sets stays.")
-end
-
--- the items of the game's equipment sets that you've saved: number -> true
-local function Outfits()
-  local list = {}
-
-  for index = 1, GetNumEquipmentSets and GetNumEquipmentSets() or 0 do
-    local name = GetEquipmentSetInfo(index)
-
-    for _, id in pairs(name and GetEquipmentSetItemIDs(name) or {}) do
-      list[tonumber(id) or 0] = true
-    end
-  end
-
-  return list
+  salvage.learn = BN.LearnView(whole, BN.WIDE, HIGH)
 end
 
 local function RefreshSalvage()
   part.salvage.choice:Refresh()
   UI.Show(part.salvage.view, affixes == "all")
   UI.Show(part.salvage.learn, affixes == "learn")
-
-  if affixes == "all" then
-    part.salvage.view:Refresh()
-    return
-  end
-
-  local salvage, list, hidden = part.salvage, {}, 0
-  local can, busy = Belt.CanSalvage(), Belt.Learning()
-  local fresh, here, more = {}, nil, 0
-  local sets = Outfits()
-
-  for _, item in ipairs(Belt.Salvage()) do
-    if lower or not item.low then
-      list[#list + 1] = item
-    else
-      hidden = hidden + 1
-    end
-  end
-
-  for _, item in ipairs(list) do
-    -- what belongs to one of your outfits is never learned by the big button
-    if item.best and item.suits and not sets[item.id] then
-      more = more + 1
-      fresh[#fresh + 1] = #fresh < ATONCE and item or nil
-    end
-
-    item.word = item.best and (item.suits and UI.GREEN .. (item.known > 0 and "better than yours" or "new for you") or UI.GREY .. "another class") .. "|r" or UI.GREY .. (item.fresh and (item.low and
-      "a lower rank" or "you have another one") or "you know it") .. "|r"
-    item.tipTitle = item.affix
-    item.tip = format("%s\n\nLearning it costs %s, and destroys the item.", item.words, BN.Money(item.cost))
-
-    if chosen and chosen[1] == item.link and chosen[2] == item.bag and chosen[3] == item.slot then
-      here = item
-    end
-  end
-
-  salvage.chosen, salvage.fresh = here, fresh
-  salvage.list.selected = here
-  salvage.lower:Set(lower)
-  salvage.list:Set(list, hidden > 0 and format("Nothing in your bags has an affix of rank V. %s with a lower rank.", BN.Plural(hidden, "piece")) or "Nothing in your bags has an affix.")
-  salvage.one:Usable(can and not busy and here and here.fresh)
-  salvage.all:Usable(can and not busy and #fresh > 0)
-  salvage.all:Words(busy and (busy.paying and "Getting gold..." or format("%d of %d...", busy.done, #busy.list)) or #fresh > 0 and (more > #fresh and format("Learn the first %d", #fresh) or format("Learn all new (%d)", #fresh)) or "Nothing new")
-  salvage.note:SetText(can and "Learning destroys the item. After that you can put the affix on other gear, at the anvil." or not Belt.Ready() and "Asking the server what you own..." or
-    UI.EMBER .. "You don't have the Portable Affix-Anvil from Ebonhold's shop.|r It also works next to an Enchanted Anvil, while its window is open.")
+  part.salvage[affixes == "all" and "view" or "learn"]:Refresh()
 end
 
 local BUILD = { board = BN.BuildBoardView, vendor = BuildVendor, loot = BuildLoot, salvage = BuildSalvage }
@@ -575,7 +499,8 @@ function page.build(frame)
 
     Tools.OpenView(view)
   end, "quiet", 22)
-  UI.Tip(part.out, "Its own window", "Puts this into a window of its own, which you can drag anywhere. Several can be open at once.")
+  UI.Tip(part.out, function() return view == "salvage" and "Affix forge" or "Its own window" end, function() return view == "salvage" and
+    "The big window for affixes: pick a piece of gear, then what goes on it. It also makes legendaries stronger." or "Puts this into a window of its own, which you can drag anywhere. Several can be open at once." end)
   part.bar = UI.Tick(frame, "Show all tools in a small bar", 434, -50, 218, function(on) Tools.SetBar(on) end)
   UI.Tip(part.bar, "Show all tools in a small bar", "It stays on the screen, with a tab for every tool. You can drag it anywhere, and /bull tools brings it back.")
   part.away = UI.Box(frame, 0, DOWN, BN.WIDE, HIGH, 0.5)
@@ -589,6 +514,8 @@ function page.refresh()
   view = view or First()
 
   local out = Tools.ViewIsOut(view)
+
+  part.out:Words(view == "salvage" and "Affix forge" or "Its own window")
 
   for _, tab in ipairs(part.tools) do
     tab:Draw()
@@ -625,6 +552,15 @@ function page.show(more)
   view = BUILD[more or ""] and more or view
   affixes = more == "salvage" and "learn" or affixes
   Belt.Ask()
+end
+
+-- what a walkthrough can point at
+page.parts = function()
+  local vendor = part.vendor or {}
+  local saves = vendor.saves or {}
+
+  return setmetatable({ view = page.frame and { page.frame, 0, DOWN, BN.WIDE, HIGH }, saves = { saves.saveown or vendor.saveboe, saves.saveboard or vendor.saveboe, vendor.savegood, vendor.saveboe,
+    vendor.dust, vendor.dusts and vendor.dusts[2] } }, { __index = part })
 end
 
 BN.Page(page)

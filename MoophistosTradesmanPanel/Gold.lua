@@ -73,6 +73,17 @@ local function Read(hex)
 
   TP.Safe(TP.SaveCells, shown, kind == 0, list)
 
+  -- and how much room there is: a line of ten bytes for each bag in it, the last one is its size
+  if kind == 0 then
+    local room = 0
+
+    for index = 0, bags - 1 do
+      room = room + (Long(hex, 9 + index * 20) ~= 0 and Byte(hex, 25 + index * 20) or 0)
+    end
+
+    TP.SaveRoom(shown, room)
+  end
+
   local copper = 0
 
   for index = 7, 0, -1 do
@@ -237,6 +248,33 @@ local function Hush(on)
   end
 end
 
+-- One bag takes the place of the game's window, see PageBag.lua. It stays shut for as long as that's what you want.
+function TP.HushBank()
+  if not visiting then
+    Hush(TP.opt.onebag)
+  end
+end
+
+-- the game's window after all, for bags in the bank and more room
+function TP.GameBank()
+  if BankFrame and open then
+    if type(BankFrame_OnEvent) == "function" then
+      TP.Safe(BankFrame_OnEvent, BankFrame, "BANKFRAME_OPENED")
+    end
+
+    if not BankFrame:IsShown() then
+      ShowUIPanel(BankFrame)
+    end
+  end
+end
+
+-- is the panel at the bank for a moment on its own?
+function TP.Visiting()
+  return visiting
+end
+
+TP.OnStart(TP.HushBank)
+
 -- To the Toolbelt's bank and back: opens it, and when it has told what's in there, run(back) does something. After back(ok, why) it closes
 -- right away, and what was on the screen before is there again, this panel and the auction house. The bank's own window stays shut all the
 -- time, because it would push the auction house off the screen, and this panel together with it. Returns false and why not.
@@ -250,7 +288,7 @@ local function Visit(run, done)
 
   local function Back(fine, problem, ...)
     visiting = false
-    Hush(false)
+    Hush(TP.opt.onebag)
     Shut(page, house)
     done(fine, problem, ...)
   end

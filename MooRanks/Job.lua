@@ -6,7 +6,7 @@
 -- and go on with the next rank above, until the free place is where the new rank belongs. Everybody always goes into a rank that has
 -- their own rank's name and rights, so nobody has other rights than before, not even in between.
 
-local _, MR = ...
+local ADDON, MR = ...
 
 local max, min = math.max, math.min
 local format = string.format
@@ -1052,7 +1052,7 @@ driver:SetScript("OnEvent", function(_, event, first, second)
     MooRanksDB = MooRanksDB or {}
     MR.db = MooRanksDB
     MR.db.herd = type(MR.db.herd) == "table" and MR.db.herd or {}
-    MooHerd:Join("M", "MooRanks", MR.VERSION, MR.db.herd)
+    MooHerd:Join("M", "MooRanks", MR.VERSION, MR.db.herd, GetAddOnMetadata(ADDON, "X-Public"))
     MR.db.jobs = MR.db.jobs or {}
     MR.WatchBank()
     job = MR.db.jobs[GetRealmName() .. "/" .. UnitName("player")]

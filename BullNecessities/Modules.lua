@@ -1,5 +1,5 @@
 -- The bar with the modules: a tab for every page of the window, right on the screen. A click opens one, a second click closes it again. Like the bar of the Toolbelt it folds
--- up to a small piece, can be dragged anywhere, and goes away with a right-click.
+-- up to a small piece, unfolds in the direction that you like, can be dragged anywhere, and goes away with a right-click (Strip.lua).
 
 local _, BN = ...
 
@@ -7,7 +7,6 @@ local UI = BN.UI
 local format = string.format
 
 local SIZE, GAP = 32, 4                 -- the tabs of the bar
-local HEAD = 22                         -- what's left of them: something to hold the bar by
 
 local Modules = {}
 
@@ -31,14 +30,14 @@ function Modules.Click(page)
   elseif page.shut then
     page.shut()
   else
-    BN.CloseWindow()
+    BN.ClosePage(page.name)
   end
 
   BN.Changed()
 end
 
-local function Tab(parent, page, x)
-  local tab = UI.Button(parent, "", x, -GAP, SIZE, function() Modules.Click(page) end, "quiet", SIZE)
+local function Tab(parent, page)
+  local tab = UI.Button(parent, "", 0, 0, SIZE, function() Modules.Click(page) end, "quiet", SIZE)
 
   tab.icon = UI.Moo(tab, page.moo, 1, -1, SIZE - 2, "ARTWORK")
 
@@ -76,59 +75,125 @@ local function Tab(parent, page, x)
   return tab
 end
 
+-- the last tab isn't a page: it shows your Torment, and a click opens the list with all levels
+local function Ladder(parent)
+  local tab = UI.Button(parent, "", 0, 0, SIZE, function(self) BN.Torment.OpenList(self) end, "quiet", SIZE)
+
+  UI.Moo(tab, 15, 1, -1, SIZE - 2, "ARTWORK")
+
+  local back = UI.Fill(tab, 0.05, 0.03, 0.06, 0.82, "ARTWORK")
+
+  back:ClearAllPoints()
+  back:SetPoint("BOTTOMLEFT", 1, 1)
+  back:SetPoint("BOTTOMRIGHT", -1, 1)
+  back:SetHeight(12)
+  tab.count = UI.Line(tab, "GameFontHighlightSmall", 0, -SIZE + 13, SIZE, "CENTER")
+  UI.Tip(tab, "Your Torment", function() return BN.Torment.Words() .. "\n\n" .. BN.Torment.Tip() end)
+
+  function tab:Draw()
+    self:Look(MooLadder.IsOpen(self) and "tabon" or "quiet")
+    self.count:SetText((BN.Torment.Waits() and UI.EMBER or UI.GOLD) .. BN.Torment.Short() .. "|r")
+  end
+
+  return tab
+end
+
+-- The windows without a tab of their own. Most of them come up by themselves in the place of others, but one doesn't have to wait for that: { page, words, tip }
+local MORE = {
+  { "friends", "Friends and guild", "Who's online, and what each of them plays. It also comes with the game's key for friends." },
+  { "moomog", "Moomog", "The looks of your gear, with a mirror." },
+  { "echoes", "My Echoes", "What you have, what your build still lacks, and all that there are." },
+  { "ash", "Ash tree", "The whole skill tree as a map, to spend your ashes on." },
+  { "anvil", "Affix forge", "Put affixes on your gear, or learn new ones." },
+  { "prestige", "Prestige", "What it brings, and what to do before." },
+  { "vendor", "Vendor", "It comes by itself when you talk to one. Here it shows what's in your bags, and with your Toolbelt it opens a vendor right here." },
+  { "bag", "One bag for all banks", "The game's bank, the Extended bank and Moo's Piggy Bank in one window. It comes by itself at every bank.", panel = true },
+}
+
+local function Panel()
+  local panel = _G.MoophistosTradesmanPanel
+
+  return type(panel) == "table" and type(panel.Window) == "function" and panel or nil
+end
+
+-- the button with three dots: a click shows the list with these windows
+function Modules.Dots(parent, x, y, size)
+  local dots = UI.Button(parent, "", x, y, size, function(self)
+    local list = {}
+
+    for _, one in ipairs(MORE) do
+      list[#list + 1] = (one.panel and Panel() or not one.panel and BN.HasPage(one[1])) and one or nil
+    end
+
+    UI.Menu(self, list, nil, 150)
+  end, "quiet", size)
+
+  function dots.set(name)
+    if name == "bag" then
+      BN.Call(Panel().Window, name, true)
+    else
+      BN.OpenPage(name)
+    end
+  end
+
+  for index = -1, 1 do
+    UI.Art(dots, "Dot", size / 2 - 2.5 + index * size / 4.4, 2.5 - size / 2, 5, 5, "OVERLAY"):SetVertexColor(1, 0.82, 0.45)
+  end
+
+  UI.Tip(dots, "More windows", "Friends and guild, Moomog, My Echoes, the ash tree, the affix forge, prestige, vendor and banks.")
+
+  return dots
+end
+
 local function Build()
   local pages = BN.Pages()
 
-  bar = CreateFrame("Frame", "BullNecessitiesModules", UIParent)
-  bar:SetFrameStrata("MEDIUM")
-  bar:SetWidth(HEAD + #pages * (SIZE + GAP) + 26)
-  bar:SetHeight(SIZE + 2 * GAP)
-  UI.Fill(bar, 0.075, 0.057, 0.1, 0.88)
-  UI.Edge(bar, 0.55)
-  UI.Drag(bar, "modules", BN.FitWindow)
-
   -- at the upper edge of the screen, where neither the window nor the pointer is
-  if BN.Place("modules") then
-    UI.Place(bar, "modules")
-  else
-    bar:SetPoint("TOP", 0, -4)
-  end
-
-  bar.tabs = {}
-
-  local body = UI.Body(bar)
-
-  for index, page in ipairs(pages) do
-    bar.tabs[index] = Tab(body, page, HEAD + (index - 1) * (SIZE + GAP))
-  end
-
-  -- something to hold it by, and a click on it opens the window
-  local head = CreateFrame("Button", nil, bar)
-
-  head:SetPoint("TOPLEFT", 2, -10)
-  head:SetWidth(19)
-  head:SetHeight(20)
-  UI.Art(head, "Icon", 0, 0, 19)
-  head:RegisterForDrag("LeftButton")
-  head:SetScript("OnDragStart", function() bar:GetScript("OnDragStart")(bar) end)
-  head:SetScript("OnDragStop", function() bar:GetScript("OnDragStop")(bar) end)
-  head:SetScript("OnClick", function() BN.Toggle() end)
-  UI.Tip(head, BN.TITLE, "A tab for every module. Drag the bar here. Click: opens and closes the window.")
-
-  -- folded up only the small picture is left of it
-  UI.Fold(bar, 39, SIZE + 2 * GAP, -1, -1, 13, function(folded) BN.opt.modfold = folded end, function()
+  bar = UI.Strip({ name = "BullNecessitiesModules", place = "modules", old = 48 + (#pages + 1) * (SIZE + GAP), top = 4, size = SIZE, way = "modway", fold = "modfold", art = "Icon", wide = 19,
+    title = BN.TITLE, words = "A tab for every module. Drag the bar here. Click: closes all windows, and opens them again.", click = function() BN.Toggle() end, hide = function()
     Modules.Set(false)
     BN.Say("The bar with the modules is hidden. /bull modules brings it back, or the settings.")
-  end, "Right-click: hides the whole bar. /bull modules brings it back.")
+  end, hint = "Right-click: hides the whole bar. /bull modules brings it back.", after = function() BN.FitWindow() end })
 
-  if BN.opt.modfold then
-    bar:Fold(true)
+  for index, page in ipairs(pages) do
+    bar.tabs[index] = Tab(bar.body, page)
   end
+
+  bar.dots = Modules.Dots(bar.body, 0, 0, SIZE)
+  bar.dots.Draw = function() end
+  bar.tabs[#pages + 1] = bar.dots
+  bar.tabs[#pages + 2] = Ladder(bar.body)
+  bar:Arrange()
 end
 
 function Modules.Set(on)
   BN.opt.modules = on and true or false
   BN.Changed()
+end
+
+-- the way in: it's there, and it isn't folded up
+function Modules.Unfold()
+  BN.opt.modules = true
+  BN.Refresh()
+
+  if bar and bar.folded then
+    bar:Fold(false)
+  end
+end
+
+function Modules.Frame()
+  return bar
+end
+
+-- the tabs of the modules that have their window in another addon, for the tour
+function Modules.Others()
+  local list = {}
+
+  for index, page in ipairs(bar and BN.Pages() or {}) do
+    list[#list + 1] = page.go and bar.tabs[index] or nil
+  end
+
+  return list
 end
 
 function Modules.Shown()

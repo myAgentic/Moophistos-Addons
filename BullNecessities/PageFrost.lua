@@ -210,7 +210,7 @@ function page.build(frame)
 
   local list = UI.Box(side, LEFT + 10, -28, RIGHT, ROWS * HIGH + 22)
 
-  for _, head in ipairs({ { "What", 20, 100, "LEFT" }, { "Where", 128, 150, "LEFT" }, { "Yards", 330, 50, "RIGHT" } }) do
+  for _, head in ipairs({ { "What", 20, 100, "LEFT" }, { "Where", 128, 150, "LEFT" }, { "Yards", 324, 50, "RIGHT" } }) do
     local label = UI.Line(list, "GameFontHighlightSmall", head[2], -5, head[3], head[4])
 
     label:SetText(head[1])
@@ -223,8 +223,8 @@ function page.build(frame)
     row.square:SetWidth(7)
     row.square:SetHeight(7)
     row.name = UI.Line(row, "GameFontHighlightSmall", 20, -5, 106)
-    row.where = UI.Line(row, "GameFontHighlightSmall", 127, -5, 204)
-    row.far = UI.Line(row, "GameFontHighlightSmall", 325, -5, 54, "RIGHT")
+    row.where = UI.Line(row, "GameFontHighlightSmall", 127, -5, 191)
+    row.far = UI.Line(row, "GameFontHighlightSmall", 319, -5, 54, "RIGHT")
   end, function(row, one)
     local careful = Careful(one)
 
@@ -276,7 +276,7 @@ end
 function Frost.Open(what)
   local x, y = BN.WindowPlace()
 
-  BN.CloseWindow()
+  BN.MakeWay()
   Ask("Open", what, x, y)
 end
 
@@ -338,6 +338,11 @@ function page.refresh()
   BN.HeadLine("Being updated, some info might be wrong")
 end
 
+-- what a walkthrough can point at
+page.parts = function()
+  return setmetatable({ whole = { part.gifts, part.presents }, window = part.window }, { __index = part })
+end
+
 BN.Page(page)
 
 -- the way back from its window. It may only have been loaded later on.
@@ -348,10 +353,7 @@ local function Host()
 
   if finder and type(finder.Host) == "function" then
     hosted = true
-    BN.Safe(finder.Host, { name = BN.TITLE, picture = BN.ART .. "Icon", open = function(x, y)
-      BN.OpenPage(BN.LastPage())
-      BN.PlaceWindow(x, y)
-    end })
+    BN.Safe(finder.Host, { name = BN.TITLE, picture = BN.ART .. "Icon", open = BN.OpenOverview })
   end
 end
 

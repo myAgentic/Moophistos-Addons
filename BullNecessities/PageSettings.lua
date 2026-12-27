@@ -15,34 +15,44 @@ local SELF = { {
   { "ask", "Wait for my click before each step", "Nothing runs down any more. Each step asks, and waits for your Yes. There's a key for Yes and one for No in the game's key bindings." },
   "Moo's Routes",
   { "board", "Turn in and take the call board's contracts for me", "While a route is on, and only at a call board or with the Toolbelt's." },
-  { "claim", "Turn in every finished one, whatever is on", "As soon as a call board is close, or anywhere with the Toolbelt's. It says so three seconds before, with a No." },
+  { "claim", "Turn in every finished one, whatever is on", "As soon as a call board is close, or anywhere with the Toolbelt's, during a fight, too. Only what takes things out of your bags is announced before, with a No." },
   { "again", "Take them again until their tally is full", "2 of 7 means that it can be done five more times." },
   { "outgrown", "Not those that pay less than", "The call board's contracts for lower levels than yours pay only a part of their ashes. This leaves out those that pay less than so much.", low = 0, high = 100, step = 10, look = "%d%%" },
-  { "raids", "Take daily and weekly raid contracts", "At level 80, as soon as a call board is close, or anywhere with the Toolbelt's. A bar says which one a few seconds before, and a No counts for good." },
-  { "once", "Ask me about Torment contracts", "Each of them works once for your whole account, whichever character does it. So they're never taken by themselves. It asks when you're where they can be done." },
+  { "dungeons", "Take daily and weekly dungeon contracts", "As soon as a call board is close, or anywhere with the Toolbelt's, those for the dungeon finder, too. Ten places in your quest log stay free. One "
+    .. "that you've left a dungeon with is only taken again when you go there once more, or tomorrow." },
+  { "raids", "Take daily and weekly raid contracts", "At level 80, as soon as a call board is close, or anywhere with the Toolbelt's, eight at most. A No counts for good." },
+  { "once", "Ask me about those that work once per account", "Torment contracts and others can be done once for your whole account, whichever character does it. So they're never taken by themselves. It asks when "
+    .. "you're where they can be done." },
   "By the Tomes",
   { "echoes", "Take Echoes for me", "Only with a build that you follow. It says what it takes a few seconds before, with a No, and Ebonhold's window for it stays away. Without this the pointer only says which one to pick." },
   { "think", "Seconds to say no", low = 3, high = 10, step = 1, look = "%d s" },
-  { "banish", "Banish Echoes on the never list" },
+  { "banish", "Banish what my build doesn't want", "A banish takes an Echo out of this life and puts another card in its place. What's on your never list goes first. As long as something of your build is missing, others go that it doesn't "
+    .. "want, so that the right ones come sooner." },
+  { "special", "Ask me about special choices", "Your specialization at level 10, an Echo from your memory that isn't on your list, and three that are all on your never list. Without this your build decides those, too: it takes the "
+    .. "specialization that it plays, and looks at three others instead of the one from your memory as long as something is missing." },
+  { "tomes", "At level 1: tomes off that my build doesn't want", "Ebonhold lets you switch learned tomes on and off while you're level 1. Echoes whose tome is off never come up, so the right ones come more often. It says what it switches eight "
+    .. "seconds before, with a No." },
   { "keep", "Rerolls that stay for later", low = 0, high = 30, step = 1, look = "%d" },
-  { "swap", "Swap Echoes with orbs at level 80", "Forgets what isn't in your build with Orbs of Lost Memories, one after the other, and takes what it wants out of the new choices. Not in a fight or a dungeon, and with a No. By the Tomes has more under Swap: what you want to keep, and how many orbs stay.", function(on) BN.Swap.Switch(on) end },
   { "talents", "Learn talents for me", "Only with a build that you follow. It says where the points go a few seconds before, with a No. Without this the pointer has a button for it." },
-  { "tips", "Show in tooltips what your build wants of an item" },
-  { "setup", "Share what I play, and see what others play", "Players with this addon pass on what they play at level 80: Echoes, talents, affixes, gear, enchants, gems, stats, prestige and skill tree. They pass on the talents that they've heard of others, too. That's what the builds here learn from. Without the tick nothing goes out, and nothing comes in." },
 }, {
   "Moovelong",
-  { "travel", "Teleport to the Spirit Healer when a contract is done", "Out of the finder's dungeon, too. You have some seconds for the loot and for a No, and it waits while you walk, loot or fight." },
+  { "travel", "Teleport to the Spirit Healer when a contract is done", "Out of the finder's dungeon, too. You have two seconds for a No, or more with the slider below, and it waits while you walk, loot or fight." },
   { "home" },
-  { "take", "Take the best contract at the Spirit Healer", "One at a time, the one that you've chosen on the page or the one with the highest bonus. Three seconds after the healer's window opens, with a No." },
+  { "take", "Take the best contract at the Spirit Healer", "One at a time, the one that you've chosen on the page or the one with the highest bonus. As soon as the healer's window opens." },
   { "find", "Join the dungeon finder for a dungeon contract", "It joins, leaves the wrong ones and joins again until it's yours, each time with a No. Your only click is the game's own button Enter Dungeon." },
-  { "wait", "Seconds to say no", low = 3, high = 10, step = 1, look = "%d s" },
+  { "pause", "Seconds to say no", low = 1, high = 10, step = 1, look = "%d s" },
   { "boardtoo", "Take the call board's contracts for a dungeon", "Daily and weekly ones for the dungeon of your contract, and those about the dungeon finder." },
-  { "giveup", "Give them up when I leave it", "What the call board wants from a dungeon and isn't done when you leave it goes back to the board, eight seconds later, with a No. What takes several visits stays." },
-  { "quests", "Take and turn in the guide's quests", "Only the guide's own quests, and only while Moovelong is on." },
+  { "giveup", "Give them up when I leave it", "What the call board wants from a dungeon and isn't done when you leave it goes back to the board, however far it was. You have a few seconds for a No, and that one counts for good." },
+  { "quests", "Take and turn in the guide's quests", "Only the guide's own quests, and only while Moovelong is on. As soon as you talk to their people." },
   { "ward", "Show a button for Last Resort while it isn't on me", "Next to the pointer, and only if you have that skill and a bonus or a contract to lose. When something would kill you, it takes you out instead, so the bonus stays." },
   { "outdoors", "At level 80: creatures out in the world first", "That's quicker than dungeons, and nothing there is heroic. Without the tick it's always the highest bonus, like on the way up." },
-  "Skill tree",
-  { "tree", "Buy the next steps for me", "It says what it buys five seconds before, with a No. What's bought can never be taken back.", function(on) BN.Tree.Switch(on) end, function() return BN.Tree.Buys() end },
+  "Later on",
+  { "swap", "Offer to swap Echoes with orbs", "At level 80, when you have three Orbs of Lost Memories or more and Echoes that aren't in your build, it asks. No orb is spent without your Yes. Then it "
+    .. "forgets them one after the other and takes what your build wants out of the new choices, not in a fight or a dungeon. By the Tomes has more under Swap: what you want to keep, and how many "
+    .. "orbs stay.", function(on) BN.Swap.Switch(on) end },
+  { "locks", "Lock the important Echoes for my next life", "Ebonhold has up to six places that keep an Echo when a life ends, one more for each milestone of Soul Ashes. This fills them for you: first with what the player of your build keeps, "
+    .. "then with what most players of your class keep, and when you have none of those with the best of the rest. It asks before it unlocks anything that you've locked yourself." },
+  { "tree", "Buy the next steps of my skill tree for me", "It says what it buys five seconds before, with a No. What's bought can never be taken back.", function(on) BN.Tree.Switch(on) end, function() return BN.Tree.Buys() end },
 } }
 local LOOK = { {
   "The pointer",
@@ -65,10 +75,28 @@ local LOOK = { {
   { "overzoom", "How close it is", low = 30, high = 400, step = 10, look = "%d%%" },
   "World map",
   { "arrow", "A flat arrow for yourself on the world map", "The game's own one is a small model that gets out of shape while the mouse moves. This one stays an arrow." },
-  "Around it",
-  { "belt", "Page Toolbelt instead of Ebonhold's windows", "The Toolbelt's button at the bottom of the screen opens this addon's page for the vendor's rules and for Scavenger's Eye." },
-  { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
+} }
+local ROOMS = { {
+  "The windows",
+  { "overview", "All modules in one window", "With the menu at its left. Without the tick every module has a simple window of its own, and several can be open at once. The button \"All modules\" in each window does the same.",
+    function(on) BN.SetOverview(on) end, function() return BN.opt.overview end },
   { "modules", "Bar with all modules", "A tab for every module, right on the screen. It folds up and can be dragged anywhere. /bull modules does the same." },
+  { "ways" },
+  { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
+}, {
+  "In place of other windows",
+  { "ownprestige", "Prestige: what it brings, and what to do before", "When you open Ebonhold's page for the prestige, the one of this addon comes instead. A button on it leads to Ebonhold's own one." },
+  { "ownechoes", "Echoes: all of them with their buttons", "When you open Ebonhold's window for Echoes, the one of this addon comes instead. A button on it leads to Ebonhold's own one, for the loadouts." },
+  { "ownash", "Ash tree: the map with numbers", "When you open Ebonhold's skill tree, the map of this addon comes instead. A button on it leads to Ebonhold's own one." },
+  { "ownmog", "Moomog: the looks of your gear", "When you open Ebonhold's page for transmogrification, the one of this addon comes instead. A button on it leads to Ebonhold's own one." },
+  { "ownanvil", "Affix forge: a piece, an affix, one click", "When you use an Enchanted Anvil, or the portable one, the affix forge of this addon opens instead of Ebonhold's window. A button on it leads to that one." },
+  { "ownfriends", "Friends and guild: what each of them plays", "When you open the game's window for friends or guild, the one of this addon comes instead. A button on it leads to the game's own one, for channels and raids." },
+  { "ownvendor", "Vendors: everything in one list, with a search", "When you talk to a vendor, the window of this addon opens instead of the game's one: what he sells, your bags with their worth, what your rules sell, and repairs. A button on it leads to the game's own one." },
+  { "belt", "Page Toolbelt instead of Ebonhold's windows", "The Toolbelt's button at the bottom of the screen opens this addon's page for the vendor's rules and for Scavenger's Eye." },
+  "Tooltips, and other players",
+  { "tips", "Show in tooltips what your build wants of an item" },
+  { "meet", "Players' tooltips say who has this addon, too", "When your mouse is over somebody who plays with Bull Necessities by Moophisto right now, the game's tooltip has a line for it." },
+  { "setup", "Share what I play, and see what others play", "Players with this addon pass on what they play at level 80: Echoes, talents, affixes, gear, enchants, gems, stats, prestige and skill tree. They pass on the talents that they've heard of others, too. That's what the builds here learn from. Without the tick nothing goes out, and nothing comes in." },
 } }
 
 local parts = {}
@@ -149,6 +177,16 @@ local function Column(frame, list, x, y, width)
       parts.home = UI.Button(frame, "", x + width - 112, y, 110, NextHome, "quiet", 18)
       UI.Tip(parts.home, "Spirit Healer for the teleport", "Where it brings you for the next contract. Kharanos has an inn right next to him, and in an inn you can change your Torment. Click for another "
         .. "one. When you don't have that waystone it's the next one of them that you have.")
+      y = y - 20
+    elseif one[1] == "ways" then
+      UI.Line(frame, "GameFontHighlightSmall", x + IN, y - 4, width - IN - 220):SetText("Unfold")
+
+      for index, way in ipairs({ "modway", "barway" }) do
+        parts[way] = UI.Button(frame, "", x + width - 222 + (index - 1) * 112, y, 110, function() BN.TurnStrip(way) end, "quiet", 18)
+        UI.Tip(parts[way], way == "modway" and "Bar with all modules" or "Bar with the tools of the Toolbelt",
+          "Where its tabs unfold: right, down, left or up. Click for the next one. A right-click on the picture at the bar does the same.")
+      end
+
       y = y - 20
     else
       local tick = UI.Tick(frame, one[2], x, y, width, function(on)
@@ -237,12 +275,14 @@ local function Guides(frame, x, y)
   return tiles
 end
 
-local VIEWS = { { "self", "What it does for you", 160 }, { "look", "What you see", 120 } }
+local VIEWS = { { "self", "What it does for you", 160 }, { "look", "Pointer and map", 130 }, { "rooms", "Windows", 100 } }
+local LISTS = { self = SELF, look = LOOK, rooms = ROOMS }
 local view = "self"
+
 function page.build(frame)
   parts.views = UI.Choice(frame, 0, 0, VIEWS, function() return view end, function(value) view = value BN.Changed() end, 22, true)
 
-  for index, name in ipairs({ "self", "look" }) do
+  for name, list in pairs(LISTS) do
     local part = CreateFrame("Frame", nil, frame)
 
     part:SetPoint("TOPLEFT", 0, -28)
@@ -250,48 +290,56 @@ function page.build(frame)
     part:SetHeight(BN.HIGH - 28)
     parts[name] = part
 
-    local list = index == 1 and SELF or LOOK
     local low = Column(part, list[1], 4, 0, 316)
     local y = Column(part, list[2], 344, 0, 304) - 4
 
-    if index == 2 then
-      UI.Line(part, "GameFontNormal", 4, low - 3, 316):SetText("Who points: Moophisto, or only an arrow")
-      parts.guides = Guides(part, 2, low - 21)
-      low = low - 119
+    if name == "self" then
+      local note = UI.Label(part, "GameFontHighlightSmall", 344, y - 4, 302)
+
+      note:SetText(BN.RULES)
+      note:SetTextColor(0.75, 0.7, 0.77)
+    elseif name == "look" then
+      UI.Line(part, "GameFontNormal", 4, low - 6, 316):SetText("Who points: Moophisto, or only an arrow")
+      parts.guides = Guides(part, 2, low - 25)
+      UI.Button(part, "Pointer to the middle", 2, low - 124, 130, function() BN.ResetPointer() end, "quiet", 22)
+    else
+      low = low - 8
       UI.Line(part, "GameFontNormal", 4, low, 70):SetText("Language")
       UI.Line(part, "GameFontHighlightSmall", 78, low - 1, 242):SetText("American made, in plain English")
       parts.tongues = BN.LanguageChoice(part, 4, low - 17)
 
-      local foot = UI.Label(part, "GameFontHighlightSmall", 4, low - 45, 316)
+      local foot = UI.Label(part, "GameFontHighlightSmall", 4, low - 52, 316)
 
       foot:SetText(format("%s %s, the all-in-one addon for Project Ebonhold. /bull help shows all commands.", BN.TITLE, (BN.VERSION or "") .. (BN.BETA and " " .. BN.BETA or "")))
       foot:SetTextColor(0.6, 0.55, 0.62)
       foot:SetHeight(26)
 
-      UI.Button(part, "Pointer to the middle", 344, y, 114, function() BN.ResetPointer() end, "quiet", 22)
-      UI.Button(part, "How it works", 461, y, 80, function() BN.ShowGuide() end, "quiet", 22)
-      parts.hidden = UI.Button(part, "Hidden channels", 544, y, 103, function() BN.ToggleDebug() end, "quiet", 22)
+      y = y - 8
+      UI.Line(part, "GameFontNormal", 344, y, 304):SetText("Help")
+      UI.Button(part, "How it works", 344, y - 18, 96, function() BN.ShowGuide() end, "quiet", 22)
+      UI.Button(part, "Walkthroughs", 444, y - 18, 96, function() BN.Tour:Menu(BN.LastPage()) end, "quiet", 22)
+      parts.hidden = UI.Button(part, "Hidden channels", 544, y - 18, 103, function() BN.ToggleDebug() end, "quiet", 22)
       UI.Tip(parts.hidden, "Hidden channels", "Shows what addons say to each other in channels that your chat doesn't show. /moo debug does the same.")
-
-      local note = UI.Label(part, "GameFontHighlightSmall", 344, y - 28, 302)
-
-      note:SetText(BN.RULES)
-      note:SetTextColor(0.75, 0.7, 0.77)
     end
   end
 end
 
 -- more: which half of it
 function page.show(more)
-  view = (more == "look" or more == "self") and more or view
+  view = LISTS[more or ""] and more or view
 end
 
 function page.refresh()
   parts.views:Refresh()
   parts.tongues:Refresh()
-  UI.Show(parts.self, view == "self")
-  UI.Show(parts.look, view == "look")
+
+  for name in pairs(LISTS) do
+    UI.Show(parts[name], view == name)
+  end
+
   parts.home:Words(HomeWord())
+  parts.modway:Words(BN.Speak("Modules: %s", BN.WayWord("modway")))
+  parts.barway:Words(BN.Speak("Tools: %s", BN.WayWord("barway")))
 
   for name, tile in pairs(parts.guides) do
     local on = name == BN.opt.guide
@@ -310,5 +358,8 @@ function page.refresh()
 
   BN.HeadLine("Settings")
 end
+
+-- what a walkthrough can point at
+page.parts = function() return { views = parts.views } end
 
 BN.Page(page)

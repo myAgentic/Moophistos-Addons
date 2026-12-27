@@ -28,6 +28,13 @@ function door.Shown()
   return Ready() and FF.PanelFrame():IsShown() and true or false
 end
 
+-- the list with the walkthroughs
+function door.Walkthrough()
+  if Ready() then
+    FF.Walkthrough()
+  end
+end
+
 -- one: { name, picture, open = function(x, y) that shows the other window in the same place }
 function door.Host(one)
   if type(one) == "table" and type(one.name) == "string" and type(one.open) == "function" then

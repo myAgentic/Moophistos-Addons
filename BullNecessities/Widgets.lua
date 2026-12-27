@@ -4,6 +4,7 @@
 local _, BN = ...
 
 local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
+local gsub = string.gsub
 
 local UI = {}
 
@@ -12,6 +13,7 @@ BN.UI = UI
 UI.GOLD, UI.GREY, UI.GREEN, UI.EMBER, UI.WHITE = "|cffffd166", "|cffa99fae", "|cff7fd894", "|cffff8b57", "|cfff3ecdf"
 
 local TWICE = 0.35                      -- seconds between the two clicks of a double-click
+local LARGE = 20                        -- a gold button has larger words when it's at least this high
 local COPPER = { 0.91, 0.6, 0.29 }
 local LOOKS = {                         -- of a button: back, edge, words
   main = { { 0.93, 0.68, 0.24, 1 }, 1, { 0.13, 0.07, 0.02 } },
@@ -183,18 +185,38 @@ function UI.Button(parent, text, x, y, width, onClick, look, height)
   button:SetHeight(height or 22)
   button.back = UI.Fill(button, 0, 0, 0, 1)
   button.edge = UI.Edge(button, 1)
-  button.label = UI.Line(button, "GameFontHighlightSmall", 4, -((height or 22) - 11) / 2, width - 8, "CENTER")
+  button.label = UI.Line(button, "GameFontHighlightSmall", 4, 0, width - 8, "CENTER")
 
   local lit = button:CreateTexture(nil, "HIGHLIGHT")
 
   lit:SetTexture(1, 0.9, 0.7, 0.14)
   lit:SetAllPoints()
 
+  -- the words in the middle of its height
+  local function Seat(self)
+    self.label:ClearAllPoints()
+    self.label:SetPoint("TOPLEFT", 4, -(self:GetHeight() - (self.large and 13 or 11)) / 2)
+  end
+
   local function Paint(self)
     local one = LOOKS[self.usable == false and "off" or self.look]
+    local large = self.look == "main" and self:GetHeight() >= LARGE
+
+    -- Words on gold are dark, and thin dark letters are harder to read. So they're a size larger there.
+    if self.large ~= large then
+      self.large = large
+      self.label.full = nil
+      self.label:SetFontObject(large and GameFontHighlight or GameFontHighlightSmall)
+      self.label:SetJustifyH("CENTER")
+      self.label:SetHeight(large and 14 or 12)
+      Seat(self)
+      self.label:SetText(self.label.says or "")
+    end
 
     self.back:SetTexture(unpack(one[1]))
     self.label:SetTextColor(unpack(one[3]))
+    -- the game puts a black shadow behind all words, and right behind dark ones that only smears them
+    self.label:SetShadowColor(0, 0, 0, one == LOOKS.main and 0 or 1)
 
     for _, line in ipairs(self.edge) do
       line:SetTexture(COPPER[1], COPPER[2], COPPER[3], one[2])
@@ -210,7 +232,12 @@ function UI.Button(parent, text, x, y, width, onClick, look, height)
     return self
   end
 
+  -- Words on gold are dark, and so are the g, s and c in them: nobody could read a golden one there.
   function button:Words(words)
+    if words and self.look == "main" then
+      words = gsub(words, "|c%x%x%x%x%x%x%x%x(%a)|r", "%1")
+    end
+
     self.label:SetText(words)
   end
 
@@ -218,8 +245,7 @@ function UI.Button(parent, text, x, y, width, onClick, look, height)
     self:SetWidth(wide)
     self:SetHeight(high)
     self.label:SetWidth(wide - 8)
-    self.label:ClearAllPoints()
-    self.label:SetPoint("TOPLEFT", 4, -(high - 11) / 2)
+    Seat(self)
   end
 
   function button:Usable(on)
@@ -503,8 +529,14 @@ function UI.SpellTip(owner, id, note)
   end
 end
 
+-- the tooltip of an item. link: a whole one, a part of one, or only the number of the item
+function UI.ItemTip(tooltip, link)
+  tooltip:SetHyperlink(string.match(link, "item:[%-%d:]+") or "item:" .. link)
+end
+
 -- A list. build(row): makes the parts of a row once. paint(row, item): fills them. onClick(item, which, row). A row shows item.tip, or the spell
--- item.spell, when the mouse is on it.
+-- item.spell, when the mouse is on it. item.hover(tooltip) fills the tooltip with something of the game, and item.tip comes below that. item.link: shift-click puts it into the chat, and
+-- control-click tries it on. item.echoid: the number of an Echo, with item.quality. Shift-click puts that into the chat.
 function UI.List(parent, x, y, width, count, height, build, paint, onClick)
   local list = CreateFrame("Frame", nil, parent)
 
@@ -568,8 +600,14 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
     lit:SetAllPoints()
     build(row)
     row:SetScript("OnClick", function(self, which)
-      if self.item and onClick then
-        onClick(self.item, which, self)
+      local item = self.item
+
+      if item and item.echoid and BN.LinkEcho(item.echoid, item.quality) then
+        return
+      end
+
+      if item and onClick and not (item.link and IsModifiedClick() and HandleModifiedItemClick(item.link)) then
+        onClick(item, which, self)
         BN.Changed()
       end
     end)
@@ -578,6 +616,16 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
 
       if item and item.spell then
         UI.SpellTip(self, item.spell, item.tip)
+      elseif item and item.hover then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        item.hover(GameTooltip)
+
+        if item.tip then
+          GameTooltip:AddLine(" ")
+          GameTooltip:AddLine(BN.Tongue(item.tip), 1, 0.82, 0.5, 1)
+        end
+
+        GameTooltip:Show()
       elseif item and item.tip then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(BN.Tongue(item.tipTitle or item.tip), 1, 0.82, 0.4, 1, 1)
@@ -790,55 +838,60 @@ local function BuildMenu()
   end
 end
 
+-- Shows a list below a button, or closes it again. value: what's chosen now, if there's such a thing. owner.set(value) gets what's clicked.
+function UI.Menu(owner, list, value, width)
+  if not menu then
+    BuildMenu()
+  end
+
+  if menu:IsShown() and menu.drop == owner then
+    CloseMenu()
+    return
+  end
+
+  local wide = width or 0
+
+  menu.drop, menu.list, menu.value = owner, list, value
+  menu:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
+
+  for _, option in ipairs(list) do
+    menu.rows[1].words:SetWidth(400)
+    menu.rows[1].words:SetText(option[2])
+    wide = max(wide, ceil(menu.rows[1].words:GetStringWidth()) + 26)
+  end
+
+  for _, row in ipairs(menu.rows) do
+    row:SetWidth(wide - 2)
+    row.words:SetWidth(wide - 20)
+  end
+
+  menu:SetWidth(wide)
+  menu:SetHeight(min(LINES, max(1, #list)) * LINE + 2)
+  menu:ClearAllPoints()
+  menu:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -1)
+  shield:Show()
+  menu:Show()
+
+  local at = 1
+
+  for index, option in ipairs(list) do
+    at = option[1] == menu.value and index or at
+  end
+
+  menu:Draw(at - 4)
+end
+
 function UI.Drop(parent, x, y, width, options, get, set, height)
   local drop = UI.Button(parent, "", x, y, width, function(self)
-    if not menu then
-      BuildMenu()
-    end
-
-    if menu:IsShown() and menu.drop == self then
-      CloseMenu()
-      return
-    end
-
-    local list = type(options) == "function" and options() or options
-    local wide = width
-
-    menu.drop, menu.list, menu.value = self, list, get()
-    menu:SetScale(self:GetEffectiveScale() / UIParent:GetEffectiveScale())
-
-    for _, option in ipairs(list) do
-      menu.rows[1].words:SetWidth(400)
-      menu.rows[1].words:SetText(option[2])
-      wide = max(wide, ceil(menu.rows[1].words:GetStringWidth()) + 26)
-    end
-
-    for _, row in ipairs(menu.rows) do
-      row:SetWidth(wide - 2)
-      row.words:SetWidth(wide - 20)
-    end
-
-    menu:SetWidth(wide)
-    menu:SetHeight(min(LINES, max(1, #list)) * LINE + 2)
-    menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", self, "BOTTOMLEFT", 0, -1)
-    shield:Show()
-    menu:Show()
-
-    local at = 1
-
-    for index, option in ipairs(list) do
-      at = option[1] == menu.value and index or at
-    end
-
-    menu:Draw(at - 4)
+    UI.Menu(self, type(options) == "function" and options() or options, get(), width)
   end, "quiet", height or 20)
 
   drop.set = set
   drop.label:SetJustifyH("LEFT")
-  drop.label:SetWidth(width - 20)
+  -- one that's only an arrow has no room for words
+  drop.label:SetWidth(max(1, width - 20))
 
-  local arrow = UI.Art(drop, "Down", width - 14, -((height or 20) - 9) / 2, 9, 9, "OVERLAY")
+  local arrow = UI.Art(drop, "Down", max(3, width - 14), -((height or 20) - 9) / 2, 9, 9, "OVERLAY")
 
   arrow:SetVertexColor(0.85, 0.72, 0.5)
 
@@ -973,6 +1026,42 @@ function UI.Fold(window, wide, high, x, y, size, after, away, words)
   end)
 end
 
+-- Two small boxes for a range of item levels, "iLvl 180 - 200". low and high: the names of two options, where 0 is no limit. onChange(): what happens then.
+function UI.Levels(parent, x, y, low, high, title, tip, onChange)
+  local range = {}
+
+  UI.Line(parent, "GameFontHighlightSmall", x, y - 3, 24):SetText("iLvl")
+
+  for index, name in ipairs({ low, high }) do
+    local box = UI.Input(parent, x + 24 + (index - 1) * 42, y, 34, 3, index == 1 and "from" or "to", function(text)
+      BN.opt[name] = tonumber(text) or 0
+      onChange()
+    end)
+
+    box:SetHeight(16)
+    box:SetNumeric(true)
+    box:SetTextInsets(4, 2, 0, 0)
+    box.hint:ClearAllPoints()
+    box.hint:SetPoint("TOPLEFT", 5, -3)
+    UI.Tip(box, title, tip)
+    range[index] = box
+  end
+
+  UI.Line(parent, "GameFontHighlightSmall", x + 60, y - 3, 6):SetText("-")
+
+  function range:Refresh()
+    for index, name in ipairs({ low, high }) do
+      local text = BN.opt[name] > 0 and tostring(BN.opt[name]) or ""
+
+      if self[index]:GetText() ~= text and not self[index]:HasFocus() then
+        self[index]:Write(text)
+      end
+    end
+  end
+
+  return range
+end
+
 -- Some things only happen when you click on a button of the game's own kind. So one of those lies on top of ours as long as the mouse is there, and it's
 -- gone during a fight. macro() is what the click does, or nil when there's nothing to do.
 local cover
@@ -984,7 +1073,8 @@ local function Uncover()
   end
 end
 
-function UI.Cover(button, macro)
+-- clicked(): what to do when that has happened.
+function UI.Cover(button, macro, clicked)
   button:HookScript("OnEnter", function(self)
     local text = not InCombatLockdown() and macro()
 
@@ -995,8 +1085,15 @@ function UI.Cover(button, macro)
       cover:RegisterForClicks("LeftButtonUp")
       cover:SetAttribute("type1", "macro")
       cover:SetScript("OnLeave", Uncover)
-      cover:HookScript("OnClick", function()
+      cover:HookScript("OnClick", function(self)
+        local after = self.clicked
+
         Uncover()
+
+        if after then
+          after()
+        end
+
         BN.After(0.5, BN.Changed)
       end)
       BN.On("PLAYER_REGEN_DISABLED", Uncover)
@@ -1005,6 +1102,7 @@ function UI.Cover(button, macro)
     local scale = self:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local x, y = self:GetCenter()
 
+    cover.clicked = clicked
     cover:SetAttribute("macrotext1", text)
     cover:SetFrameStrata("TOOLTIP")
     cover:SetWidth(self:GetWidth() * scale)
@@ -1088,7 +1186,8 @@ local question
 
 -- danger: what it does can't be undone, so its button isn't gold. other: what the second button does, when that's more than nothing. also: { text, on }, a tick on top of
 -- the buttons, and run gets to know whether it's on.
-function UI.Ask(title, text, yes, run, no, danger, other, also)
+-- third: { words, run }, one more button between the two.
+function UI.Ask(title, text, yes, run, no, danger, other, also, third)
   if not question then
     question = UI.Popup("BullNecessitiesQuestion", 400, 150)
     question.title = UI.Line(question, "GameFontNormal", 20, -18, 360)
@@ -1102,9 +1201,13 @@ function UI.Ask(title, text, yes, run, no, danger, other, also)
       question:Hide()
 
       if question.other then
-        question.other()
+        question.other(question.also:IsShown() and question.also.on)
       end
     end, "quiet", 26)
+    question.third = UI.Button(question, "", 142, 0, 116, function()
+      question:Hide()
+      question.more(question.also:IsShown() and question.also.on)
+    end, "plain", 26)
   end
 
   local height = ceil(question.text:GetHeight())
@@ -1114,11 +1217,13 @@ function UI.Ask(title, text, yes, run, no, danger, other, also)
   question.title:SetText(title)
   question.text:SetText(text)
   height = ceil(question.text:GetHeight())
-  question.yes:Words(yes)
-  question.no:Words(no or "Cancel")
+  UI.Show(question.third, third)
+  question.more = third and third[2]
 
-  for _, button in ipairs({ question.yes, question.no }) do
+  for button, words in pairs({ [question.yes] = yes, [question.third] = third and third[1] or "", [question.no] = no or "Cancel" }) do
     button:ClearAllPoints()
+    button:Wide(third and 116 or 176, 26)
+    button:Words(words)
   end
 
   UI.Show(question.also, also)
@@ -1132,7 +1237,8 @@ function UI.Ask(title, text, yes, run, no, danger, other, also)
   end
 
   question.yes:SetPoint("TOPLEFT", 20, -58 - height)
-  question.no:SetPoint("TOPLEFT", 204, -58 - height)
+  question.third:SetPoint("TOPLEFT", 142, -58 - height)
+  question.no:SetPoint("TOPLEFT", third and 264 or 204, -58 - height)
   question:SetHeight(height + 102)
   question:Show()
   question:Raise()

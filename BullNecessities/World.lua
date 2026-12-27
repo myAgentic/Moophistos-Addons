@@ -245,9 +245,52 @@ end
 -- a while, and then it's tried again.
 local castAt = -99                      -- when your last cast has begun
 
-BN.On("UNIT_SPELLCAST_START", function(unit)
+-- Are you on your way somewhere else right now? What the server says during a loading screen can get lost, so whatever needs an answer waits until you're there.
+local HOME = { 8690, 556, 18960, 3561, 3562, 3563, 3565, 3566, 3567, 32271, 32272, 33690, 35715, 49358, 49359, 53140 } -- Hearthstone, Astral Recall, the teleports
+local ARRIVED, OFF = 2.5, 4             -- seconds of calm after a loading screen, and between a cast that takes you away and the loading screen
+
+local homes                             -- the names of these spells in the game's language
+local trip                              -- the name of the cast that takes you away
+local leaving, arrivedAt, offAt, stoneAt = false, -99, -99, -99
+
+local function TakesAway(name)
+  if not homes then
+    homes = {}
+
+    for _, id in ipairs(HOME) do
+      homes[GetSpellInfo(id) or ""] = true
+    end
+  end
+
+  return name and name ~= "" and (homes[name] or GetTime() - stoneAt < 3) and true or false
+end
+
+function BN.Traveling()
+  return leaving or trip ~= nil and UnitCastingInfo("player") == trip or GetTime() - arrivedAt < ARRIVED or GetTime() - offAt < OFF
+end
+
+BN.On("UNIT_SPELLCAST_START", function(unit, name)
   if unit == "player" then
     castAt = GetTime()
+    name = name or UnitCastingInfo("player")
+    trip = TakesAway(name) and name or nil
+  end
+end)
+
+BN.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, name)
+  if unit == "player" and trip and name == trip then
+    trip, offAt = nil, GetTime()
+  end
+end)
+
+BN.On("PLAYER_LEAVING_WORLD", function() leaving = true end)
+BN.On("PLAYER_ENTERING_WORLD", function() leaving, trip, arrivedAt, offAt = false, nil, GetTime(), -99 end)
+
+BN.Start(function()
+  local service = BN.Part("CheckpointService")
+
+  if type(service) == "table" and type(service.UseCheckpoint) == "function" then
+    hooksecurefunc(service, "UseCheckpoint", function() stoneAt = GetTime() end)
   end
 end)
 

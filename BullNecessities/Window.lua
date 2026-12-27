@@ -1,6 +1,6 @@
--- The window: a menu at the left with a door for every part of Bull Necessities, the settings behind the wheel, and Moophisto on top. The pages
--- are in the files that start with "Page". It's exactly as big as the window of Moophisto's Tradesman Panel, because that one takes its place
--- when its door is clicked, see Panel.lua.
+-- The windows. Every module has a simple one of its own, with nothing around it, and several can be open at once. "All modules" in each of them brings up the overview: one window with a menu at
+-- the left, a door for every part of Bull Necessities, and Moophisto on top. It's remembered which of the two you like. The pages are in the files that start with "Page", and a page is always in the
+-- window where it was opened last. The overview is exactly as big as the window of Moophisto's Tradesman Panel, because that one takes its place when its door is clicked, see Panel.lua.
 
 local _, BN = ...
 
@@ -8,19 +8,24 @@ local UI = BN.UI
 local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match
 
 local WIDTH, HEIGHT = 832, 434
-local LEFT, TOP = 166, 44               -- where a page begins
+local TORMENT = 90                     -- how wide the button with your Torment is
+local WALK, ALL = 80, 84                -- and the ones for the walkthroughs and for the overview
+local LEFT, TOP, SIDE = 166, 44, 14     -- where a page begins in the overview, and in a window of its own
 local FOLDED, BAR = 372, 42             -- its size when it's folded up
 local MENU, DOOR, NEXT = 146, 27, 29    -- how wide the menu is, how high a door, and how far it is to the next one: that's enough room for thirteen
 
 BN.WIDE, BN.HIGH = 652, HEIGHT - TOP - 14
 
-local window, wheel
+local rooms = {}                        -- the windows: "all" is the overview, the others have the name of their page
 local pages, order = {}, {}
-local current = "routes"
+local last = "routes"                   -- the page that was opened last
+local drawing                           -- the window whose page is being refreshed
+local again                             -- the pages whose windows were closed together
 
 -- A page: { name, title, plain = what that is, second = the title goes on in the second line, moo = the place of its picture in Moos.tga, hat = what
 -- Moophisto wears there, build(frame), refresh(), show(), running() = is something of it on right now, go() = its door leads
--- out of this window, and it returns false when it can't, open() = does the window that it leads to show it right now, shut() closes that one }
+-- big = { width, height }: it has no door in the menu, and always a window of its own that's as large as that, label = its title then, go() = its door leads
+-- out of this window, and it returns false when it can't, open() = does the window that it leads to show it right now, shut() closes that one, parts() = what a walkthrough can point at }
 function BN.Page(page)
   pages[page.name] = page
 
@@ -29,28 +34,74 @@ function BN.Page(page)
   end
 end
 
+function BN.HasPage(name)
+  return pages[name] ~= nil
+end
+
 -- all that have a door in the menu, in their order
 function BN.Pages()
   return order
 end
 
-function BN.PageOpen(name)
-  if not window or not window:IsShown() or window.folded then
-    return false
-  end
-
-  return current == name or name == "shared" and current == "tomes" and BN.TomesView and BN.TomesView() == "shared" or false
+local function Open(window)
+  return window ~= nil and window:IsShown() and not window.folded and true or false
 end
 
-local function Draw()
-  if not window or not window:IsShown() or window.folded then
-    return
+-- the window in front of all others, or the one that the mouse is on when several are open
+local function Front()
+  local front, under
+
+  for _, window in pairs(rooms) do
+    if window:IsShown() then
+      if not front or window:GetFrameLevel() > front:GetFrameLevel() then
+        front = window
+      end
+
+      if MouseIsOver(window) and (not under or window:GetFrameLevel() > under:GetFrameLevel()) then
+        under = window
+      end
+    end
   end
 
-  local page = pages[current]
+  return under or front, under
+end
 
+-- the window that shows a page right now, or nil
+function BN.WindowOf(name)
+  local window = pages[name] and pages[name].window
+
+  return Open(window) and window.page == name and window or nil
+end
+
+function BN.PageOpen(name)
+  return BN.WindowOf(name) ~= nil or name == "shared" and BN.WindowOf("tomes") ~= nil and BN.TomesView and BN.TomesView() == "shared" or false
+end
+
+-- is its window there, even when it's folded up?
+function BN.PageThere(name)
+  local window = pages[name] and pages[name].window
+
+  return window ~= nil and window:IsShown() and window.page == name and true or false
+end
+
+-- is the overview open?
+function BN.OverviewShown()
+  return Open(rooms.all)
+end
+
+-- a window that lies over this frame. above: how far Moophisto stands out on top of the overview.
+function BN.WindowOver(frame, above)
+  for _, window in pairs(rooms) do
+    if Open(window) and frame:GetLeft() and window:GetLeft() and frame:GetRight() > window:GetLeft() and frame:GetLeft() < window:GetRight() and frame:GetBottom() < window:GetTop() + (window.face and
+      above or 0) and frame:GetTop() > window:GetBottom() then
+      return window
+    end
+  end
+end
+
+local function Doors(window)
   for _, one in ipairs(order) do
-    local open = one.name == current
+    local open = one.name == window.page
     local on = one.running and one.running()
 
     one.tab.back:SetTexture(open and 0.27 or 0.105, open and 0.19 or 0.08, open and 0.33 or 0.14, 1)
@@ -64,178 +115,243 @@ local function Draw()
     UI.Show(one.tab.badge, count > 0)
     one.tab.count:SetText(count > 0 and (count > 99 and "99" or count) or "")
   end
-
-  if window.beta then
-    window.beta:SetPoint("TOPLEFT", 56 + window.title:GetStringWidth(), -17)
-  end
-
-  window.face:Wear(page.hat)
-  window.footer:Refresh()
-  wheel:Look(current == "settings" and "on" or "quiet")
-
-  if page.refresh then
-    page.refresh()
-  end
 end
 
-local function Open(name, more)
-  if not window then
-    return
-  end
+local function Draw()
+  for key, window in pairs(rooms) do
+    local page = pages[window.page]
 
-  current = pages[name] and name or current
+    if Open(window) and page then
+      drawing = window
 
-  for _, page in pairs(pages) do
-    if page.frame then
-      UI.Show(page.frame, page.name == current)
+      if key == "all" then
+        Doors(window)
+        window.face:Wear(page.hat)
+      end
+
+      if window.beta then
+        window.beta:SetPoint("TOPLEFT", 56 + window.title:GetStringWidth(), -17)
+      end
+
+      window.footer:Refresh()
+      window.wheel:Look(window.page == "settings" and "on" or "quiet")
+
+      if page.refresh then
+        BN.Safe(page.refresh)
+      end
     end
   end
 
-  local page = pages[current]
+  drawing = nil
+end
+
+-- the line at the bottom, in the middle: what a page says about itself
+function BN.HeadLine(text)
+  local window = drawing or Front()
+
+  if window then
+    window.note:SetText(text)
+  end
+end
+
+local Make
+
+local function Room(key)
+  rooms[key] = rooms[key] or Make(key)
+
+  return rooms[key]
+end
+
+-- puts a page into a window. It leaves the one that it was in, and that one closes.
+local function Enter(window, name, more)
+  local page = pages[name] or pages[window.page]
+  local before = page.window
+
+  if before and before ~= window and before.page == page.name then
+    before:Hide()
+  end
+
+  window.page, last = page.name, page.big and last or page.name
+
+  for _, one in pairs(pages) do
+    if one.frame and one.window == window then
+      UI.Show(one.frame, one == page)
+    end
+  end
 
   if not page.frame then
     page.frame = CreateFrame("Frame", nil, window.body)
-    page.frame:SetPoint("TOPLEFT", LEFT, -TOP)
-    page.frame:SetWidth(BN.WIDE)
-    page.frame:SetHeight(BN.HIGH)
+    page.frame:SetWidth(page.big and page.big[1] - 2 * SIDE or BN.WIDE)
+    page.frame:SetHeight(page.big and page.big[2] - TOP - 14 or BN.HIGH)
+    page.window = window
     page.build(page.frame)
   end
+
+  if page.frame:GetParent() ~= window.body then
+    page.frame:SetParent(window.body)
+  end
+
+  page.window = window
+  page.frame:ClearAllPoints()
+  page.frame:SetPoint("TOPLEFT", window.left, -TOP)
+  page.frame:Show()
 
   if page.show then
     page.show(more)
   end
 
   BN.Changed()
+  -- the first time somebody sees a page
+  BN.After(1.5, function()
+    if Open(window) then
+      BN.Tour:Offer(window.page, window.walk)
+    end
+  end)
 end
 
 function BN.OpenPage(name, more)
+  local page = pages[name] or pages[last]
+
   BN.CloseGuide()
 
-  if window and not (pages[name] and pages[name].go and pages[name].go(more)) then
+  if BN.ready and not (page.go and page.go(more)) then
+    local window = Room(BN.opt.overview and not page.big and "all" or page.name)
+
     window:Show()
     window:Fold(false)
-    Open(name, more)
+    window:Raise()
+    Enter(window, page.name, more)
   end
 end
 
 -- something has moved above the window: does Moophisto still have room there?
 function BN.FitWindow()
-  if window and window:IsShown() and not window.folded then
-    window.face:Fit()
+  if Open(rooms.all) then
+    rooms.all.face:Fit()
   end
 end
 
 -- the page that you've been on
 function BN.LastPage()
-  return current
+  return last
 end
 
--- where the window is: its middle, in the units of the screen. BN.PlaceWindow(x, y) puts it there.
+-- where the overview is: its middle, in the units of the screen, for a window that takes its place. BN.PlaceWindow(x, y) puts it there.
 function BN.WindowPlace()
-  if window then
-    return UI.Middle(window)
+  if BN.opt.overview and rooms.all then
+    return UI.Middle(rooms.all)
   end
 end
 
 function BN.PlaceWindow(x, y)
+  local window = BN.WindowOf(last)
+
   if window and x and y then
     window:Fold(false)
     window:ClearAllPoints()
     window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
-    window.face:Fit()
-  end
-end
 
-function BN.CloseWindow()
-  if window then
-    window:Hide()
-  end
-end
-
-function BN.Toggle()
-  if window and window:IsShown() and not window.folded then
-    window:Hide()
-  else
-    BN.OpenPage(BN.Mode() or current)
-  end
-end
-
-local function Build()
-  window = CreateFrame("Frame", "BullNecessitiesWindow", UIParent)
-  window:SetWidth(WIDTH)
-  window:SetHeight(HEIGHT)
-  -- folded up right here it doesn't touch the pointer
-  UI.Place(window, "window", 0, 16)
-  window:SetFrameStrata("HIGH")
-  window:SetToplevel(true)
-  UI.Drag(window, "window", function(self) self.face:Fit() end)
-  -- the bar hangs below the window as long as that's open
-  window:SetScript("OnShow", function(self)
-    self.face:Fit()
-    BN.Changed()
-  end)
-  window:SetScript("OnHide", BN.Changed)
-  UI.Fill(window, 0.085, 0.065, 0.115, 0.985)
-
-  -- contour lines like on a map, the only decoration that there is
-  local map = UI.Art(window, "Contours", 0, 0, WIDTH, HEIGHT, "BACKGROUND")
-
-  map:SetTexCoord(0, WIDTH / 1024, 0, HEIGHT / 512)
-  map:SetVertexColor(1, 1, 1)
-  UI.Edge(window, 0.75)
-  tinsert(UISpecialFrames, "BullNecessitiesWindow")
-  UI.Art(window, "Icon", 11, -6, 30)
-
-  local body = UI.Body(window)
-
-  local title = UI.Line(window, "GameFontNormalLarge", 50, -12, 262)
-
-  title:SetText(BN.TITLE)
-
-  if BN.BETA then
-    local beta = CreateFrame("Frame", nil, window)
-
-    window.beta, window.title = beta, title
-    beta:SetWidth(30)
-    beta:SetHeight(12)
-    beta:EnableMouse(true)
-    UI.Line(beta, "GameFontHighlightSmall", 0, 0, 34):SetText(UI.EMBER .. BN.BETA .. "|r")
-    UI.Tip(beta, "This is a beta", "It's new, and not many players have tried all of it. Does something go wrong? \"Ideas or bugs?\" at the bottom of this window has a text for Moophisto.")
-  end
-
-  window.face = UI.Face(window, 320, 8, "Click me, and I explain how everything works.", function() BN.ShowGuide() end)
-  window.note = UI.Line(body, "GameFontHighlightSmall", 552, -14, 180, "RIGHT")
-  window.note:SetTextColor(0.8, 0.74, 0.8)
-
-  -- how many use this, and how to reach Moophisto
-  window.footer = MooHerd:Footer(body, "B")
-  window.footer:SetPoint("TOPLEFT", WIDTH - BN.WIDE - 14, 15 - HEIGHT)
-  window.footer:SetWidth(BN.WIDE)
-
-  local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
-
-  UI.Corner(close, -14, -9)
-  UI.Tip(close, "Close")
-  local cross = UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY")
-
-  cross:SetVertexColor(0.95, 0.88, 0.8)
-
-  UI.Fold(window, FOLDED, BAR, -40, -9, 22, function(folded)
-    UI.Show(window.face, not folded)
-    map:SetWidth(window:GetWidth())
-    map:SetHeight(window:GetHeight())
-    map:SetTexCoord(0, window:GetWidth() / 1024, 0, window:GetHeight() / 512)
-
-    if not folded then
+    if window.face then
       window.face:Fit()
     end
-  end)
+  end
+end
 
-  wheel = UI.Button(body, "", WIDTH - 88, -9, 22, function() Open(current == "settings" and "routes" or "settings") end, "quiet", 22)
+-- Closes the window with the button that you've just clicked. When that was somewhere else all of them close, or with only none.
+function BN.CloseWindow(only)
+  local _, under = Front()
 
-  UI.Art(wheel, "Wheel", 3, -3, 16, 16, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
-  UI.Tip(wheel, "Settings")
+  for _, window in pairs(rooms) do
+    if window == under or not under and not only then
+      window:Hide()
+    end
+  end
+end
 
+-- closes only the window with this page
+function BN.ClosePage(name)
+  if BN.WindowOf(name) then
+    BN.WindowOf(name):Hide()
+  end
+end
+
+-- the window of another addon opens in the place of the overview. The windows with one module stay where they are.
+function BN.MakeWay()
+  if rooms.all then
+    rooms.all:Hide()
+  end
+end
+
+-- Everything in one window with the menu, or each module in one of its own. The page that you're on stays where it is.
+function BN.SetOverview(on)
+  local from = Front()
+  local page = from and (pages[from.page] and pages[from.page].big and last or from.page)
+  local left, top = from and from:GetLeft(), from and from:GetTop()
+
+  BN.opt.overview = on and true or false
+
+  if not page then
+    BN.Changed()
+    return
+  end
+
+  local x = left and left + from.left
+
+  from:Hide()
+  BN.OpenPage(page)
+
+  local window = BN.WindowOf(page)
+
+  if window and x then
+    window:ClearAllPoints()
+    window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", math.max(4, x - window.left), top)
+
+    if window.face then
+      window.face:Fit()
+    end
+  end
+end
+
+-- Opens and closes: everything that was open comes back together.
+function BN.Toggle()
+  local open = {}
+
+  for _, window in pairs(rooms) do
+    if Open(window) then
+      open[#open + 1] = window.page
+    end
+  end
+
+  if open[1] then
+    again = open
+
+    for _, window in pairs(rooms) do
+      window:Hide()
+    end
+
+    return
+  end
+
+  -- the bar is the way to everything, so it's there, too
+  if not BN.opt.overview then
+    BN.Modules.Unfold()
+  end
+
+  local list = not BN.opt.overview and again or { BN.Mode() or last }
+
+  for _, name in ipairs(list) do
+    BN.OpenPage(name)
+  end
+end
+
+-- the way back from the windows of the other addons: to the overview, in their place
+function BN.OpenOverview(x, y)
+  BN.opt.overview = true
+  BN.OpenPage(last)
+  BN.PlaceWindow(x, y)
+end
+
+local function MakeDoors(body)
   for index, page in ipairs(order) do
     local tab = CreateFrame("Button", nil, body)
 
@@ -283,8 +399,213 @@ local function Build()
     UI.Tip(tab, page.title .. (page.second and " " .. page.second or ""), page.tip)
     page.tab = tab
   end
+end
 
+-- key: "all" for the overview, or the name of a page
+function Make(key)
+  local all, page = key == "all", pages[key]
+  local wide, high = all and WIDTH or page and page.big and page.big[1] or BN.WIDE + 2 * SIDE, page and page.big and page.big[2] or HEIGHT
+  local name = all and "BullNecessitiesWindow" or "BullNecessitiesPage" .. key
+  local place = all and "window" or "page_" .. key
+  local window = CreateFrame("Frame", name, UIParent)
+  local step = 0
+
+  for index, one in ipairs(order) do
+    step = one == page and index % 6 or step
+  end
+
+  window.key, window.left = key, all and LEFT or SIDE
+  window:SetWidth(wide)
+  window:SetHeight(high)
+
+  if page and page.big then
+    -- a small screen gets a smaller one
+    window:SetScale(math.min(1, (UIParent:GetWidth() - 16) / wide, (UIParent:GetHeight() - 16) / high))
+  end
+
+  -- folded up right here it doesn't touch the pointer. Those with one module don't lie exactly on top of each other.
+  UI.Place(window, place, all and 0 or step * 26 - 40, all and 16 or 40 - step * 22)
+  window:SetFrameStrata("HIGH")
+  window:SetToplevel(true)
+  UI.Drag(window, place, function(self)
+    if self.face then
+      self.face:Fit()
+    end
+  end)
+  -- the bar hangs below the window as long as that's open
+  window:SetScript("OnShow", function(self)
+    if self.face then
+      self.face:Fit()
+    end
+
+    BN.Changed()
+  end)
+  window:SetScript("OnHide", BN.Changed)
+  UI.Fill(window, 0.085, 0.065, 0.115, 0.985)
+
+  -- contour lines like on a map, the only decoration that there is
+  local map = UI.Art(window, "Contours", 0, 0, wide, high, "BACKGROUND")
+
+  map:SetTexCoord(0, math.min(1, wide / 1024), 0, math.min(1, high / 512))
+  map:SetVertexColor(1, 1, 1)
+  UI.Edge(window, 0.75)
+  tinsert(UISpecialFrames, name)
+
+  local body = UI.Body(window)
+  local title
+
+  if all then
+    UI.Art(window, "Icon", 11, -6, 30)
+    title = UI.Line(window, "GameFontNormalLarge", 50, -12, 262)
+    title:SetText(BN.TITLE)
+  else
+    if page and page.moo then
+      UI.Moo(window, page.moo, 11, -7, 29)
+    else
+      UI.Art(window, "Icon", 11, -7, 29)
+    end
+
+    title = UI.Line(window, "GameFontNormalLarge", 49, -7, 280)
+    title:SetText(page and page.title and page.title .. (page.second and " " .. page.second or "") or page and page.label or "Settings")
+
+    local small = UI.Line(window, "GameFontHighlightSmall", 49, -25, 200)
+
+    small:SetText(BN.TITLE)
+    small:SetTextColor(0.7, 0.62, 0.72)
+  end
+
+  if all and BN.BETA then
+    local beta = CreateFrame("Frame", nil, window)
+
+    window.beta, window.title = beta, title
+    beta:SetWidth(30)
+    beta:SetHeight(12)
+    beta:EnableMouse(true)
+    UI.Line(beta, "GameFontHighlightSmall", 0, 0, 34):SetText(UI.EMBER .. BN.BETA .. "|r")
+    UI.Tip(beta, "This is a beta", "It's new, and not many players have tried all of it. Does something go wrong? \"Ideas or bugs?\" at the bottom of this window has a text for Moophisto that you can copy.")
+  end
+
+  local at = wide - 88
+
+  window.wheel = UI.Button(body, "", at, -9, 22, function()
+    if window.page ~= "settings" then
+      BN.OpenPage("settings")
+    elseif all then
+      BN.OpenPage("routes")
+    else
+      window:Hide()
+    end
+  end, "quiet", 22)
+  UI.Art(window.wheel, "Wheel", 3, -3, 16, 16, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Tip(window.wheel, "Settings")
+
+  if all then
+    -- your Torment, and the list with all levels
+    at = at - 6 - TORMENT
+    window.torment = BN.Torment.Button(body, at, -9, TORMENT, 22)
+    at = at - 6 - 22
+    window.dots = BN.Modules.Dots(body, at, -9, 22)
+  end
+
+  at = at - 6 - WALK
+  window.walk = UI.Button(body, "Walkthrough", at, -9, WALK, function() BN.Tour:Menu(window.page) end, "plain", 22)
+  UI.Tip(window.walk, "Walkthrough", "Moophisto shows you this page step by step, or any other one.")
+
+  if all then
+    window.face = UI.Face(window, 320, 8, "Click me, and I explain how everything works.", function() BN.ShowGuide() end)
+    MakeDoors(body)
+    window.less = UI.Button(body, "One module at a time", 10, 16 - HEIGHT, MENU, function() BN.SetOverview(false) end, "quiet", 13)
+    UI.Tip(window.less, "One module at a time", "Every module gets a simple window of its own, without this menu. The small bar opens them, and several can be open at once.")
+  else
+    at = at - 6 - ALL
+    window.more = UI.Button(body, "All modules", at, -9, ALL, function() BN.SetOverview(true) end, "plain", 22)
+    UI.Tip(window.more, "All modules", "The overview: one window with a menu at the left that has everything. Its lowest line brings you back to single windows.")
+  end
+
+  -- how many use this, and how to reach Moophisto
+  window.footer = MooHerd:Footer(body, "B")
+  window.footer:SetPoint("TOPLEFT", window.left, 15 - high)
+  window.footer:SetWidth(wide - window.left - SIDE)
+  -- what a page says about itself, between the two
+  window.note = UI.Line(body, "GameFontHighlightSmall", window.left + 190, 14 - high, wide - window.left - SIDE - 390, "CENTER")
+  window.note:SetTextColor(0.8, 0.74, 0.8)
+
+  local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
+
+  UI.Corner(close, -14, -9)
+  UI.Tip(close, "Close")
+  UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Fold(window, FOLDED, BAR, -40, -9, 22, function(folded)
+    map:SetWidth(window:GetWidth())
+    map:SetHeight(window:GetHeight())
+    map:SetTexCoord(0, math.min(1, window:GetWidth() / 1024), 0, math.min(1, window:GetHeight() / 512))
+
+    if window.face then
+      UI.Show(window.face, not folded)
+    end
+
+    if window.face and not folded then
+      window.face:Fit()
+    end
+  end)
+  window.page = page and key or last
   window:Hide()
+
+  return window
+end
+
+-- What a walkthrough can point at: the parts that a page names, and those of its window
+function BN.Parts(name)
+  local page = pages[name]
+  local window = page and page.window
+  local menu, others = {}, {}
+
+  for index, one in ipairs(order) do
+    menu[index] = one.tab
+    others[#others + 1] = one.go and one.tab or nil
+  end
+
+  return setmetatable({ page = page and page.frame, line = window and window.key == "all" and page.tab or nil, menu = menu, others = BN.opt.overview and others or BN.Modules.Others(), bar = BN.Modules.Frame(), dots = window and window.dots or BN.Modules.Frame() and BN.Modules.Frame().dots, torment = window and window.torment, wheel = window and
+    window.wheel, foot = window and window.footer, walk = window and window.walk, all = window and (window.more or window.less) }, { __index = page and page.parts and page.parts() or nil })
+end
+
+-- The walkthroughs, see Walk.lua and Tours.lua
+
+local toured                            -- the window that a walkthrough has opened. It closes again when it goes on to another one.
+
+BN.Tour = BN.NewWalk({ name = "BullNecessities", art = BN.ART, hand = "Point", window = function(name) return BN.WindowOf(name) or Open(rooms.all) and rooms.all or nil end, top = TOP, shows = function(name)
+  return BN.PageOpen(name)
+end, go = function(name)
+  if toured and toured ~= name and not BN.opt.overview then
+    BN.ClosePage(toured)
+  end
+
+  toured = name
+  BN.OpenPage(name)
+end, title = function(name) return pages[name] and pages[name].title end, parts = BN.Parts, tours = BN.TOURS, seen = function()
+  return BN.Under(BN.db, "walked")
+end, speak = function(text) return BN.Tongue(text) end, busy = function()
+  return BN.GuideOpen() or BN.UI.Asking() or UnitAffectingCombat("player") or BN.opt.first
+end, done = function(tour)
+  toured = nil
+  BN.Cheer()
+
+  if tour.name == "around" then
+    BN.Toured()
+  end
+end })
+
+-- the ones that have their walkthrough in another addon
+function BN.WalkElsewhere(what)
+  local other = _G[what == "MooRanks" and "MooRanks" or "MoophistosTradesmanPanel"]
+
+  if type(other) ~= "table" or type(other.Walkthrough) ~= "function" then
+    BN.OpenPage(what == "MooRanks" and "ranks" or what)
+    return
+  end
+
+  BN.MakeWay()
+  BN.Safe(other.Walkthrough, what ~= "MooRanks" and what or nil)
 end
 
 -- The button at the minimap
@@ -376,7 +697,17 @@ local HELP = {
   { "cooldowns", "shows what can only be made once a day, for all of your characters, and what can be taken apart" },
   { "tools", "shows or hides the bar with all tools of the Toolbelt" },
   { "modules", "shows or hides the bar with all modules" },
+  { "echoes on", "takes the Echoes of your build for you, /bull echoes off leaves them to you" },
+  { "prestige", "shows how far you are, and what's worth doing before a prestige" },
+  { "anvil", "opens the affix forge: put affixes on your gear, or learn them" },
+  { "friends", "opens your friends and your guild, with what each of them plays" },
+  { "moomog", "opens your looks: try them on, put them on, save outfits" },
+  { "mine", "opens the list of your Echoes, to lock, swap or look at them" },
+  { "ash", "opens the map of the ash tree, to pick what you want next" },
+  { "undo", "brings back the build that you've deleted last" },
+  { "list", "shows or hides the small list with the Echoes of your build" },
   { "swap", "forgets Echoes that aren't in your build with orbs, and takes what it wants instead" },
+  { "torment", "switches your Torment. /bull torment 30 is Torment XXX, /bull torment normal is Normal" },
   { "ask", "asks your target what it plays: Echoes, talents, gear. /bull ask Moobert asks Moobert" },
   { "web", "shows all Echoes of this life, and your past lives" },
   { "chat", "opens Moo Chat. /bull chat Moobert writes to Moobert" },
@@ -385,6 +716,9 @@ local HELP = {
   { "arrow", "takes a simple arrow instead of Moophisto, or brings him back" },
   { "reset", "puts the pointer back into the middle" },
   { "settings", "opens the settings" },
+  { "tour", "goes once through all modules, one short stop each" },
+  { "walk", "opens the walkthroughs: Moophisto shows you a module step by step" },
+  { "all", "switches between one window with all modules and a window for each" },
   { "help", "shows how everything works, and this list" },
 }
 
@@ -405,6 +739,26 @@ local COMMANDS = {
     end
   end,
   next = function() BN.SkipNow() end,
+  walk = function() BN.Tour:Menu(last) end,
+  tour = function() BN.TakeTour() end,
+  ash = function() BN.OpenPage("ash") end,
+  mine = function() BN.OpenPage("echoes") end,
+  moomog = function() BN.OpenPage("moomog") end,
+  friends = function() BN.OpenPage("friends") end,
+  guild = function() BN.OpenPage("friends", "guild") end,
+  undo = function()
+    local build = BN.UndropBuild()
+
+    BN.Say(build and "%s is back in your list." or "There's nothing to bring back.", build and build.name)
+  end,
+  anvil = function() BN.OpenPage("anvil", "gear") end,
+  prestige = function() BN.OpenPage("prestige") end,
+  list = function() BN.Little.Show(not BN.opt.tally) end,
+  echoes = function(rest)
+    BN.opt.echoes = rest ~= "off" and (rest == "on" or not BN.opt.echoes)
+    BN.Say(BN.opt.echoes and "I take the Echoes of your build for you." or "You take your Echoes yourself. The pointer says which one is good.")
+  end,
+  all = function() BN.SetOverview(not BN.opt.overview) end,
   chat = function(name) BN.ToggleChat(name ~= "" and name or nil) end,
   debug = function() BN.ToggleDebug() end,
   -- everything that this addon does by itself, not only what the pointer shows
@@ -488,6 +842,7 @@ local COMMANDS = {
     end
   end,
   tree = function() BN.OpenPage("tree") end,
+  torment = function(rest) BN.Torment.Command(rest) end,
   tool = function() BN.Tools.SetBar(not BN.Tools.BarIsOn()) end,
   module = function() BN.Modules.Set(not BN.opt.modules) end,
   web = function() BN.OpenPage("web", "web") end,
@@ -516,6 +871,7 @@ local COMMANDS = {
   belt = function() BN.OpenPage("belt") end,
   toolbelt = function() BN.OpenPage("belt") end,
   vendor = function() BN.OpenPage("belt", "vendor") end,
+  merchant = function() BN.OpenPage("vendor") end,
   loot = function() BN.OpenPage("belt", "loot") end,
   salvage = function() BN.OpenPage("belt", "salvage") end,
   panel = function() BN.OpenPage("panel") end,
@@ -573,7 +929,6 @@ local function Command(text)
 end
 
 BN.Start(function()
-  Build()
   BN.LayoutButton()
   BN.View(Draw)
   SLASH_BULLNECESSITIES1 = "/bull"
@@ -628,9 +983,3 @@ function BullNecessities_Key(what)
   end
 end
 
--- the line at the top right: what the server says about your run
-function BN.HeadLine(text)
-  if window then
-    window.note:SetText(text)
-  end
-end

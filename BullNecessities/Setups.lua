@@ -39,10 +39,7 @@ end
 
 -- the Torment that you're in, 0 for Normal
 function Setups.Torment()
-  local service = BN.Part("HardmodeService")
-  local tier = type(service) == "table" and BN.Call(service.GetCurrentDifficulty)
-
-  return max(0, (tonumber(tier) or 1) - 1)
+  return BN.Healer.Torment() or 0
 end
 
 local function Prestige()
@@ -253,6 +250,15 @@ function Setups.List(class)
   end)
 
   return list
+end
+
+-- somebody's by name, or nil
+function Setups.Of(name, class)
+  for _, one in ipairs(Setups.List(class)) do
+    if string.lower(one.by) == string.lower(name) then
+      return one
+    end
+  end
 end
 
 function Setups.Count(class)

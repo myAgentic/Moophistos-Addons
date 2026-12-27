@@ -517,9 +517,9 @@ local function BuildMenu()
   menu:SetScript("OnHide", function(self) TP.FaceIsOn(self, false) end)
 end
 
--- Shows the menu. The walkthrough for the page that you're on is picked already.
-function TP.Walkthrough()
-  local page = TP.Current()
+-- Shows the menu. The walkthrough for a page, or for the one that you're on, is picked already.
+function TP.Walkthrough(page)
+  page = page or TP.Current()
 
   if not menu then
     BuildMenu()

@@ -227,6 +227,17 @@ local function Turn(one)
 
     build.role, build.goal, build.note = one.role or build.role, one.goal or build.goal, one.note
 
+    -- what this player keeps for the next life
+    for _, id in ipairs(one.locked or {}) do
+      local wish = build.echoes[BN.HasEcho(build, Echoes.Group(id)) or 0]
+
+      if wish then
+        wish.k = true
+      end
+    end
+
+    BN.KeptFirst(build)
+
     if one.said then
       build.talents, build.glyphs = one.said.talents, one.said.glyphs
       build.from = { talents = one.said.talents and (one.maybe and "Real, but this player may use them with another build." or "Real: told by this player's own addon.") or nil }
@@ -319,7 +330,7 @@ local function Collect(class)
   trouble = reading or trouble
 
   for _, one in ipairs(theirs) do
-    Add({ key = format("api%s:%d", one.by, one.slot), source = "api", name = format("%s's build %d", one.by, one.slot), by = one.by, echoes = one.echoes, day = one.day })
+    Add({ key = format("api%s:%d", one.by, one.slot), source = "api", name = format("%s's build %d", one.by, one.slot), by = one.by, echoes = one.echoes, day = one.day, locked = one.locked })
   end
 
   for _, one in ipairs(BN.EbonholdBuilds()) do
@@ -623,10 +634,10 @@ local function Dress(build, said)
     end
   end
 
-  build.glyphs = said and said.glyphs or build.glyphs
-
-  if not build.glyphs then
-    build.glyphs = (select(2, BN.Heard.Usual(build.class, BN.Api.Role(build.role))) or {}).glyphs
+  if said and said.glyphs then
+    build.glyphs, from.glyphs = said.glyphs, "Real: told by this player's own addon."
+  elseif not build.glyphs then
+    build.glyphs, from.glyphs = BN.Glyphs.Guess(build)
   end
 end
 

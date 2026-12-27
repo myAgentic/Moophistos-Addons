@@ -1,14 +1,13 @@
 -- The tab Gear on the page By the Tomes: every place of your body at the left with what's still missing there, and at the right what others wear for such
--- a build, the enchant, the gems and the affix, with a button for everything that can be done right here. At the end the six glyphs.
+-- a build, the enchant, the gems and the affix, with a button for everything that can be done right here.
 
 local _, BN = ...
 
-local UI, Gear, Glyphs = BN.UI, BN.Gear, BN.Glyphs
+local UI, Gear = BN.UI, BN.Gear
 local format, lower = string.format, string.lower
 
 local LEFT, HIGH, ROWS = 172, 22, 9
 local OTHERS = 3                        -- pieces of others that show
-local GLYPHS = 0                        -- the place in the list for the glyphs
 
 local view, part
 local chosen = 1                        -- the slot that you look at
@@ -39,7 +38,7 @@ local function BuildRight()
   end)
   part.now:SetScript("OnLeave", function() GameTooltip:Hide() end)
   part.head = UI.Line(view, "GameFontNormalSmall", x, -39, wide)
-  part.others, part.lines, part.glyphs = {}, {}, {}
+  part.others, part.lines = {}, {}
 
   for index = 1, OTHERS do
     local row = CreateFrame("Button", nil, view)
@@ -98,27 +97,6 @@ local function BuildRight()
     return view.buys and "Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first."
       or "At an Enchanted Anvil with its window open, or anywhere with the Portable Affix-Anvil from Ebonhold's shop. You must have learned the affix."
   end)
-
-  for place = 1, 6 do
-    local row = CreateFrame("Frame", nil, view)
-
-    row:SetPoint("TOPLEFT", x, -24 - (place - 1) * 24)
-    row:SetWidth(wide)
-    row:SetHeight(22)
-    row:EnableMouse(true)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 0, -5, wide - 82)
-    row.state = UI.Line(row, "GameFontHighlightSmall", wide - 80, -5, 80, "RIGHT")
-    row.put = UI.Button(row, "Put it in", wide - 74, -2, 74, function() BN.Say("Not during a fight.") end, "main", 18)
-    UI.Cover(row.put, function() return row.list and Glyphs.Macro(place, row.list) end)
-    UI.Tip(row.put, "Put it in", "Uses the glyph from your bags. When the game asks for the socket, click it.")
-    row:SetScript("OnEnter", function(self)
-      if self.spell then
-        UI.SpellTip(self, self.spell)
-      end
-    end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    part.glyphs[place] = row
-  end
 end
 
 local function Build(parent, wide, high)
@@ -154,31 +132,6 @@ local function State(one, counts)
   end
 
   return one.todo[1] and UI.EMBER .. (one.better and "better in bags" or one.todo[1]) .. "|r" or UI.GREEN .. "fine|r"
-end
-
-local function DrawGlyphs(build, counts)
-  local list = build.glyphs
-  local mine = counts and Glyphs.Mine()
-
-  part.title:SetText("Glyphs")
-
-  for place, row in ipairs(part.glyphs) do
-    local spell = list and list[place] or 0
-    local state = counts and spell > 0 and Glyphs.State(spell)
-
-    UI.Show(row, list)
-    row.spell, row.list = spell > 0 and spell or nil, list
-    row.name:SetText((place <= 3 and "Major: " or "Minor: ") .. (spell > 0 and (counts and state and UI.WHITE or UI.GREY) .. Glyphs.Name(spell) .. "|r" or UI.GREY .. "any|r"))
-    UI.Show(row.put, state == "bag")
-    row.state:SetText(not counts and "" or state == "in" and UI.GREEN .. "it's in|r" or state ~= "bag" and spell > 0 and UI.GREY .. "not in your bags|r" or "")
-  end
-
-  part.now.text:SetText(list and "" or UI.GREY .. (counts and "Nobody has shared glyphs for this build yet." or "No glyphs in it.") .. "|r")
-  part.now.slot = nil
-
-  if not list and mine then
-    part.head:SetText("Yours are in when you make a build with \"What I have\".")
-  end
 end
 
 local function DrawPlace(one, counts)
@@ -267,41 +220,10 @@ function BN.GearView(parent, wide)
       look = one.slot == chosen and one or look
     end
 
-    local glyphs, have = build.glyphs, 0
-
-    for _, spell in ipairs(glyphs or {}) do
-      have = have + (counts and spell > 0 and Glyphs.State(spell) == "in" and 1 or 0)
-    end
-
-    list[#list + 1] = { slot = GLYPHS, name = "Glyphs", state = glyphs and (counts and (have == 6 and UI.GREEN or UI.WHITE) .. have .. " of 6|r" or UI.WHITE .. "6|r") or UI.GREY .. "none|r" }
-
-    if chosen == GLYPHS then
-      part.places.selected = list[#list]
-    end
-
     part.places:Set(list, "")
     self.look = look
 
-    for _, one in ipairs({ part.head, part.wear, part.put, part.what }) do
-      UI.Show(one, chosen ~= GLYPHS)
-    end
-
-    for _, name in ipairs({ "enchant", "gems", "affix" }) do
-      UI.Show(part.lines[name][1], chosen ~= GLYPHS)
-      UI.Show(part.lines[name][2], chosen ~= GLYPHS)
-    end
-
-    for _, row in ipairs(part.others) do
-      UI.Show(row, chosen ~= GLYPHS and row.item)
-    end
-
-    for _, row in ipairs(part.glyphs) do
-      UI.Show(row, chosen == GLYPHS and glyphs)
-    end
-
-    if chosen == GLYPHS then
-      DrawGlyphs(build, counts)
-    elseif look then
+    if look then
       DrawPlace(look, counts)
     end
   end

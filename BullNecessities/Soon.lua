@@ -10,6 +10,7 @@ local max = math.max
 local now                               -- { key, text, why, seconds, run, stop, can, click, at, stuck }
 local line = {}
 local held, last = false, 0             -- your mouse is on the bar, and when we've looked last
+local REST = 2                          -- seconds that a lazy one has at least when it goes on
 
 function BN.SoonNow()
   return now
@@ -36,6 +37,16 @@ local function Begin(one)
   BN.Changed()
 end
 
+local function Lazy(one)
+  return one.lazy ~= nil and GetTime() < one.lazy
+end
+
+-- a lazy one makes room, and has the rest of its time afterwards
+local function Yield()
+  now.seconds = max(REST, now.seconds - (GetTime() - now.at))
+  line[#line + 1] = now
+end
+
 local function Next()
   now = nil
 
@@ -46,10 +57,11 @@ local function Next()
   BN.Changed()
 end
 
--- one: { key, text = what happens ("Leaving"), why = a second line, seconds, run(clicked), stop = what "No" does, click = it needs your yes, can =
--- function that says whether it may happen now, and if not, what it's waiting for }. The same key again replaces the one before.
+-- one: { key, text = what happens ("Leaving"), why = a second line, seconds, run(clicked), stop = what "No" does, click = it needs your yes, macro = and that click is for the game: a function that returns the macro for it, clicked(), can =
+-- function that says whether it may happen now, and if not, what it's waiting for, lazy = so many seconds long everything else goes first }. The same key again replaces the one before.
 function BN.Soon(one)
   one.seconds = max(0, one.seconds or 3)
+  one.lazy, one.keeps = one.lazy and GetTime() + one.lazy, one.lazy ~= nil
 
   if now and now.key == one.key then
     Begin(one)
@@ -63,10 +75,19 @@ function BN.Soon(one)
     end
   end
 
-  if now then
-    line[#line + 1] = one
-  else
+  if not now then
     Begin(one)
+  elseif Lazy(now) and not Lazy(one) then
+    Yield()
+    Begin(one)
+  else
+    local at = #line + 1
+
+    while not Lazy(one) and at > 1 and Lazy(line[at - 1]) do
+      at = at - 1
+    end
+
+    table.insert(line, at, one)
   end
 end
 
@@ -128,7 +149,8 @@ end
 function BN.SayYes(clicked)
   local one = now
 
-  if one then
+  -- one that needs the game's own kind of click stays until there's nothing left to do
+  if one and not one.macro then
     Next()
     BN.Safe(one.run, clicked or false)
   end
@@ -156,6 +178,15 @@ BN.Start(function()
       return
     end
 
+    for index, one in ipairs(Lazy(now) and line or {}) do
+      if not Lazy(one) and not Stuck(one) then
+        table.remove(line, index)
+        Yield()
+        Begin(one)
+        break
+      end
+    end
+
     local stuck, asks = Stuck(now), BN.SoonAsks()
 
     if stuck ~= now.stuck or asks ~= now.asks then
@@ -164,7 +195,11 @@ BN.Start(function()
     end
 
     if stuck then
-      -- it waits with a full bar, and whatever can happen goes first
+      -- It waits with a full bar, and whatever can happen goes first. A lazy one has been interrupted often enough, so what has run down of it stays down.
+      if now.keeps then
+        now.seconds = max(REST, now.seconds - max(0, GetTime() - now.at - passed))
+      end
+
       now.at = GetTime()
 
       for index, one in ipairs(line) do

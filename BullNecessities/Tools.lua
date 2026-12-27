@@ -7,7 +7,7 @@ local _, BN = ...
 local UI, Belt = BN.UI, BN.Belt
 local format = string.format
 
-local ICON, GAP = 30, 4                 -- the tabs of the bar
+local ICON = 30                         -- the tabs of the bar
 local FOLDED, BAR = 250, 37             -- a window that's folded up
 local ENOUGH = 3                        -- who has so many tools gets the bar without asking for it
 
@@ -15,7 +15,7 @@ local Tools = {}
 
 BN.Tools = Tools
 
--- { name, words, icon, the book for it in Ebonhold's shop, what it does, view = a view of this addon, panel = a page of Moophisto's Tradesman Panel,
+-- { name, words, icon, the book for it in Ebonhold's shop, what it does, view = a view of this addon, page = a window of its own that shows more than the view, panel = a page of Moophisto's Tradesman Panel,
 -- live = the game has to open it, too, real = where it works without the book }
 local LIST = {
   { "board", "Call board", "INV_Misc_Note_02", "callboard", "Every contract of the board: take it, turn it in, or give it up.", view = "board", real = "next to any call board" },
@@ -23,7 +23,8 @@ local LIST = {
   { "auction", "Auctions", "INV_Misc_Coin_02", "auction", "Buying and selling, tomes and V affixes, in Moophisto's Tradesman Panel.", house = true, real = "at the auction house" },
   { "bank", "Bank", "INV_Box_02", "bank", "Moo's Piggy Bank: gold and things for all of your characters, and where everything is.", panel = "piggy", live = true, real = "at your bank" },
   { "guildBank", "Guild bank", "INV_Misc_Key_04", "guildBank", "The game's own window of your guild's bank." },
-  { "anvil", "Affixes", "Trade_Engraving", "anvil", "Learn the affixes of old gear, and put them on your own.", view = "salvage", real = "next to an Enchanted Anvil" },
+  { "anvil", "Affixes", "Trade_Engraving", "anvil", "Learn the affixes of old gear, and put them on your own.", view = "salvage", page = "anvil",
+    real = "next to an Enchanted Anvil" },
   { "forge", "Forge", "Trade_BlackSmithing", "forge", "Your recipes and the queue, with a button that places a forge.", panel = "crafts", real = "next to any forge" },
   { "vendor", "Vendor", "INV_Misc_Bag_07_Green", "vendor", "What gets sold, what stays, and repairs.", view = "vendor", real = "at every merchant" },
   { "loot", "Auto loot", "INV_Misc_Eye_01", "loot", "What Scavenger's Eye picks up around you.", view = "loot" },
@@ -52,7 +53,9 @@ end
 function Tools.IsOpen(tool)
   local panel = Panel()
 
-  if tool.view then
+  if tool.page then
+    return BN.PageOpen(tool.page)
+  elseif tool.view then
     return windows[tool.view] ~= nil and windows[tool.view]:IsShown() and true or false
   elseif tool.house then
     return panel ~= nil and BN.Call(panel.AtHouse) and true or false
@@ -118,16 +121,10 @@ local function BuildWindow(tool)
     Belt.TakeView(tool.view, nil)
     BN.Changed()
   end)
-
-  -- what the tool itself is good for, when that's more than this window
-  if tool[1] == "anvil" then
-    window.tool = UI.Button(body, "Open the anvil", BN.WIDE - 301, -8, 110, function() Belt.Use(tool[4]) end, "plain", 21)
-    UI.Tip(window.tool, "Open the anvil", "Ebonhold's own window: put affixes that you know on your gear, and make legendaries stronger.")
-  end
 end
 
 -- two of them fit next to each other
-local SPOTS = { board = { 340, 100 }, vendor = { -340, 100 }, loot = { 340, -80 }, salvage = { -340, -80 } }
+local SPOTS = { board = { 340, 100 }, vendor = { -340, 100 }, loot = { 340, -80 } }
 
 function Tools.Size(tool)
   local window, size = windows[tool.view], BN.Place("size" .. tool.view) or UIParent:GetWidth() < NARROW and 70 or 85
@@ -140,7 +137,11 @@ end
 
 function Tools.OpenView(view)
   for _, tool in ipairs(LIST) do
-    if tool.view == view then
+    if tool.view == view and tool.page then
+      BN.OpenPage(tool.page)
+
+      return true
+    elseif tool.view == view then
       if not windows[view] then
         BuildWindow(tool)
         Tools.Size(tool)
@@ -169,7 +170,7 @@ local called = -99                      -- when that click was
 local function MakeRoom()
   if GetTime() - called < 15 then
     called = -99
-    BN.CloseWindow()
+    BN.CloseWindow(not BN.opt.overview)
   end
 end
 
@@ -180,7 +181,13 @@ BN.On("GUILDBANKFRAME_OPENED", MakeRoom)
 function Tools.Click(tool)
   local panel, open = Panel(), Tools.IsOpen(tool)
 
-  if tool.view then
+  if tool.page then
+    if open then
+      BN.ClosePage(tool.page)
+    else
+      BN.OpenPage(tool.page)
+    end
+  elseif tool.view then
     if open then
       windows[tool.view]:Hide()
     else
@@ -282,44 +289,17 @@ function Tools.SetBar(on)
 end
 
 local function BuildBar()
-  bar = CreateFrame("Frame", "BullNecessitiesTools", UIParent)
-  bar:SetFrameStrata("MEDIUM")
-  bar:SetWidth(#LIST * (ICON + GAP) + GAP + 26)
-  bar:SetHeight(ICON + 2 * GAP)
-  UI.Fill(bar, 0.075, 0.057, 0.1, 0.88)
-  UI.Edge(bar, 0.55)
-  UI.Drag(bar, "bar")
-  UI.Place(bar, "bar", 0, -250)
-  bar.tabs = {}
-
-  local body = UI.Body(bar)
-
-  for index, tool in ipairs(LIST) do
-    bar.tabs[index] = Tools.Tab(body, tool, 22 + (index - 1) * (ICON + GAP), -GAP, ICON, ICON, ICON - 6)
-  end
-
-  -- something to hold it by, and a click on it opens the page
-  local head = CreateFrame("Button", nil, bar)
-
-  head:SetPoint("TOPLEFT", 3, -9)
-  head:SetWidth(17)
-  head:SetHeight(20)
-  UI.Art(head, "Head", 0, -1, 17)
-  head:RegisterForDrag("LeftButton")
-  head:SetScript("OnDragStart", bar:GetScript("OnDragStart") and function() bar:GetScript("OnDragStart")(bar) end)
-  head:SetScript("OnDragStop", function() bar:GetScript("OnDragStop")(bar) end)
-  head:SetScript("OnClick", function() BN.OpenPage("belt") end)
-  UI.Tip(head, "Toolbelt", "A tab for every tool, and several can be open at once. Drag the bar here. Click: opens the page with all rules.")
-
-  -- folded up only the head of the bull is left of it
-  UI.Fold(bar, 38, ICON + 2 * GAP, -1, -1, 13, function(folded) BN.opt.barfold = folded end, function()
+  bar = UI.Strip({ name = "BullNecessitiesTools", place = "bar", old = 336, y = -250, size = ICON, way = "barway", fold = "barfold", art = "Head", wide = 17, title = "Toolbelt", words =
+    "A tab for every tool, and several can be open at once. Drag the bar here. Click: opens the page with all rules.", click = function() BN.OpenPage("belt") end, hide = function()
     Tools.SetBar(false)
     BN.Say("The bar with the tools is hidden. The page Toolbelt brings it back, or /bull tools.")
-  end, "Right-click: hides the whole bar. The page Toolbelt brings it back.")
+  end, hint = "Right-click: hides the whole bar. The page Toolbelt brings it back." })
 
-  if BN.opt.barfold then
-    bar:Fold(true)
+  for index, tool in ipairs(LIST) do
+    bar.tabs[index] = Tools.Tab(bar.body, tool, 0, 0, ICON, ICON, ICON - 6)
   end
+
+  bar:Arrange()
 end
 
 local function Draw()
@@ -339,10 +319,6 @@ local function Draw()
 
   for view, window in pairs(windows) do
     if window:IsShown() and not window.folded then
-      if window.tool then
-        window.tool:Usable(Belt.Owns("anvil"))
-      end
-
       Belt.DrawView(view)
     end
   end

@@ -1,0 +1,375 @@
+-- Your Torment: reading it, and switching it with one click out of a list, at the top of the window, on the bar with the modules, and in Ebonhold's own windows
+-- where there are only arrows. The list itself is in Ladder.lua. Ebonhold's addon talks to the server.
+--
+-- The server only lets you switch out in the world, out of a fight, and in an inn or a capital city, up to level 10 everywhere. Somewhere else your choice waits
+-- until you're in an inn, and then it's announced, with a No.
+
+local _, BN = ...
+
+local UI = BN.UI
+local max = math.max
+local format = string.format
+
+local LAST = 255                        -- Torment CCLIV
+local PATIENCE = 1200                   -- seconds that a choice waits for an inn
+local AGAIN = 6                         -- seconds between two tries, and between two questions to the server
+local ANYWHERE = 10                     -- up to this level it works everywhere
+local DALARAN = 310                     -- its waystone: a city, so everything is close
+
+local Torment = {}
+
+BN.Torment = Torment
+
+local waits                             -- what you've chosen for later: { tier, at }
+local askedAt, triedAt = -AGAIN, -AGAIN
+
+local function Service()
+  local service = BN.Part("HardmodeService")
+
+  return type(service) == "table" and type(service.GetCurrentDifficulty) == "function" and service or nil
+end
+
+function Torment.Ready()
+  return Service() ~= nil and type(Service().SetDifficulty) == "function"
+end
+
+-- The tier that you're on: 1 is Normal, 2 is Torment I. nil while nobody knows, because after a /reload the server has to say it again.
+function Torment.Now()
+  local service = Service()
+
+  if not service then
+    return nil
+  elseif service.IsDifficultyKnown and not BN.Call(service.IsDifficultyKnown) then
+    if service.RequestHardmodeData and GetTime() - askedAt > AGAIN then
+      askedAt = GetTime()
+      BN.Call(service.RequestHardmodeData)
+    end
+
+    return nil
+  end
+
+  return tonumber((BN.Call(service.GetCurrentDifficulty))) or nil
+end
+
+-- Ebonhold's own table: what each level brings
+local function Table()
+  local levels = BN.Part("TormentTierData")
+
+  return type(levels) == "table" and levels or {}
+end
+
+function Torment.Top()
+  local count = #Table()
+
+  return count > 1 and count or LAST
+end
+
+-- has no character of the account been level 80 yet?
+local function Young()
+  local run = _G.EbonholdPlayerRunData
+
+  return type(run) == "table" and run.hasReachedMaxLevel == false
+end
+
+function Torment.Open(tier)
+  local service = Service()
+
+  if tier <= 1 or tier == Torment.Now() then
+    return true
+  elseif not service or Young() then
+    return false
+  end
+
+  return not service.IsTierUnlocked or BN.Call(service.IsTierUnlocked, tier) and true or false
+end
+
+-- what it needs, for one that's closed
+function Torment.Why(tier)
+  local service = Service()
+
+  if Torment.Open(tier) then
+    return nil
+  elseif Young() then
+    return BN.Tongue("Torment opens once one of your characters is level 80.")
+  end
+
+  local needs = service and service.GetAchievementName and BN.Call(service.GetAchievementName, tier) or ""
+
+  return needs ~= "" and BN.Speak("Not unlocked yet. It needs the achievement \"%s\".", needs) or BN.Tongue("Not unlocked yet.")
+end
+
+function Torment.Brings(tier)
+  return MooLadder.Brings(tier, Table()[tier], BN.Tongue)
+end
+
+-- Why it doesn't work right now, or nil. The second one: an inn is all that's missing.
+function Torment.Blocked()
+  if IsInInstance() then
+    return "You can't switch in a dungeon or raid."
+  elseif UnitAffectingCombat("player") then
+    return "You can't switch during a fight."
+  elseif UnitIsDeadOrGhost("player") then
+    return "You can't switch while you're dead."
+  elseif UnitLevel("player") > ANYWHERE and not IsResting() then
+    return "You can only switch in an inn or a capital city.", true
+  end
+end
+
+-- a waystone next to an inn: Dalaran, or the one for the Spirit Healer
+local function Inn()
+  local stone = BN.StoneById(DALARAN)
+
+  if stone and stone.open then
+    return stone
+  end
+
+  local home, _, inn = BN.Home()
+
+  return inn and home or nil
+end
+
+local function Switch(tier)
+  triedAt, waits = GetTime(), nil
+  BN.Call(Service().SetDifficulty, tier)
+  BN.After(1, BN.Changed)
+end
+
+function Torment.Cancel(quiet)
+  if waits then
+    waits = nil
+    BN.StopSoon("torment")
+
+    if not quiet then
+      BN.Say("Your Torment stays as it is.")
+    end
+
+    BN.Changed()
+  end
+end
+
+-- what's waiting for an inn: a tier, or nil
+function Torment.Waits()
+  return waits and waits.tier
+end
+
+-- Your click in the list. At an inn it happens at once, and elsewhere as soon as you're in one.
+function Torment.Pick(tier)
+  if not Torment.Ready() then
+    BN.Say("Ebonhold's own addon isn't loaded, so I can't switch your Torment.")
+    return false
+  elseif tier == Torment.Now() then
+    Torment.Cancel()
+    return true
+  elseif tier < 1 or tier > Torment.Top() then
+    BN.Say("There are the levels I to %s, and Normal.", MooLadder.Roman(Torment.Top() - 1))
+    return false
+  elseif not Torment.Open(tier) then
+    BN.Say("%s: %s", MooLadder.Name(tier), Torment.Why(tier))
+    return false
+  end
+
+  local why = Torment.Blocked()
+
+  BN.StopSoon("torment")
+
+  if why then
+    waits = { tier = tier, at = GetTime() }
+    BN.Say("%s I switch to %s as soon as you're in an inn.", BN.Tongue(why), MooLadder.Name(tier))
+  else
+    Switch(tier)
+  end
+
+  BN.Changed()
+
+  return true
+end
+
+-- "/bull torment 30", "XXX" or "normal". Without a word it opens the list.
+function Torment.Command(text)
+  local tier = MooLadder.Read(text)
+
+  if tier then
+    Torment.Pick(tier)
+  else
+    BN.Say("You're on %s. /bull torment 30 switches to Torment XXX, /bull torment normal to Normal.", MooLadder.Name(Torment.Now()))
+  end
+end
+
+-- The list
+
+local WANTS = {
+  now = Torment.Now, top = Torment.Top, open = Torment.Open, why = Torment.Why, pick = Torment.Pick, tip = Torment.Brings, say = BN.Tongue,
+  foot = function()
+    local why, inn = Torment.Blocked()
+
+    if waits then
+      return BN.Speak("%s waits until you're in an inn. A click on your own level takes it back.", MooLadder.Name(waits.tier))
+    end
+
+    return BN.Tongue(inn and "Works in an inn or a city. Pick one, and it waits until you're there." or why or "One click switches. The way back is the same.")
+  end,
+  go = function()
+    local _, inn = Torment.Blocked()
+    local stone = inn and Inn()
+
+    return stone and { BN.Tongue("Teleport"), function()
+      BN.Say("To %s.", stone.name)
+      BN.Go(stone)
+    end } or nil
+  end }
+
+function Torment.OpenList(button)
+  if Torment.Ready() then
+    MooLadder.Open(button, WANTS)
+  else
+    BN.Say("Ebonhold's own addon isn't loaded, so I can't switch your Torment.")
+  end
+end
+
+-- for the button at the top of the window: "Torment XXX", and what waits
+function Torment.Words()
+  local now = Torment.Now()
+
+  if waits then
+    return UI.EMBER .. BN.Tongue(MooLadder.Name(waits.tier)) .. "|r"
+  end
+
+  return now and BN.Tongue(MooLadder.Name(now)) or "Torment"
+end
+
+-- A button that shows your level and opens the list, like the other dropdowns. It paints itself again with everything else, see BN.View.
+local buttons = {}
+
+function Torment.Button(parent, x, y, width, height)
+  local button = UI.Button(parent, "", x, y, width, function(self) Torment.OpenList(self) end, "quiet", height)
+
+  button.label:SetJustifyH("LEFT")
+  button.label:SetWidth(width - 22)
+
+  local arrow = UI.Art(button, "Down", width - 15, -(height - 9) / 2, 9, 9, "OVERLAY")
+
+  arrow:SetVertexColor(0.85, 0.72, 0.5)
+  UI.Tip(button, "Your Torment", function() return Torment.Tip() end)
+  buttons[#buttons + 1] = button
+
+  return button
+end
+
+-- "T30" for the small tab on the bar, "N" is Normal
+function Torment.Short()
+  local tier = waits and waits.tier or Torment.Now()
+
+  return tier and (tier > 1 and "T" .. tier - 1 or "N") or "T?"
+end
+
+function Torment.Tip()
+  local why, inn = Torment.Blocked()
+
+  if waits then
+    return BN.Speak("%s waits until you're in an inn. A click on your own level takes it back.", MooLadder.Name(waits.tier))
+  end
+
+  return BN.Tongue("Click: a list with all levels. Another click switches, in an inn or a city.") .. (why and "\n\n" .. UI.EMBER .. BN.Tongue(inn and "You aren't in an inn right now, so your choice waits until you are." or why)
+    .. "|r" or "")
+end
+
+-- Ebonhold's own windows. Its Torment window, the dungeon finder and the raid finder have the same row: two arrows, and the name of the level between them. A click on the
+-- name opens the list there, and what you pick is what an arrow would have done after many clicks.
+local function Attach(frame, wants)
+  local banner = type(frame) == "table" and frame.banner
+
+  if not banner or not banner.GetWidth or type(wants) ~= "table" or type(wants.OnSelect) ~= "function" then
+    return
+  end
+
+  local button = CreateFrame("Button", nil, frame)
+
+  button:SetAllPoints(banner)
+  button:SetFrameLevel(frame:GetFrameLevel() + 12)
+
+  local lit = button:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(1, 0.8, 0.5, 0.12)
+  lit:SetAllPoints()
+
+  local arrow = button:CreateTexture(nil, "OVERLAY")
+
+  arrow:SetTexture(BN.ART .. "Down")
+  arrow:SetWidth(12)
+  arrow:SetHeight(12)
+  arrow:SetPoint("RIGHT", -10, -1)
+  arrow:SetVertexColor(1, 0.85, 0.5)
+
+  local function Can()
+    return not wants.CanStep or BN.Call(wants.CanStep) and true or false
+  end
+
+  button:SetScript("OnClick", function(self)
+    if Can() then
+      MooLadder.Open(self, {
+        now = function() return frame.value end, top = wants.GetMax, say = BN.Tongue, tip = Torment.Brings,
+        open = function(tier) return not wants.IsLocked or not wants.IsLocked(tier) end,
+        why = function(tier) return Torment.Why(tier) or BN.Tongue("Not unlocked yet.") end,
+        pick = function(tier) BN.Safe(wants.OnSelect, tier) end })
+    end
+  end)
+  UI.Tip(button, "Pick your Torment", function()
+    return BN.Tongue(Can() and "Click: a list with all levels, so that you don't have to go through them one by one." or "Not while you're in the queue.")
+  end)
+end
+
+function Torment.Dress()
+  local maker = BN.Part("TierSelector")
+
+  if type(maker) ~= "table" or type(maker.Create) ~= "function" or maker.moo then
+    return
+  end
+
+  local create = maker.Create
+
+  maker.moo = true
+  maker.Create = function(parent, wants, ...)
+    local frame = create(parent, wants, ...)
+
+    BN.Safe(Attach, frame, wants)
+
+    return frame
+  end
+end
+
+-- as early as possible: the dungeon finder builds its row right after the login
+Torment.Dress()
+
+BN.Start(function()
+  Torment.Dress()
+  BN.View(function()
+    for _, button in ipairs(buttons) do
+      button:Words(Torment.Words())
+    end
+  end)
+
+  local before
+
+  BN.Every(0.5, function()
+    local now = Torment.Now()
+
+    if now ~= before then
+      before = now
+      BN.Changed()
+    end
+
+    if not waits then
+      return
+    elseif now == waits.tier or GetTime() - waits.at > PATIENCE then
+      Torment.Cancel(true)
+    elseif not Torment.Blocked() and not BN.HasSoon("torment") and GetTime() - triedAt > AGAIN then
+      local tier = waits.tier
+
+      BN.Soon({ key = "torment", text = format("Switching to %s", MooLadder.Name(tier)), why = "you've picked it on your way here", seconds = 3, can = function()
+        local why = Torment.Blocked()
+
+        return why == nil, why
+      end, run = function() Switch(tier) end, stop = function() Torment.Cancel() end })
+    end
+  end)
+end)

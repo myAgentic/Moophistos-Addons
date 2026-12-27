@@ -504,6 +504,8 @@ function page.build(frame)
     view, part.fitted = name, false
     BN.Changed()
   end, 21, true)
+  part.all = UI.Button(frame, "My Echoes", WIDE - 218, 0, 84, function() BN.OpenPage("echoes") end, "quiet", 20)
+  UI.Tip(part.all, "My Echoes", "All of them in one list, to lock, swap or look at them.")
   part.whole = UI.Button(frame, "Show the whole web", WIDE - 130, 0, 130, function()
     drawn = nil
     part.fitted = false
@@ -601,6 +603,11 @@ function page.refresh()
   UI.Show(part.drop, one.ended)
   part.whole:Words(view == "web" and "Show the whole web" or "Show the whole tree")
   Draw()
+end
+
+-- what a walkthrough can point at
+page.parts = function()
+  return setmetatable({ asBuild = { part.asBuild, part.asTree } }, { __index = part })
 end
 
 BN.Page(page)

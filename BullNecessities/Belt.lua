@@ -68,7 +68,8 @@ function Belt.Use(what)
   elseif what == "callboard" then
     BN.Call(BN.Part("CallboardUI", "Show"))
   elseif what == "anvil" then
-    BN.Call(type(_G.ExtractionUI) == "table" and _G.ExtractionUI.Toggle)
+    -- the click was for Ebonhold's own one
+    BN.Original("anvil")
   else
     BN.Call(service[OPENS[what]])
   end
@@ -183,9 +184,11 @@ end
 
 -- puts something on one of the lists, which takes it off the other one, or off both: which = nil
 function Belt.Put(id, which)
+  local was = BN.db.saved[id]
+
   -- your own click counts more than what's saved by itself
   BN.db.saved[id] = nil
-  BN.db.unsaved[id] = which ~= "never" and (Belt.Saves(id) or Belt.Good()[id]) ~= nil or nil
+  BN.db.unsaved[id] = which ~= "never" and (Belt.Saves(id) or Belt.Good()[id] or was) ~= nil or nil
 
   for name in pairs(LISTS) do
     local list = List(name)
@@ -203,6 +206,7 @@ end
 
 local THEIRS = 56807                    -- the numbers of the game's own items end before this one, everything above is Ebonhold's
 local TORMENT = 1000000                 -- but gear of a Torment is a copy of the game's own, with its number and this on top
+local RARE = 3                          -- a blue one, purple and better have higher numbers
 local DEAR, TIMES = 1000000, 3          -- what the auction house pays more for: so much copper at least, and so many times what the vendor gives
 -- the kinds of trade goods that are materials. The others are bombs, parts and the like.
 local MATERIAL = { Cloth = true, Leather = true, ["Metal & Stone"] = true, Meat = true, Herb = true, Elemental = true, Enchanting = true, Jewelcrafting = true, Materials = true, Other = true }
@@ -229,6 +233,38 @@ local function IsMaterial(id)
 
   -- in another language the sorts have other names, then all trade goods count
   return kind ~= nil and kind == goods and (MATERIAL[sort] or goods ~= "Trade Goods") and true or false
+end
+
+-- Gear, blue or better, that somebody else can still wear: it binds when it's equipped, and nobody has done that yet. Only its tooltip says so.
+local boes, boesAt = {}, 0              -- "bag:slot:link" -> true or false, and since when that's known
+local AGE = 10                          -- seconds, and it's looked up again
+
+local function IsBoE(bag, slot, link)
+  local key, quality = format("%d:%d:%s", bag, slot, link), select(3, GetItemInfo(link))
+
+  if GetTime() - boesAt > AGE then
+    boes, boesAt = {}, GetTime()
+  end
+
+  if not quality then
+    -- the game doesn't know the thing yet
+    return false
+  elseif boes[key] == nil then
+    local free = false
+
+    for _, line in ipairs(quality >= RARE and IsEquippableItem(link) and (BN.TipLines(function(tip) tip:SetBagItem(bag, slot) end)) or {}) do
+      if line == ITEM_SOULBOUND then
+        free = false
+        break
+      end
+
+      free = free or line == ITEM_BIND_ON_EQUIP
+    end
+
+    boes[key] = free
+  end
+
+  return boes[key]
 end
 
 -- why an item is saved: "own" or "board", or nil
@@ -295,7 +331,12 @@ function Belt.IsSaved(id)
   return BN.db.saved[id] ~= nil
 end
 
-local WHY = { own = "Ebonhold's own", board = "for contracts", better = "better than yours", affix = "new affix", auction = "sells at auction", new = "one moment" }
+-- the reason as a word for this addon: "better", "affix", "auction", "own", "board", "boe", "dust" or nil
+function Belt.ReasonOf(id)
+  return BN.db.saved[id]
+end
+
+local WHY = { own = "Ebonhold's own", boe = "BoE", dust = "to disenchant", board = "for contracts", better = "better than yours", affix = "new affix", auction = "sells at auction", new = "one moment" }
 
 -- why it's on the list "Never", in words, when it has come there by itself
 function Belt.WhySaved(id)
@@ -310,19 +351,26 @@ function Belt.KeepSaved(fresh)
   if not never or not BN.ready then
     return
   elseif fresh then
-    good = nil
+    good, boes = nil, {}
     BN.Gear.Forget()
   end
 
-  local seen, changed, best = {}, false, Belt.Good()
+  local seen, base, changed, best = {}, {}, false, Belt.Good()
   local saved, unsaved = BN.db.saved, BN.db.unsaved
 
   for bag = 0, 4 do
     for slot = 1, GetContainerNumSlots(bag) or 0 do
-      local id = tonumber(match(GetContainerItemLink(bag, slot) or "", "item:(%d+)"))
+      local link = GetContainerItemLink(bag, slot)
+      local id = tonumber(match(link or "", "item:(%d+)"))
 
-      if id and not seen[id] then
-        seen[id] = best[id] or Belt.Saves(id) or "no"
+      if id and not base[id] then
+        base[id] = best[id] or Belt.Saves(id) or "no"
+        seen[id] = base[id]
+      end
+
+      -- of two that are the same one can be yours for good already, and the other one not
+      if id and base[id] == "no" and seen[id] ~= "boe" then
+        seen[id] = BN.opt.saveboe and BN.InLevels(link, BN.opt.boelow, BN.opt.boehigh) and IsBoE(bag, slot, link) and "boe" or BN.Dust.Wants(id, link) and "dust" or seen[id]
       end
     end
   end
@@ -981,7 +1029,7 @@ function BN.Money(copper)
   elseif gold > 0 then
     return gold .. "|cffffd700g|r" .. (silver > 0 and " " .. silver .. "|cffc7c7cfs|r" or "")
   elseif silver > 0 then
-    return silver .. "|cffc7c7cfs|r"
+    return silver .. "|cffc7c7cfs|r" .. (copper % 100 > 0 and " " .. copper % 100 .. "|cffeda55fc|r" or "")
   end
 
   return copper % 100 .. "|cffeda55fc|r"
@@ -1031,7 +1079,7 @@ for _, event in ipairs({ "BAG_UPDATE", "UPDATE_INVENTORY_DURABILITY", "MERCHANT_
       BN.After(0.3, function()
         soon = false
 
-        if BN.PageOpen("belt") then
+        if BN.PageOpen("belt") or BN.PageOpen("anvil") then
           BN.Changed()
         end
       end)

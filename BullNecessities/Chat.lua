@@ -151,6 +151,12 @@ function Chat.Lines(key)
     end
   end
 
+  -- what goes out as soon as he's online (Later.lua) stands below everything else
+  for _, one in ipairs(BN.Later.For(key)) do
+    list[#list + 1] = { at = one.at, who = "game", kind = "raw", name = key, text = format("|cffa79cae%s|r |cff8fc7ff|Hbnlater:%s:%d|h[%s]|h|r", BN.Speak("Goes out when %s is online: %s", key, one.text), key, one.at,
+      BN.Tongue("Take it back")) }
+  end
+
   return list
 end
 
@@ -247,6 +253,19 @@ function Chat.Number(key)
   for index = 1, #list - 1 do
     if type(list[index]) == "number" and type(list[index + 1]) == "string" and "#c:" .. lower(Base(list[index + 1])) == key then
       return list[index]
+    end
+  end
+end
+
+-- the talk of the channel with this number, as in "/2 hello"
+function Chat.Numbered(number)
+  if Chat.World() == number then
+    return "#world"
+  end
+
+  for key, one in pairs(group) do
+    if one[3] == "CHANNEL" and key ~= "#world" and Chat.Number(key) == number then
+      return key
     end
   end
 end
@@ -487,6 +506,8 @@ local function Cut(text)
   return list
 end
 
+Chat.Cut = Cut
+
 -- key: the name of a player or of a group chat. Returns false and why when it can't.
 function Chat.Send(key, text)
   -- gsub says how often as well, and strtrim would take that number for the letters that it cuts off: "I pay 2000" became "I pay 2"
@@ -538,12 +559,13 @@ local function ClassOf(guid)
   end
 end
 
--- Does something else hide this line, a filter against gold sellers for example? Then it isn't shown here, either.
-local function Hidden(event, ...)
+-- Other addons get every line before the game shows it. Some hide it, a filter against gold sellers for example, and then it isn't shown here, either. Others change its words: Ebonhold's own one makes links
+-- out of codes like {boss:12}. Returns the words, or nil when nobody should see them.
+local function Sift(event, text, ...)
   local filters = ChatFrame_GetMessageEventFilters and ChatFrame_GetMessageEventFilters(event)
 
   if type(filters) ~= "table" then
-    return false
+    return text
   end
 
   local gone = false
@@ -551,18 +573,24 @@ local function Hidden(event, ...)
   filtering = true
 
   for _, filter in ipairs(filters) do
-    local ok, hide = pcall(filter, DEFAULT_CHAT_FRAME, event, ...)
+    local ok, hide, words = pcall(filter, DEFAULT_CHAT_FRAME, event, text, ...)
 
-    gone = gone or ok and hide and true or false
+    if ok and hide then
+      gone = true
+    elseif ok and type(words) == "string" and words ~= "" then
+      text = words
+    end
   end
 
   filtering = false
 
-  return gone
+  return not gone and text or nil
 end
 
 BN.On("CHAT_MSG_WHISPER", function(text, name, ...)
-  if BN.opt.chat and name and name ~= "" and not Hidden("CHAT_MSG_WHISPER", text, name, ...) then
+  text = BN.opt.chat and name and name ~= "" and Sift("CHAT_MSG_WHISPER", text, name, ...)
+
+  if text then
     local flag = select(4, ...)
 
     away[name] = nil
@@ -570,7 +598,9 @@ BN.On("CHAT_MSG_WHISPER", function(text, name, ...)
   end
 end)
 BN.On("CHAT_MSG_WHISPER_INFORM", function(text, name, ...)
-  if BN.opt.chat and name and name ~= "" and not Hidden("CHAT_MSG_WHISPER_INFORM", text, name, ...) then
+  text = BN.opt.chat and name and name ~= "" and Sift("CHAT_MSG_WHISPER_INFORM", text, name, ...)
+
+  if text then
     wrote[lower(name)] = GetTime()
     Write(name, "1", text, ClassOf(select(10, ...)))
   end
@@ -589,7 +619,7 @@ end
 BN.On("CHAT_MSG_SYSTEM", function(text)
   local name = BN.opt.chat and BN.Channel.NotThere(text)
 
-  if name and GetTime() - (wrote[lower(name)] or -99) < ANSWER then
+  if name and GetTime() - (wrote[lower(name)] or -99) < ANSWER and not BN.Later.Looking(name) then
     for known in pairs(Store()) do
       if lower(known) == lower(name) then
         Write(known, "2", known .. " isn't online.")
@@ -602,7 +632,9 @@ end)
 for _, one in ipairs(GROUPS) do
   for _, event in ipairs(one[4]) do
     BN.On(event, function(text, name, ...)
-      if BN.opt.chat and BN.opt.chatgroups and name and name ~= "" and not Hidden(event, text, name, ...) then
+      text = BN.opt.chat and BN.opt.chatgroups and name and name ~= "" and Sift(event, text, name, ...)
+
+      if text then
         WriteGroup(one[1], name, text, ClassOf(select(10, ...)), KIND[event])
       end
     end)
@@ -615,7 +647,9 @@ BN.On("CHAT_MSG_CHANNEL", function(...)
   if BN.opt.chat and BN.opt.chatgroups and type(channel) == "string" and channel ~= "" and name and name ~= "" and text then
     local world = match(lower(channel), "^world%-?%a?%a?$")
 
-    if not world and not Visible(channel) or Hidden("CHAT_MSG_CHANNEL", ...) then
+    text = (world or Visible(channel)) and Sift("CHAT_MSG_CHANNEL", ...)
+
+    if not text then
       return
     elseif world then
       WriteGroup("#world", name, text, ClassOf(guid))

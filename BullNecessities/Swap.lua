@@ -2,7 +2,7 @@
 -- the new choice. One orb is one new choice of three, whether it forgets another Echo or rolls again. So a choice without anything for the build is still worth
 -- something: when its best card is better than the poorest one that you have, it's taken, and that one goes next.
 --
--- It begins with your click, or by itself at level 80 with a tick, after a bar with a No. Every step has a No, too, and that ends it.
+-- It begins with your click. With the tick it asks by itself at level 80 when you have orbs. No orb is ever spent without a Yes of yours. Every step has a No, too, and that ends it.
 
 local _, BN = ...
 
@@ -14,8 +14,8 @@ local QUICK = 0.8                       -- seconds for each step. The bar says w
 local CALM = 0.6                        -- seconds after a pick until the next one goes, so that the server's list has come
 local LATE = 3                          -- and so long it waits for that list at most
 local ANSWER = 8                        -- seconds without a new choice, and it ends
-local FIRST = 8                         -- seconds for a No when it begins by itself
-local SOME = 5                          -- with so many orbs it asks once whether it shall do this
+local SOME = 3                          -- with so many orbs it asks whether it shall spend them. That's what one dungeon of the finder pays.
+local PATIENT = 3600                    -- the small question lets everything else go first
 
 local Swap = {}
 
@@ -33,7 +33,9 @@ end
 -- asked = when an Echo was forgotten and no choice has come yet, last = that one, calm = when the last choice was made }
 local run
 local last                              -- how the last one ended: { used, got, why }
-local declined = false                  -- you've said no, so it doesn't begin by itself until the next login
+local declined = false                  -- you've said no, so it doesn't ask again until the next login
+local agreed = false                    -- you've said yes since the login, so from then on the question is a small one below the pointer
+local asking = false                    -- the big one is open
 local stuck = {}                        -- what the server didn't want to forget
 
 -- Which of your Echoes stay although they aren't in a build: group -> true
@@ -304,10 +306,11 @@ local function Work()
     BN.Plural(Swap.Left(), "orb")), spell = one.id, seconds = QUICK, can = Quiet, run = function() Forget(one) end, stop = function() Swap.Stop() end })
 end
 
--- the tick: by itself at level 80
+-- the tick: ask me at level 80
 function Swap.Switch(on)
   BN.opt.swap = on and true or false
   BN.db.askedSwap, declined = true, false
+  BN.Changed()
 end
 
 -- could it begin right now?
@@ -325,38 +328,46 @@ local function Count(build)
   return count
 end
 
--- by itself, with the tick, and not in the middle of a dungeon
-local function Auto()
-  local build = BN.Build()
-
-  if not BN.opt.swap or declined or IsInInstance() or not Ready(build) then
-    BN.StopSoon("swap")
-    return
-  elseif BN.HasSoon("swap") then
-    return
-  end
-
-  BN.Soon({ key = "swap", text = format("Swapping %s", BN.Plural(Count(build), "Echo", "Echoes")), why = format("not in your build, up to %s", BN.Plural(Swap.Left(), "orb")),
-    seconds = FIRST, run = function() Swap.Start() end, stop = function()
-    declined = true
-    BN.Say("Alright, not now. By the Tomes has it under Swap whenever you want it.")
-  end })
+local function Yes()
+  asking, agreed, BN.opt.swap = false, true, true
+  Swap.Start()
 end
 
--- The question whether it shall do this: once, at level 80, with some orbs, and while nothing is going on
+local function No()
+  asking, declined = false, true
+  BN.Say("Alright, your orbs stay. By the Tomes has it under Swap whenever you want it.")
+end
+
+-- The question whether it shall spend orbs, at level 80, and not in the middle of a dungeon. Whoever hasn't set the tick is only asked once.
 local function Offer()
   local build = BN.Build()
 
-  if BN.opt.swap or BN.db.askedSwap or not Ready(build) or Swap.Left() < SOME or IsInInstance() or BN.UI.Asking() or BN.SoonNow() then
+  if declined or asking or not (BN.opt.swap or not BN.db.askedSwap) or IsInInstance() or not Ready(build) or Swap.Left() < SOME then
+    BN.StopSoon("swap")
     return
   end
 
-  BN.db.askedSwap = true
-  BN.UI.Ask("Swap Echoes for you?", format("Not in your build %s: %s. You have %s. I can forget them one after the other and take what your build wants, by itself, whenever you have orbs. Each new "
-    .. "choice of three costs one orb.\n\nForgotten Echoes are gone for good. By the Tomes shows them under Swap, and there you can keep any of them.", build.name, BN.Plural(Count(build),
-    "Echo", "Echoes"), BN.Plural(Swap.Left(), "orb")), "Yes, do it for me", function()
-    Swap.Switch(true)
-  end, "No, thanks")
+  local names = {}
+
+  for _, one in ipairs(Swap.Others(build)) do
+    names[#names + 1] = not one.kept and Echoes.Color(one.name, one.quality) or nil
+  end
+
+  if agreed and BN.opt.strip then
+    if not BN.HasSoon("swap") then
+      BN.Soon({ key = "swap", click = true, lazy = PATIENT, text = format("Swap %s?", BN.Plural(Count(build), "Echo", "Echoes")), why = format("not in your build, for up to %s",
+        BN.Plural(Swap.Left(), "orb")), more = Names(names, 6) .. ".", run = Yes, stop = No })
+    end
+
+    return
+  elseif BN.UI.Asking() or BN.SoonNow() then
+    return
+  end
+
+  asking, BN.db.askedSwap = true, true
+  BN.UI.Ask("Use your Orbs of Lost Memories?", format("You have %s, and %s not in your build %s: %s.\n\nI can forget them one after the other, and take what your build wants out of three new ones "
+    .. "each time. Every new choice costs one orb, so that's up to %d. What's forgotten is gone for good.\n\nNo orb is spent without your Yes.", BN.Plural(Swap.Left(), "orb"),
+    BN.Plural(Count(build), "Echo that's", "Echoes that are"), build.name, Names(names, 6), Swap.Left()), "Yes, use my orbs", Yes, "Not now", nil, No)
 end
 
 -- What the pointer says meanwhile
@@ -377,8 +388,7 @@ BN.Start(function()
   end)
   BN.Every(1, function()
     if not run then
-      Auto()
+      Offer()
     end
   end)
-  BN.Every(5, Offer)
 end)

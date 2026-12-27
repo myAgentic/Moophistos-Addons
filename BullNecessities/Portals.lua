@@ -287,7 +287,7 @@ local function Trip()
   local one = target
 
   if on and BN.opt.portaltrip and one and one.trip and not BN.HasSoon("trip") then
-    BN.Soon({ key = "trip", keep = true, text = "Teleporting to " .. one.trip.short, why = "the next portal is near it", seconds = BN.opt.wait, can = BN.CanGo, run = function()
+    BN.Soon({ key = "trip", keep = true, text = "Teleporting to " .. one.trip.short, why = "the next portal is near it", seconds = BN.opt.pause, can = BN.CanGo, run = function()
       if on and one.trip then
         BN.Go(one.trip)
       end

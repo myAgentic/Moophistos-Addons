@@ -58,7 +58,9 @@ function page.build(frame)
     row.dot:SetVertexColor(on and 0.5 or 0.36, on and 0.85 or 0.3, on and 0.58 or 0.42)
     item.tipTitle, item.tip = item.path.name, on and "You follow this one." or "Click to look at it. Nothing is bought by that."
   end, function(item) picked = item.path end)
-  part.keep = UI.Button(frame, "Save my tree", 0, -262, SIDE, function()
+  part.reset = UI.Button(frame, "Prestige", SIDE - 78, -262, 78, function() BN.OpenPage("prestige") end, "quiet", 24)
+  UI.Tip(part.reset, "Prestige", "How far you are, what it brings, and what's worth doing before.")
+  part.keep = UI.Button(frame, "Save my tree", 0, -262, SIDE - 82, function()
     local path, why, before = Tree.FromNow()
 
     if path then
@@ -71,7 +73,10 @@ function page.build(frame)
   end, "plain", 24)
   UI.Tip(part.keep, "Save my tree", "Saves the skill tree that you have right now. Nobody can know in which order you've built it so far, so the cheap steps near the middle come first. "
     .. "From then on every step that you apply is added by itself, in your order.")
-  part.import = UI.Button(frame, "Paste a code or a link", 0, -290, SIDE, Import, "quiet", 24)
+  part.import = UI.Button(frame, "Paste a code", 0, -290, 100, Import, "quiet", 24)
+  UI.Tip(part.import, "Paste a code or a link", "A code of this addon (BULLT1), or a link of the Skill Tree Builder on project-ebonhold.com.")
+  part.chart = UI.Button(frame, "Open the map", 104, -290, SIDE - 104, function() BN.OpenPage("ash") end, "plain", 24)
+  UI.Tip(part.chart, "Open the map", "The whole ash tree on one map. Pick there what you want next, one after the other, and buy it in that order.")
 
   local card = UI.Box(frame, SIDE + 10, 0, MAIN, 74, 0.85, 0.55)
 
@@ -165,7 +170,6 @@ end
 
 -- Nothing is saved yet, so there's only one thing to do
 local function First()
-  local frame = _G.skillTreeFrame
   local some = Tree.StepsNow()
 
   some = some and #some > 0
@@ -176,15 +180,11 @@ local function First()
   part.purse:SetText("")
   part.list:Set({}, "")
   part.keep:Look(some and "main" or "plain")
-  part.act = function()
-    if type(frame) == "table" and frame.Show then
-      frame:Show()
-    end
-  end
-  part.tip = { "Open the skill tree", "Ebonhold's own window. Buy there what you like, I write it down." }
+  part.act = function() BN.OpenPage("ash") end
+  part.tip = { "Open the skill tree", "The whole tree on one map. Pick and buy there what you like, I write it down." }
   part.buy:Look(some and "plain" or "main")
   part.buy:Words("Open the skill tree")
-  part.buy:Usable(type(frame) == "table")
+  part.buy:Usable(true)
 end
 
 function page.refresh()
@@ -321,5 +321,10 @@ function page.refresh()
 end
 
 page.show = Tree.Wake
+
+-- what a walkthrough can point at
+page.parts = function()
+  return part
+end
 
 BN.Page(page)

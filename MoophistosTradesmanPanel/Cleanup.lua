@@ -96,7 +96,7 @@ local function Verdict(bag, slot, link, key, count)
   local name, _, quality = GetItemInfo(link)
   local vendor = TP.Vendor(link)
 
-  if not name or TP.Protected(id) then
+  if not name or TP.Protected(id) or TP.GoodFor(link) then      -- what somebody has paid DP for is never rubbish
     return nil
   elseif quality == 0 and not TP.Affix(key) then       -- a V can be worth a lot, even on something gray
     if vendor > 0 then

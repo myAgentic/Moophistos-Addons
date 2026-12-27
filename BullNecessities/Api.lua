@@ -47,6 +47,8 @@ local function Number(text, at)
   return FIRST + number
 end
 
+Api.Number = Number
+
 local function Handle()
   local handle = BN.EbonHandle
 

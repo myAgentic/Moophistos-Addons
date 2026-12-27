@@ -386,6 +386,8 @@ function FF.BuildMine(parent, y)
     .. "takes some seconds, and nothing else happens.")
   Tip(page.kept, "What counts as opened", "Each one opens once per account. You have characters on two realms, and nobody has said yet whether that goes for both of them together.")
   Tip(page.claim, "Finds from before 2.1", "Up to version 2.0 nobody wrote down which character it was. A click says that it was this one.")
+  -- what the walkthrough points at
+  parent.pieces = { bars = { parent, ui.PAD - 4, -58, ui.INNER + 8, 86 }, people = { page.head, unpack(page.people) }, zones = { page.left, unpack(page.zones) }, low = { page.save, page.kept, page.claim } }
 end
 
 function FF.RefreshMine()

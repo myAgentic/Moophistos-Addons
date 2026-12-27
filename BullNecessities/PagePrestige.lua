@@ -1,0 +1,237 @@
+-- Prestige: how far you are, what it brings and what it costs, and what's worth doing before. It opens in the place of Ebonhold's own page for it, see Instead.lua. All numbers are Ebonhold's, and
+-- its addon does the prestige itself, after two questions.
+
+local _, BN = ...
+
+local UI, Tree = BN.UI, BN.Tree
+local format, max, min = string.format, math.max, math.min
+
+local HALF = 320                        -- how wide the boxes are
+local LINES = 4                         -- of the list on what to do before
+
+local page = { name = "prestige", label = "Prestige", moo = 4, big = { BN.WIDE + 28, 446 } }
+local part = {}
+
+local function Ask(name, ...)
+  return BN.Call(BN.Part("PrestigeService", name), ...)
+end
+
+local function Data(name, ...)
+  return BN.Call(BN.Part("PrestigeData", name), ...)
+end
+
+-- "Pureblood Fire Hawk and the title the Prestigious"
+local function Rewards(milestone)
+  local list = {}
+
+  for _, one in ipairs(milestone and Data("GetRewardItems", milestone) or {}) do
+    local name = type(one) == "table" and (one.name and one.name ~= "" and one.name or one.itemID and GetItemInfo(one.itemID)) or nil
+
+    list[#list + 1] = name and (one.type == "mount" and BN.Speak("%s, a mount", name) or one.type == "weapon" and BN.Speak("the looks of %s", name) or one.type == "transmogSet" and BN.Speak("the looks %s", name) or name) or
+      nil
+  end
+
+  if milestone and type(milestone.title) == "table" and milestone.title.name then
+    list[#list + 1] = BN.Speak("the title %s", milestone.title.name)
+  end
+
+  if milestone and type(milestone.unlock) == "string" then
+    list[#list + 1] = milestone.unlock
+  end
+
+  return table.concat(list, ", ")
+end
+
+-- does the saved tree that you follow have everything that's in your skill tree?
+local function Saved()
+  local path, applied = Tree.Path(), Tree.Applied()
+
+  if not path or not applied then
+    return false
+  end
+
+  local reach = {}
+
+  for _, step in ipairs(path.steps) do
+    reach[step[1]] = max(reach[step[1]] or 0, step[2])
+  end
+
+  for _, node in ipairs(Tree.Nodes()) do
+    -- those stay, so nobody has to buy them back
+    if not node.classId and not node.permanent and not node.infinite and (applied[node.id] or 0) > (reach[node.id] or 0) then
+      return false
+    end
+  end
+
+  return true
+end
+
+-- { sign, words, button, what it does, tip }
+local function Advice()
+  local list = {}
+  local steps, purse = Tree.StepsNow(), Tree.Purse() or 0
+  local shards = tonumber((Ask("GetPendingEssence"))) or 0
+  local rate, used = tonumber((Ask("GetShardsPerEssence"))) or 0, tonumber((Ask("GetShardsConsumed"))) or 0
+
+  if not Tree.Ready() then
+    list[#list + 1] = { false, "I can't see your skill tree yet.", "Open it", function() BN.OpenPage("ash") end }
+  elseif steps and #steps > 0 then
+    local saved = Saved()
+
+    list[#list + 1] = { saved, saved and "Your skill tree is saved, one click buys it back." or "Your skill tree isn't saved yet.", not saved and "Save it" or nil, function()
+      local path = Tree.FromNow()
+
+      if path then
+        Tree.Follow(path)
+      end
+    end }
+  end
+
+  if purse > 0 and Tree.Ready() then
+    list[#list + 1] = { false, format("%s ashes are unspent", BN.Short(purse)), "Spend them", function() BN.OpenPage("ash") end,
+      "Put them into the endless ones in the middle of the tree: their ranks stay after a prestige. A click with Ctrl takes as many ranks as your ashes pay." }
+  end
+
+  if rate > 0 and shards > used then
+    list[#list + 1] = { true, format("%s stay in your bank.", BN.Plural(shards - used, "shard")) }
+  elseif rate > 0 and shards >= rate and shards % rate > 0 then
+    list[#list + 1] = { true, format("%s more would make one more essence.", BN.Plural(rate - shards % rate, "shard")) }
+  end
+
+  list[#list + 1] = { true, "Your level, Echoes and gear stay as they are." }
+
+  return list
+end
+
+function page.build(frame)
+  local head = UI.Box(frame, 0, 0, BN.WIDE, 88, 0.85, 0.55)
+
+  part.icon = UI.Icon(head, 14, -14, 58)
+  part.title = UI.Line(head, "GameFontNormalLarge", 86, -13, 400)
+  part.next = UI.Label(head, "GameFontHighlightSmall", 86, -33, BN.WIDE - 106)
+  part.next:SetHeight(24)
+  part.ranks = UI.Bar(head, 86, -62, BN.WIDE - 104, 16, 0.44, 0.3, 0.58)
+
+  part.gates = {}
+
+  for index = 1, 2 do
+    local box = UI.Box(frame, (index - 1) * (HALF + 12), -96, HALF, 92, 0.85, 0.4)
+    local gate = { title = UI.Line(box, "GameFontNormal", 12, -9, HALF - 24), bar = UI.Bar(box, 12, -28, HALF - 24, 17, index == 1 and 0.62 or 0.3, index == 1 and 0.42 or 0.44, index == 1 and 0.16 or 0.66), text =
+      UI.Label(box, "GameFontHighlightSmall", 12, -51, HALF - 24) }
+
+    gate.text:SetTextColor(0.8, 0.75, 0.82)
+    part.gates[index] = gate
+  end
+
+  part.gates[1].title:SetText("Ashes in your skill tree")
+  part.gates[2].title:SetText("Soul Shards become Soul Essence")
+
+  local before = UI.Box(frame, 0, -196, HALF, 128, 0.85, 0.4)
+
+  UI.Line(before, "GameFontNormal", 12, -9, HALF - 24):SetText("Before you do it")
+  part.lines = {}
+
+  for index = 1, LINES do
+    local y = -30 - (index - 1) * 23
+    local line = { sign = UI.Art(before, "Dot", 12, y - 4, 9, 9, "OVERLAY"), text = UI.Line(before, "GameFontHighlightSmall", 27, y - 2, HALF - 38), go = UI.Button(before, "", HALF - 90, y + 1, 80, function()
+      part.lines[index].run()
+    end, "plain", 19) }
+
+    UI.Tip(line.go, function() return part.lines[index].words end, function() return part.lines[index].tip end)
+    part.lines[index] = line
+  end
+
+  local after = UI.Box(frame, HALF + 12, -196, HALF, 128, 0.85, 0.4)
+
+  UI.Line(after, "GameFontNormal", 12, -9, 140):SetText("What goes")
+  UI.Line(after, "GameFontNormal", 164, -9, 146):SetText("What stays")
+  part.goes = UI.Label(after, "GameFontHighlightSmall", 12, -30, 144)
+  part.stays = UI.Label(after, "GameFontHighlightSmall", 164, -30, 146)
+  part.stays:SetText(UI.GREEN .. "Your level and your run\nEchoes, tomes and builds\nGear and professions\nEndless and lasting steps\nThe stars of your class\nSoul Essence|r")
+
+  part.auto = UI.Tick(frame, "Buy my skill tree back by itself", 0, -338, 210, Tree.Switch)
+  UI.Tip(part.auto, "Buy my skill tree back by itself", "The steps of your saved tree, in your order, as your ashes come back. You see it five seconds before, with a No.")
+  part.go = UI.Button(frame, "", BN.WIDE - 230, -334, 230, function()
+    local rank, used = Tree.StepsNow() and #Tree.StepsNow() or 0, tonumber((Ask("GetShardsConsumed"))) or 0
+    local _, essence = Ask("GetPendingEssence")
+
+    UI.Ask("Prestige now?", format("%s of your skill tree and all Soul Ashes of all your characters are gone after this. %s become %s.\n\nNobody can undo that.", BN.Plural(rank, "step"), BN.Plural(used, "Soul Shard"),
+      BN.Speak("%d Soul Essence", tonumber(essence) or 0)), "Yes, prestige", function(sure)
+      if not sure then
+        BN.Say("Nothing has happened. Tick \"I know that it can't be undone\" first.")
+      elseif Ask("CanPrestige") and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") then
+        BN.Call(BN.Part("PrestigeService", "DoPrestige"))
+      end
+    end, "Not now", true, nil, { "I know that it can't be undone", false })
+  end, "danger", 28)
+  part.theirs = UI.Button(frame, "Ebonhold's window", BN.WIDE - 366, -334, 130, function() BN.Original("prestige") end, "quiet", 28)
+end
+
+function page.show()
+  Tree.Wake()
+  BN.Call(BN.Part("PrestigeService", "RequestPrestigeData"))
+end
+
+function page.refresh()
+  local total, rank = tonumber((Ask("GetTotalPrestiges"))) or 0, tonumber((Ask("GetRank"))) or 0
+  local index, coming = Data("GetNextMilestone", total)
+  local now = BN.Part("PrestigeData", "Milestones")
+  local from = type(now) == "table" and now[rank] and now[rank].totalPrestiges or 0
+  local have, need = tonumber((Ask("GetGateProgress"))) or 0, tonumber((Ask("GetGateThreshold"))) or 0
+  local shards, essence = Ask("GetPendingEssence")
+  local rate, used, missing = tonumber((Ask("GetShardsPerEssence"))) or 0, tonumber((Ask("GetShardsConsumed"))) or 0, tonumber((Ask("GetMissingShards"))) or 0
+  local lost = BN.Call(BN.Part("SkillTree", "CountNodesLostAtPrestige"))
+  local there = type(BN.Part("PrestigeService")) == "table"
+
+  part.icon:SetTexture(rank > 0 and Data("GetRankIcon", rank) or "Interface\\Icons\\inv_misc_supersoulash")
+  part.title:SetText(total == 0 and "No prestige yet" or rank > 0 and BN.Speak("%s, rank %d", BN.Plural(total, "prestige", "prestiges"), rank) or BN.Plural(total, "prestige", "prestiges"))
+
+  if type(coming) == "table" then
+    local left = max(0, (coming.totalPrestiges or 0) - total)
+
+    part.next:SetText(BN.Speak("%s for rank %d: %s", BN.Plural(left, "more prestige", "more prestiges"), index or rank + 1, UI.GOLD .. Rewards(coming) .. "|r"))
+    part.ranks:Set((total - from) / max(1, coming.totalPrestiges - from), BN.Speak("%d of %d", total, coming.totalPrestiges))
+  else
+    part.next:SetText(there and total > 0 and "That's the highest rank. More prestiges still bring Soul Essence." or "")
+    part.ranks:Set(there and total > 0 and 1 or 0, "")
+  end
+
+  part.gates[1].bar:Set(need > 0 and min(1, have / need) or 0, need > 0 and BN.Speak("%s of %s", BN.Number(have), BN.Number(need)) or "")
+  part.gates[1].text:SetText(have >= need and need > 0 and "That's enough. All of them are gone after the prestige, spent or not, on every one of your characters." or
+    "So many have to be in your skill tree. All of them are gone after the prestige, spent or not, on every one of your characters.")
+  part.gates[2].bar:Set(rate > 0 and min(1, (tonumber(shards) or 0) / rate) or 0, rate > 0 and BN.Speak("%s of %s for the first one", BN.Number(tonumber(shards) or 0), BN.Number(rate)) or "")
+  part.gates[2].text:SetText(missing > 0 and format("%s missing. Shards come from Demonic Portals, contracts and high Torment.", BN.Plural(missing, "shard is", "shards are")) or rate > 0 and format(
+    "This prestige turns %s into %s. It buys the Prestige branch of the tree, and no prestige takes that back.", BN.Plural(used, "shard"), BN.Speak("%s Soul Essence", UI.GREEN .. (tonumber(essence) or 0) .. "|r")) or "")
+  part.goes:SetText(UI.EMBER .. BN.Tongue("All Soul Ashes") .. "\n" .. BN.Speak("%s shards", BN.Number(used)) .. "\n" .. (tonumber(lost) and BN.Speak("%s of your skill tree", BN.Plural(tonumber(lost), "step")) or BN.Tongue(
+    "Your skill tree")) .. "|r")
+
+  local list = Advice()
+
+  for at, line in ipairs(part.lines) do
+    local one = list[at]
+
+    UI.Show(line.sign, one)
+    UI.Show(line.go, one and one[3])
+    line.text:SetText(one and one[2] or "")
+
+    if one then
+      line.sign:SetVertexColor(one[1] and 0.5 or 0.98, one[1] and 0.85 or 0.6, one[1] and 0.58 or 0.3)
+      line.go:Words(one[3] or "")
+      line.run, line.tip, line.words = one[4], one[5], one[2]
+      line.text:SetWidth(HALF - (one[3] and 122 or 38))
+    end
+  end
+
+  local can = Ask("CanPrestige") and true or false
+
+  part.auto:Set(Tree.Buys())
+  part.go:Look(can and "danger" or "off")
+  part.go:Words(can and "Prestige now" or not there and "Ebonhold hasn't told me yet" or have < need and BN.Speak("%s ashes missing", BN.Short(need - have)) or missing > 0 and BN.Speak("%s missing", BN.Plural(missing,
+    "shard")) or "Not yet")
+  part.go:Usable(can)
+  BN.HeadLine("")
+end
+
+page.parts = function() return setmetatable({ lines = part.lines and part.lines[1] and { part.lines[1].text, part.lines[2].text, part.lines[3].text, part.lines[4].text }, ashes = part.gates and part.gates[1].bar, shards = part.gates and part.gates[2].bar }, { __index = part }) end
+
+BN.Page(page)

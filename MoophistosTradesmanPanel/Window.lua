@@ -48,7 +48,7 @@ function TP.Page(page)
 end
 
 -- what used to be a page of its own: { the page it's on now, which view of it }
-local MOVED = { gold = { "piggy", "gold" }, storage = { "piggy", "things" }, bank = { "piggy", "how" } }
+local MOVED = { gold = { "piggy", "gold" }, storage = { "piggy", "things" }, bank = { "piggy", "how" }, bag = { "piggy", "bag" } }
 
 function TP.Shows(name)
   name = MOVED[name] and MOVED[name][1] or name
@@ -219,7 +219,7 @@ local function Refresh()
       UI.Show(button.alarm, alarm)
       button.news:SetText(news)
       button.news:SetTextColor(alarm and 1 or 0.16, alarm and 1 or 0.07, alarm and 1 or 0.02)
-      button.news:SetShadowColor(alarm and 0 or 1, alarm and 0 or 0.94, alarm and 0 or 0.66, 0.6)
+      button.news:SetShadowColor(0, 0, 0, alarm and 0.6 or 0)
     else
       local shade = SHADES[door[4] or "plain"]
       local text = TP.Line(door[3][1])
@@ -573,7 +573,10 @@ local function BuildOut(name)
       self.clock, self.seen = 0, news
 
       if self.tool then
-        UI.Enable(self.tool, TP.Owns(tool[1]))
+        local there = name == "mail" and TP.AtMail() and "The mailbox is open" or name == "piggy" and TP.AtBank() and "The bank is open"
+
+        UI.Enable(self.tool, TP.Owns(tool[1]) and not there)
+        self.tool:SetText(there or tool[2])
       end
 
       if page.refresh then
@@ -882,7 +885,7 @@ function Build()
       UI.Rim(button)
       button.lit:SetTexture(1, 1, 1, 0.22)
       button.label:SetTextColor(0.16, 0.07, 0.02)
-      button.label:SetShadowColor(1, 0.94, 0.66, 0.6)
+      button.label:SetShadowColor(0, 0, 0, 0)
       button.alarm = button:CreateTexture(nil, "ARTWORK")
       button.alarm:SetTexture(0.55, 0.04, 0.02, 1)
       button.alarm:SetPoint("TOPLEFT", 37, -22)
@@ -969,7 +972,7 @@ function Build()
   window.cheer.text = UI.Label(window.cheer, "GameFontNormalLarge", 10, -11, 480, "CENTER")
   window.cheer.text:SetHeight(18)
   window.cheer.text:SetTextColor(0.16, 0.07, 0.02)
-  window.cheer.text:SetShadowColor(1, 0.94, 0.66, 0.6)
+  window.cheer.text:SetShadowColor(0, 0, 0, 0)
 
   -- behind a small window that wants an answer everything goes dark, so that no button of the page looks like one of its own
   window.shade = CreateFrame("Frame", nil, window)
@@ -1055,6 +1058,7 @@ function TP.Go(name)
     return
   elseif TP.IsOut(name) then
     -- it has a window of its own
+    outs[name]:Fold(false)
     outs[name]:Raise()
 
     if pages[name].show then
@@ -1183,7 +1187,8 @@ local function Busy()
     end
   end
 
-  return false
+  -- the mailbox and the bank have no window of the game's any more, see Mail.lua and PageBag.lua
+  return TP.AtMail() or TP.AtBank()
 end
 
 -- Opens the panel, on a page if you want. Everything that's about auctions comes with the auction house, if you own the Toolbelt's one and haven't switched that off.

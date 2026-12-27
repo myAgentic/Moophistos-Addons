@@ -14,10 +14,8 @@ local WAIT = 60                         -- seconds that the pop-up stays
 local GREEN, ORANGE, GREY, GOLD, RED = "|cff60e070", "|cffffb040", "|cff8a8a8a", "|cffffd100", "|cffff5545"
 
 local page, request
-local picked                            -- the level on the slider, while it isn't yours
 local first = 1                         -- the first group that shows
 local choice, size, open = nil, 40, false  -- for your own group
-local setting = false                   -- the slider moves by itself, not by your hand
 
 -- tip: a title and a line for the tooltip, if it needs one
 local function Small(parent, text, x, y, width, onClick, tip)
@@ -62,18 +60,30 @@ end
 
 -- your Torment
 
--- what the button does: the level on the slider, or the way to Normal and back
+-- what the button next to the list does: the way to Normal and back
 local function Wanted()
   local now = FF.Tier()
 
-  if picked and picked ~= now then
-    return picked
-  elseif now and now > 1 then
+  if now and now > 1 then
     return 1
   end
 
   return now and FF.LastTier() or nil
 end
+
+-- the list with all levels
+local WANTS = {
+  now = FF.Tier, top = FF.TopTier, why = FF.TierLocked, tip = FF.TierBrings,
+  open = function(tier) return FF.HasTorment() and not FF.TierLocked(tier) end,
+  pick = function(tier)
+    FF.PickTier(tier)
+    FF.Refresh()
+  end,
+  foot = function()
+    local why, inn = FF.TierBlocked()
+
+    return inn and "Works in an inn or a city. Pick one, and it waits until you're there." or why or "You can switch right here, with one click."
+  end }
 
 local function RefreshTorment()
   local now, wanted = FF.Tier(), Wanted()
@@ -82,18 +92,10 @@ local function RefreshTorment()
   local locked = wanted and FF.TierLocked(wanted)
   local text
 
-  if picked == now then
-    picked = nil
-  end
-
-  setting = true
-  page.slider:SetMinMaxValues(1, FF.TopTier())
-  page.slider:SetValue(picked or now or 1)
-  setting = false
-  page.level:SetText((picked and GOLD or now and now > 1 and RED or "") .. FF.TierName(picked or now) .. ((picked or now and now > 1)
-    and "|r" or ""))
-  page.switch:SetText(plan and "Cancel" or not wanted and "You're in Normal" or not picked and now == 1
-    and "Back to " .. FF.TierName(wanted) or "Switch to " .. FF.TierName(wanted))
+  page.level:SetText(now and (now > 1 and RED .. FF.TierName(now) .. "|r" or "Normal") or "Pick a level")
+  Enable(page.level, FF.HasTorment())
+  page.switch:SetText(plan and "Cancel" or not wanted and "You're in Normal" or now == 1 and "Back to " .. FF.TierName(wanted)
+    or "Switch to " .. FF.TierName(wanted))
   Enable(page.switch, plan or wanted and not locked)
 
   if plan then
@@ -104,7 +106,7 @@ local function RefreshTorment()
     text = GREY .. "Asking the server for your Torment level...|r"
   elseif locked then
     text = ORANGE .. locked .. "|r"
-  elseif wanted and blocked and (picked or now > 1) then
+  elseif wanted and blocked and now > 1 then
     text = ORANGE .. blocked .. "|r"
   elseif now > 1 then
     text = ORANGE .. format("The bosses are only there in Normal, and you're in %s.|r", FF.TierName(now))
@@ -281,50 +283,25 @@ end
 
 local function BuildTorment(y)
   local ui = FF.ui
-  local slider = CreateFrame("Slider", nil, page)
 
-  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, 120):SetText("Your Torment")
-  page.level = ui.Text(page, "GameFontHighlightSmall", ui.PAD + 110, y, 90, "RIGHT")
-  slider:SetPoint("TOPLEFT", ui.PAD, y - 15)
-  slider:SetWidth(200)
-  slider:SetHeight(17)
-  slider:SetOrientation("HORIZONTAL")
-  slider:SetBackdrop({ bgFile = "Interface\\Buttons\\UI-SliderBar-Background", edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
-    tile = true, tileSize = 8, edgeSize = 8, insets = { left = 3, right = 3, top = 6, bottom = 6 } })
-  slider:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
-  slider:SetMinMaxValues(1, FF.TopTier())
-  slider:SetValueStep(1)
-  slider:SetValue(1)
-  slider:SetScript("OnValueChanged", function(_, value)
-    if not setting then
-      picked = floor(value + 0.5)
-      FF.Refresh()
-    end
-  end)
-  slider:EnableMouse(true)
-  slider:EnableMouseWheel(true)
-  slider:SetScript("OnMouseWheel", function(self, delta)
-    self:SetValue(max(1, min(FF.TopTier(), floor(self:GetValue() + 0.5) + delta)))
-  end)
-  slider:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Your Torment level")
-    GameTooltip:AddLine("Slide it, then press the button. The server only lets you switch in an inn or a capital city.", 1, 1, 1, 1)
-    GameTooltip:AddLine("Players can only be in a group with others of the same level.", 1, 1, 1, 1)
-    GameTooltip:Show()
-  end)
-  slider:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  page.slider = slider
+  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, 200):SetText("Your Torment")
+  page.level = Small(page, "", ui.PAD, y - 13, 200, function() MooLadder.Open(page.level, WANTS) end, { "Your Torment level",
+    "Click for a list with all levels, another click switches. The server only lets you switch in an inn or a capital city. Players can only be "
+    .. "in a group with others of the same level." })
+
+  local arrow = page.level:CreateTexture(nil, "OVERLAY")
+
+  arrow:SetTexture("Interface\\Buttons\\UI-ScrollBar-ScrollDownButton-Up")
+  arrow:SetTexCoord(0.25, 0.75, 0.25, 0.75)
+  arrow:SetWidth(14)
+  arrow:SetHeight(14)
+  arrow:SetPoint("RIGHT", -4, 0)
   page.switch = Small(page, "", ui.PAD + 206, y - 13, 134, function()
     if FF.Plan() then
       FF.DropPlan()
-      return
+    else
+      FF.PickTier(Wanted())
     end
-
-    local wanted = Wanted()
-    local done, why = FF.SetTier(wanted)
-
-    FF.Say(done and "switching to %s." or "%s", done and FF.TierName(wanted) or why)
   end)
   page.torment = ui.Text(page, "GameFontHighlightSmall", ui.PAD, y - 34, ui.INNER)
 end
@@ -452,6 +429,8 @@ function FF.BuildGroups(parent, y)
   end
 
   page.more = ui.Text(page, "GameFontDisableSmall", ui.PAD, y - 77 - ASKING * 21, ui.INNER)
+  -- what the walkthrough points at
+  page.pieces = { level = { page.level, page.switch }, rows = { page, ui.PAD - 4, y + 20 + ROWS * LINE, ui.INNER + 8, ROWS * LINE + 18 }, role = role, own = { page.boss, page.size, page.open, page.list } }
 end
 
 -- the pop-up for the one who leads, when the page isn't open

@@ -202,7 +202,15 @@ function TP.ShortGoods(items, room)
   return table.concat(list, " ") .. (more > 0 and format(" +%d", more) or "")
 end
 
--- How many of one thing are in the bags and can still be given away: a bag that somebody has worn is bound. The coins are sold five at a time.
+-- What stays with somebody who uses it, by its page: bags that one can wear, and two tools. Only those can be bound. Everything else is used up, so
+-- as long as it's in the bags it can be given away. Its tooltip may say something else, because these things belong to a whole account later on.
+local STAYS = { [4] = true, [5] = true, [6] = true, [7] = true, [12] = true, [32] = true }
+
+function TP.IsFree(good, bag, slot)
+  return not STAYS[good.page] or not TP.Look(bag, slot).bound
+end
+
+-- How many of one thing are in the bags and can still be given away. The coins are sold five at a time.
 local there, thereAt = {}, nil
 
 function TP.InBags(good)
@@ -212,7 +220,7 @@ function TP.InBags(good)
     TP.EachItem(function(bag, slot, link, count)
       local one = TP.GoodFor(link)
 
-      if one and not TP.Look(bag, slot).bound then
+      if one and TP.IsFree(one, bag, slot) then
         there[one.page] = (there[one.page] or 0) + count
       end
     end)

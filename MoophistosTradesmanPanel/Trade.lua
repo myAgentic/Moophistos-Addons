@@ -4,7 +4,7 @@
 local _, TP = ...
 
 local floor, max, min = math.floor, math.max, math.min
-local format = string.format
+local format, gsub = string.format, string.gsub
 
 local UI
 local PLACES = 6                        -- the seventh one is only shown, not given away
@@ -17,7 +17,10 @@ local accepted, loose                   -- what was in it when you've accepted, 
 local again = false                     -- the panel was open and has made room for the trade window
 local whole                             -- the order of which their side was complete a moment ago
 local click = 0                         -- goes up with every click on the button for items, so that only the newest one goes on
-local sent                              -- the item that is on its way into the trade window: { place, name, when }
+local sent                              -- the item that is on its way into the trade window: { place, name, when, where it was, what the game said }
+local refused = {}                      -- where the things are that the game didn't take, since the last click
+local trouble                           -- what went wrong with the last click: { text, when }
+local chosen                            -- the id of the order that you've picked yourself, when there are several with them
 
 -- The light at the top: is it right? true, false, or "wait" as long as nobody has put anything in. { color, picture, words }
 local LIGHT = {
@@ -33,7 +36,7 @@ local function Half(link, info)
   for place = 1, PLACES do
     local name, _, count = info(place)
 
-    if name then
+    if name and name ~= "" then
       local good = TP.GoodFor(link(place))
 
       used = used + 1
@@ -125,13 +128,74 @@ function TP.TradeIsRight(order)
   return true, "This is what you've agreed on."
 end
 
+-- With several orders between you two: the one that this trade is about. That's the one you've picked, then the one that what's in the window belongs
+-- to, then the first one that the seller has everything for. The others follow.
+local function Ours()
+  local list = TP.OrdersWith(partner)
+
+  if #list < 2 then
+    return list
+  end
+
+  local best, points = nil, 0
+
+  for index, order in ipairs(list) do
+    local half, fits = last and (order.role == "buy" and last.theirs or last.yours) or {}, 0
+
+    for page, count in pairs((TP.OrderRest(order))) do
+      fits = fits + min(count, half[page] or 0)
+    end
+
+    if order.id == chosen then
+      fits = 10000
+    elseif fits > 0 then
+      fits = fits * 10
+    elseif order.role == "sell" then
+      local all = true
+
+      for page, count in pairs((TP.OrderRest(order))) do
+        all = all and TP.InBags(TP.Good(page)) >= count
+      end
+
+      fits = all and 1 or 0
+    end
+
+    if fits > points then
+      best, points = index, fits
+    end
+  end
+
+  if best then
+    table.insert(list, 1, table.remove(list, best))
+  end
+
+  return list
+end
+
+-- is there something in this place of your half?
+local function Taken(place)
+  local name = GetTradePlayerItemInfo(place)
+
+  return name ~= nil and name ~= ""
+end
+
 -- the first free place in your half
 local function FreePlace()
   for place = 1, PLACES do
-    if not GetTradePlayerItemInfo(place) then
+    if not Taken(place) then
       return place
     end
   end
+end
+
+-- Something went wrong: it's said in the window, where you're looking, and in the chat.
+local Refresh
+
+local function Trouble(text)
+  trouble = { text, GetTime() }
+  TP.Tell(text, true)
+  Refresh()
+  TP.After(12, Refresh)
 end
 
 -- an empty place in your bags
@@ -150,23 +214,22 @@ local function EmptySlot()
 end
 
 -- Puts what's missing on your side in, one thing after the other. The game only trades whole stacks, so from a bigger one the right
--- number gets split off first, into an empty place in the bags.
+-- number gets split off first, into an empty place in the bags. Whether something can be traded only the game knows for sure: a tooltip that says
+-- "bound" is no reason not to try, those just come last.
 local function PutItems(order, mine, steps)
-  if not partner or mine ~= click or steps < 1 then
+  if not partner or mine ~= click then
     return
+  elseif steps < 1 then
+    return Trouble("That took too long. Drag the rest into the trade window yourself.")
   end
 
   -- the server tells when an item is in, and before that the next one would be too early
-  if sent and not GetTradePlayerItemInfo(sent[1]) then
-    if GetTime() - sent[3] < 3 then
+  if sent and not Taken(sent[1]) then
+    if GetTime() - sent[3] < (sent[5] and 1.5 or 4) then
       return TP.After(0.1, function() PutItems(order, mine, steps) end)
     end
 
-    local name = sent[2]
-
-    sent = nil
-
-    return TP.Tell(format("The game doesn't let %s into this trade.", name), true)
+    refused[sent[4]] = { sent[2], sent[5] }
   end
 
   local missing, some = Missing((TP.OrderPart(order)), (Half(GetTradePlayerItemLink, GetTradePlayerItemInfo)))
@@ -180,47 +243,60 @@ local function PutItems(order, mine, steps)
     return TP.Tell("The trade window is full. These go first, for what they cost, and the rest goes into another trade.")
   end
 
-  local whole, bigger, busy
+  local whole, bigger, busy, no = {}, {}, false, nil
 
   TP.EachItem(function(bag, slot, link, count, locked)
     local good = TP.GoodFor(link)
     local need = good and missing[good.page] and missing[good.page] * good.pieces or 0
 
-    if need > 0 and locked then
+    if need > 0 and refused[bag * 100 + slot] then
+      no = no or refused[bag * 100 + slot]
+    elseif need > 0 and locked then
       busy = true
-    elseif need > 0 and TP.Look(bag, slot).bound then
-      return
-    elseif need > 0 and count <= need then
-      whole = whole or { bag, slot, link }
     elseif need > 0 then
-      bigger = bigger or { bag, slot, need }
+      local kind, rank = count <= need and whole or bigger, TP.Look(bag, slot).bound and 2 or 1
+
+      kind[rank] = kind[rank] or { bag, slot, link, need }
     end
   end)
 
+  local one, part = whole[1] or not bigger[1] and whole[2], bigger[1] or bigger[2]
+
   ClearCursor()
 
-  if whole then
-    PickupContainerItem(whole[1], whole[2])
+  if one then
+    PickupContainerItem(one[1], one[2])
 
     if CursorHasItem() then
+      sent = { place, one[3], GetTime(), one[1] * 100 + one[2] }
       ClickTradeButton(place)
-      sent = { place, whole[3], GetTime() }
+    else
+      refused[one[1] * 100 + one[2]] = { one[3] }
     end
-  elseif bigger then
+  elseif part then
     local bag, slot = EmptySlot()
 
     if not bag then
-      return TP.Tell("You need an empty place in your bags to split the stack.", true)
+      return Trouble("You need an empty place in your bags to split the stack.")
     end
 
-    SplitContainerItem(bigger[1], bigger[2], bigger[3])
+    SplitContainerItem(part[1], part[2], part[4])
     PickupContainerItem(bag, slot)
+  elseif no then
+    return Trouble(format("The game doesn't let %s into this trade%s. Try to drag it in yourself.", no[1], no[2] and ": " .. gsub(no[2], "%.$", "") or ""))
   elseif not busy then
-    return TP.Tell(format("Not in your bags: %s.", TP.NameGoods(missing, 3)), true)
+    return Trouble(format("Not in your bags: %s.", TP.NameGoods(missing, 3)))
   end
 
   TP.After(STEP, function() PutItems(order, mine, steps - 1) end)
 end
+
+-- why something doesn't go in, in the game's own words
+TP.On("UI_ERROR_MESSAGE", function(text)
+  if sent and not sent[5] and type(text) == "string" and text ~= "" then
+    sent[5] = text
+  end
+end)
 
 -- Writes the sum into the game's own box for gold in the trade window, as if you had typed it. The game does the rest.
 local function PutGold(order)
@@ -230,22 +306,25 @@ local function PutGold(order)
   MoneyInputFrame_SetCopper(TradePlayerInputMoneyFrame, copper)
 
   if copper < gold * 10000 then
-    TP.Tell(format("You only have %s with you. The rest is %s.", TP.Money(copper), TP.Money(gold * 10000 - copper)), true)
+    Trouble(format("You only have %s with you. The rest is %s.", TP.Money(copper), TP.Money(gold * 10000 - copper)))
   end
 end
 
-local function Refresh()
-  local order = partner and TP.OrdersWith(partner)[1]
+function Refresh()
+  if partner then
+    Look()
+  end
 
-  if not order then
+  local list = partner and Ours() or {}
+  local order = list[1]
+
+  if not order or not helper then
     if helper then
       helper:Hide()
     end
 
     return
   end
-
-  Look()
 
   local part, gold, trades, ahead = Part(order, last)
   local buying = order.role == "buy"
@@ -278,7 +357,14 @@ local function Refresh()
   helper.sign:SetTexture("Interface\\RaidFrame\\" .. light[2])
   helper.title:SetText(helper.changed and "They've changed it!" or light[3])
   helper.with:SetText(format("Order with %s%s", order.with, trades > 1 and format(", %d trades", trades) or ""))
-  helper.word:SetText((right and UI.GREEN or right == false and "|cffffffff" or UI.GREY) .. why .. "|r")
+
+  if trouble and right ~= true and GetTime() - trouble[2] < 11.5 then
+    helper.word:SetText(UI.ORANGE .. trouble[1] .. "|r")
+  else
+    helper.word:SetText((right and UI.GREEN or right == false and "|cffffffff" or UI.GREY) .. why .. "|r")
+  end
+
+  UI.Show(helper.other, #list > 1)
   helper:Show()
 end
 
@@ -296,6 +382,19 @@ local function Build()
   back:SetAllPoints()
   UI.Rim(helper)
   helper.with = UI.Label(helper, "GameFontNormal", 12, -100, 208)
+  helper.other = UI.Flat(helper, 160, -97, 62, function()
+    local list, at = TP.OrdersWith(partner), 0
+
+    for index, order in ipairs(list) do
+      at = order.id == helper.order.id and index or at
+    end
+
+    chosen, trouble = list[1] and list[at % #list + 1].id, nil
+    click = click + 1
+    Refresh()
+  end)
+  helper.other:Paint("Other")
+  UI.Tip(helper.other, "Another order", "You have more than one order with them. Look at the next one.")
   helper.give = UI.Label(helper, "GameFontHighlight", 12, -120, 208)
   helper.give:SetHeight(50)
   helper.give:SetJustifyV("TOP")
@@ -306,7 +405,7 @@ local function Build()
     if helper.order.role == "buy" then
       PutGold(helper.order)
     else
-      click = click + 1
+      click, trouble, refused = click + 1, nil, {}      -- what is on its way still is, so "sent" stays
       PutItems(helper.order, click, 30)
     end
   end)
@@ -350,7 +449,7 @@ TP.On("PARTY_MEMBERS_CHANGED", function()
 end)
 
 TP.On("TRADE_SHOW", function()
-  partner, last, accepted, loose, whole, sent = UnitName("NPC"), nil, nil, nil, nil, nil
+  partner, last, accepted, loose, whole, sent, trouble, chosen = UnitName("NPC"), nil, nil, nil, nil, nil, nil, nil
   click = click + 1
 
   if helper then
@@ -399,9 +498,13 @@ local function Done(text)
 
   local seen = accepted and (not loose or GetTime() - loose < 1) and accepted or last
 
-  last, accepted, loose = nil, nil, nil
+  last, accepted, loose = seen, nil, nil
 
-  for _, order in ipairs(TP.OrdersWith(partner)) do
+  local list = Ours()
+
+  last = nil
+
+  for _, order in ipairs(list) do
     local rest, gold = TP.OrderRest(order)
     local part, sum = Part(order, seen)
     local buying = order.role == "buy"

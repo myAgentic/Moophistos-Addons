@@ -51,7 +51,7 @@ local function Plain(text)
   return strtrim((gsub(gsub(text, " ?%(Does not stack%)", ""), "|", "")))
 end
 
--- All of them: { family, name, icon, what = at rank V, sort, classes }, sorted by name
+-- All of them: { family, key, name, icon, what = at rank V, sort, classes, spec }, sorted by name
 function BN.Affixes()
   local data = Data()
 
@@ -65,7 +65,7 @@ function BN.Affixes()
     local top = type(one) == "table" and type(one.ranks) == "table" and one.ranks[TOP]
 
     if type(top) == "table" then
-      local affix = { family = family, name = tostring(one.name), icon = one.icon, what = Plain(top.text), sort = tonumber(one.category) or 1, classes =
+      local affix = { family = family, key = one.key, spec = tostring(one.spec or ""), name = tostring(one.name), icon = one.icon, what = Plain(top.text), sort = tonumber(one.category) or 1, classes =
         tonumber(one.classMask) or 0, ranks = one.ranks }
 
       all[#all + 1], byFamily[family] = affix, affix
@@ -98,6 +98,15 @@ end
 
 function BN.AffixFits(affix, class)
   return affix.classes == 0 or bit.band(affix.classes, BITS[class] or 0) > 0
+end
+
+-- the class that an affix is for, or nil for one that everyone can use
+function BN.AffixClass(affix)
+  for class, one in pairs(BITS) do
+    if affix.classes == one then
+      return class
+    end
+  end
 end
 
 -- what you wear: family -> { rank, slot }

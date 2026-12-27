@@ -9,33 +9,12 @@ local _, FF = ...
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
-local HIGHEST = 11                      -- Torment X, the last one with a world of its own. From XI to CCLIV they're for dungeons and raids.
-local LAST = 255                        -- Torment CCLIV, the last one of all
+local LAST = 255                        -- Torment CCLIV, the last one of all. From XI on they're for dungeons and raids.
 local ASK_AGAIN = 10                    -- seconds between two questions to the server
 local PATIENCE = 900                    -- seconds that a switch waits for you to reach an inn
 
 local askedAt = -ASK_AGAIN
 local plan                              -- what waits for a switch: { tier, what, run, ends, tried }
-
-local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
-local LETTERS = { I = 1, V = 5, X = 10, L = 50, C = 100 }
-
--- "CCLIV" is 254
-local function FromRoman(text)
-  local sum, before = 0, 0
-
-  for index = #text, 1, -1 do
-    local value = LETTERS[string.sub(text, index, index)]
-
-    if not value then
-      return nil
-    end
-
-    sum, before = sum + (value < before and -value or value), max(before, value)
-  end
-
-  return sum > 0 and sum or nil
-end
 
 local function Me()
   return UnitName("player") .. "-" .. GetRealmName()
@@ -54,18 +33,29 @@ function FF.HasTorment()
 end
 
 function FF.TierName(tier)
-  return (not tier or tier <= 1) and "Normal" or "Torment " .. (ROMAN[tier - 1] or tier - 1)
+  return MooLadder.Name(tier)
 end
 
--- how many levels there are
-local function Ladder(otherwise)
+-- Ebonhold's own table: what each level brings
+local function Table()
   local main = Service() and _G.ProjectEbonhold
 
-  return main and type(main.TormentTierData) == "table" and #main.TormentTierData or otherwise
+  return main and type(main.TormentTierData) == "table" and main.TormentTierData or {}
 end
 
+-- the last level that there is
 function FF.TopTier()
-  return max(2, min(HIGHEST, Ladder(HIGHEST)))
+  local count = #Table()
+
+  return max(2, min(LAST, count > 1 and count or LAST))
+end
+
+function FF.TierBrings(tier)
+  local lines = MooLadder.Brings(tier, Table()[tier])
+
+  lines[#lines + 1] = tier <= 1 and "The world bosses of the event are only there in Normal." or nil
+
+  return lines
 end
 
 -- your level, or nil while it isn't known. After a /reload it takes the server a moment to say it again.
@@ -149,7 +139,7 @@ end
 function FF.LastTier()
   local last = FF.db.tiers[Me()]
 
-  return last and last ~= FF.Tier() and last <= max(2, min(LAST, Ladder(LAST))) and last or nil
+  return last and last ~= FF.Tier() and last <= FF.TopTier() and last or nil
 end
 
 -- /fv torment, /fv torment 3, /fv torment normal: without a number it goes back and forth
@@ -159,20 +149,13 @@ function FF.TormentCommand(rest)
 
   if rest == "" then
     wanted = now and now > 1 and 1 or FF.LastTier()
-  elseif string.lower(rest) == "normal" or rest == "0" then
-    wanted = 1
   else
-    wanted = tonumber(rest) and floor(tonumber(rest)) + 1
-
-    if not wanted then
-      wanted = FromRoman(string.upper(rest))
-      wanted = wanted and wanted + 1
-    end
+    wanted = MooLadder.Read(rest)
   end
 
   if not Service() then
     FF.Say(FF.TierBlocked())
-  elseif not wanted or wanted < 1 or wanted > max(2, min(LAST, Ladder(LAST))) then
+  elseif not wanted or wanted < 1 or wanted > FF.TopTier() then
     FF.Say("you are in %s. /fv torment 2 switches to Torment II, /fv torment normal to Normal.", FF.TierName(now))
   else
     local done, why = FF.SetTier(wanted)
@@ -188,9 +171,34 @@ function FF.AfterSwitch(tier, what, run)
   FF.TormentTick()
 end
 
+-- Your click in the list with all levels. It happens at once, or as soon as you're somewhere where it works.
+function FF.PickTier(tier)
+  local now, locked = FF.Tier(), FF.TierLocked(tier)
+  local blocked, inn = FF.TierBlocked()
+
+  if tier == now then
+    FF.DropPlan()
+  elseif locked then
+    FF.Say("%s", locked)
+  elseif not Service() then
+    FF.Say("%s", blocked)
+  elseif blocked then
+    FF.Say("%s Switching to %s as soon as %s.", blocked, FF.TierName(tier), inn and "you're in one" or "it works")
+    FF.AfterSwitch(tier, nil, function(done)
+      if not done then
+        FF.Say("that took too long, so you stay in %s.", FF.TierName(FF.Tier()))
+      end
+    end)
+  else
+    plan = nil
+    FF.SetTier(tier)
+    FF.Say("switching to %s.", FF.TierName(tier))
+  end
+end
+
 function FF.DropPlan(quiet)
   if plan and not quiet then
-    FF.Say("no longer waiting to %s.", plan.what)
+    FF.Say(plan.what and "no longer waiting to %s." or "you stay in %s.", plan.what or FF.TierName(FF.Tier()))
   end
 
   plan = nil
@@ -202,7 +210,12 @@ function FF.Plan()
     return nil
   end
 
-  local blocked = FF.TierBlocked()
+  local blocked, inn = FF.TierBlocked()
+
+  if not plan.what then
+    return blocked and format("Waiting to switch to %s%s.", FF.TierName(plan.tier), inn and ", in any inn or city" or "")
+      or format("Switching to %s.", FF.TierName(plan.tier))
+  end
 
   return blocked and format("Waiting to switch to %s and %s.", FF.TierName(plan.tier), plan.what)
     or format("Switching to %s to %s.", FF.TierName(plan.tier), plan.what)

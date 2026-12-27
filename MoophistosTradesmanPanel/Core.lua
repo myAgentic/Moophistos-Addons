@@ -45,11 +45,13 @@ local DEFAULTS = {
   draw = true,                          -- get missing gold out of the Warband bank when something is bought
   peernews = true,                      -- the chat says when somebody on the player market wants what you have, or sells what you want
   peerask = true,                       -- a lasso for a tome asks whether other players should see a request for it, too
+  all = true,                           -- a new offer or service is one of all of your characters, not only of the one that you play
   mine = false,                         -- the page Buy only shows what this character can use
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
   terms = 1,                            -- the version of the terms for trading DP that you've agreed to, see Kin.lua
-  post = true,                          -- the page Mail opens by itself at a mailbox
+  post = true,                          -- at a mailbox the page Mail opens, and the game's own window stays shut
   where = true,                         -- tooltips say where you have more of a thing
+  onebag = true,                        -- One bag comes up at a bank, in the place of the game's window, see PageBag.lua
   bulk = false,                         -- the Warband bank is filled by itself whenever a bank opens, see Bulk.lua
   bulktomes = true,                     -- with tomes that another character still needs
   bulkown = true,                       -- with Ebonhold's own items
@@ -57,6 +59,28 @@ local DEFAULTS = {
   trade = false,                        -- profession contracts put what they want into the queue, see Crafts.lua
   ready = false,                        -- at the first vendor it has asked whether it may sell gray things by itself
 }
+
+-- What you offer belongs to your whole account. post.only: the name of the one character that offers it, or nil for all of them. Is it on the list while you play this one?
+function TP.Offered(post)
+  return post ~= nil and post.on and (not post.only or post.only == TP.name) and true or false
+end
+
+-- where it's offered from, in words
+function TP.OfferedFrom(post)
+  return not post.only and "on the list with whichever of your characters you play" or post.only == TP.name and format("on the list only while you play %s", post.only)
+    or format("only offered while you play %s, so nobody sees it now", post.only)
+end
+
+-- seconds since the last one of your characters has left the game
+function TP.Away()
+  local last = 0
+
+  for _, person in pairs(TP.realm.people) do
+    last = max(last, type(person) == "table" and tonumber(person.left) or 0)
+  end
+
+  return time() - last
+end
 
 local failed = {}
 
@@ -248,9 +272,9 @@ function TP.Load()
     end
   end
 
-  Under(me, "services")                 -- your posts on the services list, see Services.lua
+  Under(Under(realm, "market"), "services")       -- your posts on the services list, see Services.lua. market.dp and market.want are your posts on the DP market. All of your characters share them.
   Under(me, "goods")                    -- your posts on the player market, see Peers.lua
-  Under(me, "orders")                   -- your orders on the DP market, see Orders.lua. me.dp and me.want are your posts there.
+  Under(me, "orders")                   -- your orders on the DP market, see Orders.lua
   Under(me, "stays")                    -- items that this character doesn't put into the Warband bank: item -> true, see Bulk.lua
   Under(realm, "wants")                 -- what profession contracts have ever asked for: name -> true
 
@@ -527,7 +551,8 @@ function TP.Colored(name, quality)
   return (BRIGHT[quality] or color and color.hex or "|cffffffff") .. (name or "?") .. "|r"
 end
 
--- What a tooltip says about an item in the bags, and the game has no function for: { bound, quest, conjured }
+-- What a tooltip says about an item in the bags, and the game has no function for: { bound, quest, conjured }. "Binds to account" isn't one of them:
+-- that only says what becomes of it later. When it's done, the game says "Account Bound".
 
 local looks = {}                        -- bag -> place -> what it said, until something in that bag changes
 
@@ -547,7 +572,7 @@ function TP.Look(bag, slot)
     local text = line and line:GetText()
 
     if text then
-      if text == ITEM_SOULBOUND or text == ITEM_ACCOUNTBOUND or text == ITEM_BIND_TO_ACCOUNT then
+      if text == ITEM_SOULBOUND or text == ITEM_ACCOUNTBOUND then
         seen.bound = true
       elseif text == ITEM_BIND_QUEST then
         seen.quest = true
@@ -662,7 +687,7 @@ end)
 TP.On("PLAYER_LOGIN", function()
   TP.Load()
   CountGold()
-  MooHerd:Join("T", "Moophisto's Tradesman Panel", TP.VERSION, Under(TradesmanPanelDB, "herd"))
+  MooHerd:Join("T", "Moophisto's Tradesman Panel", TP.VERSION, Under(TradesmanPanelDB, "herd"), GetAddOnMetadata(ADDON, "X-Public"))
   MooHerd:Note("T", TP.CraftTrail)
 
   -- the other files get going in the order of the list

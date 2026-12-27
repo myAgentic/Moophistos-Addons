@@ -12,11 +12,11 @@ local HOLD = 608                        -- the Violet Hold
 local DEADMINES = 36
 local HILL, HILL_TIL = 4, 25            -- the waystone of Sentinel Hill with a Spirit Healer next to it, and up to which level the guide goes there
 local CLOSE = 150                       -- yards that you walk rather than take a waystone
-local LOOT, AGAIN = 8, 25               -- seconds before it takes you out of a dungeon that's done, and until it tries a trip again that didn't happen
+local BESIDE = 350                      -- yards around a waystone in which nobody is brought to it
+local AGAIN = 25                        -- seconds until it tries a trip again that didn't happen
 local HALF_DAY = 43200
 local NEARBY = 400                      -- yards that are worth it for a call board
 local TOO_FAR, AROUND = 1500, 2000      -- yards: so far nobody below level 15 is sent to Moonbrook, and so far around you it looks for another place
-local QUEST_CALM = 3                    -- seconds to say no before one of the guide's quests is taken or turned in
 
 local Level = {}
 
@@ -37,13 +37,40 @@ local completed                         -- quests that the server says are done
 Level.ROAD = {
   { "tree", 1, "Spend your ashes", "Your skill tree makes the start easy. Last Resort in it saves your bonus when you'd die." },
   { "mines", 1, "Level to 15 in Moonbrook", "Defias Pillagers and Looters, next to the waystone of the Deadmines. Without that waystone it begins near you." },
-  { "contracts", 15, "Contracts and dungeons", "The Deadmines first, then always the highest bonus. The contracts are from the Spirit Healer." },
+  { "contracts", 15, "Contracts and dungeons", "The Deadmines first, then always the highest bonus. The contracts are from the Spirit Healer.", "Dungeons, one after the other",
+    "With the finder, whichever comes, for experience and orbs. Creatures in between. No contracts." },
   { "arena", 65, "Ring of Blood in Nagrand", "Six fights in a row, for a lot of experience." },
   { "north", 71, "Valiance Keep and Warsong Hold", "Four short quests, all within a few steps." },
   { "dalaran", 74, "The way to Dalaran", "Two quests that are done in minutes." },
   { "last", 75, "Not 80 yet?", "A small chain right next to Warsong Hold." },
   { "top", 80, "Level 80", "Fill the bonus to 400%, one run with the finder for ten times the orbs, the Violet Hold ten times, then offer your ashes." },
 }
+
+-- There are two ways to level 80: with contracts from the Spirit Healer for the full bonus, or only fast, without them. BN.me.way: "bonus", "fast", or nil as long as you haven't said.
+function Level.Fast()
+  return BN.me.way == "fast" and UnitLevel("player") < 80
+end
+
+function Level.SetWay(way)
+  BN.me.way, BN.me.byFoot = way, nil
+  BN.Finder.Stop()
+
+  for _, key in ipairs({ "find", "trip", "contract" }) do
+    BN.StopSoon(key)
+  end
+
+  Level.Look()
+  BN.Changed()
+end
+
+-- a step of the road on your way: its title, and what happens there
+function Level.Words(step)
+  if step[5] and Level.Fast() then
+    return step[5], step[6]
+  end
+
+  return step[3], step[4]
+end
 
 function Level.On()
   return on
@@ -84,10 +111,16 @@ local function Trip(spot)
 end
 
 local after                             -- { stone, at }: the waystone for as soon as you're out of the finder's dungeon
-local went, wentTo = -99, nil           -- when the last trip has begun, and to which waystone
+local went, wentTo, wentInside = -99, nil, false -- when the last trip has begun, to which waystone, and whether that was in a dungeon
+local due                               -- { tries, at }: it's time for a trip by itself, see below
+
+-- are you there already? As long as nobody knows where you are it's a no.
+local function AtStone(stone)
+  return (BN.Far(stone) or 9999) < BESIDE
+end
 
 function BN.Go(stone)
-  after, went, wentTo = nil, GetTime(), stone and stone.id
+  after, went, wentTo, wentInside = nil, GetTime(), stone and stone.id, IsInInstance() and true or false
   BN.StopSoon("trip")
 
   -- the finder's group is teleported out first, that always works
@@ -110,12 +143,11 @@ end
 
 BN.On("PLAYER_ENTERING_WORLD", function()
   -- a waystone that didn't answer inside is worth another try out here
-  BN.After(4, function()
-    if not IsInInstance() and not after then
-      wentTo = nil
-    end
-  end)
+  if wentInside and not after and not IsInInstance() then
+    wentTo, wentInside = nil, false
+  end
 
+  -- The finder puts you back where you were when you joined it. That's often the place where the trip would go, so it only goes on when it isn't.
   if after and not IsInInstance() then
     BN.After(3, function()
       local trip = after
@@ -123,7 +155,13 @@ BN.On("PLAYER_ENTERING_WORLD", function()
       if trip and not IsInInstance() then
         after = nil
 
-        if GetTime() - trip.at < 180 then
+        if GetTime() - trip.at >= 180 then
+          return
+        elseif on and due then
+          -- things are looked at again first: maybe the healer is right here
+          due.tries, due.since, wentTo = 0, GetTime(), nil
+          Level.Look()
+        elseif not AtStone(trip.stone) then
           BN.Go(trip.stone)
         end
       end
@@ -316,11 +354,17 @@ BN.On("QUEST_GREETING", function()
   end
 end)
 
--- Taking and turning in is announced, too. It's off as soon as you close the window or go to another page of it.
+-- Quests of the guide are taken and turned in at once: you've come for them. Only when you want to click for each step yourself it asks, as long as the window
+-- shows this page.
 local function QuestSoon(words, run)
   local title = GetTitleText()
 
-  BN.Soon({ key = "quest", text = words, why = title, seconds = QUEST_CALM, run = function()
+  if not BN.opt.ask then
+    BN.Safe(run)
+    return
+  end
+
+  BN.Soon({ key = "quest", text = words, why = title, seconds = 0, run = function()
     if GetTitleText() == title and QuestFrame:IsShown() then
       run()
     end
@@ -701,15 +745,15 @@ local function Clear(one)
   end
 
   local find = { "Use finder", function() Level.Find(dungeon) end, rolls and format(
-    "Joins the random dungeon finder, and leaves and joins again until it's %s. You only click Enter Dungeon.", dungeon.name) or why }
-  local walk = { "Walk in", function() Level.Walk(dungeon) end, "Moophisto shows the way to its entrance, and a waystone makes it short." }
+    "Joins the random dungeon finder, and leaves and joins again until it's %s. You only click Enter Dungeon.\n\n%s", dungeon.name, BN.Tongue(BN.Finder.LONG)) or why }
+  local walk = { "Walk in", function() Level.Walk(dungeon) end, "Moophisto shows the way to its entrance, and a waystone makes it short. There are no orbs for that, only the finder pays them." }
 
   if walking then
     view.target, view.button, view.other = dungeon, Trip(dungeon), find
     view.line = dungeon.hint or "Moophisto points to its entrance"
   elseif rolls then
     view.button, view.other, view.find = find, walk, dungeon
-    view.line = "It takes a few tries"
+    view.line, view.note = "It takes a few tries", view.note or BN.Finder.WHY
   else
     view.button, view.other = walk, find
     view.line = "Walk in, or try your luck"
@@ -1043,6 +1087,58 @@ local function Grind()
   return view
 end
 
+-- creatures instead of the finder. no: you've said no to it, so it's told how it comes back.
+function Level.OnFoot(no)
+  BN.me.byFoot = true
+
+  if no then
+    BN.Say("Creatures, then. \"Use finder\" on the pointer brings the dungeons back.")
+  end
+
+  Level.Look()
+  BN.Changed()
+end
+
+-- Only fast: one random dungeon after the other, whichever comes, and creatures when that doesn't work or when you'd rather have those. No contracts.
+local function Dash()
+  local here = BN.InDungeon()
+  local over = here and BN.Finder.Over(here)
+
+  if here then
+    local bosses = BN.Bosses()
+    local view = over or { title = "Clear " .. here.name, line = bosses and format("%d of %d bosses", bosses.dead, bosses.all) or "then the next one" }
+
+    view.step = "contracts"
+
+    if over and not BN.Finder.No() then
+      view.line, view.any = "on to the next one", not BN.me.byFoot
+      view.button = { "Next dungeon", BN.Finder.Next, "Leaves this one and joins the finder again." }
+    elseif not over and BN.Finder.Rolls() and not BN.Finder.No() then
+      view.other = { "Another one", BN.Finder.Next, "Leaves this one and joins the finder again. Below level 80 that costs nothing, but its orbs only come for a dungeon that's done." }
+    end
+
+    return Alive(view)
+  end
+
+  local level, no = UnitLevel("player"), BN.Finder.No()
+  local best = Best(level)
+
+  if not (BN.me.byFoot or no) or not best then
+    return { step = "contracts", title = "A random dungeon", line = "one after the other, for experience and orbs", note = no, any = not no and not BN.me.byFoot, button = { "Use finder", function()
+      BN.me.byFoot = nil
+      BN.Finder.Any()
+    end, "Joins the random dungeon finder, and again after each dungeon." }, other = best and { "Creatures", function() Level.OnFoot() end, "Shows the best place with creatures of your level instead." } }
+  end
+
+  best.how = "crowd"
+
+  return { step = "contracts", title = "Level on", line = format("creatures of level %d to %d", best.low, best.high), target = best, who = "Many here: " .. BN.Both(best.who), note = no, button = Trip(best) or not no and
+    { "Use finder", function() BN.me.byFoot = nil BN.Finder.Any() end, "One random dungeon after the other instead." } or nil, other = Trip(best) and not no and { "Use finder", function()
+      BN.me.byFoot = nil
+      BN.Finder.Any()
+    end, "One random dungeon after the other instead." } or nil }
+end
+
 local function Top()
   local bonus = BN.Healer.Bonus()
   local left, ashes = BN.Healer.Offerings()
@@ -1151,8 +1247,11 @@ local function TooLate()
 end
 
 local function Now()
-  local level = UnitLevel("player")
+  local level, fast = UnitLevel("player"), Level.Fast()
   local taken = BN.Healer.Taken()
+
+  -- only fast: no contracts but the one that you've picked yourself
+  taken = taken and (not fast or taken.key == BN.me.chosen) and taken or nil
 
   if UnitIsDeadOrGhost("player") then
     return BN.DeadView()
@@ -1214,6 +1313,10 @@ local function Now()
     note = level < 80 and note or nil
   end
 
+  if fast and not Level.offering and not (one and one.key == BN.me.chosen) then
+    return Dash()
+  end
+
   -- in a dungeon with bosses that are still alive you finish that one first
   local busy = BN.BossesLeft() ~= nil
 
@@ -1238,7 +1341,6 @@ end
 
 -- The trip to the next Spirit Healer happens by itself: once a contract or a dungeon is done, and at level 15. So does the one to the place of a
 -- contract that you've just taken. In a dungeon there's time for the loot first. It never begins while you walk, loot, cast or fight.
-local due                               -- { tries, at }: it's time for one
 local before = {}                       -- how things were half a second ago
 local looting = false
 
@@ -1254,7 +1356,7 @@ local function CanGo()
     return false, "Loot first"
   elseif GetUnitSpeed("player") > 0 or UnitOnTaxi("player") then
     return false, "Stand still for it"
-  elseif UnitCastingInfo("player") or UnitChannelInfo("player") then
+  elseif UnitCastingInfo("player") or UnitChannelInfo("player") or BN.Traveling() then
     return false, "One moment"
   end
 
@@ -1292,15 +1394,23 @@ local function Due()
     taken.required or 0, name = BN.Healer.Name(taken) } or nil }
 end
 
+-- you're being asked which way you want to go
+local function Asking()
+  return not BN.me.way and UnitLevel("player") < 80 and BN.UI.Asking()
+end
+
 local function Travel()
-  local stone = due and on and BN.opt.travel and current and current.stone
+  local stone = due and on and BN.opt.travel and current and current.stone and not Asking() and current.stone
   local inside = IsInInstance()
 
   if inside and not BN.InDungeon() then
     -- a raid or a battleground: nobody wants to be taken out of that
     BN.StopSoon("trip")
     return
-  elseif not stone or due.tries >= 2 then
+  elseif not inside and stone and not BN.Here() then
+    -- right after a trip nobody knows for a moment where you are, and then every place looks far away
+    return
+  elseif not stone or due.tries >= 2 or not inside and AtStone(stone) then
     -- you're there, it doesn't work, or there's nowhere to go. Whoever walks out of a dungeon needs his time.
     if due and not inside and (due.tries > 0 and GetTime() - due.at > 3 or GetTime() - due.since > 60) then
       due = nil
@@ -1319,7 +1429,7 @@ local function Travel()
   if BN.HasSoon("trip") then
     BN.SoonText("trip", "Teleporting to " .. stone.short, why)
   elseif (wentTo ~= stone.id or GetTime() - went > AGAIN) and not BN.BoardBusy() then
-    BN.Soon({ key = "trip", keep = true, text = "Teleporting to " .. stone.short, why = why, seconds = inside and LOOT or BN.opt.wait, can = CanGo, click = inside and BN.Blocked("LFGTeleport") and true or nil, run = function()
+    BN.Soon({ key = "trip", keep = true, text = "Teleporting to " .. stone.short, why = why, seconds = BN.opt.pause, can = CanGo, click = inside and BN.Blocked("LFGTeleport") and true or nil, run = function()
         if due and current and current.stone then
           due.tries, due.at = due.tries + 1, GetTime()
           BN.Go(current.stone)
@@ -1334,12 +1444,23 @@ end
 -- by the button on the pointer from then on, until the next contract.
 local function Queue()
   local taken = BN.Healer.Taken()
-  local dungeon = on and BN.opt.find and current and current.find
+  local dungeon = on and BN.opt.find and current and not Asking() and current.find
 
-  if not dungeon or not taken or BN.me.noFind == taken.key or BN.Finder.On() or due or BN.HasSoon("trip") or BN.BoardBusy() or IsInInstance() and not BN.InDungeon() then
+  if on and BN.opt.find and current and current.any and not Asking() and not BN.Finder.On() and not BN.BoardBusy() then
+    -- only fast: any of them
+    if not BN.HasSoon("find") then
+      BN.Soon({ key = "find", keep = true, text = IsInInstance() and "Next dungeon" or "Joining the dungeon finder", why = "a random one, for experience", seconds = BN.opt.pause, can = CanGo, run = function()
+        if IsInInstance() then
+          BN.Finder.Next()
+        else
+          BN.Finder.Any()
+        end
+      end, stop = function() Level.OnFoot(true) end })
+    end
+  elseif not dungeon or not taken or BN.me.noFind == taken.key or BN.Finder.On() or due or BN.HasSoon("trip") or BN.BoardBusy() or IsInInstance() and not BN.InDungeon() then
     BN.StopSoon("find")
   elseif not BN.HasSoon("find") and not BN.Finder.No() then
-    BN.Soon({ key = "find", keep = true, text = "Joining the dungeon finder", why = "for " .. BN.ShortName(dungeon), seconds = BN.opt.wait, can = CanGo, run = function()
+    BN.Soon({ key = "find", keep = true, text = "Joining the dungeon finder", why = format("for %s, it pays 3 orbs", BN.ShortName(dungeon)), more = BN.Tongue(BN.Finder.LONG), seconds = BN.opt.pause, can = CanGo, run = function()
       Level.Find(dungeon)
     end, stop = function()
       BN.me.noFind = taken.key
@@ -1384,6 +1505,13 @@ function Level.Begin()
 
   BN.Healer.Ask()
   BN.AskBoard()
+
+  if not BN.me.way and UnitLevel("player") < 80 and not BN.UI.Asking() then
+    BN.UI.Ask("How do you want to level?", "Full bonus: contracts from the Spirit Healer on the way up, for up to +400% on the ashes that you offer at the end. That takes trips to the healer and certain "
+      .. "dungeons.\n\nOnly fast: nothing but experience. One random dungeon after the other, and creatures in between. No contracts before level 80.\n\nThe page Moovelong changes it at any time.", "Full bonus",
+      function() Level.SetWay("bonus") end, "Only fast", nil, function() Level.SetWay("fast") end)
+  end
+
   Think()
 
   -- without a build nobody knows which Echoes to take, so it asks, once per run
@@ -1473,16 +1601,20 @@ local function Advise(one)
   return true
 end
 
--- the healer's window has opened while the guide is on: takes the contract, if you don't say no
+-- the healer's window has opened while the guide is on: takes the contract that the pointer has named on the way
 BN.Start(function()
   BN.Healer.OnOpen(function()
     -- not with a full bonus, and not when you've come to offer your ashes
-    local one = on and BN.opt.take and not BN.Healer.Taken() and not BN.Healer.Full() and not Level.offering and BN.Healer.Next()
+    local one = on and BN.opt.take and not Asking() and not BN.Healer.Taken() and not BN.Healer.Full() and not Level.offering and BN.Healer.Next()
 
-    if one and not (current and current.step == "top") and not Advise(one) then
-      BN.Soon({ key = "contract", text = "Spirit Healer contract", why = format("taking %s, +%d%%", BN.Healer.Name(one), one.bonus or 0), seconds = 3, run = function()
-        BN.Healer.Take(one)
-      end, can = BN.Healer.Open })
+    if one and (not Level.Fast() or one.key == BN.me.chosen) and not (current and current.step == "top") and not Advise(one) then
+      local why = format("taking %s, +%d%%", BN.Healer.Name(one), one.bonus or 0)
+
+      if BN.opt.ask then
+        BN.Soon({ key = "contract", text = "Spirit Healer contract", why = why, seconds = 0, run = function() BN.Healer.Take(one) end, can = BN.Healer.Open })
+      elseif BN.Healer.Take(one) then
+        BN.Say("Spirit Healer contract: %s.", BN.Tongue(why))
+      end
     end
   end)
   BN.Every(0.5, function()

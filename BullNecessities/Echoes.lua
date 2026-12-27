@@ -378,12 +378,12 @@ local function Judge(card, build, mine)
 
   for _, never in ipairs(build.never) do
     if never == group then
-      return -1000, "on your never list", false, true
+      return -1000 + (Extra(echo, card.spellId, quality, build)), "on your never list", false, true
     end
   end
 
   if echo and mine[group] and mine[group].count >= echo.stacks then
-    return quality, "you can't have more of it", false
+    return quality, "you can't have more of it", false, nil, true
   end
 
   for index, wish in ipairs(build.echoes) do
@@ -437,22 +437,146 @@ local function Auto()
   return BN.opt.echoes or BN.Swap.On()
 end
 
--- What to do with a choice: { act = "take", "reroll", "banish", "freeze", "orb" or "ask", index, card, why, yours, wanted }. yours: it's never done for you,
--- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list.
+local CLASS = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest", DEATHKNIGHT = "Death Knight", SHAMAN = "Shaman", MAGE = "Mage",
+  WARLOCK = "Warlock", DRUID = "Druid" }
+
+-- The specialization that a build plays, as Ebonhold calls it ("Warrior - Fury"), and its short name. That's the tree with the most talents, or the one that most of its Echoes
+-- belong to when it has none. nil when that isn't clear.
+function Echoes.Spec(build)
+  local class, points = build.class or BN.class, {}
+  local start = (CLASS[class] or "?") .. " - "
+
+  for tab, sum in ipairs({ match(build.talents and BN.Talents.Short(build.talents) or "", "^(%d+)/(%d+)/(%d+)$") }) do
+    local name = match(BN.TALENT_TREES and BN.TALENT_TREES[class] and BN.TALENT_TREES[class][tab] or "", "^([^/]+)/")
+
+    if name then
+      points[start .. gsub(name, "_", " ")] = tonumber(sum)
+    end
+  end
+
+  local function Most()
+    local best, second
+
+    for family, sum in pairs(points) do
+      if sum > 0 and (not best or sum > points[best]) then
+        best, second = family, best
+      elseif sum > 0 and (not second or sum > points[second]) then
+        second = family
+      end
+    end
+
+    return best and (not second or points[best] > points[second]) and best or nil
+  end
+
+  local family = Most()
+
+  if not family then
+    points = {}
+
+    for place, wish in ipairs(build.echoes) do
+      for _, one in ipairs((Echoes.Echo(wish.g, class) or {}).families or {}) do
+        if one:sub(1, #start) == start then
+          points[one] = (points[one] or 0) + max(1, 20 - place)
+        end
+      end
+    end
+
+    family = Most()
+  end
+
+  return family, family and family:sub(#start + 1)
+end
+
+-- What the server hasn't done for the cards that are on the table: a step as a text -> how often. Whatever it says no to twice isn't tried again as long as they lie there.
+local noes = {}
+local ENOUGH = 2
+
+local function Key(act, card)
+  return act .. (card and card.spellId or "")
+end
+
+local function No(act, card)
+  return (noes[Key(act, card)] or 0) >= ENOUGH
+end
+
+-- is there anything on the list that can still come?
+local function MoreToCome(build, mine)
+  local level = UnitLevel("player")
+
+  for _, wish in ipairs(build.echoes) do
+    local echo = Echoes.Echo(wish.g, build.class)
+
+    if echo and echo.level <= level and Have(mine, wish) < Asked(wish, build.class) and Echoes.Unlocked(echo) then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- The card that's worth a banish: it's gone for this life then, and another one takes its place on the table. First what you never want, and as long as your build misses something also what it
+-- doesn't want. An Echo with more qualities comes more often, so it's the bigger nuisance. The earlier they go the better, only one banish is kept for the never list.
+local function Nuisance(judged, build, banishes)
+  local worst, points
+
+  for _, one in ipairs(judged) do
+    local group = Echoes.Group(one.card.spellId)
+    local echo = group and Echoes.Echo(group)
+
+    -- one that you can't have more of doesn't come again anyway
+    if echo and not one.wanted and not one.full and not one.listed and not Kept(one.card) and not No("banish", one.card) then
+      local count = 0
+
+      for _ in pairs(echo.ids) do
+        count = count + 1
+      end
+
+      count = count + (one.never and 100 or 0)
+
+      if (one.never or banishes > (build.never[1] and 1 or 0)) and (not points or count > points) then
+        worst, points = one, count
+      end
+    end
+  end
+
+  return worst
+end
+
+-- What to do with a choice: { act = "take", "reroll", "banish", "freeze", "orb", "draw" or "ask", index, card, why, yours, wanted, slow }. yours: it's never done for you,
+-- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list. slow: there's more time for a No.
 function Echoes.Decide(cards, build)
   local mine = Echoes.Mine()
   local best, second, memory
   local spec = BN.Part("Perks", "currentSpecDraw")
 
+  -- the choice of your specialization, one card for each of them
   if type(spec) == "table" and spec.chosen == 0 then
+    local family, name = Echoes.Spec(build)
+
+    for index, card in ipairs(family and not BN.opt.special and cards or {}) do
+      local group = Echoes.Group(card.spellId)
+      local echo = group and Echoes.Echo(group)
+
+      for _, one in ipairs(echo and echo.families or {}) do
+        if one == family and not No("take", card) then
+          return { act = "take", index = index, card = card, why = format("your build plays %s, so that's your specialization", name), wanted = true, slow = true }
+        end
+      end
+    end
+
     return { act = "ask", why = "it decides your specialization", yours = true }
   end
 
   local judged = {}
 
   for index, card in ipairs(cards) do
-    local points, why, wanted, never = Judge(card, build, mine)
-    local one = { index = index, card = card, points = points, why = why, wanted = wanted, never = never }
+    local points, why, wanted, never, full = Judge(card, build, mine)
+
+    if No("take", card) then
+      points, wanted = points - 50000, false
+    end
+
+    local one = { index = index, card = card, points = points, why = why, wanted = wanted, never = never, full = full, listed = BN.HasEcho(build, Echoes.Group(card.spellId)) ~= nil }
 
     judged[index] = one
 
@@ -471,38 +595,40 @@ function Echoes.Decide(cards, build)
     return { act = "ask", why = "there's nothing to choose from", yours = true }
   end
 
-  -- An Echo out of your memory lies on the table alone. Whoever wants another one loses it for this climb, so that's never done for you.
+  local missing = MoreToCome(build, mine)
+
+  -- An Echo out of your memory lies on the table alone, or with one that you've frozen. Whoever wants three others loses it for this climb.
   if memory and BN.Rival("memory") then
     return { act = "ask", card = memory.card, why = "from your memory. Another addon decides about those, its switch for souvenirs is on", yours = true, all = judged }
-  elseif memory and not memory.wanted then
-    return { act = "ask", card = memory.card, why = memory.never and "from your memory, and on your never list" or "from your memory, not on your list", yours = true, all = judged }
-  elseif memory then
-    best = memory
+  elseif memory and not best.wanted then
+    if BN.opt.special then
+      return { act = "ask", card = memory.card, why = memory.never and "from your memory, and on your never list" or "from your memory, not on your list", yours = true, all = judged }
+    elseif (missing or memory.never) and not No("draw") then
+      return { act = "draw", index = memory.index, card = memory.card, why = memory.never and "from your memory, and on your never list" or "from your memory, not on your list", all = judged }
+    end
+
+    return { act = "take", index = memory.index, card = memory.card, why = "from your memory, and your list is complete", all = judged }
   end
 
   local orb = OrbOffer()
   local rerolls, banishes, freezes = Echoes.Tools()
 
   if best.wanted then
-    if second and second.wanted and freezes > 0 and not Kept(second.card) and not orb then
+    if second and second.wanted and freezes > 0 and not Kept(second.card) and not orb and not No("freeze", second.card) then
       return { act = "freeze", index = second.index, card = second.card, why = format("%s, so that it comes again", second.why), all = judged }
     end
 
     return { act = "take", index = best.index, card = best.card, why = best.why, wanted = true, all = judged }
   end
 
-  -- is there anything on the list that can still come?
-  local level, missing = UnitLevel("player"), false
+  -- a new card for nothing, before a reroll or an orb brings three
+  local nuisance = missing and BN.opt.banish and banishes > 0 and (not orb or Auto()) and Nuisance(judged, build, banishes)
 
-  for _, wish in ipairs(build.echoes) do
-    local echo = Echoes.Echo(wish.g, build.class)
-
-    missing = missing or echo and echo.level <= level and Have(mine, wish) < Asked(wish, build.class) and Echoes.Unlocked(echo)
-  end
-
-  if orb then
+  if nuisance then
+    return { act = "banish", index = nuisance.index, card = nuisance.card, why = nuisance.never and nuisance.why or "your build doesn't want it, and it won't come again", all = judged }
+  elseif orb then
     -- While it swaps for you it may roll on. Without that it's one orb for one Echo, and rolling again is up to you.
-    local roll = missing and BN.Call(BN.Part("OrbService", "CanRerollOffer"))
+    local roll = missing and not No("orb") and BN.Call(BN.Part("OrbService", "CanRerollOffer"))
 
     if roll and BN.Swap.Again(best) then
       return { act = "orb", why = format("nothing for your build, %s left", BN.Plural(BN.Swap.Left(), "orb")), all = judged }
@@ -512,21 +638,15 @@ function Echoes.Decide(cards, build)
       return { act = "orb", why = "none is on your list, costs " .. BN.Plural(price, "orb"), yours = true, all = judged }
     end
   elseif missing then
-    if BN.opt.banish and banishes > 0 then
-      for _, one in ipairs(judged) do
-        if one.never and not Kept(one.card) then
-          return { act = "banish", index = one.index, card = one.card, why = one.why, all = judged }
-        end
-      end
-    end
-
-    if rerolls > (level >= LAST and 0 or BN.opt.keep) then
+    if rerolls > (UnitLevel("player") >= LAST and 0 or BN.opt.keep) and not No("reroll") then
       return { act = "reroll", why = format("none is on your list, %s left", BN.Plural(rerolls, "reroll")), all = judged }
     end
   end
 
-  if best.never then
+  if best.never and BN.opt.special then
     return { act = "ask", why = "all of them are on your never list", yours = true, all = judged }
+  elseif best.never then
+    return { act = "take", index = best.index, card = best.card, why = "all three are on your never list, so the least bad one", all = judged }
   end
 
   return { act = "take", index = best.index, card = best.card, why = best.why, all = judged }
@@ -534,14 +654,87 @@ end
 
 -- Doing it
 
-local refused                           -- a choice that you want to make yourself
-local told                              -- a choice that the chat has said something about
-local handled                           -- the choice that something was started for
-local again = 0                         -- when to look again at the same one
-local did, tries = nil, 0               -- what has been tried last for it, and how often in a row
-local away                              -- the choice whose window is put away: { cards, at }
-local free                              -- the choice whose window stays, whatever happens
-local AWAY = 20                         -- seconds without a pick, and the window is back in any case
+-- After a pick Ebonhold waits for the server's answer, and until that comes nobody can pick anything. In a loading screen or while the server is slow an answer can get lost, and then it would wait
+-- for good. So after a while the wait is ended here, and the server says again what's on the table. It never gives up: a choice only goes back to you when you want that.
+local LOCKS = { "pendingSelectSpellId", "pendingReroll", "pendingBanishIndex", "pendingFreezeIndex" }
+local LOST = 6                          -- seconds, and an answer is taken for lost
+local PAUSES = { 4, 5, 8, 12, 20, 30 }  -- seconds from one try to the next, the longer nothing comes of it
+local SILENT = 4                        -- so many tries without an answer, and the pointer says so
+local THINK = 10                        -- seconds for a No when it decides more than one Echo
+
+local locks = {}                        -- since when Ebonhold waits for which answer
+local drawn                             -- since when it waits for the three others that you've asked for in its own window: there it doesn't lock anything, but its cards take no clicks
+local face                              -- the cards on the table as a text: the server can send the same ones again
+local handled                           -- and as Ebonhold's list
+local picked = false                    -- one of them has been picked, by whomever. So when the same ones come once more, that's the next choice.
+local missed                            -- the step whose answer got lost, until the server says again what's on the table
+local refused                           -- the ones that you want to choose from yourself
+local told                              -- the ones that the chat has said something about
+local free                              -- the ones whose window stays, whatever happens
+local away                              -- the ones whose window is put away
+local again = 0                         -- when to look again at the same ones
+local did                               -- the step whose answer isn't there yet: a plan, and key = the same as a text
+local tried                             -- the key of the last step that nothing came of
+local fails = 0                         -- how often in a row that was so
+
+local function Face(cards)
+  local list = {}
+
+  for index, card in ipairs(cards) do
+    list[index] = format("%s:%s:%s", tostring(card.spellId), tostring(card.quality), card.isGuaranteed and 1 or 0)
+  end
+
+  return table.concat(list, ",")
+end
+
+function Echoes.Choice()
+  local cards = BN.Call(BN.Part("PerkService", "GetCurrentChoice"))
+
+  return type(cards) == "table" and cards[1] and cards or nil
+end
+
+-- the server says again what's on the table and what you have
+local function Ask()
+  BN.Call(BN.Part("PerkService", "RequestChoice"))
+  BN.Call(BN.Part("PerkService", "RequestGrantedPerks"))
+end
+
+-- does Ebonhold wait for an answer? The one that has been missing for too long is given up.
+local function Waits()
+  local perks = BN.Part("Perks")
+  local waits, lost = false, false
+
+  for _, lock in ipairs(type(perks) == "table" and LOCKS or {}) do
+    if not perks[lock] then
+      locks[lock] = nil
+    elseif not locks[lock] then
+      locks[lock], waits = GetTime(), true
+    elseif GetTime() - locks[lock] < LOST or BN.Traveling() then
+      waits = true
+    else
+      perks[lock], locks[lock], lost = nil, nil, true
+    end
+  end
+
+  if drawn and GetTime() - drawn >= LOST and not BN.Traveling() then
+    drawn, lost = nil, true
+  end
+
+  if lost then
+    if did then
+      -- a server that's away hasn't said no, so it takes many of these until something else is tried
+      noes[did.key], fails, tried, missed, did = (noes[did.key] or 0) + 0.2, fails + 1, did.key, did.key, nil
+    end
+
+    picked = false
+    again = max(again, GetTime() + 1)
+    -- the cards take clicks again, even when the server stays silent
+    BN.Call(BN.Part("PerkUI", "ResetSelection"))
+    Ask()
+  end
+
+  return waits or lost
+end
 
 -- cards, taken: what lay on the table, and what was taken of it. The others are remembered, too.
 local function Remember(text, cards, taken)
@@ -572,9 +765,9 @@ local function Same(a, b)
   return a.act == b.act and a.index == b.index and (a.card and a.card.spellId) == (b.card and b.card.spellId)
 end
 
-local function Do(cards, plan)
-  local service = BN.Part("PerkService")
-  local fresh = BN.Build() and BN.Call(service.GetCurrentChoice) == cards and Echoes.Decide(cards, BN.Build())
+local function Do(plan)
+  local service, cards = BN.Part("PerkService") or {}, Echoes.Choice()
+  local fresh = BN.Build() and cards and Echoes.Decide(cards, BN.Build())
 
   -- What you have may have come in after the choice. When that changes something it says so first.
   if not fresh or not Same(fresh, plan) then
@@ -582,22 +775,25 @@ local function Do(cards, plan)
     return
   end
 
-  tries = did and Same(did, plan) and tries + 1 or 1
-  did, again = plan, GetTime() + 4
+  plan, did = fresh, fresh
+  did.key = Key(plan.act, plan.card)
+  again = GetTime() + PAUSES[min(fails + 1, #PAUSES)]
 
   if plan.act == "take" then
     -- so that the web knows who it was
     BN.Lives.mine = true
     BN.Call(service.SelectPerk, plan.card.spellId)
     BN.Lives.mine = nil
-    BN.Swap.Took(plan.card, plan.wanted)
-    Remember(format("%s, %s", CardName(plan.card), plan.why), cards, plan.card)
+
+    if did.key ~= tried then
+      BN.Swap.Took(plan.card, plan.wanted)
+      Remember(format("%s, %s", CardName(plan.card), plan.why), cards, plan.card)
+    end
   elseif plan.act == "reroll" then
     BN.Call(service.RequestReroll)
     Remember(format("Rolled again: %s", plan.why))
   elseif plan.act == "banish" then
     BN.Call(service.BanishPerk, plan.index - 1)
-    again = GetTime() + 1.5
     Remember(format("Banished %s", CardName(plan.card)))
   elseif plan.act == "freeze" then
     -- Ebonhold's own window counts it before the server has answered, and takes it back when the server says no
@@ -607,51 +803,54 @@ local function Do(cards, plan)
       run.usedFreezes = (tonumber(run.usedFreezes) or 0) + 1
     end
 
-    again = GetTime() + 1.5
     Remember(format("Froze %s", CardName(plan.card)))
   elseif plan.act == "orb" then
     BN.Swap.Roll()
     Remember("Rolled again with an orb")
+  elseif plan.act == "draw" then
+    BN.Call(BN.Part("sendToServer"), BN.Part("CS", "REQUEST_PERK_MEMORY_DRAW"), "")
+    Remember(format("Three others instead of %s", CardName(plan.card)))
   end
 
   BN.Changed()
 end
 
+-- Has the last step worked, although the same cards are still there? That's so with a card that has been frozen.
+local function Worked(cards)
+  local card = did.act == "freeze" and cards[did.index]
+
+  return card and (card.justFrozen or card.isFrozen) or false
+end
+
 -- the words of the bar, of the pointer when nothing is done for you, and of its button
-local WORDS = { take = "Taking %s", reroll = "Rolling again", banish = "Banishing %s", freeze = "Freezing %s", orb = "Rolling again" }
-local SAYS = { take = "Pick %s", reroll = "Roll again", banish = "Banish %s", freeze = "Freeze %s", orb = "Roll again" }
-local CLICK = { take = "Take it", reroll = "Roll again", banish = "Banish it", freeze = "Freeze it", orb = "Roll again" }
+local WORDS = { take = "Taking %s", reroll = "Rolling again", banish = "Banishing %s", freeze = "Freezing %s", orb = "Rolling again", draw = "Three others instead of %s" }
+local SAYS = { take = "Pick %s", reroll = "Roll again", banish = "Banish %s", freeze = "Freeze %s", orb = "Roll again", draw = "Give up %s" }
+local CLICK = { take = "Take it", reroll = "Roll again", banish = "Banish it", freeze = "Freeze it", orb = "Roll again", draw = "Three others" }
 
 local function Words(list, plan)
   return plan.card and format(list[plan.act], CardName(plan.card)) or list[plan.act]
 end
 
-function Echoes.Choice()
-  local cards = BN.Call(BN.Part("PerkService", "GetCurrentChoice"))
-
-  return type(cards) == "table" and cards[1] and cards or nil
-end
-
--- Ebonhold's own window for it, "Select an Echo". While your build picks for you it only gets in the way, so it's put away. It comes back when a
--- choice is yours after all: after a No, when it's one that's never made for you, or when the server doesn't answer.
+-- Ebonhold's own window for it, "Select an Echo" or "Choose Echo Spec". While your build picks for you it only gets in the way, so it's put away. It comes back when a
+-- choice is yours after all: after a No, or when you want to be asked.
 
 -- is this choice made for you?
 local function Picks(cards)
   local build = BN.Build()
 
-  return cards and build and Auto() and cards ~= refused and not BN.Rival("echoes") and not Echoes.Decide(cards, build).yours or false
+  return cards and build and Auto() and (picked or Face(cards) ~= refused) and not BN.Rival("echoes") and not Echoes.Decide(cards, build).yours or false
 end
 
 local function PutAway(cards)
-  away = { cards = cards, at = GetTime() }
+  away = Face(cards)
   BN.Call(BN.Part("PerkUI", "Hide"))
 end
 
 local function BringBack()
-  local cards = away and away.cards
+  local cards = Echoes.Choice()
 
-  if cards and cards == Echoes.Choice() then
-    free = cards
+  if away and cards and Face(cards) == away then
+    free = away
     BN.Call(BN.Part("PerkUI", "Show"), cards)
   end
 
@@ -661,15 +860,26 @@ end
 local watched = false
 
 local function Watch()
-  local window = BN.Part("PerkUI")
+  local window, service = BN.Part("PerkUI"), BN.Part("PerkService")
 
   if not watched and type(window) == "table" and type(window.Show) == "function" then
     watched = true
+
+    if type(service) == "table" and type(service.SelectPerk) == "function" then
+      hooksecurefunc(service, "SelectPerk", function() picked = true end)
+    end
+
+    local question = StaticPopupDialogs and StaticPopupDialogs.PROJECTEBONHOLD_MEMORY_DRAW
+
+    if type(question) == "table" and type(question.OnAccept) == "function" then
+      hooksecurefunc(question, "OnAccept", function() drawn = GetTime() end)
+    end
+
     hooksecurefunc(window, "Show", function()
       local cards = Echoes.Choice()
       local ok, picks = pcall(Picks, cards)
 
-      if ok and picks and cards ~= free then
+      if ok and picks and (picked or Face(cards) ~= free) then
         PutAway(cards)
       end
     end)
@@ -683,6 +893,13 @@ local function OnScreen()
   return type(frame) == "table" and frame:IsShown() and not frame.perksHidden and true or false
 end
 
+-- you want to choose yourself this time
+local function Yours()
+  refused = face
+  BN.StopSoon("echo")
+  BringBack()
+end
+
 -- What the pointer says while the cards are on the screen and nothing is done for you: which one to pick, with a button for it
 function Echoes.Show()
   local cards, build = Echoes.Choice(), BN.Build()
@@ -690,7 +907,9 @@ function Echoes.Show()
 
   if rival then
     return rival
-  elseif not cards or not build or cards == refused or not OnScreen() or BN.HasSoon("echo") or BN.Part("Perks", "pendingSelectSpellId") then
+  elseif cards and build and away and fails >= SILENT and not BN.HasSoon("echo") then
+    return { title = "The server doesn't answer", line = "I keep trying to take your Echo", sign = "Head", button = { "Show the cards", Yours, "Then this choice is yours, and I look after the next one again." } }
+  elseif not cards or not build or Face(cards) == refused or not OnScreen() or BN.HasSoon("echo") or next(locks) then
     return BN.Swap.Show()
   end
 
@@ -702,38 +921,71 @@ function Echoes.Show()
     return BN.Swap.Show()
   end
 
-  return { title = Words(SAYS, plan), line = plan.why, sign = "Head", button = { CLICK[plan.act], function() Do(cards, plan) end, "Does it for you, this one time." } }
+  return { title = Words(SAYS, plan), line = plan.why, sign = "Head", button = { CLICK[plan.act], function() Do(plan) end, "Does it for you, this one time." } }
 end
 
 local yielded = false                   -- has the chat said that another addon does it?
 local shown = false                     -- were the cards on the screen the last time?
 
+-- it goes on when you're alive again, and not in the middle of a trip, where the answer would get lost
+local function Can()
+  if UnitIsDeadOrGhost("player") then
+    return false, "goes on when you're alive again"
+  elseif BN.Traveling() then
+    return false, "goes on after the trip"
+  end
+
+  return true
+end
+
 local function Work()
   local cards, build = Echoes.Choice(), BN.Build()
+  local now, waits = cards and Face(cards) or nil, Waits()
 
   if OnScreen() ~= shown then
     shown = not shown
     BN.Changed()
   end
 
-  if cards ~= handled then
+  if now ~= face or picked and cards ~= handled then
+    -- the next choice: whatever was tried has worked, or somebody else has picked
     BN.StopSoon("echo")
-    handled, again, did, tries = cards, 0, nil, 0
+    picked, drawn = false, nil
+    face, again, did, tried, missed, fails, refused, free = now, 0, nil, nil, nil, 0, nil, nil
+
+    for key in pairs(noes) do
+      noes[key] = nil
+    end
+
     BN.Changed()
+  elseif missed and cards ~= handled then
+    -- it's there after all, and the step hasn't been done
+    noes[missed], missed = noes[missed] + 0.3, nil
   end
+
+  handled = cards
 
   if not build or not Auto() then
     BN.StopSoon("echo")
   end
 
-  if away and away.cards ~= cards then
+  if away and away ~= now then
     away = nil
-  elseif away and (not build or not Auto() or cards == refused or BN.Rival("echoes") or GetTime() - away.at > AWAY and not BN.HasSoon("echo")) then
+  elseif away and (not build or not Auto() or now == refused or BN.Rival("echoes") or fails >= 2 * SILENT and not BN.opt.strip) then
     BringBack()
   end
 
-  if not cards or not build or not Auto() or cards == refused or GetTime() < again or BN.HasSoon("echo") or BN.Part("Perks",
-    "pendingSelectSpellId") then
+  if did and cards and not waits and Worked(cards) then
+    did, tried, fails, again = nil, nil, 0, 0
+  elseif did and cards and not waits and GetTime() >= again then
+    -- the server has said no, or nothing at all
+    noes[did.key], fails, tried, did, picked = (noes[did.key] or 0) + 1, fails + 1, did.key, nil, false
+    again = GetTime() + 1
+    Ask()
+    BN.Changed()
+  end
+
+  if not cards or not build or not Auto() or now == refused or waits or did or GetTime() < again or BN.HasSoon("echo") then
     return
   elseif BN.Rival("echoes") then
     -- the pointer asks which one stays. When it's hidden the chat has to say it.
@@ -751,22 +1003,22 @@ local function Work()
     BringBack()
 
     -- the pointer says what's best. When it's hidden the chat says that it's your turn.
-    if told ~= cards and not BN.opt.strip then
-      told = cards
+    if told ~= now and not BN.opt.strip then
+      told = now
       BN.Say("This Echo is your choice: %s.", plan.why)
     end
 
     return
-  elseif tries >= 2 and Same(did, plan) then
-    refused = cards
-    BN.Say("The server hasn't answered twice, so this choice is yours.")
-    BN.Swap.Stop()
-    return
   end
 
   -- the window was there first, because the build is followed only now
-  if not away and cards ~= free then
+  if not away and now ~= free then
     PutAway(cards)
+  end
+
+  -- the same step once more doesn't ask again
+  if tried == Key(plan.act, plan.card) and Can() then
+    return Do(plan)
   end
 
   -- the game's window is away, so this says what else was offered, and its tooltip what this one does
@@ -780,9 +1032,9 @@ local function Work()
   end
 
   BN.Soon({ key = "echo", text = Words(WORDS, plan), why = BN.Tongue(plan.why) .. (icons[1] and ", " .. BN.Tongue("not") .. " " .. table.concat(icons, " ") or ""), spell = plan.card and
-    plan.card.spellId, more = others[1] and BN.Tongue("Also offered") .. ": " .. table.concat(others, ", ") .. "." or nil, seconds = BN.Swap.On() and BN.Swap.QUICK or BN.opt.think,
-    run = function() Do(cards, plan) end, stop = function()
-    refused = cards
+    plan.card.spellId, more = others[1] and BN.Tongue("Also offered") .. ": " .. table.concat(others, ", ") .. "." or nil, seconds = BN.Swap.On() and BN.Swap.QUICK or plan.slow and
+    max(THINK, BN.opt.think) or BN.opt.think, can = Can, run = function() Do(plan) end, stop = function()
+    Yours()
 
     if BN.Swap.On() then
       BN.Swap.Stop("I've stopped, and this choice is yours.")

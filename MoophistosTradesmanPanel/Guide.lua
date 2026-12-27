@@ -79,7 +79,7 @@ local CARDS = {
     .. "to make into the |cffffd100queue|r, from as many professions as you like. It gets the materials out of your banks, throws a lasso for the rest, and |cffffd100Craft next|r makes one thing "
     .. "after the other.", "crafts", "crafts" },
   { "Mail", "INV_Letter_15", "Shows your mailbox by kind and empties all of it, or only the sales, purchases and so on. Mail that wants money stays."
-    .. "\n\n|cffffd100Collect all mail|r takes the gold and the items out, even when there are more than 50. The game's own mailbox has a button for it, too.", "mail", "mail" },
+    .. "\n\n|cffffd100Collect all mail|r takes the gold and the items out, even when there are more than 50. You can read and write letters here, too.", "mail", "mail" },
   { "Moo's Piggy Bank", "*PiggyIcon", "One bank for all of your characters. Ebonhold calls it the Warband bank, and here is everything about it.\n\n|cffffd100Gold|r goes in by itself and comes out when you need "
     .. "it.\n\n|cffffd100Fill it|r keeps tomes, Ebonhold's own items and materials for your other characters.\n\n|cffffd100All my things|r knows where everything lies, on all characters and in "
     .. "all banks, and gets it out.", "piggy", "piggy" },
@@ -87,7 +87,7 @@ local CARDS = {
     .. "|cffffd100WTS|r is what somebody sells. When a post fits you, because you have the thing or because it's on your wishlist, the chat tells you.\n\n|cffffd100I want something|r asks everybody "
     .. "for it. A lasso for a tome offers that, too.", "peers", "peers" },
   { "Services", "INV_Misc_GroupLooking", "Players offer runs, Torment unlocks and crafting for gold here. You can have three posts of your own, and they "
-    .. "show while you're online.\n\nNobody checks whether a player keeps their word, so agree on when you pay.", "services", "service" },
+    .. "show while you're online, with whichever of your characters you play or with just one.\n\nNobody checks whether a player keeps their word, so agree on when you pay.", "services", "service" },
 }
 
 -- the first card: what it says and which walkthrough it leads to, away from the auction house and at it

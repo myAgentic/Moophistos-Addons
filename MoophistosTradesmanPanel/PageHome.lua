@@ -160,11 +160,11 @@ local function Jobs()
   local _, new, cheap, anvil, mine, least, work = TP.AffixNews()
 
   if mine > 0 then
-    Add("Trade_BlackSmithing", format("%s for sale", TP.Plural(mine, "V affix for your build is", "V affixes for your build are")), format("From %s%s to get it out and onto your own gear.", TP.Coins(least), work and format(", and %s at the anvil",
+    Add("Trade_BlackSmithing", format("%s for sale", TP.Plural(mine, "V affix for your build is", "V affixes for your build are")), format("From %s%s to put it on your own gear.", TP.Coins(least), work and format(", and %s at the anvil",
       TP.Coins(work)) or ", and the anvil's price"), 0, "Look at them", TP.ShowBuildAffixes)
   elseif (new or 0) > 0 then
-    Add("Trade_BlackSmithing", format("%s for sale that you don't know yet", TP.Plural(new, "V affix", "V affixes")), format("From %s%s to get it out and onto your "
-      .. "own gear.", TP.Coins(cheap), anvil and format(", and %s at the anvil", TP.Coins(anvil)) or ", and the anvil's price"), 0, "Look at them", "affixes")
+    Add("Trade_BlackSmithing", format("%s for sale that you don't know yet", TP.Plural(new, "V affix", "V affixes")), format("From %s%s to put it on your own "
+      .. "gear.", TP.Coins(cheap), anvil and format(", and %s at the anvil", TP.Coins(anvil)) or ", and the anvil's price"), 0, "Look at them", "affixes")
   end
 
   local yours = TP.Peers("you", "")
@@ -255,6 +255,8 @@ local function BuildHome(page)
     line.icon = UI.Icon(line, 11, -5, 26)
     line.title = UI.Label(line, "GameFontHighlight", 47, -5, 330)
     line.note = UI.Label(line, "GameFontHighlightSmall", 47, -20, 330)
+    line.title:SetHeight(14)
+    line.note:SetHeight(12)
     line.sum = UI.Label(line, "GameFontNormalLarge", 376, -10, 140, "RIGHT")
     line.go = UI.Quiet(UI.Push(line, "", 532, -7, 132, function() line.job.run() end))
     line.far = UI.Label(line, "GameFontHighlightSmall", 532, -13, 132, "CENTER")
@@ -335,7 +337,7 @@ local function RefreshTrade()
     TP.DPGold(first.gold)) or "Get things from Ebonhold's shop for gold, or sell your Donation Points." .. (buyers > 0 and format(" %s right "
     .. "now.", buyers == 1 and "1 player looks for something" or buyers .. " players look for something") or ""))
   home.get:SetText(first and "My orders" or "Get shop items")
-  home.sell:SetText(TP.me.dp and "Change my DP" or "Sell my DP")
+  home.sell:SetText(TP.MyTrade("dp") and "Change my DP" or "Sell my DP")
 end
 
 local function RefreshHome()
@@ -362,6 +364,9 @@ local function RefreshHome()
       main = main or first
       UI.Picture(line.icon, job.icon)
       line.title:SetText(job.title)
+      -- where there's no sum the words have its room, too
+      line.title:SetWidth(job.copper > 0 and 330 or 476)
+      line.note:SetWidth(job.copper > 0 and 330 or 476)
       line.note:SetText(UI.GREY .. job.note .. "|r")
       line.sum:SetText(job.copper > 0 and "+" .. TP.Money(job.copper) or "")
       UI.Show(line.go, not job.far)
@@ -421,7 +426,7 @@ local TICKS = {
   { "peerask", "Offer a request there when I lasso a tome" },
   { "Mail" },
   { "pending", "Throw away the auction house's notes about pending sales" },
-  { "post", "Open the page Mail by itself at a mailbox" },
+  { "post", "The page Mail in place of the game's mail window" },
 }
 
 local function BuildSettings(page)

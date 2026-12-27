@@ -1,4 +1,4 @@
-MooRanks 1.2.3
+MooRanks 1.2.4
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once.
@@ -6,6 +6,13 @@ Puts a new guild rank anywhere in the list, removes ranks, and promotes or demot
 This addon is being actively updated, and some info might be wrong. If something is off, say so on the Ebonhold Discord or at
 https://github.com/myAgentic/Moophistos-Addons
 
+
+NEW IN 1.2.4
+
+- "Walkthrough" at the top of the window: Moophisto shows you step by step how to add a rank, how to remove one, and how to move many members
+  at once. The first time that you open a page it asks once whether you want to see it.
+- Gold buttons are easier to read.
+- Players with an older version hear from the others that there's a new one.
 
 NEW IN 1.2.2
 

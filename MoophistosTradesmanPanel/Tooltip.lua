@@ -23,6 +23,19 @@ local function Bound(tooltip)
   return false
 end
 
+-- Ebonhold's own addon cuts the mark out of the tooltip of Torment gear and leaves an empty line where it was. Next to an empty line the game doesn't know where to put the next one,
+-- so everything after it ends up somewhere else on the screen, next to the box. With a blank in it the line has a place again.
+local function Mend(tooltip)
+  for index = 2, tooltip:NumLines() do
+    local line = _G[tooltip:GetName() .. "TextLeft" .. index]
+
+    if line and (line:GetText() or "") == "" then
+      line:SetText(" ")
+      line:Show()
+    end
+  end
+end
+
 local function Add(tooltip)
   local _, link = tooltip:GetItem()
   local key = TP.Key(link)
@@ -137,6 +150,10 @@ local function Add(tooltip)
 
   if where then
     Line("You have", where)
+  end
+
+  if lines[1] then
+    Mend(tooltip)
   end
 
   for index, line in ipairs(lines) do

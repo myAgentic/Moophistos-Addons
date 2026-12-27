@@ -206,6 +206,7 @@ local function Build(page)
       TP.Tell(format("You don't see posts from %s any more, until you log out.", view.chosen.who))
     end
   end))
+  view.shout = UI.Push(foot, "Send to /world", 520, -8, 146, function() TP.Shout("item", view.chosen) end)
   BuildForm(page)
 
   -- an item that's clicked with Shift while the cursor is in the line for it
@@ -312,9 +313,12 @@ local function Refresh()
     post.text ~= "" and format(" \"%s\"", post.text) or "", fit and UI.GREEN .. (post.want and (TP.PeerOwner(post) and format(" %s has it.", TP.PeerOwner(post)) or format(" You have %s.", TP.Number(fit))) or " It's on " .. fit .. ".") .. "|r" or "", Compare(post), post.mine and ""
     or UI.GREY .. (good + bad > 0 and format("Reviews: %d good, %s. ", good, bad > 0 and format("%s%d bad|r%s", UI.RED, bad, UI.GREY) or "none bad") or "No reviews yet. ")
     .. "Trade face to face, or by mail with cash on delivery.|r"))
-  UI.Look(view.first, post.mine and post.on and "quiet" or "main")
+  UI.Show(view.shout, post.mine)
+  UI.Halves(view.first, view.second, post.mine and -36, 520, -8, -36, 146)
+  TP.DressShout(view.shout, post.mine and "item", post)
+  UI.Look(view.first, post.mine and "quiet" or "main")
   UI.Look(view.third, post.mine and "danger" or "quiet")
-  view.first:SetText(not post.mine and format("Whisper %s", post.who) or post.on and "Pause it" or "Put it on the list")
+  view.first:SetText(not post.mine and format("Whisper %s", post.who) or post.on and "Pause it" or "List it")
   view.second:SetText(post.mine and "Change it" or "At the auction house")
   UI.Enable(view.second, post.mine or TP.AtAuction())
   view.third:SetText(post.mine and "Delete it" or "Hide this player")

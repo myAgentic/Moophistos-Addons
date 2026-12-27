@@ -68,7 +68,7 @@ local askAt, askedAt, askedWho, pause = nil, -huge, nil, SOON
 local greeted = false                   -- whether I said hi in the channel
 local offered, served, whispered = {}, {}, {}  -- by name: when I sent checksums, finds, or anything
 local lastWhispered
-local senders, newer = {}, {}
+local senders = {}
 local joinIn, tries, inside, gaveUp, full = JOIN_AFTER, 0, false, false, false
 local startedAt, joinedAt, channelList, calm = 0, nil, nil, 0
 local sinceLine, sincePacket, sinceLook, sinceCheck = 0, 0, 0, 0
@@ -581,20 +581,9 @@ local function Value(version)
   return major and tonumber(major) * 1e6 + tonumber(minor) * 1e3 + (tonumber(patch) or 0) or 0
 end
 
--- "a newer version is out", once two players have it. Some players get a window for that, see Updates.lua.
+-- Which version somebody has. When it's a newer one you hear about it, see Herd.lua.
 local function Hear(version, sender)
-  if not newer.told and #version < 9 and Value(version) > Value(FF.VERSION) then
-    if newer.name and newer.name ~= sender then
-      newer.told = true
-
-      if not FF.Told() then
-        FF.Say("version %s is out, you have %s. Get it in #addons on the Ebonhold Discord or at "
-          .. "github.com/myAgentic/Moophistos-Addons", version, FF.VERSION)
-      end
-    end
-
-    newer.name = sender
-  end
+  MooHerd:Heard("F", version, sender)
 end
 
 -- the spot that a packed place means, on the list or not

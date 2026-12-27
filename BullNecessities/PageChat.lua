@@ -51,6 +51,33 @@ local function Web(text)
   end))
 end
 
+-- Ebonhold's server lets no links of its own kind through, so an Echo is sent as a code, {echo:number:quality}, and whoever reads it makes a link of that. Ebonhold's addon does that for the game's chat, but its
+-- blue for the rare ones is too dark in here. The game itself knows what to do with a click on such a link.
+local DARK = { ffffff = 0, ["19ff19"] = 1, ["0066ff"] = 2, cc66ff = 3, ff8000 = 4 }
+
+local function Echo(id, quality, name)
+  name = name or GetSpellInfo(tonumber(id))
+
+  return name and BN.Echoes.Color("|Hecho:" .. id .. "|h[" .. name .. "]|h", tonumber(quality)) or nil
+end
+
+local function Links(text)
+  if find(text, "{echo:", 1, true) then
+    text = gsub(text, "{echo:(%d+):?(%d*)}", function(id, quality) return Echo(id, quality) end)
+  end
+
+  if find(text, "|Hecho:", 1, true) then
+    text = gsub(text, "|cff(%x%x%x%x%x%x)|Hecho:(%d+)|h%[(.-)%]|h|r", function(color, id, name) return DARK[lower(color)] and Echo(id, DARK[lower(color)], name) or nil end)
+  end
+
+  return text
+end
+
+-- what somebody has said, with everything in it that one can click on
+local function Said(line)
+  return Web(Links(line.text))
+end
+
 local function Name(line)
   return "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h"
 end
@@ -77,7 +104,7 @@ local function Words(key, line, before)
   if key == "#main" then
     if not group then
       return time .. (line.who == "me" and BN.Speak("To %s", "|H" .. NAME .. line.from .. "|h" .. Hex(Chat.Class(line.from)) .. line.from .. "|r|h") or BN.Speak("%s whispers", Hex(line.class) ..
-        Name(line) .. "|r")) .. ": " .. Web(line.text)
+        Name(line) .. "|r")) .. ": " .. Said(line)
     elseif line.from ~= "#say" then
       time = time .. "|H" .. KEY .. line.from .. "|h[" .. (Chat.IsChannel(line.from) and Chat.Title(line.from) or BN.Tongue(Chat.Title(line.from))) .. "]|h "
     end
@@ -86,12 +113,12 @@ local function Words(key, line, before)
   if line.kind == "sentence" then
     return time .. line.text
   elseif line.kind == "emote" then
-    return time .. line.name .. " " .. line.text
+    return time .. line.name .. " " .. Links(line.text)
   elseif line.who == "me" then
-    return time .. Hex(line.class) .. BN.Tongue("You") .. "|r: " .. (key == "#main" and Web(line.text) or "|cffc9bfd6" .. Web(line.text) .. "|r")
+    return time .. Hex(line.class) .. BN.Tongue("You") .. "|r: " .. (key == "#main" and Said(line) or "|cffc9bfd6" .. gsub(Said(line), "|r", "|r|cffc9bfd6") .. "|r")
   end
 
-  return time .. Hex(line.class) .. (group and Name(line) or line.name) .. "|r: " .. Web(line.text)
+  return time .. Hex(line.class) .. (group and Name(line) or line.name) .. "|r: " .. Said(line)
 end
 
 -- A line onto the screen. What the game says keeps its color, and in "Main" everything has the one that the game gives it.
@@ -176,9 +203,33 @@ local function OnLink(_, link, text, button)
     end
 
     BN.Changed()
+  elseif match(link, "^bnlater:") then
+    BN.Later.Drop(match(link, "^bnlater:([^:]+):(%d+)"), tonumber(match(link, "(%d+)$")))
   elseif not Player(link, button) then
     SetItemRef(link, text, button)
   end
+end
+
+-- the mouse is on a link: what it's about, without a click
+local TIPS = { item = "item", spell = "spell", echo = "spell", enchant = "enchant", talent = "talent", glyph = "glyph", achievement = "achievement", quest = "quest" }
+
+local function OnPoint(talk, link)
+  local kind, rest = match(link, "^(%a+):(.+)$")
+
+  if TIPS[kind] then
+    GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
+    GameTooltip:SetHyperlink(TIPS[kind] .. ":" .. rest)
+    GameTooltip:Show()
+  end
+end
+
+-- the talk with somebody has changed in the middle, so it's written once more
+function BN.ChatRefill(key)
+  for _, view in ipairs(views) do
+    view.filled = view.filled and key ~= nil and view.key ~= key
+  end
+
+  BN.Changed()
 end
 
 local function Look(view)
@@ -464,16 +515,185 @@ local function Refresh(view)
   UI.Show(view.down, not view.talk:AtBottom())
 end
 
+-- Commands. They're typed in this line like everything else, so that you see them. Those that say something to somebody only change who the line is for, like in the game: "/g " is your guild,
+-- "/w Name " a whisper, "/6 " that channel. The others run when you press Enter. Only casting, targeting and the like don't: the game wants you to do those yourself, in its own line.
+
+local TALKS = { SAY = "#say", GUILD = "#guild", OFFICER = "#officer", PARTY = "#party", RAID = "#raid", BATTLEGROUND = "#battle" }
+local OWN = { "LOGOUT", "QUIT" }        -- only from the game's line, besides those that it calls secure
+local LETTERS = 255                     -- so many fit into the game's line
+
+-- Is it one of the game's words for that? They're different in every language: SLASH_GUILD1, SLASH_GUILD2 and so on.
+local function Means(word, kind)
+  for index = 1, 20 do
+    local slash = _G["SLASH_" .. kind .. index]
+
+    if type(slash) ~= "string" then
+      return false
+    elseif lower(slash) == word then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Who a command is for, and what comes after it. Nothing when it does something else, or isn't complete yet.
+local function Stands(text)
+  local word, rest = match(text, "^(/%S+)%s(.*)$")
+
+  if not word then
+    return
+  end
+
+  word = lower(word)
+
+  local number = tonumber(match(word, "^/(%d+)$"))
+  local key
+
+  if number then
+    key = Chat.Numbered(number)
+  elseif Means(word, "WHISPER") or Means(word, "SMART_WHISPER") then
+    local who, more = match(rest, "^%s*(%S+)%s(.*)$")
+
+    who = who == "%t" and UnitIsPlayer("target") and UnitName("target") or who
+
+    return Chat.Name(who), more
+  elseif Means(word, "REPLY") then
+    return Newest(), rest
+  end
+
+  for kind, talk in pairs(key and {} or TALKS) do
+    if Means(word, kind) then
+      key = talk
+    end
+  end
+
+  if key and Chat.Writes(key) then
+    return key, rest
+  end
+end
+
+-- the line is for somebody else now, and this is what's in it
+local function Turn(key, text)
+  -- the command isn't something that you've begun to write to the one before
+  for _, view in ipairs(views) do
+    view.box:Write("")
+  end
+
+  if not Chat.IsGroup(key) then
+    Chat.Begin(key)
+  end
+
+  if current == "#main" or current == "#game" then
+    aim = key
+  else
+    Switch(key)
+  end
+
+  for _, view in ipairs(views) do
+    view.box:Write(text ~= "" and text or current == key and drafts[key] or "")
+  end
+
+  BN.Changed()
+end
+
+-- does the game only take this one from its own line?
+local function Own(word)
+  if IsSecureCmd and IsSecureCmd(word) then
+    return true
+  end
+
+  for _, kind in ipairs(OWN) do
+    if Means(word, kind) then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- what to do when the text in the line changes
+local function Typed(view, text)
+  local fixed = BN.Spelling.Typed(view.box, text)
+
+  if fixed then
+    view.box:Write(fixed)
+    return
+  elseif sub(text, 1, 1) ~= "/" or not find(text, "%s") then
+    return
+  end
+
+  local key, rest = Stands(text)
+
+  if key then
+    Turn(key, rest)
+  elseif Own(lower(match(text, "^%S+"))) then
+    BN.Command(view, text)
+  end
+end
+
+-- a command whose line is done
+local function Run(view, text)
+  local key = Stands(text .. " ")
+  local word, line = lower(match(text, "^%S+")), DEFAULT_CHAT_FRAME.editBox or _G.ChatFrame1EditBox
+
+  -- "/g" or "/w Name" alone: now you can write to them
+  if key then
+    Turn(key, "")
+    view.box:SetFocus()
+    return
+  end
+
+  view.box:AddHistoryLine(text)
+
+  if Own(word) then
+    BN.Command(view, text)
+
+    if not BN.db.toldLine then
+      BN.db.toldLine = true
+      BN.Say("The game only takes %s from its own line. That's open now, in the same place: press Enter once more.", word)
+    end
+
+    return
+  end
+
+  for _, one in ipairs(views) do
+    one.box:Write("")
+  end
+
+  drafts[current or ""] = nil
+
+  -- a long one doesn't fit into the game's line, but the one who's meant can have it
+  for kind, run in pairs(#text > LETTERS and SlashCmdList or {}) do
+    if type(run) == "function" and Means(word, kind) then
+      run(strtrim(sub(text, #word + 1)), line)
+      return
+    end
+  end
+
+  -- the game knows best what it means. Its line stays out of sight meanwhile.
+  line:SetText(text)
+
+  local ok, trouble = pcall(ChatEdit_SendText, line)
+
+  ChatEdit_OnEscapePressed(line)
+
+  if not ok then
+    geterrorhandler()(trouble)
+  end
+end
+
 local function Send(view)
   local target, text = Target(), view.box:GetText()
 
-  -- a command: only the game's own line can do those
   if sub(text, 1, 1) == "/" then
-    BN.Command(view, text)
+    Run(view, strtrim(text))
     return
   elseif not target or strtrim(text) == "" then
     return
   end
+
+  text = BN.Spelling.Line(text)
 
   local ok, why = Chat.Send(target, text)
 
@@ -497,12 +717,13 @@ local function Send(view)
   end
 end
 
--- hands a command over to the game's own line
+-- hands a command over to the game's own line, which opens in the place of this one
 function BN.Command(view, text)
   view.box:Write("")
   view.box:ClearFocus()
   drafts[current or ""] = nil
   ChatFrame_OpenChat(text)
+  BN.LineOver(view)
 end
 
 -- Tab in the line: the next one of those that you've talked to
@@ -569,7 +790,7 @@ function BN.ChatView(frame, w, h, most)
     row.count:SetPoint("CENTER", row.spot, "CENTER")
   end, function(row, one)
     BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Hex(one.class) .. one.title .. "|r")
-    BN.Verbatim(row.last, Short(one.last or "", 22))
+    BN.Verbatim(row.last, Short(Links(one.last or ""), 22))
     row.count:SetText(one.unread > 0 and (one.unread > 99 and "99" or one.unread) or "")
     UI.Show(row.spot, one.unread > 0)
     -- what's said in a group isn't said to you
@@ -634,6 +855,8 @@ function BN.ChatView(frame, w, h, most)
   end
 
   talk:SetScript("OnHyperlinkClick", function(...) BN.Safe(OnLink, ...) end)
+  talk:SetScript("OnHyperlinkEnter", function(...) BN.Safe(OnPoint, ...) end)
+  talk:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
   talk:SetScript("OnMouseWheel", function(self, turn)
     for _ = 1, 3 do
       if turn > 0 then
@@ -652,12 +875,15 @@ function BN.ChatView(frame, w, h, most)
   view.down:SetFrameLevel(talk:GetFrameLevel() + 3)
   UI.Art(view.down, "Down", 5, -5, 10, 10, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
   UI.Tip(view.down, "To the newest line")
-  view.box = UI.Input(frame, 0, 0, 40, 1000, "", function(text)
-    -- a command begins like that, and those only work in the game's own line
-    if text == "/" then
-      BN.Command(view, text)
+  view.box = UI.Input(frame, 0, 0, 40, 1000, "", function(text) Typed(view, text) end, function() Send(view) end)
+  view.box:SetScript("OnEscapePressed", function(self)
+    -- like in the game: half a command doesn't stay
+    if sub(self:GetText(), 1, 1) == "/" then
+      self:Write("")
     end
-  end, function() Send(view) end)
+
+    self:ClearFocus()
+  end)
   view.box:SetHeight(22)
   -- the arrow keys move in the text, and up brings back what you've sent
   view.box:SetAltArrowKeyMode(false)
@@ -751,9 +977,7 @@ end
 
 -- is the big window open on another page? Its door says how many are new.
 local function Busy()
-  local big = _G.BullNecessitiesWindow
-
-  return big and big:IsShown() and not big.folded and true or false
+  return BN.OverviewShown()
 end
 
 -- Is a whisper to be seen in here right now, or in a moment? Otherwise the normal chat has to show it, whatever you've ticked.
@@ -786,7 +1010,10 @@ Chat.OnLine(function(key, line)
   end
 
   for _, view in ipairs(views) do
-    if Look(view) then
+    if key == view.key and not Chat.IsGroup(key) and BN.Later.For(key)[1] then
+      -- what waits for him stays below the new line
+      view.filled, seen = false, seen or Look(view)
+    elseif Look(view) then
       if (key == current or line.main and current == "#main") and view.key == current and view.filled then
         local day = Day(line.at)
 
@@ -953,6 +1180,8 @@ local function Build()
   window.inside = inside
   window.view = BN.ChatView(inside, wide - 16, high - BAR - 8, TALL)
 
+  window.emotes = BN.EmoteBar(body, window, 0)
+
   local grip = UI.Grip(body, 13)
 
   grip:SetScript("OnMouseDown", function()
@@ -1088,7 +1317,7 @@ local function Calm()
     window:SetFrameStrata(strata)
   end
 
-  if not standing or window.folded or window.pulled or writing or MouseIsOver(window) then
+  if not standing or window.folded or window.pulled or writing or MouseIsOver(window) or window.emotes:IsVisible() and MouseIsOver(window.emotes) then
     usedAt = GetTime()
   end
 
@@ -1106,7 +1335,7 @@ local function Calm()
     line:SetAlpha(calm and 0.3 or 1)
   end
 
-  for _, part in ipairs({ view.side, view.find, view.box, view.send, view.title, view.invite, view.build, view.forget, window.wide }) do
+  for _, part in ipairs({ view.side, view.find, view.box, view.send, view.title, view.invite, view.build, view.forget, window.wide, window.emotes }) do
     part:SetAlpha(calm and 0.45 or 1)
   end
 
@@ -1162,7 +1391,7 @@ local TICKS = { { "chat", "Moo Chat is on", "Without the tick nothing is written
   { "chatopen", "Open by itself when somebody whispers", "The small window. In a fight it waits until that's over." },
   { "chatown", "Take whispers out of the normal chat", "They're only here then. In a fight, and while this window doesn't open by itself, they're in the normal chat, too, so that you never miss one." },
   { "chatgroups", "Tabs for all other chats, too", "What's said around you, guild, group, raid, world chat, Trade and other channels, and what the game says. That's only kept until you log out." },
-  { "chatenter", "Enter writes in here", "The key that you write with opens Moo Chat, in the tab that you were in last. R answers whoever has whispered last. A / still opens the game's own line, for commands." },
+  { "chatenter", "Enter writes in here", "The key that you write with opens Moo Chat, in the tab that you were in last. R answers whoever has whispered last. Commands that begin with a / work in here, too." },
   { "chatonly", "Hide the game's own chat", "Then Moo Chat is the only one. It stays open, and while you don't use it, one sees the game through it. The combat log is hidden, too. You can pull at its lower right corner to "
     .. "change its size." } }
 
@@ -1170,7 +1399,7 @@ local TICKS = { { "chat", "Moo Chat is on", "Without the tick nothing is written
 page.badge = Chat.Unread
 
 function page.build(frame)
-  local high = BN.HIGH - 69
+  local high = BN.HIGH - 88
 
   page.view = BN.ChatView(frame, BN.WIDE, high)
 
@@ -1190,12 +1419,28 @@ function page.build(frame)
     ticks[#ticks + 1] = { tick, one[1] }
   end
 
-  local small = UI.Button(frame, "Small window", BN.WIDE - 100, -high - 8, 100, function()
+  local small
+
+  small = UI.Button(frame, "Small window", BN.WIDE - 100, -high - 8, 100, function()
     BN.CloseWindow()
     BN.OpenTalk()
   end, "plain", 19)
 
+  page.small = small
   UI.Tip(small, "Small window", "The same in a window of its own, that you can have open while you play.")
+  page.emotes = BN.EmoteBar(frame, function() return BN.WindowOf("chat") end, -50)
+
+  local tick = UI.Tick(frame, "Emote bar", BN.WIDE - 100, -high - 34, 100, function(on) BN.opt.emotes = on end)
+
+  UI.Tip(tick, "Emote bar", "A small bar at the right side of Moo Chat with your favorite emotes: a click does one, and the arrow next to it picks another one.")
+  ticks[#ticks + 1] = { tick, "emotes" }
+  tick = UI.Tick(frame, "Fix my typos while I write", 2, -high - 67, 262, function(on) BN.opt.typos = on end)
+  UI.Tip(tick, "Fix my typos while I write", "In the line of Moo Chat, in English. Names, links, commands and the talk of the game stay as they are. Backspace right after it brings your own word back.")
+  ticks[#ticks + 1] = { tick, "typos" }
+  UI.Line(frame, "GameFontHighlightSmall", 282, -high - 71, 170):SetText("When somebody isn't online")
+  page.offline = UI.Drop(frame, 430, -high - 67, BN.WIDE - 430, { { "ask", "Ask me", "It asks whether your message should go out as soon as the player is back, or another one." }, { "keep",
+    "Send it when they're back", "Your message waits, and goes out by itself as soon as the player is online." }, { "never", "Do nothing", "Like in the game: the message is lost." } }, function() return
+    BN.opt.offline end, function(value) BN.opt.offline = value end, 19)
 end
 
 function page.show(key)
@@ -1219,6 +1464,8 @@ end
 function page.refresh()
   local only = BN.ChatOnly()
 
+  page.offline:Refresh()
+
   for _, one in ipairs(ticks) do
     one[1]:Set(BN.opt[one[2]] and (one[2] ~= "chatonly" or only))
 
@@ -1232,6 +1479,17 @@ function page.refresh()
   end
 
   BN.HeadLine(not BN.opt.chat and "It's off" or current and Chat.IsGroup(current) and "Kept until you log out" or "Kept for 30 days")
+end
+
+-- what a walkthrough can point at
+page.parts = function()
+  local view, marks = page.view, {}
+
+  for index, one in ipairs(ticks) do
+    marks[index] = one[1]
+  end
+
+  return view and { tabs = view.tabs, side = { view.find, view.side }, talk = view.back, write = { view.box, view.send }, emotes = page.emotes, ticks = marks, small = page.small } or {}
 end
 
 BN.Page(page)
@@ -1266,9 +1524,35 @@ function BN.WriteChat(letters)
 
   if not BN.db.toldEnter then
     BN.db.toldEnter = true
-    BN.Say("%s writes in Moo Chat now, in the tab that you were in last. A / still opens the game's own line for commands. The page Moo Chat has a tick to switch that off, and one to hide the game's own chat.",
+    BN.Say("%s writes in Moo Chat now, in the tab that you were in last. Commands that begin with a / work there, too. The page Moo Chat has a tick to switch that off, and one to hide the game's own chat.",
       BN.EnterKey() or "Enter")
   end
+end
+
+-- the key for commands: the same line, with a / in it
+function BN.SlashChat()
+  if not Target() then
+    Switch(not current and Before() or Last())
+  end
+
+  if not Target() then
+    ChatFrame_OpenChat("/")
+    return
+  end
+
+  Write()
+
+  local box = (BN.PageOpen("chat") and page or window).view.box
+  local begun = box:GetText()
+
+  -- the arrow up brings back what you had begun to write
+  if begun ~= "" and sub(begun, 1, 1) ~= "/" then
+    box:AddHistoryLine(begun)
+  end
+
+  -- whatever the key has written itself gives way, and the game does it like that, too
+  box:Write("/")
+  BN.After(0, function() box:Write("/") end)
 end
 
 -- a whisper to somebody. text: what's in the line already
@@ -1296,4 +1580,30 @@ function BN.AnswerChat(letters)
   else
     BN.WriteChat(letters)
   end
+end
+
+-- Puts something into the line that you're writing, or into the one that you'd write in with Enter. Says whether there was one.
+function BN.ChatInsert(text)
+  local line
+
+  for _, view in ipairs(views) do
+    line = line or view.box:HasFocus() and view.box
+  end
+
+  if not line then
+    if not Target() then
+      Switch(not current and Before() or Last())
+    end
+
+    if not Target() then
+      return false
+    end
+
+    Write()
+    line = (BN.PageOpen("chat") and page or window).view.box
+  end
+
+  line:Insert(text)
+
+  return true
 end

@@ -136,15 +136,15 @@ local function Import()
   -- the build that one looks at, as long as it's one that can be changed
   local mine, own = Shown()
 
-  UI.CodeBox("Paste a build", "A code of this addon (BULL1), an in-game code of Ebonhold (EBH1, also on project-ebonhold.com/builds), or a link of its Echo Builder or Talent "
-    .. "Calculator.", nil, "Take it", function(text)
+  UI.CodeBox("Paste a build", "A code of this addon (BULL1), an in-game code of Ebonhold (EBH1, also on project-ebonhold.com/builds), a code of EchoPicker (EP1, EP2), or a link of "
+    .. "Ebonhold's Echo Builder or Talent Calculator.", nil, "Take it", function(text)
       local build = BN.ReadBuild(text)
 
       if not build and find(text, "project%-ebonhold%.com/builds") then
         UI.CodeWarn("An addon can't open websites. On that page click \"Copy in-game code\", and paste the code here.")
         return false
       elseif not build then
-        UI.CodeWarn("I can't find a build in that. It has to begin with BULL1 or EBH1, or be a link of the Echo Builder or the Talent Calculator.")
+        UI.CodeWarn("I can't find a build in that. It has to begin with BULL1, EBH1 or EP2, or be a link of the Echo Builder or the Talent Calculator.")
         return false
       end
 
@@ -222,7 +222,12 @@ local function BuildSide(frame)
   part.sorting = UI.Drop(frame, SIDE - 94, -25, 94, BN.Know.ORDERS, function() return order end, function(value) order = value end, 22)
   UI.Tip(part.sorting, "What comes first", UI.SIGNS)
   part.source = UI.Drop(frame, 0, -49, SIDE, function()
-    return where == "others" and BN.Know.SOURCES or { { "all", "All classes" }, { "own", "Only " .. BN.CLASSES[BN.class] } }
+    if where == "others" then
+      return BN.Know.SOURCES
+    end
+
+    -- those of Ebonhold's journal that have been taken off the list
+    return { { "all", "All classes" }, { "own", "Only " .. BN.CLASSES[BN.class] }, next(BN.Under(BN.me, "offlist")) and { "off", "Taken off the list" } or nil }
   end, function() return where == "others" and source or classes end, function(value)
     if where == "others" then
       source, preview, previewOf = value, nil, nil
@@ -238,6 +243,24 @@ local function BuildSide(frame)
     row.text = UI.Line(row, "GameFontHighlightSmall", 19, -18, 160)
     row.text:SetTextColor(0.68, 0.62, 0.7)
     row.ratings = UI.Ratings(row, 7, -18, 43, 12)
+
+    -- every one of yours can be deleted right here
+    row.drop = CreateFrame("Button", nil, row)
+    row.drop:SetPoint("TOPRIGHT", -13, -8)
+    row.drop:SetWidth(19)
+    row.drop:SetHeight(19)
+    row.drop.art = UI.Art(row.drop, "Cross", 4, -4, 11, 11, "OVERLAY")
+    row.drop:SetScript("OnClick", function()
+      if row.item and row.item.drop then
+        row.item.drop()
+      end
+    end)
+    UI.Tip(row.drop, function() return classes == "off" and "Put it back" or "Delete" end, function()
+      return row.item and (classes == "off" and format("%s comes back on the list.", row.item.name) or format("Deletes %s. It asks first.", row.item.name))
+    end)
+    row.drop:HookScript("OnEnter", function(self) self.art:SetVertexColor(1, 0.45, 0.35) end)
+    row.drop:HookScript("OnLeave", function(self) self.art:SetVertexColor(0.62, 0.55, 0.64) end)
+    row.drop.art:SetVertexColor(0.62, 0.55, 0.64)
   end
 
   local function Draw(row, item)
@@ -256,6 +279,9 @@ local function BuildSide(frame)
     row.text:ClearAllPoints()
     row.text:SetPoint("TOPLEFT", where == "mine" and 19 or 7, -18)
     row.text:SetText(item.rated and "" or item.text)
+    row.name:SetWidth(item.drop and 138 or 160)
+    row.text:SetWidth(item.drop and 138 or 160)
+    UI.Show(row.drop, item.drop)
     row.ratings:Set(item.rated)
     UI.Show(row.dot, item.on)
     row.dot:SetVertexColor(0.5, 0.85, 0.58)
@@ -285,17 +311,61 @@ local function BuildSide(frame)
     .. "what they do in fights.")
 end
 
-local function Mine()
-  local list = {}
+-- Deletes one of your own builds, after a question
+local function DropOwn(build)
+  UI.Ask("Delete this build?", BN.Speak("%s is deleted. Your Echoes stay as they are.", build.name) .. (build == BN.Build() and "\n\n" .. UI.EMBER .. BN.Tongue("It's the one that you follow.") .. "|r" or "") ..
+    (build.shared and "\n\n" .. BN.Tongue("Other players don't find it any more, either.") or ""), "Delete it", function()
+      local shown = Shown() == build
 
-  for _, build in ipairs(BN.Builds()) do
+      BN.DropBuild(build)
+
+      if shown then
+        Pick(nil)
+        BN.Changed()
+      end
+
+      BN.Say("%s is deleted. /bull undo brings it back, until you log out.", build.name)
+    end, "Keep it", true)
+end
+
+-- The same for one in Ebonhold's Echo journal. The server never deletes a loadout that one can play, so that one only goes off this list.
+local function DropTheirs(one)
+  local off = BN.Under(BN.me, "offlist")
+
+  if classes == "off" then
+    off[one.name] = nil
+    classes = next(off) and "off" or "all"
+    BN.Changed()
+  elseif one.kind == "live" then
+    UI.Ask("Take it off the list?", BN.Speak("%s is one of the loadouts that you can play, in Ebonhold's Echo journal. The server never deletes those, so it only goes off this list. The dropdown above it brings it back.", one.name),
+      "Take it off", function()
+        off[one.name], preview, previewOf = true, nil, nil
+        BN.Changed()
+      end, "Leave it")
+  else
+    UI.Ask("Delete this build?", BN.Speak("%s goes out of Ebonhold's Echo journal, too. Nobody can bring it back.", one.name), "Delete it", function()
+      if BN.DropEbonhold(one) then
+        preview, previewOf = nil, nil
+        BN.Say("%s is deleted.", one.name)
+        BN.Changed()
+      else
+        BN.Say("That didn't work. Try it again in a moment.")
+      end
+    end, "Keep it", true)
+  end
+end
+
+local function Mine()
+  local list, off = {}, BN.Under(BN.me, "offlist")
+
+  for _, build in ipairs(classes ~= "off" and BN.Builds() or {}) do
     list[#list + 1] = (classes == "all" or build.class == BN.class) and { name = build.name, class = build.class, text = format("%s, %s%s", BN.CLASSES[build.class], lower(BN.Goal(build.goal)[2]), build.shared and
-      ", shared" or ""), on = build == BN.Build(), key = build, run = function() Pick(build) end } or nil
+      ", shared" or ""), on = build == BN.Build(), key = build, run = function() Pick(build) end, drop = function() DropOwn(build) end } or nil
   end
 
   for _, one in ipairs(BN.EbonholdBuilds()) do
-    if one.own then
-      list[#list + 1] = { name = one.name, class = one.class, text = "in Ebonhold's Echo journal", key = one.echoes, run = function() LookAt(BN.FromEbonhold(one), one.echoes) end }
+    if one.own and (off[one.name] or false) == (classes == "off") then
+      list[#list + 1] = { name = one.name, class = one.class, text = "in Ebonhold's Echo journal", key = one.echoes, run = function() LookAt(BN.FromEbonhold(one), one.echoes) end, drop = function() DropTheirs(one) end }
     end
   end
 
@@ -433,17 +503,66 @@ end
 
 -- Right: the parts of a build
 
-local SWAP = 7                          -- the place of that tab
+local SWAP = 8                          -- the place of that tab
 local TOP = 5                           -- the highest rank of an affix
-local VIEWS = { { "echoes", "Echoes", 61 }, { "talents", "Talents", 61 }, { "skills", "Skills", 61, "What to press against a boss, and what against many." }, { "gear", "Gear", 61,
-  "What to wear for this build, place by place: gear, enchants, gems, affixes and glyphs." }, { "affixes", "Affixes", 61 }, { "stats", "Stats", 61,
-  "Which stats count most, and which type of armor." }, { "swap", "Swap", 68, "Your Echoes that aren't in this build. Orbs of Lost Memories swap them for what it wants, one after the other." } }
+local VIEWS = { { "echoes", "Echoes", 53 }, { "talents", "Talents", 53 }, { "glyphs", "Glyphs", 53, "Three major and three minor ones, and what they do." }, { "skills", "Skills", 53,
+  "What to press against a boss, and what against many." }, { "gear", "Gear", 53, "What to wear for this build, place by place: gear, enchants, gems and affixes." }, { "affixes", "Affixes", 53 }, { "stats",
+  "Stats", 53, "Which stats count most, and which type of armor." }, { "swap", "Swap", 60, "Your Echoes that aren't in this build. Orbs of Lost Memories swap them for what it wants, one after the other." } }
+
+local MAIN_ONES = 6                     -- as many as there can be places for the next life
+
+-- The padlock on a line: gold, and this Echo comes along into your next life. Gray, and it's one of those that the build keeps. While you change the build it marks those.
+local function Padlock(row, x)
+  local lock = CreateFrame("Button", nil, row)
+
+  lock:SetPoint("TOPLEFT", x, -4)
+  lock:SetWidth(15)
+  lock:SetHeight(15)
+  lock.art = UI.Art(lock, "Lock", 1, -1, 13, 13, "OVERLAY")
+
+  local lit = lock:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(1, 0.9, 0.7, 0.2)
+  lit:SetAllPoints()
+  lock:SetScript("OnClick", function()
+    local item, build = row.item, Shown()
+
+    if not item or not item.wish then
+      return
+    elseif editing and build then
+      local marked = 0
+
+      for _, wish in ipairs(build.echoes) do
+        marked = marked + (wish.k and 1 or 0)
+      end
+
+      if item.wish.k or marked < MAIN_ONES then
+        item.wish.k = not item.wish.k or nil
+        BN.Touch(build)
+      end
+    else
+      BN.Locks.Set(item.wish.g, not item.kept)
+    end
+  end)
+  UI.Tip(lock, "For your next life", function()
+    local item = row.item or {}
+
+    if editing then
+      return "Click: this is one of the important ones of the build, six at most. They're locked first, so that they come along into the next life. Without any mark it goes by what most players of the class lock."
+    end
+
+    return (item.kept and "Locked: this Echo comes along into your next life. Click: unlock it." or item.loose and "One of the important ones of this build. You have it, and it isn't locked. Click: lock it." or
+      "One of the important ones of this build. It's locked for your next life as soon as you have it.") .. (BN.opt.locks and "" or "\n\n" .. BN.Tongue("The tick for it is off, so nothing is locked by itself."))
+  end)
+  row.lock = lock
+end
 
 local function EchoRow(row)
   row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
   row.place:SetTextColor(0.6, 0.55, 0.62)
   row.icon = UI.Icon(row, 27, -3, 16)
-  row.name = UI.Line(row, "GameFontHighlightSmall", 49, -5, 184)
+  row.name = UI.Line(row, "GameFontHighlightSmall", 49, -5, 166)
+  Padlock(row, 217)
   -- while you read it, and while you change it
   row.want = UI.Line(row, "GameFontHighlightSmall", 300, -5, 126, "RIGHT")
   row.have = UI.Line(row, "GameFontHighlightSmall", 234, -5, 64, "RIGHT")
@@ -504,6 +623,7 @@ local function DrawEcho(row, item)
 
     row.icon:SetTexture(nil)
     UI.Show(row.count, false)
+    UI.Show(row.lock, false)
 
     for _, mover in ipairs(row.movers) do
       UI.Show(mover, false)
@@ -513,6 +633,11 @@ local function DrawEcho(row, item)
   end
 
   local change = editing and not item.never
+  local gold = change and item.wish.k or not editing and item.kept
+
+  UI.Show(row.lock, change or not editing and (item.kept or item.main))
+  row.lock.art:SetVertexColor(gold and 1 or 0.55, gold and 0.8 or 0.5, gold and 0.32 or 0.58)
+  row.lock.art:SetAlpha((gold or not editing) and 1 or 0.45)
 
   row.place:SetText(item.never and "" or item.place)
   row.icon:SetTexture(item.icon)
@@ -532,6 +657,8 @@ local function EchoItems(build)
   local list, mine = {}, Echoes.Mine()
   -- what you have only counts for a build of yours, for your class
   local counts = not preview and build.class == BN.class
+  local _, _, locked, loose = BN.Locks.State()
+  local _, order = BN.Locks.Order(build)
 
   list[1] = build.from and build.from.echoes and { remark = build.from.echoes } or nil
 
@@ -542,7 +669,7 @@ local function EchoItems(build)
       local have = counts and Echoes.Have(mine, wish) or nil
 
       list[#list + 1] = { place = place, wish = wish, name = echo.name, icon = echo.icon, quality = echo.best, have = have, full = have and have >= Echoes.Asked(wish, build.class),
-        spell = echo.ids[echo.best], locked = counts and not (Echoes.Unlocked(echo)), tip = echo.tome and "It only comes when this character has learned its tome." or nil }
+        spell = echo.ids[echo.best], echoid = echo.ids[echo.best], kept = counts and locked[wish.g] ~= nil, loose = counts and loose[wish.g], main = order[wish.g] and order[wish.g].main, locked = counts and not (Echoes.Unlocked(echo)), tip = echo.tome and "It only comes when this character has learned its tome." or nil }
     end
   end
 
@@ -550,7 +677,7 @@ local function EchoItems(build)
     local echo = Echoes.Echo(group, build.class)
 
     if echo then
-      list[#list + 1] = { place = place, never = true, name = echo.name, icon = echo.icon, quality = echo.best, spell = echo.ids[echo.best] }
+      list[#list + 1] = { place = place, never = true, name = echo.name, icon = echo.icon, quality = echo.best, spell = echo.ids[echo.best], echoid = echo.ids[echo.best] }
     end
   end
 
@@ -665,8 +792,9 @@ local function AffixItems(build)
 
       list[#list + 1] = { place = place, name = BN.Kind(affix.sort, affix.name), sort = spot or BN.Kind(affix.sort), state = counts and Stand(known, now, teacher) or affix.what, reads = not counts,
         good = now >= TOP, worn = worn[family], put = not teacher and one and known > now and one or nil, learn = teacher, buy = (not counts or known < TOP and now < TOP and not teacher)
-        and family or nil, tipTitle = affix.name, tip = affix.what .. "\n\n" .. BN.Kind(affix.sort) .. (there and format("\nThe build has it on: %s", there) or spot and format("\nBest on: %s", spot) or "")
-        .. (there and spot and there ~= spot and format("\nFor you: %s", spot) or "") .. (counts and not spot and "\nThere's no place left for it on your gear." or "") }
+        and family or nil, family = family, tipTitle = affix.name, tip = affix.what .. "\n\n" .. BN.Kind(affix.sort) .. (there and format("\nThe build has it on: %s", there) or spot and format("\nBest on: %s", spot) or "")
+        .. (there and spot and there ~= spot and format("\nFor you: %s", spot) or "") .. (counts and not spot and "\nThere's no place left for it on your gear." or "") .. "\n\n" ..
+        BN.Tongue(BN.Drops.Line(affix) or "") .. "\n" .. BN.Tongue("Click: where it drops, and the way there.") }
     end
   end
 
@@ -758,12 +886,7 @@ local function Rename()
 end
 
 local function Drop()
-  local build = Shown()
-
-  UI.Ask("Delete this build?", format("%s is gone for good. Your Echoes stay as they are.", build.name), "Delete it", function()
-    BN.DropBuild(build)
-    Pick(nil)
-  end, "Keep it", true)
+  DropOwn(Shown())
 end
 
 local function Property(name)
@@ -788,16 +911,16 @@ local function BuildCard(frame)
     return preview and "Puts it into your own list, where you can change it, and goes by it." or Shown() == BN.Build() and
       "A click stops following it. Nobody takes Echoes for you after that." or "The Echoes, the affix check and the tooltips go by the build that you follow."
   end)
-  part.edit = UI.Button(card, "Edit", 384, -34, 56, function()
+  part.edit = UI.Button(card, "Edit", 338, -34, 48, function()
     editing = not editing
     browsing = editing and #((Shown() or {}).echoes or {}) == 0
     Write()
   end, "quiet", 18)
 
   -- reading
-  part.by = UI.Line(card, "GameFontHighlightSmall", 12, -37, 304)
+  part.by = UI.Line(card, "GameFontHighlightSmall", 12, -37, 266)
   part.by:SetTextColor(0.7, 0.65, 0.72)
-  part.share = UI.Button(card, "Share", 322, -34, 56, ShareIt, "quiet", 18)
+  part.share = UI.Button(card, "Share", 284, -34, 50, ShareIt, "quiet", 18)
   UI.Tip(part.share, "Share", "A code that you can post anywhere, or a place in the list Others of everybody who has this addon.")
   part.bar = UI.Bar(card, 12, -61, 252, 14, 0.58, 0.36, 0.12)
   part.ratings = UI.Ratings(card, 276, -61, 42, 14)
@@ -826,10 +949,13 @@ local function BuildCard(frame)
 
   part.goal = UI.Choice(card, 40, -34, goals, function() return (Shown() or {}).goal end, Property("goal"), 18)
   part.role = UI.Choice(card, 40, -60, roles, function() return (Shown() or {}).role end, Property("role"), 18)
-  part.copy = UI.Button(card, "Copy", 280, -60, 50, function() Pick(BN.CopyBuild(Shown()), true) end, "quiet", 18)
+  part.copy = UI.Button(card, "Copy", 318, -60, 56, function() Pick(BN.CopyBuild(Shown()), true) end, "quiet", 18)
   UI.Tip(part.copy, "Copy", "Makes a second one like this, for example one for bosses and one for farming.")
-  part.rename = UI.Button(card, "Rename", 334, -60, 54, Rename, "quiet", 18)
-  part.drop = UI.Button(card, "Delete", 392, -60, 48, Drop, "quiet", 18)
+  part.rename = UI.Button(card, "Rename", 378, -60, 62, Rename, "quiet", 18)
+
+  -- both
+  part.drop = UI.Button(card, "Delete", 390, -34, 50, Drop, "quiet", 18)
+  UI.Tip(part.drop, "Delete", "Takes this build off your list, after a question. The cross next to a name in the list does the same.")
 end
 
 -- the talents that you have right now
@@ -891,8 +1017,8 @@ local function SwapPart(box)
     return BN.Swap.On() and "The choice that's on the table is yours then." or "Forgets one after the other and takes what your build wants, until it's complete or your orbs are spent. Each "
       .. "step has a No."
   end)
-  frame.auto = UI.Tick(frame, "By itself at level 80", 12, -36, 170, function(on) BN.Swap.Switch(on) end)
-  UI.Tip(frame.auto, "By itself at level 80", "Whenever you have orbs and your build misses something. It waits for the end of a fight or a dungeon, says what it's about to do, and has a No.")
+  frame.auto = UI.Tick(frame, "Ask me at level 80", 12, -36, 170, function(on) BN.Swap.Switch(on) end)
+  UI.Tip(frame.auto, "Ask me at level 80", "When you have three orbs or more and your build misses something, it asks whether to use them. It waits for the end of a fight or a dungeon, and no orb is spent without your Yes.")
   frame.ask = UI.Line(frame, "GameFontHighlightSmall", 252, -39, 136, "RIGHT")
   frame.ask:SetText("Orbs that stay")
   frame.stay = UI.Input(frame, 394, -35, 48, 4, "0", function(text) BN.opt.orbkeep = tonumber(match(text, "%d+")) or 0 end)
@@ -992,6 +1118,10 @@ local function BuildLists(frame)
     end
 
     Moving(row, editing)
+  end, function(item)
+    if item.family and not editing then
+      Away(function() BN.OpenPage("farm", "affix:" .. item.family) end)
+    end
   end)
   part.finds = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
     row.icon = UI.Icon(row, 6, -3, 16)
@@ -1142,6 +1272,11 @@ local function BuildLists(frame)
   part.buyAll = UI.Button(frame, "", LEFT + 166, -318, 162, function() Away(BN.BuyAffix) end, "plain", 22)
   UI.Tip(part.buyAll, "Buy what's missing", "Goes straight to the auction house and shows the affixes of rank V that your build still needs, with what each one costs.")
   part.tomes = UI.Button(frame, "", LEFT + MAIN - 200, -318, 200, function() Away(BN.BuyTomes) end, "plain", 22)
+  part.tally = UI.Button(frame, "Small list", LEFT, -318, 96, function() BN.Little.Show(not BN.opt.tally) end, "quiet", 22)
+  UI.Tip(part.tally, "Small list", "The Echoes of the build that you follow on your screen while you level, the missing ones first. Drag it wherever you like. /bull list does the same.")
+  part.shelf = UI.Button(frame, "", LEFT + 102, -318, 182, function() BN.Little.Switch(BN.Build()) end, "main", 22)
+  UI.Tip(part.shelf, "Tomes for this life", "At level 1 Ebonhold lets you switch learned tomes on and off. This switches off what your build doesn't want, so that the right Echoes come up more often. Nothing gets lost: a tome "
+    .. "that's off stays learned.")
   UI.Tip(part.tomes, "Buy the missing tomes", "Goes straight to the auction house, to TomeSearch in Moophisto's Tradesman Panel. It shows the tomes that this build needs and you don't know yet.")
   part.twice = CreateFrame("Frame", nil, frame)
   part.twice:SetPoint("TOPLEFT", LEFT, -343)
@@ -1152,7 +1287,7 @@ local function BuildLists(frame)
   part.anvil = UI.Line(part.twice, "GameFontHighlightSmall", 4, -16, MAIN - 8)
   part.anvil:SetTextColor(0.75, 0.7, 0.77)
   UI.Tip(part.twice, "Two-handed weapons", BN.Gear.TWICE)
-  part.gear, part.skills = BN.GearView(box, MAIN), BN.SkillsView(box, MAIN)
+  part.gear, part.skills, part.glyphs = BN.GearView(box, MAIN), BN.SkillsView(box, MAIN), BN.GlyphsView(box, MAIN)
 end
 
 function page.build(frame)
@@ -1382,6 +1517,13 @@ local function Below(build)
   part.buyAll:Words(format("Buy what's missing (%d)", missing))
   part.buyAll:ClearAllPoints()
   part.buyAll:SetPoint("TOPLEFT", LEFT + (part.putAll:IsShown() and 166 or 0), -318)
+  local follows = tab == "echoes" and reads and build == BN.Build()
+  local shelf = follows and #(BN.Little.Tomes(build)) or 0
+
+  UI.Show(part.tally, follows)
+  part.tally:Look(BN.opt.tally and "on" or "quiet")
+  UI.Show(part.shelf, shelf > 0)
+  part.shelf:Words(format("Switch %s", BN.Plural(shelf, "tome")))
   UI.Show(part.tomes, tomes > 0)
   part.tomes:Words(format("Buy the missing tomes (%d)", tomes))
   UI.Show(part.twice, affixes)
@@ -1423,7 +1565,7 @@ function page.refresh()
     one:Refresh()
   end
 
-  for _, name in ipairs({ "fits", "as", "copy", "rename", "drop" }) do
+  for _, name in ipairs({ "fits", "as", "copy", "rename" }) do
     UI.Show(part[name], editing)
   end
 
@@ -1431,6 +1573,7 @@ function page.refresh()
   UI.Show(part.bar, not editing)
   UI.Show(part.share, mine and not editing)
   UI.Show(part.edit, mine)
+  UI.Show(part.drop, mine)
   UI.Show(part.add, typing)
   UI.Show(part.kind, tab == "affixes" and build)
   Below(build)
@@ -1471,6 +1614,7 @@ function page.refresh()
     UI.Show(part.stats, tab == "stats")
     UI.Show(part.swap, tab == "swap")
     UI.Show(part.gear, tab == "gear")
+    UI.Show(part.glyphs, tab == "glyphs")
     UI.Show(part.skills, tab == "skills")
 
     if adding then
@@ -1482,6 +1626,8 @@ function page.refresh()
         "No affixes in it.")
     elseif tab == "gear" then
       part.gear:Draw(build, mine)
+    elseif tab == "glyphs" then
+      part.glyphs:Draw(build, mine)
     elseif tab == "skills" then
       part.skills:Draw(build, realOf and realOf[1] == build and realOf[2] or rated and rated.setup)
     elseif tab == "talents" then
@@ -1516,6 +1662,7 @@ function page.refresh()
   -- below
   local rerolls, banishes, freezes = Echoes.Tools()
   local rival = Echoes.Rival()
+  local kept, places = BN.Locks.State()
 
   part.auto:Set(BN.opt.echoes)
   part.autoTalents:Set(BN.opt.talents)
@@ -1523,7 +1670,7 @@ function page.refresh()
     "The build that you follow has no talents yet, so I can't learn any. Click Talents, then Edit, to plan them.|r" or format(
     "%s\n%s, the last %d stay for later. %s, %s.", not BN.Build() and "Follow a build first." or BN.opt.echoes and format(
     "The bar says what it takes, and why. You have %d seconds for a No.", BN.opt.think) or "Off: the pointer says which one to pick.", BN.Plural(rerolls, "reroll"), BN.opt.keep, BN.Plural(
-    banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")))
+    banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")) .. (places > 0 and " " .. BN.Speak("Locked for your next life: %d of %d.", kept, places) or ""))
   BN.HeadLine(BN.Build() and "You follow " .. BN.Build().name or "")
 end
 
@@ -1550,6 +1697,52 @@ function page.show(more)
     Pick(BN.Build())
     tab = "swap"
   end
+end
+
+-- For the walkthroughs: what there is to point at, and how to show it
+
+page.parts = function()
+  return setmetatable({ list = part.sides and part.sides[where] }, { __index = part })
+end
+
+function BN.TomesSide(side)
+  if where ~= side then
+    where = side
+
+    if side == "others" then
+      AskOthers()
+    else
+      preview, previewOf = nil, nil
+    end
+
+    BN.Changed()
+  end
+end
+
+-- a tab with something in it: the build that shows, the one that you follow, or Moophisto's pick
+function BN.TomesTab(name)
+  if not BN.PageOpen("tomes") then
+    BN.OpenPage("tomes")
+  end
+
+  if not Shown() then
+    local mine = BN.Build()
+
+    if mine then
+      Pick(mine)
+    else
+      where = "others"
+      LookAt((BN.Know.Make(BN.class)), "moo")
+    end
+  end
+
+  tab, editing = name, false
+  Write()
+  BN.Changed()
+end
+
+function BN.TomesLooking()
+  return preview
 end
 
 BN.Start(function()

@@ -63,6 +63,69 @@ function Glyphs.Name(spell)
   return GetSpellInfo(spell) or "Glyph " .. spell
 end
 
+-- What players of Wrath usually have, for each of the three talent trees: three major and three minor ones. It's only shown while nobody has told what he has on Ebonhold, and it says so.
+local USUAL = {
+  WARRIOR = { { 58385, 58368, 58367, 58095, 58096, 58097 }, { 58370, 58357, 58367, 58095, 58096, 58097 }, { 58375, 63326, 58388, 58096, 58097, 58098 } },
+  PALADIN = { { 54937, 54940, 63218, 57937, 57947, 57955 }, { 54929, 56416, 63223, 57937, 57947, 57955 }, { 54922, 54934, 56416, 57937, 57947, 57955 } },
+  HUNTER = { { 56826, 56830, 56832, 57866, 57870, 57903 }, { 56826, 56832, 63067, 57866, 57870, 57903 }, { 56832, 63067, 63068, 57866, 57870, 57903 } },
+  ROGUE = { { 63249, 63256, 63268, 58033, 58038, 58039 }, { 56801, 63252, 63256, 58033, 58038, 58039 }, { 56801, 56802, 63256, 58033, 58038, 58039 } },
+  PRIEST = { { 55672, 55679, 63235, 57985, 58009, 58228 }, { 55674, 55675, 55680, 57985, 58009, 58228 }, { 55687, 55689, 63229, 58009, 58015, 58228 } },
+  DEATHKNIGHT = { { 59336, 63330, 63334, 58680, 59309, 60200 }, { 58647, 58671, 63334, 58680, 59309, 60200 }, { 58629, 58631, 58686, 58680, 59309, 60200 } },
+  SHAMAN = { { 55451, 55453, 63280, 58063, 59289, 62132 }, { 55450, 55451, 63271, 58063, 59289, 62132 }, { 55437, 55439, 63279, 58059, 58063, 59289 } },
+  MAGE = { { 56363, 56382, 62210, 57925, 57927, 62126 }, { 56368, 56382, 63091, 57925, 57927, 62126 }, { 56370, 56382, 70937, 57925, 57927, 62126 } },
+  WARLOCK = { { 63302, 63320, 70947, 58070, 58094, 58107 }, { 56246, 63320, 70947, 58070, 58094, 58107 }, { 56235, 56242, 63320, 58070, 58094, 58107 } },
+  DRUID = { { 54828, 54830, 54845, 57855, 57857, 62135 }, { 54815, 54818, 63055, 57855, 57857, 59219 }, { 54824, 62970, 62971, 57855, 57857, 59219 } },
+}
+-- the two trees that can also hold the front line, and what's usual for that
+local TANKS = { DEATHKNIGHT = { 58613, 58669, 63334, 58640, 58680, 60200 }, DRUID = { 54810, 54811, 65243, 57857, 57858, 57862 } }
+-- without talents: the tree for a role
+local TREES = { tank = { WARRIOR = 3, PALADIN = 2, DEATHKNIGHT = 1, DRUID = 2 }, healer = { PALADIN = 1, PRIEST = 2, SHAMAN = 3, DRUID = 3 }, dps = { WARRIOR = 2, PALADIN = 3, HUNTER = 2, ROGUE = 2, PRIEST = 3, DEATHKNIGHT =
+  2, SHAMAN = 1, MAGE = 2, WARLOCK = 1, DRUID = 1 } }
+
+-- the tree with the most points in it. Talents are three rows of digits with a dash between them.
+local function Tree(build, role)
+  local best, most, tree = nil, 0, 0
+
+  for digits in string.gmatch((build.talents or "") .. "-", "(%d*)%-") do
+    local points = 0
+
+    tree = tree + 1
+
+    for digit in string.gmatch(digits, "%d") do
+      points = points + digit
+    end
+
+    if points > most then
+      best, most = tree, points
+    end
+  end
+
+  return best and best <= 3 and best or TREES[role][build.class] or 1
+end
+
+-- Glyphs for a build that doesn't say any, and a sentence on where they're from: what most players of this class and role have, or the usual ones of the game. The first one is nil when there are none.
+function Glyphs.Guess(build)
+  local role = BN.Api.Role(build.role)
+  local _, theirs = BN.Heard.Usual(build.class, role)
+
+  if theirs and theirs.glyphs then
+    return theirs.glyphs, theirs.n > 1 and BN.Speak("Not known. The most used ones for this role: %d of %d have these.", theirs.n, theirs.of) or BN.Tongue("Not known. These are from another player of this role.")
+  end
+
+  local list = role == "tank" and TANKS[build.class] or USUAL[build.class] and USUAL[build.class][Tree(build, role)]
+
+  return list, list and BN.Tongue("Nobody has told yet. These are the usual ones of the game, Ebonhold's own ones aren't among them.")
+end
+
+-- the glyphs to show for any build, and that sentence, or nil when they're its own
+function Glyphs.Of(build)
+  if build.glyphs then
+    return build.glyphs, build.from and build.from.glyphs
+  end
+
+  return Glyphs.Guess(build)
+end
+
 -- "in" when it's in one of your sockets, "bag" when you have it with you, or nil
 function Glyphs.State(spell)
   for socket = 1, GetGlyphSocketInfo and SOCKETS or 0 do

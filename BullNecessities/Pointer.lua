@@ -317,8 +317,7 @@ end
 -- Where the bar goes: below the pointer, or above it when that's the edge of the screen. With the window open it hangs below that one, so that it
 -- never lies behind it.
 local function Hang()
-  local window = _G.BullNecessitiesWindow
-  local to = window and window:IsShown() and window or strip
+  local to = BN.OverviewShown() and _G.BullNecessitiesWindow or strip:IsShown() and BN.WindowOver(strip) or strip
   local low = to:GetBottom()
 
   soon:ClearAllPoints()
@@ -344,7 +343,7 @@ end
 
 -- The first card is about everything, and it has the same buttons. So he waits until it's gone.
 local function Covered()
-  return BN.GuideOpen() or Below(_G.BullNecessitiesWindow, 150) or Below(_G.FrostveilFinderPanel, 0)
+  return BN.GuideOpen() or strip:GetLeft() and BN.WindowOver(strip, 150) ~= nil or Below(_G.FrostveilFinderPanel, 0)
 end
 
 -- A mistake in the words must never hide the bar that counts down, because that one has the No.
@@ -556,7 +555,10 @@ local function Build()
   soon.yes = UI.Button(soon, "Yes", 10, -42, 112, function() BN.SayYes(true) end, "main", 20)
   soon:SetScript("OnUpdate", Fill)
   UI.Tip(soon, function() return BN.SoonNow() and BN.SoonNow().text end, function()
-    return BN.SoonAsks() and "It only happens with your Yes." or "It happens when the bar is empty. The bar waits while your mouse is here."
+    local now = BN.SoonNow()
+    local what = BN.SoonAsks() and "It only happens with your Yes." or "It happens when the bar is empty. The bar waits while your mouse is here."
+
+    return now and now.more and now.more .. "\n\n" .. BN.Tongue(what) or what
   end)
   -- an Echo shows the game's own tooltip, and what else was offered
   soon:HookScript("OnEnter", function(self)
@@ -568,6 +570,18 @@ local function Build()
   end)
   UI.Tip(soon.no, "No", "It won't happen.")
   UI.Tip(soon.yes, "Yes", "Does it now.")
+  -- the game wants a click of yours for some things, and that has to land on a button of its own
+  UI.Cover(soon.yes, function()
+    local now = BN.SoonNow()
+
+    return now and now.macro and now.macro()
+  end, function()
+    local now = BN.SoonNow()
+
+    if now and now.clicked then
+      now.clicked()
+    end
+  end)
 
   for _, frame in ipairs({ soon, soon.no, soon.yes }) do
     frame:HookScript("OnEnter", function() BN.HoldSoon(true) end)

@@ -178,10 +178,9 @@ function Healer.Torment()
   return tier and max(0, tier - 1) or nil
 end
 
-local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
-
+-- 0 is "Normal", 30 is "Torment XXX"
 function BN.TormentName(torment)
-  return (torment or 0) < 1 and "Normal" or "Torment " .. (ROMAN[torment] or torment)
+  return MooLadder.Name((torment or 0) + 1)
 end
 
 -- the dungeon that a contract is about: { map, name, x, y, ... }
@@ -414,7 +413,7 @@ function Healer.Take(one)
 
   if book and one and not Healer.Taken() then
     BN.Call(book.Act, one.key, "accept")
-    BN.After(1, Healer.Ask)
+    BN.After(0.4, Healer.Ask)
     return true
   end
 
@@ -454,7 +453,7 @@ function Healer.OnOpen(run)
 end
 
 BN.Start(function()
-  BN.Every(0.4, function()
+  BN.Every(0.1, function()
     local book = Book()
 
     if not book then
@@ -482,7 +481,7 @@ BN.Start(function()
 
     if open and not told and (new or Shown() or GetTime() - openAt > 3) then
       told = true
-      BN.After(0.5, function()
+      BN.After(0.1, function()
         for _, run in ipairs(windows) do
           BN.Safe(run)
         end

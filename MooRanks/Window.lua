@@ -100,12 +100,12 @@ local LOOKS = {
   open = { { 0.23, 0.17, 0.28 }, { 0.91, 0.6, 0.27, 0.6 } },
 }
 
--- dark words for the golden ones
+-- dark words for the golden ones, without the game's shadow, because right behind dark letters that only smears them
 local DARK = CreateFont("MooRanksDark")
 
 DARK:SetFontObject(GameFontNormalSmall)
 DARK:SetTextColor(0.13, 0.07, 0.02)
-DARK:SetShadowColor(1, 0.94, 0.66, 0.6)
+DARK:SetShadowColor(0, 0, 0, 0)
 
 -- One of the pictures of a button. The game's own button has all of them, but Ebonhold's own addon replaces it with one that's drawn from three pieces, and that one only has the
 -- picture for the mouse. So whatever is missing gets made.
@@ -1420,6 +1420,8 @@ local function ShowHost()
   window.host:SetWidth(window.host.label:GetStringWidth() + 42)
 end
 
+local walk                              -- the walkthroughs, see Tours.lua
+
 local function Build()
   window = CreateFrame("Frame", "MooRanksWindow", UIParent)
   window:SetWidth(WIDTH)
@@ -1461,6 +1463,8 @@ local function Build()
   fold:SetWidth(22)
   fold:SetHeight(22)
   Style(fold, "quiet")
+  window.walk = Push(window, "Walkthrough", WIDTH - 164, -10, 96, function() walk:Menu(window.page) end)
+  Tip(window.walk, "Walkthrough", "Moophisto shows you this page step by step.")
   window.tabs = {}
 
   for index, tab in ipairs({ { "ranks", "Ranks" }, { "people", "Members" } }) do
@@ -1515,10 +1519,14 @@ local function Build()
       slow = 0
       stale = stale or MR.Job() ~= nil
       MR.KeepNew()
+      -- the first time that somebody sees a page
+      walk:Offer(window.page, window.walk)
     end
   end)
   ShowHost()
   Choose("ranks")
+  walk = MR.Walkthroughs({ window = window, ranks = ranks, people = people, low = { window, 22, 86 - HEIGHT, WIDTH - 44, 56 }, wide = WIDTH, art = ART, top = -TOP, go = Choose, form = function() return form and form.kind end })
+  MR.walk = walk
 end
 
 function MR.Shown()
@@ -1616,6 +1624,12 @@ function _G.MooRanks.Open(x, y)
     window:ClearAllPoints()
     window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
   end
+end
+
+-- the list with the walkthroughs
+function _G.MooRanks.Walkthrough()
+  _G.MooRanks.Open()
+  walk:Menu(window.page)
 end
 
 function _G.MooRanks.Host(one)

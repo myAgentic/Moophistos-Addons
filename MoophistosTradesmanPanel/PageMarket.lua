@@ -169,10 +169,20 @@ end
 
 -- Picking things from the shop: for your request, for an order from a seller, or for an offer to somebody who asks
 
+-- With all of your characters or with one? An offer that's there already keeps what it has, and a new one is like the last one.
+local function Whose(mine)
+  if mine then
+    return mine.only
+  end
+
+  return not TP.opt.all and TP.name or nil
+end
+
 local function OpenPick(mode, who, items, price)
   pick.open, pick.mode, pick.who = true, mode, who
   pick.items, pick.most = {}, mode == "offer" and items or nil
   pick.kind, pick.fresh = "all", true
+  pick.only = mode == "want" and Whose(TP.MyTrade("want")) or nil
 
   for page, count in pairs(items or {}) do
     pick.items[page] = count
@@ -187,7 +197,7 @@ end
 
 -- your request: a new one, or the one that's on the list
 local function OpenWant()
-  local mine = TP.me.want
+  local mine = TP.MyTrade("want")
 
   OpenPick("want", nil, mine and (TP.ReadGoods(mine.items)) or nil, mine and mine.price)
 end
@@ -221,7 +231,7 @@ end
 -- trade. A yes is binding, so all of this comes before it. order: one, or what's in the form so far. who: the other one, when the order doesn't say it.
 local function Worries(order, who)
   local list, selling = {}, order.role == "sell"
-  local mine = selling and TP.me.dp or not selling and TP.me.want
+  local mine = TP.MyTrade(selling and "dp" or "want")
   local _, middle = TP.DPPrice()
   local _, gold, trades, ahead = TP.OrderPart(order)
 
@@ -292,7 +302,7 @@ local function GoOnPick()
 
   if mode == "want" then
     TP.Terms("Your request: " .. sum, "Put it on the list", function()
-      local ok, why = TP.PutWant(items, price)
+      local ok, why = TP.PutWant(items, price, pick.only)
 
       if not ok then
         return Refuse(why)
@@ -300,7 +310,7 @@ local function GoOnPick()
 
       ClosePick()
       view.show, view.fresh = "seekers", true
-      TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or "Your request is on the list as long as you're online.")
+      TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or format("Your request is %s.", TP.OfferedFrom(TP.MyTrade("want"))))
     end)
   else
     TP.Terms(format(mode == "order" and "Your order from %s: %s" or "Your offer to %s: %s", who, sum), mode == "order" and "Send the order"
@@ -332,6 +342,7 @@ local function BuildPick(page)
 
   pick.title = UI.Label(box, "GameFontNormalLarge", 14, -10, 420)
   pick.input = UI.Input(box, 508, -8, 158, 30, "Search", function(text) pick.words, pick.fresh = text, true end)
+  pick.everybody = UI.Everybody(box, 252, -6, 226, pick)
   pick.choice = UI.Choice(box, 12, -34, kinds, function() return pick.kind end, function(kind) pick.kind, pick.fresh = kind, true end)
 
   for _, one in ipairs({ { "Item", 26, 200 }, { "Who gets it", 262, 160 }, { "DP", 432, 40, "RIGHT" }, { "How many", 492, 80, "CENTER" },
@@ -393,6 +404,9 @@ local function RefreshPick()
 
   pick.title:SetText(pick.mode == "want" and "What do you need from the shop?" or pick.mode == "order" and format("Order from %s", pick.who)
     or format("What can you get for %s?", pick.who))
+  -- an order is between two characters, only a request can be one of all of yours
+  UI.Show(pick.everybody, pick.mode == "want")
+  pick.everybody:Read()
   pick.choice:Refresh()
   pick.list:Set(goods, pick.fresh)
   pick.fresh = false
@@ -429,13 +443,13 @@ end
 -- Selling DP
 
 local function OpenForm()
-  local mine = TP.me.dp
+  local mine = TP.MyTrade("dp")
   local _, middle = TP.DPPrice()
 
   form.open, pick.open = true, false
   form.amount:SetText(mine and mine.amount > 0 and tostring(mine.amount) or "")
   form.price:SetText(mine and tostring(mine.price) or middle and tostring(middle) or "")
-  form.show = not mine or mine.show
+  form.show, form.only = not mine or mine.show, Whose(mine)
   form.amount:SetFocus()
 end
 
@@ -454,7 +468,7 @@ local function GoOnForm()
 
   TP.Terms(format("Your offer: %s DP for %s gold each. That's %s gold for all of them.", TP.Number(amount), TP.Number(price),
     TP.Number(amount * price)), "Put it on the list", function()
-      local ok, why = TP.PutDP(amount, price, show)
+      local ok, why = TP.PutDP(amount, price, show, form.only)
 
       if not ok then
         return Refuse(why)
@@ -462,7 +476,7 @@ local function GoOnForm()
 
       CloseForm()
       view.show, view.fresh = "sellers", true
-      TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or "Your DP are on the list as long as you're online.")
+      TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or format("Your DP are %s.", TP.OfferedFrom(TP.MyTrade("dp"))))
     end)
 end
 
@@ -483,6 +497,7 @@ local function BuildForm(page)
   form.hint = UI.Label(box, "GameFontHighlightSmall", 306, -98, 356)
   form.sum = UI.Label(box, "GameFontNormal", 16, -130, 640)
   form.tick = UI.Tick(box, 14, -154, 640, "", function(on) form.show = on end)
+  form.everybody = UI.Everybody(box, 14, -178, 400, form)
   UI.Golden(UI.Push(box, "Put it on the list", 14, -218, 180, GoOnForm))
   UI.Quiet(UI.Push(box, "Cancel", 200, -218, 110, CloseForm))
   UI.Label(box, "GameFontHighlightSmall", 324, -223, 340):SetText("It shows while you're online, and not while you're AFK.")
@@ -496,6 +511,7 @@ local function RefreshForm()
   form.sum:SetText(amount > 0 and price > 0 and format("That's %s for all %s DP.", Gold(amount * price), TP.Number(amount)) or "")
   form.hint:SetText(not low and "Nobody else sells DP right now." or low == high and format("Others want %s.", Gold(low))
     or format("Others want %s to %s, the one in the middle %s.", Gold(low), Gold(high), Gold(middle)))
+  form.everybody:Read()
   form.tick:SetChecked(form.show)
   form.tick.label:SetText(some and format("Also show what I've bought already: %s", TP.NameGoods(spare, 3))
     or "Also show items from the shop that are in my bags")
@@ -742,6 +758,17 @@ local function Look(items, other)
   return good and TP.GoodIcon(good) or other, good and "item:" .. good.item or nil
 end
 
+-- when it was posted. For yours: that it's off, or the one character that it's only offered with when that's another one.
+local function Posted(one)
+  if one.mine and not one.on then
+    return UI.GREY .. "Off|r"
+  elseif one.mine and one.only and one.only ~= TP.name then
+    return format("%sWith %s|r", UI.GREY, one.only)
+  end
+
+  return TP.Ago(one.since)
+end
+
 local TABS = {
   sellers = {
     heads = { { "Seller", 26, 110 }, { "Reviews", 144, 120 }, { "DP", 270, 60, "RIGHT" }, { "Gold for one DP", 336, 96, "RIGHT" },
@@ -753,7 +780,7 @@ local TABS = {
       row.text[3]:SetText(TP.Number(one.amount))
       row.text[4]:SetText(Gold(one.price))
       row.text[5]:SetText(TP.ShortGoods(one.items, 24))
-      row.text[6]:SetText(one.mine and not one.on and UI.GREY .. "Off|r" or TP.Ago(one.since))
+      row.text[6]:SetText(Posted(one))
     end,
   },
   seekers = {
@@ -766,7 +793,7 @@ local TABS = {
       row.text[3]:SetText(TP.ShortGoods(one.items, 38))
       row.text[4]:SetText(TP.Number(one.dp))
       row.text[5]:SetText(one.price > 0 and Gold(one.dp * one.price) or "Your price?")
-      row.text[6]:SetText(one.mine and not one.on and UI.GREY .. "Off|r" or TP.Ago(one.since))
+      row.text[6]:SetText(Posted(one))
     end,
   },
   orders = {
@@ -776,11 +803,11 @@ local TABS = {
     paint = function(row, order)
       row.icon:SetTexture((Look(order.items, NOTE)))
       row.text[1]:SetText(order.with)
-      row.text[2]:SetText(order.role == "sell" and "Sell" or "Buy")
+      row.text[2]:SetText((order.of and UI.GREY or "") .. (order.role == "sell" and "Sell" or "Buy") .. (order.of and "|r" or ""))
       row.text[3]:SetText(TP.ShortGoods(order.items, 38))
       row.text[4]:SetText(TP.Number(order.dp))
       row.text[5]:SetText(Gold(order.gold))
-      row.text[6]:SetText(StateWord(order))
+      row.text[6]:SetText(order.of and format("%sYour %s has it|r", UI.GREY, order.of) or StateWord(order))
     end,
   },
 }
@@ -842,7 +869,7 @@ local function PaintSteps(steps, order)
 
     UI.Show(step.edge, now)
     step.label:SetTextColor(past and 0.16 or now and 1 or 0.64, past and 0.07 or now and 1 or 0.61, past and 0.02 or now and 1 or 0.56)
-    step.label:SetShadowColor(past and 1 or 0, past and 0.94 or 0, past and 0.66 or 0, 0.6)
+    step.label:SetShadowColor(0, 0, 0, past and 0 or 0.6)
   end
 end
 
@@ -949,12 +976,18 @@ local function SetButtons(list)
     local one = list[index]
 
     UI.Show(button, one)
+    TP.DressShout(button, nil)
 
     if one then
       button.run = one[2]
       UI.Look(button, one[4] and "golden" or "quiet")
       button:SetText(one[1])
       UI.Enable(button, not one[3])
+
+      -- it has its own words, because it counts down
+      if one[5] then
+        TP.DressShout(button, one[5], one[6])
+      end
     end
   end
 end
@@ -985,8 +1018,8 @@ end
 local function Standing(one)
   local trouble = TP.Channel.Trouble()
 
-  return not one.on and "It isn't on the list right now." or trouble and UI.ORANGE .. "Nobody else sees it yet. " .. trouble .. "|r"
-    or "On the list as long as you're online."
+  return not one.on and "It isn't on the list right now." or trouble and TP.Offered(one) and UI.ORANGE .. "Nobody else sees it yet. " .. trouble .. "|r"
+    or string.gsub(TP.OfferedFrom(one), "^%l", string.upper) .. "."
 end
 
 local function FootSeller(one)
@@ -998,7 +1031,7 @@ local function FootSeller(one)
     spare) or "", one.mine and Standing(one) or LatestReview(one.who)))
 
   if one.mine then
-    return SetButtons({ { "Change it", OpenForm }, { one.on and "Pause it" or "Put it on the list", function()
+    return SetButtons({ { "Send to /world", function() TP.Shout("dp", one) end, nil, true, "dp", one }, { "Change it", OpenForm }, { one.on and "Pause it" or "Put it on the list", function()
       if one.amount < 1 then
         OpenForm()
       else
@@ -1022,7 +1055,7 @@ local function FootSeeker(one)
     .. "%s", Gold(one.price), Gold(one.dp * one.price)) or ", and you say the price", one.mine and Standing(one) or LatestReview(one.who)))
 
   if one.mine then
-    return SetButtons({ { "Change it", function() OpenPick("want", nil, one.items, one.price) end }, { one.on and "Pause it"
+    return SetButtons({ { "Send to /world", function() TP.Shout("want", one) end, nil, true, "want", one }, { "Change it", function() OpenPick("want", nil, one.items, one.price) end }, { one.on and "Pause it"
       or "Put it on the list", function() TP.SwitchTrade("want", not one.on) end }, { "Delete it", function() TP.DropTrade("want") end },
       { "My reviews", function() ShowReviews(TP.name) end }, { "Copy for Discord", function()
         TP.Copy(format("Looking for %s (%s DP)%s. Whisper %s in the game. (Moophisto's Tradesman Panel, %s)", TP.NameGoods(one.items, 8),
@@ -1031,7 +1064,7 @@ local function FootSeeker(one)
   end
 
   SetButtons({ { "I can get this", function()
-    OpenPick("offer", one.who, one.items, one.price > 0 and one.price or TP.me.dp and TP.me.dp.price or nil)
+    OpenPick("offer", one.who, one.items, one.price > 0 and one.price or TP.MyTrade("dp") and TP.MyTrade("dp").price or nil)
     pick.fixed = one.price > 0 and one.price or nil
   end, nil, true }, { "Whisper", function() Whisper(one.who) end }, { "Reviews", function() ShowReviews(one.who) end },
     { "Hide this player", function() TP.HidePlayer(one.who) end } })
@@ -1039,6 +1072,16 @@ end
 
 local function FootOrder(order)
   Show(order.items)
+
+  -- it's between two characters, so only that one can go on with it
+  if order.of then
+    view.title:SetText(format("An order of your character %s", order.of))
+    view.text:SetText(format("%s.\n%s DP for %s, %s %s.\nLog in with %s to go on with it.", TP.NameGoods(order.items, 4, true), TP.Number(order.dp), Gold(order.gold), order.role == "sell" and
+      "sold to" or "bought from", order.with, order.of))
+
+    return SetButtons({})
+  end
+
   view.title:SetText(format(order.role == "sell" and "You sell to %s" or "You buy from %s", order.with))
   view.text:SetText(format("%s.\n%s DP for %s.\n%s", TP.NameGoods(order.items, 4, true), TP.Number(order.dp), Gold(order.gold), Story(order)))
   SetButtons(OrderButtons(order))
@@ -1056,7 +1099,7 @@ local function Refresh()
   TP.Channel.Want()
 
   local state, show = TP.Channel.State(), view.show
-  local items = show == "sellers" and TP.Sellers(view.words) or show == "seekers" and TP.Seekers(view.words) or TP.Orders()
+  local items = show == "sellers" and TP.Sellers(view.words) or show == "seekers" and TP.Seekers(view.words) or TP.Orders(true)
   local chosen, names, closed = nil, {}, not form.open and not pick.open
   local waiting = TP.OrdersWaiting()
 
@@ -1093,8 +1136,8 @@ local function Refresh()
   view.fresh = false
   view.choice:Refresh()
   view.choice.buttons[3].label:SetText(waiting > 0 and format("My orders %s(%d)|r", UI.GREEN, waiting) or "My orders")
-  view.sell:SetText(TP.me.dp and "Change my DP" or "Sell DP")
-  view.want:SetText(TP.me.want and "Change my request" or "Request items")
+  view.sell:SetText(TP.MyTrade("dp") and "Change my DP" or "Sell DP")
+  view.want:SetText(TP.MyTrade("want") and "Change my request" or "Request items")
   -- an empty list has the whole page for itself
   local box = view.boxes[show]
   local empty = box.empty
@@ -1156,7 +1199,7 @@ end
 
 -- from the first page: the form for a request, with one thing from the shop in it already
 function TP.RequestGood(page)
-  local mine = TP.me.want
+  local mine = TP.MyTrade("want")
   local items = mine and (TP.ReadGoods(mine.items)) or {}
 
   items[page] = math.max(items[page] or 0, 1)

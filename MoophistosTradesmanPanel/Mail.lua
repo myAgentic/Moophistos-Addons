@@ -633,24 +633,113 @@ function TP.MailFromHere(onDone)
   return ok, why
 end
 
-TP.On("MAIL_SHOW", function()
-  local job = wanted
+-- The game's own mail window stays shut, the page Mail takes its place. It opens when it hears that there's a mailbox, so it doesn't hear that any more. Without the tick
+-- on the page it's back.
+local hushed = false
+local came = false                      -- the panel has come up by itself, so it also goes by itself
+local unseen = 0                        -- for how many looks nothing of this mailbox has been on the screen
 
-  open, opened, listed, behind, wanted, list = true, GetTime(), nil, 0, nil, nil
+function TP.HushMail()
+  if not MailFrame then
+    return
+  elseif TP.opt.post and MailFrame:IsEventRegistered("MAIL_SHOW") then
+    hushed = true
+    MailFrame:UnregisterEvent("MAIL_SHOW")
+  elseif not TP.opt.post and hushed then
+    hushed = false
+    MailFrame:RegisterEvent("MAIL_SHOW")
+  end
+end
+
+-- Another addon may show it all the same. When it's hidden it closes the mailbox, so this once it must not notice that.
+local function PutAway()
+  if MailFrame and MailFrame:IsShown() then
+    local script = MailFrame:GetScript("OnHide")
+
+    MailFrame:SetScript("OnHide", nil)
+    HideUIPanel(MailFrame)
+    MailFrame:SetScript("OnHide", script)
+  end
+end
+
+-- the game's own window after all. tab: 1 is what you've got, 2 a new letter
+function TP.GameMail(tab)
+  if open and MailFrame then
+    ShowUIPanel(MailFrame)
+    MailFrameTab_OnClick(nil, tab or 1)
+  end
+end
+
+-- is there anything on the screen that needs the mailbox? Without the game's window nobody else would close it.
+local function Seen()
+  return MailFrame and MailFrame:IsShown() or TP.Visible() or #TP.Windows() > 0 or _G.MooHerdTip and _G.MooHerdTip:IsShown() or false
+end
+
+local function Watch()
+  if not open or not TP.opt.post then
+    return
+  end
+
+  unseen = (work or Seen()) and 0 or unseen + 1
+
+  if unseen >= 2 then
+    CloseMail()
+  else
+    TP.After(0.5, Watch)
+  end
+end
+
+TP.On("MAIL_SHOW", function()
+  local job, again = wanted, open
+
+  open, opened, listed, behind, wanted, list, unseen = true, GetTime(), nil, 0, nil, nil, 0
   TP.Changed()
+
+  if not TP.opt.post and hushed then
+    -- the tick has gone since the last time
+    TP.HushMail()
+    TP.GameMail(1)
+    CheckInbox()
+  elseif TP.opt.post then
+    TP.HushMail()
+    PutAway()
+    -- what the game's window does when it opens
+    CheckInbox()
+
+    if IsInGuild() and GetNumGuildMembers() == 0 then
+      GuildRoster()
+    end
+
+    if not again then
+      TP.After(0.5, Watch)
+    end
+  end
 
   if job and GetTime() - job.at < 12 then
     TP.After(0.1, function() TP.OpenMail(nil, job.onDone) end)
-  elseif TP.opt.post and not TP.Visible() and not TP.IsOut("mail") then
-    -- the page Mail in place of the game's own list
+  elseif TP.opt.post and not (_G.MooHerdTip and _G.MooHerdTip:IsShown()) then
+    came = came and again or not TP.Visible() and not TP.IsOut("mail")
     TP.Go("mail")
+
+    -- nobody may stand in front of a mailbox without a window for it
+    if not TP.MailShows() then
+      TP.GameMail(1)
+    end
   end
 end)
 
 TP.On("MAIL_CLOSED", function()
-  open = false
+  local alone = came and open and TP.Current() == "mail" and not TP.IsOut("mail")
+
+  open, came = false, false
   TP.Changed()
+
+  if alone then
+    TP.Close()
+  end
 end)
+
+TP.On("PLAYER_LOGIN", TP.HushMail)
 
 TP.On("MAIL_INBOX_UPDATE", function()
   list = nil

@@ -1,4 +1,4 @@
--- Moophisto's herd: what all of his addons have in common. How many players use them, a tip for the creator, and where ideas and bugs go.
+-- Moophisto's herd: what all of his addons have in common. How many players use them, who has an old version, a tip for the creator, and where ideas and bugs go.
 -- Copyright (C) 2026 Moophisto. License: GNU GPL v2, see LICENSE.txt.
 --
 -- The same file is in each of his addons. The first one that loads does the work for all of them, or the newest one if they differ.
@@ -11,10 +11,16 @@
 -- Anybody can write into a chat channel, and what gets into these numbers stays there and is passed on. So nobody is believed much alone: a player counts
 -- once, heights that nobody has in a world of this size don't count at all, and a long list of numbers only counts where two different players say the same.
 --
+-- New versions: with its greeting everybody says which version of each addon they have. So whoever has an older one hears from the others that there's a newer one, and can tell
+-- friends and guild members with one click when theirs is old.
+--
+-- Who has which addon: everybody hears it from the greetings, and whoever comes in later gets the names of those who are there from one of the others. That's for the line in a player's
+-- tooltip. It's forgotten with the next login.
+--
 -- What's saved with an addon's settings, for EbonForge to show: sketch2 = the numbers for all players so far (sketch without the 2 is from the first version),
 -- live = { at, B, F, M, T }: how many had each addon the last time that somebody was listening here.
 
-local VERSION = 4
+local VERSION = 5
 
 local old = _G.MooHerd
 
@@ -28,6 +34,7 @@ local floor, log, max, min, random = math.floor, math.log, math.max, math.min, m
 local MOO = "Moophisto"                 -- the character that gets the tips
 local DISCORD = "ibryguy"               -- Moophisto's name on Discord
 local MAILED = 10000                    -- the most gold that a mail can carry
+local LINK = "https://github.com/myAgentic/Moophistos-Addons/releases/latest"     -- where the newest versions of all of them are
 
 local CHANNEL, TAG = "MooHerd", "MOO1"
 local JOIN_AFTER, JOIN_LATEST = 25, 60  -- seconds after login. The game and the server bring their own channels first.
@@ -45,6 +52,13 @@ local EVERYBODY = 50000                 -- more players than that have never bee
 local BELIEVED = 60                     -- about so many one player alone can tell you
 local FIRST = 500                       -- the first version was out for a day, so it can't know more
 local BOTH = 600                        -- seconds in which two lists of different players belong together
+local SURE = 540                        -- so long one player alone has to go on about a new version until it's believed
+local ROOM, NAMES = 225, 5              -- letters for the names in one line, and so many of those lines at once
+local MOST = 2000                       -- names that one can know from others
+local LASTS = 7200                      -- seconds that such a name counts
+local STALE = 14 * 86400                -- seconds until a new version that nobody speaks of any more is forgotten
+local SETTLE = 40                       -- seconds after the login until the chat says that there's a new version
+local ROWS = 5                          -- so many people with an old version show at once
 local ABC = "ABCDEFGHIJKLMNOPQRTUVWXYZabcdefghijklmnopqrtuvwxyz0123456789+-*/"      -- no s: a drunken character makes sh out of it
 
 local herd = type(old) == "table" and old or { addons = {}, order = {} }
@@ -52,9 +66,13 @@ local herd = type(old) == "table" and old or { addons = {}, order = {} }
 _G.MooHerd = herd
 herd.version = VERSION
 
-local addons, order = herd.addons, herd.order    -- letter -> { name, version, db }
+local addons, order = herd.addons, herd.order    -- letter -> { name, version, public = the version that others hear of, db }
 local sketch = {}                       -- letter -> the numbers, 1 to PARTS
-local roster = {}                       -- name -> { letters, at }
+local roster = {}                       -- name -> { letters, versions = letter -> version, at }
+local known, knows = {}, 0              -- name -> { letters, at }: those that somebody else has told, and how many
+local claims = {}                       -- letter -> name -> { version, at, again }: the newest one that somebody knows of, since when, and when it was said last
+local newest = {}                       -- letter -> the newest version that's believed
+local spoken = {}                       -- letter -> the version that the chat has spoken of
 local told = {}                         -- letter -> name -> how many that one has counted, for your first minutes
 local lines, troubles = {}, {}
 local placed = {}                       -- name -> the number of that player. Whoever comes with another one later isn't counted again.
@@ -62,6 +80,8 @@ local views = {}                        -- letter -> name -> { list, at }: the l
 local need = {}                         -- letter -> { left, at }: somebody new wants to hear that list from so many players, and when you say yours
 local sent, quiet = {}, {}              -- letter -> your list as you've said it last, and when nobody needed that one any more
 local inside, insideAt, startedAt, tryAt, lineAt, beatAt, shareAt, answerAt, answers = false, nil, nil, 0, -99, nil, -999, nil, 0
+local newsAt, newsSaid, newsLast = nil, 0, -999  -- when it's your turn to tell somebody about new versions, how many have done it already, and when that was
+local whoAt, whoLast = nil, -999        -- when it's your turn to tell somebody who has which addon, and when that was said last
 local calm, channels, noteAt = 0, nil, 0
 local mine                              -- { place, height }: your own number
 local footers = {}
@@ -301,6 +321,21 @@ function herd:Live(letter)
   return inside and addons[letter] and Living(letter) or nil
 end
 
+-- Does this player have it right now? Its version when they've said so themselves, and true when somebody else has.
+function herd:Uses(letter, name)
+  local now, one = GetTime(), roster[name or ""]
+
+  if name == UnitName("player") then
+    return addons[letter] and (addons[letter].public or addons[letter].version) or nil
+  elseif one and now - one.at <= Beat() * 1.7 then
+    return find(one.letters, letter, 1, true) and (one.versions and one.versions[letter] or true) or nil
+  end
+
+  one = known[name or ""]
+
+  return one and now - one.at <= LASTS and find(one.letters, letter, 1, true) and true or nil
+end
+
 -- writes down how many there are, for whoever looks into the saved files later
 local function Note()
   local live = { at = time() }
@@ -343,6 +378,174 @@ function herd:Words(letter)
   return format("%s%s", live and format("|cff60e070%s online|r, ", Number(live)) or "", total and format("%s%s player%s so far", total > 20 and "about " or "", Number(total), total == 1 and "" or "s") or "")
 end
 
+-- Versions
+
+local function Parts(version)
+  local major, minor, patch = match(version or "", "^(%d+)%.?(%d*)%.?(%d*)")
+
+  return tonumber(major) or 0, tonumber(minor) or 0, tonumber(patch) or 0
+end
+
+local function Newer(one, other)
+  local a1, a2, a3 = Parts(one)
+  local b1, b2, b3 = Parts(other)
+
+  if a1 ~= b1 then
+    return a1 > b1
+  elseif a2 ~= b2 then
+    return a2 > b2
+  end
+
+  return a3 > b3
+end
+
+-- the newest one that can be downloaded, as far as anybody here knows
+local function Best(letter)
+  local mine = addons[letter] and (addons[letter].public or addons[letter].version)
+  local other = newest[letter]
+
+  return other and (not mine or Newer(other, mine)) and other or mine
+end
+
+-- Anybody could make something up. So a version counts when two players know of it or of a newer one, or when one keeps saying it, and never when it's far away from yours.
+local function Believe(letter)
+  local versions, found = {}, nil
+  local major = addons[letter] and Parts(addons[letter].version)
+
+  for _, one in pairs(claims[letter]) do
+    if not major or Parts(one.version) <= major + 1 then
+      local kind = versions[one.version] or { count = 0 }
+
+      versions[one.version] = kind
+      kind.count, kind.sure = kind.count + 1, kind.sure or one.again - one.at >= SURE
+    end
+  end
+
+  for version, one in pairs(versions) do
+    local count = one.count
+
+    for other, two in pairs(versions) do
+      count = count + (Newer(other, version) and two.count or 0)
+    end
+
+    if (count > 1 or one.sure) and (not found or Newer(version, found)) then
+      found = version
+    end
+  end
+
+  if found and (not newest[letter] or Newer(found, newest[letter])) then
+    newest[letter] = found
+  end
+
+  local mine = addons[letter]
+
+  -- after the next login it's still known
+  if mine and found and Newer(found, mine.version) then
+    mine.db.newest, mine.db.newestAt = found, time()
+  end
+end
+
+-- text: "B1.3,F2.3.1"
+local function Claim(sender, text)
+  local versions = {}
+
+  for letter, version in string.gmatch(text or "", "([A-Z])(%d+[%d%.]*)") do
+    local major, minor, patch = Parts(version)
+
+    if #version <= 8 and major <= 9 and minor <= 99 and patch <= 99 then
+      local list = claims[letter] or {}
+      local one, now = list[sender], GetTime()
+
+      claims[letter], versions[letter] = list, version
+
+      if not one or Newer(version, one.version) then
+        list[sender] = { version = version, at = now, again = now }
+      elseif one.version == version then
+        one.again = now
+      end
+
+      Believe(letter)
+    end
+  end
+
+  return versions
+end
+
+-- An addon with a channel of its own has heard there which version somebody has
+function herd:Heard(letter, version, sender)
+  if type(version) == "string" and type(sender) == "string" and sender ~= UnitName("player") then
+    Claim(sender, letter .. version)
+  end
+end
+
+-- run() says whether you've been told about the new version somewhere else already, in a window of another addon. Then this one only has its line at the bottom.
+function herd:Elsewhere(letter, run)
+  self.elsewhere = self.elsewhere or {}
+  self.elsewhere[letter] = run
+end
+
+-- The newer version of an addon of yours that others have, or nil. What's a module of Bull Necessities comes with that one.
+function herd:News(letter)
+  local one = addons[letter]
+
+  return one and (letter == "B" or not addons.B) and newest[letter] and Newer(newest[letter], one.version) and newest[letter] or nil
+end
+
+-- Friends, your guild and your group, by name. Only they're ever mentioned, nobody else.
+local friends, friendsAt = {}, nil
+
+local function Friend(name)
+  local now = GetTime()
+
+  if not friendsAt or now - friendsAt > 30 then
+    friends, friendsAt = {}, now
+
+    for index = 1, GetNumFriends and GetNumFriends() or 0 do
+      friends[GetFriendInfo(index) or ""] = true
+    end
+
+    for index = 1, IsInGuild and IsInGuild() and GetNumGuildMembers() or 0 do
+      friends[GetGuildRosterInfo(index) or ""] = true
+    end
+  end
+
+  return friends[name] or UnitInParty and UnitInParty(name) or UnitInRaid and UnitInRaid(name) or false
+end
+
+-- Those of them who have an old version of something, and whom you haven't told yet: { { name, letter, version, best }, ... }
+local function Behind()
+  local list, now, long = {}, GetTime(), Beat() * 1.7
+
+  for name, one in pairs(roster) do
+    local worst
+
+    for letter, version in pairs(now - one.at <= long and one.versions or {}) do
+      local best = Best(letter)
+
+      -- the modules come with the suite
+      if best and Newer(best, version) and (letter == "B" or not one.versions.B) and (not worst or letter < worst) then
+        worst = letter
+      end
+    end
+
+    if worst and Friend(name) then
+      local best, told_ = Best(worst), false
+
+      for _, mine in pairs(addons) do
+        told_ = told_ or type(mine.db.told) == "table" and mine.db.told[name] == best
+      end
+
+      if not told_ then
+        list[#list + 1] = { name = name, letter = worst, version = one.versions[worst], best = best }
+      end
+    end
+  end
+
+  table.sort(list, function(a, b) return a.name < b.name end)
+
+  return list
+end
+
 -- The channel
 
 local function Ours(channel, name)
@@ -353,7 +556,7 @@ local function Letters()
   local list = {}
 
   for _, letter in ipairs(order) do
-    list[#list + 1] = letter .. addons[letter].version
+    list[#list + 1] = letter .. (addons[letter].public or addons[letter].version)
   end
 
   return table.concat(list, ",")
@@ -383,6 +586,31 @@ local function Numbers()
   end
 
   return "n;" .. table.concat(list, ",") .. ";?"
+end
+
+-- who has which addon, by what they have: "w;BF;Name,Name;?"
+local function Names()
+  local groups, now, long, said = { [table.concat(order)] = { UnitName("player") } }, GetTime(), Beat() * 1.7, 0
+
+  for name, one in pairs(roster) do
+    if now - one.at <= long and one.letters ~= "" and #name <= 36 then
+      groups[one.letters] = groups[one.letters] or {}
+      table.insert(groups[one.letters], name)
+    end
+  end
+
+  for letters, list in pairs(groups) do
+    local text = ""
+
+    for index, name in ipairs(list) do
+      text = text .. (text ~= "" and "," or "") .. name
+
+      if said < NAMES and (index == #list or #text + #letters + #list[index + 1] > ROOM) then
+        Say(format("w;%s;%s;?", letters, text))
+        text, said = "", said + 1
+      end
+    end
+  end
 end
 
 -- somebody said this list, you or another one
@@ -416,6 +644,17 @@ local function Share()
   end
 end
 
+-- the newest versions of all of them
+local function News()
+  local list = {}
+
+  for _, letter in ipairs(LETTERS) do
+    list[#list + 1] = Best(letter) and letter .. Best(letter) or nil
+  end
+
+  return "v;" .. table.concat(list, ",") .. ";?"
+end
+
 local heard = {}
 
 function heard.hi(rest, sender)
@@ -425,8 +664,19 @@ function heard.hi(rest, sender)
     return
   end
 
+  local versions, old_ = Claim(sender, letters), false
+
   letters = gsub(letters, "[^A-Z]", "")
-  roster[sender] = { letters = letters, at = GetTime() }
+  roster[sender] = { letters = letters, versions = versions, at = GetTime() }
+
+  for letter, version in pairs(versions) do
+    old_ = old_ or Best(letter) and Newer(Best(letter), version)
+  end
+
+  -- Somebody has just come in with an old version. Two of all those who know better say so, whoever is first. When many come in one after the other it's for several of them at once.
+  if ask == "1" and old_ then
+    newsSaid, newsAt = 0, newsAt or max(GetTime() + 3, newsLast + SHARE) + random() * 25
+  end
   placed[sender] = placed[sender] or place .. "." .. height
 
   for index = 1, #letters do
@@ -447,6 +697,11 @@ function heard.hi(rest, sender)
     answers = 0
   end
 
+  -- and one of them says who has what
+  if ask == "1" and not whoAt then
+    whoAt = max(GetTime() + 5, whoLast + SHARE) + random() * 30 + (GetTime() - (insideAt or 0) < Beat() * 1.3 and 45 or 0)
+  end
+
   if ask == "1" and not answerAt then
     local count = 0
 
@@ -456,6 +711,32 @@ function heard.hi(rest, sender)
 
     -- those who have been listening for longer know more, so they go first
     answerAt = GetTime() + 2 + random() * min(40, 4 + count / 2) + (GetTime() - (insideAt or 0) < Beat() * 1.3 and 45 or 0)
+  end
+end
+
+function heard.w(rest, sender)
+  local letters, text = match(rest, "^([A-Z]+);([^;]+);")
+
+  if not letters then
+    return
+  end
+
+  whoAt, whoLast = nil, GetTime()
+
+  for name in string.gmatch(text, "([^,%s%d]+)") do
+    if known[name] or knows < MOST and #name <= 36 then
+      knows = knows + (known[name] and 0 or 1)
+      known[name] = { letters = letters, at = GetTime() }
+    end
+  end
+end
+
+function heard.v(rest, sender)
+  Claim(sender, match(rest, "^([%w%.,]*);"))
+  newsSaid, newsLast = newsSaid + 1, GetTime()
+
+  if newsSaid > 1 then
+    newsAt = nil
   end
 end
 
@@ -573,6 +854,16 @@ local function Work()
     end
   end
 
+  if newsAt and now >= newsAt then
+    newsAt, newsLast = nil, now
+    Say(News())
+  end
+
+  if whoAt and now >= whoAt then
+    whoAt, whoLast = nil, now
+    Names()
+  end
+
   -- the others have had a moment to answer
   if now - noteAt > NOTE and now - (insideAt or now) > 90 then
     noteAt = now
@@ -617,13 +908,21 @@ for _, one in pairs(addons) do
   Read(one.db)
 end
 
--- One of the addons is there. letter: each addon has one of its own. db: a table in what it saves
-function herd:Join(letter, name, version, db)
+-- One of the addons is there. letter: each addon has one of its own. db: a table in what it saves. public: with a version that isn't out yet, the one that is. Others only hear
+-- of that one.
+function herd:Join(letter, name, version, db, public)
   if addons[letter] then
     return
   end
 
-  addons[letter] = { name = name, version = gsub(version or "1.0", "[^%d%.]", ""), db = db }
+  addons[letter] = { name = name, version = gsub(version or "1.0", "[^%d%.]", ""), public = public and gsub(public, "[^%d%.]", "") or nil, db = db }
+
+  -- a newer one that somebody has spoken of the last time
+  if type(db.newest) == "string" and Newer(db.newest, addons[letter].version) and time() - (tonumber(db.newestAt) or 0) < STALE then
+    newest[letter] = newest[letter] and Newer(newest[letter], db.newest) and newest[letter] or db.newest
+  else
+    db.newest, db.newestAt, db.seen = nil, nil, nil
+  end
   order[#order + 1] = letter
   table.sort(order)
 
@@ -970,7 +1269,155 @@ function herd:Ideas()
   ideas:Raise()
 end
 
--- A line for the bottom of a window: how many use this addon, and the ways to the two windows
+-- New versions: what's out, where it is, and who else has an old one
+
+local news
+
+local function Tell(row)
+  local one = row.one
+
+  if one then
+    -- your click sends it, and nobody gets it twice for the same version
+    SendChatMessage(format("There's a newer %s: %s, and you have %s. EbonForge updates it with one click, or get it here: %s", row.what, one.best, one.version, LINK), "WHISPER", nil, one.name)
+
+    for _, mine in pairs(addons) do
+      mine.db.told = type(mine.db.told) == "table" and mine.db.told or {}
+      mine.db.told[one.name] = one.best
+    end
+
+    herd:Update()
+  end
+end
+
+local NAMES = { B = "Bull Necessities by Moophisto", F = "Frostveil Finder", M = "MooRanks", T = "Moophisto's Tradesman Panel" }
+
+function herd:Update()
+  if not news then
+    news = Window("MooHerdNews", 430, 200, "New versions")
+    news.lines = Label(news, "GameFontHighlight", 18, -44, 394)
+    news.how = Label(news, "GameFontHighlightSmall", 18, -70, 394, "EbonForge updates it with one click. Or download it here and put the folders into Interface\\AddOns:")
+    news.link = Box(news, 24, -100, 280, LINK, 120)
+    news.copy = Button(news, "Copy", 316, -99, 96, function()
+      news.link:SetText(LINK)
+      news.link:SetFocus()
+      news.link:HighlightText()
+
+      if type(_G.CopyToClipboard) == "function" and pcall(_G.CopyToClipboard, LINK) then
+        news.copy:SetText(Speak("Copied"))
+      else
+        news.copy:SetText(Speak("Now Ctrl+C"))
+      end
+    end)
+    news.others = Label(news, "GameFontNormalSmall", 18, -100, 394, "You know these players, and theirs is old:")
+    news.rows = {}
+
+    for index = 1, ROWS do
+      local row = Button(news, "Tell them", 316, -100, 96, function(self) Tell(self) end)
+
+      row.words = Label(news, "GameFontHighlightSmall", 24, -100, 284)
+      news.rows[index] = row
+    end
+  end
+
+  local lines, behind, y = {}, Behind(), -44
+
+  for _, letter in ipairs(order) do
+    if self:News(letter) then
+      lines[#lines + 1] = format(Speak("%s %s is out, and you have %s."), addons[letter].name, self:News(letter), addons[letter].version)
+    end
+  end
+
+  news.lines:SetText(lines[1] and table.concat(lines, "\n") or Speak("You have the newest version that anybody here knows of."))
+  y = y - max(1, #lines) * 14 - 8
+
+  for _, part in ipairs({ news.how, news.link, news.copy }) do
+    if lines[1] then
+      part:Show()
+    else
+      part:Hide()
+    end
+  end
+
+  if lines[1] then
+    news.how:ClearAllPoints()
+    news.how:SetPoint("TOPLEFT", 18, y)
+    news.link:ClearAllPoints()
+    news.link:SetPoint("TOPLEFT", 24, y - 30)
+    news.copy:ClearAllPoints()
+    news.copy:SetPoint("TOPLEFT", 316, y - 29)
+    news.copy:SetText(Speak("Copy"))
+    news.link:SetText(LINK)
+    news.link:SetCursorPosition(0)
+    y = y - 64
+  end
+
+  if behind[1] then
+    news.others:Show()
+    news.others:ClearAllPoints()
+    news.others:SetPoint("TOPLEFT", 18, y)
+    y = y - 20
+  else
+    news.others:Hide()
+  end
+
+  for index, row in ipairs(news.rows) do
+    row.one = behind[index]
+
+    if row.one then
+      row.what = NAMES[row.one.letter] or "addon"
+      row.words:SetText(format("%s: %s %s", row.one.name, row.what, row.one.version))
+      row.words:ClearAllPoints()
+      row.words:SetPoint("TOPLEFT", 24, y - 5)
+      row:ClearAllPoints()
+      row:SetPoint("TOPLEFT", 316, y)
+      row.words:Show()
+      row:Show()
+      y = y - 25
+    else
+      row.words:Hide()
+      row:Hide()
+    end
+  end
+
+  news:SetHeight(-y + 16)
+  news:Show()
+  news:Raise()
+end
+
+-- The chat says it once for each login, and the window comes up by itself once for each version, but not in the middle of something.
+local function Announce()
+  if not startedAt or GetTime() - startedAt < SETTLE or UnitAffectingCombat("player") then
+    return
+  end
+
+  local open = false
+
+  for _, letter in ipairs(order) do
+    local version = herd:News(letter)
+    local run = version and spoken[letter] ~= version and herd.elsewhere and herd.elsewhere[letter]
+    local ok, told_ = pcall(run or type, "")
+
+    if run and ok and told_ == true then
+      spoken[letter], addons[letter].db.seen = version, version
+    end
+
+    if version and spoken[letter] ~= version then
+      spoken[letter] = version
+      DEFAULT_CHAT_FRAME:AddMessage(format("|cffffb347[%s]|r %s", addons[letter].name, format(Speak("Version %s is out, and you have %s. EbonForge updates it with one click, and the link is at the bottom of the window."),
+        version, addons[letter].version)))
+    end
+
+    if version and addons[letter].db.seen ~= version and not IsInInstance() then
+      addons[letter].db.seen, open = version, true
+    end
+  end
+
+  if open then
+    herd:Update()
+  end
+end
+
+-- A line for the bottom of a window: how many use this addon, whether there's a new version, and the ways to the two windows
 
 local function Link(parent, text, color, run, title, words)
   local link = CreateFrame("Button", nil, parent)
@@ -994,7 +1441,7 @@ local function Link(parent, text, color, run, title, words)
   end)
 
   function link:Write(words_)
-    words_ = Speak(words_)
+    words_ = words_ ~= "" and Speak(words_) or ""
 
     if self.words ~= words_ then
       self.words = words_
@@ -1026,13 +1473,30 @@ function herd:Footer(parent, letter)
   end, "Moophisto's herd", "How many players use this addon right now, and a good guess of how many different ones there have been. They're counted through a hidden chat "
     .. "channel.\n\nRight-click: don't count me, or count me again.")
   footer.count:SetPoint("LEFT")
+  footer.news = Link(footer, "", { 1, 0.82, 0 }, function() herd:Update() end, "New versions", "Players with this addon tell each other which version they have. Click for the link, and for people you know who have an old one.")
+  footer.news:SetPoint("LEFT")
   footer.ideas = Link(footer, "Ideas or bugs?", { 0.72, 0.68, 0.64 }, function() herd:Ideas() end, "Ideas or bugs?", "Message Moophisto on Discord: " .. DISCORD)
   footer.ideas:SetPoint("RIGHT")
   footer.tip = Link(footer, "Tip the creator", { 0.72, 0.68, 0.64 }, function() herd:Tip() end, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
   footer.tip:SetPoint("RIGHT", footer.ideas, "LEFT", -16, 0)
 
   function footer:Refresh()
-    self.count:Write(addons[letter] and herd:Words(letter) or "")
+    -- what's a module of the suite hears of the suite
+    local version = herd:News(addons.B and "B" or letter)
+    local behind = version and {} or Behind()
+    local words_ = version and format(Speak("Version %s is out!"), version) or behind[2] and format(Speak("%d people you know have an old version"), #behind) or behind[1] and format(Speak(
+      "%s has an old version"), behind[1].name) or ""
+
+    -- a new version is more important than how many there are, and people with an old one get the place next to it
+    self.count:Write(not version and addons[letter] and herd:Words(letter) or "")
+    self.news:Write(words_)
+    self.news:ClearAllPoints()
+
+    if version then
+      self.news:SetPoint("LEFT")
+    else
+      self.news:SetPoint("LEFT", self.count, "RIGHT", 14, 0)
+    end
     self.tip:Write("Tip the creator")
     self.ideas:Write("Ideas or bugs?")
   end
@@ -1216,6 +1680,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 
     if next(addons) then
       Safe(Work)
+      Safe(Announce)
     end
 
     for _, footer in ipairs(footers) do

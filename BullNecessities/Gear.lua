@@ -106,28 +106,17 @@ function Gear.Doubles(link)
   return select(9, GetItemInfo(link)) == "INVTYPE_2HWEAPON"
 end
 
--- What you wear there, or nil: { link, id, name, quality, level, icon, kind = the game's word for where it goes, enchant, gems = { number, ... },
--- empty = sockets without a gem, affix = its family, rank, foreign = it has one of the game's own endings, double = an affix counts double on it }
-function Gear.Worn(slot)
-  if wornAt ~= GetTime() and (wornAt < 0 or GetTime() - wornAt > 2) then
-    worn, wornAt = {}, GetTime()
-  end
-
-  if worn[slot] ~= nil then
-    return worn[slot] or nil
-  end
-
-  local link = GetInventoryItemLink("player", slot)
+-- What a link says: { link, id, name, quality, level, icon, kind = the game's word for where it goes, enchant, gems = { number, ... }, affix = its family, rank, foreign = it has one of the
+-- game's own endings, double = an affix counts double on it }, or nil
+local function Piece(link, picture)
   local parts = Parts(link)
   local name, _, quality, level, _, _, _, _, kind, icon = GetItemInfo(link or 0)
 
   if not link or not parts[1] then
-    worn[slot] = false
     return nil
   end
 
-  local one = { link = link, id = parts[1], name = name or match(link, "%[(.-)%]") or "?", quality = quality or 1, level = level or 0, icon = icon or GetInventoryItemTexture(
-    "player", slot), kind = kind, enchant = parts[2] or 0, gems = {}, empty = Empty(slot) }
+  local one = { link = link, id = parts[1], name = name or match(link, "%[(.-)%]") or "?", quality = quality or 1, level = level or 0, icon = icon or picture, kind = kind, enchant = parts[2] or 0, gems = {} }
   local data, ending = Data(), parts[7] or 0
   local affix = data and ending >= OLD and data.byEnchant[ending]
 
@@ -144,7 +133,27 @@ function Gear.Worn(slot)
   end
 
   one.double = kind == "INVTYPE_2HWEAPON" and Gear.Doubles(link) or false
-  worn[slot] = one
+
+  return one
+end
+
+-- What you wear there, or nil: what Piece says, and empty = sockets without a gem
+function Gear.Worn(slot)
+  if wornAt ~= GetTime() and (wornAt < 0 or GetTime() - wornAt > 2) then
+    worn, wornAt = {}, GetTime()
+  end
+
+  if worn[slot] ~= nil then
+    return worn[slot] or nil
+  end
+
+  local one = Piece(GetInventoryItemLink("player", slot), GetInventoryItemTexture("player", slot))
+
+  if one then
+    one.empty = Empty(slot)
+  end
+
+  worn[slot] = one or false
 
   return one
 end
@@ -413,6 +422,29 @@ function Gear.Has(link)
   return has
 end
 
+-- What the items themselves add up to, without gems and enchants: key of the stat -> how much of it. And how many of the pieces the game knows.
+function Gear.Sum(gear)
+  local sum, count = {}, 0
+
+  for _, one in pairs(gear or {}) do
+    local stats = GetItemStats and one[1] and GetItemStats("item:" .. one[1])
+
+    if type(stats) == "table" and next(stats) then
+      count = count + 1
+
+      for name, number in pairs(stats) do
+        local key = COUNTS[name] and COUNTS[name][1]
+
+        if key then
+          sum[key] = (sum[key] or 0) + number
+        end
+      end
+    end
+  end
+
+  return sum, count
+end
+
 -- slot -> the best piece in your bags that's better than what you wear: { bag, slot, link, name, quality, more = how many percent }
 function Gear.Better(build)
   if bagsAt and bagsAt.build == build and GetTime() - bagsAt.at < 5 then
@@ -466,6 +498,37 @@ end
 local ARMS = { INVTYPE_WEAPON = { 16, 17 }, INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 },
   INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 } }
 local SOON = 5                          -- levels until you can wear it, that's still worth keeping
+
+-- The gear in your bags that takes an affix, as Gear.Worn gives it, with bag and at = where it is, and goes = the place on the body that it's for. The best first.
+function Gear.Bagged()
+  local list = {}
+
+  for bag = 0, 4 do
+    for at = 1, GetContainerNumSlots(bag) or 0 do
+      local link = GetContainerItemLink(bag, at)
+      local kind = select(9, GetItemInfo(link or 0)) or ""
+      local goes = (FITS[kind] or ARMS[kind] or {})[1]
+      local one = goes and Piece(link, (GetContainerItemInfo(bag, at)))
+
+      if one and one.quality >= RARE then
+        one.bag, one.at, one.goes, one.empty = bag, at, goes, 0
+        list[#list + 1] = one
+      end
+    end
+  end
+
+  table.sort(list, function(a, b)
+    if a.quality ~= b.quality then
+      return a.quality > b.quality
+    elseif a.level ~= b.level then
+      return a.level > b.level
+    end
+
+    return a.bag * 100 + a.at < b.bag * 100 + b.at
+  end)
+
+  return list
+end
 
 -- How good what you wear there is, by the game's level of items. An off hand next to a two-handed weapon isn't empty.
 local function LevelAt(place)
@@ -549,6 +612,31 @@ function Gear.For(family, slot)
   local affix = Wish(family, Gear.Worn(slot))
 
   return affix and { slot = slot, worn = Gear.Worn(slot), affix = affix } or nil
+end
+
+-- the same for a piece in your bags
+function Gear.On(family, piece)
+  local affix = piece and Wish(family, piece)
+
+  return affix and { slot = piece.goes, worn = piece, affix = affix } or nil
+end
+
+-- Where the server finds it: what you wear is one bag for it, the backpack is a part of that, and it counts the places in the others from 0.
+function Gear.Spot(one)
+  local bag, at = one.worn.bag, one.worn.at
+
+  if not bag then
+    return BODY, one.slot - 1
+  end
+
+  return bag == 0 and BODY or 18 + bag, bag == 0 and 22 + at or at - 1
+end
+
+-- is it still where it was? Nothing else must get the affix, or be gone.
+function Gear.Still(one)
+  local bag = one.worn.bag
+
+  return (bag and GetContainerItemLink(bag, one.worn.at) or not bag and GetInventoryItemLink("player", one.slot)) == one.worn.link
 end
 
 -- What a build wants in a place, and what's missing: { place, worn, others, top, gem = { id, name }, better, affix = { family, name, what, sort, rank = the
@@ -661,8 +749,10 @@ function Gear.Put(one, most)
 
     mine.paying, mine.at = nil, GetTime()
 
-    if paid then
-      BN.Call(_G.ExtractionService.RequestApplyAffix, one.affix.spell, BODY, one.slot - 1)
+    if paid and not Gear.Still(one) then
+      mine.why = "it isn't where it was any more."
+    elseif paid then
+      BN.Call(_G.ExtractionService.RequestApplyAffix, one.affix.spell, Gear.Spot(one))
     else
       mine.why = "there's not enough gold."
     end

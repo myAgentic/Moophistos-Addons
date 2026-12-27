@@ -38,8 +38,26 @@ function api.BuyTomes()
   TP.BuyTomes()
 end
 
+-- any item, by the name that the game has for it
+function api.BuyNamed(name)
+  if type(name) == "string" and name ~= "" then
+    TP.BuyNamed(name)
+  end
+end
+
 function api.Close()
   TP.Close()
+end
+
+-- the list with the walkthroughs. page: the one for this page is picked already.
+function api.Walkthrough(page)
+  page = TP.HasPage(page) and page or nil
+
+  if not TP.Visible() then
+    TP.OpenUp(page or "home")
+  end
+
+  TP.Walkthrough(page)
 end
 
 function api.Shown()

@@ -199,6 +199,12 @@ function TP.SaveCells(store, whole, list)
   end)
 end
 
+local rooms = {}                        -- how many places the two of them have
+
+function TP.SaveRoom(store, room)
+  rooms[store] = room
+end
+
 -- which of the two the server shows right now: 0 the Extended bank, 1 the Warband bank, nil as long as it hasn't said
 function TP.ShownStore()
   return shown
@@ -460,6 +466,136 @@ function TP.Have(id)
   end
 
   return GetItemCount(id) or 0, counted[id] or 0
+end
+
+-- Stack by stack, for One bag
+
+local STORE = { extended = 0, warband = 1 }
+local INTO = 255                        -- "wherever there's room", for the server
+
+-- What lies in the banks while one is open: { { place = "bank", "extended" or "warband", bag, slot, id, key, link, icon, count, locked }, ... }, and which of them have told what's in them
+function TP.BankStacks()
+  local list, told = {}, { bank = true }
+
+  if not bankOpen then
+    return list, told
+  end
+
+  for _, bag in ipairs(OWN) do
+    for slot = 1, GetContainerNumSlots(bag) or 0 do
+      local link = GetContainerItemLink(bag, slot)
+
+      if link then
+        local icon, count, locked = GetContainerItemInfo(bag, slot)
+        local key = TP.Key(link)
+
+        list[#list + 1] = { place = "bank", bag = bag, slot = slot, id = TP.Id(key), key = key, link = link, icon = icon, count = count or 1, locked = locked }
+      end
+    end
+  end
+
+  for place, store in pairs(STORE) do
+    told[place] = full[store]
+
+    for _, cell in pairs(full[store] and cells[store] or {}) do
+      if cell.key then
+        list[#list + 1] = { place = place, bag = cell.bag, slot = cell.slot, id = cell.id, key = cell.key, count = cell.count }
+      end
+    end
+  end
+
+  return list, told
+end
+
+-- how many places of a bank are taken, and how many there are. nil as long as nobody knows.
+function TP.BankRoom(place)
+  local used, all = 0, 0
+
+  if place == "bank" then
+    for _, bag in ipairs(OWN) do
+      for slot = 1, GetContainerNumSlots(bag) or 0 do
+        used, all = used + (GetContainerItemLink(bag, slot) and 1 or 0), all + 1
+      end
+    end
+
+    return used, all
+  end
+
+  local store = STORE[place]
+
+  if not store or not full[store] then
+    return nil
+  end
+
+  for _ in pairs(cells[store]) do
+    used = used + 1
+  end
+
+  return used, rooms[store]
+end
+
+-- What you've clicked, one after the other. The server only moves things in the store that it shows, so that one is asked for first.
+local moves, working = {}, false
+
+local function Work()
+  local one = moves[1]
+
+  if not one or not bankOpen then
+    moves, working = {}, false
+    return
+  end
+
+  if shown == one.store then
+    table.remove(moves, 1)
+    _G.ExtBankMove(unpack(one.move))
+  elseif not one.asked then
+    one.asked = GetTime()
+    _G.ExtBankMove(240, one.store, 0, 0, 0)
+  elseif GetTime() - one.asked > PATIENCE then
+    table.remove(moves, 1)
+    TP.Tell("The bank hasn't answered.", true)
+  end
+
+  TP.After(0.1, Work)
+end
+
+local function Move(store, ...)
+  moves[#moves + 1] = { store = store, move = { ... } }
+
+  if not working then
+    working = true
+    Work()
+  end
+end
+
+-- into your bags
+function TP.TakeStack(stack)
+  if not bankOpen then
+    return false, "Open a bank first."
+  elseif stack.place == "bank" then
+    UseContainerItem(stack.bag, stack.slot)
+  else
+    Move(STORE[stack.place], FIRST + stack.bag, stack.slot, AWAY, 0, 0)
+  end
+
+  return true
+end
+
+-- out of your bags and into one of the banks
+function TP.PutStack(bag, slot, place)
+  if not bankOpen then
+    return false, "Open a bank first."
+  elseif place == "bank" then
+    UseContainerItem(bag, slot)
+  elseif place == "warband" and TP.realm.warband.open == false then
+    return false, "Your Warband bank isn't unlocked yet. That costs 1,000 gold once, at any bank."
+  elseif not TP.HasWarband() then
+    return false, "Is Ebonhold's own addon switched on?"
+  else
+    Move(STORE[place], bag, slot, INTO, 0, 0)
+  end
+
+  return true
 end
 
 -- Getting things out of the banks

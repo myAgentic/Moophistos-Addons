@@ -354,6 +354,9 @@ function FF.BuildEvent(parent, y)
     "Ctrl+click: travel close to him. Right-click: looted for today." }) do
     ui.Text(page, "GameFontDisableSmall", ui.PAD, y - (index - 1) * 14, ui.INNER):SetText(line)
   end
+
+  -- what the walkthrough points at
+  page.pieces = { merchant = { page.rows[1] }, bosses = { select(2, unpack(page.rows)) } }
 end
 
 local events = {}
