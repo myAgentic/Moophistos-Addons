@@ -1170,7 +1170,7 @@ local function CleanUp()
 end
 
 local function Load()
-  local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, copied = {}, member = {},
+  local defaults = { done = {}, aside = {}, spots = {}, seen = {}, feed = {}, member = {},
     ignored = {}, flagged = {}, pins = {}, moved = {}, names = {}, looted = {}, bosses = {}, tiers = {}, roles = {}, group = {}, places = {}, herd = {},
     possible = true, likely = false, tab = true, popup = true, sound = true, map = true, minimap = true, button = true,
     bossnews = true }
@@ -1229,62 +1229,6 @@ local function Load()
   end)
 
   FF.PRESENTS, FF.FOUND, FF.LIKELY = nil, nil, nil
-end
-
--- the first version of this lived inside EbonAPI and saved its finds there. Copy them over, whatever version of
--- EbonAPI is installed now, and take over its commands if it is still the old one.
-local function CopyFromEbonAPI()
-  local old = AutoCallboardRuntime
-
-  if old and old.InitFrostveil then
-    if old.state and old.state.frostveilFollow and old.SetField then
-      old.SetField("frostveilFollow", false)
-    end
-
-    SLASH_ACBFROSTVEIL1, SLASH_ACBFROSTVEIL2, SlashCmdList.ACBFROSTVEIL = nil, nil, nil
-
-    if type(hash_SlashCmdList) == "table" then
-      hash_SlashCmdList["/FROSTVEIL"], hash_SlashCmdList["/FV"] = FF.ArrowCommand, FF.WindowCommand
-    end
-  end
-
-  local book = EbonAPIDB and EbonAPIDB.addons and EbonAPIDB.addons.AutoCallboard
-  local copied = 0
-
-  book = book and book.account and book.account.frostveil
-
-  for _, spot in ipairs(book and book.spots or {}) do
-    local key = format("%s%d:%.1f:%.1f", spot.rough and "seen" or "", spot.map, spot.x, spot.y)
-    local kind = spot.kind == "gift" and "g" or "p"
-    local zone = FF.ZoneNamed(spot.zone or "")
-
-    zone = zone and FF.Inside(zone, spot.map, spot.x, spot.y) and zone or FF.ZoneOf(spot.map, spot.x, spot.y)
-
-    if zone and not db.copied[key] then
-      db.copied[key] = true
-
-      if not spot.rough then
-        -- it saved a spot when you opened something there
-        local px, py = FF.Percent(zone, spot.x, spot.y)
-        local put, news = FF.Put(zone, kind, px, py, nil, "mine", UnitName("player"), time())
-
-        FF.Note(put)
-        db.done[put.key] = time()
-        copied = copied + 1
-
-        if news then
-          FF.Spread("found", put)
-        end
-      elseif not FF.Nearest(zone[3], spot.x, spot.y, SIGHT, function(s) return not s.radius or s.source == "seen" end) then
-        Seen(zone, spot.x, spot.y, nil, kind)
-      end
-    end
-  end
-
-  if copied > 0 then
-    FF.changed = FF.changed + 1
-    FF.Say("copied %d opened spots from EbonAPI. Everyone in the channel gets them too.", copied)
-  end
 end
 
 local frame = CreateFrame("Frame")
@@ -1365,7 +1309,6 @@ frame:SetScript("OnUpdate", function(_, elapsed)
       buffCount, buffEnds = ReadBuff()
       buffCount, buffEnds = buffCount or 0, buffEnds or 0
       gifts = FF.Gifts()
-      CopyFromEbonAPI()
 
       if cleaned then
         FF.Say("removed %d wrong %s that an older version had put on your list by mistake.", cleaned,

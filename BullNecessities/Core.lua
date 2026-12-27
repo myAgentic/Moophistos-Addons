@@ -11,6 +11,9 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.VERSION = GetAddOnMetadata(ADDON, "Version")
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
 BN.ART = "Interface\\AddOns\\" .. ADDON .. "\\Art\\"
+-- Another addon that many players have, by the name that it has in the game. What its players tell each other can be heard, see Api.lua, Ear.lua and Heard.lua, and for some
+-- jobs only one of the two should be at work, see Ebonhold.lua.
+BN.OTHER = "EbonAPI"
 
 -- Settings. What isn't in the saved ones comes from here.
 
@@ -75,7 +78,7 @@ local DEFAULTS = {
   portaltrip = false,                   -- teleport to the next one by itself when you've survived one
   portalmap = true,                     -- all open ones are on the world map
   -- By the Tomes
-  ear = true,                           -- without EbonAPI: listen to what its players tell each other
+  ear = true,                           -- listen to what other players tell each other about their builds
   setup = true,                         -- trade setups with other players: what you play for what they play
   echoes = true,                        -- take the Echoes of the build that you follow
   think = 4,                            -- seconds that you have to say no

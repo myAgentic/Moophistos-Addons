@@ -1,6 +1,6 @@
 -- The wishlist: which Echo tomes your characters still need. Most of it comes from builds. The one that a character follows in Bull Necessities by
--- Moophisto comes first, and with one of those the builds of others only count when you tick them. EbonAPI has builds, too, and it keeps those of all
--- your characters in one place. The Echo journal has others, but only shows them to the character that's logged in, so they are remembered here.
+-- Moophisto comes first, and with one of those the builds of others only count when you tick them. Another addon that many players have, see
+-- TP.OTHER, has builds, too, and it keeps those of all your characters in one place. The Echo journal has others, but only shows them to the character that's logged in, so they are remembered here.
 -- Everybody else brings in a build with a code from the Echo Builder. And single tomes can be added by hand. Every build says how many of its
 -- tomes are known already.
 
@@ -214,9 +214,9 @@ local function FromSuite(name, class, add)
   end
 end
 
--- EbonAPI: the build that a character aims for, that's its button Wish, the favorites for that class, and the Echoes that it hunts
-local function FromEbonAPI(name, class, add)
-  local api, db = _G.EbonAPI, _G.EbonAPIDB
+-- The other addon: the build that a character aims for, that's its button Wish, the favorites for that class, and the Echoes that it hunts
+local function FromOther(name, class, add)
+  local api, db = _G[TP.OTHER], _G[TP.OTHER .. "DB"]
   local saved = type(db) == "table" and type(db.addons) == "table" and db.addons.EbonBuilds
 
   if type(api) ~= "table" or type(saved) ~= "table" then
@@ -231,8 +231,8 @@ local function FromEbonAPI(name, class, add)
     if type(one) == "table" and (id == aim or one.class == class) then
       local title = TP.BuildName(one.name)
 
-      add({ id = "api:" .. tostring(id), name = title ~= "" and title or "EbonAPI build", from = id == aim and "Your wish in EbonAPI"
-        or "A favorite in EbonAPI", why = format("from your EbonAPI build %s", title), on = id == aim, order = id == aim and 1 or 7,
+      add({ id = "api:" .. tostring(id), name = title ~= "" and title or "A build", from = id == aim and "Your wish in another addon"
+        or "A favorite in another addon", why = title ~= "" and format("from your build %s in another addon", title) or "from your build in another addon", on = id == aim, order = id == aim and 1 or 7,
         items = TomesFor(one.echoes, class) })
     end
   end
@@ -266,7 +266,7 @@ local function FromEbonAPI(name, class, add)
     echoes[#echoes + 1] = best
   end
 
-  add({ id = "hunt", name = "Echoes you hunt", from = "Wishes in EbonAPI", why = "because you hunt it in EbonAPI", on = true, order = 4,
+  add({ id = "hunt", name = "Echoes you hunt", from = "Wishes in another addon", why = "because you hunt it in another addon", on = true, order = 4,
     items = TomesFor(echoes, class) })
 end
 
@@ -332,7 +332,7 @@ local function Builds(name, person)
 
   local function Add(build)
     if #build.items == 0 and not build.bull or not build.yours and names[lower(build.name)] then
-      return                            -- EbonAPI puts the build that you wish for into the journal, too
+      return                            -- the other addon puts the build that you wish for into the journal, too
     end
 
     names[lower(build.name)] = true
@@ -364,7 +364,7 @@ local function Builds(name, person)
   end
 
   FromSuite(name, person.class, Add)
-  FromEbonAPI(name, person.class, Add)
+  FromOther(name, person.class, Add)
   FromYou(person, Add)
   FromJournal(person, Add)
 
@@ -405,8 +405,8 @@ local function Read(name, person)
   return one
 end
 
--- Your characters on this realm that wish for something, the one that you're on first. EbonAPI can know some that have never been here with
--- this panel. Nobody can say then which tomes they know.
+-- Your characters on this realm that wish for something, the one that you're on first. The other addon can know some that have never been here
+-- with this panel. Nobody can say then which tomes they know.
 function TP.People()
   local list, seen = {}, {}
 
@@ -426,7 +426,7 @@ function TP.People()
     Add(name, person)
   end
 
-  local db = _G.EbonAPIDB
+  local db = _G[TP.OTHER .. "DB"]
   local saved = type(db) == "table" and type(db.addons) == "table" and db.addons.EbonBuilds
   local realm, favorites = "-" .. GetRealmName(), type(saved) == "table" and type(saved.account) == "table" and saved.account.favorites
 

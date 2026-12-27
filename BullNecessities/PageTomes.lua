@@ -206,7 +206,7 @@ end
 
 local function BuildSide(frame)
   part.where = UI.Choice(frame, 0, 0, { { "mine", "Yours", 93 }, { "others", "Others", 94,
-    "Builds for every class, the best ones first: from Ebonhold's website, from players with this addon or EbonAPI, and from the Echo journal." } }, function() return where end, function(value)
+    "Builds for every class, the best ones first: from Ebonhold's website, from other players, and from the Echo journal." } }, function() return where end, function(value)
     where, preview, previewOf, editing = value, nil, nil, false
     Write()
 
@@ -315,7 +315,7 @@ local function Endless(setup)
   return words and "\n\n" .. words .. "." or ""
 end
 
-local FROM = { web = "on the website", setup = "at level 80", herd = "shares it", api = "has EbonAPI", game = "in the Echo journal" }
+local FROM = { web = "on the website", setup = "at level 80", herd = "shares it", api = "in the game", game = "in the Echo journal" }
 
 -- the ten highest ranked players of the class
 local function Leaders()
@@ -328,7 +328,7 @@ local function Leaders()
       or format("%d points, gear level %d", one.points, one.level), tipTitle = format("%s, number %d", one.name, one.rank), tip = format("%d points on the season's leaderboard%s, as of December 27, gear level %d. "
       .. "Gear, enchants and stats are real, from the armory.%s", one.points, one.first > 0 and format(", first in %s", BN.Plural(one.first, "place")) or "", one.level, theirs and
       " So are the Echoes, because this player has shared them." or " The Echoes aren't public, so you see a real build of somebody else that goes best with these stats.") .. (said and format(
-      "\n\nEbonAPI knows this player's %s.", BN.Heard.Words(said)) or ""), run = function()
+      "\n\nKnown of this player: %s.", BN.Heard.Words(said)) or ""), run = function()
         LookAt((BN.Know.FromLeader(one)), "top" .. one.name)
         tab = "gear"
       end }
@@ -1332,7 +1332,7 @@ local function Trees(build, mine)
     part.learn:Usable(button[2] ~= nil)
   end
 
-  part.blank:SetText(open and "" or not own and (build.talents and short or "Nobody has told talents for this class and role yet.\n\nEbonAPI's players at level 80 say theirs when they log in, so this fills up while you play.") or build.guess and "Nobody has shared talents for this class yet." or mine and "No talents in this build yet." or "No talents in it.")
+  part.blank:SetText(open and "" or not own and (build.talents and short or "Nobody has told talents for this class and role yet.\n\nMany players at level 80 say theirs when they log in, so this fills up while you play.") or build.guess and "Nobody has shared talents for this class yet." or mine and "No talents in this build yet." or "No talents in it.")
   part.points:SetText(editing and format("%s of %d points. Click: one more. Right-click: one less.", sum > Talents.Most() and UI.EMBER .. sum .. "|r" or sum, Talents.Most()) or from and not button and Hue(from) or not mine and format("%d points", sum) or state and
     (state.done == state.total and "You have all of them." or format("You have %d of %d.%s", state.done, state.total, state.elsewhere > 0 and format(" %s elsewhere.", BN.Plural(
     state.elsewhere, "point is", "points are")) or state.free == 0 and " More come with your next level." or "")) or "")

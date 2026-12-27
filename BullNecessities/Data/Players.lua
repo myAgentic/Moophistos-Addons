@@ -1,4 +1,4 @@
--- Echo builds of real players on the Fresh Start realm, so that nobody begins with an empty list: what EbonAPI's players had told each other until December 27, 2026. Made by data/players.py.
+-- Echo builds of real players on the Fresh Start realm, so that nobody begins with an empty list: what players had told each other in the game until December 27, 2026. Made by data/players.py.
 -- One text for each build: name, slot, the day when it was made (days since 1970), the Echoes, and the locked ones. Every Echo is four signs for its number minus 200000 and one for how often,
 -- like in the channel itself. A newer one that's heard while you play takes its place, see Api.lua.
 
@@ -534,7 +534,7 @@ BN.PLAYERS = {
   },
 }
 
--- Talent trees and glyphs that EbonAPI's players have, without their names: class -> role -> trees as in a build, and six glyphs each
+-- Talent trees and glyphs that players have, without their names: class -> role -> trees as in a build, and six glyphs each
 BN.PLAYED = {
   WARRIOR = { dps = {
     talents = { "0522030023300155002012003231251-0505013550010053300511351-2300005", "3022030023330155202112203231251-3205300550511051320511251-", "3502001123305155202112003001251-3505013550010053321511051-202", "3022030023330155202112203231251-3205300550511052320511151-", "0522200123305155002102010001251-3505300550510253321511351-", "05223201230001551020120032002-35200035-252012511252002152001323321", "0322302123330155202012013231251-3555013502510053300511-2" },

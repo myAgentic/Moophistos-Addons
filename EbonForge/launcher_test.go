@@ -629,7 +629,7 @@ func TestSwapGoesBack(t *testing.T) {
 
 func TestLinks(t *testing.T) {
 	for link, want := range map[string]string{
-		"https://github.com/Siphelis/EbonAPI":                             "Siphelis/EbonAPI",
+		"https://github.com/tjcrs/EbonBags":                               "tjcrs/EbonBags",
 		" http://www.github.com/a/b.git ":                                 "a/b",
 		"github.com/a/b/releases/latest":                                  "a/b",
 		"https://github.com/biboups/Greedy-Scavenger---Custom-UI/":        "biboups/Greedy-Scavenger---Custom-UI",

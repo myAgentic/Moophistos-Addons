@@ -31,7 +31,7 @@ local quiet = 0                         -- a new life has just begun: what the s
 
 -- A pick: { id, level, others = what lay next to it, rolled = what was rolled away before, banished, who, parent = the pick that was forgotten for
 -- it, lost = the level when it was forgotten }. As a text it takes a fraction of the room.
--- who: a this addon, y you, e Ebonhold's own auto accept, o EbonAPI, u made better with an orb, x nobody saw it
+-- who: a this addon, y you, e Ebonhold's own auto accept, o another addon, u made better with an orb, x nobody saw it
 
 local function Write(pick)
   return format("%d;%d;%s;%s;%s;%s;%d;%d", pick.id, pick.level, concat(pick.others or {}, "."), concat(pick.rolled or {}, "."), concat(pick.banished or {}, "."),

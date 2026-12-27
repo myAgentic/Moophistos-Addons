@@ -181,7 +181,7 @@ func readFacts(folder string, s *fileSource) *facts {
 	f.Version = info["version"]
 	f.Game, _ = strconv.Atoi(info["interface"])
 	f.PartOf = info["x-part-of"]
-	f.Follows = words(info["x-ebonapi-legacy"]) // that's how EbonAPI says it, and it leaves its own version off then
+	f.Follows = words(info["x-ebonapi-legacy"]) // whoever takes the place of others names them there, and leaves the own version off then
 	f.Knows = words(info["optionaldeps"])
 	for _, key := range slices.Sorted(maps.Keys(info)) {
 		if strings.HasPrefix(key, "dep") || key == "requireddeps" {

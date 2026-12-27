@@ -1,6 +1,6 @@
--- Passing on what was heard. EbonAPI's players say their talents once a day, and only those who are online right then hear them. So everybody with this addon tells the others what he has
+-- Passing on what was heard. Players say their talents once a day, and only those who are online right then hear them. So everybody with this addon tells the others what he has
 -- heard, a little at a time: two players in one line, and the more of us there are, the longer until his next line. What somebody has said a short while ago isn't said again. Everybody's
--- own talents go along, so that they show up even without EbonAPI.
+-- own talents go along, so that they show up in any case.
 --   t;<letters of class and role><day>,<name>,<talents>,<glyphs>;<another one>;?
 -- And whoever plays a class whose trees look different in the game than on the website says how they look, because the codes can't be read without that:
 --   y;<letter of the class><tree>;<row, column and points of every talent>;?

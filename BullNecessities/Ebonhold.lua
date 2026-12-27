@@ -288,23 +288,23 @@ function BN.FinderBonus()
   return bonus ~= nil and bonus.day, bonus ~= nil and bonus.week
 end
 
--- EbonAPI, which most players have, can do some of this by itself, too: its folder, whether it does that right now, and its own way to switch it
--- off. The first only asks, the second only happens after your click.
+-- The other addon that many players have can do some of this by itself, too: its folder, whether it does that right now, and its own way to switch
+-- it off. The first only asks, the second only happens after your click.
 local RIVALS = {
-  board = { "EbonAPI-AutoCallboard", function()
+  board = { BN.OTHER .. "-AutoCallboard", function()
     local state = _G.AutoCallboardRuntime.state
 
     return state.autoClaim or state.autoCurrentZoneQuest or state.autoCurrentInstanceQuest
   end },
-  echoes = { "EbonAPI-EbonBuilds", function() return _G.EbonBuilds.Settings.AutomationOn() end, function() _G.EbonBuilds.Settings.SetAutomation(false) end },
+  echoes = { BN.OTHER .. "-EbonBuilds", function() return _G.EbonBuilds.Settings.AutomationOn() end, function() _G.EbonBuilds.Settings.SetAutomation(false) end },
   -- it decides about the Echo out of your memory even while it doesn't take any others
-  memory = { "EbonAPI-EbonBuilds", function() return _G.EbonBuilds.Settings.SouvenirsOn() end, function() _G.EbonBuilds.Settings.SetSouvenirs(false) end },
-  tree = { "EbonAPI-SkilltreeAutoload", function() return _G.SkillTreeAutoLoad.Data.IsAutoAdd() end, function() _G.SkillTreeAutoLoad.Data.SetAutoAdd(false) end },
+  memory = { BN.OTHER .. "-EbonBuilds", function() return _G.EbonBuilds.Settings.SouvenirsOn() end, function() _G.EbonBuilds.Settings.SetSouvenirs(false) end },
+  tree = { BN.OTHER .. "-SkilltreeAutoload", function() return _G.SkillTreeAutoLoad.Data.IsAutoAdd() end, function() _G.SkillTreeAutoLoad.Data.SetAutoAdd(false) end },
 }
 
 -- does it do the same by itself right now? It can be switched on and off while the game runs, so this looks every time.
 function BN.Rival(what)
-  if type(_G.EbonAPI) ~= "table" or not IsAddOnLoaded(RIVALS[what][1]) then
+  if type(_G[BN.OTHER]) ~= "table" or not IsAddOnLoaded(RIVALS[what][1]) then
     return false
   end
 
@@ -320,12 +320,12 @@ function BN.RivalView(what, does, off)
     return nil
   end
 
-  return { title = format("EbonAPI %s, too", does), line = "two at once get in each other's way", sign = "Head", button = { "Switch it off", function()
+  return { title = format("Another addon %s, too", does), line = "two at once get in each other's way", sign = "Head", button = { "Switch it off", function()
     pcall(RIVALS[what][3])
-    BN.Say(BN.Rival(what) and "I couldn't switch it off. EbonAPI's own window has the switch." or "It's off in EbonAPI, and I do it now. EbonAPI's own window has the switch.")
+    BN.Say(BN.Rival(what) and "I couldn't switch it off. The other addon's own window has the switch." or "It's off in the other addon, and I do it now. Its own window has the switch.")
     BN.Changed()
-  end, "Switches it off in EbonAPI, for this character. Then I do it." }, other = { "Leave it on", function()
+  end, "Switches it off in the other addon, for this character. Then I do it." }, other = { "Leave it on", function()
     off()
     BN.Changed()
-  end, "EbonAPI goes on, and I leave it alone." } }
+  end, "The other addon goes on, and I leave it alone." } }
 end

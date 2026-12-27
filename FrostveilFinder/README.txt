@@ -1,10 +1,10 @@
-Frostveil Finder 2.2.1
+Frostveil Finder 2.2.2
 One of Moophisto's Addons, for Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
 Presents are green) and a window, and remembers what you opened (each one opens once per account). Finds the world
 bosses of the event, says when they come back, finds a group for them, and travels to the nearest waystone. Everything
-new is shared live with everyone who has the addon. It works on its own, EbonAPI is not needed.
+new is shared live with everyone who has the addon. It works on its own, no other addon is needed.
 
 TERMS OF USE
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the
@@ -36,7 +36,6 @@ NEW IN 2.1
 - Save now: the game only writes down what you've opened when you log out or reload, so a crash used to take all of it. The button on
   that page, or /fv save, saves it right away. Every 25 finds a line in chat reminds you.
 - Finds from before 2.1 have no name. One click gives them to the character that you're on.
-- With EbonAPI you get a notice when there's a newer version, with a button for the download.
 - All windows can be dragged, and stay where you've put them.
 - At the bottom of the window: how many players use this addon right now and how many there have been, "Tip the creator", which
   opens a mail to Moophisto where you only type the gold, and "Ideas or bugs?" with his Discord name, ibryguy.
@@ -81,10 +80,6 @@ INSTALL
 2. Unzip, so you end up with Interface\AddOns\FrostveilFinder\FrostveilFinder.toc
    If you have an older version, overwrite it. Your spots and settings stay.
 3. Start the game. The first time, the window opens by itself.
-
-If you used the tracker inside EbonAPI: leave EbonAPI on for your first login with this addon. It copies the
-spots you saved there, counts them as opened, and sends them to everyone in the channel. The old tracker is
-switched off, and /fv and /frostveil belong to this addon.
 
 
 WORLD BOSS SCANNER

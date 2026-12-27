@@ -581,7 +581,7 @@ local function Value(version)
   return major and tonumber(major) * 1e6 + tonumber(minor) * 1e3 + (tonumber(patch) or 0) or 0
 end
 
--- "a newer version is out", once two players have it. With EbonAPI there's a window for that, see Updates.lua.
+-- "a newer version is out", once two players have it. Some players get a window for that, see Updates.lua.
 local function Hear(version, sender)
   if not newer.told and #version < 9 and Value(version) > Value(FF.VERSION) then
     if newer.name and newer.name ~= sender then

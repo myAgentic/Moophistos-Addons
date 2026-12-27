@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.4
+Moophisto's Tradesman Panel 1.4.1
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -31,8 +31,8 @@ NEW IN 1.4
 
 - Opening the panel opens the auction house, too, if you own the Toolbelt's one. /mtp or a click on Moophisto at the minimap, and you can buy.
   The same again closes both. The settings can switch that off, and without the Toolbelt's one everything is like before.
-- The wishlist goes by the build that you follow in Bull Necessities by Moophisto, on all of your characters. An old wish in EbonAPI or in the
-  Echo journal is still on the list at the left, but only counts when you tick it.
+- The wishlist goes by the build that you follow in Bull Necessities by Moophisto, on all of your characters. An old wish in another addon or in
+  the Echo journal is still on the list at the left, but only counts when you tick it.
 - "Buy" on an affix or on the missing tomes of a build in Bull Necessities by Moophisto leads straight to its auctions here.
 - Affixes that your build wants stand out: golden while you don't know them yet, green when you do. That's the build that you follow in
   Bull Necessities by Moophisto. "In my build" at the left shows only those, also the ones that nobody sells, and the first page says when
@@ -79,8 +79,8 @@ Buy
                (up to 10,000 gold), or you meet. The answers are here.
 Echo tomes
   TomeSearch   Your wishlist for Echo tomes, for all of your characters. The build that you follow in Bull Necessities by Moophisto comes
-               first. Builds from EbonAPI and the wishlists in the Echo journal come in by themselves, too, each with its progress: how many
-               of its tomes you know, which ones are missing, and what those cost. A tick says whether a build counts. "Import build" takes
+               first. Builds in other addons and the wishlists in the Echo journal come in by themselves, too, each with its progress: how
+               many of its tomes you know, which ones are missing, and what those cost. A tick says whether a build counts. "Import build" takes
                a code or a link from the Echo Builder on project-ebonhold.com. The plus and minus signs add and remove single tomes.
   Lasso Tome   Lies in wait for a tome. Every line in TomeSearch has a box "Max price" with a recommended price in gray: take it or type
                your own, and press "Lasso". As long as the panel is open at the auction house, it looks again and again. When one costs that

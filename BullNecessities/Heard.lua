@@ -1,20 +1,20 @@
--- Who plays which talents and glyphs. The game shows no talents of others on Ebonhold. But since version 3.3.0 every player of level 80 whose EbonAPI has its part EbonSpecs on tells
--- them to all others: once a day, and a few minutes after a change. This listens along at EbonAPI's own door to its hidden channel, or in the channel itself when you don't have EbonAPI,
--- see Ear.lua, and keeps by name what it hears. Nobody can be asked for it, so it fills up while one plays, and players with this addon pass on what they have heard, see Relay.lua.
+-- Who plays which talents and glyphs. The game shows no talents of others on Ebonhold. But many players of level 80 have another addon that tells them to all others: once a day, and a few
+-- minutes after a change. This listens along, at that addon's own door to its hidden channel when you have it, too, or else in the channel itself, see Ear.lua, and keeps by name what it
+-- hears. Nobody can be asked for it, so it fills up while one plays, and players with this addon pass on what they have heard, see Relay.lua.
 --
--- What's new to the one who says it comes as a whole, everything else as a short sign. EbonAPI knows what the signs mean for your own class. For the other classes only those can be read
--- that have been heard as a whole once.
+-- What's new to the one who says it comes as a whole, everything else as a short sign. The other addon knows what the signs mean for your own class. For the other classes only those can be
+-- read that have been heard as a whole once.
 
 local _, BN = ...
 
 local floor, max = math.floor, math.max
 local byte, find, format, lower, match, sub = string.byte, string.find, string.format, string.lower, string.match, string.sub
 
-local THEIRS, WORD = "EbonAPI", "T"     -- who says it in the channel, and its word for talents
+local THEIRS, WORD = BN.OTHER, "T"      -- who says it in the channel, and its word for talents
 local LIST = "Talents"                  -- its list of whole trees and glyphs has this name, and the letter of the class
 local TREE, GLYPHS = "T", "G"
 local DAY = 86400
-local HALF = 15                         -- EbonAPI itself only remembers in which half of a month it heard something
+local HALF = 15                         -- that addon itself only remembers in which half of a month it heard something
 local OLD = 45                          -- days until somebody's talents are forgotten
 local KEPT, OTHERS = 250, 150           -- players at most, of your class and of each other one
 local LONGEST = 32                      -- signs of a whole code at most
@@ -61,7 +61,7 @@ local function Store(class)
 end
 
 local function Keys()
-  local theirs = _G.EbonAPI
+  local theirs = _G[THEIRS]
 
   return type(theirs) == "table" and type(theirs.Keys) == "table" and theirs.Keys or {}
 end
@@ -569,9 +569,9 @@ function Heard.TakeShape(name, letter, tab, text)
   return true
 end
 
--- what EbonAPI itself remembers of the players of your class, from before this addon was listening
+-- what the other addon itself remembers of the players of your class, from before this one was listening
 local function Theirs(letter)
-  local list = _G.EbonAPIDB
+  local list = _G[THEIRS .. "DB"]
 
   for _, step in ipairs({ "addons", THEIRS, "account", "voices", letter }) do
     list = type(list) == "table" and list[step] or nil
@@ -690,7 +690,7 @@ function Heard.Usual(class, role)
   local best = { at = GetTime() }
 
   for which, field in ipairs({ "talents", "glyphs" }) do
-    -- EbonAPI has counted for your own class, too, and it may have been there for longer
+    -- the other addon has counted for your own class, too, and it may have been there for longer
     local theirs, told = class == BN.class and BN.Api[which == 1 and "Trees" or "GlyphSets"]() or {}, 0
 
     for _, one in ipairs(theirs) do
@@ -738,10 +738,10 @@ function Heard.Words(one)
 end
 
 BN.On("PLAYER_LOGIN", function()
-  local theirs = _G.EbonAPI
+  local theirs = _G[THEIRS]
   local channel = type(theirs) == "table" and type(theirs.Channel) == "table" and theirs.Channel or {}
 
-  -- An older EbonAPI has no such word, then nothing ever comes
+  -- an older one has no such word, then nothing ever comes
   if type(channel.on) == "function" then
     pcall(channel.on, THEIRS, WORD, function(sender, text) BN.Safe(Heard.Listen, sender, text) end)
   end

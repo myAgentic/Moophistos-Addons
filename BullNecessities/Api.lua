@@ -1,6 +1,5 @@
--- What other players have, as far as EbonAPI knows it. Its players tell each other their builds, and since version 3.3.0 their talents and glyphs,
--- too, through a hidden channel of its own. It keeps all of that, and hands it out at a door that's meant for other addons. Without EbonAPI there's
--- what Ear.lua has heard in that channel.
+-- What other players have. Many of them have an addon that tells the others their builds, talents and glyphs through a hidden channel. It keeps all
+-- of that, and hands it out at a door that's meant for other addons. Whoever doesn't have it gets what Ear.lua has heard in that channel.
 
 local _, BN = ...
 
@@ -189,10 +188,10 @@ function Api.Builds(class)
   return both[class].list, reading
 end
 
--- Talents and glyphs, only for your own class, and only while its part EbonSpecs is switched on: { { role = "tank"/"healer"/"dps", n = players with
+-- Talents and glyphs, only for your own class, and only while its part for them is switched on: { { role = "tank"/"healer"/"dps", n = players with
 -- exactly these, talents = text or glyphs = { six spells } }, ... }, the most used first
 local function Shared(what, field, turn)
-  local theirs, list = _G.EbonAPI, {}
+  local theirs, list = _G[BN.OTHER], {}
   local all = type(theirs) == "table" and type(theirs.Talents) == "table" and BN.Call(theirs.Talents[what])
 
   for _, one in ipairs(type(all) == "table" and all or {}) do

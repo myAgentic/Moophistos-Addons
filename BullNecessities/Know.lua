@@ -2,7 +2,7 @@
 --   web    the community page of Ebonhold's website, since December 1, 2026, because older ones are from before the fresh start servers
 --   setup  level 80 players with this addon, who share everything that they have
 --   herd   builds that players with this addon share themselves
---   api    the players of EbonAPI, when it's installed, too
+--   api    all other players who tell theirs in the game
 --   game   Ebonhold's own Echo journal
 --   top    the ten highest ranked players of the class on the season's leaderboard. They have a list of their own, because the website only shows their gear.
 -- A build with an Echo that isn't in the game any more is from before that, too, and never shows. Only on the website, where every build has its day, a few
@@ -50,7 +50,7 @@ local Echoes = BN.Echoes
 local Know = {}
 
 BN.Know = Know
-Know.SOURCES = { { "all", "All builds" }, { "top", "Top Leaderboard Builds" }, { "web", "From the website" }, { "setup", "Level 80 setups" }, { "herd", "Players with this addon" }, { "api", "Players with EbonAPI" }, {
+Know.SOURCES = { { "all", "All builds" }, { "top", "Top Leaderboard Builds" }, { "web", "From the website" }, { "setup", "Level 80 setups" }, { "herd", "Players with this addon" }, { "api", "Other players" }, {
   "game", "Echo journal" } }
 
 local made = {}                         -- class -> { at, list, common, most, voices }
@@ -230,7 +230,7 @@ local function Turn(one)
     if one.said then
       build.talents, build.glyphs = one.said.talents, one.said.glyphs
       build.from = { talents = one.said.talents and (one.maybe and "Real, but this player may use them with another build." or "Real: told by this player's own addon.") or nil }
-      build.note = format("Echoes, %s as EbonAPI knows them from this player.", BN.Heard.Words(one.said))
+      build.note = format("Echoes, %s as this player has told them.", BN.Heard.Words(one.said))
     end
 
     return build
@@ -261,10 +261,10 @@ local function Collect(class)
 
     if groups and all > 0 then
       one.groups, one.all, one.class, one.role = groups, all, class, one.role or RoleOf(groups, class)
-      -- EbonAPI's players also say which talents they play, for each role
+      -- these players also say which talents they play, for each role
       one.said = one.source == "api" and BN.Heard.Of(one.by, class, BN.Api.Role(one.role)) or nil
 
-      -- EbonAPI may see another role in the same Echoes. Then it's what this player has told last.
+      -- the addon that said it may see another role in the same Echoes. Then it's what this player has told last.
       if one.source == "api" and not one.said then
         one.said = BN.Heard.Of(one.by, class)
         one.maybe = one.said ~= nil or nil
@@ -631,7 +631,7 @@ local function Dress(build, said)
 end
 
 -- Top Leaderboard Builds: the ten highest ranked players of a class. The website shows what they wear and their stats, and nothing of their Echoes, affixes or talents. When one of
--- them has shared a build somewhere else, that one's Echoes go with it. When his EbonAPI has said his talents, those are real, and so are his affixes when somebody has looked at him.
+-- them has shared a build somewhere else, that one's Echoes go with it. When he has told his talents, those are real, and so are his affixes when somebody has looked at him.
 local leaders = {}
 
 local function LeaderGear(text)

@@ -25,7 +25,7 @@ local drawn                             -- what's on the canvas: life, view, ver
 
 local RGB = { [0] = { 0.72, 0.72, 0.74 }, { 0.3, 0.85, 0.3 }, { 0.32, 0.62, 1 }, { 0.76, 0.5, 0.98 }, { 1, 0.6, 0.2 } }
 local MONEY = { ash = { 1, 0.78, 0.35 }, shard = { 0.45, 0.76, 1 }, essence = { 0.82, 0.5, 1 }, artisan = { 0.5, 0.9, 0.55 } }
-local WHO = { a = "picked by Bull Necessities by Moophisto", y = "picked by you", e = "picked by Ebonhold's auto accept", o = "picked by EbonAPI", u = "made better with an orb",
+local WHO = { a = "picked by Bull Necessities by Moophisto", y = "picked by you", e = "picked by Ebonhold's auto accept", o = "picked by another addon", u = "made better with an orb",
   x = "nobody saw how it came" }
 
 local function Life()

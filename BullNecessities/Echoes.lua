@@ -473,7 +473,7 @@ function Echoes.Decide(cards, build)
 
   -- An Echo out of your memory lies on the table alone. Whoever wants another one loses it for this climb, so that's never done for you.
   if memory and BN.Rival("memory") then
-    return { act = "ask", card = memory.card, why = "from your memory. EbonAPI decides about those, its switch for souvenirs is on", yours = true, all = judged }
+    return { act = "ask", card = memory.card, why = "from your memory. Another addon decides about those, its switch for souvenirs is on", yours = true, all = judged }
   elseif memory and not memory.wanted then
     return { act = "ask", card = memory.card, why = memory.never and "from your memory, and on your never list" or "from your memory, not on your list", yours = true, all = judged }
   elseif memory then
@@ -705,7 +705,7 @@ function Echoes.Show()
   return { title = Words(SAYS, plan), line = plan.why, sign = "Head", button = { CLICK[plan.act], function() Do(cards, plan) end, "Does it for you, this one time." } }
 end
 
-local yielded = false                   -- has the chat said that EbonAPI does it?
+local yielded = false                   -- has the chat said that another addon does it?
 local shown = false                     -- were the cards on the screen the last time?
 
 local function Work()
@@ -739,7 +739,7 @@ local function Work()
     -- the pointer asks which one stays. When it's hidden the chat has to say it.
     if not yielded and not BN.opt.strip then
       yielded = true
-      BN.Say("EbonAPI takes Echoes by itself, too, so I leave them to it. Switch it off there, or mine on the page By the Tomes.")
+      BN.Say("Another addon takes Echoes by itself, too, so I leave them to it. Switch it off there, or mine on the page By the Tomes.")
     end
 
     return
@@ -818,6 +818,6 @@ end
 
 -- does something else take Echoes by itself right now, and what does that mean?
 function Echoes.Rival()
-  return BN.Rival("echoes") and "EbonAPI takes Echoes by itself, too. The pointer asks which one stays." or BN.Setting("autoAcceptLoadoutEchoes") and
+  return BN.Rival("echoes") and "Another addon takes Echoes by itself, too. The pointer asks which one stays." or BN.Setting("autoAcceptLoadoutEchoes") and
     "Ebonhold's own auto accept is on, too: it goes first, with the Echoes of your loadout there." or nil
 end

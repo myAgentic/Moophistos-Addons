@@ -12,7 +12,7 @@ local MINUTE = 60
 
 -- whose channels these are
 local KNOWN = { bullherd = "Bull Necessities by Moophisto: builds and setups", mooherd = "Moophisto's addons: how many players there are", mooservices = "Moophisto's Tradesman Panel: services and Donation Points",
-  frostveil2 = "Frostveil Finder: Gifts and Presents", frostveil = "Frostveil Finder, an old version", ebonapi = "EbonAPI: builds, tomes, portals", betterebon = "BetterEbon", wrbuildssync = "Better Nexus: builds",
+  frostveil2 = "Frostveil Finder: Gifts and Presents", frostveil = "Frostveil Finder, an old version", [lower(BN.OTHER)] = "What other players have: builds, tomes, portals", betterebon = "BetterEbon", wrbuildssync = "Better Nexus: builds",
   ebontomehunternet = "EbonTomeHunter" }
 
 local window

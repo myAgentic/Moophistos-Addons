@@ -160,7 +160,7 @@ function page.build(frame)
   part.buy = UI.Button(frame, "", SIDE + 230, -336, 216, function() part.act() end, "main", 30)
   UI.Tip(part.buy, function() return part.tip and part.tip[1] end, function() return part.tip and part.tip[2] end)
   part.none = UI.Label(box, "GameFontHighlight", 30, -50, MAIN - 60, "CENTER")
-  part.rival = UI.Line(frame, "GameFontHighlightSmall", 2, -372, SIDE + MAIN)
+  part.rival = UI.Label(frame, "GameFontHighlightSmall", 2, -320, SIDE)
 end
 
 -- Nothing is saved yet, so there's only one thing to do
@@ -316,7 +316,7 @@ function page.refresh()
   part.buy:Words(Tree.Buying() and "Buying..." or count > 0 and "Buy for " .. cost or plan and plan.next and plan.next.short > 0 and format("%s more %s needed", BN.Short(
     plan.next.short), Tree.Currency(plan.next[4])) or plan and not plan.next and #plan.later > 0 and plan.later[1].stuck and "A step before it is missing" or "Nothing to buy yet")
   part.rival:SetText(Tree.Buys() and BN.Rival("tree") and UI.EMBER ..
-    "EbonAPI adds nodes by itself, too. The pointer asks which one stays.|r" or "")
+    "Another addon adds nodes by itself, too. The pointer asks which one stays.|r" or "")
   BN.HeadLine("I remember every step")
 end
 

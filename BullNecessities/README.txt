@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.2 Beta
+Bull Necessities by Moophisto 1.2.1 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -36,14 +36,14 @@ The affixes of a build, with a button on every line:
 - Where somebody has seen on which slot a player wears an affix, the build remembers it. What you wear already stays where it is.
 
 Builds of real players:
-- 507 Echo builds of players on Fresh Start come along, in all ten classes: what players with EbonAPI had told each other until December 27.
+- 507 Echo builds of players on Fresh Start come along, in all ten classes: what players had told each other until December 27.
   Newer ones come in while you play. So the list Others is never empty, and Moophisto's pick knows what people really use.
 - A list for every class, with the talent trees of all ten.
 - Top Leaderboard Builds: the ten best of each class with their own gear and their own stats. 37 of these 100 have their own Echoes in here, too.
   For the rest you see a real build of somebody else that goes best with their stats, and every tab says where it's from. They don't look
   alike any more.
-- Talents and glyphs of players of every class. Players with EbonAPI and its module EbonSpecs say theirs at level 80. This listens, with or
-  without EbonAPI, and players with this addon pass on what they've heard. So the list grows while you play.
+- Talents and glyphs of players of every class. Many players say theirs at level 80, and nothing of that shows in the chat. This listens, and
+  players with this addon pass on what they've heard. So the list grows while you play.
 - Talent trees of Hunters can be read, too. The game has more talents in them than Ebonhold's website shows, so whoever plays a class like that
   tells the others how its trees really look.
 - Affixes: each one says which piece it goes on best, and the tabs Gear and Affixes agree with each other.
@@ -64,7 +64,7 @@ Also new:
   left, fold it up with the minus, or hide it with a right-click on the minus. /bull modules brings it back.
 - Not enough gold for affixes? What's missing comes out of your Warband bank, when you learn them from old gear and when you put them on.
 - In Moophisto's Tradesman Panel the affixes that your build wants stand out: golden while you don't know them yet, green when you do.
-- Its TomeSearch goes by the build that you follow here, on all of your characters, and no longer by an old one from EbonAPI.
+- Its TomeSearch goes by the build that you follow here, on all of your characters, and no longer by an old one from somewhere else.
 - It opens the auction house along with itself, if you own that part of Ebonhold's shop. Its settings can switch that off.
 - The map over the screen is bigger and closer from the start. Its bar and its outline only show while your mouse is at its edge.
 - Contracts of the call board that pay less because you've outgrown them are left out below 40%, not below 60%. The settings have the number.
@@ -224,13 +224,13 @@ One step at a time. The road at the left shows where you are, and "Skip this" go
 BY THE TOMES
 
 - "Yours" are your builds. "Others" are for your class: "Moophisto's pick" is put together for you, "Top Leaderboard Builds" are those of
-  the ten best players of your class, and then come those of players who are online with this addon, of EbonAPI if you have it, of
-  Ebonhold's Echo journal, and of the community page since December 1, 2026, when the fresh start began. Click one to look at it, "Save and
-  follow" makes it yours. Of the best players only the gear is known for sure, from the website's armory. Unless they've shared a build,
-  their Echoes are a guess, and so are their talents, unless EbonAPI knows them. It always says so.
-- Players of level 80 who have EbonAPI with its part EbonSpecs on tell each other their talents and glyphs, once a day and after a change.
-  If you have EbonAPI, too, this addon listens along and puts them to the player's name. Nobody can be asked for it, so it fills up while
-  you play. For your own class nearly all of them can be read, for other classes only some.
+  the ten best players of your class, and then come those of players who are online with this addon, of other players, of Ebonhold's Echo
+  journal, and of the community page since December 1, 2026, when the fresh start began. Click one to look at it, "Save and follow" makes
+  it yours. Of the best players only the gear is known for sure, from the website's armory. Unless they've shared a build, their Echoes are
+  a guess, and so are their talents, unless they've told them. It always says so.
+- Many players of level 80 have an addon that tells the others their talents and glyphs through a hidden channel, once a day and after a
+  change. This one listens along and puts them to the player's name. Nobody can be asked for it, so it fills up while you play. For your
+  own class nearly all of them can be read, for other classes only some.
 - Every build has four numbers from 1 to 10. The skull is for pushing: high Torment, bosses, raids. The ear of corn is for farming. The bull
   is the Moo rating of both together, and pushing counts twice. The tome says how hard its Echoes are to get: the higher, the rarer and the
   more expensive. Builds with a Moo rating of 4 or less aren't on the list. The numbers are worked out from what a build has and how
@@ -261,8 +261,8 @@ BY THE TOMES
   forgotten is gone for good. The orbs are a number like your ashes, nothing that you'd find in your bags.
 - "Ask a player": inspecting doesn't show somebody's talents on this server, so this asks their addon. Click on them and type /bull ask, or
   /bull ask and a name. Players who have this addon answer by themselves with their Echoes, talents, gear, affixes, stats and prestige,
-  unless they've switched that off. Of everybody else you see the gear when they stand next to you, and talents and glyphs if their EbonAPI
-  has said them.
+  unless they've switched that off. Of everybody else you see the gear when they stand next to you, and talents and glyphs if they've told
+  them.
 - "Share" shows a code with all of it, and shares the build with everybody who has this addon while you're online. For everybody else
   there's Ebonhold's own code with the Echoes, for the Echo journal and the Echo Builder on project-ebonhold.com, where you can publish it
   to the Community Builds, and a link to the website's Talent Calculator.
@@ -397,9 +397,8 @@ GOOD TO KNOW
   what's shared: builds that you share, places of call boards, and what you play at level 80, because that's what the builds here learn
   from. The tick "Share what I play, and see what others play" in the settings switches that last one off, and then you don't get theirs
   either.
-- If you have EbonAPI, it tells you when there's a newer version of this addon, with a button for the download.
-- EbonAPI can stay. But two addons that take Echoes get in each other's way, and so do two that buy the skill tree. When both are switched
-  on, the pointer asks which one stays.
+- Your other addons can stay. But two addons that take Echoes get in each other's way, and so do two that buy the skill tree. When both are
+  switched on, the pointer asks which one stays.
 - The places of creatures are from the original game. Ebonhold has changed some.
 - The names of Echoes, creatures, zones and items stay the way the game says them, also when you've picked another language.
 - Does your game run in another language? Then it asks you once for each dungeon whether it's the right one, because it only knows their

@@ -1,6 +1,6 @@
 -- Asking a player: what somebody who plays right now has. An addon can't look into the game of others, so the player's own one is asked first: whoever has
 -- Bull Necessities by Moophisto, too, tells everything, talents as well. Of all others the game's Inspect only shows the gear, with its enchants, gems and
--- affixes, and on Ebonhold no talents. EbonAPI may know Echo builds, talents and glyphs of them, see Heard.lua. And what's left can be seen in a fight: the skills
+-- affixes, and on Ebonhold no talents. Echo builds, talents and glyphs of them may be known from what they've told, see Heard.lua. And what's left can be seen in a fight: the skills
 -- that they press, and the Echoes and talents that go off.
 --
 -- Without a click it also looks at the gear of players of your class at level 80 who are in your group or under your mouse. What many of them wear is what the
@@ -266,7 +266,7 @@ BN.On("PLAYER_TARGET_CHANGED", function() Quiet("target") end)
 -- Asks for everything that a player has. what: a name, or nil for your target. Returns false and why when that doesn't work.
 -- The answer comes into Live.Now(): { name, class, level = the gear's, char = his level, at, state = "asking", "all" (his addon has told everything), "none" (he has it,
 -- but doesn't tell), "silent" (no answer) or "gone" (not online), setup, gear, affixes, near = could his gear be looked at?, casts, echoes, talents = what has been
--- seen in fights, theirs = his Echo builds that EbonAPI knows }
+-- seen in fights, theirs = his Echo builds that are known }
 function Live.Ask(what)
   local name, unit = what and Clean(what), nil
 
@@ -452,7 +452,7 @@ function Live.Build()
   end
 
   table.sort(talents)
-  build.note = format("Seen from outside, so it isn't complete.%s", one.said and format(" EbonAPI knows this player's %s.", BN.Heard.Words(one.said)) or talents[1] and
+  build.note = format("Seen from outside, so it isn't complete.%s", one.said and format(" Known of this player: %s.", BN.Heard.Words(one.said)) or talents[1] and
     " Talents seen in fights: " .. table.concat(talents, ", ", 1, min(8, #talents)) .. "." or "")
 
   return BN.Mend(build), real
@@ -491,12 +491,12 @@ local WORDS = {
   gone = "%s isn't online.",
 }
 
--- what EbonAPI has: "EbonAPI knows 2 Echo builds, talents 0/13/58 and glyphs. "
+-- what this player has told before: "Known so far: 2 Echo builds, talents 0/13/58 and glyphs. "
 local function Known(one)
   local builds = one.theirs and one.theirs[1] and BN.Plural(#one.theirs, "Echo build")
   local said = one.said and BN.Heard.Words(one.said)
 
-  return builds and said and format("EbonAPI knows %s, %s. ", builds, said) or (builds or said) and format("EbonAPI knows %s. ", builds or said) or ""
+  return builds and said and format("Known so far: %s, %s. ", builds, said) or (builds or said) and format("Known so far: %s. ", builds or said) or ""
 end
 
 local function Refresh()

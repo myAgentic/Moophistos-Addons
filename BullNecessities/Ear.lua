@@ -1,8 +1,8 @@
--- Listening to EbonAPI's players without EbonAPI. They tell each other their Echo builds, and at level 80 their talents and glyphs, in a chat channel of their own that everybody can join.
--- Who has EbonAPI gets all of that at its door, see Api.lua and Heard.lua. For everybody else this sits in the channel, says nothing, and keeps what goes by. A line looks like this, and
--- a long one comes in up to sixteen parts:
---   EA1:EbonAPI:E:<number>/<part>/<parts>:<class>:<slot>:<sum>:<Echoes>:<locked ones>
---   EA1:EbonAPI:T:<number>/<part>/<parts>:<class and role>:<talents>,<glyphs>
+-- Listening to what other players say. Many of them have an addon that tells the others their Echo builds, and at level 80 their talents and glyphs, in a chat channel that everybody can
+-- join. Who has that addon, too, gets all of it at its door, see Api.lua and Heard.lua. For everybody else this sits in the channel, says nothing, and keeps what goes by. A line looks like
+-- this, and a long one comes in up to sixteen parts:
+--   EA1:<who>:E:<number>/<part>/<parts>:<class>:<slot>:<sum>:<Echoes>:<locked ones>
+--   EA1:<who>:T:<number>/<part>/<parts>:<class and role>:<talents>,<glyphs>
 -- Everybody says a build once when it's new or when a new session begins, so the list fills up while you play.
 
 local _, BN = ...
@@ -10,7 +10,7 @@ local _, BN = ...
 local floor = math.floor
 local find, gsub, lower, match, sub = string.find, string.gsub, string.lower, string.match, string.sub
 
-local CHANNEL, TAG, WHO = "ebonapi", "EA1:", "EbonAPI"
+local CHANNEL, TAG, WHO = lower(BN.OTHER), "EA1:", BN.OTHER
 local JOIN_AFTER = 45                   -- seconds after login. The game and our own channels come first.
 local TRIES, LATER = 3, 600             -- after so many tries it waits longer
 local ROOM = 8                          -- with more channels than that there's no room for this one: the game allows ten
@@ -33,9 +33,9 @@ local function Store(class)
   return BN.Under(BN.Under(BN.db, "ear"), class)
 end
 
--- is it needed? Only without EbonAPI, and only for those who want to see what others play.
+-- is it needed? Only without that addon, and only for those who want to see what others play.
 function Ear.On()
-  return _G.EbonAPI == nil and BN.opt.setup and BN.opt.ear and true or false
+  return _G[BN.OTHER] == nil and BN.opt.setup and BN.opt.ear and true or false
 end
 
 local function Today()
@@ -172,7 +172,7 @@ local function Channels()
   return count
 end
 
--- Going in, and out again when it isn't wanted any more. With EbonAPI that one does it all.
+-- Going in, and out again when it isn't wanted any more. Where that addon is, it does it all.
 local function Work()
   local index = GetChannelName(CHANNEL)
   local inside = index and index > 0
@@ -183,7 +183,7 @@ local function Work()
   end
 
   if not Ear.On() then
-    if inside and _G.EbonAPI == nil and now >= tryAt then
+    if inside and _G[BN.OTHER] == nil and now >= tryAt then
       tryAt = now + 15
       LeaveChannelByName(CHANNEL)
     end
@@ -196,7 +196,7 @@ local function Work()
 end
 
 BN.Start(function()
-  if _G.EbonAPI ~= nil then
+  if _G[BN.OTHER] ~= nil then
     return
   end
 

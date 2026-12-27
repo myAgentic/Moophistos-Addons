@@ -226,7 +226,7 @@ end
 -- Begins, or says why not. id: only this one goes, for one orb.
 function Swap.Start(id)
   local build = BN.Build()
-  local why = not build and "Follow a build first." or BN.Rival("echoes") and "EbonAPI takes Echoes by itself. Switch that off first, or both of us use up your orbs."
+  local why = not build and "Follow a build first." or BN.Rival("echoes") and "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
     or not id and Swap.Idle(build) or Echoes.Orbs() < 1 and "You have no orbs left." or Echoes.Choice() and id and "First make the choice that's on the table."
 
   if why or run then
@@ -275,7 +275,7 @@ local function Work()
   if build ~= run.build then
     return Finish("You don't follow that build any more.")
   elseif BN.Rival("echoes") then
-    return Finish("EbonAPI takes Echoes by itself now, so I've stopped.")
+    return Finish("Another addon takes Echoes by itself now, so I've stopped.")
   elseif Echoes.Choice() or BN.Part("Perks", "pendingSelectSpellId") then
     -- Echoes.lua looks after the choice
     run.chosen, run.asked, run.calm = true, nil, GetTime()

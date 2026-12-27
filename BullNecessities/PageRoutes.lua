@@ -293,7 +293,7 @@ function page.refresh()
   local spot, stone = BN.NextBoard()
 
   part.hint:SetText(BN.opt.board and BN.Rival("board") and UI.EMBER ..
-    "EbonAPI takes or turns in contracts by itself, too. If they get in each other's way, switch one of the two off.|r" or Session() or BN.CanBoard() == "belt" and
+    "Another addon takes or turns in contracts by itself, too. If they get in each other's way, switch one of the two off.|r" or Session() or BN.CanBoard() == "belt" and
     "You can turn in anywhere with your Toolbelt's call board." or spot and format("Your next call board: %s%s.", BN.Where(spot), stone and ", close to the waystone "
     .. stone.short or "") or "I don't know a call board yet. Open any one once, and I remember where it stands. Players say there's one in Dalaran, by the bank.")
   BN.HeadLine(BN.opt.board and "" or "You turn in and take yourself")

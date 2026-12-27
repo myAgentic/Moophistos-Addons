@@ -609,7 +609,7 @@ local function RefreshSide()
 
   local unsure = build and build.unsure or not build and person and person.unsure
   local title = build and build.name or person and person.name or "All characters"
-  local from = build and build.from or person and (person.unsure and "From EbonAPI" or format("Knows %d of %d tomes for its class",
+  local from = build and build.from or person and (person.unsure and "From another addon" or format("Knows %d of %d tomes for its class",
     TP.Collected(person))) or "Who needs what"
 
   search.heads[4]:SetText(person and "Knows it?" or "For")
@@ -792,7 +792,7 @@ local function Build(view, page)
     end)
     UI.Quiet(view.import)
     UI.Tip(view.import, "Import build", "Takes the code of a build from the Echo Builder on project-ebonhold.com, and puts its tomes on your "
-      .. "wishlist. The build that you follow in Bull Necessities by Moophisto comes in by itself, and those of EbonAPI do, too.")
+      .. "wishlist. The build that you follow in Bull Necessities by Moophisto comes in by itself, and builds in other addons do, too.")
   end
 
   view.choice = UI.Choice(page, view.ranks and 0 or 178, -2, options, function() return view.show end, function(show)
@@ -877,7 +877,7 @@ local function Build(view, page)
   end
 
   UI.Tip(view.wish, function() return view.chosen.wish and "Remove from wishlist" or "Add to wishlist" end, "Tomes come onto the wishlist by "
-    .. "themselves from the build that you follow in Bull Necessities by Moophisto. Without one it's your builds in EbonAPI and the Echo journal. What you "
+    .. "themselves from the build that you follow in Bull Necessities by Moophisto. Without one it's your builds in other addons and the Echo journal. What you "
     .. "remove here stays off, and nothing changes in your builds.")
 
   if not view.ranks then
@@ -885,7 +885,7 @@ local function Build(view, page)
   end
 end
 
-local EMPTY = "This wishlist is empty.\n\nFollow a build in Bull Necessities by Moophisto, and its tomes come in by themselves. A wish in EbonAPI and a wishlist in the "
+local EMPTY = "This wishlist is empty.\n\nFollow a build in Bull Necessities by Moophisto, and its tomes come in by themselves. A wish in another addon and a wishlist in the "
   .. "Echo journal work, too. Import build takes a code from the Echo Builder. Or look for a tome and press the plus sign."
 
 local function RefreshFoot(view)

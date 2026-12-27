@@ -66,7 +66,7 @@ local CARDS = {
     .. "Moo's Piggy Bank.\n\n|cffffd100Whisper seller|r asks for a better price without the auction house's fee. The answers are under |cffffd100Direct deals|r.",
     "buy", "buy" },
   { "TomeSearch and Lasso Tome", "INV_Misc_Book_09", "The wishlist goes by the build that you follow in Bull Necessities by Moophisto, on all your characters. Builds from "
-    .. "EbonAPI, the Echo journal and codes show up, too. You see how far each one is, and what the missing tomes cost.\n\nRather go there? |cffffd100Find it yourself|r shows who drops it and how often.\n\nWant a tome for less? "
+    .. "other addons, the Echo journal and codes show up, too. You see how far each one is, and what the missing tomes cost.\n\nRather go there? |cffffd100Find it yourself|r shows who drops it and how often.\n\nWant a tome for less? "
     .. "Type the most gold that you'd pay into |cffffd100Max price|r and press |cffffd100Lasso|r next to it. As long as this panel is open at the "
     .. "auction house, it looks again and again. When it catches one, it rings, and one click buys it.", "tomes", "tome" },
   { "V affixes", "Trade_BlackSmithing", "Every affix of |cffffd100rank V|r, what it does, and what it costs, whatever it's on. Ranks I to IV aren't worth "

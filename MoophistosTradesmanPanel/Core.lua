@@ -10,6 +10,7 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 TP.VERSION = GetAddOnMetadata(ADDON, "Version")
 TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
 TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold
+TP.OTHER = "EbonAPI"                    -- another addon with builds that many players have, by the name that it has in the game. See Builds.lua and Updates.lua.
 
 local GOLD = 10000
 
