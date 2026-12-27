@@ -11,7 +11,7 @@
 local _, BN = ...
 
 local max, min, random = math.max, math.min, math.random
-local gsub, lower, match = string.gsub, string.lower, string.match
+local find, gsub, lower, match, sub = string.find, string.gsub, string.lower, string.match, string.sub
 
 local CHANNEL, TAG = "BullHerd", "BN1"
 local GAP = 2                           -- seconds between two lines of yours
@@ -162,8 +162,15 @@ local function Ours(channel, name)
   return lower(name or "") == lower(CHANNEL) or gsub(lower(channel or ""), "^%d+%.%s*", "") == lower(CHANNEL)
 end
 
+-- Ebonhold's server puts "[Torment IV]" in front of everything that a player on a Torment says, in hidden channels, too. So a line begins where its tag is.
+local function Line(text)
+  local at = type(text) == "string" and find(text, TAG .. " ", 1, true)
+
+  return at and at < 90 and sub(text, at) or ""
+end
+
 local function Hear(text, sender, _, channel, _, _, _, _, name)
-  local word, rest = match(type(text) == "string" and text or "", "^" .. TAG .. " (%a+);(.*)$")
+  local word, rest = match(Line(text), "^" .. TAG .. " (%a+);(.*)$")
 
   if word and words[word] and Ours(channel, name) and sender and sender ~= "" and sender ~= BN.name and Fair(sender) then
     Channel.Seen(sender)

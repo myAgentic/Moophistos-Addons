@@ -433,7 +433,7 @@ local function RefreshQueue()
   UI.Show(view.times, false)
 
   if making then
-    view.bar:Write(format("Making %s", making.name), format("%d of %d done", making.made, making.all), "", nil)
+    view.bar:Write(format("Making %s", making.name), making.picks and not making.started and "Now click the item that it goes onto." or format("%d of %d done", making.made, making.all), "", nil)
     view.main:SetText("Stop")
     UI.Enable(view.main, true)
   else
@@ -442,7 +442,8 @@ local function RefreshQueue()
       "Some of them are in your banks. Go to any bank." or way or missing > 0 and (sum > 0 and format("Buying them costs about %s%s.", TP.Coins(sum), unknown and " and more" or "") or "Nobody knows yet what they cost.") or "", "", one
       and Picture(one.recipe) or nil)
     view.main:SetText(TP.CraftAgain() and "Click once more" or "Craft next")
-    UI.Enable(view.main, one and not TP.ReadingTrades())
+    -- reading that waits for a click of its own isn't in the way
+    UI.Enable(view.main, one and (not TP.ReadingTrades() or TP.ReadingTrades().more))
   end
 end
 
@@ -450,7 +451,13 @@ local function Build(page)
   view.tabs = UI.Choice(page, 0, 0, { { "recipes", "Recipes", 58 }, { "queue", "Queue", 60, "What you want to make, and the materials for all of it." }, { "cooldowns", "Cooldowns", 76,
     "Transmutes, prisms and everything else that has a cooldown, for all of your characters. And ore, herbs and boxes to take apart." }, { "reagents", "Reagents", 64,
     "Where to get reagents, Ebonhold's own ones, too, and tracking for those that you farm." }, { "artisan", "Artisan", 54,
-    "How to become a Tormented Artisan with each profession, step by step, and what you've done of it." } }, function() return shown end, function(value) shown = value end)
+    "How to become a Tormented Artisan with each profession, step by step, and what you've done of it." } }, function() return shown end, function(value)
+    shown = value
+
+    if value == "queue" then
+      TP.QueueOpened()
+    end
+  end)
   view.input = UI.Input(page, 336, 1, 62, 40, "Search", function(words)
     text = words
     TP.Changed()
@@ -558,6 +565,8 @@ TP.Page({
     if view.input then
       view.input:ClearFocus()
     end
+
+    TP.QueueClosed()
   end,
   parts = function()
     local side, box = TP.ArtisanParts()
@@ -568,6 +577,11 @@ TP.Page({
       artisan = view.tabs.buttons[5], artisans = side, steps = box, reagents = view.tabs.buttons[4], cooldowns = view.tabs.buttons[3], slow = slow, apart = apart, kinds = kinds, things = things, places = places }
   end,
 })
+
+-- does anybody see the queue right now?
+function TP.QueueInSight()
+  return view.queue ~= nil and view.queue:IsVisible() and true or false
+end
 
 -- which of the views shows, for whoever opens the page with a wish
 function TP.ShowQueue(on)

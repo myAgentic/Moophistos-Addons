@@ -5,7 +5,7 @@ local _, BN = ...
 
 local UI, Echoes, Share, Talents = BN.UI, BN.Echoes, BN.Share, BN.Talents
 local floor = math.floor
-local format, find, lower, gsub = string.format, string.find, string.lower, string.gsub
+local format, find, lower, gsub, match = string.format, string.find, string.lower, string.gsub, string.match
 
 local SIDE, MAIN = 190, 452
 local LEFT = SIDE + 10                  -- where the right part begins
@@ -264,10 +264,12 @@ local function Leaders()
   local list = {}
 
   for _, one in ipairs(BN.Know.Leaders(BN.class)) do
+    local said = BN.Heard.Of(one.name, one.class)
+
     list[#list + 1] = { name = format("%d. %s", one.rank, one.name), class = one.class, key = "top" .. one.rank, text = format("%d points, gear level %d", one.points, one.level), tipTitle = format(
       "%s, number %d", one.name, one.rank), tip = format("%d points on the season's leaderboard%s, as of December 26. Shows their gear and enchants from the armory. Their Echoes and talents "
-      .. "aren't public, so those are a guess, unless the player has shared a build.", one.points, one.first > 0 and format(", first in %s", BN.Plural(one.first, "place")) or
-      ""), run = function()
+      .. "aren't public, so those are a guess, unless the player has shared a build or EbonAPI knows them.", one.points, one.first > 0 and format(", first in %s", BN.Plural(one.first, "place"))
+      or "") .. (said and format("\n\nEbonAPI knows this player's %s.", BN.Heard.Words(said)) or ""), run = function()
         LookAt((BN.Know.FromLeader(one)), "top" .. one.rank)
         tab = "gear"
       end }
@@ -303,6 +305,15 @@ local function Others()
     end
   end
 
+  -- yours, so that you see that they're there
+  for _, build in ipairs(source ~= "all" and source ~= "herd" and {} or Share.Mine()) do
+    local low, trouble = BN.Know.Hidden(build), BN.Channel.Trouble()
+
+    list[#list + 1] = { own = true, name = build.name, class = build.class, key = build, text = trouble and UI.EMBER .. "yours, nobody can see it yet|r" or low and UI.EMBER .. "yours, its rating is too low|r"
+      or UI.GREEN .. "yours, shared|r", tipTitle = build.name, tip = trouble or low and format("Its Moo rating is %s, and builds with 4 or less stay off other players' lists. The code always works.", low) or
+        format("Every %s with this addon sees it here, as long as you're online.", BN.CLASSES[build.class]), run = function() Pick(build) end }
+  end
+
   local builds, _, all = BN.Know.List(BN.class)
 
   -- the best players have a list of their own, and one should see that it's there
@@ -316,8 +327,8 @@ local function Others()
   for _, one in ipairs(BN.Know.Sorted(builds, order)) do
     if source == "all" or source == one.source then
       list[#list + 1] = { name = one.name, class = one.class, key = one.key, rated = one, text = "", tipTitle = one.name, tip = format("%s %s%s: %s.\n\n%s.\n\nTo get it: %s%s", one.by
-        or "Somebody", FROM[one.source], one.day and ", " .. one.day or "", BN.Know.Why(one), BN.Know.Words(one), BN.Know.CostWords(one.cost), one.note and one.note ~= "" and "\n\n" ..
-        one.note or ""), run = function()
+        or "Somebody", FROM[one.source], one.day and ", " .. one.day or "", BN.Know.Why(one), BN.Know.Words(one), BN.Know.CostWords(one.cost), one.said and format("\n\nWith %s.", BN.Heard.Words(one.said)) or one.note and one.note ~= "" and
+        "\n\n" .. one.note or ""), run = function()
           LookAt(BN.Know.Fill(BN.Mend(one.build())), one.key, one) end }
     end
   end
@@ -357,7 +368,7 @@ end
 local SWAP = 7                          -- the place of that tab
 local VIEWS = { { "echoes", "Echoes", 61 }, { "talents", "Talents", 61 }, { "skills", "Skills", 61, "What to press against a boss, and what against many." }, { "gear", "Gear", 61,
   "What to wear for this build, place by place: gear, enchants, gems, affixes and glyphs." }, { "affixes", "Affixes", 61 }, { "stats", "Stats", 61,
-  "Which stats count most, and which type of armor." }, { "swap", "Swap", 68, "Your Echoes that aren't in this build. An orb swaps one of them for a new choice." } }
+  "Which stats count most, and which type of armor." }, { "swap", "Swap", 68, "Your Echoes that aren't in this build. Orbs of Lost Memories swap them for what it wants, one after the other." } }
 
 local function EchoRow(row)
   row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
@@ -543,8 +554,8 @@ end
 local function ShareIt()
   local build = Shown()
 
-  local ways = { { "Everything", "All of it, for players with Bull Necessities by Moophisto. Copy it with Ctrl+C, it works at any time. Or share it here: everybody with this addon sees it, as "
-    .. "long as you're online.", BN.BuildCode(build) } }
+  local ways = { { "Everything", format("All of it, for players with Bull Necessities by Moophisto. Copy it with Ctrl+C, it works at any time. Or share it here: every %s with this addon sees it under "
+    .. "Others, as long as you're online.", BN.CLASSES[build.class]), BN.BuildCode(build) } }
 
   if #build.echoes > 0 then
     ways[#ways + 1] = { "Echoes for all", "Ebonhold's own code, for the Echo journal and for \"Paste a code\" in the Echo Builder on project-ebonhold.com, where you can publish it.", BN.EbonholdCode(build) }
@@ -560,7 +571,23 @@ local function ShareIt()
       if not ok then
         BN.Say(why)
       elseif build.shared then
-        BN.Say("%s is shared. Everybody with this addon can see it while you're online.", build.name)
+        local low = BN.Know.Hidden(build)
+
+        BN.Say("%s is shared. Every %s with this addon sees it under Others, as long as you're online.", build.name, BN.CLASSES[build.class])
+
+        if low then
+          BN.Say("Its Moo rating is %s, though, and builds with 4 or less stay off other players' lists. The code always works.", low)
+        end
+
+        -- going into the channel takes a moment, and sometimes it doesn't work
+        BN.After(35, function()
+          local trouble = build.shared and BN.Channel.Trouble()
+
+          if trouble then
+            BN.Say("Nobody can see %s yet.", build.name)
+            BN.Say(trouble)
+          end
+        end)
       end
     end, #ways > 1 and ways or nil, build.shared and "quiet" or "main")
 end
@@ -671,6 +698,76 @@ local function UseMine()
   end
 end
 
+-- Swap: what isn't in the build goes for orbs, and Echoes.lua takes what the build wants out of the new choices
+
+-- it goes by the build that you follow
+local function FollowIt()
+  if Shown() ~= BN.Build() then
+    BN.Follow(Shown())
+    SayFollowing()
+  end
+end
+
+local function SwapAll()
+  local why = not BN.Swap.On() and BN.Swap.Idle(Shown())
+
+  if BN.Swap.On() then
+    BN.Swap.Stop()
+  elseif why then
+    BN.Say(why)
+  else
+    UI.Ask("Swap them all?", format("I forget what isn't in your build, the poorest first, and take what your build wants out of each new choice. That goes on until your build is complete or %s "
+      .. "are spent. What's forgotten is gone for good.%s", BN.Plural(BN.Swap.Left(), "orb"), UnitLevel("player") < BN.Swap.TOP and format("\n\nYou're level %d. Up to level %d every level "
+      .. "brings a new choice for nothing, so most players keep their orbs until then.", UnitLevel("player"), BN.Swap.TOP) or ""), "Swap them all", function()
+        FollowIt()
+        BN.Swap.Start()
+      end, "Not now")
+  end
+end
+
+local function SwapOne(item)
+  UI.Ask("Forget one stack?", format("One Orb of Lost Memories takes one %s stack of %s away. Of the new choice of three I take the best one for your build.", lower(BN.QUALITY[item.quality]
+    or ""), item.name), "Swap it for an orb", function()
+      FollowIt()
+      BN.Swap.Start(item.id)
+    end, "Keep it")
+end
+
+local function SwapPart(box)
+  local frame = CreateFrame("Frame", nil, box)
+
+  frame:SetAllPoints()
+  part.swap = frame
+  frame.words = UI.Line(frame, "GameFontHighlightSmall", 12, -12, 272)
+  frame.all = UI.Button(frame, "", 292, -7, 150, SwapAll, "main", 22)
+  UI.Tip(frame.all, function() return BN.Swap.On() and "Stop" or "Swap them all for me" end, function()
+    return BN.Swap.On() and "The choice that's on the table is yours then." or "Forgets one after the other and takes what your build wants, until it's complete or your orbs are spent. Each "
+      .. "step has a No."
+  end)
+  frame.auto = UI.Tick(frame, "By itself at level 80", 12, -36, 170, function(on) BN.Swap.Switch(on) end)
+  UI.Tip(frame.auto, "By itself at level 80", "Whenever you have orbs and your build misses something. It waits for the end of a fight or a dungeon, says what it's about to do, and has a No.")
+  frame.ask = UI.Line(frame, "GameFontHighlightSmall", 252, -39, 136, "RIGHT")
+  frame.ask:SetText("Orbs that stay")
+  frame.stay = UI.Input(frame, 394, -35, 48, 4, "0", function(text) BN.opt.orbkeep = tonumber(match(text, "%d+")) or 0 end)
+  frame.list = UI.List(frame, 1, -60, MAIN - 2, 6, HIGH, function(row)
+    row.icon = UI.Icon(row, 6, -3, 16)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 270)
+    row.keep = UI.Button(row, "Keep", 320, -3, 54, function() BN.Swap.Keep(row.item.group, not row.item.kept) end, "quiet", 16)
+    UI.Tip(row.keep, "Keep", "This one stays, whatever your build says. Another click takes that back.")
+    row.swap = UI.Button(row, "Swap", 378, -3, 54, function() SwapOne(row.item) end, "plain", 16)
+    UI.Tip(row.swap, "Swap", "Only this one, for one orb.")
+  end, function(row, item)
+    row.icon:SetTexture(item.icon)
+    row.icon:SetAlpha(item.icon and (item.kept and 0.5 or 1) or 0)
+    row.name:SetText(item.text)
+    row.name:SetWidth(item.id and 286 or 420)
+    UI.Show(row.keep, item.id)
+    UI.Show(row.swap, item.id)
+    row.keep:Look(item.kept and "on" or "quiet")
+    row.swap:Usable(not item.kept and not BN.Swap.On() and Echoes.Orbs() > 0)
+  end)
+end
+
 local function BuildLists(frame)
   part.tabs = UI.Choice(frame, LEFT, -90, VIEWS, function() return tab end, function(value)
     tab = value
@@ -719,27 +816,7 @@ local function BuildLists(frame)
     row.what:SetText(item.what)
     UI.Show(row.never, item.never)
   end)
-  part.swap = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
-    row.icon = UI.Icon(row, 6, -3, 16)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 340)
-    row.swap = UI.Button(row, "Swap", 378, -3, 54, function()
-      local item = row.item
-
-      UI.Ask("Forget one stack?", format("One Orb of Lost Memories takes one %s stack of %s away, and you get a new choice of three. You have %s.", lower(BN.QUALITY[item.quality]
-        or ""), item.name, BN.Plural(Echoes.Orbs(), "orb")), "Swap it for an orb", function()
-          local ok, why = Echoes.Swap(item.id, 1)
-
-          if not ok then
-            BN.Say(why)
-          end
-        end, "Keep it")
-    end, "plain", 16)
-  end, function(row, item)
-    row.icon:SetTexture(item.icon)
-    row.name:SetText(item.text)
-    UI.Show(row.swap, item.id)
-    row.icon:SetAlpha(item.icon and 1 or 0)
-  end)
+  SwapPart(box)
 
   -- the stats that you've chosen in order, and while you change them all the others next to them
   part.stats = CreateFrame("Frame", nil, box)
@@ -886,7 +963,7 @@ function page.build(frame)
 
   part.auto = UI.Tick(frame, "Take Echoes for me", 0, -325, SIDE, function(on) BN.opt.echoes = on end)
   UI.Tip(part.auto, "Take Echoes for me", "When a choice comes up it says what it takes and why, waits a moment for your No, and takes it. While something on your list is missing it "
-    .. "rolls again, and keeps some rerolls for later. Your specialization at level 10, a choice after an orb and an Echo from your memory that isn't on your list always stay yours.")
+    .. "rolls again, and keeps some rerolls for later. Your specialization at level 10 and an Echo from your memory that isn't on your list always stay yours.")
   part.autoTalents = UI.Tick(frame, "Learn talents for me", 0, -347, SIDE, function(on) BN.opt.talents = on end)
   UI.Tip(part.autoTalents, "Learn talents for me", "Puts new talent points where the build that you follow wants them. You see it a few seconds before, with a No. Without this the pointer "
     .. "has a button for it.")
@@ -895,24 +972,13 @@ function page.build(frame)
 end
 
 -- Swap: what isn't in the build, and the last choices
-local function SwapItems(progress)
+local function SwapItems(others)
   local list = {}
 
-  list[1] = { text = (progress.others[1] and "One orb takes a stack away, and you choose again. " or "Nothing to swap, all your Echoes are in this build. ") .. UI.GREY .. "You have "
-    .. BN.Plural(Echoes.Orbs(), "orb") .. ".|r" }
-
-  for _, one in ipairs(progress.others) do
-    local id
-
-    -- the poorest copy goes
-    for number in pairs(one.ids) do
-      if not id or Echoes.Quality(number) < Echoes.Quality(id) then
-        id = number
-      end
-    end
-
-    list[#list + 1] = { id = id, spell = id, quality = Echoes.Quality(id), name = one.name, icon = one.echo and one.echo.icon, text = Echoes.Color(one.name, one.best) .. (one.count
-      > 1 and " x" .. one.count or "") .. UI.GREY .. "   not on your list|r" }
+  for _, one in ipairs(others) do
+    list[#list + 1] = { id = one.id, spell = one.id, group = one.group, kept = one.kept, quality = one.quality, name = one.name, icon = one.echo and one.echo.icon,
+      text = Echoes.Color(one.name, one.quality) .. (one.count > 1 and " x" .. one.count or "") .. UI.GREY .. "   " .. BN.Tongue(one.kept and "stays" or one.room
+      and "in the way of a better one" or "not on your list") .. "|r" }
   end
 
   for index, pick in ipairs(BN.Under(BN.me, "picks")) do
@@ -933,6 +999,30 @@ local function SwapItems(progress)
   end
 
   return list
+end
+
+local function DrawSwap(build, others)
+  local run, last = BN.Swap.State()
+  local own = build == BN.Build()
+  local count = 0
+
+  for _, one in ipairs(others) do
+    count = count + (one.kept and 0 or one.count)
+  end
+
+  part.swap.words:SetText(run and format("%s spent, %d for your build, %s left", BN.Plural(run.used, "orb"), #run.got, BN.Plural(BN.Swap.Left(), "orb")) or own and last and last.why
+    or count > 0 and format("%s not in this build, you have %s", BN.Plural(count, "Echo", "Echoes"), BN.Plural(Echoes.Orbs(), "orb")) or format("Nothing to swap, you have %s", BN.Plural(
+    Echoes.Orbs(), "orb")))
+  part.swap.all:Words(run and "Stop" or "Swap them all for me")
+  part.swap.all:Look(run and "quiet" or "main")
+  part.swap.all:Usable(run or not BN.Swap.Idle(build))
+  part.swap.auto:Set(BN.opt.swap)
+
+  if not part.swap.stay:HasFocus() then
+    part.swap.stay:Write(BN.opt.orbkeep > 0 and tostring(BN.opt.orbkeep) or "")
+  end
+
+  part.swap.list:Set(SwapItems(others), "")
 end
 
 -- the ratings of the build that shows
@@ -957,7 +1047,7 @@ local function Card(build, mine)
   part.name:SetTextColor(color.r, color.g, color.b)
 
   if build.guess then
-    part.by:SetText(format("%s%s. ", BN.CLASSES[build.class], ArmorWord(build)) .. UI.EMBER .. BN.Tongue(build.guess == "gear" and "Its gear is real, the rest is a guess." or "Nobody has shared one yet: a guess.") .. "|r")
+    part.by:SetText(format("%s%s. ", BN.CLASSES[build.class], ArmorWord(build)) .. UI.EMBER .. BN.Tongue(build.guess == "gear" and "Its gear is real, the rest is a guess." or build.guess == "talents" and "Gear and talents are real, the Echoes are a guess." or "Nobody has shared one yet: a guess.") .. "|r")
   else
     part.by:SetText(format("%s, %s, %s%s%s%s", BN.CLASSES[build.class], lower(BN.Goal(build.goal)[2]), lower(BN.Role(build.role)[2]), ArmorWord(build), build.by and build.by ~= BN.name
       and build.by ~= "" and ", by " .. build.by or "", mine and build.shared and UI.GREEN .. ", shared|r" or ""))
@@ -1057,6 +1147,7 @@ function page.refresh()
     tab = "echoes"
   end
 
+  local spare = progress and BN.Swap.Others(build) or {}
   local typing = editing and (tab == "echoes" or tab == "affixes")
   -- an empty build begins with something to choose from
   local adding = typing and (words ~= "" or browsing or #build[tab] == 0)
@@ -1068,7 +1159,7 @@ function page.refresh()
   part.tabs:Show(build)
   part.tabs:Refresh()
   UI.Show(part.tabs.buttons[SWAP], progress)
-  part.tabs.buttons[SWAP]:Words(progress and progress.others[1] and format("Swap (%d)", #progress.others) or "Swap")
+  part.tabs.buttons[SWAP]:Words(spare[1] and format("Swap (%d)", #spare) or "Swap")
 
   for _, one in ipairs({ part.goal, part.role }) do
     one:Show(editing)
@@ -1159,7 +1250,7 @@ function page.refresh()
         part.chips[index]:Look(has[stat.key] and "on" or "quiet")
       end
     else
-      part.swap:Set(SwapItems(progress), "")
+      DrawSwap(build, spare)
     end
   end
 
@@ -1189,6 +1280,10 @@ function page.show(more)
   if where == "others" then
     preview, previewOf = nil, nil
     AskOthers()
+  elseif more == "swap" and BN.Build() then
+    -- the build that you follow, and what isn't in it
+    Pick(BN.Build())
+    tab = "swap"
   end
 end
 

@@ -358,11 +358,12 @@ local HELP = {
   { "farm", "shows where to get cloth, ore, herbs and tomes. /bull farm silk looks for silk" },
   { "frost", "leads you to Frostveil Gifts and Presents, or stops that" },
   { "portal", "leads you to the nearest open Demonic Portal, or stops that" },
-  { "map", "shows the map over the screen in dungeons and raids, or hides it" },
+  { "map", "shows the map over the screen in dungeons and raids, or hides it. /bull map reset puts it back into the middle" },
   { "ranks", "opens MooRanks, for guild leaders and officers" },
   { "artisan", "shows how to become a Tormented Artisan" },
   { "cooldowns", "shows what can only be made once a day, for all of your characters, and what can be taken apart" },
   { "tools", "shows or hides the bar with all tools of the Toolbelt" },
+  { "swap", "forgets Echoes that aren't in your build with orbs, and takes what it wants instead" },
   { "ask", "asks your target what it plays: Echoes, talents, gear. /bull ask Moobert asks Moobert" },
   { "web", "shows all Echoes of this life, and your past lives" },
   { "chat", "opens Moo Chat. /bull chat Moobert writes to Moobert" },
@@ -401,6 +402,16 @@ local COMMANDS = {
       off[#off + 1] = BN.Mode() == "routes" and "Moo's Routes" or BN.Mode() == "farm" and "Moo's Farm" or BN.Mode() == "frost" and "Frostveil Finder" or BN.Mode() == "portal" and "Moo's Portals" or BN.Mode() == "lead" and "the way" or "Moovelong"
     end
 
+    if BN.Swap.On() then
+      off[#off + 1] = "swapping Echoes"
+      BN.Swap.Stop(false)
+    end
+
+    if BN.opt.swap and BN.Build() then
+      off[#off + 1], lasting = "swapping by itself at level 80", true
+      BN.Swap.Switch(false)
+    end
+
     if BN.opt.echoes and BN.Build() then
       off[#off + 1], lasting = "taking Echoes", true
       BN.opt.echoes = false
@@ -434,6 +445,7 @@ local COMMANDS = {
     end
 
     BN.StopSoon("echo")
+    BN.StopSoon("swap")
     BN.StopSoon("talents")
     BN.StopSoon("tree")
     BN.Say(off[1] and "Stopped: %s." or "Nothing is on.", table.concat(off, ", "))
@@ -455,6 +467,13 @@ local COMMANDS = {
   arrow = function() BN.SwapGuide() end,
   reset = function() BN.ResetPointer() end,
   tomes = function() BN.OpenPage("tomes") end,
+  swap = function()
+    BN.OpenPage("tomes", "swap")
+
+    if not BN.Build() then
+      BN.Say("Follow a build first.")
+    end
+  end,
   tree = function() BN.OpenPage("tree") end,
   tool = function() BN.Tools.SetBar(not BN.Tools.BarIsOn()) end,
   web = function() BN.OpenPage("web", "web") end,
@@ -495,7 +514,13 @@ local COMMANDS = {
       BN.OpenPage("crafts")
     end
   end,
-  map = function() BN.Over.Switch(not BN.opt.over) end,
+  map = function(word)
+    if lower(word or "") == "reset" then
+      BN.Over.Reset()
+    else
+      BN.Over.Switch(not BN.opt.over)
+    end
+  end,
   overlay = function() BN.Over.Switch(not BN.opt.over) end,
   options = function() BN.OpenPage("settings") end,
   setting = function() BN.OpenPage("settings") end,

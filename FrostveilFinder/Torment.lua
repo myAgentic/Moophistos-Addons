@@ -9,7 +9,8 @@ local _, FF = ...
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
-local HIGHEST = 11                      -- Torment X, the last one with a world of its own
+local HIGHEST = 11                      -- Torment X, the last one with a world of its own. From XI to CCLIV they're for dungeons and raids.
+local LAST = 255                        -- Torment CCLIV, the last one of all
 local ASK_AGAIN = 10                    -- seconds between two questions to the server
 local PATIENCE = 900                    -- seconds that a switch waits for you to reach an inn
 
@@ -17,6 +18,24 @@ local askedAt = -ASK_AGAIN
 local plan                              -- what waits for a switch: { tier, what, run, ends, tried }
 
 local ROMAN = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }
+local LETTERS = { I = 1, V = 5, X = 10, L = 50, C = 100 }
+
+-- "CCLIV" is 254
+local function FromRoman(text)
+  local sum, before = 0, 0
+
+  for index = #text, 1, -1 do
+    local value = LETTERS[string.sub(text, index, index)]
+
+    if not value then
+      return nil
+    end
+
+    sum, before = sum + (value < before and -value or value), max(before, value)
+  end
+
+  return sum > 0 and sum or nil
+end
 
 local function Me()
   return UnitName("player") .. "-" .. GetRealmName()
@@ -38,11 +57,15 @@ function FF.TierName(tier)
   return (not tier or tier <= 1) and "Normal" or "Torment " .. (ROMAN[tier - 1] or tier - 1)
 end
 
-function FF.TopTier()
+-- how many levels there are
+local function Ladder(otherwise)
   local main = Service() and _G.ProjectEbonhold
-  local ladder = main and type(main.TormentTierData) == "table" and #main.TormentTierData or HIGHEST
 
-  return max(2, min(HIGHEST, ladder))
+  return main and type(main.TormentTierData) == "table" and #main.TormentTierData or otherwise
+end
+
+function FF.TopTier()
+  return max(2, min(HIGHEST, Ladder(HIGHEST)))
 end
 
 -- your level, or nil while it isn't known. After a /reload it takes the server a moment to say it again.
@@ -126,7 +149,7 @@ end
 function FF.LastTier()
   local last = FF.db.tiers[Me()]
 
-  return last and last ~= FF.Tier() and last <= FF.TopTier() and last or nil
+  return last and last ~= FF.Tier() and last <= max(2, min(LAST, Ladder(LAST))) and last or nil
 end
 
 -- /fv torment, /fv torment 3, /fv torment normal: without a number it goes back and forth
@@ -141,14 +164,15 @@ function FF.TormentCommand(rest)
   else
     wanted = tonumber(rest) and floor(tonumber(rest)) + 1
 
-    for index, roman in ipairs(ROMAN) do
-      wanted = wanted or string.upper(rest) == roman and index + 1 or nil
+    if not wanted then
+      wanted = FromRoman(string.upper(rest))
+      wanted = wanted and wanted + 1
     end
   end
 
   if not Service() then
     FF.Say(FF.TierBlocked())
-  elseif not wanted or wanted < 1 or wanted > FF.TopTier() then
+  elseif not wanted or wanted < 1 or wanted > max(2, min(LAST, Ladder(LAST))) then
     FF.Say("you are in %s. /fv torment 2 switches to Torment II, /fv torment normal to Normal.", FF.TierName(now))
   else
     local done, why = FF.SetTier(wanted)

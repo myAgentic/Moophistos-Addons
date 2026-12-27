@@ -163,6 +163,19 @@ function Tools.ViewIsOut(view)
   return windows[view] ~= nil and windows[view]:IsShown() and true or false
 end
 
+-- The auction house and the guild bank are the game's own windows, at the left and below this one. So when a click here has opened one of them, this window makes room for it.
+local called = -99                      -- when that click was
+
+local function MakeRoom()
+  if GetTime() - called < 15 then
+    called = -99
+    BN.CloseWindow()
+  end
+end
+
+BN.On("AUCTION_HOUSE_SHOW", MakeRoom)
+BN.On("GUILDBANKFRAME_OPENED", MakeRoom)
+
 -- a click on a tab: opens its window, or closes it when it's open
 function Tools.Click(tool)
   local panel, open = Panel(), Tools.IsOpen(tool)
@@ -174,6 +187,7 @@ function Tools.Click(tool)
       Tools.OpenView(tool.view)
     end
   elseif panel and tool.house then
+    called = open and -99 or GetTime()
     BN.Safe(panel.House, not open)
   elseif panel and tool.panel then
     BN.Safe(panel.Window, tool.panel, not open)
@@ -184,7 +198,9 @@ function Tools.Click(tool)
     end
   elseif open and tool[1] == "guildBank" then
     HideUIPanel(_G.GuildBankFrame)
-  elseif not Belt.Use(tool[4]) then
+  elseif Belt.Use(tool[4]) then
+    called = GetTime()
+  else
     BN.Say(Belt.Ready() and "You don't have this one. It's a book in Ebonhold's shop." or "The server hasn't said yet what you own. Try again in a moment.")
   end
 

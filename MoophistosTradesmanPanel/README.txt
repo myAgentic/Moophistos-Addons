@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.3.1
+Moophisto's Tradesman Panel 1.3.2
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,14 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
+
+NEW IN 1.3.2
+
+- Fixed: whatever players on a Torment offered or asked for never got to anybody else, because Ebonhold puts "[Torment IV]" in front of
+  everything they say. That goes for the DP market, the player market, the services and the reviews. Whoever wants to see them needs this version.
+- Fixed: "Craft next" on the page Professions. It gives a slow server its time, says the game's own reason when something is in the way, like
+  "Requires Anvil", waits while you click the item that an enchant goes onto, and isn't gray any more because of unfinished reading.
+- "Tip the creator" has the right name now: Moophisto.
 
 NEW IN 1.3.1
 

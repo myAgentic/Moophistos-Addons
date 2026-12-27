@@ -38,7 +38,10 @@ local DEFAULTS = {
   overworld = false,                    -- also out in the world, and not only in dungeons and raids
   overmini = true,                      -- the minimap goes away meanwhile
   overroute = true,                     -- with the way to the nearest boss
-  overalpha = 60, oversize = 100, overzoom = 100,  -- in percent
+  overalpha = 30, oversize = 100, overzoom = 100,  -- in percent
+  overshape = 1.33,                     -- how much wider than high it is
+  overlock = false,                     -- nothing on it to move it or to change its size
+  overnew = false,                      -- has the first look of it, which was too solid, been put away?
   sound = true,                         -- a sound when the hand goes on to the next place
   ask = false,                          -- whatever it does for you waits for your click
   -- Moo's Routes
@@ -73,6 +76,8 @@ local DEFAULTS = {
   think = 4,                            -- seconds that you have to say no
   talents = false,                      -- put talent points where the build wants them, by itself
   keep = 3,                             -- rerolls that stay for later
+  swap = false,                         -- at level 80: forget what isn't in the build with orbs, by itself
+  orbkeep = 0,                          -- orbs that stay
   banish = true,                        -- banish what's on the never list
   tips = true,                          -- which stats of your build an item has, in its tooltip
   -- Moo Chat
@@ -246,6 +251,12 @@ local function Load()
 
   BN.db = db
   BN.opt = Under(db, "options")
+
+  -- The map over the screen was too solid at first. Whoever hasn't touched that gets the new look.
+  if not BN.opt.overnew then
+    BN.opt.overalpha = BN.opt.overalpha == 60 and 30 or BN.opt.overalpha
+    BN.opt.overnew = true
+  end
 
   -- The first try asked before it took an Echo. Who was never asked gets what a new player gets.
   if BN.opt.asked == false then

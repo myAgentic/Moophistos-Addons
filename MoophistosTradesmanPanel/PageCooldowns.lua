@@ -88,14 +88,14 @@ function TP.RefreshCooldowns(bar, main)
   view.nothing:SetText(apart[1] and "" or "Ore for a jewelcrafter, herbs for a scribe, and boxes, clams and prisms that can be opened show up here.")
 
   if making then
-    bar:Write(format("Making %s", making.name), format("%d of %d done", making.made, making.all), "", nil)
+    bar:Write(format("Making %s", making.name), making.picks and not making.started and "Now click the item that it goes onto." or format("%d of %d done", making.made, making.all), "", nil)
     main:SetText("Stop")
     UI.Enable(main, true)
   else
     bar:Write(ready[1] and format("%s ready", TP.Plural(#ready, "craft is", "crafts are")) or waits and format("Next: %s", waits.name) or "Nothing is ready", ready[1] and table.concat(names, ", ") or waits and
       format("%s, in %s", waits.who, TP.Until(waits.left)) or "", "", ready[1] and select(3, GetSpellInfo(ready[1].spell)) or nil)
     main:SetText(ready[1] and #ready > 1 and "Make them" or "Make it")
-    UI.Enable(main, ready[1] and not TP.ReadingTrades())
+    UI.Enable(main, ready[1] and (not TP.ReadingTrades() or TP.ReadingTrades().more))
   end
 end
 

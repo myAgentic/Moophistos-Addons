@@ -13,6 +13,7 @@ local MOST = 4000                       -- texts that are remembered with their 
 local NUMBERS = 8                       -- numbers in one text, see Mark
 local FEW = 9                           -- fixed letters, see Fill
 local SMALLEST = 0.76                   -- words that are too long for their place get smaller, down to this part of their size
+local SMALLER = 0.85                    -- the same for English, which was written for its places. There it's names and big numbers.
 
 -- the languages, in the order of Ebonhold's world chat, by their own names, and the column in Data\Words.lua
 BN.LANGUAGES = { { "en", "English" }, { "fr", "Fran\195\167ais", 1 }, { "de", "Deutsch", 2 }, { "es", "Espa\195\177ol", 3 } }
@@ -426,7 +427,22 @@ end
 
 -- Labels
 
--- longer words in the same place: smaller letters
+-- How wide its words would like to be. For that it has no width for a moment, because the game may only count what it shows.
+local function Natural(label)
+  if label.room > 0 then
+    label:Wider(0)
+  end
+
+  local wide = label:GetStringWidth()
+
+  if label.room > 0 then
+    label:Wider(label.room)
+  end
+
+  return wide
+end
+
+-- longer words in the same place: smaller letters, instead of three dots at the end
 local function Fit(label)
   local font, now, flags = label:GetFont()
 
@@ -435,15 +451,15 @@ local function Fit(label)
   end
 
   local full = label.full or now
-  local wide = label:GetWidth()
+  local wide = label.room > 0 and label.room or label:GetWidth()
 
-  label.full = full
+  label.full, label.shrunk = full, 1
 
   if now ~= full then
     label:SetFont(font, full, flags or "")
   end
 
-  if not words or not wide or wide < 8 then
+  if not wide or wide < 8 or not words and not label.one then
     return
   end
 
@@ -454,20 +470,27 @@ local function Fit(label)
   end
 
   -- where a line breaks something is left over
-  local room = lines == 1 and wide or wide * lines * 0.93
+  local room = lines == 1 and wide - 1 or wide * lines * 0.93
   local size = full
 
-  while size > full * SMALLEST and label:GetStringWidth() > room do
+  while size > full * (words and SMALLEST or SMALLER) and Natural(label) > room do
     size = size - 0.5
     label:SetFont(font, size, flags or "")
   end
+
+  label.shrunk = size / full
+end
+
+-- how wide the words of a label are in full size
+function BN.FullWidth(label)
+  return Natural(label) / (label.shrunk or 1)
 end
 
 local function SetText(self, text)
   labels[self], self.says = true, text or ""
   self:Write(words and BN.Tongue(text) or text)
 
-  if words or self.full then
+  if words or self.full or self.one then
     Fit(self)
   end
 end
@@ -477,10 +500,16 @@ local function SetHeight(self, high)
   self:High(high)
 end
 
--- Makes a label that knows the languages. one: it never has more than one line.
+local function SetWidth(self, wide)
+  self.room = wide
+  self:Wider(wide)
+end
+
+-- Makes a label that knows the languages. one: it never has more than one line. room: its width, or 0 when it's as wide as its words.
 function BN.Reads(label, one)
-  label.Write, label.High, label.one = label.SetText, label.SetHeight, one
-  label.SetText, label.SetHeight = SetText, SetHeight
+  label.room = label:GetWidth() or 0
+  label.Write, label.High, label.Wider, label.one = label.SetText, label.SetHeight, label.SetWidth, one
+  label.SetText, label.SetHeight, label.SetWidth = SetText, SetHeight, SetWidth
 
   return label
 end
@@ -491,6 +520,10 @@ function BN.Verbatim(label, text)
 
   if label.Write then
     label:Write(text)
+
+    if label.one or label.full then
+      Fit(label)
+    end
   else
     label:SetText(text)
   end

@@ -3,7 +3,7 @@
 
 local _, BN = ...
 
-local floor, max, min = math.floor, math.max, math.min
+local max, min = math.max, math.min
 local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match
 
 local BITS = { WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16, DEATHKNIGHT = 32, SHAMAN = 64, MAGE = 128, WARLOCK = 256,
@@ -326,6 +326,39 @@ local function Place(index)
   return PLACE[index] or index .. "th"
 end
 
+-- What an Echo is worth that isn't on the list: its points, and why
+local function Extra(echo, id, quality, build)
+  local points, why = quality * 14, "not on your list, but " .. lower(QUALITY[quality] or "?")
+
+  if InFamily(echo, build.role) then
+    points, why = points + 12, "not on your list, but good for your role"
+  end
+
+  local text = #build.stats > 0 and BN.SpellText(id) or ""
+
+  for place = 1, min(5, #build.stats) do
+    if text ~= "" and BN.Stat(build.stats[place]) and BN.TalksOf(text, build.stats[place]) then
+      points, why = points + 16 - place * 2, "not on your list, but it gives " .. BN.Stat(build.stats[place]).name
+      break
+    end
+  end
+
+  return points, why
+end
+
+-- the points of one that you have and that isn't on the list, by the number of its spell
+function Echoes.Worth(id, build)
+  local group = Echoes.Group(id)
+
+  for _, never in ipairs(build.never) do
+    if never == group then
+      return -1000
+    end
+  end
+
+  return (Extra(group and Echoes.Echo(group), id, Echoes.Quality(id), build))
+end
+
 -- Judges one card. Returns its points, why, and whether the build wants it.
 local function Judge(card, build, mine)
   local group = Echoes.Group(card.spellId)
@@ -345,7 +378,10 @@ local function Judge(card, build, mine)
   for index, wish in ipairs(build.echoes) do
     if wish.g == group then
       if quality < (wish.q or 0) then
-        return 40 + quality * 10, format("only %s", lower(QUALITY[quality] or "?")), false
+        -- while it swaps with orbs, a poor one that leaves no room for the right one would only have to go again
+        local full = BN.Swap.On() and (mine[group] and mine[group].count or 0) + 1 >= (echo and echo.stacks or 1)
+
+        return (full and 3 or 40) + quality * (full and 1 or 10), format("only %s", lower(QUALITY[quality] or "?")), false
       elseif Have(mine, wish) < Asked(wish, build.class) then
         return 10000 - index * 20 + quality * 8, format("%s on your list", Place(index)), true
       end
@@ -354,20 +390,7 @@ local function Judge(card, build, mine)
     end
   end
 
-  local points, why = quality * 14, "not on your list, but " .. lower(QUALITY[quality] or "?")
-
-  if InFamily(echo, build.role) then
-    points, why = points + 12, "not on your list, but good for your role"
-  end
-
-  local text = #build.stats > 0 and BN.SpellText(card.spellId) or ""
-
-  for place = 1, min(5, #build.stats) do
-    if text ~= "" and BN.Stat(build.stats[place]) and BN.TalksOf(text, build.stats[place]) then
-      points, why = points + 16 - place * 2, "not on your list, but it gives " .. BN.Stat(build.stats[place]).name
-      break
-    end
-  end
+  local points, why = Extra(echo, card.spellId, quality, build)
 
   -- one that you have already gets better with another stack
   if mine[group or 0] then
@@ -398,8 +421,13 @@ local function Kept(card)
   return card.isFrozen or card.justFrozen or card.isCarried or card.isGuaranteed or false
 end
 
--- What to do with a choice: { act = "take", "reroll", "banish", "freeze", "orb" or "ask", index, card, why, yours }. yours: it's never done for you,
--- the pointer only says it. With "ask" there's nothing to advise either.
+-- Are choices made for you? While it swaps Echoes with orbs they are, without the tick, too.
+local function Auto()
+  return BN.opt.echoes or BN.Swap.On()
+end
+
+-- What to do with a choice: { act = "take", "reroll", "banish", "freeze", "orb" or "ask", index, card, why, yours, wanted }. yours: it's never done for you,
+-- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list.
 function Echoes.Decide(cards, build)
   local mine = Echoes.Mine()
   local best, second, memory
@@ -441,7 +469,6 @@ function Echoes.Decide(cards, build)
     best = memory
   end
 
-  -- after an orb you've paid to choose yourself
   local orb = OrbOffer()
   local rerolls, banishes, freezes = Echoes.Tools()
 
@@ -450,7 +477,7 @@ function Echoes.Decide(cards, build)
       return { act = "freeze", index = second.index, card = second.card, why = format("%s, so that it comes again", second.why), all = judged }
     end
 
-    return { act = "take", index = best.index, card = best.card, why = best.why, yours = orb, all = judged }
+    return { act = "take", index = best.index, card = best.card, why = best.why, wanted = true, all = judged }
   end
 
   -- is there anything on the list that can still come?
@@ -463,7 +490,12 @@ function Echoes.Decide(cards, build)
   end
 
   if orb then
-    if missing and BN.Call(BN.Part("OrbService", "CanRerollOffer")) then
+    -- While it swaps for you it may roll on. Without that it's one orb for one Echo, and rolling again is up to you.
+    local roll = missing and BN.Call(BN.Part("OrbService", "CanRerollOffer"))
+
+    if roll and BN.Swap.Again(best) then
+      return { act = "orb", why = format("nothing for your build, %s left", BN.Plural(BN.Swap.Left(), "orb")), all = judged }
+    elseif roll and not Auto() then
       local price = tonumber((BN.Call(BN.Part("OrbService", "GetEffectiveRerollSpend")))) or 1
 
       return { act = "orb", why = "none is on your list, costs " .. BN.Plural(price, "orb"), yours = true, all = judged }
@@ -486,7 +518,7 @@ function Echoes.Decide(cards, build)
     return { act = "ask", why = "all of them are on your never list", yours = true, all = judged }
   end
 
-  return { act = "take", index = best.index, card = best.card, why = best.why, yours = orb, all = judged }
+  return { act = "take", index = best.index, card = best.card, why = best.why, all = judged }
 end
 
 -- Doing it
@@ -547,6 +579,7 @@ local function Do(cards, plan)
     BN.Lives.mine = true
     BN.Call(service.SelectPerk, plan.card.spellId)
     BN.Lives.mine = nil
+    BN.Swap.Took(plan.card, plan.wanted)
     Remember(format("%s, %s", CardName(plan.card), plan.why), cards, plan.card)
   elseif plan.act == "reroll" then
     BN.Call(service.RequestReroll)
@@ -566,7 +599,7 @@ local function Do(cards, plan)
     again = GetTime() + 1.5
     Remember(format("Froze %s", CardName(plan.card)))
   elseif plan.act == "orb" then
-    BN.Call(BN.Part("OrbService", "RerollOffer"))
+    BN.Swap.Roll()
     Remember("Rolled again with an orb")
   end
 
@@ -574,7 +607,7 @@ local function Do(cards, plan)
 end
 
 -- the words of the bar, of the pointer when nothing is done for you, and of its button
-local WORDS = { take = "Taking %s", reroll = "Rolling again", banish = "Banishing %s", freeze = "Freezing %s" }
+local WORDS = { take = "Taking %s", reroll = "Rolling again", banish = "Banishing %s", freeze = "Freezing %s", orb = "Rolling again" }
 local SAYS = { take = "Pick %s", reroll = "Roll again", banish = "Banish %s", freeze = "Freeze %s", orb = "Roll again" }
 local CLICK = { take = "Take it", reroll = "Roll again", banish = "Banish it", freeze = "Freeze it", orb = "Roll again" }
 
@@ -595,7 +628,7 @@ end
 local function Picks(cards)
   local build = BN.Build()
 
-  return cards and build and BN.opt.echoes and cards ~= refused and not BN.Rival("echoes") and not Echoes.Decide(cards, build).yours or false
+  return cards and build and Auto() and cards ~= refused and not BN.Rival("echoes") and not Echoes.Decide(cards, build).yours or false
 end
 
 local function PutAway(cards)
@@ -647,15 +680,15 @@ function Echoes.Show()
   if rival then
     return rival
   elseif not cards or not build or cards == refused or not OnScreen() or BN.HasSoon("echo") or BN.Part("Perks", "pendingSelectSpellId") then
-    return nil
+    return BN.Swap.Show()
   end
 
   local plan = Echoes.Decide(cards, build)
 
   if plan.act == "ask" then
     return { title = "Your choice", line = plan.why, sign = "Head" }
-  elseif BN.opt.echoes and not plan.yours then
-    return nil
+  elseif Auto() and not plan.yours then
+    return BN.Swap.Show()
   end
 
   return { title = Words(SAYS, plan), line = plan.why, sign = "Head", button = { CLICK[plan.act], function() Do(cards, plan) end, "Does it for you, this one time." } }
@@ -678,17 +711,17 @@ local function Work()
     BN.Changed()
   end
 
-  if not build or not BN.opt.echoes then
+  if not build or not Auto() then
     BN.StopSoon("echo")
   end
 
   if away and away.cards ~= cards then
     away = nil
-  elseif away and (not build or not BN.opt.echoes or cards == refused or BN.Rival("echoes") or GetTime() - away.at > AWAY and not BN.HasSoon("echo")) then
+  elseif away and (not build or not Auto() or cards == refused or BN.Rival("echoes") or GetTime() - away.at > AWAY and not BN.HasSoon("echo")) then
     BringBack()
   end
 
-  if not cards or not build or not BN.opt.echoes or cards == refused or GetTime() < again or BN.HasSoon("echo") or BN.Part("Perks",
+  if not cards or not build or not Auto() or cards == refused or GetTime() < again or BN.HasSoon("echo") or BN.Part("Perks",
     "pendingSelectSpellId") then
     return
   elseif BN.Rival("echoes") then
@@ -716,6 +749,7 @@ local function Work()
   elseif tries >= 2 and Same(did, plan) then
     refused = cards
     BN.Say("The server hasn't answered twice, so this choice is yours.")
+    BN.Swap.Stop()
     return
   end
 
@@ -735,9 +769,15 @@ local function Work()
   end
 
   BN.Soon({ key = "echo", text = Words(WORDS, plan), why = BN.Tongue(plan.why) .. (icons[1] and ", " .. BN.Tongue("not") .. " " .. table.concat(icons, " ") or ""), spell = plan.card and
-    plan.card.spellId, more = others[1] and BN.Tongue("Also offered") .. ": " .. table.concat(others, ", ") .. "." or nil, seconds = BN.opt.think, run = function() Do(cards, plan) end, stop = function()
+    plan.card.spellId, more = others[1] and BN.Tongue("Also offered") .. ": " .. table.concat(others, ", ") .. "." or nil, seconds = BN.Swap.On() and BN.Swap.QUICK or BN.opt.think,
+    run = function() Do(cards, plan) end, stop = function()
     refused = cards
-    BN.Say("This choice is yours. I look after the next one again.")
+
+    if BN.Swap.On() then
+      BN.Swap.Stop("I've stopped, and this choice is yours.")
+    else
+      BN.Say("This choice is yours. I look after the next one again.")
+    end
   end })
 end
 
@@ -752,16 +792,14 @@ function Echoes.Orbs()
   return tonumber((BN.Call(BN.Part("OrbService", "GetCharges")))) or 0
 end
 
-function Echoes.Swap(id, count)
-  count = max(1, floor(count or 1))
-
-  if Echoes.Orbs() < count then
+function Echoes.Forget(id)
+  if Echoes.Orbs() < 1 then
     return false, "You have no Orb of Lost Memories. The dungeon finder gives three for every dungeon."
   elseif OrbOffer() or Echoes.Choice() then
     return false, "Choose the Echo that's waiting first."
   end
 
-  BN.Call(BN.Part("OrbService", "ConfirmSpend"), id, count)
+  BN.Call(BN.Part("OrbService", "ConfirmSpend"), id, 1)
   Remember(format("Forgot %s for an orb", GetSpellInfo(id) or "an Echo"))
 
   return true

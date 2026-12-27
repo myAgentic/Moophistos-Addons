@@ -6,7 +6,7 @@ local _, BN = ...
 local UI, Belt = BN.UI, BN.Belt
 local format, gsub = string.format, string.gsub
 
-local ROWS, ROW = 10, 21
+local ROWS, ROW = 7, 30                 -- two lines each: names and wishes of the board are too long to share one
 local MANY = 5                          -- it asks before it fills your quest log with more than that
 local HIGH = 300
 
@@ -188,18 +188,18 @@ function BN.BuildBoardView(frame)
   part.search = UI.Input(box, 366, -6, 180, 40, "Search", function(words) text = strtrim(words) end)
   part.near = UI.Line(box, "GameFontHighlightSmall", 552, -11, 92, "RIGHT")
 
-  for _, one in ipairs({ { "Contract", 10, 160 }, { "What it wants", 182, 200 }, { "How often", 422, 76 }, { "Ashes", 500, 62, "RIGHT" } }) do
+  for _, one in ipairs({ { "Contract", 10, 160 }, { "How often", 398, 100 }, { "Ashes", 500, 62, "RIGHT" } }) do
     UI.Line(box, "GameFontNormalSmall", one[2], -33, one[3], one[4]):SetText(one[1])
   end
 
   part.list = UI.List(box, 1, -47, BN.WIDE - 2, ROWS, ROW, function(row)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 10, -5, 168)
-    row.what = UI.Line(row, "GameFontHighlightSmall", 182, -5, 236)
+    row.name = UI.Line(row, "GameFontHighlight", 10, -2, 384)
+    row.what = UI.Line(row, "GameFontHighlightSmall", 10, -16, 384)
     row.what:SetTextColor(0.76, 0.7, 0.78)
-    row.tally = UI.Line(row, "GameFontHighlightSmall", 422, -5, 78)
+    row.tally = UI.Line(row, "GameFontHighlightSmall", 398, -9, 104)
     row.tally:SetTextColor(0.7, 0.65, 0.72)
-    row.ashes = UI.Line(row, "GameFontHighlightSmall", 500, -5, 62, "RIGHT")
-    row.go = UI.Button(row, "", 570, -2, 66, function()
+    row.ashes = UI.Line(row, "GameFontHighlightSmall", 500, -9, 62, "RIGHT")
+    row.go = UI.Button(row, "", 570, -6, 66, function()
       if row.item then
         Act(row.item)
       end

@@ -275,7 +275,8 @@ local function Layout()
   strip.note:SetPoint("TOPLEFT", x, -40)
 end
 
--- The first of these texts that fits, or else the last one. own: it's a name out of the game, which stays the way it is in every language.
+-- The first of these texts that fits, or else the last one, because a shorter sentence is better than smaller letters. own: it's a name out of the game, which
+-- stays the way it is in every language.
 local function Fit(label, width, own, ...)
   for index = 1, select("#", ...) do
     local text = select(index, ...)
@@ -287,7 +288,7 @@ local function Fit(label, width, own, ...)
         label:SetText(text)
       end
 
-      if label:GetStringWidth() <= width then
+      if BN.FullWidth(label) <= width then
         return
       end
     end

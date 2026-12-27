@@ -15,7 +15,7 @@ local TOP = 80
 local LOOK = 2                          -- seconds between two looks
 local NAMES = 8                         -- so many names fit into the question
 local AGAIN = 20 * 3600                 -- so long a No counts for the same place and the same Torment
-local ROMAN = { I = 1, II = 2, III = 3, IV = 4, V = 5, VI = 6, VII = 7, VIII = 8, IX = 9, X = 10 }
+local ROMAN = { I = 1, V = 5, X = 10, L = 50, C = 100 }
 local ROOM = 15                         -- places in your quest log that stay free for everything that isn't a raid
 local WORTH = 40                        -- a contract with fewer points than this isn't worth a question here
 
@@ -37,11 +37,28 @@ function BN.OnlyOnce(one)
   return one.category == TORMENT or (one.cadence or 0) == ONCE
 end
 
+-- "CCLIV" is 254, and that's the last Torment
+function BN.FromRoman(text)
+  local sum, before = 0, 0
+
+  for index = #text, 1, -1 do
+    local value = ROMAN[string.sub(text, index, index)]
+
+    if not value then
+      return nil
+    end
+
+    sum, before = sum + (value < before and -value or value), max(before, value)
+  end
+
+  return sum > 0 and sum or nil
+end
+
 -- which Torment a contract asks for: "The Nexus in Torment III" is 3
 function BN.TormentOf(one)
   local text = format("%s %s", one.title or "", one.objectives or "")
 
-  return ROMAN[match(text, "Torment ([IVX]+)") or ""] or tonumber(match(text, "Torment (%d+)"))
+  return BN.FromRoman(match(text, "Torment ([IVXLC]+)") or "") or tonumber(match(text, "Torment (%d+)"))
 end
 
 -- is this Torment open to your account? nil when nobody knows

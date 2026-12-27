@@ -78,6 +78,9 @@ for place = 1, PLACES do
   end)
 end
 
+-- the builds that you share right now
+Share.Mine = Mine
+
 local function SayAll()
   for place = 1, PLACES do
     if Mine()[place] then

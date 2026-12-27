@@ -216,6 +216,11 @@ local function Turn(one)
 
     build.role, build.goal, build.note = one.role or build.role, one.goal or build.goal, one.note
 
+    if one.said then
+      build.talents, build.glyphs = one.said.talents, one.said.glyphs
+      build.note = format("Echoes, %s as EbonAPI knows them from this player.", BN.Heard.Words(one.said))
+    end
+
     return build
   end
 end
@@ -244,6 +249,8 @@ local function Collect(class)
 
     if groups and all > 0 then
       one.groups, one.all, one.class, one.role = groups, all, class, one.role or RoleOf(groups, class)
+      -- EbonAPI's players also say which talents they play, for each role
+      one.said = one.source == "api" and BN.Heard.Of(one.by, class, BN.Api.Role(one.role)) or nil
       one.build = one.build or Turn(one)
       list[#list + 1] = one
     end
@@ -574,7 +581,7 @@ function Know.Sorted(list, order)
 end
 
 -- Top Leaderboard Builds: the ten highest ranked players of a class. The website shows what they wear, and nothing of their Echoes or talents. When one of
--- them has shared a build somewhere else, that one's Echoes go with it.
+-- them has shared a build somewhere else, that one's Echoes go with it, and when his EbonAPI has said his talents, those are real, too.
 local leaders = {}
 
 local function LeaderGear(text)
@@ -619,10 +626,16 @@ function Know.FromLeader(one)
   local caster = one.main == "int"
   local role = caster and "caster" or one.class == "HUNTER" and "ranged" or "melee"
   local build = theirs and BN.Mend(theirs.build()) or Know.Make(one.class, role)
+  local said = BN.Heard.Of(one.name, one.class, BN.Api.Role(theirs and theirs.role or role)) or not theirs and BN.Heard.Of(one.name, one.class) or nil
 
   -- only the gear is really theirs, and the name says so
   build.name, build.by, build.gear = format(theirs and "%s, number %d" or "Gear of %s, number %d", one.name, one.rank), theirs and one.name or nil, one.gear
-  build.guess = not theirs and "gear" or nil
+  build.guess = not theirs and (said and said.talents and "talents" or "gear") or nil
+
+  if said then
+    build.talents, build.glyphs = said.talents or build.talents, said.glyphs or build.glyphs
+  end
+
   build.stats, build.armor = {}, nil
   build.role = theirs and build.role or role
 
@@ -633,8 +646,12 @@ function Know.FromLeader(one)
     end
   end
 
-  build.note = theirs and "Gear from the armory, Echoes from a build that this player has shared." or "Gear and enchants from the armory. Echoes and talents aren't public, so these are the " ..
-    "usual ones of the class."
+  build.note = theirs and "Gear from the armory, Echoes from a build that this player has shared." or said and "Gear and enchants from the armory. The Echoes aren't public, so these are the "
+    .. "usual ones of the class." or "Gear and enchants from the armory. Echoes and talents aren't public, so these are the usual ones of the class."
+
+  if said then
+    build.note = build.note .. format(" EbonAPI knows this player's %s.", BN.Heard.Words(said))
+  end
 
   return BN.Mend(build), theirs ~= nil
 end
@@ -851,6 +868,13 @@ function Know.Of(build)
   Rate(one, all and all.common or {}, all and all.most or 0, all and all.voices or 0)
 
   return one
+end
+
+-- Does this one stay off the lists of the others because its rating is too low? Returns the rating then.
+function Know.Hidden(build)
+  local one = Know.Of(build)
+
+  return one and one.moo <= POOR and one.moo or nil
 end
 
 -- What fits the stats and armor of the top players into a build that somebody made of Echoes alone

@@ -1,7 +1,7 @@
 -- Asking a player: what somebody who plays right now has. An addon can't look into the game of others, so the player's own one is asked first: whoever has
 -- Bull Necessities by Moophisto, too, tells everything, talents as well. Of all others the game's Inspect only shows the gear, with its enchants, gems and
--- affixes, and on Ebonhold no talents. EbonAPI may know Echo builds of them. And what's left can be seen in a fight: the skills that they press, and
--- the Echoes and talents that go off.
+-- affixes, and on Ebonhold no talents. EbonAPI may know Echo builds, talents and glyphs of them, see Heard.lua. And what's left can be seen in a fight: the skills
+-- that they press, and the Echoes and talents that go off.
 --
 -- Without a click it also looks at the gear of players of your class at level 80 who are in your group or under your mouse. What many of them wear is what the
 -- tab Gear recommends.
@@ -210,6 +210,8 @@ local function Looked()
 
   local gear, level, affixes = Read(one.unit)
 
+  BN.Heard.Learn(one.class)
+
   if gear and one.level == FULL and BN.opt.setup then
     Keep(one.name, one.class, gear, affixes, level)
   end
@@ -307,6 +309,12 @@ function Live.Ask(what)
 end
 
 function Live.Now()
+  if now then
+    -- it may only be said, or be readable, while the window is open
+    now.said = BN.Heard.Of(now.name, now.class)
+    now.class = now.class or now.said and now.said.class
+  end
+
   if now and now.class and not now.theirs then
     now.theirs = {}
 
@@ -399,7 +407,8 @@ function Live.Build()
     return BN.Mend(BN.Copy(one.setup.build)), one.setup
   end
 
-  local build = { name = one.name, class = one.class, goal = "farm", echoes = {}, never = {}, affixes = {}, stats = {}, by = one.name, gear = one.gear }
+  local build = { name = one.name, class = one.class, goal = "farm", echoes = {}, never = {}, affixes = {}, stats = {}, by = one.name, gear = one.gear, talents = one.said and one.said.talents,
+    glyphs = one.said and one.said.glyphs }
   local theirs = one.theirs and one.theirs[1]
 
   for _, echo in ipairs(theirs and theirs.echoes or {}) do
@@ -421,7 +430,7 @@ function Live.Build()
 
   local real = { boss = Casts(one.casts[1]), mobs = Casts(one.casts[2]), by = one.name }
 
-  if not build.gear and not build.echoes[1] and not real.boss and not real.mobs then
+  if not build.gear and not build.echoes[1] and not real.boss and not real.mobs and not one.said then
     return nil
   end
 
@@ -432,7 +441,8 @@ function Live.Build()
   end
 
   table.sort(talents)
-  build.note = format("Seen from outside, so it isn't complete.%s", talents[1] and " Talents seen in fights: " .. table.concat(talents, ", ", 1, min(8, #talents)) .. "." or "")
+  build.note = format("Seen from outside, so it isn't complete.%s", one.said and format(" EbonAPI knows this player's %s.", BN.Heard.Words(one.said)) or talents[1] and
+    " Talents seen in fights: " .. table.concat(talents, ", ", 1, min(8, #talents)) .. "." or "")
 
   return BN.Mend(build), real
 end
@@ -466,9 +476,17 @@ local WORDS = {
   asking = "Asking %s's addon. That takes up to half a minute...",
   all = "%s has Bull Necessities by Moophisto, too, and shares everything.",
   none = "%s has Bull Necessities by Moophisto, but doesn't share.",
-  silent = "%s doesn't answer. Talents, glyphs and all Echoes only come from players who have Bull Necessities by Moophisto, too.",
+  silent = "%s doesn't answer. Everything only comes from players who have Bull Necessities by Moophisto, too.",
   gone = "%s isn't online.",
 }
+
+-- what EbonAPI has: "EbonAPI knows 2 Echo builds, talents 0/13/58 and glyphs. "
+local function Known(one)
+  local builds = one.theirs and one.theirs[1] and BN.Plural(#one.theirs, "Echo build")
+  local said = one.said and BN.Heard.Words(one.said)
+
+  return builds and said and format("EbonAPI knows %s, %s. ", builds, said) or (builds or said) and format("EbonAPI knows %s. ", builds or said) or ""
+end
 
 local function Refresh()
   if not window or not window:IsShown() then
@@ -484,7 +502,7 @@ local function Refresh()
     one.setup.torment, one.setup.prestige, one.setup.level, BN.Plural(#one.setup.build.echoes, "Echo", "Echoes"), one.setup.build.talents and "talents " .. BN.Talents.Short(
       one.setup.build.talents) or "no talents yet") or one.gear and format("Gear level %d%s, looked at right here.", one.level, one.affixes[1] and ", " .. BN.Plural(#one.affixes, "affix",
         "affixes") or "") or one.near and "Looking at the gear..." or format("Stand next to %s and ask again to see the gear.", one.name))
-  window.lines[3]:SetText((not one or one.setup) and "" or format("%s%s", one.theirs and one.theirs[1] and format("EbonAPI knows %s of this player. ", BN.Plural(#one.theirs, "Echo build")) or "",
+  window.lines[3]:SetText((not one or one.setup) and "" or format("%s%s", Known(one),
     one.class and (one.count > 0 or next(one.casts[1]) or next(one.casts[2])) and format("Seen in fights so far: %s.", BN.Plural(one.count, "Echo", "Echoes")) or
       "While you fight together I note the skills and the Echoes that go off."))
   window.show:Usable(build ~= nil)

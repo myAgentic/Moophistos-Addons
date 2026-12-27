@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.0.1 Beta
+Bull Necessities by Moophisto 1.1 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,31 @@ Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, M
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.1 BETA
+
+A hotfix for the display errors:
+- Moophisto's Tradesman Panel, the professions and MooRanks open again, without a loose box in the corner of the screen, and the tabs at the
+  auction house have their pages. (Since 1.0.1.)
+- The window makes room when you open the auction house or the guild bank from the page Toolbelt.
+- No more cut-off words: contracts on the page Toolbelt have two lines now, and on every page a text that's too long for its place gets a
+  little smaller instead of ending in dots.
+- The map over the screen is far more see-through. Put the mouse on it: drag it by the small bar at its top, pull at its corner for another
+  size and shape, turn the wheel on the bar to get closer, or with Shift to make it more or less see-through. A tick locks it.
+
+Fixed, too:
+- Builds that players on a Torment share, and their offers and reviews in Moophisto's Tradesman Panel, never got to anybody else, because
+  Ebonhold puts "[Torment IV]" in front of everything they say. Whoever wants to see them needs this version. The list Others also shows yours now.
+- "Craft next" on the page Professions: it says the game's own reason when something is in the way, like "Requires Anvil", gives a slow
+  server its time, and waits while you click the item that an enchant goes onto.
+- Learning affixes from old gear: only rank V is offered. Lower ranks are behind a tick, one by one.
+- "Tip the creator" has the right name now: Moophisto.
+
+Also new:
+- Orbs of Lost Memories: one click forgets whatever isn't in your build, one after the other, and takes what your build wants out of the
+  new choices. With a tick it does that by itself at level 80. "Swap" on the page By the Tomes, or /bull swap.
+- Real talents and glyphs of players who have EbonAPI, by name: in "Ask a player", in their builds, and for the best players of your class.
 
 
 INSTALL
@@ -56,7 +81,8 @@ can set a key for Yes and one for No.
                         a route is on, daily and weekly raid contracts at level 80, the contract at the Spirit Healer and the teleport to
                         the next one, joining the dungeon finder for a dungeon contract, giving up a dungeon's unfinished board contracts
                         when you leave it, and the guide's quests
-  Off until you say so  buying the skill tree, because that can't be taken back, learning talents, and selling between fights
+  Off until you say so  buying the skill tree, because that can't be taken back, swapping Echoes with orbs, learning talents, and selling
+                        between fights
   Always asks           Torment contracts, because each one works only once for your whole account, and whatever destroys something
 
 A No counts: a contract that you've refused or given up stays away, and doesn't come back a minute later. /bull stop stops everything.
@@ -87,9 +113,12 @@ window up to its title, and so does a double-click on its bar. Everything goes o
 
 THE MAP OVER THE SCREEN (BETA)
 
-- A see-through map in the middle of the screen, like in Diablo 2, and the minimap is gone meanwhile. It's off until you want it: /bull
-  map, a key of your own, or the settings. There you can say whether it only comes in dungeons and raids or out in the world, too, how
-  solid it is, how big and how close. In a fight it fades.
+- A see-through map over the screen, like in Diablo 2, and the minimap is gone meanwhile. It's off until you want it: /bull map, a key of
+  your own, or the settings. There you can say whether it only comes in dungeons and raids or out in the world, too, how solid it is, how
+  big and how close. In a fight it fades.
+- Clicks go through it. While your mouse is on it there's a small bar at its top: drag it to move the map, turn the wheel on it to get closer
+  or further away, and with Shift to make the map more or less see-through. Pull at its lower right corner for another size and shape. The
+  settings can lock it, and /bull map reset puts it back into the middle.
 - In a dungeon it shows where the bosses are, and the shortest way to the nearest one with moving arrows. When the last one on this floor is
   dead, it says who is still alive on another one.
 - Ebonhold has changed some dungeons and may change more, so a way can be wrong. It learns from every run where players really walk.
@@ -172,15 +201,18 @@ BY THE TOMES
   the ten best players of your class, and then come those of players who are online with this addon, of EbonAPI if you have it, of
   Ebonhold's Echo journal, and of the community page since December 1, 2026, when the fresh start began. Click one to look at it, "Save and
   follow" makes it yours. Of the best players only the gear is known for sure, from the website's armory. Unless they've shared a build,
-  their Echoes and talents are a guess, and it says so.
+  their Echoes are a guess, and so are their talents, unless EbonAPI knows them. It always says so.
+- Players of level 80 who have EbonAPI with its part EbonSpecs on tell each other their talents and glyphs, once a day and after a change.
+  If you have EbonAPI, too, this addon listens along and puts them to the player's name. Nobody can be asked for it, so it fills up while
+  you play. For your own class nearly all of them can be read, for other classes only some.
 - Every build has four numbers from 1 to 10. The skull is for pushing: high Torment, bosses, raids. The ear of corn is for farming. The bull
   is the Moo rating of both together, and pushing counts twice. The tome says how hard its Echoes are to get: the higher, the rarer and the
   more expensive. Builds with a Moo rating of 4 or less aren't on the list. The numbers are worked out from what a build has and how
   players do with things like it, so they're a good guess and not the truth.
 - "Follow" means that it takes the Echoes of that build for you when you level up: the highest on the list first, and it rolls again while
   some are missing. You see each one four seconds before, with a No. Ebonhold's window "Select an Echo" stays away meanwhile, and is back
-  when the choice is yours: after a No, for your specialization, or after an orb. Without the tick at "Take Echoes for me" the pointer only
-  says which one to pick. It never uses an orb by itself.
+  when the choice is yours: after a No, or for your specialization. Without the tick at "Take Echoes for me" the pointer only says which one
+  to pick.
 - When you begin with Moovelong and have no build yet, it asks: pick one, or take Moophisto's pick, which is made of tomes that are easy to
   get.
 - "Edit" changes a build: Echoes in the order that you want them, with how many of each, Echoes that you never want, talents by clicking
@@ -194,11 +226,16 @@ BY THE TOMES
   which affix belongs there, also for places where you wear nothing yet.
 - "Affixes" has them by kind and color: offense, defense, mobility and so on. An affix on a two-handed weapon counts double. With Titan's
   Grip you can hold two of them, but then only polearms and staves count double.
-- "Swap" shows Echoes that aren't on your list and costs one Orb of Lost Memories for each. Those are a number like your ashes, nothing that
-  you'd find in your bags. It always asks first.
+- "Swap" has the Echoes that aren't in your build. "Swap them all for me" asks once, and then it forgets them for Orbs of Lost Memories, the
+  poorest first, and takes what your build wants out of each new choice of three, until the build is complete or your orbs are spent. One
+  orb is one new choice. When a choice has nothing for your build it rolls again, or keeps a good Echo and forgets a poorer one instead. Each
+  step has a No, and "Stop" ends it. "Keep" is for those that stay in any case, "Orbs that stay" for orbs that you want to save. With "By
+  itself at level 80" it begins whenever you have orbs, after a fight and outside of dungeons, with eight seconds for a No. What's
+  forgotten is gone for good. The orbs are a number like your ashes, nothing that you'd find in your bags.
 - "Ask a player": inspecting doesn't show somebody's talents on this server, so this asks their addon. Click on them and type /bull ask, or
   /bull ask and a name. Players who have this addon answer by themselves with their Echoes, talents, gear, affixes, stats and prestige,
-  unless they've switched that off. Of everybody else you see the gear when they stand next to you.
+  unless they've switched that off. Of everybody else you see the gear when they stand next to you, and talents and glyphs if their EbonAPI
+  has said them.
 - "Share" shows a code with all of it, and shares the build with everybody who has this addon while you're online. For everybody else
   there's Ebonhold's own code with the Echoes, for the Echo journal and the Echo Builder on project-ebonhold.com, where you can publish it
   to the Community Builds, and a link to the website's Talent Calculator.
@@ -335,8 +372,8 @@ GOOD TO KNOW
 
 Commands: /bull opens and closes the window. /bull web, /bull farm, /bull chat, /bull gifts, /bull board, /bull vendor, /bull loot, /bull
 salvage, /bull professions, /bull settings and /bull panel open those pages, and /bull farm silk looks for silk. /bull route, /bull level,
-/bull frost and /bull portal begin or end a route, Moovelong or the way to the next Gift or portal. /bull map shows or hides the map over
-the screen, /bull ranks MooRanks, /bull artisan the guide to a Tormented Artisan, /bull cooldowns what can be made again. /bull tools shows
+/bull frost and /bull portal begin or end a route, Moovelong or the way to the next Gift or portal. /bull swap opens the Echoes that aren't in
+your build. /bull map shows or hides the map over the screen, /bull map reset puts it back into the middle. /bull ranks opens MooRanks, /bull artisan the guide to a Tormented Artisan, /bull cooldowns what can be made again. /bull tools shows
 or hides the bar with the tools, /bull next goes on to the next place, /bull stop stops everything, /bull show brings the pointer back or
 hides it, /bull arrow takes a simple arrow instead of Moophisto or brings him back, /bull reset puts the pointer into the middle, /bull help
 shows the first card again. /moo debug shows the hidden channels. /moo alone still moos, that's the game's own emote. /bull where says where

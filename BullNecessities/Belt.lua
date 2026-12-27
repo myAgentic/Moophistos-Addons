@@ -202,7 +202,6 @@ end
 
 local THEIRS = 56807                    -- the numbers of the game's own items end before this one, everything above is Ebonhold's
 local TORMENT = 1000000                 -- but gear of a Torment is a copy of the game's own, with its number and this on top
-local TOP = 5                           -- lower ranks of an affix are worth nothing to anybody
 local DEAR, TIMES = 1000000, 3          -- what the auction house pays more for: so much copper at least, and so many times what the vendor gives
 -- the kinds of trade goods that are materials. The others are bombs, parts and the like.
 local MATERIAL = { Cloth = true, Leather = true, ["Metal & Stone"] = true, Meat = true, Herb = true, Elemental = true, Enchanting = true, Jewelcrafting = true, Materials = true, Other = true }
@@ -270,7 +269,8 @@ function Belt.Good()
       wanted = wanted or family == one.family
     end
 
-    if one.best and one.suits and (one.rank >= TOP or wanted) then
+    -- a lower rank only stays when your build wants that affix
+    if one.suits and (one.best or wanted and one.fresh) then
       good[one.id] = good[one.id] or "affix"
     end
   end
@@ -760,7 +760,8 @@ local function Suits(mask)
 end
 
 -- The gear in your bags with an affix: { bag, slot, link, name, icon, quality, affix = its name, rank, cost, fresh = you'd learn something, suits = your
--- class can use it, known = the rank that you know, worth = what it brings at the auction house, when Moophisto's Tradesman Panel knows it }. What you'd learn comes first.
+-- class can use it, known = the rank that you know, worth = what it brings at the auction house, when Moophisto's Tradesman Panel knows it, best = this is the piece to
+-- learn it from }. What you'd learn comes first. Only rank V is worth destroying something for, so nothing below that is ever offered. It has to be picked by hand.
 function Belt.Salvage()
   local service, list = Affixes(), {}
 
@@ -781,11 +782,13 @@ function Belt.Salvage()
     end
   end
 
-  -- Of the same affix only the highest rank is worth it
+  -- one piece for each affix is enough
   local best = {}
 
   for _, one in ipairs(list) do
-    if one.fresh and (not best[one.family] or one.rank > best[one.family].rank) then
+    one.low = one.rank < #BN.ROMAN
+
+    if one.fresh and not one.low and not best[one.family] then
       best[one.family] = one
     end
   end

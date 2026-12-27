@@ -4,9 +4,12 @@
 local ADDON, TP = ...
 
 local ceil, floor, huge, max, min = math.ceil, math.floor, math.huge, math.max, math.min
-local format, gmatch, lower, match = string.format, string.gmatch, string.lower, string.match
+local format, gmatch, gsub, lower, match = string.format, string.gmatch, string.gsub, string.lower, string.match
 
-local PATIENCE = 1.5                    -- seconds until something that should have happened needs another click
+local OPENS = 3                         -- seconds for a profession to open. Then the game wants a click for it.
+local BEGINS = 2.5                      -- seconds for a first sign that the game is making something. Then it wants another click.
+local SENT = 8                          -- and so many when the server has been asked for it, because it can be slow
+local RESTS = 30                        -- seconds that a profession stays open in secret while the queue is in sight
 local DAY = 86400
 
 -- { its name here, the spell that opens it, icon, the spell whose name the game writes over it }
@@ -433,6 +436,7 @@ local function Unfilter()
 end
 
 local opening                           -- { trade, at, done(ok) }
+local strict = false                    -- the game wants a click for every profession that's opened
 
 local function Opened(ok)
   local one = opening
@@ -448,6 +452,10 @@ end
 local function Open(trade, done)
   if Line() == trade then
     return done(true)
+  elseif opening and opening.trade == trade then
+    -- it's on its way already, and asking a second time would only close it again
+    opening.done = done
+    return
   end
 
   opening = { trade = trade, at = GetTime(), done = done }
@@ -542,17 +550,63 @@ end
 
 -- Making things
 
-local run                               -- { spell, name, left, made, at, started, one }
+-- what's being made: { spell, name, left, all, made, at = the last sign of life, cast = its name in the game's events, sent = the server has been asked, picks = it
+-- waits for a click on the item that it goes onto, started, words = what the game has said against it }
+local run
+local lost                              -- the last one that was given up without a sign. When it begins after all, it goes on.
 local again                             -- until when the profession stays open for one more click, because the game wants one
+local trail                             -- the last steps, for a report
 local ONCE = "Click once more."
 
 function TP.Making()
   return run
 end
 
+local function Note(text)
+  trail = trail and #trail < 400 and trail .. ", " .. text or text
+end
+
+-- how the last one went, in a few words
+function TP.CraftTrail()
+  return trail and "craft: " .. trail or nil
+end
+
+-- what the game has against it, in its own words: "Requires Anvil"
+local function Reason(one)
+  return one.words and format("The game says: %s.", (gsub(one.words, "[%.!%s]+$", ""))) or nil
+end
+
 -- has the game asked for one more click?
 function TP.CraftAgain()
   return again ~= nil and not run
+end
+
+local Ahead, resting
+
+-- Afterwards. The hidden profession closes when nothing else comes, or the next click on it in your spellbook would only close it. While you look at the queue it
+-- stays open for a while, and the one for the next thing opens already, so that this only takes one click.
+local function Rest()
+  local mine, till = {}, GetTime() + RESTS
+
+  local function Look()
+    if resting ~= mine or run or job then
+      return
+    elseif opening or GetTime() < till and (again or TP.QueueInSight() and Ready()) then
+      return TP.After(1, Look)
+    end
+
+    again, resting = nil, nil
+    Shut()
+    TP.Changed()
+  end
+
+  resting = mine
+  TP.After(0.5, function()
+    if resting == mine then
+      Ahead()
+    end
+  end)
+  TP.After(3, Look)
 end
 
 local function Done(why)
@@ -561,25 +615,18 @@ local function Done(why)
   run = nil
 
   if one then
+    Note(why or "done")
+
     if one.made > 0 then
       TP.Tell(format("Made %s%s.%s", one.name, one.made > 1 and " " .. one.made .. " times" or "", why and " " .. why or ""))
     elseif why then
       TP.Tell(why == ONCE and "The game wants one more click for this." or why, true)
     end
 
-    again = why == ONCE and GetTime() + 30 or nil
+    lost = not one.started and one or nil
+    again = why == ONCE and GetTime() + RESTS or nil
     TP.Turn()
-
-    -- the hidden profession closes when nothing else comes, or the next click on it in your spellbook would only close it
-    local till = again
-
-    TP.After(till and 30 or 3, function()
-      if not run and not job and again == till then
-        again = nil
-        Shut()
-        TP.Changed()
-      end
-    end)
+    Rest()
   end
 end
 
@@ -591,6 +638,38 @@ local function Find(spell)
       return index
     end
   end
+end
+
+-- Is the game making it? It says so itself, or what's in the way. An enchant first waits for a click on the item that it goes onto, for as long as that takes.
+local function Listen(mine)
+  if run ~= mine then
+    return
+  end
+
+  local now = GetTime()
+
+  if mine.started then
+    -- a row that has ended without a word, because somebody has closed the profession
+    if UnitCastingInfo("player") then
+      mine.at = now
+    elseif now - mine.at > SENT then
+      return Done(Reason(mine) or "It stopped.")
+    end
+  elseif SpellIsTargeting() or StaticPopup_Visible("REPLACE_ENCHANT") then
+    if not mine.picks then
+      mine.picks = true
+      Note("asks for an item")
+      TP.Changed()
+    end
+
+    mine.at, mine.words = now, nil
+  elseif mine.words and now - mine.at > 0.6 then
+    return Done(Reason(mine))
+  elseif now - mine.at > (mine.sent and SENT or BEGINS) then
+    return Done(mine.picks and "You haven't picked an item for it." or ONCE)
+  end
+
+  TP.After(0.2, function() Listen(mine) end)
 end
 
 local function Make()
@@ -611,26 +690,59 @@ local function Make()
 
   local mine = run
 
-  mine.at = GetTime()
+  mine.at, mine.words = GetTime(), nil
+  Note("asked")
+  SelectTradeSkill(index)
   DoTradeSkill(index, mine.left)
-  TP.After(PATIENCE, function()
-    if run == mine and not mine.started then
-      Done(ONCE)
-    end
-  end)
+  Listen(mine)
 end
 
 -- the game says right away when it wants a click for something
 for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
   TP.On(event, function(addon)
-    if addon == ADDON and run and not run.started and not opening then
+    if addon == ADDON and opening then
+      strict = true
+      Opened(false)
+    elseif addon == ADDON and run and not run.started then
       Done(ONCE)
     end
   end)
 end
 
+-- opens the profession of the next thing in the queue
+function Ahead()
+  local one = not strict and not run and not job and not opening and TP.QueueInSight() and not UnitAffectingCombat("player") and Ready()
+
+  if one and Line() ~= one.recipe.trade and not Watched() then
+    Open(one.recipe.trade, function(ok)
+      strict = strict or not ok
+      TP.Changed()
+    end)
+  end
+end
+
+-- you've just clicked your way to the queue
+function TP.QueueOpened()
+  if not run and not job and not opening then
+    Rest()
+  end
+end
+
+-- and away from the page
+function TP.QueueClosed()
+  if not run and not job and not opening then
+    again = nil
+    Shut()
+  end
+end
+
 -- Makes the next thing in the queue, as often as your materials allow. Only after a click. Returns false and why not.
 function TP.CraftNext()
+  -- reading that waits for a click doesn't have to be finished first
+  if job and job.more then
+    job = nil
+  end
+
   local one, count = Ready()
 
   if run then
@@ -643,8 +755,10 @@ function TP.CraftNext()
     return false, TP.Queue()[1] and "Your bags don't have the materials for anything in the queue." or "The queue is empty."
   end
 
-  again = nil
+  again, lost, trail = nil, nil, nil
   run = { spell = one.recipe.spell, name = one.recipe.name, left = count, all = count, made = 0, at = GetTime(), cast = GetSpellInfo(one.recipe.spell) or one.recipe.name }
+  Note(format("%s x%d, %s %s", one.recipe.name, count, one.recipe.trade, Line() == one.recipe.trade and "is open" or "opens"))
+
   Open(one.recipe.trade, function(ok)
     if ok then
       Make()
@@ -688,10 +802,40 @@ TP.On("TRADE_SKILL_UPDATE", function()
   end
 end)
 
+TP.On("UNIT_SPELLCAST_SENT", function(unit, spell)
+  if unit == "player" and run and spell == run.cast and not run.started then
+    run.sent, run.at = true, GetTime()
+    Note("sent")
+  end
+end)
+
 TP.On("UNIT_SPELLCAST_START", function(unit, spell)
-  if unit == "player" and run and spell == run.cast then
-    run.started = true
+  if unit ~= "player" then
+    return
+  end
+
+  -- slower than I've waited for it, but it goes on
+  if not run and lost and spell == lost.cast and GetTime() - lost.at < 20 then
+    run, lost, again = lost, nil, nil
+    run.at = GetTime()
+    Listen(run)
+  end
+
+  if run and spell == run.cast then
+    if not run.started then
+      Note("begun")
+    end
+
+    run.started, run.at, run.words = true, GetTime(), nil
     TP.Changed()
+  end
+end)
+
+-- what the game writes in red at the top of the screen, like "Requires Anvil"
+TP.On("UI_ERROR_MESSAGE", function(text)
+  if run and type(text) == "string" and text ~= "" then
+    run.words = text
+    Note("the game: " .. text)
   end
 end)
 
@@ -722,7 +866,7 @@ TP.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
   end
 
   if run and spell == run.cast then
-    run.started, run.made, run.left = true, run.made + 1, run.left - 1
+    run.started, run.at, run.made, run.left = true, GetTime(), run.made + 1, run.left - 1
 
     if run.left <= 0 then
       Done()
@@ -739,8 +883,8 @@ for _, event in ipairs({ "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }
       local mine, made = run, run.made
 
       TP.After(1, function()
-        if run == mine and run.made == made then
-          Done("It was interrupted.")
+        if run == mine and run.made == made and (mine.started or mine.words) then
+          Done(Reason(mine) or "It was interrupted.")
         end
       end)
     end
@@ -848,7 +992,7 @@ end
 
 -- a profession that has opened too late, or not at all
 local function Watch()
-  if opening and GetTime() - opening.at > PATIENCE then
+  if opening and GetTime() - opening.at > OPENS then
     Opened(false)
   end
 

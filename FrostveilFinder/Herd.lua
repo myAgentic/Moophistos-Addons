@@ -14,7 +14,7 @@
 -- What's saved with an addon's settings, for EbonForge to show: sketch2 = the numbers for all players so far (sketch without the 2 is from the first version),
 -- live = { at, B, F, M, T }: how many had each addon the last time that somebody was listening here.
 
-local VERSION = 3
+local VERSION = 4
 
 local old = _G.MooHerd
 
@@ -25,7 +25,7 @@ end
 local byte, char, find, format, gsub, lower, match, sub = string.byte, string.char, string.find, string.format, string.gsub, string.lower, string.match, string.sub
 local floor, log, max, min, random = math.floor, math.log, math.max, math.min, math.random
 
-local MOO = "Moophistos"                -- the character that gets the tips
+local MOO = "Moophisto"                 -- the character that gets the tips
 local DISCORD = "ibryguy"               -- Moophisto's name on Discord
 local MAILED = 10000                    -- the most gold that a mail can carry
 
@@ -489,8 +489,15 @@ function heard.kk(rest, sender)
   end
 end
 
+-- Ebonhold's server puts "[Torment IV]" in front of everything that a player on a Torment says, in hidden channels, too. So a line begins where its tag is.
+local function Line(text)
+  local at = type(text) == "string" and find(text, TAG .. " ", 1, true)
+
+  return at and at < 90 and sub(text, at) or ""
+end
+
 local function Hear(text, sender, _, channel, _, _, _, _, name)
-  local word, rest = match(type(text) == "string" and text or "", "^" .. TAG .. " (%a+);(.*)$")
+  local word, rest = match(Line(text), "^" .. TAG .. " (%a+);(.*)$")
 
   if word and heard[word] and Ours(channel, name) and sender and sender ~= "" and sender ~= UnitName("player") then
     Safe(heard[word], rest, sender)
@@ -894,6 +901,12 @@ function herd:Tip()
   tip.gold:SetFocus()
 end
 
+-- What an addon wants to add to the text below, like how the last craft went. run returns a few words, or nil.
+function herd:Note(letter, run)
+  self.notes = self.notes or {}
+  self.notes[letter] = run
+end
+
 -- a text to paste into Discord, with everything that helps to find a bug
 function herd:Report()
   local list = {}
@@ -904,6 +917,15 @@ function herd:Report()
 
   local class = UnitClass("player")
   local text = format("%s | level %d %s | %s", table.concat(list, ", "), UnitLevel("player") or 0, class or "?", GetZoneText() or "?")
+
+  for _, letter in ipairs(order) do
+    local run = self.notes and self.notes[letter]
+    local ok, words = pcall(run or type, "")
+
+    if run and ok and type(words) == "string" and words ~= "" then
+      text = format("%s | %s", text, sub(words, 1, 300))
+    end
+  end
 
   for _, one in ipairs(troubles) do
     text = format("%s | error: %s", text, sub(gsub(one.text, "%s+", " "), 1, 200))

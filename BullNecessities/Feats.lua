@@ -11,7 +11,8 @@ local MINE, PARTY, RAID = 0x1, 0x2, 0x4 -- whose damage a line of the combat log
 local SPAN = 600                        -- the ten minutes for farming
 local MANY = 2000                       -- so many casts are counted, then the old ones count half
 local KEPT = 14                         -- different skills that are kept
-local HIGHEST = 30                      -- the Torment that counts as the top
+local HARD, LAST = 30, 254              -- Torment XXX, up to where each one has to be earned, and CCLIV, the last one of all
+local FAR = 0.9                         -- what the first of them is worth. The rest is for those who go beyond it.
 local PACE = 220                        -- so many creatures in ten minutes are as good as it gets
 
 local Feats = {}
@@ -37,6 +38,15 @@ local function Torment()
   return BN.Setups and BN.Setups.Torment() or 0
 end
 
+-- how hard a Torment is, from 0 to 1: it climbs fast up to XXX, and from there slowly up to the last one
+function Feats.Hard(torment)
+  if torment <= HARD then
+    return FAR * (max(0, torment) / HARD) ^ 0.7
+  end
+
+  return min(1, FAR + (1 - FAR) * math.log(torment / HARD) / math.log(LAST / HARD))
+end
+
 -- how good a feat is, from 0 to 1
 function Feats.Push(feat)
   if type(feat) ~= "table" or (feat.torment or 0) <= 0 then
@@ -46,7 +56,7 @@ function Feats.Push(feat)
   -- killing a raid's boss while others look on is worth more than a fifth of the damage there
   local share = (feat.players or 1) > 1 and 0.55 + 0.45 * min(1, (feat.share or 0) / 0.8) or 1
 
-  return min(1, feat.torment / HIGHEST) ^ 0.7 * (feat.raid and 1 or 0.85) * share
+  return Feats.Hard(feat.torment) * (feat.raid and 1 or 0.85) * share
 end
 
 function Feats.Farm(feat)

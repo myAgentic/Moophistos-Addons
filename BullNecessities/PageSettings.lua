@@ -24,6 +24,7 @@ local SELF = { {
   { "think", "Seconds to say no", low = 3, high = 10, step = 1, look = "%d s" },
   { "banish", "Banish Echoes on the never list" },
   { "keep", "Rerolls that stay for later", low = 0, high = 30, step = 1, look = "%d" },
+  { "swap", "Swap Echoes with orbs at level 80", "Forgets what isn't in your build with Orbs of Lost Memories, one after the other, and takes what it wants out of the new choices. Not in a fight or a dungeon, and with a No. By the Tomes has more under Swap: what you want to keep, and how many orbs stay.", function(on) BN.Swap.Switch(on) end },
   { "talents", "Learn talents for me", "Only with a build that you follow. It says where the points go a few seconds before, with a No. Without this the pointer has a button for it." },
   { "tips", "Show in tooltips what your build wants of an item" },
   { "setup", "Share what I play, and see what others play", "Players with this addon pass on what they play at level 80: Echoes, talents, affixes, gear, enchants, gems, stats, prestige and skill tree. That's what the builds here learn from. Without the tick nothing goes out, and nothing comes in." },
@@ -54,13 +55,14 @@ local LOOK = { {
   { "scale", "Size", low = 60, high = 160, step = 10, look = "%d%%" },
 }, {
   "Map over the screen (beta)",
-  { "over", "Show it", "A see-through map in the middle of the screen, with you in the middle of it. The minimap is gone meanwhile. /bull map does the same.", function(on) BN.Over.Switch(on) end },
+  { "over", "Show it", "A see-through map, with you in the middle of it. The minimap is gone meanwhile. /bull map does the same.", function(on) BN.Over.Switch(on) end },
   { "overworld", "Out in the world, too", "Without the tick it only comes in dungeons and raids.", function() BN.Over.Look() end },
   { "overmini", "Hide the minimap meanwhile", nil, function() BN.Over.Look() end },
   { "overroute", "Show the way to the nearest boss", "The route with the moving arrows. It learns from every run, because Ebonhold has changed some dungeons.", function() BN.Over.Look() end },
-  { "overalpha", "How solid it is", low = 20, high = 100, step = 10, look = "%d%%" },
-  { "oversize", "How big it is", low = 50, high = 150, step = 10, look = "%d%%" },
-  { "overzoom", "How close it is", low = 50, high = 200, step = 25, look = "%d%%" },
+  { "overlock", "Lock it: it stays where it is, as it is", "Without the tick there's a small bar at its top while your mouse is on the map. Drag it to move the map, turn the wheel on it to get closer, or with Shift to make it more or less see-through. Pull at the lower right corner for another size. /bull map reset puts everything back." },
+  { "overalpha", "How solid it is", low = 5, high = 100, step = 5, look = "%d%%" },
+  { "oversize", "How big it is", low = 40, high = 250, step = 10, look = "%d%%" },
+  { "overzoom", "How close it is", low = 30, high = 400, step = 10, look = "%d%%" },
   "World map",
   { "arrow", "A flat arrow for yourself on the world map", "The game's own one is a small model that gets out of shape while the mouse moves. This one stays an arrow." },
   "Around it",
@@ -273,6 +275,11 @@ function page.build(frame)
       note:SetTextColor(0.75, 0.7, 0.77)
     end
   end
+end
+
+-- more: which half of it
+function page.show(more)
+  view = (more == "look" or more == "self") and more or view
 end
 
 function page.refresh()

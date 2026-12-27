@@ -1,4 +1,4 @@
-Frostveil Finder 2.2
+Frostveil Finder 2.2.1
 One of Moophisto's Addons, for Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
@@ -10,6 +10,12 @@ TERMS OF USE
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the
 addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch
 for that. If you don't want to share, please don't use this addon.
+
+NEW IN 2.2.1
+
+- "Tip the creator" has the right name now: Moophisto.
+- The number of players at the bottom counts those on a Torment, too.
+- Torment XI to CCLIV: after a boss in Normal, /fv torment brings you back to them, and /fv torment 30 or /fv torment XXX works.
 
 NEW IN 2.2
 - The window can be folded up to its title and opened again: the small button next to the cross, or a double-click on the bar.

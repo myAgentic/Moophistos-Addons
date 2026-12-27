@@ -2,6 +2,8 @@
 -- know, like in Diablo 2. In dungeons and raids it shows where the bosses are, and arrows run along the shortest way to the nearest one that's
 -- still alive. The minimap is gone meanwhile.
 --
+-- Clicks go through it. Only while the mouse is on it there's a small bar at its top to drag it with, and a corner to pull at.
+--
 -- Where the bosses are comes from Ebonhold's own Adventure Journal. Where one can walk comes from Data\Paths.lua as a start, and from every step that
 -- you take: Ebonhold has changed some dungeons and changes more of them over time, so the ways that you've walked yourself count more.
 
@@ -11,7 +13,9 @@ local UI = BN.UI
 local cos, floor, max, min, sin, sqrt = math.cos, math.floor, math.max, math.min, math.sin, math.sqrt
 local byte, format, sub = string.byte, string.format, string.sub
 
-local WIDTH, HEIGHT = 560, 420          -- how big it is at 100%
+local WIDTH, HEIGHT = 560, 420          -- how big it is at 100%, and with the shape that it has at first
+local LEAST, LOW = 180, 130             -- and at least
+local CLEAR = 0.5                       -- the way, the bosses and you stay at least so clear, however see-through the map is
 local WIDE, HIGH = 1002, 668            -- the part of the game's map pictures that has something on it
 local INSIDE, OUTSIDE = 1.5, 0.32       -- dots on the screen for a yard, in dungeons and out in the world
 local UNKNOWN = 700                     -- yards from one side to the other for a map that nobody has measured
@@ -42,7 +46,10 @@ local last                              -- the learned point where you were last
 local hidden = false                    -- have we hidden the minimap?
 local shownAt = -99                     -- since when it's on the screen
 local SAYS = 12                         -- so many seconds it says how to get rid of it
-local FIGHT = 0.35                      -- how much of it is left during a fight
+local FIGHT = 0.6                       -- how much of it is left during a fight
+local FAINT = 0.55                      -- how clear the bar and the corner are until the mouse is on one of them
+local bar, corner, rim                  -- to move it, to change its size, and its outline
+local pulled = false                    -- is somebody doing that right now?
 local turn = 0
 
 -- The maps of the game
@@ -616,6 +623,11 @@ local function Tiles()
   HideFrom(extras, used + 1)
 end
 
+-- how clear everything is that lies on the map
+local function Clear()
+  return CLEAR + (1 - CLEAR) * BN.opt.overalpha / 100
+end
+
 local function Pins()
   local used = 0
 
@@ -655,6 +667,7 @@ local function Pins()
       pin.name:SetText(gone and "" or boss.name)
       pin:ClearAllPoints()
       pin:SetPoint("CENTER", board, "CENTER", Dots(boss.x, boss.y))
+      pin:SetAlpha(Clear())
       pin:Show()
     end
   end
@@ -676,7 +689,7 @@ local function Lines()
       local line = Texture(lines, used, look[1] == 9 and "BORDER" or "ARTWORK", BN.ART .. "Thread")
 
       line:SetDrawLayer(look[1] == 9 and "BORDER" or "ARTWORK")
-      line:SetVertexColor(look[2], look[3], look[4], look[5])
+      line:SetVertexColor(look[2], look[3], look[4], look[5] * Clear())
       UI.Stretch(line, board, x1, y1, x2, y2, look[1] * 4)
     end
   end
@@ -705,6 +718,7 @@ local function Run()
         arrow:SetHeight(13)
         arrow:ClearAllPoints()
         arrow:SetPoint("CENTER", board, "CENTER", x1 + c * at, y1 + s * at)
+        arrow:SetAlpha(Clear())
         -- its picture points to the right
         Spin(arrow, c / 2, s / 2)
         at = at + GAP
@@ -729,7 +743,7 @@ local function Friends()
       local dot = Texture(friends, used, "OVERLAY", BN.ART .. "Dot")
       local color = RAID_CLASS_COLORS[select(2, UnitClass("party" .. index)) or ""] or { r = 0.4, g = 0.8, b = 1 }
 
-      dot:SetVertexColor(color.r, color.g, color.b)
+      dot:SetVertexColor(color.r, color.g, color.b, Clear())
       dot:SetWidth(9)
       dot:SetHeight(9)
       dot:ClearAllPoints()
@@ -755,7 +769,8 @@ local function Words()
   end
 
   -- that it's a beta, and how to get rid of it, only stands there for the first moments
-  note:SetText(GetTime() - shownAt < SAYS and (Inside() and "Beta: the way can be wrong. It learns from your steps. /bull map hides this map." or "/bull map hides this map.") or "")
+  note:SetText(GetTime() - shownAt < SAYS and (Inside() and "Beta: the way can be wrong. It learns from your steps. /bull map hides this map." or "/bull map hides this map.") .. (BN.opt.overlock
+    and "" or "\n" .. BN.Tongue("Put the mouse on it to move it or to change its size.")) or "")
 end
 
 -- When it's there
@@ -776,6 +791,172 @@ local function Mini(away)
     MinimapCluster:Show()
     hidden = not MinimapCluster:IsShown()
   end
+end
+
+-- Moving it, and how big it is
+
+-- The number in the settings says how much room it takes, and pulling at its corner changes its shape, too
+local function Extent()
+  local room, shape = sqrt(WIDTH * HEIGHT) * BN.opt.oversize / 100, sqrt(BN.Clamp(BN.opt.overshape, 0.3, 4))
+
+  return max(LEAST, room * shape), max(LOW, room / shape)
+end
+
+-- what's inside of it goes along with its size, and the words get as many lines as they need
+local function Fill(wide, high)
+  child:SetWidth(wide)
+  child:SetHeight(high)
+  words:SetWidth(wide - 16)
+  note:SetWidth(wide - 16)
+end
+
+-- what the mouse has made of it goes into the settings
+local function Keep()
+  if not pulled then
+    return
+  end
+
+  pulled = false
+  frame:StopMovingOrSizing()
+
+  local wide, high = frame:GetWidth(), frame:GetHeight()
+  local x, y = frame:GetCenter()
+
+  if x then
+    BN.opt.oversize = BN.Round(sqrt(wide * high / (WIDTH * HEIGHT)) * 100)
+    BN.opt.overshape = floor(wide / high * 1000 + 0.5) / 1000
+    BN.SetPlace("over", { BN.Round(x), BN.Round(y) })
+  end
+
+  Over.Look()
+  BN.Changed()
+end
+
+-- the bar says for a moment what the wheel has changed
+local toldAt = -99
+
+local function Tell(text)
+  toldAt = GetTime()
+  bar.words:SetText(text)
+end
+
+local function Wheel(_, way)
+  if IsShiftKeyDown() then
+    BN.opt.overalpha = BN.Clamp(BN.opt.overalpha + way * 5, 5, 100)
+    Tell(format("%d%% solid", BN.opt.overalpha))
+  else
+    BN.opt.overzoom = BN.Clamp(BN.opt.overzoom + way * 10, 30, 400)
+    Tell(format("%d%% close", BN.opt.overzoom))
+  end
+
+  Over.Look()
+  BN.Changed()
+end
+
+local function Handles()
+  frame:SetMovable(true)
+  frame:SetResizable(true)
+  frame:SetClampedToScreen(true)
+  -- the bar on top of it has to stay on the screen, too
+  frame:SetClampRectInsets(0, 0, 18, 0)
+  frame:SetMinResize(LEAST, LOW)
+
+  rim = CreateFrame("Frame", nil, frame)
+  rim:SetAllPoints()
+  rim:SetFrameLevel(frame:GetFrameLevel() + 25)
+  UI.Edge(rim, 0.45)
+  bar = CreateFrame("Button", nil, frame)
+  bar:SetPoint("BOTTOM", frame, "TOP")
+  bar:SetWidth(112)
+  bar:SetHeight(18)
+  -- above whatever else lies on the screen's background, so that the mouse gets hold of it
+  bar:SetFrameStrata("LOW")
+  bar:SetFrameLevel(frame:GetFrameLevel() + 30)
+  UI.Fill(bar, 0.05, 0.03, 0.07, 0.8)
+  UI.Edge(bar, 0.8)
+  bar.words = UI.Line(bar, "GameFontHighlightSmall", 4, -4, 104, "CENTER")
+  bar:RegisterForDrag("LeftButton")
+  bar:RegisterForClicks("RightButtonUp")
+  bar:EnableMouseWheel(true)
+  bar:SetScript("OnDragStart", function()
+    pulled = true
+    frame:StartMoving()
+  end)
+  bar:SetScript("OnDragStop", Keep)
+  bar:SetScript("OnClick", function() BN.OpenPage("settings", "look") end)
+  bar:SetScript("OnMouseWheel", Wheel)
+  UI.Tip(bar, "Map over the screen", "Drag it to move the map.\nTurn the wheel here to get closer or further away, and with Shift to make it more or less see-through.\nA right-click opens the settings, where you can "
+    .. "lock it, too.")
+
+  corner = CreateFrame("Button", nil, frame)
+  corner:SetPoint("BOTTOMRIGHT")
+  corner:SetWidth(22)
+  corner:SetHeight(22)
+  corner:SetFrameStrata("LOW")
+  corner:SetFrameLevel(frame:GetFrameLevel() + 30)
+
+  -- three short lines across it
+  for index = 1, 3 do
+    local line = corner:CreateTexture(nil, "ARTWORK")
+
+    line:SetTexture(BN.ART .. "Thread")
+    line:SetVertexColor(0.98, 0.72, 0.36)
+    UI.Stretch(line, corner, 11 - index * 6, -9, 9, index * 6 - 11, 10)
+  end
+
+  corner:SetScript("OnMouseDown", function()
+    pulled = true
+    frame:StartSizing("BOTTOMRIGHT")
+  end)
+  corner:SetScript("OnMouseUp", Keep)
+  UI.Tip(corner, "Size", "Pull here to make the map bigger or smaller, in any shape.")
+  frame:SetScript("OnSizeChanged", function(_, wide, high) Fill(wide, high) end)
+  frame:SetScript("OnHide", Keep)
+end
+
+-- is the mouse on the map? It doesn't notice it itself, because clicks go through.
+local function On(more)
+  local x, y = GetCursorPosition()
+  local scale, left = frame:GetEffectiveScale(), frame:GetLeft()
+
+  x, y = x / scale, y / scale
+
+  return left ~= nil and x > left - more and x < frame:GetRight() + more and y > frame:GetBottom() - more and y < frame:GetTop() + more
+end
+
+local function Grips()
+  local fight = UnitAffectingCombat("player")
+
+  if pulled and fight then
+    Keep()
+  end
+
+  local on = pulled or not BN.opt.overlock and not fight and not (IsMouselooking and IsMouselooking()) and On(18)
+
+  for _, one in ipairs({ bar, corner, rim }) do
+    UI.Show(one, on)
+  end
+
+  if on then
+    bar:SetAlpha((pulled or GetMouseFocus() == bar or GetTime() - toldAt < 2) and 1 or FAINT)
+    corner:SetAlpha((pulled or GetMouseFocus() == corner) and 1 or FAINT)
+
+    if GetTime() - toldAt >= 2 then
+      bar.words:SetText("Drag the map")
+    end
+  end
+end
+
+-- /bull map reset
+function Over.Reset()
+  for _, name in ipairs({ "overalpha", "oversize", "overzoom", "overshape" }) do
+    BN.opt[name] = BN.DEFAULTS[name]
+  end
+
+  BN.SetPlace("over", nil)
+  Over.Look()
+  BN.Changed()
+  BN.Say("The map over the screen is back in the middle, with its first size.")
 end
 
 local function Build()
@@ -802,21 +983,25 @@ local function Build()
   me:SetWidth(30)
   me:SetHeight(30)
   me:SetPoint("CENTER")
-  words = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontNormal"))
-  words:SetPoint("BOTTOM", 0, 20)
   note = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
   note:SetPoint("BOTTOM", 0, 6)
+  words = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontNormal"))
+  words:SetPoint("BOTTOM", note, "TOP", 0, 3)
   note:SetTextColor(0.85, 0.8, 0.85)
+  Handles()
 end
 
--- the settings of it: how big, how clear, how close
+-- the settings of it: where, how big, how clear, how close
 local function Layout()
-  local size = BN.opt.oversize / 100
+  if not pulled then
+    local wide, high = Extent()
 
-  frame:SetWidth(WIDTH * size)
-  frame:SetHeight(HEIGHT * size)
-  child:SetWidth(WIDTH * size)
-  child:SetHeight(HEIGHT * size)
+    UI.Place(frame, "over")
+    frame:SetWidth(wide)
+    frame:SetHeight(high)
+    Fill(wide, high)
+  end
+
   yards = Size(level)
   zoom = yards * (Inside() and INSIDE or OUTSIDE) * BN.opt.overzoom / 100 / WIDE
 end
@@ -827,8 +1012,9 @@ local thoughtAt = 0
 local function Draw(elapsed)
   local x, y = Me()
 
-  -- the picture lets the game through, what matters stays clear. In a fight all of it steps back.
+  -- the picture lets the game through, what matters stays clearer. In a fight all of it steps back.
   frame:SetAlpha(UnitAffectingCombat("player") and FIGHT or 1)
+  Grips()
 
   if drawn ~= format("%s %d %.3f %d %s", file, level, zoom, BN.opt.overalpha, tostring(BN.zone and BN.zone.id)) then
     drawn = format("%s %d %.3f %d %s", file, level, zoom, BN.opt.overalpha, tostring(BN.zone and BN.zone.id))
@@ -856,6 +1042,7 @@ local function Draw(elapsed)
   end
 
   me:Show()
+  me:SetAlpha(max(0.8, Clear()))
 
   if GetTime() - thoughtAt > 0.5 then
     thoughtAt = GetTime()

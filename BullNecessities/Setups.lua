@@ -18,7 +18,7 @@ local CALM = 240                        -- a change has to be this old, so that 
 local LATER = 1800                      -- seconds until somebody who hasn't answered is asked again
 local AGAIN, EACH = 1800, 6             -- seconds until the line is said again, and more of them for every player that's known
 local WHOLE = 60                        -- fewer Echoes than that aren't a setup yet
-local HARDEST = 60                      -- a Torment above this isn't believed
+local HARDEST = 254                     -- Torment CCLIV is the last one, so nothing above it is believed
 local STATS = { "str", "agi", "sta", "int", "spi", "ap", "sp", "crit", "haste", "hit", "exp", "arp", "mastery", "vers" }
 
 local Setups = {}

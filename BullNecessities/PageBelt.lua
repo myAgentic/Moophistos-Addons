@@ -20,6 +20,7 @@ local view, shelf = nil, "next"         -- board, vendor, loot or salvage. shelf
 Belt.VIEWHIGH = HIGH
 local chosen                            -- the piece of gear on the page salvage: its link and place
 local affixes = "all"                   -- what the tool Affixes shows: all of them, or learn
+local lower = false                     -- and whether gear with ranks below V is on the list. Nobody is ever asked to learn those.
 
 function page.running()
   return Belt.SellsItself() and Belt.Owns("vendor") or Belt.Looting()
@@ -389,7 +390,7 @@ local function BuildSalvage(frame)
 
   part.salvage = salvage
   salvage.choice = UI.Choice(whole, 8, -7, { { "all", "All affixes", 110, "Every affix that your class can have, what it does, and how good you know it." }, { "learn", "Learn from old gear", 150,
-    "Gear in your bags with affixes that you can learn." } }, function() return affixes end, function(value) affixes = value end, 21, true)
+    "Gear in your bags with affixes of rank V that you can learn." } }, function() return affixes end, function(value) affixes = value end, 21, true)
   salvage.view = BN.AffixView(whole, BN.WIDE, HIGH)
 
   local box = CreateFrame("Frame", nil, whole)
@@ -416,6 +417,8 @@ local function BuildSalvage(frame)
     row.you:SetText(item.word)
     row.worth:SetText(item.worth and BN.Money(item.worth) or UI.GREY .. "?|r")
   end, function(item) chosen = { item.link, item.bag, item.slot } end)
+  salvage.lower = UI.Tick(box, "Show ranks I to IV, too", 440, -9, 200, function(on) lower = on end)
+  UI.Tip(salvage.lower, "Show ranks I to IV, too", "Learning destroys the gear, so only rank V is worth it. If you want a lower one anyway, pick it yourself and press \"Learn this one\".")
   salvage.note = Note(box, 12, -258, 340)
   salvage.one = UI.Button(box, "Learn this one", 372, -264, 124, function()
     if salvage.chosen then
@@ -423,8 +426,8 @@ local function BuildSalvage(frame)
     end
   end, "plain", 26)
   salvage.all = UI.Button(box, "", 502, -264, 140, function() Ask(salvage.fresh) end, "main", 26)
-  UI.Tip(salvage.all, "Learn all new ones", "One piece for every affix that you don't know yet or only in a lower rank, for your class. It asks first, with all of their names, so not more than eight at once. "
-    .. "What's in one of the game's equipment sets stays.")
+  UI.Tip(salvage.all, "Learn all new ones", "One piece for every affix of rank V that you don't know yet, for your class. It asks first, with all of their names, so not more than eight at once. "
+    .. "Lower ranks are never in it, and what's in one of the game's equipment sets stays.")
 end
 
 -- the items of the game's equipment sets that you've saved: number -> true
@@ -452,10 +455,18 @@ local function RefreshSalvage()
     return
   end
 
-  local salvage, list = part.salvage, Belt.Salvage()
+  local salvage, list, hidden = part.salvage, {}, 0
   local can, busy = Belt.CanSalvage(), Belt.Learning()
   local fresh, here, more = {}, nil, 0
   local sets = Outfits()
+
+  for _, item in ipairs(Belt.Salvage()) do
+    if lower or not item.low then
+      list[#list + 1] = item
+    else
+      hidden = hidden + 1
+    end
+  end
 
   for _, item in ipairs(list) do
     -- what belongs to one of your outfits is never learned by the big button
@@ -464,8 +475,8 @@ local function RefreshSalvage()
       fresh[#fresh + 1] = #fresh < ATONCE and item or nil
     end
 
-    item.word = item.best and (item.suits and UI.GREEN .. (item.known > 0 and "better than yours" or "new for you") or UI.GREY .. "another class") .. "|r" or item.fresh and
-      UI.GREY .. "you have a better one|r" or UI.GREY .. "you know it|r"
+    item.word = item.best and (item.suits and UI.GREEN .. (item.known > 0 and "better than yours" or "new for you") or UI.GREY .. "another class") .. "|r" or UI.GREY .. (item.fresh and (item.low and
+      "a lower rank" or "you have another one") or "you know it") .. "|r"
     item.tipTitle = item.affix
     item.tip = format("%s\n\nLearning it costs %s, and destroys the item.", item.words, BN.Money(item.cost))
 
@@ -476,7 +487,8 @@ local function RefreshSalvage()
 
   salvage.chosen, salvage.fresh = here, fresh
   salvage.list.selected = here
-  salvage.list:Set(list, "Nothing in your bags has an affix.")
+  salvage.lower:Set(lower)
+  salvage.list:Set(list, hidden > 0 and format("Nothing in your bags has an affix of rank V. %s with a lower rank.", BN.Plural(hidden, "piece")) or "Nothing in your bags has an affix.")
   salvage.one:Usable(can and not busy and here and here.fresh)
   salvage.all:Usable(can and not busy and #fresh > 0)
   salvage.all:Words(busy and format("%d of %d...", busy.done, #busy.list) or #fresh > 0 and (more > #fresh and format("Learn the first %d", #fresh) or format("Learn all new (%d)", #fresh)) or "Nothing new")
@@ -546,8 +558,8 @@ function page.build(frame)
     Tools.OpenView(view)
   end, "quiet", 22)
   UI.Tip(part.out, "Its own window", "Puts this into a window of its own, which you can drag anywhere. Several can be open at once.")
-  part.bar = UI.Tick(frame, "Show the bar with all tools on the screen", 434, -50, 218, function(on) Tools.SetBar(on) end)
-  UI.Tip(part.bar, "Show the bar with all tools on the screen", "A small bar with a tab for every tool. You can drag it anywhere, and /bull tools brings it back.")
+  part.bar = UI.Tick(frame, "Show all tools in a small bar", 434, -50, 218, function(on) Tools.SetBar(on) end)
+  UI.Tip(part.bar, "Show all tools in a small bar", "It stays on the screen, with a tab for every tool. You can drag it anywhere, and /bull tools brings it back.")
   part.away = UI.Box(frame, 0, DOWN, BN.WIDE, HIGH, 0.5)
   UI.Line(part.away, "GameFontHighlight", 0, -110, BN.WIDE, "CENTER"):SetText("This one is open in its own window.")
   UI.Button(part.away, "Bring it back here", BN.WIDE / 2 - 80, -138, 160, function()

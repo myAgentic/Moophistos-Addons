@@ -650,6 +650,7 @@ TP.On("PLAYER_LOGIN", function()
   TP.Load()
   CountGold()
   MooHerd:Join("T", "Moophisto's Tradesman Panel", TP.VERSION, Under(TradesmanPanelDB, "herd"))
+  MooHerd:Note("T", TP.CraftTrail)
 
   -- the other files get going in the order of the list
   for _, start in ipairs(TP.starts) do
