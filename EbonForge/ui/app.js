@@ -376,7 +376,8 @@ function rowMine(m) {
   else act = h("span.quiet", null, "Not checked yet");
   return h("li", null,
     h("div.row.mine", null, stamp(m.name, m.id),
-      h("div.what", null, button("name", m.name, () => flip(m.id), { "aria-expanded": String(show), "data-key": "row " + m.id }), m.by && h("span.by", null, "by " + m.by), trouble(m.folders, m.id)),
+      h("div.what", null, button("name", m.name, () => flip(m.id), { "aria-expanded": String(show), "data-key": "row " + m.id }), m.by && h("span.by", null, "by " + m.by), crowd(data.list.find(e => e.id === m.id)?.players),
+        m.modules && h("div.about", null, h("strong", null, m.modules.length === 1 ? "Module: " : "Modules: "), m.modules.join(", ")), trouble(m.folders, m.id)),
       h("span.version", null, m.label),
       h("span.since", null, thumbs(aboutMine(m))),
       h("div.act", null, act, !now && removeButton(m.name, () => removal(m), "remove " + m.id))),
@@ -406,7 +407,7 @@ function rowFound(f) {
   const o = data.others.find(o => same(o.folder, f.folder)), now = stage(f.ids[0]) || stage("own:" + f.folder);
   return h("li", null, h("div.row.known", null, stamp(names[0]?.name || f.folder, f.ids[0]),
     h("div.what", null, h("span.name", null, f.folder), names.length > 1 && h("div.about", null, "There are " + names.length + " versions of it. Pick the one you want under Get addons."),
-      o?.kept && h("div.about", null, sentence(o.kept)), trouble(o ? o.folders : [f.folder])),
+      o?.kept && h("div.about", null, sentence(o.kept)), names.length === 1 && crowd(names[0].players), trouble(o ? o.folders : [f.folder])),
     h("span.version", null, f.version || "unknown"),
     h("div.act", null, now || !o?.kept && [names.length === 1
       ? button("calm", "Keep updated", () => call("install", { id: f.ids[0] }), { "data-key": "take " + f.folder })
@@ -453,6 +454,14 @@ function search(text) {
 const numbers = e => h("div.nums", null, [["downloads", "load", "downloads from GitHub"], ["comments", "talk", "comments in its Discord post"], ["reactions", "heart", "reactions to its Discord post"]].map(([key, shape, what]) =>
   e[key] > 0 ? h("span", { title: e[key].toLocaleString("en-US") + " " + what }, icon(shape), e[key].toLocaleString("en-US")) : h("span", null)));
 
+// crowd shows how many players have an addon, online and offline. Only Moophisto's addons count that, inside the game.
+function crowd(p) {
+  if (!p) return null;
+  const n = x => x.toLocaleString("en-US"), when = ago(p.when);
+  return h("div.crowd", { title: when ? "The addon counts its players in the game. This is from the last time you played: " + when + ". All players so far are a good guess." : "The addon counts its players in the game. All players so far are a good guess." },
+    when ? [h("b", null, n(p.online) + " online"), h("span", null, n(p.ever - p.online) + " offline")] : h("span", null, plural(p.ever, "player") + " so far"));
+}
+
 function sorted(list) {
   if (!order) return list;
   return [...list].sort((a, b) => order === "name" ? a.name.localeCompare(b.name) : (b[order] || 0) - (a[order] || 0));
@@ -478,7 +487,10 @@ function shelf(words) {
     out.push(h("div.forum.slim", null, icon("talk"), h("p", null, h("strong", null, data.posts.length + " more addons are only on Discord."), " They go through the same checks."),
       button("calm", "Show them", () => { kind = "discord"; $("get").scrollTop = 0; draw(); }, { "data-key": "showforum" })));
   }
-  if (data.counted) out.push(h("p.about.counted", null, "Downloads are from GitHub, comments and reactions from Discord. Counted on " + new Date(data.counted + "T12:00").toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + "."));
+  if (data.counted) {
+    out.push(h("p.about.counted", null, "Downloads are from GitHub and get counted again every day. Comments and reactions are from Discord, counted on " + new Date(data.counted + "T12:00").toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + "."
+      + (data.list.some(e => e.players) ? " Players online and offline are only known for addons that count them in the game, as of the last time you played." : "")));
+  }
   out.push(h("div.other", null, h("h2", null, "Not in the list?"),
     h("p.about", null, "Paste the link of any addon's GitHub page, or choose a zip file. Only do that if you trust where it comes from."),
     h("div.links", null,
@@ -500,15 +512,20 @@ function rowPost(p) {
 function rowGet(e) {
   const show = opened.has("get " + e.id), now = stage(e.id);
   const act = now || (e.state === "mine" ? h("span.done", null, "Installed")
+    : e.state === "part" ? h("span.done", { title: "It's a module of " + e.suite + ", and that's installed" }, "Included")
     : e.state === "found" ? button("calm", "Keep updated", () => call("install", { id: e.id }), { "data-key": "get " + e.id, "aria-label": "Keep " + e.name + " updated", title: "You already have this one" })
     : button("go", "Install", () => call("install", { id: e.id }), { "data-key": "get " + e.id, "aria-label": "Install " + e.name }));
   return h("li", null,
     h("div.row.get", null, stamp(e.name, e.id),
-      h("div.what", null, button("name", e.name, () => flip("get " + e.id), { "aria-expanded": String(show), "data-key": "about " + e.id }), h("span.by", null, "by " + e.by), h("div.about", null, e.about)),
+      h("div.what", null, button("name", e.name, () => flip("get " + e.id), { "aria-expanded": String(show), "data-key": "about " + e.id }), (e.parts || e.suite) && h("span.kind", null, e.parts ? "Suite" : "Standalone"), h("span.by", null, "by " + e.by), h("div.about", null, e.about),
+        e.parts && h("div.about", null, h("strong", null, "Modules: "), e.parts.join(", ")), crowd(e.players)),
       numbers(e),
       h("div.act", null, act)),
     show && h("div.more", null,
       e.note && h("p", null, e.note),
+      e.parts && h("p", null, "Everything in one download. If you have some of its modules as standalones, the suite takes their place by itself, and your settings stay."),
+      e.suite && h("p", null, e.state === "part" ? "You have it as a module of " + e.suite + ", so there's nothing to install. It gets its updates there."
+        : "The addon on its own. It's also a module of " + e.suite + ". If you install that one, this standalone goes by itself, and your settings stay."),
       e.wants && h("p", null, "Needs " + listOf(e.wants) + ", which comes along if you don't have it."),
       h("p.quiet", null, "Comes from github.com/" + e.page + (e.source === "branch" ? ", always the newest state of the project" : "")),
       h("div.links", null, button("bare", "GitHub page", () => call("open", { what: "page", id: e.id }), { "data-key": "gpage " + e.id }),
@@ -546,6 +563,7 @@ function pageSettings() {
     one("Older copies", h("p.path", null, "Before anything gets replaced or removed, EbonForge keeps a copy. The last two of each addon stay."), button("calm", "Open their folder", () => call("open", { what: "backups" }))),
     one("About", h("p.path", null, "EbonForge " + data.version + ". A fan project by Moophisto. It isn't connected to Project Ebonhold, Blizzard or CurseForge."),
       h("p.about", null, "The addons belong to their authors and come straight from their GitHub pages."),
+      h("p.about", null, (data.downloads > 0 ? "EbonForge was downloaded " + (data.downloads === 1 ? "once" : data.downloads.toLocaleString("en-US") + " times") + ". " : "") + "It never sends anything about you, so nobody can see who has it open."),
       h("div.links", null, button("bare", "EbonForge on GitHub", () => call("open", { what: "project" })))),
     one("Uninstall", h("p.path", null, "Deletes EbonForge with its settings and saved copies. Your game stays, and so do your addons, unless you say otherwise."),
       button("calm.bad", "Uninstall EbonForge", uninstall, { "data-key": "uninstall" })))];
@@ -751,7 +769,7 @@ function drawQuestion() {
   const boxes = p.parts.map(x => h("input", { type: "checkbox", checked: !x.skipped, value: x.name }));
   if (several) {
     inside.push(h("ul.parts", null, p.parts.map((x, i) => h("li", null, h("label", null, boxes[i], h("span", null, x.title === x.name ? x.name : x.title + " (" + x.name + ")"),
-      (x.replaces || x.notes) && h("small", null, x.newer ? "Replaces your copy, although you have a newer version (" + x.newer + "). Yours gets saved first." : x.replaces === "yours" ? "Replaces your copy, which gets saved first." : x.replaces ? "Takes the place of " + x.replaces + "." : x.notes))))));
+      (x.replaces || x.notes) && h("small", null, x.newer ? "Replaces your copy, although you have a newer version (" + x.newer + "). Yours gets saved first." : x.module && x.replaces ? "A module. It takes the place of the standalone that you have." : x.replaces === "yours" ? "Replaces your copy, which gets saved first." : x.replaces ? "Takes the place of " + x.replaces + "." : x.notes))))));
   }
   const answer = parts => { asked = null; answered = p.key; shut(); call("answer", { key: p.key, parts }); };
   const can = [...new Set(p.parts.flatMap(x => x.can || []))];
@@ -779,7 +797,8 @@ function removal(one, part, name) {
     h("p", null, several ? "It has " + folders.length + " folders. Untick what you want to keep. The others leave your AddOns folder."
       : part ? "It's a part of " + title + ". The rest stays" + (mine ? ", and updates leave this part out from now on." : ".") : "Its folder leaves your AddOns folder."),
     several && h("ul.parts", null, boxes.map(b => h("li", null, h("label", null, b, h("span", null, b.value))))),
-    h("p", null, "A copy gets saved, so you can put it back. Your settings in the game stay."), missed(folders),
+    h("p", null, "A copy gets saved, so you can put it back. Your settings in the game stay."),
+    !part && one.modules && h("p.quiet", null, "Its modules go, too. If you want to keep " + (one.modules.length === 1 ? "it" : "one of them") + ", untick it, or install the standalone afterwards under Get addons."), missed(folders),
     data.running && h("p.quiet", null, "The game is open. It notices the change when you start it the next time.")],
     "Remove", () => {
       const parts = boxes.filter(b => b.checked).map(b => b.value);

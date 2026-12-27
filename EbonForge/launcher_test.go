@@ -124,7 +124,8 @@ type fakeHub struct {
 	moved    map[string]string
 	apiDown  bool
 	busy     bool
-	apiCalls int
+	apiCalls int // but not those that only count downloads
+	counted  int
 	list     string
 	asked    []string
 	slow     time.Duration // how long a download takes
@@ -136,6 +137,7 @@ type project struct {
 	digest map[string]string
 	sha    string
 	source []byte
+	counts []map[string]int // downloads, one map for each release
 }
 
 func newHub(t *testing.T) (*fakeHub, *github) {
@@ -193,9 +195,25 @@ func (h *fakeHub) serve(w http.ResponseWriter, r *http.Request) {
 		line := p.sha + " HEAD\x00multi_ack symref=HEAD:refs/heads/main\n"
 		fmt.Fprintf(w, "001e# service=git-upload-pack\n0000%04x%s", len(line)+4, line)
 	case where == "api":
-		h.apiCalls++
+		if path == "releases" {
+			h.counted++
+		} else {
+			h.apiCalls++
+		}
 		if h.apiDown {
 			w.WriteHeader(403)
+			return
+		}
+		if path == "releases" {
+			releases := []any{}
+			for _, release := range p.counts {
+				files := []any{}
+				for name, count := range release {
+					files = append(files, map[string]any{"name": name, "download_count": count})
+				}
+				releases = append(releases, map[string]any{"assets": files})
+			}
+			json.NewEncoder(w).Encode(releases)
 			return
 		}
 		var assets []map[string]string
@@ -807,6 +825,9 @@ func TestList(t *testing.T) {
 	if len(c.Addons) != len(raw.Addons) || len(c.Posts) != len(raw.Posts) || len(c.Addons) < 30 {
 		t.Errorf("%d of %d addons and %d of %d posts are well formed", len(c.Addons), len(raw.Addons), len(c.Posts), len(raw.Posts))
 	}
+	if bull := c.find("bull-necessities"); bull == nil || len(bull.Modules) != 3 {
+		t.Errorf("the suite has lost its modules: %+v", bull)
+	}
 	for _, e := range c.Addons {
 		if e.About == "" || !contains(c.Categories, e.Cat) { // some addons have no post on Discord
 			t.Errorf("%s is incomplete: %+v", e.ID, e)
@@ -814,6 +835,11 @@ func TestList(t *testing.T) {
 		for _, need := range e.Needs {
 			if c.find(need) == nil {
 				t.Errorf("%s needs %s, which isn't in the list", e.ID, need)
+			}
+		}
+		for _, id := range e.Modules {
+			if one := c.find(id); one.Repo != e.Repo || one.Asset == "" || e.Asset == "" { // they have to come from the same release
+				t.Errorf("%s is no module of %s: %+v", id, e.ID, one)
 			}
 		}
 	}

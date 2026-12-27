@@ -351,11 +351,47 @@ func (a *app) remove(id string, parts []string) error {
 	if len(folders) == len(in.Folders) {
 		return a.takeOut(id, folders, info, removedAddon{Name: in.Name, ID: id, Was: in})
 	}
+	a.mu.Lock()
+	suite := a.cat.find(id)
+	a.mu.Unlock()
+	if suite != nil && len(suite.Modules) > 0 && contains(folders, suite.Folder) {
+		return a.breakUp(id, in, folders, info)
+	}
 	name := a.titleOf(folders[0])
 	if len(folders) > 1 {
 		name = fmt.Sprintf("%d parts of %s", len(folders), in.Name)
 	}
 	return a.takeOut("own:"+folders[0], folders, info, removedAddon{Name: name, ID: id, Part: true, Version: in.Version})
+}
+
+// breakUp takes out a suite, but not all of its modules. The ones that stay are standalones from then on.
+func (a *app) breakUp(id string, in *installed, folders []string, info backupInfo) error {
+	was := *in
+	was.Folders = map[string]map[string]uint32{}
+	stay := map[string]map[string]uint32{}
+	a.mu.Lock()
+	for name, sums := range in.Folders {
+		if contains(folders, name) {
+			was.Folders[name] = sums
+		} else {
+			stay[name] = sums
+		}
+	}
+	a.mu.Unlock()
+	if err := a.takeOut(id, folders, info, removedAddon{Name: in.Name, ID: id, Was: &was}); err != nil {
+		return err
+	}
+	addons := addonsDir(a.game())
+	a.change(func() {
+		for name, sums := range stay {
+			if one := a.cat.moduleIn(id, name); one != nil {
+				a.s.Addons[one.ID] = &installed{Name: one.Name, Repo: in.Repo, Version: in.Version, Label: cmp.Or(versionIn(filepath.Join(addons, name)), in.Label), When: in.When,
+					Auto: in.Auto, Folders: map[string]map[string]uint32{name: sums}, Checked: in.Checked, Scanned: in.Scanned}
+			}
+		}
+		a.save()
+	})
+	return nil
 }
 
 // removeOther takes out folders that EbonForge didn't install. main is the one that gives them their name.

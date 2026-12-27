@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -32,7 +33,9 @@ type entry struct {
 	Source string   `json:"source,omitempty"` // "branch": the author's releases are outdated
 	Asset  string   `json:"asset,omitempty"`
 	Needs  []string `json:"needs,omitempty"`
-	Note   string   `json:"note,omitempty"`
+	// Modules makes it a suite: other addons of this list that are in its download, too. Whoever has the suite doesn't get them on their own as well.
+	Modules []string `json:"modules,omitempty"`
+	Note    string   `json:"note,omitempty"`
 	counts
 	Poster    string `json:"poster,omitempty"`    // who wrote the post, if that's another name than By
 	Downloads int    `json:"downloads,omitempty"` // of all its releases on GitHub
@@ -91,6 +94,12 @@ func parseCatalog(data []byte) (*catalog, error) {
 		good = append(good, e)
 	}
 	c.Addons = good
+	for i := range c.Addons {
+		c.Addons[i].Modules = slices.DeleteFunc(c.Addons[i].Modules, func(id string) bool {
+			one := c.find(id)
+			return one == nil || id == c.Addons[i].ID || len(one.Modules) > 0
+		})
+	}
 	posts := c.Posts[:0]
 	for _, p := range c.Posts {
 		if !digits.MatchString(p.Tag) {
@@ -111,6 +120,28 @@ func (c *catalog) find(id string) *entry {
 	for i := range c.Addons {
 		if c.Addons[i].ID == id {
 			return &c.Addons[i]
+		}
+	}
+	return nil
+}
+
+// suiteOf finds the suite that has an addon as one of its modules.
+func (c *catalog) suiteOf(id string) *entry {
+	for i := range c.Addons {
+		if contains(c.Addons[i].Modules, id) {
+			return &c.Addons[i]
+		}
+	}
+	return nil
+}
+
+// moduleIn finds the module of a suite that lives in this folder.
+func (c *catalog) moduleIn(suite, folder string) *entry {
+	if e := c.find(suite); e != nil {
+		for _, id := range e.Modules {
+			if one := c.find(id); one != nil && strings.EqualFold(one.Folder, folder) {
+				return one
+			}
 		}
 	}
 	return nil

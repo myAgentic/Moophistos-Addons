@@ -1,4 +1,4 @@
-EbonForge 1.2.0
+EbonForge 1.3.0
 
 Installs addons for Project Ebonhold, keeps them up to date and starts the game.
 It is being actively updated, and some info might be wrong.
@@ -40,8 +40,17 @@ WHAT IT DOES
   post with one click, download the zip and drop it on the window. It goes through the
   same checks as all the others. EbonForge can't update these by itself, because
   Discord doesn't let programs look them up.
-- Downloads, comments and reactions of each addon, and sorting by them. Somebody counts
-  the comments and reactions by hand, so they're from the day that the page names.
+- Downloads, comments and reactions of each addon, and sorting by them. The downloads
+  come fresh from GitHub every day. Somebody counts the comments and reactions by hand,
+  so they're from the day that the page names.
+- Players online and offline, for Moophisto's addons. They count their players inside
+  the game, without names, and save the numbers. EbonForge reads them there, so they're
+  from the last time you played. Other addons don't count their players.
+- Suites and standalones: Bull Necessities by Moophisto is a suite. Frostveil Finder,
+  Moophisto's Tradesman Panel and MooRanks are its modules, and each of them also exists
+  as a standalone. Install the suite, and the standalones that you have go by themselves:
+  the modules take their place, with your settings. Remove the suite, and you can keep any
+  module as a standalone.
 - Not in the list? Paste the link of its GitHub page.
 - My addons: updates install themselves at the start, every hour while the window is
   open, and when you press Play. Never while the game is open. You can switch that off
@@ -67,7 +76,7 @@ GOOD TO KNOW
 - The compatibility check only reads files. It can't see everything, and two addons
   that share a name don't always get in each other's way.
 - EbonForge only writes to Interface\AddOns. Your settings in the game (WTF) are never
-  touched.
+  changed. It only reads the player numbers there that Moophisto's addons have saved.
 - It only connects to GitHub.
 - A newer EbonForge.exe takes over from an older one that's still open.
 - To get rid of EbonForge, choose Uninstall at the end of the Settings. It deletes

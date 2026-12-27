@@ -151,7 +151,8 @@ func (a *app) apply(p *plan, skip []string) error {
 		now.Auto = before.Auto
 	}
 	var moves []move
-	var there []string // folders that get replaced or removed
+	var there []string             // folders that get replaced or removed
+	singles := map[string]string{} // standalones that become modules of this suite: their id and their folder
 	for _, one := range p.pack.Parts {
 		if contains(skip, one.Name) {
 			continue
@@ -167,13 +168,21 @@ func (a *app) apply(p *plan, skip []string) error {
 				return err
 			}
 			var ours map[string]uint32
-			if before != nil {
-				ours = before.Folders[one.Name]
+			a.mu.Lock()
+			by := a.managerOf(one.Name)
+			if in := a.s.Addons[by]; in != nil && (by == p.For || a.cat.moduleIn(p.For, one.Name) != nil) {
+				ours = in.Folders[one.Name]
 			}
+			module := a.cat.moduleIn(p.For, one.Name)
+			a.mu.Unlock()
 			if err := keepOwn(old, fresh, sums, ours); err != nil {
 				return err
 			}
-			there = append(there, old)
+			if module != nil && by != p.For {
+				singles[module.ID] = old
+			} else {
+				there = append(there, old)
+			}
 		}
 	}
 	if len(now.Folders) == 0 {
@@ -194,6 +203,18 @@ func (a *app) apply(p *plan, skip []string) error {
 	}
 	if _, err := a.backup(p.For, there, info); err != nil {
 		return fmt.Errorf("the old version couldn't be saved first: %w", plainFileError(err))
+	}
+	for id, old := range singles { // these are saved as what they are
+		info := backupInfo{Label: "before"}
+		a.mu.Lock()
+		if in := a.s.Addons[id]; in != nil {
+			info = backupInfo{in.Version, in.Label}
+		}
+		a.mu.Unlock()
+		if _, err := a.backup(id, []string{old}, info); err != nil {
+			return fmt.Errorf("the old version couldn't be saved first: %w", plainFileError(err))
+		}
+		there = append(there, old)
 	}
 	for _, old := range there {
 		moves = append(moves, move{old, filepath.Join(stage, "old", filepath.Base(old))})
@@ -224,6 +245,19 @@ func (a *app) apply(p *plan, skip []string) error {
 	}
 	if len(p.LeftOut) > 0 && (before == nil || strings.Join(before.LeftOut, "/") != strings.Join(p.LeftOut, "/")) {
 		a.note("note", "%s came with files that aren't addon files. They were not installed: %s.", p.Name, shortList(p.LeftOut))
+	}
+	if len(singles) > 0 {
+		var names []string
+		a.mu.Lock()
+		if suite := a.cat.find(p.For); suite != nil {
+			for _, id := range suite.Modules {
+				if singles[id] != "" {
+					names = append(names, a.cat.find(id).Name)
+				}
+			}
+		}
+		a.mu.Unlock()
+		a.note("ok", "%s", nowModules(names, p.Name))
 	}
 	if before == nil {
 		a.fetchNeeded(p.For)

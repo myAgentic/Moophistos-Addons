@@ -48,6 +48,14 @@ func TestWindow(t *testing.T) {
 			hub.projects[e.Repo] = &project{sha: hub.projects[e.Repo].sha, source: real}
 		}
 	}
+	// with EBONFORGE_OURS=folder these zips are the files of Moophisto's newest release
+	if ours, _ := filepath.Glob(filepath.Join(os.Getenv("EBONFORGE_OURS"), "*.zip")); os.Getenv("EBONFORGE_OURS") != "" {
+		assets := map[string][]byte{}
+		for _, file := range ours {
+			assets[filepath.Base(file)], _ = os.ReadFile(file)
+		}
+		hub.projects["myAgentic/Moophistos-Addons"] = &project{tag: "FrostveilFinder-v2.2", assets: assets}
+	}
 	for _, name := range strings.Fields(cmp.Or(os.Getenv("EBONFORGE_HAS"), "EbonBags Questie-335 AffixLens Nexus")) {
 		os.MkdirAll(filepath.Join(addons, name), 0o755)
 		os.WriteFile(filepath.Join(addons, name, name+".toc"), []byte("## Version: 0.9\n"), 0o644)
@@ -68,6 +76,14 @@ func TestWindow(t *testing.T) {
 			}
 			z.Close()
 		}
+	}
+	if os.Getenv("EBONFORGE_PLAIN") == "" { // for pictures that get published: no invented players and downloads
+		// what Moophisto's addons save, as if somebody had played an hour ago
+		saved := filepath.Join(game, "WTF", "Account", "SOMEBODY", "SavedVariables")
+		os.MkdirAll(saved, 0o755)
+		os.WriteFile(filepath.Join(saved, "FrostveilFinder.lua"), []byte(herdFile("FrostveilFinderDB", time.Now().Unix()-3700, "\t\t\t[\"F\"] = 31,\n\t\t\t[\"T\"] = 5,\n\t\t\t[\"M\"] = 2,\n", map[string]string{"F": sketches[2].text, "T": sketches[1].text})), 0o644)
+		os.WriteFile(filepath.Join(saved, "MooRanks.lua"), []byte(herdFile("MooRanksDB", 0, "", map[string]string{"M": sketches[1].text})), 0o644)
+		hub.projects["myAgentic/Moophistos-Addons"].counts = []map[string]int{{"FrostveilFinder.zip": 212, "MooRanks.zip": 41, "MoophistosTradesmanPanel.zip": 96}, {"EbonForge.exe": 133, "FrostveilFinder-2.0.zip": 301}}
 	}
 	a := newApp(dir, gh)
 	go a.keepComparing()

@@ -55,12 +55,19 @@ type app struct {
 	checked time.Time
 	plans   []*plan // downloads that wait for an answer, the first one is on the screen
 	found   []foundFolder
+	beside  []string // modules that lie next to a suite that nobody looks after yet
 	guesses []string
 	options []string
 	running bool // the game is open
 	leaving bool // the program is about to end, so the window closes
 	shown   time.Time
 	around  neighbors
+	tallies map[string]tally   // how often the files of a project were downloaded, by its name in small letters
+	herds   map[string]players // what Moophisto's addons have counted in the game, by their folder
+
+	counting   sync.Mutex // one round of counting downloads at a time
+	countedAt  time.Time
+	countPause time.Duration
 
 	comparing sync.Mutex    // one comparison at a time
 	again     chan struct{} // asks for a new one
@@ -69,7 +76,7 @@ type app struct {
 func newApp(dir string, gh *github) *app {
 	s, err := loadSettings(filepath.Join(dir, "settings.json"))
 	a := &app{dir: dir, gh: gh, jobs: make(chan job, 1000), s: s, cat: storedCatalog(dir), changed: make(chan struct{}),
-		newest: map[string]version{}, failed: map[string]string{}, again: make(chan struct{}, 1)}
+		newest: map[string]version{}, failed: map[string]string{}, again: make(chan struct{}, 1), tallies: loadTallies(dir), countPause: 300 * time.Millisecond}
 	if err != nil {
 		a.note("bad", "EbonForge's settings were damaged and had to start over. Your addons are untouched.")
 	}
@@ -164,20 +171,26 @@ func (a *app) game() string {
 func (a *app) look() {
 	game := a.game()
 	var found []foundFolder
-	var guesses, options []string
+	var guesses, options, beside []string
+	var herds map[string]players
 	if game == "" {
 		guesses = searchGame(usualPlaces())
 	} else {
 		options = playable(game)
-		found = a.unmanaged(addonsDir(game))
+		found, beside = a.unmanaged(addonsDir(game))
+		herds = readHerds(game)
 	}
 	running := game != "" && gameRunning(options)
 	a.dropLost()
-	a.change(func() { a.found, a.guesses, a.options, a.running = found, guesses, options, running })
+	a.gather()
+	a.change(func() {
+		a.found, a.beside, a.guesses, a.options, a.running, a.herds = found, beside, guesses, options, running, herds
+	})
 	a.recompare()
 }
 
-func (a *app) unmanaged(addons string) []foundFolder {
+// unmanaged lists the known addons that nobody looks after yet. beside are the modules that lie next to their suite then: they belong to it.
+func (a *app) unmanaged(addons string) (found []foundFolder, beside []string) {
 	folders := addonFolders(addons)
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -185,13 +198,24 @@ func (a *app) unmanaged(addons string) []foundFolder {
 	for _, e := range a.cat.Addons {
 		known[strings.ToLower(e.Folder)] = append(known[strings.ToLower(e.Folder)], e.ID)
 	}
-	var found []foundFolder
 	for _, folder := range folders {
-		if ids := known[strings.ToLower(folder)]; ids != nil && a.managerOf(folder) == "" {
+		ids := known[strings.ToLower(folder)]
+		if ids == nil || a.managerOf(folder) != "" {
+			continue
+		}
+		module := ""
+		for _, id := range ids {
+			if suite := a.cat.suiteOf(id); suite != nil && a.s.Addons[suite.ID] == nil && contains(folders, suite.Folder) {
+				module = id
+			}
+		}
+		if module != "" {
+			beside = append(beside, module)
+		} else {
 			found = append(found, foundFolder{folder, versionIn(filepath.Join(addons, folder)), ids})
 		}
 	}
-	return found
+	return found, beside
 }
 
 // versionIn reads which version an addon in the game folder says it is.
@@ -259,6 +283,7 @@ type planPart struct {
 	*part
 	Replaces string `json:"replaces"` // "yours" for a folder that was there before, or the other addon's name
 	Newer    string `json:"newer"`    // the version that is there now, if it's newer than the download
+	Module   bool   `json:"module"`   // it's a module of this suite, so it takes the place of the standalone without a question
 	Skipped  bool   `json:"skipped"`  // it wasn't wanted the last time
 }
 
@@ -336,6 +361,7 @@ func (a *app) compare(p *plan) {
 	for _, one := range p.pack.Parts {
 		pp := planPart{part: one}
 		a.mu.Lock()
+		pp.Module = a.cat.moduleIn(p.For, one.Name) != nil
 		if in := a.s.Addons[p.For]; in != nil {
 			pp.Skipped = contains(in.Skip, one.Name)
 		}
@@ -365,7 +391,16 @@ func (p *plan) ask() bool {
 			return true
 		}
 	}
-	return !p.Listed || len(p.Parts) > 1 || len(p.LeftOut) > 0 || len(p.found(nil)) > 0 || p.Parts[0].Replaces != ""
+	others := 0 // folders that are no modules
+	for _, one := range p.Parts {
+		if one.Newer != "" || one.Replaces != "" && !one.Module {
+			return true
+		}
+		if !one.Module {
+			others++
+		}
+	}
+	return !p.Listed || others > 1 || len(p.LeftOut) > 0 || len(p.found(nil)) > 0
 }
 
 // found lists what the safety check has against the parts that aren't skipped.
@@ -390,10 +425,72 @@ func (p *plan) news(in *installed, skip []string) []string {
 	return why
 }
 
+// suiteThere is the suite that brings this addon as a module, if EbonForge looks after that suite. The caller holds the lock.
+func (a *app) suiteThere(id string) *entry {
+	if suite := a.cat.suiteOf(id); suite != nil && a.s.Addons[suite.ID] != nil {
+		return suite
+	}
+	return nil
+}
+
+// gather hands standalone addons over to a suite that has them as modules, once that is installed. Their folders stay where they are, and from
+// now on they get their updates with the suite.
+func (a *app) gather() {
+	var lines []string
+	a.change(func() {
+		for _, suite := range a.cat.Addons {
+			whole := a.s.Addons[suite.ID]
+			if whole == nil {
+				continue
+			}
+			var names []string
+			for _, id := range suite.Modules {
+				one := a.s.Addons[id]
+				if one == nil {
+					continue
+				}
+				for folder, sums := range one.Folders {
+					whole.Folders[folder] = sums
+					whole.Skip = slices.DeleteFunc(whole.Skip, func(name string) bool { return strings.EqualFold(name, folder) })
+				}
+				a.withdraw(id)
+				delete(a.s.Addons, id)
+				names = append(names, one.Name)
+			}
+			if names != nil {
+				lines = append(lines, nowModules(names, whole.Name))
+			}
+		}
+	})
+	for _, line := range lines {
+		a.note("ok", "%s", line)
+	}
+}
+
+// nowModules says what has become of the standalones.
+func nowModules(names []string, suite string) string {
+	if len(names) == 1 {
+		return names[0] + " is a module of " + suite + " now, so the standalone is gone. Your settings stay."
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1] + " are modules of " + suite + " now, so the standalones are gone. Your settings stay."
+}
+
 // install gets an addon that isn't managed yet. sure means that the question has been answered already.
 func (a *app) install(id string, sure bool) {
 	e, ok := a.target(id)
 	if !ok {
+		return
+	}
+	a.mu.Lock()
+	suite := a.suiteThere(id)
+	if suite != nil { // it was left out of the suite, so it comes back into that
+		in := a.s.Addons[suite.ID]
+		in.Skip = slices.DeleteFunc(in.Skip, func(name string) bool { return strings.EqualFold(name, e.Folder) })
+		a.save()
+	}
+	a.mu.Unlock()
+	if suite != nil {
+		a.install(suite.ID, true)
 		return
 	}
 	a.queue(id, "Installing "+e.Name, func(ctx context.Context) error {
@@ -615,6 +712,7 @@ func (a *app) refresh() {
 		if err := a.check(ctx); err != nil {
 			return err
 		}
+		go a.count(context.Background())
 		a.mu.Lock()
 		ready := a.s.Auto && a.s.Game != "" && !a.s.Accepted.IsZero()
 		a.mu.Unlock()

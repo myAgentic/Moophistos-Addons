@@ -530,8 +530,12 @@ func (a *app) view() map[string]any {
 	type listed struct {
 		entry
 		Page  string   `json:"page"`
-		State string   `json:"state"` // "", "mine" or "found"
+		State string   `json:"state"` // "", "mine", "found", or "part" for a module of a suite that is installed
 		Wants []string `json:"wants"`
+		Parts []string `json:"parts"` // the names of its modules
+		Suite string   `json:"suite"` // the name of the suite that has it as a module
+
+		Players *players `json:"players,omitempty"` // only for addons that count them
 	}
 	type mine struct {
 		ID       string    `json:"id"`
@@ -547,6 +551,7 @@ func (a *app) view() map[string]any {
 		Post     bool      `json:"post"`
 		When     time.Time `json:"when"`
 		Folders  []string  `json:"folders"`
+		Modules  []string  `json:"modules"` // the names of the modules that are there
 		Older    bool      `json:"older"`
 		LeftOut  []string  `json:"leftOut"`
 		Skip     []string  `json:"skip"` // parts that aren't wanted
@@ -566,6 +571,10 @@ func (a *app) view() map[string]any {
 	list := make([]listed, 0, len(a.cat.Addons))
 	for _, e := range a.cat.Addons {
 		l := listed{entry: e, Page: e.Repo}
+		l.Downloads = a.downloadsOf(&e)
+		if herd, ok := a.herds[e.Folder]; ok {
+			l.Players = &herd
+		}
 		if a.s.Addons[e.ID] != nil {
 			l.State = "mine"
 		} else if found[e.ID] {
@@ -574,6 +583,15 @@ func (a *app) view() map[string]any {
 		for _, need := range e.Needs {
 			if other := a.cat.find(need); other != nil {
 				l.Wants = append(l.Wants, other.Name)
+			}
+		}
+		for _, id := range e.Modules {
+			l.Parts = append(l.Parts, a.cat.find(id).Name)
+		}
+		if suite := a.cat.suiteOf(e.ID); suite != nil {
+			l.Suite = suite.Name
+			if l.State != "mine" && (a.managerOf(e.Folder) == suite.ID || contains(a.beside, e.ID)) {
+				l.State = "part"
 			}
 		}
 		list = append(list, l)
@@ -598,8 +616,12 @@ func (a *app) view() map[string]any {
 		}
 		for name := range in.Folders {
 			m.Folders = append(m.Folders, name)
+			if one := a.cat.moduleIn(id, name); one != nil {
+				m.Modules = append(m.Modules, one.Name)
+			}
 		}
 		sort.Strings(m.Folders)
+		sort.Strings(m.Modules)
 		own = append(own, m)
 	}
 	slices.SortFunc(own, func(a, b mine) int {
@@ -642,7 +664,8 @@ func (a *app) view() map[string]any {
 	}
 	return map[string]any{
 		"rev": a.rev, "version": appVersion, "newer": newer, "accepted": !a.s.Accepted.IsZero(), "leaving": a.leaving, "counted": a.cat.Counted,
-		"game": a.s.Game, "addons": addons, "guesses": append([]string{}, a.guesses...), "running": a.running,
+		"downloads": sumOf(a.tallies["myagentic/moophistos-addons"].Files, true, "EbonForge"),
+		"game":      a.s.Game, "addons": addons, "guesses": append([]string{}, a.guesses...), "running": a.running,
 		"play": play, "programs": programs, "auto": a.s.Auto,
 		"busy": a.busy, "waiting": append([]string{}, a.waiting...), "checked": a.checked, "live": a.live, "updated": a.cat.Updated,
 		"compared": a.around.facts != nil, "read": a.around.read, "clashes": append([]clash{}, a.around.clashes...),
