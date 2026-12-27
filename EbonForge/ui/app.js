@@ -204,7 +204,7 @@ function drawPage() {
   if (page === "get") drawGet(working, line);
   if (page === "compat" && changed("compat", data.clashes, data.compared, data.read, data.mine.map(m => m.id), data.others, data.list.length, working, line, [...opened])) put($("compat"), pageCompat());
   if (page === "log" && changed("log", data.log, new Date().getDate())) put($("log"), pageLog());
-  if (page === "settings" && changed("settings", data.mine.length, data.removed, data.game, data.addons, data.auto, data.play, data.programs, data.version, data.newer)) put($("settings"), pageSettings());
+  if (page === "settings" && changed("settings", data.mine.length, data.removed, data.game, data.addons, data.auto, data.play, data.programs, data.version, data.newer, data.command, data.menu, data.antivirus)) put($("settings"), pageSettings());
   heat();
 }
 
@@ -477,7 +477,7 @@ function shelf(words) {
       h("p", null, "These " + data.posts.length + " addons have no GitHub page, only a zip in their post on the Ebonhold Discord. It takes two more steps, and they get the same checks as all the others:"),
       h("ol", null, h("li", null, h("strong", null, "Open the post"), " and download the zip from it. You see who made it, and what others say about it."),
         h("li", null, h("strong", null, "Drop the zip"), " anywhere on this window, or ", button("bare", "choose it here", () => $("zips").click(), { "data-key": "forumzip" }), "."),
-        h("li", null, h("strong", null, "EbonForge checks it"), " before anything reaches your game. It throws out programs, asks your antivirus, looks for known tricks, and tells you if it doesn't get along with your addons.")),
+        h("li", null, h("strong", null, "EbonForge checks it"), " before anything reaches your game. It throws out programs, " + (data.antivirus ? "asks your antivirus, " : "") + "looks for known tricks, and tells you if it doesn't get along with your addons.")),
       h("p.quiet", null, "The only thing it can't do is update them by itself. When there's a new version, drop the new zip here.")));
   }
   if (list.length) out.push(h("ul.list", null, sorted(list).map(rowGet)));
@@ -553,11 +553,12 @@ function pageSettings() {
     one("Automatic updates", toggle("Keep addons up to date by itself", data.auto, on => call("set", { what: "auto", on }), "auto"),
       h("p.about", null, "At the start, every hour while this window is open, and before the game starts. Never while the game is open. You can switch it off for a single addon under My addons.")),
     one("Play starts", data.programs.length ? h("select", { "aria-label": "Program that Play starts", onchange: e => call("set", { what: "play", value: e.target.value }) },
-      data.programs.map(p => h("option", { value: p.file, selected: p.file === data.play, title: p.file }, p.name))) : h("div.path", null, "There is no program in your game folder.")),
+      data.programs.map(p => h("option", { value: p.file, selected: p.file === data.play, title: p.file }, p.name))) : h("div.path", null, "There is no program in your game folder."), linux() && ownCommand()),
     one("Safety check", h("p.path", null, "Every download gets checked before it reaches your game:"),
       h("ul.plain", null,
         h("li", null, "Programs and scripts are thrown out, also when they're dressed up as a picture or a sound."),
-        h("li", null, "The antivirus on this computer looks at every file. If it says no, nothing is installed."),
+        h("li", null, data.antivirus ? "The antivirus on this computer looks at every file. If it says no, nothing is installed."
+          : "An antivirus looks at every file when there is one that EbonForge can ask. Here there isn't: on Linux it knows ClamAV, and its service (clamd) has to run."),
         h("li", null, "The code is searched for known tricks: mail or gold to a fixed player, hidden code, code from other players, another login server.")),
       h("p.about", null, "If it finds something, you get a question, and an update like that never installs by itself. It's a basic check. It can't find everything.")),
     one("Older copies", h("p.path", null, "Before anything gets replaced or removed, EbonForge keeps a copy. The last two of each addon stay."), button("calm", "Open their folder", () => call("open", { what: "backups" }))),
@@ -565,8 +566,20 @@ function pageSettings() {
       h("p.about", null, "The addons belong to their authors and come straight from their GitHub pages."),
       h("p.about", null, (data.downloads > 0 ? "EbonForge was downloaded " + (data.downloads === 1 ? "once" : data.downloads.toLocaleString("en-US") + " times") + ". " : "") + "It never sends anything about you, so nobody can see who has it open."),
       h("div.links", null, button("bare", "EbonForge on GitHub", () => call("open", { what: "project" })))),
+    data.menu && one("App menu", toggle("Show EbonForge in the app menu", data.menu === "yes", on => call("menu", { on }), "menu"),
+      h("p.about", null, "With a picture, and with a second entry that updates your addons and starts the game.")),
     one("Uninstall", h("p.path", null, "Deletes EbonForge with its settings and saved copies. Your game stays, and so do your addons, unless you say otherwise."),
       button("calm.bad", "Uninstall EbonForge", uninstall, { "data-key": "uninstall" })))];
+}
+
+const linux = () => data.system === "linux";
+
+// Lutris, Steam, Bottles, Heroic and Wine are found by themselves. Whoever starts the game in another way types it here.
+function ownCommand() {
+  const field = h("input", { type: "text", id: "command", value: data.command || "", placeholder: "lutris lutris:rungame/ebonhold", "aria-label": "Your own command", "data-key": "command",
+    onkeydown: e => { if (e.key === "Enter") save(); } });
+  const save = () => call("set", { what: "command", value: field.value }).then(ok => ok && say(field.value.trim() ? "Play starts it with that from now on." : "Your own command is gone."));
+  return [h("p.about", null, "It knows games in Lutris, Steam, Bottles and Heroic, and can start them with Wine. Do you start it in another way? Type the command:"), h("div.links", null, field, button("calm", "Save", save, { "data-key": "savecommand" }))];
 }
 
 function toggle(text, on, act, name) {
@@ -670,7 +683,7 @@ async function copy(field) {
 function uninstall() {
   const mine = data.mine.length, box = h("input", { type: "checkbox" });
   ask("Uninstall EbonForge?", [
-    h("p", null, "This deletes EbonForge.exe, its settings, and the copies it saved of older addons. Your game and your settings in it stay."),
+    h("p", null, "This deletes " + (linux() ? "EbonForge" : "EbonForge.exe") + ", its settings, and the copies it saved of older addons. Your game and your settings in it stay."),
     data.removed.length > 0 && h("p.bad", null, "What you removed can't be put back after this: " + listOf(data.removed.slice(0, 6).map(r => r.name)) + (data.removed.length > 6 ? " and more" : "") + "."),
     mine > 0 && h("label.tick", null, box, h("span", null, "Also remove the " + (mine === 1 ? "addon" : mine + " addons") + " that EbonForge keeps up to date"))],
     "Uninstall", () => { shut(); call("uninstall", { on: box.checked }); }, null, true);
@@ -685,7 +698,7 @@ function warning() {
     h("p", null, "EbonForge downloads addons that other players made and put on GitHub. Nobody can promise that all of them are safe."),
     h("ul", null,
       h("li", null, "A download can contain malicious software. An addon can also do harm inside the game, for example mail your gold to somebody."),
-      h("li", null, "EbonForge throws out programs, asks your antivirus about every file and searches the code for known tricks. That's a basic check, and it can't find everything."),
+      h("li", null, "EbonForge throws out programs" + (data.antivirus ? ", asks your antivirus about every file" : "") + " and searches the code for known tricks. That's a basic check, and it can't find everything."),
       h("li", null, "Updates come straight from the author. If somebody gets into an author's account, the next update can be a bad one. You can switch updates off for each addon."),
       h("li", null, "No addon needs your password or a program that you have to start. If one asks for that, delete it.")),
     h("p", null, "You install addons at your own risk."),
@@ -695,11 +708,11 @@ function warning() {
 function chooseGame() {
   const pick = path => call("game", { path }).then(ok => { if (ok) { choosing = false; place = null; draw(); } });
   const look = path => call("browse", { path }).then(found => { if (found) { place = found; draw(); } });
-  const out = [h("h1", null, "Where is your game?"), h("p", null, "EbonForge needs the folder with Wow.exe in it. It only changes Interface/AddOns in there.")];
+  const out = [h("h1", null, "Where is your game?"), h("p", null, "EbonForge needs the folder with Wow.exe in it. It only changes Interface/AddOns in there." + (linux() ? " With Lutris, Steam or Wine it's often inside of a folder called drive_c." : ""))];
   if (data.guesses && data.guesses.length && !choosing) {
     out.push(h("ul.folders", null, data.guesses.map(g => h("li", null, h("button", { type: "button", onclick: () => pick(g) }, h("span.hot", null, "Use this one"), g)))));
   }
-  const typed = h("input", { type: "text", id: "typed", placeholder: "C:\\Games\\Ebonhold", "aria-label": "Path of the game folder", "data-key": "typed", onkeydown: e => { if (e.key === "Enter") pick(typed.value); } });
+  const typed = h("input", { type: "text", id: "typed", placeholder: linux() ? "/home/you/Games/ebonhold" : "C:\\Games\\Ebonhold", "aria-label": "Path of the game folder", "data-key": "typed", onkeydown: e => { if (e.key === "Enter") pick(typed.value); } });
   if (!place) {
     out.push(h("p", null, data.guesses && data.guesses.length && !choosing ? "Not one of these? Paste the folder's path or look for it." : "Paste the folder's path or look for it."),
       h("div.links", null, typed, button("go", "Use this folder", () => pick(typed.value)), button("calm", "Look for it", () => look(""), { "data-key": "browse" })));

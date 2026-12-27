@@ -33,6 +33,10 @@ func (s *server) uninstall(addons bool) error {
 			}
 		}
 	}
+	if leaveSystem() {
+		s.leave()
+		return nil
+	}
 	program, err := os.Executable()
 	if err != nil {
 		return err

@@ -44,6 +44,18 @@ func shell(what, dir string) error {
 	return errors.New("Windows couldn't open " + filepath.Base(what))
 }
 
+const boxed = false
+
+func antivirusThere() bool { return true }
+
+func ownBase() (string, error)                                     { return os.UserCacheDir() }
+func waysToStart(programs []string, game, command string) []string { return programs }
+func wayName(way string) string                                    { return programName(way) }
+func hiddenFolder(name string) bool                                { return strings.HasPrefix(name, ".") }
+func inMenu() string                                               { return "" }
+func toMenu(bool) error                                            { return nil }
+func leaveSystem() bool                                            { return false }
+
 func openPath(what string) error     { return shell(what, "") }
 func startProgram(file string) error { return shell(file, filepath.Dir(file)) }
 

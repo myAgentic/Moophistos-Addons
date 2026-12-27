@@ -19,6 +19,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"sort"
 	"strconv"
@@ -200,7 +201,11 @@ func (s *server) command(w http.ResponseWriter, name, id, path, link, key, what,
 		s.mu.Unlock()
 		reply(w, nil, nil)
 	case "set":
-		reply(w, s.set(what, id, value, on), nil)
+		err := s.set(what, id, value, on)
+		if err == nil && what == "command" {
+			s.look()
+		}
+		reply(w, err, nil)
 	case "open":
 		reply(w, s.openThing(what, id), nil)
 	case "play":
@@ -209,6 +214,11 @@ func (s *server) command(w http.ResponseWriter, name, id, path, link, key, what,
 	case "log":
 		s.change(func() { s.s.Log = nil; s.save() })
 		reply(w, nil, nil)
+	case "menu":
+		err := toMenu(on)
+		s.look()
+		reply(w, err, nil)
+		return
 	case "uninstall":
 		s.queue("", "Uninstalling", func(context.Context) error { return s.uninstall(on) })
 		reply(w, nil, nil)
@@ -332,6 +342,9 @@ func (s *server) set(what, id, value string, on bool) error {
 			in.Auto = on
 		case what == "play" && contains(s.options, value):
 			s.s.Play = value
+		case what == "command" && runtime.GOOS == "linux":
+			s.s.Command = strings.TrimSpace(value)
+			s.s.Play = map[bool]string{true: "command:" + s.s.Command}[s.s.Command != ""]
 		default:
 			err = errors.New("this can't be changed any more")
 		}
@@ -425,7 +438,7 @@ func (a *app) play() {
 		if file == "" {
 			return errors.New("there is no program to start in your game folder")
 		}
-		a.step("", "Starting "+filepath.Base(file))
+		a.step("", "Starting "+wayName(file))
 		if err := startProgram(file); err != nil {
 			return err
 		}
@@ -436,9 +449,9 @@ func (a *app) play() {
 
 func (a *app) playFile() string {
 	a.mu.Lock()
-	chosen, game := a.s.Play, a.s.Game
+	chosen, game, command := a.s.Play, a.s.Game, a.s.Command
 	a.mu.Unlock()
-	options := playable(game)
+	options := waysToStart(playable(game), game, command)
 	if contains(options, chosen) {
 		return chosen
 	}
@@ -512,7 +525,7 @@ func browse(path string) (any, error) {
 		return nil, err
 	}
 	for _, e := range entries {
-		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") && !strings.HasPrefix(e.Name(), "$") {
+		if e.IsDir() && !hiddenFolder(e.Name()) && !strings.HasPrefix(e.Name(), "$") {
 			dir := filepath.Join(path, e.Name())
 			list = append(list, folder{e.Name(), dir, isGame(dir)})
 		}
@@ -635,7 +648,7 @@ func (a *app) view() map[string]any {
 	programs := []program{}
 	play := ""
 	for _, file := range a.options {
-		programs = append(programs, program{file, programName(file)})
+		programs = append(programs, program{file, wayName(file)})
 		if play == "" || strings.EqualFold(file, a.s.Play) {
 			play = file
 		}
@@ -666,7 +679,7 @@ func (a *app) view() map[string]any {
 		"rev": a.rev, "version": appVersion, "newer": newer, "accepted": !a.s.Accepted.IsZero(), "leaving": a.leaving, "counted": a.cat.Counted,
 		"downloads": sumOf(a.tallies["myagentic/moophistos-addons"].Files, true, "EbonForge"),
 		"game":      a.s.Game, "addons": addons, "guesses": append([]string{}, a.guesses...), "running": a.running,
-		"play": play, "programs": programs, "auto": a.s.Auto,
+		"play": play, "programs": programs, "auto": a.s.Auto, "system": runtime.GOOS, "command": a.s.Command, "antivirus": a.antivirus, "menu": a.menu, "boxed": boxed,
 		"busy": a.busy, "waiting": append([]string{}, a.waiting...), "checked": a.checked, "live": a.live, "updated": a.cat.Updated,
 		"compared": a.around.facts != nil, "read": a.around.read, "clashes": append([]clash{}, a.around.clashes...),
 		"others": append([]otherAddon{}, a.around.others...), "needed": a.around.needed, "removed": removed,

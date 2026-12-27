@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !linux
 
 package main
 
@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 )
 
 func opener() string {
@@ -80,3 +81,15 @@ func newVirusScanner() virusScanner { return testScanner }
 var testScanner virusScanner // only set in tests
 
 func gameRunning([]string) bool { return os.Getenv("EBONFORGE_RUNNING") != "" }
+
+const boxed = false
+
+func antivirusThere() bool { return testScanner != nil }
+
+func ownBase() (string, error)                                     { return os.UserCacheDir() }
+func waysToStart(programs []string, game, command string) []string { return programs }
+func wayName(way string) string                                    { return programName(way) }
+func hiddenFolder(name string) bool                                { return strings.HasPrefix(name, ".") }
+func inMenu() string                                               { return "" }
+func toMenu(bool) error                                            { return nil }
+func leaveSystem() bool                                            { return false }

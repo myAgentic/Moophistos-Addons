@@ -30,7 +30,7 @@ func main() {
 	cleaning := flag.String("cleanup", "", "the uninstaller uses this")
 	flag.Parse()
 
-	base, err := os.UserCacheDir()
+	base, err := ownBase()
 	if own := os.Getenv("EBONFORGE_DIR"); own != "" {
 		base, err = own, nil
 	}
@@ -100,7 +100,7 @@ func quiet(a *app, play bool) {
 	<-done
 	if file := a.playFile(); play && file != "" {
 		if err := startProgram(file); err != nil {
-			complain(fmt.Sprintf("%s couldn't be started: %v", filepath.Base(file), err))
+			complain(fmt.Sprintf("%s couldn't be started: %v", wayName(file), err))
 		}
 	}
 	time.Sleep(300 * time.Millisecond) // the last line of the log is still being written

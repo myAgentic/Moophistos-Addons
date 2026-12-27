@@ -44,6 +44,7 @@ type settings struct {
 	Accepted time.Time             `json:"accepted"` // when the warning was accepted
 	Game     string                `json:"game"`
 	Play     string                `json:"play"`
+	Command  string                `json:"command,omitempty"` // your own way to start the game, on Linux
 	Auto     bool                  `json:"auto"`
 	Addons   map[string]*installed `json:"addons"`
 	Removed  []removedAddon        `json:"removed,omitempty"`

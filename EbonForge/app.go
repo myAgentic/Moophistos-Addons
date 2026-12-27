@@ -59,6 +59,10 @@ type app struct {
 	guesses []string
 	options []string
 	running bool // the game is open
+
+	antivirus bool   // there is one that can be asked
+	menu      string // "yes" or "no": EbonForge is in the app menu. Empty where it can't put itself there
+
 	leaving bool // the program is about to end, so the window closes
 	shown   time.Time
 	around  neighbors
@@ -161,6 +165,12 @@ func (a *app) progress(done, total int64) {
 	a.bump()
 }
 
+func (a *app) command() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.s.Command
+}
+
 func (a *app) game() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -171,20 +181,23 @@ func (a *app) game() string {
 func (a *app) look() {
 	game := a.game()
 	var found []foundFolder
-	var guesses, options, beside []string
+	var guesses, programs, options, beside []string
 	var herds map[string]players
 	if game == "" {
 		guesses = searchGame(usualPlaces())
 	} else {
-		options = playable(game)
+		programs = playable(game)
+		options = waysToStart(programs, game, a.command())
 		found, beside = a.unmanaged(addonsDir(game))
 		herds = readHerds(game)
 	}
-	running := game != "" && gameRunning(options)
+	running := game != "" && gameRunning(programs)
+	antivirus, menu := antivirusThere(), inMenu()
 	a.dropLost()
 	a.gather()
 	a.change(func() {
 		a.found, a.beside, a.guesses, a.options, a.running, a.herds = found, beside, guesses, options, running, herds
+		a.antivirus, a.menu = antivirus, menu
 	})
 	a.recompare()
 }
