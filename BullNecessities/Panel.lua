@@ -1,0 +1,144 @@
+-- The modules with a folder of their own: Moophisto's Tradesman Panel and MooRanks. They also come as standalones, and this way your prices,
+-- wishlists and lassos stay where they are. Their doors in the menu put their window in the place of this one, and a tab on top of it leads back.
+-- So it's one window with all of its modules, and only ever one of each, whichever way it came. (Frostveil Finder is on a page, see PageFrost.lua.)
+
+local _, BN = ...
+
+local UI = BN.UI
+
+local NAME, RANKS = "MoophistosTradesmanPanel", "MooRanks"
+
+local page = { name = "panel", title = "Moophisto's", second = "Tradesman Panel", moo = 7, tip =
+  "Buying and selling, tomes, V affixes, the player market, mail, Moo's Piggy Bank and DP trades." }
+
+local crafts = { name = "crafts", title = "Professions", plain = "recipes, queue", moo = 5, hat = "HatCrafts", tip =
+  "All recipes of your professions in one list, and a queue that gets the materials out of your banks." }
+
+local ranks = { name = "ranks", title = "MooRanks", plain = "guild ranks", moo = 14, tip =
+  "For guild leaders and officers: new ranks anywhere in the list, and promoting or demoting many members at once." }
+
+local parts = {}
+
+local function There(folder)
+  local one = _G[folder or NAME]
+
+  return type(one) == "table" and type(one.Open) == "function" and one or nil
+end
+
+-- "on", "old" = an earlier version that doesn't know about this window, "off" = switched off, or "missing"
+local function State(folder)
+  if There(folder) then
+    return "on"
+  elseif IsAddOnLoaded(folder) then
+    return "old"
+  end
+
+  local name, _, _, _, _, reason = GetAddOnInfo(folder)
+
+  return name and reason ~= "MISSING" and "off" or "missing"
+end
+
+function BN.PanelState()
+  return State(NAME)
+end
+
+-- Opens the panel in the place of this window. what: one of its pages, or the one that you've been on. Returns false when it isn't there.
+function BN.OpenPanel(what)
+  local state = BN.PanelState()
+  local x, y = BN.WindowPlace()
+
+  if state == "on" then
+    BN.CloseWindow()
+    BN.Safe(There().Open, what, x, y)
+  elseif state == "old" and SlashCmdList.TRADESMAN then
+    BN.CloseWindow()
+    BN.Safe(SlashCmdList.TRADESMAN, what or "home")
+  else
+    return false
+  end
+
+  return true
+end
+
+-- both doors lead out of this window. Without the panel they show how to get it.
+function page.go()
+  return BN.OpenPanel()
+end
+
+function crafts.go()
+  return BN.OpenPanel("crafts")
+end
+
+function ranks.go()
+  local state, x, y = State(RANKS), BN.WindowPlace()
+
+  if state == "on" then
+    BN.CloseWindow()
+    BN.Safe(There(RANKS).Open, x, y)
+  elseif state == "old" and SlashCmdList.MOORANKS then
+    BN.CloseWindow()
+    BN.Safe(SlashCmdList.MOORANKS, "")
+  else
+    return false
+  end
+
+  return true
+end
+
+-- the guide to a Tormented Artisan, on the panel's page Professions
+function BN.OpenArtisan()
+  if not BN.OpenPanel("artisan") then
+    BN.OpenPage("crafts")
+  end
+end
+
+local function Build(which)
+  return function(frame)
+    local box = UI.Box(frame, 96, -60, BN.WIDE - 192, 190, 0.85, 0.55)
+    local part = {}
+
+    parts[which] = part
+    UI.Moo(box, which.moo, 24, -24, 84)
+    UI.Line(box, "GameFontNormalLarge", 128, -26, 320):SetText(which == ranks and "MooRanks" or which == crafts and "Professions" or "Moophisto's Tradesman Panel")
+    part.text = UI.Label(box, "GameFontHighlightSmall", 128, -54, 310)
+    part.go = UI.Button(box, "Switch it on", 128, -140, 160, function()
+      EnableAddOn(which == ranks and RANKS or NAME)
+      ReloadUI()
+    end, "main", 26)
+  end
+end
+
+local function Refresh(which)
+  return function()
+    local off = State(which == ranks and RANKS or NAME) == "off"
+
+    UI.Show(parts[which].go, off)
+    parts[which].text:SetText((which == crafts and "This one is a page of Moophisto's Tradesman Panel. " or "") .. (off and "It's switched off in the game's list of addons. This switches it on and loads "
+      .. "your interface again, which takes a few seconds." or BN.Speak("Its folder isn't there. It's in the same download as Bull Necessities by Moophisto: copy the folder %s into Interface\\AddOns, too, and "
+      .. "start the game again.", which == ranks and RANKS or NAME)))
+    BN.HeadLine("")
+  end
+end
+
+page.build, page.refresh = Build(page), Refresh(page)
+crafts.build, crafts.refresh = Build(crafts), Refresh(crafts)
+ranks.build, ranks.refresh = Build(ranks), Refresh(ranks)
+
+BN.Page(ranks)
+BN.Page(crafts)
+BN.Page(page)
+
+BN.Start(function()
+  local way = { name = BN.TITLE, picture = BN.ART .. "Icon", open = function(x, y)
+    BN.OpenPage(BN.LastPage())
+    BN.PlaceWindow(x, y)
+  end }
+
+  for _, folder in ipairs({ NAME, RANKS }) do
+    local one = There(folder)
+
+    if one and type(one.Host) == "function" then
+      BN.Safe(one.Host, way)
+    end
+  end
+end)

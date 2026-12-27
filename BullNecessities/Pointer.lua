@@ -1,0 +1,679 @@
+-- The pointer: one small strip that says what comes next, and Moophisto points to it. It's all that you need while you play. It can be moved
+-- anywhere, made smaller, or hidden without switching anything off. Who points is in Figure.lua.
+
+local _, BN = ...
+
+local UI = BN.UI
+local atan2, ceil, floor, max, min = math.atan2, math.ceil, math.floor, math.max, math.min
+local format = string.format
+
+local WIDE, HIGH, SMALL, LOW = 300, 48, 230, 40
+local ROW, NOTE = 26, 14                -- what a row of buttons and a third line add to its height
+local FRESH = 0.5                       -- seconds until a button with a new word takes a click, so that a double click doesn't hit what comes after
+local STEP = 0.03                       -- seconds between two turns of the hand
+local CHEER = 2.6                       -- and how long the thumb stays up
+-- Big and small: where the point is that he turns around, his size as Figure.lua wants it, where the words begin, and how far he reaches to the left of the strip,
+-- above it and below it
+local FITS = {
+  mini = { { -22, -44, 40, 66, 100, 60, 30 }, { -14, -36, 30, 50, 74, 43, 24 } },
+  head = { { -36, -25, 200, 66, 136, 76, 78 }, { -26, -20, 148, 49, 100, 54, 56 } },
+  hand = { { 14, -24, 96, 66, 36, 26, 26 }, { 12, -20, 74, 50, 26, 18, 18 } },
+  horns = { { 20, -24, 84, 68, 24, 20, 20 }, { 17, -20, 66, 55, 18, 15, 15 } },
+  arrow = { { 24, -24, 66, 62, 11, 11, 11 }, { 20, -20, 54, 50, 9, 9, 9 } },
+}
+local THERE = { seen = 9, learned = 20, area = 60, crowd = 45 }
+
+local strip, soon, pin
+local guide, sign                       -- who points, and the picture that's there instead when the hand alone has nothing to point at
+local since = 0
+local view                              -- what it shows
+local mode
+
+-- Modes: "routes", "level", "farm", "frost", "portal" or "lead". One at a time, because there's only one hand to point with.
+
+function BN.Mode()
+  return mode
+end
+
+local farewell = false                  -- has the first stop since the login said where the pointer goes?
+
+-- what the chat says when something has been stopped
+local function Farewell(open)
+  local text = ""
+
+  if open > 0 then
+    text = format(" %s of the call board %s in your quest log.", BN.Plural(open, "contract"), open == 1 and "stays" or "stay")
+  end
+
+  if not farewell and not BN.opt.idle then
+    farewell = true
+    text = text .. " The pointer comes back with the next start, and the bull at the minimap opens the window."
+  end
+
+  if text ~= "" then
+    BN.Say("Stopped." .. text)
+  end
+end
+
+function BN.SetMode(name)
+  local before, open = mode, BN.Routes.Run() and BN.Routes.Run().open or 0
+
+  if mode ~= name then
+    mode = name
+
+    if name ~= "routes" then
+      BN.Routes.End()
+    end
+
+    if name ~= "level" then
+      BN.Level.End()
+    end
+
+    if name ~= "farm" then
+      BN.Farm.End()
+    end
+
+    if name ~= "frost" then
+      BN.Frost.End()
+    end
+
+    if name ~= "portal" then
+      BN.Portals.End()
+    end
+
+    if name ~= "lead" then
+      BN.Lead.End()
+    end
+  end
+
+  if BN.me then
+    BN.me.mode = name
+    BN.me.zone = name == "routes" and BN.Routes.Run() and BN.Routes.Run().zone.id or nil
+  end
+
+  if name then
+    BN.CloseGuide()
+    BN.opt.strip, BN.opt.begun = true, true
+  elseif before then
+    Farewell(before == "routes" and open or 0)
+  end
+
+  BN.Changed()
+end
+
+-- who points, and his line in FITS
+local function Fits()
+  local name = FITS[BN.opt.guide] and BN.opt.guide or "mini"
+
+  return FITS[name][BN.opt.small and 2 or 1], name
+end
+
+-- how wide the strip is, and where its words begin
+local function Room()
+  local left = Fits()[4]
+
+  return (BN.opt.small and SMALL or WIDE) + 10, left
+end
+
+-- What it says when nothing is on: what you could do here
+local function Idle()
+  local zone = BN.zone
+  local count = zone and BN.Board() and BN.Routes.Count(zone) or nil
+  local some = count and count.left > 0
+  local route = some and { "Start the route", function() BN.Routes.Begin(zone) end, "Moo's Routes: Moophisto points from one contract to the next." } or nil
+
+  if UnitLevel("player") < 80 then
+    return { title = "Grazing", line = some and BN.Plural(count.left, "call board contract") .. (count.left == 1 and " waits here" or " wait here") or "Nothing is on, pick what you want to do", button = {
+      "Start leveling", function() BN.Level.Begin() end, "Moovelong: one step after the other, up to level 80." }, other = route or { "Show builds", function()
+        BN.OpenPage("tomes") end, "By the Tomes: which Echoes, talents and gear you want." }, sign = "Head" }
+  elseif some then
+    return { title = BN.Speak("%s in %s", BN.Tongue(BN.Plural(count.left, "contract")), zone.name), line = format("at the call board, %s ashes", BN.Number(count.ashes)), button = route, sign = "Head" }
+  end
+
+  return { title = "Grazing", line = "Nothing at the call board for this zone", button = { "Best zones", function() BN.OpenPage("routes", "zones") end,
+    "Shows which zones still bring ashes." }, other = { "Start Moovelong", function() BN.Level.Begin() end, "Fills the contract bonus, then the Violet Hold and your offering." }, sign =
+    "Head" }
+end
+
+-- What it says, and whether that matters even when nothing is on: a choice of Echoes on the screen comes first, then the dungeon finder at work, then
+-- a skill tree to buy back, talent points for your build, and then what you've started.
+local function View()
+  if mode and UnitIsDeadOrGhost("player") then
+    return BN.DeadView(), true
+  end
+
+  local now = BN.Echoes.Show() or BN.Finder.On() and (BN.Level.Show() or BN.Finder.Show()) or BN.Tree.Show() or BN.Talents.Show()
+
+  if now then
+    return now, true
+  elseif mode == "routes" then
+    return BN.Routes.Show() or Idle(), true
+  elseif mode == "level" then
+    return BN.Level.Show() or Idle(), true
+  elseif mode == "farm" then
+    return BN.Farm.Show() or Idle(), true
+  elseif mode == "frost" then
+    return BN.Frost.Show() or Idle(), true
+  elseif mode == "portal" then
+    return BN.Portals.Show() or Idle(), true
+  elseif mode == "lead" then
+    return BN.Lead.Show() or Idle(), true
+  end
+
+  return Idle(), false
+end
+
+function BN.Target()
+  return view and view.target or nil
+end
+
+-- turns whoever points
+local function Turn(_, elapsed)
+  since = since + elapsed
+
+  if since < STEP then
+    return
+  end
+
+  local now, target, step = GetTime(), view and view.target, since
+  local x, y, _, map = BN.Here()
+  local past = BN.CheerAge()
+
+  since = 0
+
+  if not target or not x or map ~= target.map then
+    target = nil
+    strip.far:SetText("")
+  end
+
+  local yards = target and BN.Yards(x, y, target.x, target.y)
+  local close = target and yards <= (target.reach or THERE[target.how or "seen"] or 9)
+  -- those without a head have nothing to show when there's nothing to point at
+  local _, name = Fits()
+  local alone = name ~= "mini" and name ~= "head"
+
+  UI.Show(sign, alone and not target and past >= CHEER)
+
+  if target then
+    strip.far:SetText(close and "here" or BN.Number(yards >= 1000 and floor(yards / 100 + 0.5) * 100 or yards) .. " yd")
+  end
+
+  if past < CHEER then
+    guide:Thumb(past, now)
+  elseif not target then
+    guide:Idle(now)
+  elseif close then
+    guide:Down(now)
+  else
+    guide:Point(atan2(target.y - y, target.x - x) - GetPlayerFacing(), now, step)
+  end
+end
+
+-- gold is only for what brings you on
+local QUIET = { ["Another place"] = true, ["No, go on"] = true, Stop = true, ["Start over"] = true, ["Not yet"] = true, ["Not now"] = true, ["Skip it"] = true, ["Leave it on"] = true,
+  ["Not here"] = true }
+
+local function Press(button, action)
+  if action and (not button.action or button.action[1] ~= action[1]) then
+    button.since = GetTime()
+    button:Words(action[1])
+    button:Look(action[1] == "Really not here?" and "danger" or button == strip.one and not QUIET[action[1]] and "main" or "quiet")
+  end
+
+  button.action = action
+  UI.Show(button, action)
+end
+
+local function Place()
+  local at = BN.opt.at
+
+  strip:ClearAllPoints()
+
+  if type(at) == "table" and at[1] then
+    strip:SetPoint(at[1], UIParent, at[2], at[3], at[4])
+  else
+    strip:SetPoint("TOP", UIParent, "TOP", 0, -60)
+  end
+end
+
+local function Layout()
+  local small, fit, name = BN.opt.small, Fits()
+  local wide, x = Room()
+
+  strip:SetWidth(wide)
+  strip:SetScale(BN.opt.scale / 100)
+  -- locked: a click goes through it to the world, but its buttons still work
+  strip:EnableMouse(not BN.opt.lock)
+  soon:SetScale(BN.opt.scale / 100)
+
+  for _, art in ipairs({ guide, sign }) do
+    art:ClearAllPoints()
+    art:SetPoint("CENTER", strip, "TOPLEFT", fit[1], fit[2])
+  end
+
+  -- whoever has picked an arrow wants no Moophisto there either: two plain rings, like the place on the ground
+  local bare = name == "horns" or name == "arrow"
+
+  sign:SetTexture(BN.ART .. (bare and "Spot" or "Head"))
+  sign:SetTexCoord(bare and 0.15 or 0, bare and 0.85 or 1, bare and 0.15 or 0, bare and 0.85 or 1)
+  sign:SetVertexColor(1, bare and 0.86 or 1, bare and 0.4 or 1)
+  sign:SetWidth(small and 26 or 34)
+  sign:SetHeight(small and 26 or 34)
+  guide:SetFrameLevel(strip:GetFrameLevel() + 2)
+  guide:Wear(name, fit[3])
+  strip.hide.sign:SetTexture(BN.ART .. (small and "Down" or "Minus"))
+  -- he looks out at the left, and it can be dragged there, too
+  strip:SetHitRectInsets(min(0, fit[1] - (small and 28 or 38)), 0, 0, 0)
+  -- and none of him leaves the screen
+  strip:SetClampRectInsets(-fit[5], 0, fit[6], -fit[7])
+
+  strip.title:ClearAllPoints()
+  strip.title:SetPoint("TOPLEFT", x, small and -6 or -8)
+  strip.far:ClearAllPoints()
+  strip.far:SetPoint("TOPLEFT", x, small and -23 or -26)
+  strip.note:ClearAllPoints()
+  strip.note:SetPoint("TOPLEFT", x, -40)
+end
+
+-- The first of these texts that fits, or else the last one. own: it's a name out of the game, which stays the way it is in every language.
+local function Fit(label, width, own, ...)
+  for index = 1, select("#", ...) do
+    local text = select(index, ...)
+
+    if text then
+      if own then
+        BN.Verbatim(label, text)
+      else
+        label:SetText(text)
+      end
+
+      if label:GetStringWidth() <= width then
+        return
+      end
+    end
+  end
+end
+
+-- One or two buttons below the words. The small pointer only has room for one, in place of its second line, and only for one that brings you on.
+local function Buttons(small, x, high, one, two)
+  Press(strip.one, one)
+  Press(strip.two, not small and two or nil)
+  strip.one:ClearAllPoints()
+
+  if small then
+    strip.one:SetPoint("TOPRIGHT", -8, -21)
+    strip.one:Wide(92, 16)
+  else
+    strip.one:SetPoint("TOPLEFT", x, 2 - high)
+    strip.one:Wide(112, 20)
+    strip.two:ClearAllPoints()
+    strip.two:SetPoint("TOPLEFT", one and x + 118 or x, 2 - high)
+  end
+
+  return not small and (one or two) and ROW or 0
+end
+
+-- Where the bar goes: below the pointer, or above it when that's the edge of the screen. With the window open it hangs below that one, so that it
+-- never lies behind it.
+local function Hang()
+  local window = _G.BullNecessitiesWindow
+  local to = window and window:IsShown() and window or strip
+  local low = to:GetBottom()
+
+  soon:ClearAllPoints()
+
+  if to == strip and not strip:IsShown() then
+    soon:SetPoint("TOP", UIParent, "TOP", 0, -60)
+  elseif low and low < 50 then
+    soon:SetPoint("BOTTOM", to, "TOP", 0, 4)
+  else
+    soon:SetPoint("TOP", to, "BOTTOM", 0, -4)
+  end
+end
+
+-- Is the window in front of it, with Moophisto on top? Then only half of it would look out behind him, so it steps aside until the window closes.
+-- above: how far something stands out on top of the window. A folded one is out of the way because somebody wants to see the pointer.
+local function Below(window, above)
+  if not window or not window:IsShown() or window.folded or not strip:GetLeft() or not window:GetLeft() then
+    return false
+  end
+
+  return strip:GetRight() > window:GetLeft() and strip:GetLeft() < window:GetRight() and strip:GetBottom() < window:GetTop() + above and strip:GetTop() > window:GetBottom()
+end
+
+-- The first card is about everything, and it has the same buttons. So he waits until it's gone.
+local function Covered()
+  return BN.GuideOpen() or Below(_G.BullNecessitiesWindow, 150) or Below(_G.FrostveilFinderPanel, 0)
+end
+
+-- A mistake in the words must never hide the bar that counts down, because that one has the No.
+local function Words()
+  local one, matters
+
+  if BN.Safe(function() one, matters = View() end) then
+    return one, matters
+  end
+
+  return { title = "One moment", sign = "Head" }, true
+end
+
+local function Draw()
+  if not strip then
+    return
+  end
+
+  local matters
+
+  view, matters = Words()
+
+  local small = BN.opt.small
+  local now = BN.SoonNow()
+  -- when nothing is on it's out of your way, but not before you've started something for the first time
+  local on = BN.opt.strip and (matters or not now and (BN.opt.idle or not BN.opt.begun))
+
+  UI.Show(strip, on and not Covered())
+
+  if on then
+    local note = view.note or view.who
+    local wide, x = Room()
+    local far = view.target and BN.Far(view.target) and 48 or 0
+    local room = wide - x - 10
+    local high = small and LOW or HIGH + (note and NOTE or 0)
+    -- while something counts down, the only button is the one that says no. A trip can also begin right away, with the button that's there for it.
+    local free = not now or now.keep
+    local one, two = free and view.button or nil, free and view.other or nil
+
+    one = not (small and one and QUIET[one[1]]) and one or nil
+
+    strip.title:SetWidth(room - 14)
+    Fit(strip.title, room - 14, view.own, view.title or "", view.brief or false)
+    strip.line:ClearAllPoints()
+    strip.line:SetPoint("TOPLEFT", x + far, small and -23 or -26)
+    strip.line:SetWidth(room - far)
+
+    -- the number of the bonus is never cut off
+    local color, words = view.late and UI.EMBER or UI.GREY, view.line or ""
+    local bonus = view.bonus and UI.GOLD .. format("  bonus +%d%%|r", view.bonus) or ""
+    local number = view.bonus and UI.GOLD .. format("  +%d%%|r", view.bonus) or ""
+
+    Fit(strip.line, room - far, false, color .. words .. "|r" .. bonus, view.less and color .. view.less .. "|r" .. bonus or false, color .. (view.less or words) .. "|r" .. number,
+      color .. (view.less or words) .. "|r")
+    strip.note:SetWidth(room)
+    strip.note:SetText(note and UI.WHITE .. note .. "|r" or "")
+    UI.Show(strip.note, not small and note)
+    UI.Show(strip.line, not small or not one)
+    strip:SetHeight(high + Buttons(small, x, high, one, two))
+    strip.bar:SetWidth(max(1, wide * min(1, view.bar or 0)))
+    UI.Show(strip.bar, view.bar and view.bar > 0)
+  end
+
+  UI.Show(soon, now)
+
+  if now then
+    -- one that can't happen yet says what it's waiting for
+    local why, asks = now.stuck or now.why, now.asks
+    local high = why and 46 or 34
+
+    Hang()
+    soon.why:SetText(why or "")
+    soon:SetHeight(high + (asks and 22 or 0))
+    soon.no:ClearAllPoints()
+    UI.Show(soon.yes, asks)
+    UI.Show(soon.bar, not asks)
+
+    if asks then
+      -- it needs your click, so both buttons are below the words
+      soon.yes:Usable(not now.stuck)
+      soon.yes:ClearAllPoints()
+      soon.yes:SetPoint("TOPLEFT", 10, 4 - high)
+      soon.no:SetPoint("TOPLEFT", 128, 4 - high)
+      soon.no:Wide(112, 20)
+    else
+      soon.no:SetPoint("TOPLEFT", 210, -4)
+      soon.no:Wide(84, 21)
+    end
+  end
+end
+
+-- "Leaving in 4": the number and the bar run down together
+local function Fill()
+  local now, part = BN.SoonNow(), BN.SoonPart()
+
+  soon.bar:SetWidth(max(1, WIDE * part))
+
+  if now then
+    -- it stands still while it has to wait, and doesn't look like a countdown then
+    local dull = now.stuck and true or false
+
+    if soon.dull ~= dull then
+      soon.dull = dull
+      soon.bar:SetTexture(dull and 0.36 or 0.93, dull and 0.3 or 0.68, dull and 0.42 or 0.24, 1)
+    end
+
+    local words = BN.Tongue(now.text)
+
+    soon.text:SetText(now.stuck and words or now.asks and BN.Speak("%s?", words) or BN.Speak("%s in %s s", words, UI.GOLD .. max(1, ceil(part * now.seconds))) .. "|r")
+  end
+end
+
+local function Build()
+  strip = CreateFrame("Frame", "BullNecessitiesPointer", UIParent)
+  strip:SetFrameStrata("MEDIUM")
+  strip:SetMovable(true)
+  strip:EnableMouse(true)
+  strip:RegisterForDrag("LeftButton")
+  UI.Fill(strip, 0.075, 0.057, 0.1, 0.88)
+  UI.Edge(strip, 0.55)
+  strip:SetClampedToScreen(true)
+  sign, guide = UI.Art(strip, "Head", 0, 0, 34), UI.Figure(strip)
+  strip.far = UI.Line(strip, "GameFontHighlightSmall", 56, -26, 48)
+  strip.title = UI.Line(strip, "GameFontHighlight", 56, -8, 230)
+  strip.title:SetTextColor(0.98, 0.94, 0.86)
+  strip.line = UI.Line(strip, "GameFontHighlightSmall", 56, -26, 230)
+  strip.note = UI.Line(strip, "GameFontHighlightSmall", 56, -40, 230)
+  strip.bar = strip:CreateTexture(nil, "ARTWORK")
+  -- how much is done is green, like everywhere. Gold is the bar that runs down.
+  strip.bar:SetTexture(0.5, 0.85, 0.58, 1)
+  strip.bar:SetPoint("BOTTOMLEFT")
+  strip.bar:SetHeight(3)
+
+  for _, name in ipairs({ "one", "two" }) do
+    strip[name] = UI.Button(strip, "", 56, -46, 112, function(self)
+      if self.action and GetTime() - (self.since or 0) >= FRESH then
+        self.action[2]()
+      end
+    end, name == "one" and "main" or "quiet", 20)
+    UI.Tip(strip[name], function(self) return self.action and self.action[1] end, function(self) return self.action and self.action[3] end)
+  end
+
+  strip.hide = CreateFrame("Button", nil, strip)
+  strip.hide:SetPoint("TOPRIGHT", -1, -1)
+  strip.hide:SetWidth(14)
+  strip.hide:SetHeight(14)
+  strip.hide.sign = UI.Art(strip.hide, "Minus", 0, 0, 14)
+  strip.hide.sign:SetVertexColor(0.7, 0.62, 0.7)
+  strip.hide:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  UI.Tip(strip.hide, function() return BN.opt.small and "Open it again" or "Fold it up" end, "Click: makes the pointer small, or big again.\nRight-click: hides it. Nothing is switched off by that, and a right-click on " ..
+    "the bull at the minimap or /bull show brings it back.")
+  strip.hide:SetScript("OnClick", function(_, which)
+    GameTooltip:Hide()
+
+    if which ~= "RightButton" then
+      BN.opt.small = not BN.opt.small
+      BN.LayoutPointer()
+      BN.Changed()
+      return
+    end
+
+    BN.opt.strip = false
+    BN.Say("The pointer is hidden, everything goes on. /bull show brings it back.")
+    BN.Changed()
+  end)
+
+  local dragged
+
+  strip:SetScript("OnUpdate", Turn)
+  strip:SetScript("OnDragStart", function()
+    dragged = true
+    strip:StartMoving()
+  end)
+  strip:SetScript("OnDragStop", function()
+    strip:StopMovingOrSizing()
+
+    local point, _, other, x, y = strip:GetPoint()
+
+    BN.opt.at = { point, other, x, y }
+  end)
+  strip:SetScript("OnMouseDown", function() dragged = nil end)
+  -- Not during a fight, so that a click that was meant for the world doesn't open a window
+  strip:SetScript("OnMouseUp", function(_, which)
+    if which == "LeftButton" and not dragged and not UnitAffectingCombat("player") then
+      BN.OpenPage(mode or "routes")
+    end
+  end)
+  UI.Tip(strip, function() return view and view.title end, function()
+    return (view and view.line and view.line .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick: opens the window. Drag: moves it. In the settings you can lock it or make it small."
+  end)
+
+  -- What is about to happen by itself. It's on top of everything, and it shows even when the pointer is hidden.
+  soon = CreateFrame("Frame", "BullNecessitiesSoon", UIParent)
+  soon:SetFrameStrata("FULLSCREEN_DIALOG")
+  soon:SetClampedToScreen(true)
+  soon:SetWidth(WIDE)
+  soon:SetHeight(34)
+  soon:EnableMouse(true)
+  UI.Fill(soon, 0.24, 0.15, 0.08, 0.97)
+  UI.Edge(soon, 1)
+  soon.bar = soon:CreateTexture(nil, "BORDER")
+  soon.bar:SetTexture(0.93, 0.68, 0.24, 1)
+  soon.bar:SetPoint("BOTTOMLEFT")
+  soon.bar:SetHeight(5)
+  soon.text = UI.Line(soon, "GameFontHighlight", 10, -7, 196)
+  soon.why = UI.Line(soon, "GameFontHighlightSmall", 10, -24, 280)
+  soon.why:SetTextColor(0.86, 0.78, 0.7)
+  soon.no = UI.Button(soon, "No", 210, -4, 84, function() BN.SayNo() end, "plain", 21)
+  soon.yes = UI.Button(soon, "Yes", 10, -42, 112, function() BN.SayYes(true) end, "main", 20)
+  soon:SetScript("OnUpdate", Fill)
+  UI.Tip(soon, function() return BN.SoonNow() and BN.SoonNow().text end, function()
+    return BN.SoonAsks() and "It only happens with your Yes." or "It happens when the bar is empty. The bar waits while your mouse is here."
+  end)
+  -- an Echo shows the game's own tooltip, and what else was offered
+  soon:HookScript("OnEnter", function(self)
+    local now = BN.SoonNow()
+
+    if now and now.spell then
+      UI.SpellTip(self, now.spell, (now.more and now.more .. "\n" or "") .. BN.Tongue("The bar waits while your mouse is here."))
+    end
+  end)
+  UI.Tip(soon.no, "No", "It won't happen.")
+  UI.Tip(soon.yes, "Yes", "Does it now.")
+
+  for _, frame in ipairs({ soon, soon.no, soon.yes }) do
+    frame:HookScript("OnEnter", function() BN.HoldSoon(true) end)
+    frame:HookScript("OnLeave", function() BN.HoldSoon(false) end)
+  end
+
+  soon:SetScript("OnHide", function() BN.HoldSoon(false) end)
+  soon:Hide()
+
+  -- the place on the world map
+  pin = CreateFrame("Frame", nil, WorldMapButton)
+  pin:SetWidth(22)
+  pin:SetHeight(22)
+  pin:SetFrameLevel(WorldMapButton:GetFrameLevel() + 20)
+  UI.Art(pin, "Here", 0, 0, 22)
+  pin:Hide()
+end
+
+local function Pin()
+  local target = view and view.target
+  local zone = target and WorldMapFrame:IsShown() and BN.ZoneOnMap()
+
+  if zone and zone.map == target.map then
+    local px, py = BN.Percent(zone, target.x, target.y)
+
+    if px > 0 and px < 100 and py > 0 and py < 100 then
+      pin:ClearAllPoints()
+      pin:SetPoint("CENTER", WorldMapButton, "TOPLEFT", px / 100 * WorldMapButton:GetWidth(), -py / 100 * WorldMapButton:GetHeight())
+      pin:Show()
+      return
+    end
+  end
+
+  pin:Hide()
+end
+
+-- /bull next, or the key for it
+function BN.SkipNow()
+  if mode == "routes" then
+    BN.Routes.Next()
+  elseif mode == "level" then
+    BN.Level.Skip()
+  elseif mode == "farm" then
+    BN.Farm.Next()
+  elseif mode == "frost" then
+    BN.Frost.Next()
+  elseif mode == "portal" then
+    BN.Portals.Next()
+  end
+
+  BN.Changed()
+end
+
+function BN.LayoutPointer()
+  Layout()
+  Draw()
+end
+
+local before = "mini"                   -- the look that /bull arrow brings back
+
+-- a simple arrow instead of Moophisto, or him again
+function BN.SwapGuide()
+  local _, name = Fits()
+
+  if name == "horns" or name == "arrow" then
+    BN.opt.guide = before
+    BN.Say("Moophisto points again.")
+  else
+    before, BN.opt.guide = name, "horns"
+    BN.Say("An arrow points now. /bull arrow brings Moophisto back, and the settings have a plain one, too.")
+  end
+
+  BN.LayoutPointer()
+  BN.Changed()
+end
+
+function BN.ResetPointer()
+  BN.opt.at, BN.opt.strip = nil, true
+  Place()
+  BN.Changed()
+end
+
+BN.Start(function()
+  Build()
+  Place()
+  Layout()
+  BN.View(Draw)
+  BN.Every(0.4, Pin)
+
+  -- goes on with what was on at the last logout
+  BN.After(4, function()
+    local strip = BN.opt.strip
+
+    if BN.me.mode == "level" then
+      BN.Level.Begin()
+    elseif BN.me.mode == "routes" and BN.ZONES[BN.me.zone or 0] then
+      BN.Routes.Begin(BN.ZONES[BN.me.zone])
+    elseif BN.me.mode == "farm" then
+      BN.Farm.Resume()
+    elseif BN.me.mode == "frost" then
+      BN.Frost.Resume()
+    elseif BN.me.mode == "portal" then
+      BN.Portals.Resume()
+    end
+
+    -- only a start of your own brings a hidden pointer back
+    BN.opt.strip = strip
+    BN.Changed()
+  end)
+end)

@@ -1,0 +1,331 @@
+-- The way to Ebonhold's own addon, ProjectEbonhold. Everything about the call board, the Spirit Healer's contracts, Echoes, waystones and
+-- the skill tree is read from there while the game runs, so it stays right after a patch. Whatever is missing there makes this addon know
+-- less, but never break.
+
+local _, BN = ...
+
+local find, format, gmatch, match = string.find, string.format, string.gmatch, string.match
+
+-- a part of it, or nil: Part("Callboard", "board")
+local function Part(...)
+  local at = _G.ProjectEbonhold
+
+  for index = 1, select("#", ...) do
+    if type(at) ~= "table" then
+      return nil
+    end
+
+    at = at[select(index, ...)]
+  end
+
+  return at
+end
+
+-- calls one of its functions; an error in there is not ours
+local function Call(run, ...)
+  if type(run) ~= "function" then
+    return nil
+  end
+
+  local ok, a, b, c = pcall(run, ...)
+
+  if ok then
+    return a, b, c
+  end
+end
+
+BN.Part, BN.Call = Part, Call
+
+-- words that Ebonhold's own windows show, in the language of this client
+function BN.Theirs(text)
+  local words = Part("L")
+  local own = type(words) == "table" and words[text]
+
+  return type(own) == "string" and own ~= "" and own or text
+end
+
+function BN.Loaded()
+  return type(_G.ProjectEbonhold) == "table"
+end
+
+-- does this character own a part of the Toolbelt? nil as long as the server hasn't said
+function BN.Owns(what)
+  local state = Call(Part("ToolbeltService", "GetState"))
+
+  if type(state) ~= "table" or not state.received or type(state.owned) ~= "table" then
+    return nil
+  end
+
+  return state.owned[what] and true or false
+end
+
+-- a switch in Ebonhold's own options
+function BN.Setting(name)
+  local options = _G.ProjectEbonholdOptionsService
+
+  return type(options) == "table" and type(options.GetSetting) == "function" and Call(options.GetSetting, options, name) or nil
+end
+
+-- the numbers of this run: ashes, rerolls, banishes, freezes
+function BN.Run()
+  local data = Call(Part("PlayerRunService", "GetCurrentData"))
+
+  return type(data) == "table" and data or {}
+end
+
+-- Some things only come with the server's messages, because Ebonhold's addon keeps them to itself. A message is its number, a tab and the text. A
+-- long one comes in pieces: the number, "@00AF", "001/003" and a piece, with tabs between them.
+
+local PREFIX = "AAM0x9"
+local pieces = {}
+local hour, bonus                       -- the dungeons of your account in the last hour, and what the finder still has for you
+local enteredAt = 0
+local bosses                            -- of the dungeon that you're in, as the server says them: { place = its name, cleared, { name, dead }, ... }
+
+local READ = {
+  -- "165": you've come into the dungeon with this number. The numbers are those of the dungeon finder.
+  ["9"] = function(text)
+    BN.entered, enteredAt = tonumber(text), GetTime()
+    BN.Changed()
+  end,
+  -- "10|0|The Violet Hold~3000~1;...|...|1": how many are allowed, and for each one when its place is free again. A 0 at the end: no limit.
+  ["1298"] = function(text)
+    local most, list, held = match(text, "^(%d+)|[^|]*|([^|]*)|?[^|]*|?(%d*)")
+
+    if not most then
+      return
+    end
+
+    hour = { most = tonumber(most), free = held == "0", ends = {} }
+
+    for seconds in gmatch(list, "~(%d+)~") do
+      hour.ends[#hour.ends + 1] = GetTime() + tonumber(seconds)
+    end
+
+    table.sort(hour.ends)
+    BN.Changed()
+  end,
+  -- "1|31|31|2|0|5|1|0|...": the fifth is 1 when today's first run is done, the eighth when this week's is
+  ["1250"] = function(text)
+    local day, week = match(text, "^%d+|%d+|%d+|%d+|(%d)|%d+|%d+|(%d)")
+
+    if day then
+      bonus = { day = day == "0", week = week == "0" }
+      BN.Changed()
+    end
+  end,
+  -- "The Deadmines|0|0|0|0|3|0|0|Rhahk'Zor~1~0;Cookie~1~0;Edwin VanCleef~0~0": the fourth is 1 when all are dead, and every boss has a 1 when it's
+  -- dead. Nothing at all: you're not in a dungeon.
+  ["1293"] = function(text)
+    local place, cleared, list = match(text, "^([^|]*)|[^|]*|[^|]*|([^|]*)|[^|]*|[^|]*|[^|]*|[^|]*|(.*)$")
+
+    bosses = nil
+
+    for name, dead in gmatch(list or "", "([^~;]+)~(%d)") do
+      bosses = bosses or { place = place, cleared = cleared == "1" }
+      bosses[#bosses + 1] = { name = match(name, "^%s*(.-)%s*$"), dead = dead == "1" }
+    end
+
+    BN.Changed()
+  end }
+
+-- another part of this addon reads the messages with this number: read(text)
+function BN.Hear(number, read)
+  READ[number] = read
+end
+
+BN.On("CHAT_MSG_ADDON", function(prefix, text)
+  local number, rest = match(prefix == PREFIX and text or "", "^(%d+)\t(.*)$")
+  local read = number and READ[number]
+
+  if not read then
+    return
+  end
+
+  local key, index, all, piece = match(rest, "^@(%x+)\t(%x+)/(%x+)\t(.*)$")
+
+  if key then
+    local one = pieces[number]
+
+    if not one or one.key ~= key then
+      one = { key = key }
+      pieces[number] = one
+    end
+
+    one[tonumber(index, 16)] = piece
+    all = tonumber(all, 16)
+
+    for part = 1, all do
+      if not one[part] then
+        return
+      end
+    end
+
+    rest, pieces[number] = table.concat(one, "", 1, all), nil
+  end
+
+  read(rest)
+end)
+
+-- The server says it again after every loading screen. The number of the dungeon can come a moment before it's over.
+BN.On("PLAYER_ENTERING_WORLD", function()
+  bosses = nil
+
+  if not IsInInstance() or GetTime() - enteredAt > 5 then
+    BN.entered = nil
+  end
+end)
+
+-- the server's name of the dungeon that you're in, always in English, and its list of the bosses. nil when it hasn't said anything.
+function BN.BossList()
+  if IsInInstance() and bosses then
+    return bosses.place, bosses
+  end
+end
+
+-- How it stands with the bosses: { dead, all, cleared, left = the names of those that are alive }, or nil. For a part of a dungeon only its own
+-- count, if the server names all of them. about: what it's asked for, or else the one that you're in.
+function BN.Bosses(about)
+  local _, list = BN.BossList()
+
+  if not list then
+    return nil
+  end
+
+  about = about or BN.InDungeon()
+
+  local count = { dead = 0, all = 0, left = {} }
+
+  for _, own in ipairs({ about and about.bosses or false, false }) do
+    for _, boss in ipairs(count.all == 0 and list or {}) do
+      if not own or own[BN.Plain(boss.name)] then
+        count.all = count.all + 1
+
+        if boss.dead then
+          count.dead = count.dead + 1
+        else
+          count.left[#count.left + 1] = boss.name
+        end
+      end
+    end
+  end
+
+  count.cleared = list.cleared or #count.left == 0
+
+  return count
+end
+
+local MOST = 36                         -- so many letters fit
+
+-- "High Inquisitor Whitemane" is Whitemane, and "Mutanus the Devourer" is Mutanus. "Shade of Eranikus" stays.
+local function Brief(name)
+  if find(name, " of ", 1, true) or find(name, "^The ") then
+    return name
+  end
+
+  return match(name, "^(.-) the ") or match(name, "([^ ]+)$") or name
+end
+
+-- "A, B and C"
+local function Join(left, short)
+  local list = {}
+
+  for index, name in ipairs(left) do
+    list[index] = short and Brief(name) or name
+  end
+
+  return #list > 1 and table.concat(list, ", ", 1, #list - 1) .. BN.Tongue(" and ") .. list[#list] or list[1]
+end
+
+-- "Captain Greenskin and Edwin VanCleef", or with many "Sneed, Gilnid and 3 more"
+function BN.BossesLeft(about)
+  local count = BN.Bosses(about)
+  local left = count and count.left or {}
+
+  if #left < 2 then
+    return left[1]
+  end
+
+  local all, brief = Join(left), Join(left, true)
+
+  if #left <= 3 and #all <= MOST then
+    return all
+  elseif #left <= 3 and #brief <= MOST then
+    return brief
+  end
+
+  local two = format("%s, %s and %d more", left[1], left[2], #left - 2)
+
+  return #left > 2 and #two <= MOST and two or #left > 2 and format("%s, %s and %d more", Brief(left[1]), Brief(left[2]), #left - 2) or brief
+end
+
+-- How many dungeons your account has done in the last hour, in how many seconds the next one is free (nil when there's one now), and how many are
+-- allowed. nil as long as the server hasn't said it.
+function BN.DungeonHour()
+  if not hour then
+    return nil
+  end
+
+  local count, first = 0, nil
+
+  for _, ends in ipairs(hour.ends) do
+    if ends > GetTime() then
+      count, first = count + 1, first or ends
+    end
+  end
+
+  return count, not hour.free and count >= hour.most and first and first - GetTime() or nil, hour.most
+end
+
+function BN.AskDungeonHour()
+  if RequestRaidInfo then
+    RequestRaidInfo()
+  end
+end
+
+-- what the first run with the finder still brings at level 80: ten times the orbs today, and a cache this week. Both false when it isn't known.
+function BN.FinderBonus()
+  return bonus ~= nil and bonus.day, bonus ~= nil and bonus.week
+end
+
+-- EbonAPI, which most players have, can do some of this by itself, too: its folder, whether it does that right now, and its own way to switch it
+-- off. The first only asks, the second only happens after your click.
+local RIVALS = {
+  board = { "EbonAPI-AutoCallboard", function()
+    local state = _G.AutoCallboardRuntime.state
+
+    return state.autoClaim or state.autoCurrentZoneQuest or state.autoCurrentInstanceQuest
+  end },
+  echoes = { "EbonAPI-EbonBuilds", function() return _G.EbonBuilds.Settings.AutomationOn() end, function() _G.EbonBuilds.Settings.SetAutomation(false) end },
+  -- it decides about the Echo out of your memory even while it doesn't take any others
+  memory = { "EbonAPI-EbonBuilds", function() return _G.EbonBuilds.Settings.SouvenirsOn() end, function() _G.EbonBuilds.Settings.SetSouvenirs(false) end },
+  tree = { "EbonAPI-SkilltreeAutoload", function() return _G.SkillTreeAutoLoad.Data.IsAutoAdd() end, function() _G.SkillTreeAutoLoad.Data.SetAutoAdd(false) end },
+}
+
+-- does it do the same by itself right now? It can be switched on and off while the game runs, so this looks every time.
+function BN.Rival(what)
+  if type(_G.EbonAPI) ~= "table" or not IsAddOnLoaded(RIVALS[what][1]) then
+    return false
+  end
+
+  local ok, on = pcall(RIVALS[what][2])
+
+  return ok and on and true or false
+end
+
+-- Two at once would use up each other's rerolls and ashes. So as long as both are on the pointer asks which one stays, and this addon waits.
+-- does: "takes Echoes", off = what "Leave it on" does here
+function BN.RivalView(what, does, off)
+  if not BN.Rival(what) then
+    return nil
+  end
+
+  return { title = format("EbonAPI %s, too", does), line = "two at once get in each other's way", sign = "Head", button = { "Switch it off", function()
+    pcall(RIVALS[what][3])
+    BN.Say(BN.Rival(what) and "I couldn't switch it off. EbonAPI's own window has the switch." or "It's off in EbonAPI, and I do it now. EbonAPI's own window has the switch.")
+    BN.Changed()
+  end, "Switches it off in EbonAPI, for this character. Then I do it." }, other = { "Leave it on", function()
+    off()
+    BN.Changed()
+  end, "EbonAPI goes on, and I leave it alone." } }
+end

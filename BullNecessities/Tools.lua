@@ -1,0 +1,345 @@
+-- The tools of the Toolbelt, each in a window of its own. A small bar on the screen has a tab for every one of them, and as many as you like can be
+-- open next to each other. The game itself keeps only one of the mailbox, the bank and the auction house open at a time, so their windows show
+-- what was there, and open it again when you click on something in them.
+
+local _, BN = ...
+
+local UI, Belt = BN.UI, BN.Belt
+local format = string.format
+
+local ICON, GAP = 30, 4                 -- the tabs of the bar
+local FOLDED, BAR = 250, 37             -- a window that's folded up
+local ENOUGH = 3                        -- who has so many tools gets the bar without asking for it
+
+local Tools = {}
+
+BN.Tools = Tools
+
+-- { name, words, icon, the book for it in Ebonhold's shop, what it does, view = a view of this addon, panel = a page of Moophisto's Tradesman Panel,
+-- live = the game has to open it, too, real = where it works without the book }
+local LIST = {
+  { "board", "Call board", "INV_Misc_Note_02", "callboard", "Every contract of the board: take it, turn it in, or give it up.", view = "board", real = "next to any call board" },
+  { "mail", "Mailbox", "INV_Letter_15", "mail", "Your mail by kind, and one click that empties it.", panel = "mail", live = true, real = "at any mailbox" },
+  { "auction", "Auctions", "INV_Misc_Coin_02", "auction", "Buying and selling, tomes and V affixes, in Moophisto's Tradesman Panel.", house = true, real = "at the auction house" },
+  { "bank", "Bank", "INV_Box_02", "bank", "Moo's Piggy Bank: gold and things for all of your characters, and where everything is.", panel = "piggy", live = true, real = "at your bank" },
+  { "guildBank", "Guild bank", "INV_Misc_Key_04", "guildBank", "The game's own window of your guild's bank." },
+  { "anvil", "Affixes", "Trade_Engraving", "anvil", "Learn the affixes of old gear, and put them on your own.", view = "salvage", real = "next to an Enchanted Anvil" },
+  { "forge", "Forge", "Trade_BlackSmithing", "forge", "Your recipes and the queue, with a button that places a forge.", panel = "crafts", real = "next to any forge" },
+  { "vendor", "Vendor", "INV_Misc_Bag_07_Green", "vendor", "What gets sold, what stays, and repairs.", view = "vendor", real = "at every merchant" },
+  { "loot", "Auto loot", "INV_Misc_Eye_01", "loot", "What Scavenger's Eye picks up around you.", view = "loot" },
+}
+
+Tools.LIST = LIST
+
+local bar
+local windows = {}                      -- view -> its window
+
+local function Panel()
+  local panel = _G.MoophistosTradesmanPanel
+
+  return type(panel) == "table" and type(panel.Window) == "function" and panel or nil
+end
+
+function Tools.Find(name)
+  for _, tool in ipairs(LIST) do
+    if tool[1] == name then
+      return tool
+    end
+  end
+end
+
+-- is its window open?
+function Tools.IsOpen(tool)
+  local panel = Panel()
+
+  if tool.view then
+    return windows[tool.view] ~= nil and windows[tool.view]:IsShown() and true or false
+  elseif tool.house then
+    return panel ~= nil and BN.Call(panel.AtHouse) and true or false
+  elseif tool.panel then
+    return panel ~= nil and BN.Call(panel.HasWindow, tool.panel) and true or false
+  end
+
+  return tool[1] == "guildBank" and _G.GuildBankFrame ~= nil and _G.GuildBankFrame:IsShown() and true or false
+end
+
+-- can a click on it do anything? The windows of this addon and of the panel also work without the book: at a real mailbox, bank or merchant.
+function Tools.Works(tool)
+  return Belt.Owns(tool[4]) or tool.view ~= nil or Panel() ~= nil and (tool.panel or tool.house) and true or false
+end
+
+-- The windows for the views of this addon
+
+local NARROW = 1160                     -- a screen that isn't wide enough for two at 85%
+
+local function BuildWindow(tool)
+  local name = "BullNecessitiesTool" .. tool.view
+  local window = CreateFrame("Frame", name, UIParent)
+
+  windows[tool.view] = window
+  window:SetWidth(BN.WIDE + 20)
+  window:SetHeight(Belt.VIEWHIGH + 56)
+  window:SetFrameStrata("HIGH")
+  window:SetToplevel(true)
+  window:Hide()
+  UI.Fill(window, 0.085, 0.065, 0.115, 0.985)
+  UI.Edge(window, 0.75)
+  UI.Drag(window, "tool" .. tool.view)
+  tinsert(UISpecialFrames, name)
+
+  local body = UI.Body(window)
+
+  local icon = UI.Icon(window, 10, -7, 22)
+
+  icon:SetTexture("Interface\\Icons\\" .. tool[3])
+  UI.Line(window, "GameFontNormalLarge", 42, -10, 200):SetText(tool[2])
+  window.zoom = UI.Button(body, "", BN.WIDE - 187, -8, 44, function()
+    local size = BN.Place("size" .. tool.view) or UIParent:GetWidth() < NARROW and 70 or 85
+
+    BN.SetPlace("size" .. tool.view, size == 100 and 85 or size == 85 and 70 or 100)
+    BN.SetPlace("tool" .. tool.view, nil)
+    Tools.Size(tool)
+  end, "quiet", 21)
+  UI.Tip(window.zoom, "Size", "How big this window is: 100%, 85% or 70%.")
+  UI.Button(body, "Back to the page", BN.WIDE - 139, -8, 100, function()
+    window:Hide()
+    BN.OpenPage("belt", tool.view)
+  end, "quiet", 21)
+
+  local close = UI.Button(window, "", 0, 0, 21, function() window:Hide() end, "quiet", 21)
+
+  UI.Corner(close, -9, -8)
+  UI.Tip(close, "Close")
+  UI.Fold(window, FOLDED, BAR, -34, -8, 21)
+  UI.Art(close, "Cross", 4, -4, 13, 13, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  window:SetScript("OnShow", BN.Changed)
+  window:SetScript("OnHide", function()
+    GameTooltip:Hide()
+    Belt.TakeView(tool.view, nil)
+    BN.Changed()
+  end)
+
+  -- what the tool itself is good for, when that's more than this window
+  if tool[1] == "anvil" then
+    window.tool = UI.Button(body, "Open the anvil", BN.WIDE - 301, -8, 110, function() Belt.Use(tool[4]) end, "plain", 21)
+    UI.Tip(window.tool, "Open the anvil", "Ebonhold's own window: put affixes that you know on your gear, and make legendaries stronger.")
+  end
+end
+
+-- two of them fit next to each other
+local SPOTS = { board = { 340, 100 }, vendor = { -340, 100 }, loot = { 340, -80 }, salvage = { -340, -80 } }
+
+function Tools.Size(tool)
+  local window, size = windows[tool.view], BN.Place("size" .. tool.view) or UIParent:GetWidth() < NARROW and 70 or 85
+
+  window:Fold(false)
+  window:SetScale(size / 100)
+  window.zoom:Words(size .. "%")
+  UI.Place(window, "tool" .. tool.view, SPOTS[tool.view][1], SPOTS[tool.view][2])
+end
+
+function Tools.OpenView(view)
+  for _, tool in ipairs(LIST) do
+    if tool.view == view then
+      if not windows[view] then
+        BuildWindow(tool)
+        Tools.Size(tool)
+      end
+
+      Belt.TakeView(view, windows[view].body)
+      windows[view]:Show()
+      windows[view]:Fold(false)
+      windows[view]:Raise()
+      BN.Changed()
+
+      return true
+    end
+  end
+
+  return false
+end
+
+function Tools.ViewIsOut(view)
+  return windows[view] ~= nil and windows[view]:IsShown() and true or false
+end
+
+-- a click on a tab: opens its window, or closes it when it's open
+function Tools.Click(tool)
+  local panel, open = Panel(), Tools.IsOpen(tool)
+
+  if tool.view then
+    if open then
+      windows[tool.view]:Hide()
+    else
+      Tools.OpenView(tool.view)
+    end
+  elseif panel and tool.house then
+    BN.Safe(panel.House, not open)
+  elseif panel and tool.panel then
+    BN.Safe(panel.Window, tool.panel, not open)
+
+    -- the panel's page asks for what it needs, but a fresh look at the mailbox or the bank is why you've clicked
+    if tool.live and not open and Belt.Owns(tool[4]) then
+      Belt.Use(tool[4])
+    end
+  elseif open and tool[1] == "guildBank" then
+    HideUIPanel(_G.GuildBankFrame)
+  elseif not Belt.Use(tool[4]) then
+    BN.Say(Belt.Ready() and "You don't have this one. It's a book in Ebonhold's shop." or "The server hasn't said yet what you own. Try again in a moment.")
+  end
+
+  BN.After(0.3, BN.Changed)
+end
+
+-- One tab of the bar, or of the row on the page. here: the page shows this one itself, so a click runs that, and here.on() says whether it does now.
+function Tools.Tab(parent, tool, x, y, wide, high, icon, here)
+  local tab = UI.Button(parent, "", x, y, wide, function(_, which)
+    if which == "RightButton" and Belt.Owns(tool[4]) then
+      Belt.Use(tool[4])
+    elseif here then
+      here.run()
+    else
+      Tools.Click(tool)
+    end
+  end, "quiet", high)
+
+  tab:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  tab.icon = UI.Icon(tab, (wide - icon) / 2, high > icon + 12 and -4 or -(high - icon) / 2, icon, "OVERLAY")
+  tab.icon:SetTexture("Interface\\Icons\\" .. tool[3])
+
+  -- open: a golden line below it, like at the window's other tabs
+  tab.under = tab:CreateTexture(nil, "OVERLAY")
+  tab.under:SetTexture(0.93, 0.68, 0.24, 1)
+  tab.under:SetPoint("BOTTOMLEFT")
+  tab.under:SetPoint("BOTTOMRIGHT")
+  tab.under:SetWidth(1)
+  tab.under:SetHeight(2)
+  UI.Tip(tab, tool[2], function()
+    local mine = Belt.Owns(tool[4])
+
+    return tool[5] .. (here and "" or Tools.IsOpen(tool) and "\n\nClick: closes its window." or (tool[1] == "guildBank" or not Tools.Works(tool)) and "" or
+      "\n\nClick: opens it in a window of its own. Several can be open at once.") ..
+      (mine and (tool.view or tool.panel) and tool[1] ~= "loot" and tool[1] ~= "board" and "\nRight-click: only the tool itself, the way the game shows it." or "") .. (mine and "" or not
+      Belt.Ready() and "\n\nThe server hasn't said yet whether you own the book for it." or "\n\nYou don't have the book for it, that's from Ebonhold's shop." .. (tool.real and format(
+      " Without it this one works %s.", tool.real) or " Without it this one does nothing."))
+  end)
+
+  function tab:Draw()
+    local open = here and here.on()
+
+    if not here then
+      open = Tools.IsOpen(tool)
+    end
+
+    self:Look(open and "tabon" or "quiet")
+    self:Usable(Tools.Works(tool))
+    self.icon:SetAlpha(Belt.Owns(tool[4]) and 1 or Tools.Works(tool) and 0.65 or 0.3)
+    UI.Show(self.under, open)
+  end
+
+  return tab
+end
+
+-- The bar
+
+local function Owned()
+  local count = 0
+
+  for _, tool in ipairs(LIST) do
+    count = count + (Belt.Owns(tool[4]) and 1 or 0)
+  end
+
+  return count
+end
+
+function Tools.BarIsOn()
+  if BN.opt.bar == "auto" then
+    return Owned() >= ENOUGH
+  end
+
+  return BN.opt.bar == "on"
+end
+
+function Tools.SetBar(on)
+  BN.opt.bar = on and "on" or "off"
+  BN.Changed()
+end
+
+local function BuildBar()
+  bar = CreateFrame("Frame", "BullNecessitiesTools", UIParent)
+  bar:SetFrameStrata("MEDIUM")
+  bar:SetWidth(#LIST * (ICON + GAP) + GAP + 26)
+  bar:SetHeight(ICON + 2 * GAP)
+  UI.Fill(bar, 0.075, 0.057, 0.1, 0.88)
+  UI.Edge(bar, 0.55)
+  UI.Drag(bar, "bar")
+  UI.Place(bar, "bar", 0, -250)
+  bar.tabs = {}
+
+  local body = UI.Body(bar)
+
+  for index, tool in ipairs(LIST) do
+    bar.tabs[index] = Tools.Tab(body, tool, 22 + (index - 1) * (ICON + GAP), -GAP, ICON, ICON, ICON - 6)
+  end
+
+  -- something to hold it by, and a click on it opens the page
+  local head = CreateFrame("Button", nil, bar)
+
+  head:SetPoint("TOPLEFT", 3, -9)
+  head:SetWidth(17)
+  head:SetHeight(20)
+  UI.Art(head, "Head", 0, -1, 17)
+  head:RegisterForDrag("LeftButton")
+  head:SetScript("OnDragStart", bar:GetScript("OnDragStart") and function() bar:GetScript("OnDragStart")(bar) end)
+  head:SetScript("OnDragStop", function() bar:GetScript("OnDragStop")(bar) end)
+  head:SetScript("OnClick", function() BN.OpenPage("belt") end)
+  UI.Tip(head, "Toolbelt", "A tab for every tool, and several can be open at once. Drag the bar here. Click: opens the page with all rules.")
+
+  -- folded up only the head of the bull is left of it
+  UI.Fold(bar, 38, ICON + 2 * GAP, -1, -1, 13, function(folded) BN.opt.barfold = folded end, function()
+    Tools.SetBar(false)
+    BN.Say("The bar with the tools is hidden. The page Toolbelt brings it back, or /bull tools.")
+  end, "Right-click: hides the whole bar. The page Toolbelt brings it back.")
+
+  if BN.opt.barfold then
+    bar:Fold(true)
+  end
+end
+
+local function Draw()
+  local on = Tools.BarIsOn()
+
+  if on and not bar then
+    BuildBar()
+  end
+
+  if bar then
+    UI.Show(bar, on)
+
+    for _, tab in ipairs(on and not bar.folded and bar.tabs or {}) do
+      tab:Draw()
+    end
+  end
+
+  for view, window in pairs(windows) do
+    if window:IsShown() and not window.folded then
+      if window.tool then
+        window.tool:Usable(Belt.Owns("anvil"))
+      end
+
+      Belt.DrawView(view)
+    end
+  end
+end
+
+BN.Start(function()
+  BN.View(Draw)
+  -- the panel's windows, and those of the game, open and close without telling
+  BN.Every(1, function()
+    if bar and bar:IsShown() and not bar.folded then
+      for _, tab in ipairs(bar.tabs) do
+        tab:Draw()
+      end
+    end
+  end)
+end)

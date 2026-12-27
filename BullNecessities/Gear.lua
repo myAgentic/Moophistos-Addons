@@ -1,0 +1,741 @@
+-- Gear: what you wear in every place with its enchant, gems and affix, and what the build that you follow wants there. Who else knows it: the ten
+-- highest ranked players of every class, see Data\People.lua, the setups that players with this addon share, those that this addon has looked at, see
+-- Live.lua, and what's in the build itself.
+
+local _, BN = ...
+
+local floor, max, min = math.floor, math.max, math.min
+local format, gmatch, gsub, lower, match = string.format, string.gmatch, string.gsub, string.lower, string.match
+
+local TOP = 5                           -- the highest rank of an affix
+local BODY = 255                        -- what you wear is this bag for the server, and its places are counted from 0
+local RARE = 3                          -- affixes only go on gear that's at least this good
+local OLD = 10000                       -- affixes have numbers from here up, smaller ones are the game's own endings
+local MORE = 1.04                       -- something in the bags has to be this much better before it's worth a word
+local PATIENCE = 6                      -- seconds for the server to answer
+
+-- the places of the body, and which kinds of affixes go there: 1 offense, 2 defense, 3 resource, 4 utility, 5 movement
+local PLACES = { { 1, "Head", "24" }, { 2, "Neck", "13" }, { 3, "Shoulders", "24" }, { 15, "Back", "24" }, { 5, "Chest", "24" }, { 9, "Wrists", "24" }, { 10, "Hands", "14" },
+  { 6, "Waist", "24" }, { 7, "Legs", "24" }, { 8, "Feet", "25" }, { 11, "Ring 1", "13" }, { 12, "Ring 2", "13" }, { 13, "Trinket 1", "12345" }, { 14, "Trinket 2", "12345" },
+  { 16, "Main hand", "1" }, { 17, "Off hand", "1" }, { 18, "Ranged", "12345" } }
+-- which of the game's kinds of items go into which places
+local FITS = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CLOAK = { 15 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 }, INVTYPE_WRIST = { 9 },
+  INVTYPE_HAND = { 10 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 }, INVTYPE_FINGER = { 11, 12 }, INVTYPE_TRINKET = { 13, 14 } }
+-- what the game calls a stat of an item, our word for it, and what a point of it costs an item, compared to a point of strength
+local COUNTS = { ITEM_MOD_STRENGTH_SHORT = { "str", 1 }, ITEM_MOD_AGILITY_SHORT = { "agi", 1 }, ITEM_MOD_STAMINA_SHORT = { "sta", 0.67 }, ITEM_MOD_INTELLECT_SHORT = { "int", 1 },
+  ITEM_MOD_SPIRIT_SHORT = { "spi", 1 }, ITEM_MOD_ATTACK_POWER_SHORT = { "ap", 0.5 }, ITEM_MOD_SPELL_POWER_SHORT = { "sp", 0.86 }, ITEM_MOD_CRIT_RATING_SHORT = { "crit", 1 },
+  ITEM_MOD_HASTE_RATING_SHORT = { "haste", 1 }, ITEM_MOD_HIT_RATING_SHORT = { "hit", 1 }, ITEM_MOD_EXPERTISE_RATING_SHORT = { "exp", 1 }, ITEM_MOD_ARMOR_PENETRATION_RATING_SHORT = {
+  "arp", 1 }, ITEM_MOD_RESILIENCE_RATING_SHORT = { "mastery", 1 }, ITEM_MOD_DEFENSE_SKILL_RATING_SHORT = { "vers", 1 }, ITEM_MOD_SPELL_PENETRATION_SHORT = { "spen", 0.8 },
+  ITEM_MOD_DODGE_RATING_SHORT = { "dodge", 1 }, ITEM_MOD_PARRY_RATING_SHORT = { "parry", 1 }, ITEM_MOD_BLOCK_RATING_SHORT = { "block", 1 }, ITEM_MOD_MANA_REGENERATION_SHORT = {
+  "mp5", 2 }, RESISTANCE0_NAME = { "armor", 0.05 } }
+-- how much the stats of a build count, by their place in it, and one that isn't in it
+local WEIGHTS, REST = { 1, 0.85, 0.72, 0.6, 0.5, 0.42, 0.35, 0.3 }, 0.08
+-- the best cut gem for each stat
+local GEMS = { str = 40111, agi = 40112, sp = 40113, ap = 40114, dodge = 40115, parry = 40116, arp = 40117, exp = 40118, sta = 40119, spi = 40120, mp5 = 40121, spen = 40122,
+  int = 40123, crit = 40124, hit = 40125, vers = 40126, mastery = 40127, haste = 40128 }
+local GEM_NAMES = { [40111] = "Bold Cardinal Ruby", [40112] = "Delicate Cardinal Ruby", [40113] = "Runed Cardinal Ruby", [40114] = "Bright Cardinal Ruby", [40115] =
+  "Subtle Cardinal Ruby", [40116] = "Flashing Cardinal Ruby", [40117] = "Fractured Cardinal Ruby", [40118] = "Precise Cardinal Ruby", [40119] = "Solid Majestic Zircon", [40120] =
+  "Sparkling Majestic Zircon", [40121] = "Lustrous Majestic Zircon", [40122] = "Stormy Majestic Zircon", [40123] = "Brilliant King's Amber", [40124] = "Smooth King's Amber",
+  [40125] = "Rigid King's Amber", [40126] = "Thick King's Amber", [40127] = "Mystic King's Amber", [40128] = "Quick King's Amber" }
+
+local Gear = {}
+
+BN.Gear = Gear
+Gear.PLACES = PLACES
+Gear.TWICE = "On a two-handed weapon an affix counts double. With Titan's Grip, the talent or the Echo, you can hold two of them, but then an axe, a mace or a sword only counts once, like any "
+  .. "other weapon. Polearms and staves still count double."
+
+local worn, wornAt = {}, -1             -- what you wear, read again when it has changed
+local bags, bagsAt
+local words = {}                        -- an enchant's number -> what it does
+local job                               -- the affix that's being put on: { slot, family, at, why, done }
+
+-- Reading
+
+-- What an item is called. The game only knows the ones that it has seen, and Data\Leaders.lua those of the best players.
+function Gear.Name(item)
+  return (GetItemInfo(item)) or BN.ITEM_NAMES and BN.ITEM_NAMES[item % 1000000] or nil
+end
+
+-- "item:id:enchant:gem:gem:gem:gem:ending:..." as numbers
+local function Parts(link)
+  local list = {}
+
+  for number in gmatch((match(link or "", "item:([%-%d:]+)") or "") .. ":", "(%-?%d*):") do
+    list[#list + 1] = tonumber(number) or 0
+  end
+
+  return list
+end
+
+Gear.Parts = Parts
+
+local function Data()
+  local data = BN.Part("AffixDatabase")
+
+  return type(data) == "table" and type(data.byEnchant) == "table" and data or nil
+end
+
+-- sockets that are still empty have their name in the item's tooltip
+local EMPTY = { "EMPTY_SOCKET_RED", "EMPTY_SOCKET_YELLOW", "EMPTY_SOCKET_BLUE", "EMPTY_SOCKET_META", "EMPTY_SOCKET_NO_COLOR" }
+
+local function Empty(slot)
+  local count = 0
+
+  for _, line in ipairs((BN.TipLines(function(tip) tip:SetInventoryItem("player", slot) end))) do
+    for _, name in ipairs(EMPTY) do
+      count = count + (_G[name] and line == _G[name] and 1 or 0)
+    end
+  end
+
+  return count
+end
+
+-- Does an affix count double on this one? Ebonhold's own interface knows it best, because it knows whether you have Titan's Grip.
+function Gear.Doubles(link)
+  local UI = _G.ExtractionUI
+
+  if type(UI) == "table" and type(UI.IsTwoHandedForAffix) == "function" then
+    return BN.Call(UI.IsTwoHandedForAffix, link) and true or false
+  end
+
+  return select(9, GetItemInfo(link)) == "INVTYPE_2HWEAPON"
+end
+
+-- What you wear there, or nil: { link, id, name, quality, level, icon, kind = the game's word for where it goes, enchant, gems = { number, ... },
+-- empty = sockets without a gem, affix = its family, rank, foreign = it has one of the game's own endings, double = an affix counts double on it }
+function Gear.Worn(slot)
+  if wornAt ~= GetTime() and (wornAt < 0 or GetTime() - wornAt > 2) then
+    worn, wornAt = {}, GetTime()
+  end
+
+  if worn[slot] ~= nil then
+    return worn[slot] or nil
+  end
+
+  local link = GetInventoryItemLink("player", slot)
+  local parts = Parts(link)
+  local name, _, quality, level, _, _, _, _, kind, icon = GetItemInfo(link or 0)
+
+  if not link or not parts[1] then
+    worn[slot] = false
+    return nil
+  end
+
+  local one = { link = link, id = parts[1], name = name or match(link, "%[(.-)%]") or "?", quality = quality or 1, level = level or 0, icon = icon or GetInventoryItemTexture(
+    "player", slot), kind = kind, enchant = parts[2] or 0, gems = {}, empty = Empty(slot) }
+  local data, ending = Data(), parts[7] or 0
+  local affix = data and ending >= OLD and data.byEnchant[ending]
+
+  for index = 1, 3 do
+    local _, gem = GetItemGem(link, index)
+
+    one.gems[#one.gems + 1] = gem and tonumber(match(gem, "item:(%d+)"))
+  end
+
+  if type(affix) == "table" then
+    one.affix, one.rank = affix.familyId, affix.rank
+  else
+    one.foreign = ending ~= 0
+  end
+
+  one.double = kind == "INVTYPE_2HWEAPON" and Gear.Doubles(link) or false
+  worn[slot] = one
+
+  return one
+end
+
+function Gear.Forget()
+  wornAt, bagsAt = -1, nil
+end
+
+-- What an enchant does, in the game's own words. The game only tells it on an item that it knows, so that one is read with and without it. When it doesn't
+-- know this one, anything that you wear will do.
+function Gear.EnchantWords(enchant, item)
+  if words[enchant] or enchant == 0 then
+    return words[enchant]
+  end
+
+  for _, place in ipairs(PLACES) do
+    if not item or not GetItemInfo(item) then
+      item = Gear.Worn(place[1]) and Gear.Worn(place[1]).id
+    end
+  end
+
+  if not item then
+    return nil
+  end
+
+  local plain = {}
+
+  for _, line in ipairs((BN.TipLines(function(tip) tip:SetHyperlink(format("item:%d:0:0:0:0:0:0:0:80", item)) end))) do
+    plain[line] = true
+  end
+
+  for _, line in ipairs(next(plain) and (BN.TipLines(function(tip) tip:SetHyperlink(format("item:%d:%d:0:0:0:0:0:0:80", item, enchant)) end)) or {}) do
+    if not plain[line] then
+      words[enchant] = line
+      return line
+    end
+  end
+end
+
+-- the affixes of a build, each in the place where it fits best
+
+local function Takes(place, family)
+  local affix = BN.Affix(family)
+
+  return affix and string.find(place[3], tostring(affix.sort), 1, true) ~= nil
+end
+
+local function PlaceOf(slot)
+  for index, place in ipairs(PLACES) do
+    if place[1] == slot then
+      return index, place
+    end
+  end
+end
+
+-- slot -> family. What's high on the list gets its place first, a place that takes few kinds goes before one that takes all, and what you wear already stays
+-- where it is.
+function Gear.Plan(build)
+  local held, plan = {}, {}             -- index of a place -> index in the list
+
+  local function Try(index, seen)
+    local family, order = build.affixes[index], {}
+
+    for at, place in ipairs(PLACES) do
+      if not seen[at] and Takes(place, family) then
+        local one = Gear.Worn(place[1])
+
+        -- A two-handed weapon doubles it, so what matters most goes there. A place where you wear nothing yet comes last, but it wants one, too.
+        order[#order + 1] = { at, (not one and 30 or one.affix == family and 0 or 10) + #place[3] + at / 100 - (one and one.double and 0.5 or 0) }
+      end
+    end
+
+    table.sort(order, function(a, b) return a[2] < b[2] end)
+
+    for _, one in ipairs(order) do
+      seen[one[1]] = true
+
+      -- a place that's taken: whoever has it may find another one
+      if not held[one[1]] or Try(held[one[1]], seen) then
+        held[one[1]] = index
+        return true
+      end
+    end
+
+    return false
+  end
+
+  for index = 1, #build.affixes do
+    Try(index, {})
+  end
+
+  for at, index in pairs(held) do
+    plan[PLACES[at][1]] = build.affixes[index]
+  end
+
+  return plan
+end
+
+-- Who else wears what
+
+-- the ten highest ranked players of this class whose main stat fits the build
+function Gear.Top(class, build)
+  local best
+
+  for _, top in ipairs(BN.TOP_PLAYERS or {}) do
+    if top.class == class then
+      local fits = false
+
+      for _, key in ipairs(build and build.stats or {}) do
+        fits = fits or key == top.main
+      end
+
+      if build and not fits and #build.stats == 0 then
+        fits = (build.role == "caster" or build.role == "healer") == (top.main == "int")
+      end
+
+      if not best or fits and not best.fits then
+        best = { top = top, fits = fits }
+      end
+    end
+  end
+
+  return best and best.top
+end
+
+-- the first ring and the second one, and so on, share what others wear there
+local TWINS = { [12] = 11, [14] = 13 }
+
+-- What others wear in a place, the most common first: { { item, name, count, of, enchant }, ... }
+function Gear.Others(build, slot)
+  local list, seen = {}, {}
+  local top = Gear.Top(build.class, build)
+
+  local function Add(item, name, count, of, enchant)
+    local one = seen[item]
+
+    if not one then
+      one = { item = item, name = name or Gear.Name(item), count = 0, of = 0, enchant = 0 }
+      seen[item], list[#list + 1] = one, one
+    end
+
+    one.count, one.of, one.name = one.count + count, max(one.of, of), one.name or name or Gear.Name(item)
+    one.enchant = one.enchant ~= 0 and one.enchant or enchant or 0
+  end
+
+  -- what whoever made the build wears comes first
+  local own = build.gear and build.gear[slot]
+
+  if own then
+    Add(own[1], nil, 99, 1, own[2])
+    list[1].own = true
+  end
+
+  for _, one in ipairs(top and top.gear or {}) do
+    if one[1] == (TWINS[slot] or slot) then
+      Add(one[2], one[5], one[3], top.count, one[4])
+    end
+  end
+
+  -- everybody has one voice, whether he has told it or somebody has looked at him
+  local have = {}
+
+  for _, list in ipairs({ BN.Setups and BN.Setups.List(build.class) or {}, BN.Live and BN.Live.Seen(build.class) or {} }) do
+    for _, one in ipairs(list) do
+      local piece = not have[one.by] and one.gear and (one.gear[slot] or TWINS[slot] and one.gear[TWINS[slot]])
+
+      have[one.by] = true
+
+      if piece then
+        Add(piece[1], nil, 1, 1, piece[2])
+      end
+    end
+  end
+
+  table.sort(list, function(a, b)
+    if a.count ~= b.count then
+      return a.count > b.count
+    end
+
+    return a.item < b.item
+  end)
+
+  return list, top
+end
+
+-- Better pieces in your bags
+
+-- what an item is worth for this build. Without a word from the game about its stats: nil.
+function Gear.Worth(link, build)
+  local stats = GetItemStats and GetItemStats(link)
+  local place, sum = {}, 0
+
+  if type(stats) ~= "table" or not next(stats) then
+    return nil
+  end
+
+  for index, key in ipairs(build.stats) do
+    place[key] = index
+  end
+
+  for name, count in pairs(stats) do
+    local one = COUNTS[name]
+
+    if one and one[1] ~= "armor" then
+      sum = sum + count * one[2] * (place[one[1]] and WEIGHTS[place[one[1]]] or one[1] == "sta" and 0.25 or REST)
+    end
+  end
+
+  return sum
+end
+
+-- which stats an item has, as the game counts them: { str = true, ... }. Unlike the words in its tooltip that works in every language.
+function Gear.Has(link)
+  local stats, has = GetItemStats and GetItemStats(link), {}
+
+  for name in pairs(type(stats) == "table" and stats or {}) do
+    if COUNTS[name] then
+      has[COUNTS[name][1]] = true
+    end
+  end
+
+  return has
+end
+
+-- slot -> the best piece in your bags that's better than what you wear: { bag, slot, link, name, quality, more = how many percent }
+function Gear.Better(build)
+  if bagsAt and bagsAt.build == build and GetTime() - bagsAt.at < 5 then
+    return bags
+  end
+
+  bags, bagsAt = {}, { build = build, at = GetTime() }
+
+  if #build.stats == 0 or build.class ~= BN.class then
+    return bags
+  end
+
+  for bag = 0, 4 do
+    for slot = 1, GetContainerNumSlots(bag) or 0 do
+      local link = GetContainerItemLink(bag, slot)
+      local name, _, quality, _, level, _, _, _, kind = GetItemInfo(link or 0)
+
+      if link and FITS[kind or ""] and (level or 0) <= UnitLevel("player") and (not build.armor or not BN.ArmorOf(link) or BN.ArmorOf(link) == build.armor) then
+        local worth = Gear.Worth(link, build)
+
+        for _, place in ipairs(worth and FITS[kind] or {}) do
+          local now = Gear.Worn(place)
+          local mine = now and Gear.Worth(now.link, build) or 0
+          local more = mine > 0 and floor((worth / mine - 1) * 100 + 0.5) or 100
+
+          if worth > max(1, mine * MORE) and (not bags[place] or more > bags[place].more) then
+            local _, red = BN.TipLines(function(tip) tip:SetBagItem(bag, slot) end)
+
+            if not red then
+              bags[place] = { bag = bag, slot = slot, link = link, name = name, quality = quality or 1, more = more }
+            end
+          end
+        end
+      end
+    end
+  end
+
+  -- the same ring can't go on both fingers
+  for second, first in pairs(TWINS) do
+    local a, b = bags[first], bags[second]
+
+    if a and b and a.link == b.link and a.bag == b.bag and a.slot == b.slot then
+      bags[a.more >= b.more and second or first] = nil
+    end
+  end
+
+  return bags
+end
+
+-- weapons and what's held next to them: which places they go into
+local ARMS = { INVTYPE_WEAPON = { 16, 17 }, INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONMAINHAND = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 },
+  INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 }, INVTYPE_RELIC = { 18 } }
+local SOON = 5                          -- levels until you can wear it, that's still worth keeping
+
+-- How good what you wear there is, by the game's level of items. An off hand next to a two-handed weapon isn't empty.
+local function LevelAt(place)
+  local now = Gear.Worn(place)
+  local main = place == 17 and not now and Gear.Worn(16)
+
+  return now and now.level or main and main.kind == "INVTYPE_2HWEAPON" and main.level or 0
+end
+
+-- What a vendor shouldn't get: for every place the one thing in your bags with the highest level, when that's higher than what you wear. With a build its stats decide about armor.
+-- The number of an item -> true
+function Gear.Upgrades()
+  local build, best, keep = BN.Build(), {}, {}
+  local knows = build and build.class == BN.class and #build.stats > 0
+  local wears = build and build.armor or BN.WornArmor()
+
+  for _, piece in pairs(knows and Gear.Better(build) or {}) do
+    keep[tonumber(match(piece.link, "item:(%d+)"))] = true
+  end
+
+  for bag = 0, 4 do
+    for slot = 1, GetContainerNumSlots(bag) or 0 do
+      local link = GetContainerItemLink(bag, slot)
+      local _, _, quality, level, needs, _, _, _, kind = GetItemInfo(link or 0)
+      local armor = link and BN.ArmorOf(link)
+
+      if link and (quality or 0) > 1 and (needs or 0) <= UnitLevel("player") + SOON and (not armor or not wears or armor == wears or not (build and build.armor) and BN.Heavier(armor, wears)) then
+        for _, place in ipairs(ARMS[kind or ""] or not knows and FITS[kind or ""] or {}) do
+          if (level or 0) > LevelAt(place) and (not best[place] or level > best[place].level) then
+            local _, red = BN.TipLines(function(tip) tip:SetBagItem(bag, slot) end)
+
+            if not red or (needs or 0) > UnitLevel("player") then
+              best[place] = { id = tonumber(match(link, "item:(%d+)")), level = level }
+            end
+          end
+        end
+      end
+    end
+  end
+
+  for _, one in pairs(best) do
+    keep[one.id] = true
+  end
+
+  return keep
+end
+
+function Gear.Wear(piece, slot)
+  if UnitAffectingCombat("player") then
+    return false, "Not during a fight."
+  elseif GetContainerItemLink(piece.bag, piece.slot) ~= piece.link then
+    return false, "It isn't there any more."
+  end
+
+  PickupContainerItem(piece.bag, piece.slot)
+  PickupInventoryItem(slot)
+  Gear.Forget()
+
+  return true
+end
+
+-- An affix for a piece that you wear: { family, name, what, sort, rank = the one that you know, spell, cost, right = it's there, full = and as good as it gets, now = its
+-- rank there }, or nil
+local function Wish(family, worn)
+  local affix = family and BN.Affix(family)
+
+  if not affix then
+    return nil
+  end
+
+  local known = BN.LearnedAffix(family)
+  local rank = known and type(affix.ranks[known]) == "table" and affix.ranks[known] or nil
+  local now = worn and worn.affix == family and worn.rank or 0
+
+  return { family = family, name = affix.name, what = affix.what, sort = affix.sort, rank = known, spell = rank and rank.spellId, cost = rank and tonumber(rank.applyCost) or 0, right = now > 0,
+    full = now >= TOP, now = now }
+end
+
+-- one affix in one place, for Gear.CanPut and Gear.Put
+function Gear.For(family, slot)
+  local affix = Wish(family, Gear.Worn(slot))
+
+  return affix and { slot = slot, worn = Gear.Worn(slot), affix = affix } or nil
+end
+
+-- What a build wants in a place, and what's missing: { place, worn, others, top, gem = { id, name }, better, affix = { family, name, what, sort, rank = the
+-- rank that you know, spell, cost, right = it's there, full = and as good as it gets }, todo = { words, ... } }
+function Gear.Look(build, slot, plan)
+  local _, place = PlaceOf(slot)
+  local one = { slot = slot, place = place, worn = Gear.Worn(slot), todo = {} }
+
+  one.others, one.top = Gear.Others(build, slot)
+  one.better = Gear.Better(build)[slot]
+
+  if one.better then
+    one.todo[#one.todo + 1] = "a better one in your bags"
+  end
+
+  -- the enchant that's most common there
+  for _, other in ipairs(one.others) do
+    if other.enchant and other.enchant ~= 0 and not one.enchant then
+      one.enchant, one.enchantItem = other.enchant, other.item
+    end
+  end
+
+  if one.worn and one.enchant and one.worn.enchant == 0 then
+    one.todo[#one.todo + 1] = "no enchant"
+  end
+
+  for _, key in ipairs(build.stats) do
+    if GEMS[key] and not one.gem then
+      one.gem = { GEMS[key], (GetItemInfo(GEMS[key])) or GEM_NAMES[GEMS[key]] }
+    end
+  end
+
+  if one.worn and one.worn.empty > 0 then
+    one.todo[#one.todo + 1] = BN.Plural(one.worn.empty, "empty socket")
+  end
+
+  one.affix = Wish((plan or Gear.Plan(build))[slot], one.worn)
+
+  if one.affix then
+    local now, known = one.affix.now, one.affix.rank
+
+    if now < TOP and (known or 0) > now then
+      one.todo[#one.todo + 1] = "affix learned, put it on"
+    elseif now == 0 then
+      one.todo[#one.todo + 1] = "affix not learned"
+    elseif now < TOP then
+      one.todo[#one.todo + 1] = "affix only rank " .. (BN.ROMAN[now] or now)
+    end
+  end
+
+  return one
+end
+
+-- all places with what's missing: a list of Looks, and in how many there's something to do
+function Gear.All(build)
+  local list, count, plan = {}, 0, Gear.Plan(build)
+
+  for _, place in ipairs(PLACES) do
+    local one = Gear.Look(build, place[1], plan)
+
+    list[#list + 1], count = one, count + (one.todo[1] and 1 or 0)
+  end
+
+  return list, count
+end
+
+-- Putting an affix on something that you wear. The server does it next to an Enchanted Anvil, or anywhere with the portable one from Ebonhold's shop.
+
+function Gear.CanPut(one)
+  local affix, piece = one.affix, one.worn
+
+  if not affix or not affix.spell then
+    return false, "You haven't learned this affix yet. Learn it from old gear that has it, in the Toolbelt."
+  elseif not piece then
+    return false, "You wear nothing there."
+  elseif piece.quality < RARE then
+    return false, "Affixes only go on gear that's rare or better."
+  elseif affix.full or affix.right and affix.now >= (affix.rank or 0) then
+    return false, "It's on there already."
+  elseif piece.foreign then
+    return false, "This piece has one of the game's own endings, so no affix goes on it."
+  elseif GetMoney() < affix.cost then
+    return false, "You don't have enough gold for it."
+  elseif not BN.Belt.CanSalvage() then
+    return false, "That takes an Enchanted Anvil: next to one with its window open, or anywhere with the portable one from Ebonhold's shop."
+  end
+
+  return true
+end
+
+function Gear.Putting()
+  return job
+end
+
+function Gear.Put(one)
+  local ok, why = Gear.CanPut(one)
+
+  if job or not ok then
+    return false, why or "One moment, the last one is still going."
+  end
+
+  job = { slot = one.slot, name = one.affix.name, at = GetTime() }
+  BN.Call(_G.ExtractionService.RequestApplyAffix, one.affix.spell, BODY, one.slot - 1)
+
+  return true
+end
+
+-- the same with a question before it
+function Gear.AskPut(one)
+  local ok, why = Gear.CanPut(one)
+
+  if not ok then
+    BN.Say(why)
+    return
+  end
+
+  local affix, old = one.affix, one.worn.affix
+
+  BN.UI.Ask("Put this affix on?", format("%s goes on your %s for %s.%s", BN.Kind(affix.sort, affix.name .. " " .. (BN.ROMAN[affix.rank] or affix.rank)), one.worn.name, BN.Money(affix.cost), old and
+    old ~= affix.family and format(" It takes the place of %s.", (BN.Affix(old) or {}).name or "the old one") or ""), "Put it on", function()
+      local done, no = Gear.Put(one)
+
+      if not done then
+        BN.Say(no)
+      end
+    end, "Not now")
+end
+
+local function Watch()
+  if not job then
+    return
+  end
+
+  if job.done or job.why or GetTime() - job.at > PATIENCE then
+    BN.Say(job.done and "%s is on now." or "%s isn't on: %s", job.name, job.why or "the server hasn't answered.")
+    job = nil
+    Gear.Forget()
+    BN.Changed()
+  end
+end
+
+-- Gear in the code of a build: "slot.item.enchant.gem.gem.gem", empty ones at the end aren't written. In a build it's slot -> { item, enchant, gems... }
+
+function Gear.Write(gear)
+  local parts = {}
+
+  for _, place in ipairs(PLACES) do
+    local piece = gear and gear[place[1]]
+
+    if piece then
+      local text = BN.Pack(place[1])
+
+      for index = 1, 5 do
+        text = text .. "." .. ((piece[index] or 0) > 0 and BN.Pack(piece[index]) or "")
+      end
+
+      parts[#parts + 1] = (gsub(text, "%.+$", ""))
+    end
+  end
+
+  return table.concat(parts, ",")
+end
+
+function Gear.Read(text)
+  local gear, any = {}, false
+
+  for one in gmatch(text or "", "[^,]+") do
+    local numbers = {}
+
+    for part in gmatch(one .. ".", "([^%.]*)%.") do
+      numbers[#numbers + 1] = part ~= "" and BN.Unpack(part) or 0
+    end
+
+    if PlaceOf(numbers[1]) and (numbers[2] or 0) > 0 and numbers[2] < 1e8 then
+      gear[numbers[1]], any = { numbers[2], numbers[3] or 0, numbers[4], numbers[5], numbers[6] }, true
+    end
+  end
+
+  return any and gear or nil
+end
+
+-- such a table from anywhere in order, or nil when there's nothing in it
+function Gear.Mend(gear)
+  return type(gear) == "table" and Gear.Read(Gear.Write(gear)) or nil
+end
+
+-- what you wear right now
+function Gear.Mine()
+  local gear = {}
+
+  for _, place in ipairs(PLACES) do
+    local one = Gear.Worn(place[1])
+
+    if one then
+      gear[place[1]] = { one.id, one.enchant, unpack(one.gems) }
+    end
+  end
+
+  return Gear.Mend(gear)
+end
+
+-- the middle of the levels of what you wear
+function Gear.Level()
+  local sum, count = 0, 0
+
+  for _, place in ipairs(PLACES) do
+    local one = Gear.Worn(place[1])
+
+    if one then
+      sum, count = sum + one.level, count + 1
+    end
+  end
+
+  return count > 0 and floor(sum / count + 0.5) or 0
+end
+
+BN.Start(function()
+  local UI = _G.ExtractionUI
+
+  if type(UI) == "table" and type(UI.OnApplySuccess) == "function" and type(UI.OnApplyFail) == "function" then
+    hooksecurefunc(UI, "OnApplySuccess", function()
+      if job then
+        job.done = true
+      end
+    end)
+    hooksecurefunc(UI, "OnApplyFail", function(reason)
+      if job then
+        job.why = lower(type(reason) == "string" and reason ~= "" and reason or "it didn't work.")
+      end
+    end)
+  end
+
+  BN.Every(0.2, Watch)
+end)
+
+for _, event in ipairs({ "UNIT_INVENTORY_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE", "SOCKET_INFO_UPDATE" }) do
+  BN.On(event, Gear.Forget)
+end

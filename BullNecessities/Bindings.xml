@@ -1,0 +1,9 @@
+<Bindings>
+	<Binding name="BULLNECESSITIES_WINDOW" header="BULLNECESSITIES">BullNecessities_Key("window")</Binding>
+	<Binding name="BULLNECESSITIES_POINTER">BullNecessities_Key("pointer")</Binding>
+	<Binding name="BULLNECESSITIES_NEXT">BullNecessities_Key("next")</Binding>
+	<Binding name="BULLNECESSITIES_NO">BullNecessities_Key("no")</Binding>
+	<Binding name="BULLNECESSITIES_YES">BullNecessities_Key("yes")</Binding>
+	<Binding name="BULLNECESSITIES_MAP">BullNecessities_Key("map")</Binding>
+	<Binding name="BULLNECESSITIES_CHAT">BullNecessities_Key("chat")</Binding>
+</Bindings>

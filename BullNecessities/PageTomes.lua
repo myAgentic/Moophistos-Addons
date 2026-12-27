@@ -1,0 +1,1206 @@
+-- The page By the Tomes: builds at the left, and at the right what a build wants: Echoes in order, talents, skills, gear, affixes, stats and a type of
+-- armor. One reads it first. What changes a build only shows after a click on Edit. The tabs Gear and Skills are in ViewGear.lua and ViewSkills.lua.
+
+local _, BN = ...
+
+local UI, Echoes, Share, Talents = BN.UI, BN.Echoes, BN.Share, BN.Talents
+local floor = math.floor
+local format, find, lower, gsub = string.format, string.find, string.lower, string.gsub
+
+local SIDE, MAIN = 190, 452
+local LEFT = SIDE + 10                  -- where the right part begins
+local ROWS, HIGH = 9, 22
+local COUNTS = { 0, 1, 2, 3, 5, 10, 20 }
+local LOOKING = 30                      -- seconds for others to answer
+
+local page = { name = "tomes", title = "By the Tomes", plain = "builds, Echoes", moo = 3, hat = "HatTomes", tip =
+  "Builds: which Echoes, talents, affixes, stats and armor you want. It takes the right Echoes for you when you level up, and rolls again for the ones that are missing." }
+
+local part = {}
+local where = "mine"                    -- mine or others
+local tab = "echoes"                    -- echoes, talents, skills, gear, affixes, stats or swap
+local source, classes = "all", "all"    -- whose builds Others shows, and for which classes Yours does
+local order = "moo"                     -- what comes first in Others
+local kind = 0                          -- which kind of affixes shows, 0 for all of them
+local chosen                            -- the number of the build that you look at
+local preview, previewOf                -- a build that isn't saved here, and what it's from
+local rated, ratedFor, ratedAt          -- the ratings of the build that shows, which one that was, and its state then
+local realOf                            -- { build, what its player really presses }, when somebody has been asked, see Live.lua
+local editing = false
+local browsing = false                  -- while you edit: does it show what you could add, or what's in it?
+local words = ""                        -- what you've typed to add something
+local askedAt = -LOOKING                -- when we've asked for the builds of others
+
+page.running = function() return BN.opt.echoes and BN.Build() ~= nil end
+
+-- the hidden channel stays open while somebody looks at the builds of others
+function BN.TomesView()
+  return where == "others" and "shared" or where
+end
+
+-- the build at the right, and whether it's one of yours
+local function Shown()
+  if preview then
+    return preview, false
+  elseif where == "others" then
+    return nil, false
+  end
+
+  local build = chosen and BN.BuildById(chosen) or BN.Build() or BN.Builds()[1]
+
+  return build, build ~= nil
+end
+
+local function Write()
+  words = ""
+  part.add:Write("")
+end
+
+local function Pick(build, edit)
+  where, chosen, preview, previewOf, editing = "mine", build and build.id or nil, nil, nil, edit or false
+  browsing = editing and build ~= nil and #build.echoes == 0
+  Write()
+end
+
+-- one: its entry in the list with the ratings, when it has them
+local function LookAt(build, source, one)
+  preview, previewOf, rated, tab, editing = BN.Mend(build), source, one, "echoes", false
+  ratedFor = one and preview or nil
+  Write()
+end
+
+-- somebody else has a build to show. real: what its player really presses, see ViewSkills.lua
+function BN.ShowBuild(build, key, real)
+  BN.OpenPage("tomes")
+  where = "others"
+  LookAt(build, key)
+  realOf = real and { preview, real } or nil
+  BN.Changed()
+end
+
+local function Looking()
+  return GetTime() - askedAt < LOOKING
+end
+
+local function AskOthers()
+  askedAt = GetTime()
+  BN.Channel.Want()
+  BN.AskEbonholdBuilds()
+  BN.After(LOOKING + 0.5, BN.Changed)
+end
+
+-- what following a build means, right after the click on it
+local function SayFollowing()
+  BN.Say(not BN.opt.echoes and "The pointer says which Echoes of \"%s\" to pick." or BN.opt.ask and "When you level up I pick the Echoes of \"%s\". Each one waits for your click." or
+    "When you level up I take the Echoes of \"%s\" for you, the highest on its list first. You see each one %d seconds before, with a No.", BN.Build().name, BN.opt.think)
+end
+
+local function Import()
+  -- the build that one looks at, as long as it's one that can be changed
+  local mine, own = Shown()
+
+  UI.CodeBox("Paste a build", "A code of this addon (BULL1), an in-game code of Ebonhold (EBH1, also on project-ebonhold.com/builds), or a link of its Echo Builder or Talent "
+    .. "Calculator.", nil, "Take it", function(text)
+      local build = BN.ReadBuild(text)
+
+      if not build and find(text, "project%-ebonhold%.com/builds") then
+        UI.CodeWarn("An addon can't open websites. On that page click \"Copy in-game code\", and paste the code here.")
+        return false
+      elseif not build then
+        UI.CodeWarn("I can't find a build in that. It has to begin with BULL1 or EBH1, or be a link of the Echo Builder or the Talent Calculator.")
+        return false
+      end
+
+      BN.Mend(build)
+
+      -- talents alone may belong to the build that's open
+      if own and mine and build.talents and #build.echoes + #build.affixes + #build.stats == 0 and build.class == mine.class then
+        UI.Ask("Where do these talents go?", format("%s. They can go into %s, or become a new build.", (Talents.Short(build.talents)), mine.name), "Into this build", function()
+          mine.talents = build.talents
+          BN.Touch(mine)
+          Pick(mine)
+          tab = "talents"
+        end, "A new build", false, function() Pick(BN.AddBuild(build)) end)
+        return
+      end
+
+      Pick(BN.AddBuild(build))
+    end)
+end
+
+-- three small signs at the end of a row: up, down and away
+local function Movers(row, right, list)
+  row.movers = {}
+
+  for index, one in ipairs({ { "Up", -1 }, { "Down", 1 }, { "Cross", 0 } }) do
+    local button = CreateFrame("Button", nil, row)
+
+    button:SetPoint("TOPRIGHT", -right + (index - 3) * 17, -4)
+    button:SetWidth(15)
+    button:SetHeight(15)
+
+    local art = UI.Art(button, one[1], 2, -2, 11, 11, "OVERLAY")
+
+    art:SetVertexColor(0.78, 0.7, 0.8)
+
+    local lit = button:CreateTexture(nil, "HIGHLIGHT")
+
+    lit:SetTexture(1, 0.9, 0.7, 0.2)
+    lit:SetAllPoints()
+    button:SetScript("OnClick", function()
+      local build = Shown()
+
+      if row.item and build then
+        BN.Move(list(build, row.item), row.item.place, one[2])
+        BN.Touch(build)
+      end
+    end)
+    row.movers[index] = button
+  end
+end
+
+local function Moving(row, on)
+  for _, button in ipairs(row.movers) do
+    UI.Show(button, on)
+  end
+end
+
+-- Left: the builds
+
+local function BuildSide(frame)
+  part.where = UI.Choice(frame, 0, 0, { { "mine", "Yours", 93 }, { "others", "Others", 94,
+    "Builds for your class, the best ones first: from Ebonhold's website, from players with this addon or EbonAPI, and from the Echo journal." } }, function() return where end, function(value)
+    where, preview, previewOf, editing = value, nil, nil, false
+    Write()
+
+    if value == "others" then
+      AskOthers()
+    end
+  end, 22, true)
+
+  part.sorting = UI.Drop(frame, SIDE - 74, -25, 74, BN.Know.ORDERS, function() return order end, function(value) order = value end, 22)
+  UI.Tip(part.sorting, "What comes first", UI.SIGNS)
+  part.source = UI.Drop(frame, 0, -25, SIDE - 77, function()
+    return where == "others" and BN.Know.SOURCES or { { "all", "All classes" }, { "own", "Only " .. BN.CLASSES[BN.class] } }
+  end, function() return where == "others" and source or classes end, function(value)
+    if where == "others" then
+      source, preview, previewOf = value, nil, nil
+    else
+      classes = value
+    end
+  end, 22)
+
+  local side = UI.Box(frame, 0, -49, SIDE, 211)
+
+  part.builds = UI.List(side, 1, -1, SIDE - 2, 6, 35, function(row)
+    row.dot = UI.Art(row, "Dot", 6, -7, 8, 8, "OVERLAY")
+    row.name = UI.Line(row, "GameFontHighlightSmall", 19, -5, 160)
+    row.text = UI.Line(row, "GameFontHighlightSmall", 19, -18, 160)
+    row.text:SetTextColor(0.68, 0.62, 0.7)
+    row.ratings = UI.Ratings(row, 7, -18, 43, 12)
+  end, function(row, item)
+    local color = item.class and RAID_CLASS_COLORS[item.class] or { r = 1, g = 1, b = 1 }
+
+    -- a name that somebody has given stays the way it is
+    if item.own then
+      row.name:SetText(item.name)
+    else
+      BN.Verbatim(row.name, item.name)
+    end
+
+    row.name:SetTextColor(color.r, color.g, color.b)
+    row.name:ClearAllPoints()
+    row.name:SetPoint("TOPLEFT", where == "mine" and 19 or 7, -5)
+    row.text:ClearAllPoints()
+    row.text:SetPoint("TOPLEFT", where == "mine" and 19 or 7, -18)
+    row.text:SetText(item.rated and "" or item.text)
+    row.ratings:Set(item.rated)
+    UI.Show(row.dot, item.on)
+    row.dot:SetVertexColor(0.5, 0.85, 0.58)
+  end, function(item) item.run() end)
+  part.new = UI.Button(frame, "New build", 0, -266, 93, function() Pick(BN.NewBuild(), true) end, "plain", 22)
+  part.now = UI.Button(frame, "What I have", 97, -266, 93, function()
+    if select(2, Echoes.Mine()) == 0 and not Talents.Mine() then
+      BN.Say("You have no Echoes and no talents yet. The first ones come when you level up.")
+    else
+      Pick(BN.BuildFromNow())
+    end
+  end, "plain", 22)
+  UI.Tip(part.now, "What I have", "Makes a build out of the Echoes, talents, glyphs and gear that you have right now, with affixes, enchants and gems. Then you can share it.")
+  part.import = UI.Button(frame, "Paste a code", 0, -292, 93, Import, "quiet", 22)
+  UI.Tip(part.import, "Paste a code", "A code of this addon, Ebonhold's in-game code from project-ebonhold.com/builds, or a link of the Echo Builder or the Talent Calculator.")
+  part.live = UI.Button(frame, "Ask a player", 97, -292, 93, function() BN.Live.Open() end, "quiet", 22)
+  UI.Tip(part.live, "Ask a player", "What does somebody play right now? Players who have Bull Necessities by Moophisto, too, tell everything, talents as well. Of all others you see the gear, and "
+    .. "what they do in fights.")
+end
+
+local function Mine()
+  local list = {}
+
+  for _, build in ipairs(BN.Builds()) do
+    list[#list + 1] = (classes == "all" or build.class == BN.class) and { name = build.name, class = build.class, text = format("%s, %s%s", BN.CLASSES[build.class], lower(BN.Goal(build.goal)[2]), build.shared and
+      ", shared" or ""), on = build == BN.Build(), key = build, run = function() Pick(build) end } or nil
+  end
+
+  for _, one in ipairs(BN.EbonholdBuilds()) do
+    if one.own then
+      list[#list + 1] = { name = one.name, class = one.class, text = "in Ebonhold's Echo journal", key = one.echoes, run = function() LookAt(BN.FromEbonhold(one), one.echoes) end }
+    end
+  end
+
+  return list
+end
+
+-- ", leather", or nothing
+local function ArmorWord(build, more)
+  return build.armor and ", " .. lower(BN.Armor(build.armor)[2]) .. (more or "") or ""
+end
+
+-- where a build is from, in a few words
+local FROM = { web = "on the website", setup = "at level 80", herd = "shares it", api = "has EbonAPI", game = "in the Echo journal" }
+
+-- the ten highest ranked players of the class
+local function Leaders()
+  local list = {}
+
+  for _, one in ipairs(BN.Know.Leaders(BN.class)) do
+    list[#list + 1] = { name = format("%d. %s", one.rank, one.name), class = one.class, key = "top" .. one.rank, text = format("%d points, gear level %d", one.points, one.level), tipTitle = format(
+      "%s, number %d", one.name, one.rank), tip = format("%d points on the season's leaderboard%s, as of December 26. Shows their gear and enchants from the armory. Their Echoes and talents "
+      .. "aren't public, so those are a guess, unless the player has shared a build.", one.points, one.first > 0 and format(", first in %s", BN.Plural(one.first, "place")) or
+      ""), run = function()
+        LookAt((BN.Know.FromLeader(one)), "top" .. one.rank)
+        tab = "gear"
+      end }
+  end
+
+  return list
+end
+
+local function Others()
+  if source == "top" then
+    return Leaders()
+  end
+
+  local list = {}
+
+  -- somebody shares it, but it isn't here yet, so nobody knows how good it is
+  for _, offer in ipairs(source ~= "all" and source ~= "herd" and {} or Share.List()) do
+    if offer.class == BN.class and not Share.Known(offer) then
+      local key = "herd" .. offer.by .. ":" .. offer.number
+
+      list[#list + 1] = { name = offer.name, class = offer.class, key = key, text = Share.Waiting(offer) and "asking " .. offer.by .. "..." or format("%s%s by %s", lower(BN.Goal(
+        offer.goal)[2]), ArmorWord(offer), offer.by), tipTitle = offer.name, tip = format("%s, %s%s%s, by %s.\nClick to look at it. It's here as long as %s is online.", BN.Plural(
+        offer.echoes, "Echo", "Echoes"), offer.talents and "talents " .. offer.talents .. ", " or "", BN.Plural(offer.affixes, "affix", "affixes"), ArmorWord(offer, " armor"), offer.by,
+        offer.by), run = function()
+          Share.Get(offer, function(build)
+            if build then
+              LookAt(build, key)
+            else
+              BN.Say("%s doesn't answer. Try again later.", offer.by)
+            end
+          end)
+        end }
+    end
+  end
+
+  local builds, _, all = BN.Know.List(BN.class)
+
+  -- the best players have a list of their own, and one should see that it's there
+  if source == "all" and BN.Know.Leaders(BN.class)[1] then
+    list[#list + 1] = { own = true, name = "Top Leaderboard Builds", class = BN.class, key = "leaders", text = format("the %d best of your class", #BN.Know.Leaders(BN.class)), tipTitle = "Top Leaderboard Builds",
+      tip = "What the highest ranked players of your class on the season's leaderboard wear.", run = function()
+        source, preview, previewOf = "top", nil, nil
+      end }
+  end
+
+  for _, one in ipairs(BN.Know.Sorted(builds, order)) do
+    if source == "all" or source == one.source then
+      list[#list + 1] = { name = one.name, class = one.class, key = one.key, rated = one, text = "", tipTitle = one.name, tip = format("%s %s%s: %s.\n\n%s.\n\nTo get it: %s%s", one.by
+        or "Somebody", FROM[one.source], one.day and ", " .. one.day or "", BN.Know.Why(one), BN.Know.Words(one), BN.Know.CostWords(one.cost), one.note and one.note ~= "" and "\n\n" ..
+        one.note or ""), run = function()
+          LookAt(BN.Know.Fill(BN.Mend(one.build())), one.key, one) end }
+    end
+  end
+
+  if source == "all" then
+    table.insert(list, 1, { own = true, name = "Moophisto's pick", class = BN.class, key = "moo", text = "put together for you", tipTitle = "Moophisto's pick", tip = format("Puts a build together: Echoes "
+      .. "that most of the others have, without rare tomes, and the stats and gear of the ten highest ranked players of your class.%s", all.poor > 0 and format("\n\n%s with a Moo rating of 4 "
+      .. "or less %s left out here.", BN.Plural(all.poor, "build"), all.poor == 1 and "is" or "are") or ""), run = function() LookAt((BN.Know.Make(BN.class)), "moo") end })
+  end
+
+  return list
+end
+
+local function Sides(build)
+  local list = where == "mine" and Mine() or Others()
+
+  part.builds.selected = nil
+
+  for _, item in ipairs(list) do
+    if item.key == (preview and previewOf or build) then
+      part.builds.selected = item
+    end
+  end
+
+  part.source:Refresh()
+  part.sorting:Refresh()
+  UI.Show(part.sorting, where == "others" and source ~= "top")
+  part.source:Wide(where == "others" and source ~= "top" and SIDE - 77 or SIDE)
+  part.builds:Set(list, where == "mine" and "No build yet.\n\nLook at \"Others\", or make one below." or
+    "None from there for your class.\n\nMore are on project-ebonhold.com/builds: copy the in-game code there, and paste it below.")
+
+  return #list
+end
+
+-- Right: the parts of a build
+
+local SWAP = 7                          -- the place of that tab
+local VIEWS = { { "echoes", "Echoes", 61 }, { "talents", "Talents", 61 }, { "skills", "Skills", 61, "What to press against a boss, and what against many." }, { "gear", "Gear", 61,
+  "What to wear for this build, place by place: gear, enchants, gems, affixes and glyphs." }, { "affixes", "Affixes", 61 }, { "stats", "Stats", 61,
+  "Which stats count most, and which type of armor." }, { "swap", "Swap", 68, "Your Echoes that aren't in this build. An orb swaps one of them for a new choice." } }
+
+local function EchoRow(row)
+  row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
+  row.place:SetTextColor(0.6, 0.55, 0.62)
+  row.icon = UI.Icon(row, 27, -3, 16)
+  row.name = UI.Line(row, "GameFontHighlightSmall", 49, -5, 184)
+  -- while you read it, and while you change it
+  row.want = UI.Line(row, "GameFontHighlightSmall", 300, -5, 126, "RIGHT")
+  row.have = UI.Line(row, "GameFontHighlightSmall", 234, -5, 64, "RIGHT")
+  row.count = UI.Button(row, "", 308, -3, 54, function()
+    local build, mine = Shown()
+    local wish = row.item and row.item.wish
+
+    if build and mine and wish then
+      local at = 1
+
+      for index, count in ipairs(COUNTS) do
+        at = (wish.n or 0) == count and index or at
+      end
+
+      wish.n = COUNTS[at % #COUNTS + 1]
+      BN.Touch(build)
+    end
+  end, "quiet", 16)
+  UI.Tip(row.count, "How many you want", "Click to change it. \"all\" takes as many as you can get.")
+  Movers(row, 16, function(build, item) return item.never and build.never or build.echoes end)
+end
+
+-- how it stands with a wish: "1 of 1", "6, takes more", "missing"
+local function State(item)
+  local asked = item.wish.n or 0
+
+  if item.have == nil then
+    return UI.GREY .. (asked > 0 and asked .. "x" or "as many as you can get") .. "|r"
+  elseif item.have == 0 then
+    -- what's missing is why one looks at this page
+    return item.locked and UI.GREY .. "no tome yet|r" or UI.EMBER .. "missing|r"
+  end
+
+  return (item.full and UI.GREEN or UI.WHITE) .. (asked > 0 and format("%d of %d", item.have, asked) or item.have .. (item.full and "" or ", takes more")) .. "|r"
+end
+
+local function DrawEcho(row, item)
+  local change = editing and not item.never
+
+  row.place:SetText(item.never and "" or item.place)
+  row.icon:SetTexture(item.icon)
+  row.name:SetText(item.never and UI.EMBER .. "Never: |r" .. UI.GREY .. item.name .. "|r" or Echoes.Color(item.name, item.quality))
+  row.want:SetText(item.never and "" or State(item))
+  row.have:SetText(item.never and "" or (item.have or 0) > 0 and UI.WHITE .. "have " .. item.have .. "|r" or item.locked and UI.GREY .. "no tome|r" or UI.EMBER .. "missing|r")
+  UI.Show(row.want, not editing)
+  UI.Show(row.have, editing)
+  UI.Show(row.count, change)
+  row.count:Words(item.wish and (item.wish.n or 0) > 0 and tostring(item.wish.n) or "all")
+  UI.Show(row.movers[1], change)
+  UI.Show(row.movers[2], change)
+  UI.Show(row.movers[3], editing)
+end
+
+local function EchoItems(build)
+  local list, mine = {}, Echoes.Mine()
+  -- what you have only counts for a build of yours, for your class
+  local counts = not preview and build.class == BN.class
+
+  for place, wish in ipairs(build.echoes) do
+    local echo = Echoes.Echo(wish.g, build.class)
+
+    if echo then
+      local have = counts and Echoes.Have(mine, wish) or nil
+
+      list[#list + 1] = { place = place, wish = wish, name = echo.name, icon = echo.icon, quality = echo.best, have = have, full = have and have >= Echoes.Asked(wish, build.class),
+        spell = echo.ids[echo.best], locked = counts and not (Echoes.Unlocked(echo)), tip = echo.tome and "It only comes when this character has learned its tome." or nil }
+    end
+  end
+
+  for place, group in ipairs(build.never) do
+    local echo = Echoes.Echo(group, build.class)
+
+    if echo then
+      list[#list + 1] = { place = place, never = true, name = echo.name, icon = echo.icon, quality = echo.best, spell = echo.ids[echo.best] }
+    end
+  end
+
+  return list
+end
+
+-- "Caster, Arcane" for "Caster DPS, Mage - Arcane"
+local function Families(echo)
+  return (gsub(gsub(table.concat(echo.families, ", "), " DPS", ""), "[%a ]+ %- ", " "))
+end
+
+-- What fits the words in the line below, for adding. Without a word: the Echoes for the build's role, the best ones first, and the ones whose tome
+-- you don't have at the end.
+local function Finds(build)
+  local list, text = {}, lower(words)
+
+  if tab == "echoes" then
+    for _, echo in ipairs(Echoes.All(build.class).list) do
+      local fits = text == "" and Echoes.InFamily(echo, build.role) or text ~= "" and find(Echoes.Words(echo), text, 1, true)
+
+      if fits and not BN.HasEcho(build, echo.group) then
+        local open, sure = Echoes.Unlocked(echo)
+
+        open = not echo.tome or build.class == BN.class and open and sure
+        list[#list + 1] = { name = Echoes.Color(echo.name, echo.best), icon = echo.icon, spell = echo.ids[echo.best], what = open and Families(echo) or
+          "needs a tome", echo = echo, first = echo.best + (text ~= "" and find(lower(echo.name), text, 1, true) and 9 or 0) - (open and 0 or 20), want = function()
+            BN.WantEcho(build, echo.group) end, never = function() BN.NeverEcho(build, echo.group) end }
+      end
+    end
+
+    table.sort(list, function(a, b)
+      if a.first ~= b.first then
+        return a.first > b.first
+      end
+
+      return a.echo.name < b.echo.name
+    end)
+  elseif tab == "affixes" then
+    for _, affix in ipairs(BN.Affixes()) do
+      local has = false
+
+      for _, family in ipairs(build.affixes) do
+        has = has or family == affix.family
+      end
+
+      if not has and (kind == 0 or kind == affix.sort) and BN.AffixFits(affix, build.class) and (find(lower(affix.name), text, 1, true) or find(lower(affix.what), text, 1, true)) then
+        list[#list + 1] = { name = BN.Kind(affix.sort, affix.name), what = affix.what, tipTitle = affix.name, tip = affix.what .. "\n\n" .. BN.Kind(affix.sort), want = function()
+          if #build.affixes < 24 then
+            build.affixes[#build.affixes + 1] = affix.family
+            BN.Touch(build)
+          end
+        end }
+      end
+    end
+  end
+
+  return list
+end
+
+local function AffixItems(build)
+  local list, counts = {}, not preview and build.class == BN.class
+  local worn = counts and BN.WornAffixes() or {}
+
+  for place, family in ipairs(build.affixes) do
+    local affix = BN.Affix(family)
+
+    if affix and (kind == 0 or kind == affix.sort) then
+      local state, good = BN.AffixState(family, worn)
+
+      list[#list + 1] = { place = place, name = BN.Kind(affix.sort, affix.name), sort = BN.Kind(affix.sort), state = counts and state or affix.what, reads = not counts, good = good, worn = worn[family],
+        tipTitle = affix.name, tip = affix.what .. "\n\n" .. BN.Kind(affix.sort) }
+    end
+  end
+
+  return list
+end
+
+-- the card at the top: what it is, and what you can do with it
+
+local function Follow()
+  local build, mine = Shown()
+
+  if build and not mine then
+    build = BN.AddBuild(BN.Copy(build))
+    Pick(build)
+
+    if build.class ~= BN.class then
+      return
+    end
+
+    BN.Follow(build)
+  elseif build then
+    BN.Follow(build ~= BN.Build() and build or nil)
+  end
+
+  if BN.Build() then
+    -- the pointer may speak of its talents again
+    BN.me.steps.talents = nil
+    SayFollowing()
+  end
+end
+
+local function ShareIt()
+  local build = Shown()
+
+  local ways = { { "Everything", "All of it, for players with Bull Necessities by Moophisto. Copy it with Ctrl+C, it works at any time. Or share it here: everybody with this addon sees it, as "
+    .. "long as you're online.", BN.BuildCode(build) } }
+
+  if #build.echoes > 0 then
+    ways[#ways + 1] = { "Echoes for all", "Ebonhold's own code, for the Echo journal and for \"Paste a code\" in the Echo Builder on project-ebonhold.com, where you can publish it.", BN.EbonholdCode(build) }
+  end
+
+  if build.talents then
+    ways[#ways + 1] = { "Talents for all", "A link to the Talent Calculator on project-ebonhold.com, for everybody with a browser.", BN.TalentLink(build) }
+  end
+
+  UI.CodeBox("Share " .. build.name, ways[1][2], ways[1][3], build.shared and "Stop sharing" or "Share it here", function()
+      local ok, why = Share.Set(build, not build.shared)
+
+      if not ok then
+        BN.Say(why)
+      elseif build.shared then
+        BN.Say("%s is shared. Everybody with this addon can see it while you're online.", build.name)
+      end
+    end, #ways > 1 and ways or nil, build.shared and "quiet" or "main")
+end
+
+local function Rename()
+  local build = Shown()
+
+  UI.CodeBox("A new name for this build", "Up to 28 letters.", build.name, "Save", function(text)
+    local name = BN.Clean(text, 28)
+
+    if name == "" then
+      return false
+    end
+
+    local guess = build.guess
+
+    build.name = name
+    BN.Touch(build)
+    build.guess = guess
+  end)
+end
+
+local function Drop()
+  local build = Shown()
+
+  UI.Ask("Delete this build?", format("%s is gone for good. Your Echoes stay as they are.", build.name), "Delete it", function()
+    BN.DropBuild(build)
+    Pick(nil)
+  end, "Keep it", true)
+end
+
+local function Property(name)
+  return function(value)
+    local build, mine = Shown()
+
+    if build and mine then
+      build[name] = value
+      BN.Touch(build)
+    end
+  end
+end
+
+local function BuildCard(frame)
+  local card = UI.Box(frame, LEFT, 0, MAIN, 84, 0.85, 0.55)
+  local goals, roles = {}, {}
+
+  part.card = card
+  part.name = UI.Line(card, "GameFontNormalLarge", 12, -9, 316)
+  part.follow = UI.Button(card, "", 340, -8, 100, Follow, "main", 22)
+  UI.Tip(part.follow, function() return preview and "Save and follow" or "Follow this build" end, function()
+    return preview and "Puts it into your own list, where you can change it, and goes by it." or Shown() == BN.Build() and
+      "A click stops following it. Nobody takes Echoes for you after that." or "The Echoes, the affix check and the tooltips go by the build that you follow."
+  end)
+  part.edit = UI.Button(card, "Edit", 384, -34, 56, function()
+    editing = not editing
+    browsing = editing and #((Shown() or {}).echoes or {}) == 0
+    Write()
+  end, "quiet", 18)
+
+  -- reading
+  part.by = UI.Line(card, "GameFontHighlightSmall", 12, -37, 304)
+  part.by:SetTextColor(0.7, 0.65, 0.72)
+  part.share = UI.Button(card, "Share", 322, -34, 56, ShareIt, "quiet", 18)
+  UI.Tip(part.share, "Share", "A code that you can post anywhere, or a place in the list Others of everybody who has this addon.")
+  part.bar = UI.Bar(card, 12, -61, 252, 14, 0.58, 0.36, 0.12)
+  part.ratings = UI.Ratings(card, 276, -61, 42, 14)
+  part.rates = CreateFrame("Frame", nil, card)
+  part.rates:SetPoint("TOPLEFT", 274, -60)
+  part.rates:SetWidth(170)
+  part.rates:SetHeight(16)
+  part.rates:EnableMouse(true)
+  UI.Tip(part.rates, function() return rated and BN.Know.Words(rated) end, function()
+    return rated and UI.SIGNS .. "\n\nTo get it: " .. BN.Know.CostWords(rated.cost)
+  end)
+
+  -- editing
+  part.fits = UI.Line(card, "GameFontHighlightSmall", 12, -37, 28)
+  part.fits:SetText("For")
+  part.as = UI.Line(card, "GameFontHighlightSmall", 12, -63, 28)
+  part.as:SetText("Role")
+
+  for index, goal in ipairs(BN.GOALS) do
+    goals[index] = { goal[1], goal[2], 54 }
+  end
+
+  for index, role in ipairs(BN.ROLES) do
+    roles[index] = { role[1], role[2], 44 }
+  end
+
+  part.goal = UI.Choice(card, 40, -34, goals, function() return (Shown() or {}).goal end, Property("goal"), 18)
+  part.role = UI.Choice(card, 40, -60, roles, function() return (Shown() or {}).role end, Property("role"), 18)
+  part.copy = UI.Button(card, "Copy", 280, -60, 50, function() Pick(BN.CopyBuild(Shown()), true) end, "quiet", 18)
+  UI.Tip(part.copy, "Copy", "Makes a second one like this, for example one for bosses and one for farming.")
+  part.rename = UI.Button(card, "Rename", 334, -60, 54, Rename, "quiet", 18)
+  part.drop = UI.Button(card, "Delete", 392, -60, 48, Drop, "quiet", 18)
+end
+
+-- the talents that you have right now
+local function UseMine()
+  local build, mine = Shown()
+  local talents = Talents.Mine()
+
+  if not talents then
+    BN.Say("You haven't spent a talent point yet. With Edit you can plan them here.")
+  elseif build and mine then
+    build.talents = talents
+    BN.Touch(build)
+  end
+end
+
+local function BuildLists(frame)
+  part.tabs = UI.Choice(frame, LEFT, -90, VIEWS, function() return tab end, function(value)
+    tab = value
+    Write()
+  end, 22, true)
+
+  local box = UI.Box(frame, LEFT, -112, MAIN, ROWS * HIGH + 4)
+
+  part.box = box
+  part.echoes = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, EchoRow, DrawEcho)
+  part.affixes = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
+    row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
+    row.place:SetTextColor(0.6, 0.55, 0.62)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 30, -5, 136)
+    row.sort = UI.Line(row, "GameFontHighlightSmall", 170, -5, 60)
+    row.state = UI.Line(row, "GameFontHighlightSmall", 232, -5, 146, "RIGHT")
+    row.read = UI.Line(row, "GameFontHighlightSmall", 232, -5, 194, "RIGHT")
+    Movers(row, 16, function(build) return build.affixes end)
+  end, function(row, item)
+    row.place:SetText(item.place)
+    row.name:SetText(item.name)
+    row.sort:SetText(item.sort)
+
+    for _, line in ipairs({ row.state, row.read }) do
+      line:SetText((item.good and UI.GREEN or item.worn and UI.WHITE or UI.GREY) .. item.state .. "|r")
+      UI.Show(line, editing == (line == row.state))
+    end
+
+    -- what an affix does reads like a text, how far you are with it like a number
+    row.read:SetJustifyH(item.reads and "LEFT" or "RIGHT")
+    Moving(row, editing)
+  end)
+  part.finds = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
+    row.icon = UI.Icon(row, 6, -3, 16)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 150)
+    row.what = UI.Line(row, "GameFontHighlightSmall", 180, -5, 150)
+    row.what:SetTextColor(0.68, 0.62, 0.7)
+    row.want = UI.Button(row, "Want", 334, -3, 48, function() row.item.want() end, "plain", 16)
+    row.never = UI.Button(row, "Never", 385, -3, 48, function() row.item.never() end, "quiet", 16)
+  end, function(row, item)
+    row.icon:SetTexture(item.icon)
+    row.icon:SetAlpha(item.icon and 1 or 0)
+    row.name:SetText(item.name)
+    row.name:ClearAllPoints()
+    row.name:SetPoint("TOPLEFT", item.icon and 28 or 8, -5)
+    row.what:SetText(item.what)
+    UI.Show(row.never, item.never)
+  end)
+  part.swap = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
+    row.icon = UI.Icon(row, 6, -3, 16)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 340)
+    row.swap = UI.Button(row, "Swap", 378, -3, 54, function()
+      local item = row.item
+
+      UI.Ask("Forget one stack?", format("One Orb of Lost Memories takes one %s stack of %s away, and you get a new choice of three. You have %s.", lower(BN.QUALITY[item.quality]
+        or ""), item.name, BN.Plural(Echoes.Orbs(), "orb")), "Swap it for an orb", function()
+          local ok, why = Echoes.Swap(item.id, 1)
+
+          if not ok then
+            BN.Say(why)
+          end
+        end, "Keep it")
+    end, "plain", 16)
+  end, function(row, item)
+    row.icon:SetTexture(item.icon)
+    row.name:SetText(item.text)
+    UI.Show(row.swap, item.id)
+    row.icon:SetAlpha(item.icon and 1 or 0)
+  end)
+
+  -- the stats that you've chosen in order, and while you change them all the others next to them
+  part.stats = CreateFrame("Frame", nil, box)
+  part.stats:SetAllPoints()
+  part.order = UI.List(part.stats, 1, -2, MAIN - 2, 8, HIGH, function(row)
+    row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
+    row.place:SetTextColor(0.6, 0.55, 0.62)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 88)
+    row.now = UI.Line(row, "GameFontHighlightSmall", 110, -5, 50, "RIGHT")
+    row.read = UI.Line(row, "GameFontHighlightSmall", 226, -5, 200, "RIGHT")
+    Movers(row, MAIN - 220, function(build) return build.stats end)
+  end, function(row, item)
+    row.place:SetText(item.place)
+    row.name:SetText(item.name)
+    row.now:SetText(editing and item.now or "")
+    row.read:SetText(not editing and item.now ~= "" and format("you have %s", item.now) or "")
+    Moving(row, editing)
+  end)
+  part.chips = {}
+
+  for index, stat in ipairs(BN.STATS) do
+    local column, line = (index - 1) % 2, floor((index - 1) / 2)
+
+    part.chips[index] = UI.Button(part.stats, stat.name, 230 + column * 110, -5 - line * 19, 107, function()
+      local build, mine = Shown()
+
+      if not build or not mine then
+        return
+      end
+
+      for place, key in ipairs(build.stats) do
+        if key == stat.key then
+          table.remove(build.stats, place)
+          BN.Touch(build)
+          return
+        end
+      end
+
+      if #build.stats < 8 then
+        build.stats[#build.stats + 1] = stat.key
+        BN.Touch(build)
+      end
+    end, "quiet", 17)
+  end
+
+  -- below them the type of armor
+  local armors = {}
+
+  for index, one in ipairs(BN.ARMORS) do
+    armors[index] = { one[1], one[2], one[1] == "leather" and 50 or 40 }
+  end
+
+  part.armorWord = UI.Line(part.stats, "GameFontHighlightSmall", 8, -185, 38)
+  part.armorWord:SetText("Armor")
+  part.armor = UI.Choice(part.stats, 46, -181, armors, function() return (Shown() or {}).armor end, function(value)
+    local build, mine = Shown()
+
+    -- a second click on the same one: any armor is fine
+    if build and mine then
+      build.armor = build.armor ~= value and value or nil
+      BN.Touch(build)
+    end
+  end, 18)
+  part.wears = UI.Line(part.stats, "GameFontHighlightSmall", 8, -185, MAIN - 20)
+
+  -- the talent trees, and below them what one can do
+  part.trees = UI.Trees(box, 1, -1, MAIN - 2, function(tree, place, way)
+    local build, mine = Shown()
+
+    if build and mine then
+      local _, why = Talents.Step(build, tree, place, way)
+
+      if why then
+        BN.Say(why)
+      end
+    end
+  end)
+  part.blank = UI.Label(box, "GameFontHighlight", 50, -62, MAIN - 100, "CENTER")
+  part.take = UI.Button(box, "Use my talents", 146, -106, 160, UseMine, "plain", 26)
+  part.points = UI.Line(frame, "GameFontHighlightSmall", LEFT + 4, -323, MAIN - 130)
+  part.learn = UI.Button(frame, "", LEFT + MAIN - 116, -318, 116, function()
+    local button = Talents.Button((Shown()))
+
+    if button and button[2] then
+      button[2]()
+    end
+  end, "main", 22)
+  UI.Tip(part.learn, function() return part.learn.label:GetText() end, function() return (Talents.Button((Shown())) or {})[3] end)
+  part.mine = UI.Button(frame, "Use mine", LEFT + MAIN - 128, -318, 72, UseMine, "plain", 22)
+  UI.Tip(part.mine, "Use mine", "Puts the talents that you have right now into this build.")
+  part.clear = UI.Button(frame, "Clear", LEFT + MAIN - 52, -318, 52, function()
+    local build, mine = Shown()
+
+    if build and mine then
+      build.talents = nil
+      BN.Touch(build)
+    end
+  end, "quiet", 22)
+
+  part.add = UI.Input(frame, LEFT, -318, MAIN, 40, "", function(text) words = strtrim(text) end)
+  -- while you edit: what's in it, or what you could add
+  part.browse = UI.Button(frame, "", LEFT + MAIN - 92, -318, 92, function()
+    browsing = not (browsing or words ~= "")
+    Write()
+  end, "plain", 20)
+  UI.Tip(part.browse, function() return part.browse.label:GetText() end, "Changes between what's in your build and what you could add to it.")
+  part.kind = UI.Drop(frame, LEFT + MAIN - 116, -318, 116, BN.Kinds, function() return kind end, function(value) kind = value end, 22)
+  part.twice = CreateFrame("Frame", nil, frame)
+  part.twice:SetPoint("TOPLEFT", LEFT, -318)
+  part.twice:SetWidth(MAIN - 122)
+  part.twice:SetHeight(22)
+  part.twice:EnableMouse(true)
+  UI.Line(part.twice, "GameFontHighlightSmall", 4, -5, MAIN - 130):SetText(UI.GOLD .. "Two-handed weapons|r double their affix, but not with Titan's Grip.")
+  UI.Tip(part.twice, "Two-handed weapons", BN.Gear.TWICE)
+  part.gear, part.skills = BN.GearView(box, MAIN), BN.SkillsView(box, MAIN)
+end
+
+function page.build(frame)
+  BuildSide(frame)
+  BuildCard(frame)
+  BuildLists(frame)
+
+  -- as long as nothing is chosen
+  part.bull = UI.Art(frame, "Head", LEFT + 194, -84, 64)
+  part.none = UI.Label(frame, "GameFontHighlight", LEFT + 50, -164, MAIN - 100, "CENTER")
+  part.first = UI.Button(frame, "New build", LEFT + 126, -224, 200, function()
+    if where == "others" then
+      LookAt((BN.Know.Make(BN.class)), "moo")
+    else
+      Pick(BN.NewBuild(), true)
+    end
+  end, "main", 26)
+  -- what the four signs mean, where nothing else is
+  part.key = {}
+
+  for index, text in ipairs({ "pushing: how high a Torment it takes", "farming: how fast it clears", "Moo rating of both, pushing counts twice", "tomes: 1 is easy to get, 10 is very hard" }) do
+    local art = UI.Art(frame, "Ratings", LEFT + 112, -264 - index * 17, 13, 13, "OVERLAY")
+
+    art:SetTexCoord((index - 1) / 4, index / 4, 0, 1)
+    part.key[index] = { art, UI.Line(frame, "GameFontHighlightSmall", LEFT + 131, -265 - index * 17, 300) }
+    part.key[index][2]:SetText(text)
+    part.key[index][2]:SetTextColor(0.72, 0.67, 0.74)
+  end
+
+  part.auto = UI.Tick(frame, "Take Echoes for me", 0, -325, SIDE, function(on) BN.opt.echoes = on end)
+  UI.Tip(part.auto, "Take Echoes for me", "When a choice comes up it says what it takes and why, waits a moment for your No, and takes it. While something on your list is missing it "
+    .. "rolls again, and keeps some rerolls for later. Your specialization at level 10, a choice after an orb and an Echo from your memory that isn't on your list always stay yours.")
+  part.autoTalents = UI.Tick(frame, "Learn talents for me", 0, -347, SIDE, function(on) BN.opt.talents = on end)
+  UI.Tip(part.autoTalents, "Learn talents for me", "Puts new talent points where the build that you follow wants them. You see it a few seconds before, with a No. Without this the pointer "
+    .. "has a button for it.")
+  part.foot = UI.Label(frame, "GameFontHighlightSmall", LEFT + 4, -347, MAIN - 8)
+  part.foot:SetTextColor(0.75, 0.7, 0.77)
+end
+
+-- Swap: what isn't in the build, and the last choices
+local function SwapItems(progress)
+  local list = {}
+
+  list[1] = { text = (progress.others[1] and "One orb takes a stack away, and you choose again. " or "Nothing to swap, all your Echoes are in this build. ") .. UI.GREY .. "You have "
+    .. BN.Plural(Echoes.Orbs(), "orb") .. ".|r" }
+
+  for _, one in ipairs(progress.others) do
+    local id
+
+    -- the poorest copy goes
+    for number in pairs(one.ids) do
+      if not id or Echoes.Quality(number) < Echoes.Quality(id) then
+        id = number
+      end
+    end
+
+    list[#list + 1] = { id = id, spell = id, quality = Echoes.Quality(id), name = one.name, icon = one.echo and one.echo.icon, text = Echoes.Color(one.name, one.best) .. (one.count
+      > 1 and " x" .. one.count or "") .. UI.GREY .. "   not on your list|r" }
+  end
+
+  for index, pick in ipairs(BN.Under(BN.me, "picks")) do
+    if index == 1 then
+      list[#list + 1] = { text = UI.GREY .. "The last choices|r" }
+    end
+
+    local over, icons = {}, {}
+
+    for at, id in ipairs(type(pick.over) == "table" and pick.over or {}) do
+      over[at] = Echoes.Color(GetSpellInfo(id) or "Echo", Echoes.Quality(id))
+      icons[at] = format("|T%s:13|t", select(3, GetSpellInfo(id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+    end
+
+    list[#list + 1] = { text = UI.GREY .. BN.Tongue(format("Level %d:", pick.level or 0)) .. "|r " .. BN.Tongue(pick.text)
+        .. (over[1] and UI.GREY .. ", " .. BN.Tongue("not") .. "|r " .. table.concat(icons, " ") or ""),
+      tipTitle = over[1] and pick.text, tip = over[1] and "Passed over: " .. table.concat(over, BN.Tongue(" and ")) .. ".\n\nMoo's Web shows all choices of this life." or nil }
+  end
+
+  return list
+end
+
+-- the ratings of the build that shows
+local function Rated(build)
+  -- a guess has no ratings, because nobody has played it
+  if build.guess then
+    rated, ratedFor, ratedAt = nil, build, build.at
+  elseif ratedFor ~= build or not preview and ratedAt ~= build.at then
+    rated, ratedFor, ratedAt = BN.Know.Of(build), build, build.at
+  end
+
+  part.ratings:Set(not editing and rated or nil)
+  UI.Show(part.rates, not editing and rated)
+end
+
+local function Card(build, mine)
+  local color = RAID_CLASS_COLORS[build.class] or { r = 1, g = 1, b = 1 }
+  local own = build.class == BN.class
+  local progress = mine and own and Echoes.Progress(build)
+
+  BN.Verbatim(part.name, build.name)
+  part.name:SetTextColor(color.r, color.g, color.b)
+
+  if build.guess then
+    part.by:SetText(format("%s%s. ", BN.CLASSES[build.class], ArmorWord(build)) .. UI.EMBER .. BN.Tongue(build.guess == "gear" and "Its gear is real, the rest is a guess." or "Nobody has shared one yet: a guess.") .. "|r")
+  else
+    part.by:SetText(format("%s, %s, %s%s%s%s", BN.CLASSES[build.class], lower(BN.Goal(build.goal)[2]), lower(BN.Role(build.role)[2]), ArmorWord(build), build.by and build.by ~= BN.name
+      and build.by ~= "" and ", by " .. build.by or "", mine and build.shared and UI.GREEN .. ", shared|r" or ""))
+  end
+
+  if progress then
+    part.bar:Set(progress.want > 0 and progress.have / progress.want or 0, format("%d of %d Echoes", progress.have, progress.want))
+  else
+    -- what it takes to get there
+    local like = own and #build.echoes > 0 and BN.Know.Of(build)
+
+    part.bar:Set(0, like and format("%s, %s%s", BN.Plural(#build.echoes, "Echo", "Echoes"), like.cost.missing == 0 and "no tome missing" or format("%s missing", BN.Plural(like.cost.missing,
+      "tome")), like.cost.priced > 0 and format(", about %s", BN.Money(like.cost.gold)) or "") or format("%s, %s, %s", BN.Plural(#build.echoes, "Echo", "Echoes"), BN.Plural(#(build.affixes
+      or {}), "affix", "affixes"), BN.Plural(#(build.stats or {}), "stat")))
+  end
+
+  if preview then
+    part.follow:Look("main")
+    part.follow:Words(own and "Save and follow" or "Save it")
+    part.follow:Usable(true)
+  else
+    local on = build == BN.Build()
+
+    part.follow:Look(on and "on" or editing and "plain" or "main")
+    part.follow:Words(on and "Following" or "Follow")
+    part.follow:Usable(own)
+  end
+
+  Rated(build)
+  part.edit:Words(editing and "Done" or "Edit")
+  part.edit:Look(editing and "main" or "quiet")
+
+  return progress
+end
+
+-- the tab Talents
+local function Trees(build, mine)
+  local own = build.class == BN.class
+  local state = own and Talents.State(build)
+  local button = mine and not editing and Talents.Button(build)
+  local open = own and (editing or build.talents ~= nil)
+  local short, sum = Talents.Short(build.talents)
+
+  UI.Show(part.trees, open)
+  UI.Show(part.take, mine and own and not open)
+  UI.Show(part.learn, button)
+  UI.Show(part.points, open)
+
+  for _, one in ipairs({ part.mine, part.clear }) do
+    UI.Show(one, editing and own)
+  end
+
+  if open then
+    part.trees:Set(Talents.Ranks(build.talents), mine and state and state.ranks or nil, editing)
+  end
+
+  if button then
+    part.learn:Words(button[1])
+    part.learn:Usable(button[2] ~= nil)
+  end
+
+  part.blank:SetText(open and "" or not own and (build.talents and format("Only a %s can see these trees.\n\n%s", lower(BN.CLASSES[build.class]), short) or "No talents in it.")
+    or build.guess and "Nobody has shared talents for this class yet." or mine and "No talents in this build yet." or "No talents in it.")
+  part.points:SetText(editing and format("%s of %d points. Click: one more. Right-click: one less.", sum > Talents.Most() and UI.EMBER .. sum .. "|r" or sum, Talents.Most()) or not mine and format("%d points", sum) or state and
+    (state.done == state.total and "You have all of them." or format("You have %d of %d.%s", state.done, state.total, state.elsewhere > 0 and format(" %s elsewhere.", BN.Plural(
+    state.elsewhere, "point is", "points are")) or state.free == 0 and " More come with your next level." or "")) or "")
+end
+
+-- the line about armor on the tab Stats
+local function Wears(build, mine)
+  local armor = BN.Armor(build.armor)
+
+  if not armor then
+    return UI.GREY .. "Armor type: any|r"
+  elseif not mine or build.class ~= BN.class then
+    return "Armor type: " .. armor[2]
+  end
+
+  local count, others = BN.WornArmor(armor[1])
+
+  return count == 8 and format("Armor type: %s.  %sAll 8 pieces.|r", armor[2], UI.GREEN) or format("Armor type: %s.  %sYou wear %d of 8, not yet: %s|r", armor[2], UI.GREY, count,
+    lower(table.concat(others, ", ")))
+end
+
+local HINTS = { echoes = "Find one to add: its name or what it does", affixes = "Find one: its name or what it does" }
+
+function page.refresh()
+  local build, mine = Shown()
+
+  editing = editing and mine
+  part.where:Refresh()
+
+  local count = Sides(build)
+  local progress = build and Card(build, mine)
+
+  if tab == "swap" and not progress then
+    tab = "echoes"
+  end
+
+  local typing = editing and (tab == "echoes" or tab == "affixes")
+  -- an empty build begins with something to choose from
+  local adding = typing and (words ~= "" or browsing or #build[tab] == 0)
+
+  for _, one in ipairs({ part.card, part.box }) do
+    UI.Show(one, build)
+  end
+
+  part.tabs:Show(build)
+  part.tabs:Refresh()
+  UI.Show(part.tabs.buttons[SWAP], progress)
+  part.tabs.buttons[SWAP]:Words(progress and progress.others[1] and format("Swap (%d)", #progress.others) or "Swap")
+
+  for _, one in ipairs({ part.goal, part.role }) do
+    one:Show(editing)
+    one:Refresh()
+  end
+
+  for _, name in ipairs({ "fits", "as", "copy", "rename", "drop" }) do
+    UI.Show(part[name], editing)
+  end
+
+  UI.Show(part.by, not editing)
+  UI.Show(part.bar, not editing)
+  UI.Show(part.share, mine and not editing)
+  UI.Show(part.edit, mine)
+  UI.Show(part.add, typing)
+  UI.Show(part.kind, tab == "affixes" and build)
+  UI.Show(part.twice, tab == "affixes" and build and not typing)
+  part.kind:Refresh()
+  part.add:SetWidth(MAIN - (tab == "affixes" and 218 or 96))
+  part.browse:ClearAllPoints()
+  part.browse:SetPoint("TOPLEFT", LEFT + MAIN - (tab == "affixes" and 214 or 92), -318)
+  UI.Show(part.browse, typing and #build[tab] > 0)
+  part.browse:Words(typing and (adding and format("My list (%d)", #build[tab]) or "Add more") or "")
+  part.add.hint:SetText(HINTS[tab] or "")
+
+  -- nothing chosen
+  local others = where == "others" and source ~= "top"
+  local trouble = others and BN.Channel.Trouble()
+
+  UI.Show(part.bull, not build)
+  UI.Show(part.first, not build and (count == 0 and where == "mine" or others and source == "all"))
+  part.first:Words(where == "others" and "Look at Moophisto's pick" or "New build")
+
+  for _, line in ipairs(part.key) do
+    UI.Show(line[1], not build and others)
+    UI.Show(line[2], not build and others)
+  end
+  part.none:SetText(build and "" or trouble or where == "others" and "Click a build at the left to look at it. The best ones are at the top." .. (others and Looking() and format(
+    "\n\nPlayers who share one have up to %d seconds to answer.", LOOKING) or "") or count > 0 and "Click a build at the left to look at it." or
+    "A build says which Echoes, talents and gear you want.\nI find the Echoes for you while you level.")
+
+  for _, name in ipairs({ "trees", "take", "learn", "points", "mine", "clear" }) do
+    UI.Show(part[name], false)
+  end
+
+  part.blank:SetText("")
+
+  if build then
+    UI.Show(part.finds, adding)
+    UI.Show(part.echoes, tab == "echoes" and not adding)
+    UI.Show(part.affixes, tab == "affixes" and not adding)
+    UI.Show(part.stats, tab == "stats")
+    UI.Show(part.swap, tab == "swap")
+    UI.Show(part.gear, tab == "gear")
+    UI.Show(part.skills, tab == "skills")
+
+    if adding then
+      part.finds:Set(Finds(build), "Nothing has these words.")
+    elseif tab == "echoes" then
+      part.echoes:Set(EchoItems(build), mine and "No Echo on the list yet. Click Edit to add some." or "No Echoes in it.")
+    elseif tab == "affixes" then
+      part.affixes:Set(AffixItems(build), kind ~= 0 and #build.affixes > 0 and "None of this kind on the list." or mine and "No affix on the list yet. Click Edit to add some." or
+        "No affixes in it.")
+    elseif tab == "gear" then
+      part.gear:Draw(build, mine)
+    elseif tab == "skills" then
+      part.skills:Draw(build, realOf and realOf[1] == build and realOf[2] or rated and rated.setup)
+    elseif tab == "talents" then
+      Trees(build, mine)
+    elseif tab == "stats" then
+      local list, has = {}, {}
+
+      part.armor:Show(editing)
+      part.armor:Refresh()
+      UI.Show(part.armorWord, editing)
+      UI.Show(part.wears, not editing)
+      part.wears:SetText(Wears(build, mine))
+
+      for place, key in ipairs(build.stats or {}) do
+        has[key] = place
+        list[place] = { place = place, name = BN.Stat(key).name, now = build.class == BN.class and BN.StatNow(key) or "" }
+      end
+
+      part.order:Set(list, editing and "Click a stat at the right.\nThe first one counts most." or mine and "No stats yet. Click Edit to choose some." or "No stats in it.")
+
+      for index, stat in ipairs(BN.STATS) do
+        UI.Show(part.chips[index], editing)
+        part.chips[index]:Look(has[stat.key] and "on" or "quiet")
+      end
+    else
+      part.swap:Set(SwapItems(progress), "")
+    end
+  end
+
+  -- below
+  local rerolls, banishes, freezes = Echoes.Tools()
+  local rival = Echoes.Rival()
+
+  part.auto:Set(BN.opt.echoes)
+  part.autoTalents:Set(BN.opt.talents)
+  part.foot:SetText(rival and BN.opt.echoes and UI.EMBER .. rival .. "|r" or BN.Build() and BN.opt.talents and not BN.Build().talents and tab == "talents" and UI.EMBER ..
+    "The build that you follow has no talents yet, so I can't learn any. Click Talents, then Edit, to plan them.|r" or format(
+    "%s\n%s, the last %d stay for later. %s, %s.", not BN.Build() and "Follow a build first." or BN.opt.echoes and format(
+    "The bar says what it takes, and why. You have %d seconds for a No.", BN.opt.think) or "Off: the pointer says which one to pick.", BN.Plural(rerolls, "reroll"), BN.opt.keep, BN.Plural(
+    banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")))
+  BN.HeadLine(BN.Build() and "You follow " .. BN.Build().name or "")
+end
+
+function page.show(more)
+  editing = false
+  Write()
+
+  -- somebody without a build sees the ones of others first
+  if more == "others" or where == "mine" and not BN.Builds()[1] then
+    where = "others"
+  end
+
+  if where == "others" then
+    preview, previewOf = nil, nil
+    AskOthers()
+  end
+end
+
+BN.Start(function()
+  -- reads what the Echoes do, a few at a time, so that they can be found by it
+  BN.Every(0.2, function()
+    local build = editing and BN.PageOpen("tomes") and Shown()
+
+    if build then
+      Echoes.Learn(build.class)
+    end
+  end)
+end)
+
+BN.Page(page)

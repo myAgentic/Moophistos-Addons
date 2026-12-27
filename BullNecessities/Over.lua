@@ -1,0 +1,1011 @@
+-- The map over the screen (beta): the game's own map, see-through and in the middle, with you in the middle of it and always the way around that you
+-- know, like in Diablo 2. In dungeons and raids it shows where the bosses are, and arrows run along the shortest way to the nearest one that's
+-- still alive. The minimap is gone meanwhile.
+--
+-- Where the bosses are comes from Ebonhold's own Adventure Journal. Where one can walk comes from Data\Paths.lua as a start, and from every step that
+-- you take: Ebonhold has changed some dungeons and changes more of them over time, so the ways that you've walked yourself count more.
+
+local _, BN = ...
+
+local UI = BN.UI
+local cos, floor, max, min, sin, sqrt = math.cos, math.floor, math.max, math.min, math.sin, math.sqrt
+local byte, format, sub = string.byte, string.format, string.sub
+
+local WIDTH, HEIGHT = 560, 420          -- how big it is at 100%
+local WIDE, HIGH = 1002, 668            -- the part of the game's map pictures that has something on it
+local INSIDE, OUTSIDE = 1.5, 0.32       -- dots on the screen for a yard, in dungeons and out in the world
+local UNKNOWN = 700                     -- yards from one side to the other for a map that nobody has measured
+local STEP = 7                          -- yards between two points that are learned from your steps
+local JOIN = 5                          -- a point that's this close counts as the same one
+local LEAP = 40                         -- further than this in one go was no walk
+local MOST = 700                        -- points that are learned for one map
+local OWN, SURE = 0.6, 0.8              -- how long a yard counts on a way that you've walked, and on one that creatures walk
+local STAIRS = 15                       -- yards from one floor to the next
+local GAP, SPEED = 26, 34               -- dots between two of the running arrows, and how fast they are
+local NEAR = 70                         -- further away from every known way than this it only points
+
+local Over = {}
+
+BN.Over = Over
+
+local frame, clip, child, board, me, words, note
+local tiles, extras, lines, arrows, pins, friends = {}, {}, {}, {}, {}, {}
+local file, level = "", 0               -- the map that is shown, and its floor
+local yards = UNKNOWN                   -- how wide it is in yards
+local zoom = 1                          -- dots on the screen for a dot of the game's picture
+local net, netFile                      -- the ways of this map: { x, y, floor, next = { { point, yards } } }
+local route = {}                        -- points { x, y } from you to where it goes
+local goal                              -- { name, yards, floor }
+local living                            -- a boss of this map that's alive, wherever he is
+local dead = {}                         -- bosses that have died while you were there
+local last                              -- the learned point where you were last
+local hidden = false                    -- have we hidden the minimap?
+local shownAt = -99                     -- since when it's on the screen
+local SAYS = 12                         -- so many seconds it says how to get rid of it
+local FIGHT = 0.35                      -- how much of it is left during a fight
+local turn = 0
+
+-- The maps of the game
+
+-- The floor that the game shows. Some dungeons begin with a map without a floor, then theirs count one too much.
+local function Floor()
+  local now = GetCurrentMapDungeonLevel and GetCurrentMapDungeonLevel() or 0
+  local terrain = DungeonUsesTerrainMap and DungeonUsesTerrainMap()
+
+  if terrain and terrain ~= 0 then
+    now = now - 1
+  end
+
+  return max(now, 0)
+end
+
+local function Inside()
+  local inside, kind = IsInInstance()
+
+  return inside and (kind == "party" or kind == "raid") and kind or nil
+end
+
+local function MapOpen()
+  return WorldMapFrame:IsShown() and WorldMapFrame:GetAlpha() > 0.05
+end
+
+-- where you are on the map that's shown, both from 0 to 1, or nil
+local function Me()
+  local x, y = GetPlayerMapPosition("player")
+
+  if x and (x > 0 or y > 0) then
+    return x, y
+  end
+
+  local path = BN.PATHS[file]
+  local size = path and path.floors[level]
+
+  -- a map that doesn't say it, but that we've measured
+  if size and _G.EbonholdGetPlayerPosition then
+    local north, west = _G.EbonholdGetPlayerPosition()
+
+    if type(north) == "number" and type(west) == "number" then
+      x, y = (size[1] - west) / size[3], (size[2] - north) / (size[3] * HIGH / WIDE)
+
+      return x > 0 and x < 1 and y > 0 and y < 1 and x or nil, y
+    end
+  end
+end
+
+-- The bosses of this map: { name, floor, x, y, icon }, out of Ebonhold's journal
+local bossesOf = {}
+
+local function Bosses()
+  if bossesOf[file] then
+    return bossesOf[file]
+  end
+
+  local journal = BN.Part("Journal", "INSTANCES")
+
+  if type(journal) ~= "table" then
+    journal = BN.Part("JournalData", "instances")
+  end
+
+  if type(journal) ~= "table" then
+    return {}
+  end
+
+  local list = {}
+
+  for _, one in ipairs(journal) do
+    if type(one) == "table" and one.file == file then
+      for _, boss in ipairs(type(one.bosses) == "table" and one.bosses or {}) do
+        local pin = boss.pin
+
+        if type(pin) == "table" and tonumber(pin[2]) and tonumber(pin[3]) then
+          list[#list + 1] = { name = boss.name or "?", floor = tonumber(pin[1]) or 0, x = pin[2], y = pin[3], icon = boss.icon and "Interface\\Icons\\" .. boss.icon or nil }
+        end
+      end
+    end
+  end
+
+  bossesOf[file] = list
+
+  return list
+end
+
+-- Ebonhold writes some of its bosses in two ways, one in its journal and one in its other texts
+local ALSO = {}
+
+-- all: he's only dead when every one of these is
+for _, one in ipairs({ { "Skarvold & Dalronn", "Skarvald & Dalronn", "Skarvald the Constructor & Dalronn the Controller", all = { "Skarvald the Constructor", "Dalronn the Controller" } },
+  { "Ramnstein", "Ramstein", "Ramstein the Gorger" }, { "Salram", "Salramm", "Salramm the Fleshcrafter" }, { "Ghaz'rilla", "Gahz'rilla" },
+  { "Blood Council", "Blood Prince Council" } }) do
+  for _, name in ipairs(one) do
+    ALSO[BN.Plain(name)] = one
+  end
+end
+
+-- Is he dead? The server's own list says it where it has one, and otherwise the fight log.
+local function Dead(boss)
+  local names = ALSO[BN.Plain(boss.name)] or { boss.name }
+  local all = names.all ~= nil
+
+  for _, name in ipairs(names.all or {}) do
+    all = all and dead[BN.Plain(name)] or false
+  end
+
+  if all then
+    return true
+  end
+
+  for _, name in ipairs(names) do
+    local plain = BN.Plain(name)
+
+    if dead[plain] then
+      return true
+    end
+
+    for _, one in ipairs(select(2, BN.BossList()) or {}) do
+      if one.dead and BN.Plain(one.name) == plain then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- The ways
+
+local WHERE
+
+local function Letters(text, at)
+  if not WHERE then
+    WHERE = {}
+
+    local abc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
+
+    for index = 1, 64 do
+      WHERE[byte(abc, index)] = index - 1
+    end
+  end
+
+  return (WHERE[byte(text, at)] or 0) * 64 + (WHERE[byte(text, at + 1)] or 0)
+end
+
+local function Size(on)
+  local path = BN.PATHS[file]
+  local size = path and path.floors[on]
+
+  if size then
+    return size[3]
+  end
+
+  local zone = BN.zone
+
+  return not Inside() and zone and zone.key == file and zone.left - zone.right or UNKNOWN
+end
+
+-- how many yards lie between two places of this map
+local function Yards(x1, y1, x2, y2, wide)
+  return sqrt(((x1 - x2) * wide) ^ 2 + ((y1 - y2) * wide * HIGH / WIDE) ^ 2)
+end
+
+local function Tie(a, b, far)
+  net[a].next[#net[a].next + 1] = { b, far }
+  net[b].next[#net[b].next + 1] = { a, far }
+end
+
+local function Learned()
+  return BN.Under(BN.Under(BN.db, "ways"), file)
+end
+
+local function Far(a, b, part)
+  local one, two = net[a], net[b]
+
+  if one.floor ~= two.floor then
+    return STAIRS
+  end
+
+  return Yards(one.x, one.y, two.x, two.y, Size(one.floor)) * part
+end
+
+-- the net of this map: what has come with the addon, and what you've walked
+local function Net()
+  if netFile == file and net then
+    return net
+  end
+
+  net, netFile, last = {}, file, nil
+
+  local path = Inside() and BN.PATHS[file]
+
+  if path then
+    for at = 1, #path.points, 5 do
+      net[#net + 1] = { floor = tonumber(sub(path.points, at, at)) or 0, x = Letters(path.points, at + 1) / 4095, y = Letters(path.points, at + 3) / 4095, next = {} }
+    end
+
+    local count = 0
+
+    for at = 1, #path.pairs, 4 do
+      local a, b = Letters(path.pairs, at) + 1, Letters(path.pairs, at + 2) + 1
+
+      count = count + 1
+
+      if net[a] and net[b] then
+        Tie(a, b, Far(a, b, count <= path.walked and SURE or 1))
+      end
+    end
+  end
+
+  -- your own: { points = { floor * 10^8 + x * 10^4 + y }, pairs = { a * 1000 + b } }
+  local own = Inside() and Learned() or {}
+  local first = #net
+
+  net.first = first
+
+  for _, one in ipairs(type(own.points) == "table" and own.points or {}) do
+    local on = floor(one / 1e8)
+
+    net[#net + 1] = { floor = on, x = floor((one - on * 1e8) / 1e4) / 9999, y = one % 1e4 / 9999, next = {}, own = true }
+  end
+
+  for _, one in ipairs(type(own.pairs) == "table" and own.pairs or {}) do
+    local a, b = first + floor(one / 1000), first + one % 1000
+
+    if net[a] and net[b] then
+      Tie(a, b, Far(a, b, OWN))
+    end
+  end
+
+  -- both nets are one where they touch
+  for index = first + 1, #net do
+    local one, best, bestFar = net[index], nil, nil
+
+    for other = 1, first do
+      if net[other].floor == one.floor then
+        local far = Yards(one.x, one.y, net[other].x, net[other].y, Size(one.floor))
+
+        if far < 14 and (not best or far < bestFar) then
+          best, bestFar = other, far
+        end
+      end
+    end
+
+    if best then
+      Tie(index, best, bestFar)
+    end
+  end
+
+  return net
+end
+
+local function Nearest(x, y, on, own)
+  local best, bestFar
+  local wide = Size(on)
+
+  for index = own and (net.first or 0) + 1 or 1, #net do
+    local one = net[index]
+
+    if one.floor == on then
+      local far = Yards(x, y, one.x, one.y, wide)
+
+      if not best or far < bestFar then
+        best, bestFar = index, far
+      end
+    end
+  end
+
+  return best, bestFar
+end
+
+-- a step of yours in a dungeon: it's remembered, for all of your characters
+local function Learn(x, y)
+  if not Inside() or UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then
+    last = nil
+    return
+  end
+
+  Net()
+
+  local wide = Size(level)
+  local before = last and net[last]
+
+  if before and before.floor == level then
+    local far = Yards(x, y, before.x, before.y, wide)
+
+    if far < STEP then
+      return
+    elseif far > LEAP then
+      last, before = nil, nil
+    end
+  end
+
+  local own = Learned()
+
+  own.points, own.pairs = type(own.points) == "table" and own.points or {}, type(own.pairs) == "table" and own.pairs or {}
+
+  local now, far = Nearest(x, y, level, true)
+
+  if not now or far > JOIN then
+    if #own.points >= MOST then
+      last = now
+      return
+    end
+
+    own.points[#own.points + 1] = level * 1e8 + floor(x * 9999 + 0.5) * 1e4 + floor(y * 9999 + 0.5)
+    net[#net + 1] = { floor = level, x = x, y = y, next = {}, own = true }
+    now = #net
+
+    local other, away = nil, nil
+
+    for index = 1, net.first do
+      if net[index].floor == level then
+        local this = Yards(x, y, net[index].x, net[index].y, wide)
+
+        if this < 14 and (not away or this < away) then
+          other, away = index, this
+        end
+      end
+    end
+
+    if other then
+      Tie(now, other, away)
+    end
+  end
+
+  if before and last ~= now then
+    for _, one in ipairs(net[last].next) do
+      if one[1] == now then
+        one[2] = min(one[2], Far(last, now, OWN))
+        last = now
+        return
+      end
+    end
+
+    own.pairs[#own.pairs + 1] = (last - net.first) * 1000 + now - net.first
+    Tie(last, now, Far(last, now, OWN))
+  end
+
+  last = now
+end
+
+-- The shortest way from a point to each other one. Few hundred points, twice a second at most, so the simple way of doing it is fast enough.
+local function Spread(from)
+  local far, before, open, count = { [from] = 0 }, {}, { from }, 1
+
+  while count > 0 do
+    local at, best = 1, far[open[1]]
+
+    for index = 2, count do
+      if far[open[index]] < best then
+        at, best = index, far[open[index]]
+      end
+    end
+
+    local now = open[at]
+
+    open[at], open[count], count = open[count], nil, count - 1
+
+    for _, one in ipairs(net[now].next) do
+      local this = best + one[2]
+
+      if not far[one[1]] or this < far[one[1]] - 1e-6 then
+        if not far[one[1]] then
+          count = count + 1
+          open[count] = one[1]
+        end
+
+        far[one[1]], before[one[1]] = this, now
+      end
+    end
+  end
+
+  return far, before
+end
+
+-- Works out where the way goes: in a dungeon to the boss that's nearest on foot, out in the world to where the hand points.
+local function Way(x, y)
+  local list = {}
+
+  goal, living = nil, nil
+
+  if not Inside() then
+    local target = BN.Target()
+    local zone = BN.zone
+
+    if target and zone and zone.key == file and target.map == zone.map then
+      local px, py = BN.Percent(zone, target.x, target.y)
+
+      if px > 0 and px < 100 and py > 0 and py < 100 then
+        goal = { yards = Yards(x, y, px / 100, py / 100, yards), floor = level, x = px / 100, y = py / 100 }
+        list = { { x, y }, { px / 100, py / 100 } }
+      end
+    end
+
+    return list
+  elseif not BN.opt.overroute then
+    return list
+  end
+
+  Net()
+
+  local alive = {}
+
+  for _, boss in ipairs(Bosses()) do
+    if not Dead(boss) then
+      alive[#alive + 1] = boss
+    end
+  end
+
+  living = alive[1]
+
+  if not living then
+    return list
+  end
+
+  local from, off = Nearest(x, y, level)
+  local best, bestFar, bestAt, far, before
+
+  if from and off < NEAR then
+    far, before = Spread(from)
+
+    for _, boss in ipairs(alive) do
+      local at, gap = Nearest(boss.x, boss.y, boss.floor)
+      local this = at and gap < NEAR and far[at] and far[at] + gap
+
+      if this and (not best or this < bestFar) then
+        best, bestFar, bestAt = boss, this, at
+      end
+    end
+  end
+
+  if not best then
+    -- nobody knows a way: it only points to the nearest one on this floor
+    for _, boss in ipairs(alive) do
+      local this = boss.floor == level and Yards(x, y, boss.x, boss.y, yards)
+
+      if this and (not best or this < bestFar) then
+        best, bestFar = boss, this
+      end
+    end
+
+    if best then
+      goal = { name = best.name, yards = bestFar, floor = level, x = best.x, y = best.y, guess = true }
+      list = { { x, y }, { best.x, best.y } }
+    end
+
+    return list
+  end
+
+  goal = { name = best.name, yards = bestFar + off, floor = best.floor, x = best.x, y = best.y }
+
+  local back, at = {}, bestAt
+
+  while at do
+    back[#back + 1] = at
+    at = before[at]
+  end
+
+  list[1] = { x, y }
+
+  -- only as far as it's on this floor. Where it leaves it there are stairs.
+  for index = #back, 1, -1 do
+    local one = net[back[index]]
+
+    if one.floor ~= level then
+      goal.stairs = list[#list]
+      goal.next = one.floor
+      return list
+    end
+
+    list[#list + 1] = { one.x, one.y }
+  end
+
+  list[#list + 1] = { best.x, best.y }
+
+  -- you're already past the first points: it doesn't send you back to them
+  while #list > 2 and Yards(x, y, list[2][1], list[2][2], yards) + 2 > Yards(x, y, list[3][1], list[3][2], yards) do
+    table.remove(list, 2)
+  end
+
+  return list
+end
+
+-- Drawing
+
+-- turns a picture to the left by an angle. c and s: half of its cosine and half of its sine
+local function Spin(texture, c, s)
+  texture:SetTexCoord(0.5 - c + s, 0.5 - c - s, 0.5 - c - s, 0.5 + c - s, 0.5 + c + s, 0.5 - c + s, 0.5 + c - s, 0.5 + c + s)
+end
+
+function BN.Turn(texture, angle)
+  Spin(texture, cos(angle) / 2, sin(angle) / 2)
+end
+
+-- from a place on the map to dots from the middle of the board
+local function Dots(x, y)
+  return (x - 0.5) * WIDE * zoom, (0.5 - y) * HIGH * zoom
+end
+
+local function Texture(pool, index, layer, path)
+  local one = pool[index]
+
+  if not one then
+    one = board:CreateTexture(nil, layer)
+    pool[index] = one
+
+    if path then
+      one:SetTexture(path)
+    end
+  end
+
+  one:Show()
+
+  return one
+end
+
+local function HideFrom(pool, index)
+  for at = index, #pool do
+    pool[at]:Hide()
+  end
+end
+
+-- the game's picture of this map: twelve tiles, and out in the world what you've discovered of it
+local function Tiles()
+  local name = level > 0 and file .. level .. "_" or file
+
+  for index = 1, 12 do
+    local tile = Texture(tiles, index, "BACKGROUND")
+    local column, row = (index - 1) % 4, floor((index - 1) / 4)
+
+    tile:SetTexture(format("Interface\\WorldMap\\%s\\%s%d", file, name, index))
+    tile:SetWidth(256 * zoom)
+    tile:SetHeight(256 * zoom)
+    tile:ClearAllPoints()
+    tile:SetPoint("TOPLEFT", board, "CENTER", (column * 256 - WIDE / 2) * zoom, (HIGH / 2 - row * 256) * zoom)
+  end
+
+  local used = 0
+
+  for index = 1, not Inside() and GetNumMapOverlays and GetNumMapOverlays() or 0 do
+    local texture, width, height, left, top = GetMapOverlayInfo(index)
+
+    if texture and texture ~= "" and (width or 0) > 0 and (height or 0) > 0 then
+      local across = math.ceil(width / 256)
+
+      for row = 0, math.ceil(height / 256) - 1 do
+        for column = 0, across - 1 do
+          used = used + 1
+
+          local piece = Texture(extras, used, "BORDER")
+          local w, h = min(256, width - column * 256), min(256, height - row * 256)
+          -- their pictures are as big as the next power of two
+          local fullW, fullH = 16, 16
+
+          while fullW < w do fullW = fullW * 2 end
+          while fullH < h do fullH = fullH * 2 end
+
+          piece:SetTexture(texture .. (row * across + column + 1))
+          piece:SetTexCoord(0, w / fullW, 0, h / fullH)
+          piece:SetWidth(w * zoom)
+          piece:SetHeight(h * zoom)
+          piece:ClearAllPoints()
+          piece:SetPoint("TOPLEFT", board, "CENTER", (left + column * 256 - WIDE / 2) * zoom, (HIGH / 2 - top - row * 256) * zoom)
+        end
+      end
+    end
+  end
+
+  HideFrom(extras, used + 1)
+end
+
+local function Pins()
+  local used = 0
+
+  for _, boss in ipairs(Inside() and Bosses() or {}) do
+    if boss.floor == level then
+      used = used + 1
+
+      local pin = pins[used]
+
+      if not pin then
+        pin = CreateFrame("Frame", nil, board)
+        pin:SetWidth(24)
+        pin:SetHeight(24)
+        pin.icon = pin:CreateTexture(nil, "ARTWORK")
+        pin.icon:SetPoint("TOPLEFT", 3, -3)
+        pin.icon:SetPoint("BOTTOMRIGHT", -3, 3)
+        pin.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+        pin.ring = pin:CreateTexture(nil, "BORDER")
+        pin.ring:SetTexture(BN.ART .. "Dot")
+        pin.ring:SetAllPoints()
+        pin.cross = pin:CreateTexture(nil, "OVERLAY")
+        pin.cross:SetTexture(BN.ART .. "Cross")
+        pin.cross:SetVertexColor(0.95, 0.3, 0.2)
+        pin.cross:SetAllPoints()
+        pin.name = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        pin.name:SetPoint("TOP", pin, "BOTTOM", 0, -1)
+        pins[used] = pin
+      end
+
+      local gone = Dead(boss)
+      local next = goal and goal.name == boss.name
+
+      pin.icon:SetTexture(boss.icon or "Interface\\TargetingFrame\\UI-TargetingFrame-Skull")
+      pin.icon:SetVertexColor(gone and 0.4 or 1, gone and 0.4 or 1, gone and 0.4 or 1)
+      pin.ring:SetVertexColor(next and 1 or 0.75, next and 0.78 or 0.2, next and 0.2 or 0.14)
+      UI.Show(pin.cross, gone)
+      pin.name:SetText(gone and "" or boss.name)
+      pin:ClearAllPoints()
+      pin:SetPoint("CENTER", board, "CENTER", Dots(boss.x, boss.y))
+      pin:Show()
+    end
+  end
+
+  HideFrom(pins, used + 1)
+end
+
+-- the way itself, a dark line below a golden one
+local function Lines()
+  local used = 0
+
+  for index = 1, #route - 1 do
+    local x1, y1 = Dots(route[index][1], route[index][2])
+    local x2, y2 = Dots(route[index + 1][1], route[index + 1][2])
+
+    for _, look in ipairs({ { 9, 0.12, 0.05, 0.02, 0.8 }, { 4, 1, 0.74, 0.22, 0.95 } }) do
+      used = used + 1
+
+      local line = Texture(lines, used, look[1] == 9 and "BORDER" or "ARTWORK", BN.ART .. "Thread")
+
+      line:SetDrawLayer(look[1] == 9 and "BORDER" or "ARTWORK")
+      line:SetVertexColor(look[2], look[3], look[4], look[5])
+      UI.Stretch(line, board, x1, y1, x2, y2, look[1] * 4)
+    end
+  end
+
+  HideFrom(lines, used + 1)
+end
+
+-- the arrows that run along it
+local function Run()
+  local used, at = 0, turn % GAP
+
+  for index = 1, #route - 1 do
+    local x1, y1 = Dots(route[index][1], route[index][2])
+    local x2, y2 = Dots(route[index + 1][1], route[index + 1][2])
+    local long = sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
+
+    if long > 0.5 then
+      local c, s = (x2 - x1) / long, (y2 - y1) / long
+
+      while at <= long and used < 80 do
+        used = used + 1
+
+        local arrow = Texture(arrows, used, "OVERLAY", BN.ART .. "Chevron")
+
+        arrow:SetWidth(13)
+        arrow:SetHeight(13)
+        arrow:ClearAllPoints()
+        arrow:SetPoint("CENTER", board, "CENTER", x1 + c * at, y1 + s * at)
+        -- its picture points to the right
+        Spin(arrow, c / 2, s / 2)
+        at = at + GAP
+      end
+
+      at = at - long
+    end
+  end
+
+  HideFrom(arrows, used + 1)
+end
+
+local function Friends()
+  local used = 0
+
+  for index = 1, GetNumPartyMembers() do
+    local x, y = GetPlayerMapPosition("party" .. index)
+
+    if x and (x > 0 or y > 0) then
+      used = used + 1
+
+      local dot = Texture(friends, used, "OVERLAY", BN.ART .. "Dot")
+      local color = RAID_CLASS_COLORS[select(2, UnitClass("party" .. index)) or ""] or { r = 0.4, g = 0.8, b = 1 }
+
+      dot:SetVertexColor(color.r, color.g, color.b)
+      dot:SetWidth(9)
+      dot:SetHeight(9)
+      dot:ClearAllPoints()
+      dot:SetPoint("CENTER", board, "CENTER", Dots(x, y))
+    end
+  end
+
+  HideFrom(friends, used + 1)
+end
+
+local function Words()
+  if goal and goal.name then
+    local more = goal.next and BN.Speak(", first to floor %d", max(1, goal.next)) or goal.guess and BN.Tongue(", straight ahead") or ""
+
+    words:SetText(format("%s: %s%s", goal.name, BN.Tongue(BN.Plural(BN.Round(goal.yards), "yard")), more))
+  elseif goal then
+    words:SetText(BN.Plural(BN.Round(goal.yards), "yard"))
+  elseif living then
+    -- he's on another floor, and nobody knows the way there yet
+    words:SetText(living.floor ~= level and living.floor > 0 and BN.Speak("%s is alive, on floor %d", living.name, living.floor) or BN.Speak("%s is alive", living.name))
+  else
+    words:SetText(Inside() and Bosses()[1] and BN.opt.overroute and "Every boss on this map is dead" or "")
+  end
+
+  -- that it's a beta, and how to get rid of it, only stands there for the first moments
+  note:SetText(GetTime() - shownAt < SAYS and (Inside() and "Beta: the way can be wrong. It learns from your steps. /bull map hides this map." or "/bull map hides this map.") or "")
+end
+
+-- When it's there
+
+-- should it be on the screen right now?
+local function Wanted()
+  return BN.opt.over and (Inside() ~= nil or BN.opt.overworld) and not MapOpen() and not UnitOnTaxi("player")
+end
+
+-- The game doesn't let anybody touch it during a fight, once a boss has had his bar on it. So it waits, and looks whether it's really there.
+local function Mini(away)
+  if not MinimapCluster or InCombatLockdown() then
+    return
+  elseif away and MinimapCluster:IsShown() then
+    hidden = true
+    MinimapCluster:Hide()
+  elseif not away and hidden then
+    MinimapCluster:Show()
+    hidden = not MinimapCluster:IsShown()
+  end
+end
+
+local function Build()
+  frame = CreateFrame("Frame", "BullNecessitiesOver", UIParent)
+  frame:SetPoint("CENTER")
+  frame:SetFrameStrata("BACKGROUND")
+  frame:EnableMouse(false)
+  frame:Hide()
+  clip = CreateFrame("ScrollFrame", nil, frame)
+  clip:SetAllPoints()
+  child = CreateFrame("Frame", nil, clip)
+  clip:SetScrollChild(child)
+  board = CreateFrame("Frame", nil, child)
+  board:SetWidth(2)
+  board:SetHeight(2)
+
+  -- you, above everything
+  local top = CreateFrame("Frame", nil, frame)
+
+  top:SetAllPoints()
+  top:SetFrameLevel(frame:GetFrameLevel() + 20)
+  me = top:CreateTexture(nil, "OVERLAY")
+  me:SetTexture(BN.ART .. "You")
+  me:SetWidth(30)
+  me:SetHeight(30)
+  me:SetPoint("CENTER")
+  words = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontNormal"))
+  words:SetPoint("BOTTOM", 0, 20)
+  note = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
+  note:SetPoint("BOTTOM", 0, 6)
+  note:SetTextColor(0.85, 0.8, 0.85)
+end
+
+-- the settings of it: how big, how clear, how close
+local function Layout()
+  local size = BN.opt.oversize / 100
+
+  frame:SetWidth(WIDTH * size)
+  frame:SetHeight(HEIGHT * size)
+  child:SetWidth(WIDTH * size)
+  child:SetHeight(HEIGHT * size)
+  yards = Size(level)
+  zoom = yards * (Inside() and INSIDE or OUTSIDE) * BN.opt.overzoom / 100 / WIDE
+end
+
+local drawn = ""                        -- what the tiles have been made for
+local thoughtAt = 0
+
+local function Draw(elapsed)
+  local x, y = Me()
+
+  -- the picture lets the game through, what matters stays clear. In a fight all of it steps back.
+  frame:SetAlpha(UnitAffectingCombat("player") and FIGHT or 1)
+
+  if drawn ~= format("%s %d %.3f %d %s", file, level, zoom, BN.opt.overalpha, tostring(BN.zone and BN.zone.id)) then
+    drawn = format("%s %d %.3f %d %s", file, level, zoom, BN.opt.overalpha, tostring(BN.zone and BN.zone.id))
+    Tiles()
+
+    for _, pool in ipairs({ tiles, extras }) do
+      for _, tile in ipairs(pool) do
+        tile:SetAlpha(BN.opt.overalpha / 100)
+      end
+    end
+  end
+
+  if not x then
+    -- the game doesn't say where you are here
+    words:SetText(Inside() and "The game doesn't say where you are in here" or "")
+    route, goal = {}, nil
+    Lines()
+    Run()
+    me:Hide()
+    board:ClearAllPoints()
+    board:SetPoint("CENTER", child, "CENTER")
+    Pins()
+
+    return
+  end
+
+  me:Show()
+
+  if GetTime() - thoughtAt > 0.5 then
+    thoughtAt = GetTime()
+    route = Way(x, y)
+    Lines()
+    Pins()
+    Friends()
+    Words()
+  elseif route[1] then
+    route[1][1], route[1][2] = x, y
+  end
+
+  local px, py = Dots(x, y)
+
+  board:ClearAllPoints()
+  board:SetPoint("CENTER", child, "CENTER", -px, -py)
+  BN.Turn(me, GetPlayerFacing() or 0)
+  turn = turn + elapsed * SPEED
+  Run()
+end
+
+-- which map it is. The game only says that for the map that it would show, so it's asked while nobody looks at that one.
+local function Where()
+  if MapOpen() then
+    return
+  end
+
+  -- out in the world World.lua does it whenever you come into another zone
+  if Inside() or not BN.zone or GetMapInfo() ~= BN.zone.key then
+    SetMapToCurrentZone()
+  end
+
+  local now, on = GetMapInfo() or "", Floor()
+
+  if now ~= file or on ~= level then
+    if now ~= file then
+      net, last = nil, nil
+    end
+
+    file, level = now, on
+    route, goal, thoughtAt = {}, nil, 0
+
+    if frame then
+      Layout()
+    end
+  end
+end
+
+-- everything that has changed in the settings
+function Over.Look()
+  if not frame then
+    return
+  end
+
+  Where()
+  Layout()
+  drawn, thoughtAt = "", 0
+
+  local on = Wanted() and file ~= ""
+
+  if on and not frame:IsShown() then
+    shownAt = GetTime()
+  end
+
+  UI.Show(frame, on)
+  Mini(on and BN.opt.overmini)
+end
+
+function Over.Switch(on)
+  BN.opt.over = on
+  BN.db.askedOver = true
+  Over.Look()
+  BN.Changed()
+
+  if on and not Inside() and not BN.opt.overworld then
+    BN.Say("The map over the screen comes as soon as you're in a dungeon or a raid. The settings have a tick for the rest of the world.")
+  end
+end
+
+function Over.Shown()
+  return frame ~= nil and frame:IsShown() and true or false
+end
+
+-- for tests, and for whoever wants to know: where it goes, and the points of the way
+function Over.Goal()
+  return goal, route, file, level
+end
+
+-- The question whether you want it: once, the first time that you're in a dungeon or a raid
+local function Offer()
+  if BN.opt.over or BN.db.askedOver or not Inside() or UI.Asking() or UnitAffectingCombat("player") then
+    return
+  end
+
+  BN.db.askedOver = true
+  UI.Ask("A map over your screen? (beta)", "It lies in the middle of the screen, see-through, like in Diablo 2: where you are, where the bosses are, and arrows along the shortest way to the nearest one. The "
+    .. "minimap is gone meanwhile.\n\nThis is a beta. Ebonhold has changed some dungeons and changes more of them over time, so some directions may be wrong. It learns from every run of yours.\n\n/bull map turns it off and on.", "Turn it on",
+    function() Over.Switch(true) end, "No, thanks", nil, function() BN.Say("Alright. /bull map turns it on whenever you want it, and the settings have it for the rest of the world, too.") end)
+end
+
+BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, _, name)
+  if (event == "UNIT_DIED" or event == "PARTY_KILL") and type(name) == "string" and Inside() then
+    dead[BN.Plain(name)] = true
+  end
+end)
+
+BN.On("PLAYER_ENTERING_WORLD", function()
+  dead, net, last = {}, nil, nil
+  BN.After(1.5, Over.Look)
+  BN.After(9, Offer)
+end)
+
+-- the minimap must not stay away when the addon is gone at the next login
+BN.On("PLAYER_LOGOUT", function() Mini(false) end)
+
+BN.Start(function()
+  Build()
+  Layout()
+
+  local since = 0
+
+  frame:SetScript("OnUpdate", function(_, elapsed)
+    since = since + elapsed
+
+    if since >= 0.03 then
+      BN.Safe(Draw, since)
+      since = 0
+    end
+  end)
+  -- where you walk is remembered whether the map is on or not, so that it knows the way when you turn it on
+  BN.Every(0.25, function()
+    if Inside() and not MapOpen() then
+      local x, y = Me()
+
+      if x and file ~= "" then
+        Learn(x, y)
+      end
+    end
+  end)
+  BN.Every(1, function()
+    if Inside() or BN.opt.over then
+      Where()
+    end
+
+    local on = Wanted() and file ~= ""
+
+    if on ~= Over.Shown() then
+      Over.Look()
+    else
+      Mini(on and BN.opt.overmini)
+    end
+  end)
+end)

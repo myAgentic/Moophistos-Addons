@@ -1,0 +1,6 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+	<!-- What was said in Moo Chat: the second line of a long one begins a bit further in, like in the game's own chat. Only a file like this can say that. -->
+	<ScrollingMessageFrame name="BullNecessitiesTalk" virtual="true">
+		<FontString inherits="GameFontHighlight" justifyH="LEFT" indented="true" nonspacewrap="true"/>
+	</ScrollingMessageFrame>
+</Ui>

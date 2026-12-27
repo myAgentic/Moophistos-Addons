@@ -1,0 +1,40 @@
+-- The hand to one single place, without a route around it: a Torment Master in Dalaran, a waystone. Other addons can ask for it, too.
+
+local _, BN = ...
+
+local format = string.format
+
+local THERE = 6                         -- yards
+
+local Lead = {}
+
+BN.Lead = Lead
+
+local place                             -- { spot, title }
+
+function Lead.On()
+  return place ~= nil
+end
+
+-- spot: { map, x, y }
+function Lead.Begin(spot, title)
+  place = { spot = spot, title = title }
+  BN.SetMode("lead")
+end
+
+function Lead.End()
+  place = nil
+end
+
+function Lead.Show()
+  if not place then
+    return nil
+  end
+
+  local far = BN.Far(place.spot)
+  local stone = BN.Trip(place.spot)
+
+  return { title = place.title, line = BN.Where(place.spot), target = place.spot, note = far and far <= THERE and "You're there" or nil, button = far and far <= THERE and { "Done", function()
+    BN.SetMode(nil) end, "Moophisto is free again." } or stone and { "Teleport", function() BN.Go(stone) end, format("To %s, it's close to it.", stone.name) } or nil, other = not (far and far
+      <= THERE) and { "Stop", function() BN.SetMode(nil) end, "Moophisto is free again." } or nil }
+end

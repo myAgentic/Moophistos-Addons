@@ -1,0 +1,941 @@
+-- Moo's Farm: where to get what you need. Cloth, leather, ore, herbs and the rest have places with creatures or a round from node to node, tomes and
+-- Ebonhold's own things have a boss or a kind of enemy. The hand leads there, and then from one group of them to the next.
+
+local _, BN = ...
+
+local Farm = {}
+
+BN.Farm = Farm
+
+local abs, floor, max, min = math.abs, math.floor, math.max, math.min
+local find, format, gmatch, gsub, lower, match, sub = string.find, string.format, string.gmatch, string.gsub, string.lower, string.match, string.sub
+
+local OFFSET = 100000                   -- a tome's item is the number of its Echo and this
+local THEIRS = 56807                    -- everything from this number up is Ebonhold's own
+local REACH = 240                       -- yards around the middle of a place: groups of its creatures that belong to it
+local LOOKED, STAY, BACK = 22, 5, 210   -- you've been at a group: yards, seconds without a fight there, seconds until it's worth another look
+local PASSED = 40                       -- yards from a stop of a round, so that you don't have to land
+local HARD, EASY = 2, 12                -- levels above yours that are too hard, and below it that don't bring anything but the item
+local SHORTCUT = 150                    -- yards that a waystone has to save
+local NEWBIE = 30                       -- below this level nobody is sent into the home zones of the other side
+-- those home zones, by the game's numbers for its maps
+local HOMES = { Alliance = { [30] = true, [27] = true, [41] = true, [464] = true, [476] = true, [39] = true, [35] = true, [42] = true }, Horde = { [4] = true, [9] = true, [20] = true, [462] = true,
+  [463] = true, [21] = true } }
+-- What gathering needs: the profession, and spells that only somebody with it has. They say it in every language of the game.
+local MINING, HERBS, SKINS = { "Mining", 2580 }, { "Herbalism", 2383 }, { "Skinning", 8613, 8617, 8618, 10768, 32678, 50305 }
+local SKILLS = { ore = MINING, herb = HERBS, leather = SKINS, [195000] = MINING, [195008] = HERBS, [195004] = SKINS }
+-- what everybody begins with: the cloth for a level
+local CLOTHS = { { 69, 33470 }, { 59, 21877 }, { 50, 14047 }, { 40, 4338 }, { 28, 4306 }, { 16, 2592 }, { 1, 2589 } }
+
+local things, byId, byName              -- { id, name, group, places = texts, later places }, by item and by name
+local groups                            -- { { key, title, things }, ... }
+local tomes = {}                        -- Echo -> thing
+local run
+
+-- What there is
+
+local function Load()
+  if groups then
+    return
+  end
+
+  groups, byId, byName = {}, {}, {}
+
+  for _, group in ipairs(BN.FARMS) do
+    local one = { key = group[1], title = group[2], things = {} }
+
+    for index = 3, #group do
+      local row = group[index]
+      local thing = { id = row[1], name = row[2], group = one, texts = { select(3, unpack(row)) } }
+
+      one.things[#one.things + 1], byId[thing.id], byName[lower(thing.name)] = thing, thing, thing
+    end
+
+    groups[#groups + 1] = one
+  end
+end
+
+-- "30;5;7;30.7;58;399;808;Kobold Tunneler~Kobold Miner" is a place with creatures, "27;146;718529..." a round
+local function Read(text)
+  local zone, low, high, chance, many, x, y, names = match(text, "^(%d+);(%d+);(%d+);([%d%.]+);(%d+);(%d+);(%d+);(.+)$")
+
+  if zone then
+    local place = { zone = BN.ZONES[tonumber(zone)], low = tonumber(low), high = tonumber(high), chance = tonumber(chance), many = tonumber(many), names = {} }
+
+    for name in gmatch(names, "[^~]+") do
+      place.names[#place.names + 1] = name
+    end
+
+    if place.zone then
+      place.map = place.zone.map
+      place.x, place.y = BN.World(place.zone, x / 10, y / 10)
+
+      return place
+    end
+  else
+    local id, nodes, stops = match(text, "^(%d+);(%d+);(%d+)$")
+    local one = BN.ZONES[tonumber(id)]
+
+    if one then
+      local place = { zone = one, map = one.map, many = tonumber(nodes), stops = {}, low = BN.ZoneLevel(one) or 1 }
+
+      for px, py in gmatch(stops, "(%d%d%d)(%d%d%d)") do
+        local wx, wy = BN.World(one, px / 10, py / 10)
+
+        place.stops[#place.stops + 1] = { map = one.map, x = wx, y = wy }
+      end
+
+      place.high = place.low
+      place.x, place.y = place.stops[1].x, place.stops[1].y
+
+      return place
+    end
+  end
+end
+
+local function Places(texts)
+  local list = {}
+
+  for _, text in ipairs(texts) do
+    list[#list + 1] = Read(text)
+  end
+
+  return list
+end
+
+-- What Ebonhold's own journal says about bosses: { boss, place, raid, chance on Normal, the best one on a Torment, dungeon }, the best one first
+
+local drops, dropsFrom
+
+-- 8.7, "30% x2" or "x1-2": the chance in percent
+local function Chance(value)
+  if type(value) == "table" then
+    local best = 0
+
+    for _, one in pairs(value) do
+      best = max(best, (Chance(one)))
+    end
+
+    return Chance(value[1]), best
+  end
+
+  local number = type(value) == "number" and value or type(value) == "string" and (tonumber(match(value, "^([%d%.]+)%%")) or 100) or 0
+
+  return number, number
+end
+
+-- a raid of a later stage of the realm isn't open yet: which stage it needs, and which one it is now
+function Farm.Locked(drop)
+  local now = drop.raid and drop.release and tonumber((BN.Call(BN.Part("RaidFinder", "GetRelease"))))
+
+  if now and drop.release > now then
+    return drop.release, now
+  end
+end
+
+local function Drops(item)
+  local data = BN.Part("JournalData")
+
+  if type(data) ~= "table" then
+    return {}
+  end
+
+  if dropsFrom ~= data then
+    drops, dropsFrom = {}, data
+
+    for _, kind in ipairs({ "dungeons", "raids" }) do
+      for _, place in ipairs(type(data[kind]) == "table" and data[kind] or {}) do
+        for _, boss in ipairs(type(place.bosses) == "table" and place.bosses or {}) do
+          for _, row in ipairs(type(boss.loot) == "table" and boss.loot or {}) do
+            local normal, best = Chance(row[2])
+
+            drops[row[1]] = drops[row[1]] or {}
+            -- "Hellfire Citadel: The Shattered Halls" is long, and everybody calls it by its own name
+            table.insert(drops[row[1]], { boss = boss.name, place = gsub(place.name or "?", "^[^:]+: ", ""), number = tonumber(place.map), raid = kind == "raids", normal = normal, best = best,
+              release = tonumber(place.release) })
+          end
+        end
+      end
+    end
+
+    for _, list in pairs(drops) do
+      table.sort(list, function(a, b)
+        if a.best ~= b.best then
+          return a.best > b.best
+        end
+
+        return tostring(a.boss) < tostring(b.boss)
+      end)
+    end
+  end
+
+  return drops[item] or {}
+end
+
+-- "Can be found on Mage-type enemies" -> the places with many of that kind, and what it's called
+local function Foes(hint)
+  local best
+
+  for _, kind in ipairs(BN.FOES) do
+    if find(hint, kind[1], 1, true) and (not best or #kind[1] > #best[1]) then
+      best = kind
+    end
+  end
+
+  if best then
+    return Places({ select(2, unpack(best)) })
+  end
+end
+
+-- where the door of a dungeon or raid is: { map, x, y, name, hint }, or nil
+local function Door(number, name)
+  local raid = BN.RAIDS[number or 0]
+
+  if raid then
+    return { map = raid[2], x = raid[3], y = raid[4], name = raid[1], hint = raid[5] }
+  end
+
+  return BN.Dungeon(number, name)
+end
+
+-- a tome, or something of Ebonhold's that bosses drop
+local function Theirs(id)
+  if tomes[id] then
+    return tomes[id]
+  end
+
+  local bosses = Drops(id)
+  local hints = BN.Part("PerkDropSources")
+  local hint = type(hints) == "table" and hints[id - OFFSET]
+
+  if not bosses[1] and type(hint) ~= "string" then
+    return nil
+  end
+
+  local kept = BN.Part("JournalData", "items", id)
+  local name = GetItemInfo(id) or type(kept) == "table" and type(kept[1]) == "string" and kept[1] or nil
+  local echo = id > OFFSET and GetSpellInfo(id - OFFSET)
+  local thing = { id = id, name = name or echo and "Tome of Echo: " .. echo or "Item " .. id, tome = id - OFFSET > 200000, bosses = {}, places = {} }
+
+  for _, drop in ipairs(bosses) do
+    drop.dungeon = drop.dungeon or Door(drop.number, drop.place)
+    thing.bosses[#thing.bosses + 1] = drop
+  end
+
+  if type(hint) == "string" then
+    thing.hint = gsub(gsub(hint, "^Can be found ", ""), "%.$", "")
+    thing.places = Foes(hint) or {}
+  end
+
+  -- a name that isn't known yet comes with the next look
+  if name or echo then
+    tomes[id] = thing
+  end
+
+  return thing
+end
+
+-- the guide for an item, or nil
+function Farm.Thing(id)
+  id = tonumber(id) or 0
+  Load()
+
+  local thing = byId[id]
+
+  if thing then
+    if not thing.places then
+      thing.places, thing.bosses = Places(thing.texts), {}
+
+      -- Ebonhold's own materials have places in the world, and bosses in its journal
+      if id >= THEIRS then
+        local theirs, panel = Theirs(id), _G.MoophistosTradesmanPanel
+        local ok, words = pcall(type(panel) == "table" and panel.Reagent or tostring, id)
+
+        thing.bosses = theirs and theirs.bosses or thing.bosses
+        thing.words = ok and type(words) == "table" and words.words or nil
+      end
+    end
+
+    return thing
+  end
+
+  return id >= THEIRS and Theirs(id) or nil
+end
+
+-- by the name that the call board uses
+function Farm.Named(name)
+  Load()
+
+  local thing = byName[lower(name or "")]
+
+  return thing and Farm.Thing(thing.id) or nil
+end
+
+local own
+
+-- the groups for the page: { key, title, things }. The first one is what you need right now, the last one is Ebonhold's own.
+function Farm.Groups()
+  Load()
+
+  if not own then
+    local data = BN.Part("JournalData", "items")
+
+    if type(data) == "table" then
+      own = { key = "ebon", title = "More of Ebonhold's own", things = {} }
+
+      for id, one in pairs(data) do
+        -- 7 is the game's number for trade goods
+        if id >= THEIRS and type(one) == "table" and one[4] == 7 and not byId[id] and Theirs(id) then
+          own.things[#own.things + 1] = { id = id, name = one[1], group = own }
+        end
+      end
+
+      table.sort(own.things, function(a, b) return a.id < b.id end)
+
+      if own.things[1] then
+        groups[#groups + 1] = own
+      end
+    end
+  end
+
+  return groups
+end
+
+-- everything with these words in its name, tomes too
+function Farm.Search(text)
+  local list, words = {}, lower(text)
+
+  for _, group in ipairs(Farm.Groups()) do
+    for _, thing in ipairs(group.things) do
+      if find(lower(thing.name), words, 1, true) then
+        list[#list + 1] = thing
+      end
+    end
+  end
+
+  if #words >= 3 then
+    for echo, entry in pairs(BN.Part("PerkDatabase") or {}) do
+      if type(entry) == "table" and entry.isTome and #list < 60 then
+        local name = GetSpellInfo(echo)
+
+        if name and find("tome of echo: " .. lower(name), words, 1, true) and Theirs(echo + OFFSET) then
+          list[#list + 1] = { id = echo + OFFSET, name = "Tome of Echo: " .. name }
+        end
+      end
+    end
+  end
+
+  table.sort(list, function(a, b) return a.name < b.name end)
+
+  return list
+end
+
+-- How many you have: in your bags, and in all of your banks when Moophisto's Tradesman Panel is there. what: its number or its name
+function BN.Have(what)
+  local panel = _G.MoophistosTradesmanPanel
+  local thing = type(what) == "string" and Farm.Named(what)
+  local id = type(what) == "number" and what or thing and thing.id or tonumber(match(select(2, GetItemInfo(what)) or "", "item:(%d+)"))
+
+  if id and type(panel) == "table" and type(panel.Have) == "function" then
+    local ok, bags, banks = pcall(panel.Have, id)
+
+    if ok and tonumber(bags) then
+      return bags, tonumber(banks) or 0
+    end
+  end
+
+  return GetItemCount(id or what) or 0, 0
+end
+
+-- What the call board's profession contracts want from you, and what the queue in Moophisto's Tradesman Panel still needs and you track there: { thing, need =
+-- nil for as many as you like, have, from }
+function Farm.Needs()
+  local board, list, seen = BN.Board(), {}, {}
+
+  local function Add(name, id, need, from)
+    local thing = id and Farm.Thing(id) or Farm.Named(name)
+
+    if thing and (need > 0 or from == "track") then
+      local one = seen[thing.id]
+
+      if not one then
+        local bags, banks = BN.Have(thing.id)
+
+        one = { thing = thing, need = 0, have = bags + banks, from = from }
+        seen[thing.id], list[#list + 1] = one, one
+      end
+
+      one.need = one.need + need
+    end
+  end
+
+  for _, one in ipairs(board and board.quests or {}) do
+    local count, name = BN.Asks(one)
+    local state = name and BN.State(one)
+
+    if state == BN.FREE or state == BN.TAKEN then
+      Add(name, nil, count, "contract")
+    end
+  end
+
+  local panel = _G.MoophistosTradesmanPanel
+
+  if type(panel) == "table" and type(panel.Needs) == "function" then
+    local ok, needs = pcall(panel.Needs)
+
+    for _, one in ipairs(ok and type(needs) == "table" and needs or {}) do
+      Add(one.name, tonumber(one.id), tonumber(one.need) or 0, one.from == "wish" and "wishlist" or one.from == "track" and "track" or "queue")
+    end
+  end
+
+  table.sort(list, function(a, b)
+    if (a.have < a.need) ~= (b.have < b.need) then
+      return a.have < a.need
+    end
+
+    return a.thing.name < b.thing.name
+  end)
+
+  return list
+end
+
+-- Which place
+
+function Farm.TooHard(place)
+  return (place.low or 0) > UnitLevel("player") + HARD
+end
+
+-- can you get there? Not without a waystone on another continent, and a beginner had better not try the other side's home zones
+function Farm.Reaches(place)
+  local homes = HOMES[UnitFactionGroup("player") == "Horde" and "Alliance" or "Horde"]
+
+  if place.zone and UnitLevel("player") < NEWBIE and homes[place.zone.id] then
+    return false
+  end
+
+  return place.map == BN.map or BN.StoneNear(place) ~= nil
+end
+
+-- how good a place is for you: what it brings, less when it's far below your level, and more when you're in that zone
+local function Score(place)
+  local level = UnitLevel("player")
+  -- nobody knows the chance: about one in five, like in the raids
+  local score = place.stops and place.many or (place.chance > 0 and place.chance or 20) * min(place.many, 45)
+
+  if Farm.TooHard(place) then
+    return -place.low
+  elseif not place.stops and place.high < level - EASY then
+    score = score * 0.8
+  end
+
+  return place.zone ~= nil and place.zone == BN.zone and score * 3 or score
+end
+
+-- the places of a thing: the best one for you first, then those that you can't get to yet, and what's too hard last
+function Farm.Best(thing)
+  local list, score, class = {}, {}, {}
+
+  for index, place in ipairs(thing.places) do
+    place.at = index
+    list[index], score[place] = place, Score(place)
+    class[place] = Farm.TooHard(place) and 3 or Farm.Reaches(place) and 1 or 2
+  end
+
+  table.sort(list, function(a, b)
+    if class[a] ~= class[b] then
+      return class[a] < class[b]
+    elseif score[a] ~= score[b] then
+      return score[a] > score[b]
+    end
+
+    return a.at < b.at
+  end)
+
+  return list
+end
+
+-- the bosses that have it: the open ones first
+function Farm.Bosses(thing)
+  local list = {}
+
+  for _, late in ipairs({ false, true }) do
+    for _, drop in ipairs(thing.bosses) do
+      if (Farm.Locked(drop) ~= nil) == late then
+        list[#list + 1] = drop
+      end
+    end
+  end
+
+  return list
+end
+
+-- the profession that it needs, and whether you have it
+function Farm.Skill(thing)
+  local skill = SKILLS[thing.id] or SKILLS[thing.group and thing.group.key or ""]
+
+  if not skill then
+    return nil
+  end
+
+  for index = 2, #skill do
+    if IsSpellKnown(skill[index]) then
+      return skill[1], true
+    end
+  end
+
+  return skill[1], false
+end
+
+-- something to begin with, when nothing is needed
+function Farm.First()
+  for _, one in ipairs(CLOTHS) do
+    if UnitLevel("player") >= one[1] then
+      return Farm.Thing(one[2])
+    end
+  end
+end
+
+-- how many you have, in your bags and in your banks
+local function Count(id)
+  local bags, banks = BN.Have(id)
+
+  return bags + banks, banks
+end
+
+-- "about 100 runs", or "nearly every time"
+function Farm.Runs(drop)
+  local best = drop.best
+
+  if best >= 99.5 then
+    return "every time"
+  elseif best <= 0 then
+    return "nobody knows how often"
+  end
+
+  return format("about %s", BN.Plural(floor(100 / best + 0.5), "run"))
+end
+
+-- "1%", "8.7%", and "on Torment" for what doesn't drop on Normal
+function Farm.Percent(drop)
+  local best = drop.best
+
+  return (best >= 10 and format("%d%%", best + 0.5) or gsub(format("%.1f%%", best), "%.0%%", "%%")) .. (drop.normal <= 0 and best > 0 and " on Torment" or "")
+end
+
+-- On the way
+
+-- the groups of creatures that belong to a place, by the names that bring the item
+local function Spots(place)
+  local list = {}
+
+  for _, name in ipairs(place.names or {}) do
+    for _, spot in ipairs(BN.Spawns(place.map, name) or {}) do
+      if BN.Yards(place.x, place.y, spot.x, spot.y) <= REACH then
+        list[#list + 1] = { map = place.map, x = spot.x, y = spot.y, count = spot.count, name = name }
+      end
+    end
+  end
+
+  if not list[1] then
+    list[1] = { map = place.map, x = place.x, y = place.y, name = place.names and place.names[1] }
+  end
+
+  return list
+end
+
+function Farm.On()
+  return run ~= nil
+end
+
+function Farm.Run()
+  return run
+end
+
+-- Begins: thing, and one of its places or one of its bosses. goal: how many you want, or nil for as many as you like.
+function Farm.Begin(thing, place, goal)
+  place = place or Farm.Best(thing)[1] or Farm.Bosses(thing)[1]
+
+  if not place then
+    return BN.Say("I don't know yet where to get %s.", thing.name)
+  end
+
+  -- what was on before comes back after it
+  local before = run and run.before or nil
+
+  if BN.Mode() == "routes" and BN.Routes.Run() then
+    before = { "routes", BN.Routes.Run().zone.id }
+  elseif BN.Mode() == "level" then
+    before = { "level" }
+  end
+
+  run = { thing = thing, place = place, goal = goal and goal > 0 and goal or nil, began = GetTime(), had = (Count(thing.id)), visited = {}, kills = 0, before = before, names = {} }
+
+  for _, name in ipairs(place.names or { place.boss }) do
+    run.names[name] = true
+  end
+
+  if place.boss then
+    run.spots = {}
+  elseif place.stops then
+    -- into the round where you are
+    run.spots, run.at = place.stops, 1
+
+    local x, y, _, map = BN.Here()
+    local best
+
+    for index, stop in ipairs(x and map == place.map and place.stops or {}) do
+      local far = BN.Yards(x, y, stop.x, stop.y)
+
+      if not best or far < best then
+        best, run.at = far, index
+      end
+    end
+  else
+    run.spots = Spots(place)
+  end
+
+  local now = run
+
+  BN.SetMode("farm")
+  run = now
+  -- for after the next login
+  BN.me.farm = { id = thing.id, goal = run.goal, at = place.at, boss = place.boss, before = before }
+  Farm.Think()
+end
+
+function Farm.End()
+  run = nil
+  BN.me.farm = nil
+end
+
+-- after a login or a /reload it goes on
+function Farm.Resume()
+  local kept = BN.me.farm
+  local thing = kept and Farm.Thing(kept.id)
+  local place = thing and kept.at and thing.places[kept.at]
+
+  for _, drop in ipairs(thing and kept.boss and thing.bosses or {}) do
+    place = place or drop.boss == kept.boss and drop or nil
+  end
+
+  if place then
+    place.at = kept.at
+    Farm.Begin(thing, place, kept.goal)
+    run.before = kept.before
+    BN.me.farm.before = kept.before
+  else
+    BN.me.farm = nil
+  end
+end
+
+-- your click when it's done: what was on before goes on
+local function Back()
+  local before = run and run.before
+
+  if before and before[1] == "routes" and BN.ZONES[before[2] or 0] then
+    BN.Routes.Begin(BN.ZONES[before[2]])
+  elseif before and before[1] == "level" then
+    BN.Level.Begin()
+  else
+    Farm.End()
+    BN.SetMode(nil)
+  end
+end
+
+-- how many you've got since the start, and how many that is in an hour
+function Farm.Got()
+  local got = max(0, Count(run.thing.id) - run.had)
+  local time = max(60, GetTime() - run.began)
+
+  return got, floor(got * 3600 / time + 0.5)
+end
+
+local function Next(spot, rest)
+  run.visited[spot] = GetTime() + (rest or BACK)
+  run.there, run.target = nil, nil
+end
+
+-- have you got what you came for?
+function Farm.Full()
+  return run ~= nil and run.full and true or false
+end
+
+-- /bull next
+function Farm.Next()
+  if run and run.at then
+    run.at, run.target = run.at % #run.spots + 1, nil
+  elseif run and run.target then
+    Next(run.target)
+  end
+
+  Farm.Think()
+  BN.Changed()
+end
+
+local function Resting(spot)
+  return (run.visited[spot] or 0) > GetTime()
+end
+
+function Farm.Think()
+  if not run then
+    return
+  end
+
+  -- a tome that you've got, or that somebody has learned: there's nothing left to do
+  local count = Count(run.thing.id)
+
+  run.full = run.goal and count >= run.goal or run.thing.tome and count > run.had or false
+
+  if run.place.boss then
+    local dungeon = run.place.dungeon
+
+    run.target = not IsInInstance() and dungeon and { map = dungeon.map, x = dungeon.x, y = dungeon.y, dungeon = dungeon } or nil
+    return
+  end
+
+  local x, y, _, map = BN.Here()
+
+  if not x then
+    run.target = nil
+    return
+  end
+
+  if run.at then
+    local stop = run.spots[run.at]
+
+    -- a stop that you ride past counts, and so does the next one when a shortcut leads there first
+    for step = 0, 1 do
+      local index = (run.at + step - 1) % #run.spots + 1
+      local one = run.spots[index]
+
+      if map == one.map and BN.Yards(x, y, one.x, one.y) <= PASSED then
+        run.at = index % #run.spots + 1
+        stop = run.spots[run.at]
+        break
+      end
+    end
+
+    run.target = stop
+    return
+  end
+
+  local target = run.target
+
+  if target and not Resting(target) then
+    if map == target.map and BN.Yards(x, y, target.x, target.y) <= LOOKED and not UnitAffectingCombat("player") then
+      run.there = run.there or GetTime()
+
+      if GetTime() - run.there >= STAY then
+        Next(target)
+      end
+    else
+      run.there = nil
+    end
+  end
+
+  target = run.target
+
+  if not target or Resting(target) then
+    local best, cost, soonest
+
+    for _, spot in ipairs(run.spots) do
+      local far = map == spot.map and BN.Yards(x, y, spot.x, spot.y) or 0
+
+      if not Resting(spot) and (not best or far < cost) then
+        best, cost = spot, far
+      end
+
+      if not soonest or (run.visited[spot] or 0) < (run.visited[soonest] or 0) then
+        soonest = spot
+      end
+    end
+
+    -- when all of them are resting, the one that has rested longest
+    run.target = best or soonest
+  end
+end
+
+-- "12 so far, 40 an hour"
+local function Sum()
+  local got, rate = Farm.Got()
+
+  if run.thing.tome then
+    return run.kills > 0 and format("%s so far", BN.Plural(run.kills, "kill")) or ""
+  end
+
+  return got > 0 and format("%d so far, %s an hour", got, BN.Number(rate)) or ""
+end
+
+-- The words for the pointer
+function Farm.Show()
+  if not run then
+    return nil
+  end
+
+  local thing, place, target = run.thing, run.place, run.target
+  local view = { target = target, title = thing.name, sign = "Head" }
+  local count, banks = Count(thing.id)
+
+  if run.goal then
+    view.title = format("%s %d/%d", thing.name, min(count, run.goal), run.goal)
+  end
+
+  if run.full then
+    view.target = nil
+    view.line = thing.tome and "You've got it!" or "That's enough"
+    view.note = banks > 0 and not thing.tome and format("%d of them are in your banks", banks) or nil
+    view.button = { run.before and (run.before[1] == "routes" and "Back to the route" or "Back to leveling") or "Done", Back, run.before and "Goes on with what was on before." or "Ends the farming." }
+
+    if not thing.tome then
+      view.other = { "Go on", function()
+        run.goal, run.full = nil, false
+        Farm.Think()
+      end, "As many as you like." }
+    end
+
+    return view
+  end
+
+  view.note = Sum()
+
+  local late, now = Farm.Locked(place)
+  local inside = IsInInstance()
+  local here = inside and BN.InDungeon()
+
+  if late then
+    view.line, view.note = BN.Speak("%s isn't open yet", place.place), format("It comes with stage %d, the realm is at %d", late, now)
+    view.target = nil
+    view.button = { "Other places", function() BN.OpenPage("farm", thing.id) end, "Shows who else has it." }
+
+    return view
+  elseif inside and (not place.boss or here and place.dungeon and here.map and place.dungeon.map ~= nil and here.name ~= place.dungeon.name and here.name ~= place.place) then
+    -- nobody finds a kobold in a dungeon
+    view.line, view.note = "Walk out of here first", place.boss and BN.Speak("then it goes on to %s", place.place) or BN.Speak("then it goes on in %s", place.zone.name)
+
+    return view
+  elseif place.boss then
+    view.line = inside and format("%s, %s", place.boss, Farm.Percent(place)) or BN.Speak("%s in %s", place.boss, place.place)
+    view.note = target and place.dungeon.hint or view.note ~= "" and view.note or format("%s, %s", Farm.Percent(place), Farm.Runs(place))
+  elseif run.at then
+    view.line = format("stop %d of %d", run.at, #run.spots)
+    view.other = { "Next stop", Farm.Next, "Moophisto goes to the next stop of the round." }
+  else
+    view.line = target and target.name or place.names[1]
+
+    if place.chance > 0 and place.chance < 100 then
+      view.line = format("%s, %s%%", view.line, (gsub(format("%.1f", place.chance), "%.0$", "")))
+    end
+
+    view.other = { "Next group", Farm.Next, "Moophisto goes to another group of them. This one comes again in a few minutes." }
+  end
+
+  local x, _, _, map = BN.Here()
+
+  if target and x and map ~= target.map and not BN.StoneNear(target) then
+    -- no arrow and no waystone can lead there
+    view.line = place.zone and BN.LANDS[target.map] and BN.Speak("%s, in %s", place.zone.name, BN.Tongue(BN.LANDS[target.map])) or view.line
+    view.note = "You have no waystone there yet"
+    view.button = { "Other places", function() BN.OpenPage("farm", thing.id) end, "Shows where else you can get it." }
+    view.other = nil
+
+    return view
+  elseif place.zone and place.zone ~= BN.zone then
+    -- which zone it means, as long as you're in another one
+    view.note = BN.Speak("in %s", place.zone.name) .. (view.note ~= "" and ", " .. view.note or "")
+  end
+
+  local stone, far = nil, nil
+
+  if target then
+    stone, far = BN.Trip(target)
+  end
+
+  if stone and ((BN.Far(target) or 99999) > far + SHORTCUT) then
+    view.button = { "Teleport", function() BN.Go(stone) end, format("To %s, only %d yards from there.", stone.name, far) }
+  end
+
+  return BN.WayOut(view)
+end
+
+-- What you and your group kill: only the ones that have it. In another language of the game their names are other ones, then all of them count.
+BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, _, name)
+  if run and event == "PARTY_KILL" and (run.names[name or ""] or sub(GetLocale(), 1, 2) ~= "en") then
+    run.kills = run.kills + 1
+  end
+end)
+
+BN.Start(function()
+  local shown
+
+  BN.Every(0.5, function()
+    if not run then
+      return
+    end
+
+    Farm.Think()
+
+    -- the words change with the place, with what's in the bags and with the kills
+    local now = format("%s:%s:%s:%d:%d:%d", tostring(run.target), tostring(run.full), tostring(IsInInstance()), (Count(run.thing.id)), run.kills, floor((GetTime() - run.began) / 60))
+
+    if now ~= shown then
+      shown = now
+      BN.Changed()
+    end
+  end)
+end)
+
+-- For other addons: BullNecessities.Farm(item) opens the guide for an item, BullNecessities.CanFarm(item) says whether there is one, and
+-- BullNecessities.Lead("Dalaran", 48.2, 39.1, "Tailoring: Torment Master") lets the hand lead to a place on a map of the game.
+local door = {}
+
+_G.BullNecessities = door
+
+function door.CanFarm(item)
+  local thing = BN.ready and Farm.Thing(item)
+
+  return thing ~= nil and thing ~= false and (thing.places[1] or thing.bosses[1]) ~= nil or false
+end
+
+-- go: the hand leads there right away, otherwise the page shows all places. boss: the name of the boss or of the zone that it should be.
+function door.Farm(item, go, boss)
+  local thing = BN.ready and Farm.Thing(item)
+
+  if not thing then
+    return false
+  elseif go then
+    local place
+
+    -- a boss that has it often is better than looking for some kind of enemy
+    for _, one in ipairs(Farm.Bosses(thing)) do
+      if one.boss == boss or not boss and not place and not Farm.Locked(one) and (one.best >= 30 or not thing.places[1]) then
+        place = one
+      end
+    end
+
+    for _, one in ipairs(thing.places) do
+      if boss and one.zone and one.zone.name == boss then
+        place = one
+      end
+    end
+
+    Farm.Begin(thing, place)
+  else
+    BN.OpenPage("farm", thing.id)
+  end
+
+  return true
+end
+
+function door.Lead(file, px, py, words)
+  for _, zone in pairs(BN.ready and tonumber(px) and tonumber(py) and BN.ZONES or {}) do
+    if zone.key == file then
+      local x, y = BN.World(zone, px, py)
+
+      BN.Lead.Begin({ map = zone.map, x = x, y = y, zone = zone }, tostring(words or zone.name))
+
+      return true
+    end
+  end
+
+  return false
+end

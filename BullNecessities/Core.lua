@@ -1,0 +1,398 @@
+-- Bull Necessities for Project Ebonhold: routes for the call board, a leveling guide, Echo builds and a skill tree that remembers its path.
+-- Copyright (C) 2026 Moophisto. License: GNU GPL v2, see LICENSE.txt.
+-- This file: settings, events, timers and numbers in words.
+
+local ADDON, BN = ...
+
+local floor, max, min = math.floor, math.max, math.min
+local format, gsub, reverse = string.format, string.gsub, string.reverse
+
+BN.TITLE = "Bull Necessities by Moophisto"
+BN.VERSION = GetAddOnMetadata(ADDON, "Version")
+BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
+BN.ART = "Interface\\AddOns\\" .. ADDON .. "\\Art\\"
+
+-- Settings. What isn't in the saved ones comes from here.
+
+local DEFAULTS = {
+  first = true,                         -- nobody has seen the first card yet
+  lang = "en",                          -- the language, see Lang.lua: en, fr, de or es
+  button = true,                        -- button at the minimap
+  strip = true,                         -- the pointer is on the screen
+  begun = false,                        -- something has been started at least once
+  idle = false,                         -- the pointer stays when nothing is on
+  lock = false,                         -- it can't be moved, and clicks go through it
+  small = false,                        -- with one button at most
+  guide = "mini",                       -- who points: "mini" = the small Moophisto who turns around, "head" = his head and his arm, "hand" = only that, "horns" = an arrow with horns, "arrow"
+  cheer = true,                         -- thumbs up when something is done
+  bar = "auto",                         -- the bar with the tools: "on", "off", or by itself for those who have a few of them
+  barfold = false,                      -- only its head is left of it
+  saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
+  saveboard = true,                     -- and so are materials that profession contracts ask for
+  savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
+  autosell = false,                     -- the vendor's list gets sold between fights, with a bar and a No
+  scale = 100,                          -- its size in percent
+  arrow = true,                         -- a flat arrow for yourself on the world map
+  -- the map over the screen, see Over.lua
+  over = false,                         -- show it
+  overworld = false,                    -- also out in the world, and not only in dungeons and raids
+  overmini = true,                      -- the minimap goes away meanwhile
+  overroute = true,                     -- with the way to the nearest boss
+  overalpha = 60, oversize = 100, overzoom = 100,  -- in percent
+  sound = true,                         -- a sound when the hand goes on to the next place
+  ask = false,                          -- whatever it does for you waits for your click
+  -- Moo's Routes
+  again = true,                         -- take a contract again until its tally is full
+  board = true,                         -- turn in and take by itself at a board
+  claim = true,                         -- turn in whatever is done, also when nothing is on
+  raids = true,                         -- take the daily and weekly contracts for raids by itself
+  once = true,                          -- ask before Torment contracts, because each of them works once for the whole account
+  outgrown = 60,                        -- leave out contracts that pay less than this many percent because you're past their level
+  -- Moovelong
+  take = true,                          -- take the chosen contract by itself when the Spirit Healer's window is open
+  travel = true,                        -- teleport to the next Spirit Healer by itself when a contract or a dungeon is done
+  home = 10101,                         -- the waystone for that: Kharanos, or another one of BN.HOMES, or 0 for the nearest healer
+  boardtoo = true,                      -- and the call board's contracts for the same dungeon
+  giveup = true,                        -- give those up that aren't done when you leave it
+  quests = true,                        -- take and turn in the quests of the guide by itself
+  find = true,                          -- join the random dungeon finder by itself when a contract is for a dungeon
+  wait = 4,                             -- seconds before it leaves or joins a dungeon by itself
+  northrend = true,                     -- contracts for dungeons in Northrend, with a warning
+  outland = false,                      -- and for these only with a tick, or when you choose one yourself
+  gnomeregan = false,
+  deeps = false,
+  ward = true,                          -- a button for Last Resort as long as it isn't on you
+  outdoors = true,                      -- at level 80 creatures out in the world come before dungeons
+  -- Moo's Portals
+  portalfit = true,                     -- only those in zones for your level
+  portaltrip = false,                   -- teleport to the next one by itself when you've survived one
+  portalmap = true,                     -- all open ones are on the world map
+  -- By the Tomes
+  setup = true,                         -- trade setups with other players: what you play for what they play
+  echoes = true,                        -- take the Echoes of the build that you follow
+  think = 4,                            -- seconds that you have to say no
+  talents = false,                      -- put talent points where the build wants them, by itself
+  keep = 3,                             -- rerolls that stay for later
+  banish = true,                        -- banish what's on the never list
+  tips = true,                          -- which stats of your build an item has, in its tooltip
+  -- Moo Chat
+  chat = true,                          -- it writes down what's said
+  chatopen = true,                      -- a whisper opens the small window
+  chatown = false,                      -- the normal chat does without whispers
+  chatgroups = true,                    -- guild, group, raid and world chat, too
+  -- the Toolbelt
+  belt = true,                          -- its page takes the place of Ebonhold's own two windows
+}
+
+BN.DEFAULTS = DEFAULTS
+
+local failed = {}
+
+-- An error in one part must not stop the others, and the game should still show it.
+local function Safe(run, ...)
+  local ok, problem = pcall(run, ...)
+
+  if not ok and not failed[problem] then
+    failed[problem] = true
+
+    if MooHerd then
+      MooHerd:Trouble("B", problem)
+    end
+
+    geterrorhandler()(problem)
+  end
+
+  return ok
+end
+
+BN.Safe = Safe
+
+function BN.Say(text, ...)
+  DEFAULT_CHAT_FRAME:AddMessage("|cffffb347[" .. BN.TITLE .. "]|r " .. BN.Tongue(select("#", ...) > 0 and format(text, ...) or text))
+end
+
+-- Events
+
+local frame = CreateFrame("Frame")
+local handlers = {}
+
+function BN.On(event, run)
+  if not handlers[event] then
+    handlers[event] = {}
+    frame:RegisterEvent(event)
+  end
+
+  handlers[event][#handlers[event] + 1] = run
+end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+  for _, run in ipairs(handlers[event]) do
+    Safe(run, ...)
+  end
+end)
+
+-- What starts when everything is loaded, in the order of the files
+local starts = {}
+
+function BN.Start(run)
+  starts[#starts + 1] = run
+end
+
+-- Timers. The clock runs ten times a second, that's enough for everything but the hand.
+
+local timers = {}
+local ticks = {}
+local since = 0
+
+function BN.After(seconds, run)
+  local timer = { at = GetTime() + seconds, run = run }
+
+  timers[#timers + 1] = timer
+
+  return timer
+end
+
+-- run() every so many seconds
+function BN.Every(seconds, run)
+  ticks[#ticks + 1] = { every = seconds, at = 0, run = run }
+end
+
+local dirty = false
+
+frame:SetScript("OnUpdate", function(_, elapsed)
+  since = since + elapsed
+
+  if since < 0.1 then
+    return
+  end
+
+  since = 0
+
+  local now, due = GetTime(), nil
+
+  for index = #timers, 1, -1 do
+    local timer = timers[index]
+
+    if not timer.run then
+      table.remove(timers, index)
+    elseif timer.at <= now then
+      table.remove(timers, index)
+      due = due or {}
+      due[#due + 1] = timer
+    end
+  end
+
+  if due then
+    table.sort(due, function(a, b) return a.at < b.at end)
+
+    for _, timer in ipairs(due) do
+      if timer.run then
+        Safe(timer.run)
+      end
+    end
+  end
+
+  if BN.ready then
+    for _, tick in ipairs(ticks) do
+      if now >= tick.at then
+        tick.at = now + tick.every
+        Safe(tick.run)
+      end
+    end
+  end
+
+  if dirty then
+    dirty = false
+    Safe(BN.Refresh)
+  end
+end)
+
+-- Something that the pointer or the window shows has changed. Both are drawn again at the next tick, however often this is called until then.
+function BN.Changed()
+  dirty = true
+end
+
+-- Strip.lua and Window.lua add themselves here
+local views = {}
+
+function BN.View(run)
+  views[#views + 1] = run
+end
+
+function BN.Refresh()
+  for _, run in ipairs(views) do
+    Safe(run)
+  end
+end
+
+-- What gets saved
+
+local function Under(parent, name)
+  if type(parent[name]) ~= "table" then
+    parent[name] = {}
+  end
+
+  return parent[name]
+end
+
+BN.Under = Under
+
+local function Load()
+  if type(BullNecessitiesDB) ~= "table" then
+    BullNecessitiesDB = {}
+  end
+
+  local db = BullNecessitiesDB
+
+  BN.db = db
+  BN.opt = Under(db, "options")
+
+  -- The first try asked before it took an Echo. Who was never asked gets what a new player gets.
+  if BN.opt.asked == false then
+    BN.opt.echoes = nil
+  end
+
+  BN.opt.asked = nil
+
+  for name, value in pairs(DEFAULTS) do
+    if type(BN.opt[name]) ~= type(value) then
+      BN.opt[name] = value
+    end
+  end
+
+  Under(db, "boards")                   -- where a call board stands: "continent:x:y" -> { map, x, y, name }
+  Under(db, "learned")                  -- where a contract went on: its number -> { { map, x, y }, ... }
+  Under(db, "builds")                   -- your Echo builds, see Builds.lua
+  Under(db, "paths")                    -- your skill trees, see Tree.lua
+  Under(db, "trees")                    -- realm -> which of them your account follows there, and whether it's bought by itself
+  Under(db, "places")                   -- where you've put the windows, and how big they are
+
+  local who, realm = UnitName("player"), GetRealmName()
+  local _, class = UnitClass("player")
+  local me = Under(Under(db, "characters"), who .. "-" .. realm)
+
+  me.class = class
+  Under(me, "off")                      -- contracts of the call board that you don't want: number -> true
+  Under(me, "steps")                    -- steps of the leveling guide that are done or skipped: name -> true or "skip"
+
+  BN.me, BN.name, BN.class = me, who, class
+end
+
+-- where a window was put: { x, y }, or its size. BN.SetPlace(name, nil) forgets it.
+function BN.Place(name)
+  return BN.db and BN.db.places[name]
+end
+
+function BN.SetPlace(name, value)
+  BN.db.places[name] = value
+end
+
+BN.On("PLAYER_LOGIN", function()
+  Load()
+
+  if type(BullNecessitiesDB.herd) ~= "table" then
+    BullNecessitiesDB.herd = {}
+  end
+
+  MooHerd:Join("B", BN.TITLE, BN.VERSION, BullNecessitiesDB.herd)
+
+  for _, run in ipairs(starts) do
+    Safe(run)
+  end
+
+  BN.ready = true
+  BN.Changed()
+end)
+
+-- Numbers in words
+
+function BN.Number(number)
+  local text = reverse(gsub(reverse(tostring(floor((number or 0) + 0.5))), "(%d%d%d)", "%1,"))
+
+  text = gsub(gsub(text, "^,", ""), "^%-,", "-")
+
+  -- the other languages write 12.400
+  return BN.opt and BN.opt.lang ~= "en" and (gsub(text, ",", ".")) or text
+end
+
+-- 12,400 is "12.4k"
+function BN.Short(number)
+  number = number or 0
+
+  if number >= 10000000 then
+    return format("%dM", floor(number / 1000000 + 0.5))
+  elseif number >= 1000000 then
+    return (gsub(format("%.1fM", number / 1000000), "%.0M", "M"))
+  elseif number >= 100000 then
+    return format("%dk", floor(number / 1000 + 0.5))
+  elseif number >= 10000 then
+    return (gsub(format("%.1fk", number / 1000), "%.0k", "k"))
+  end
+
+  return BN.Number(number)
+end
+
+function BN.Plural(count, word, words)
+  return format("%s %s", BN.Number(count), count == 1 and word or words or word .. "s")
+end
+
+-- 452 is "7:32"
+function BN.Clock(seconds)
+  seconds = max(0, floor(seconds + 0.5))
+
+  if seconds >= 3600 then
+    return format("%d:%02d:%02d", floor(seconds / 3600), floor(seconds / 60) % 60, seconds % 60)
+  end
+
+  return format("%d:%02d", floor(seconds / 60), seconds % 60)
+end
+
+-- a longer time in words: "3 h", "2 days"
+function BN.Long(seconds)
+  if seconds >= 172800 then
+    return BN.Plural(floor(seconds / 86400), "day")
+  elseif seconds >= 5400 then
+    return format("%d h", floor(seconds / 3600 + 0.5))
+  end
+
+  return format("%d min", max(1, floor(seconds / 60 + 0.5)))
+end
+
+-- A name that can be compared: "The Deadmines" and "Deadmines" are the same. Only letters and digits stay.
+function BN.Plain(name)
+  local text = string.lower(tostring(name or ""))
+
+  text = gsub(text, "^the ", "")
+
+  return (gsub(text, "[^%w\128-\255]", ""))
+end
+
+-- the pattern for a text of the game with %s and %d in it
+function BN.Pattern(text)
+  local pattern = gsub(text, "([%(%)%.%[%]%*%+%-%?%^%$])", "%%%1")
+
+  pattern = gsub(pattern, "%%%d%%%$s", "(.+)")
+  pattern = gsub(pattern, "%%%d%%%$d", "(%%d+)")
+  pattern = gsub(pattern, "%%s", "(.+)")
+  pattern = gsub(pattern, "%%d", "(%%d+)")
+
+  return "^" .. pattern .. "$"
+end
+
+function BN.Clamp(number, low, high)
+  return max(low, min(high, number))
+end
+
+function BN.Copy(source)
+  if type(source) ~= "table" then
+    return source
+  end
+
+  local copy = {}
+
+  for key, value in pairs(source) do
+    copy[key] = BN.Copy(value)
+  end
+
+  return copy
+end
