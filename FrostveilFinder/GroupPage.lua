@@ -21,7 +21,7 @@ local setting = false                   -- the slider moves by itself, not by yo
 
 -- tip: a title and a line for the tooltip, if it needs one
 local function Small(parent, text, x, y, width, onClick, tip)
-  local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
+  local button = FF.Flat(parent, "plain")
 
   button:SetWidth(width)
   button:SetHeight(20)
@@ -283,7 +283,7 @@ local function BuildTorment(y)
   local ui = FF.ui
   local slider = CreateFrame("Slider", nil, page)
 
-  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, 120):SetText("YOUR TORMENT")
+  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, 120):SetText("Your Torment")
   page.level = ui.Text(page, "GameFontHighlightSmall", ui.PAD + 110, y, 90, "RIGHT")
   slider:SetPoint("TOPLEFT", ui.PAD, y - 15)
   slider:SetWidth(200)
@@ -391,7 +391,7 @@ function FF.BuildGroups(parent, y)
   BuildTorment(y)
 
   y = y - 54
-  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, 200):SetText("GROUPS THAT LOOK FOR PLAYERS")
+  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, 200):SetText("Groups that look for players")
   page.role = ui.Text(page, "GameFontHighlightSmall", 0, 0, 130, "RIGHT")
 
   local role = CreateFrame("Button", nil, page)
@@ -424,7 +424,7 @@ function FF.BuildGroups(parent, y)
   page.count = ui.Text(page, "GameFontDisableSmall", ui.PAD, y, ui.INNER)
 
   y = y - 20
-  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, ui.INNER):SetText("YOUR GROUP")
+  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, ui.INNER):SetText("Your group")
   page.boss = Small(page, "", ui.PAD, y - 15, 200, function(step)
     choice = Next(FF.Bosses(), choice, step)
     Changed()

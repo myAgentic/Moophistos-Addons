@@ -24,7 +24,8 @@ local CONTINENTS = { Azeroth = 0, Kalimdor = 1, Expansion01 = 530, Northrend = 5
 
 local SAME = { p = 8, g = 14 }          -- yards within which two exact spots are the same object
 local LEVEL = 15                        -- yards of height that still count as the same floor
-local THERE, PILE, WAIT = 8, 12, 12     -- standing at a spot; what is left behind; seconds without an opening
+local THERE, PILE, WAIT = 8, 12, 30     -- standing at a spot; what is left behind; seconds without an opening
+local UPSTAIRS = 5                      -- yards above or below you: you're still looking for the way there
 local SIGHT, PLACE = 100, 30            -- yards from which one was seen, and that count as having looked there
 local NEAR = 40                         -- yards from which you can tell that nothing is there
 local LIKELY = 15                       -- yards around a predicted place in which the Gift should be
@@ -33,6 +34,7 @@ local MOMENT, SAME_GIFT = 0.8, 3        -- seconds that an unsure sign of an ope
                                         -- two sure ones mean the same Gift
 local TREE = 45                         -- yards around a tree that belong to its pile
 local ASIDE = 12 * 3600                 -- seconds a skipped spot stays hidden
+local ENDS = 1798934400                 -- January 3, 2027: the event is over then, unless somebody still opens one
 local FEED = 40                         -- finds the window remembers
 local HELLO = 6                         -- counts up when there is something new to say at the first login
 local POSSIBLE, WRONG, CONFIRMED = FF.POSSIBLE, FF.WRONG, FF.CONFIRMED
@@ -41,6 +43,7 @@ local db
 local spots, byKey = {}, {}
 local target, chosen, thereSince
 local marked                            -- keys of what was last marked as opened by hand
+local reported                          -- the spot that you've just reported
 local lastOpened, lastSignal = -100, -100
 local told = { p = -100, g = -100 }     -- when the game itself last named what was opened
 local guess                             -- an opening that only unsure signs speak of so far: { kind, at, place }
@@ -435,11 +438,12 @@ function FF.Flag(spot)
   elseif spot.code and spot.state ~= CONFIRMED then
     db.flagged[spot.key] = true
     db.done[spot.key] = 0
+    reported, marked = spot, nil
     -- counts for everybody at the same moment, when the line with it goes out
     FF.Spread("wrong", spot)
     FF.Say((spot.state >= WRONG - 1 or spot.finder == UnitName("player"))
       and "reported %s. That's enough reports, it goes off everyone's list."
-      or "reported %s. It's off your list, and off everyone's once another player reports it, too.", FF.Where(spot))
+      or "reported %s. It's off your list, and off everyone's once another player reports it, too. /fv undo takes that back.", FF.Where(spot))
   else
     db.done[spot.key] = 0
     FF.Say(spot.code and "off your list: %s. This counts only for you, because two players have opened it."
@@ -512,7 +516,7 @@ end
 
 -- "I opened that one before I had this addon". A pile under a tree goes as a whole.
 function FF.Mark(spot)
-  marked = {}
+  marked, reported = {}, nil
 
   for _, other in ipairs(spots[spot.m]) do
     local included = other == spot
@@ -531,7 +535,15 @@ function FF.Mark(spot)
 end
 
 function FF.Unmark()
-  if not marked then
+  if reported then
+    -- the others only hear of it when it hasn't gone out yet
+    FF.Unspread("wrong", reported)
+    db.flagged[reported.key], db.done[reported.key], reported = nil, nil, nil
+    FF.changed = FF.changed + 1
+    FF.Say("back on your list.")
+    FF.Tick()
+    return
+  elseif not marked then
     FF.Say("nothing to undo.")
     return
   end
@@ -606,6 +618,10 @@ local function Opened(kind, place)
       Merge(spot, z)
       FF.Spread("found", spot)
     end
+  end
+
+  if kind then
+    FF.Alive()
   end
 
   FF.Note(spot, kind)
@@ -833,19 +849,13 @@ function FF.SetAside(spot)
   FF.changed = FF.changed + 1
 end
 
--- final: a spot where nothing opened twice in a row is either opened already or not there
-local function LeavePile(m, x, y, final)
+-- Where nothing opened it comes again tomorrow. Whoever searches a house for a while hasn't seen everything yet, so nobody but you takes one off the list for good.
+local function LeavePile(m, x, y)
   local count = 0
 
   for _, spot in ipairs(spots[m] or {}) do
     if not spot.radius and FF.Left(spot) and FF.Yards(spot, x, y) <= PILE then
-      if final and db.aside[spot.key] then
-        db.done[spot.key] = 0
-        FF.changed = FF.changed + 1
-      else
-        FF.SetAside(spot)
-      end
-
+      FF.SetAside(spot)
       count = count + 1
     end
   end
@@ -896,7 +906,10 @@ local function DoneHere(m, x, y)
     return false
   end
 
-  if yards > THERE or IsFlying() then
+  local _, _, z = FF.Here()
+  local height = z and target.z
+
+  if yards > THERE or IsFlying() or height and abs(height - z) >= UPSTAIRS then
     thereSince = nil
     return false
   end
@@ -909,8 +922,8 @@ local function DoneHere(m, x, y)
 
   thereSince = nil
 
-  if LeavePile(m, x, y, true) > 0 then
-    FF.Say(FF.Sure(target) and "nothing left to open here, moving on. /fv reset brings skipped spots back."
+  if LeavePile(m, x, y) > 0 then
+    FF.Say(FF.Sure(target) and "nothing left to open here, moving on. It comes again tomorrow, or with /fv reset."
       or "nothing opened here, moving on. If there is no %s here at all, |cffffd200/fv bad|r reports it for everyone.",
       FF.WORDS[target.kind])
   end
@@ -959,8 +972,31 @@ function FF.Unchoose()
   FF.Tick()
 end
 
+-- The other side's capitals have guards, and nobody there likes you.
+local CAPITALS = { Alliance = { ["Stormwind City"] = true, Ironforge = true, Darnassus = true, ["The Exodar"] = true }, Horde = { Orgrimmar = true, Undercity = true, ["Thunder Bluff"] = true, ["Silvermoon City"] = true } }
+
+local theirs
+
+-- why somebody should think twice before going there, or nil
+function FF.Careful(spot)
+  theirs = theirs or CAPITALS[UnitFactionGroup("player") == "Horde" and "Alliance" or "Horde"]
+
+  if spot.zone and theirs[spot.zone[2]] then
+    return "the other side's city"
+  end
+end
+
+-- Is the event over? A Gift or Present that anybody opens after its last day says that it isn't.
+function FF.Over()
+  return time() >= ENDS and (db.lastLive or 0) < ENDS
+end
+
+function FF.Alive()
+  db.lastLive = time()
+end
+
 function FF.Tick()
-  if not db.arrow then
+  if not (db.arrow or FF.led) then
     return
   end
 
@@ -984,11 +1020,16 @@ function FF.Tick()
     return
   end
 
-  local best, yards = FF.Nearest(m, x, y, huge, function(s) return FF.Left(s) and FF.Sure(s) end)
+  local best, yards = FF.Nearest(m, x, y, huge, function(s) return FF.Left(s) and FF.Sure(s) and not FF.Careful(s) end)
   -- an unconfirmed one has to be clearly closer
-  local maybe, maybeYards = FF.Nearest(m, x, y, best and yards * 0.6 or huge, function(s) return FF.Left(s) and not FF.Sure(s) end)
+  local maybe, maybeYards = FF.Nearest(m, x, y, best and yards * 0.6 or huge, function(s) return FF.Left(s) and not FF.Sure(s) and not FF.Careful(s) end)
 
   best, yards = maybe or best, maybe and maybeYards or yards
+
+  -- what's dangerous only when nothing else is left
+  if not best then
+    best, yards = FF.Nearest(m, x, y, huge, FF.Left)
+  end
 
   if not target or not best then
     FF.SetTarget(best)
@@ -1332,7 +1373,11 @@ frame:SetScript("OnUpdate", function(_, elapsed)
         cleaned = nil
       end
 
-      if db.hello ~= HELLO then
+      if db.hello ~= HELLO and _G.BullNecessities then
+        -- As a part of another window it stays quiet: no window of its own, and no question on top of the other one's. The page there has the same as ticks.
+        db.hello = HELLO
+        FF.Say("Frostveil Finder is in the window of Bull Necessities by Moophisto. What you open goes to everybody with this addon, with your character's name.")
+      elseif db.hello ~= HELLO then
         local last = tonumber(db.hello) or 0
 
         if not db.hello then

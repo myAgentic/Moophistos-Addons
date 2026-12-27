@@ -335,12 +335,12 @@ function FF.BuildEvent(parent, y)
   page.title = ui.Text(page, "GameFontHighlightSmall", ui.PAD, y - 30, ui.INNER)
 
   y = y - 52
-  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, ui.INNER):SetText("MERCHANT")
+  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, ui.INNER):SetText("Merchant")
   page.rows[1] = PlaceRow(y - 14)
   page.money = ui.Text(page, "GameFontDisableSmall", ui.PAD, y - 14 - LINE, ui.INNER)
 
   y = y - 14 - LINE - 24
-  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, ui.INNER):SetText("WORLD BOSSES, LOOT ONCE A DAY, ONLY IN NORMAL")
+  ui.Text(page, "GameFontDisableSmall", ui.PAD, y, ui.INNER):SetText("World bosses, loot once a day, only in Normal")
 
   for index = 2, #PLACES do
     page.rows[index] = PlaceRow(y - 14 - (index - 2) * LINE)

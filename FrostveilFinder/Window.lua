@@ -41,7 +41,7 @@ function FF.Drag(frame, name, point, x, y)
 end
 
 local function Button(x)
-  local button = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+  local button = FF.Flat(window, "plain")
 
   button:SetWidth(110)
   button:SetHeight(22)
@@ -130,7 +130,7 @@ local function BuildQuestion()
   question.text:SetWidth(364)
 
   for index, name in ipairs({ "yes", "no" }) do
-    local button = CreateFrame("Button", nil, question, "UIPanelButtonTemplate")
+    local button = FF.Flat(question, index == 1 and "main" or "plain")
 
     button:SetWidth(164)
     button:SetHeight(24)

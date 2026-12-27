@@ -122,7 +122,11 @@ function FF.UnderArrow()
 end
 
 function FF.ShowArrow(on)
-  FF.db.arrow = on or nil
+  -- while somebody else shows the way your own setting stays as it is
+  if not FF.led then
+    FF.db.arrow = on or nil
+  end
+
   FF.SetTarget(nil)
 
   if on then

@@ -18,7 +18,8 @@ local function Three(version)
 end
 
 local function Connect()
-  local api, version = _G.EbonAPI, Three(FF.VERSION)
+  -- a version that isn't out yet says what the one is that you can download
+  local api, version = _G.EbonAPI, Three(GetAddOnMetadata(ADDON, "X-Public") or FF.VERSION)
 
   if type(api) == "table" and type(api.NewAddon) == "function" and version then
     linked = api:NewAddon(ADDON, nil, nil, { icon = "Interface\\AddOns\\" .. ADDON .. "\\Present", url = PAGE, updates = true,

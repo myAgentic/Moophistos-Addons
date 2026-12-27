@@ -48,6 +48,7 @@ local SOON, LATE = 25, 1200             -- seconds until comparing with somebody
 local PATIENCE = 20                     -- seconds without a word until the partner is given up
 local BUSY = 20                         -- waiting whispers with which nobody new gets an answer
 local FAIR, FINDS = 40, 20              -- lines and live finds a minute that are taken from one player
+local UNHEARD, HOUR = 5, 40             -- and how many places that nobody has heard of: in one line, and in an hour
 local ZONE_MAX = 80                     -- finds per zone, far more than there are
 
 local JOIN_AFTER, JOIN_LATEST = 10, 30  -- seconds after login
@@ -186,6 +187,13 @@ function FF.Spread(what, spot)
   if spot.code and spot.source ~= "noted" then
     news[what][FF.PackPlace(spot.zone[1], spot.code)] = spot
     newsAt = newsAt or max(GetTime() + NEWS_AFTER + random() * NEWS_AFTER, lastNews + NEWS_EVERY)
+  end
+end
+
+-- takes something back that hasn't gone out yet
+function FF.Unspread(what, spot)
+  if spot.code then
+    news[what][FF.PackPlace(spot.zone[1], spot.code)] = nil
   end
 end
 
@@ -544,6 +552,19 @@ local function Fair(sender, isFind)
   return seen.lines <= FAIR and seen.finds <= FINDS
 end
 
+-- A place that nobody has heard of can be a joke. Nobody opens forty new ones in an hour, so more aren't taken from one player.
+local function Believed(sender)
+  local seen = senders[sender]
+
+  if not seen.hour or GetTime() - seen.hour > 3600 then
+    seen.hour, seen.unheard = GetTime(), 0
+  end
+
+  seen.unheard = seen.unheard + 1
+
+  return seen.unheard <= HOUR
+end
+
 -- adds a find that somebody else reported; also returns whether it is news
 function FF.Take(zone, kind, px, py, z, finder, state)
   if not zone or FF.Bogus(px, py)
@@ -622,14 +643,18 @@ function said.news(rest, sender)
     return
   end
 
+  local unheard = 0
+
   for at = 1, #opened - FF.PLACE + 1, FF.PLACE do
     local spot, zone, kind, px, py = SpotAt(opened, at)
 
     if spot then
       FF.Confirm(spot, sender)
-    else
-      -- I missed that one; how sure it is comes with the next comparison
-      FF.Take(zone, kind, px, py)
+      FF.Alive()
+    elseif zone and unheard < UNHEARD and Believed(sender) then
+      -- I missed that one. With the name of who says so, it takes somebody else to confirm it.
+      unheard = unheard + 1
+      FF.Take(zone, kind, px, py, nil, sender)
     end
   end
 
@@ -671,12 +696,13 @@ local function Receive(text, sender)
 
   local zone, kind, px, py, z = FF.Decode(text)
 
-  if zone and (me or Fair(sender, true)) then
+  if zone and (me or Fair(sender, true) and (FF.Find(zone[1], FF.Fields(kind, px, py)) or Believed(sender))) then
     local spot, isNew = FF.Take(zone, kind, px, py, z, sender)
 
     if not spot or Ignored(sender) then
       return  -- on the list like everyone's, but hidden, see FF.Wrong
     elseif isNew then
+      FF.Alive()
       FF.Announce(spot, sender, me)
     elseif not me then
       FF.Confirm(spot, sender)  -- found it without knowing that it's on the list

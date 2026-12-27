@@ -345,7 +345,7 @@ function FF.BuildMine(parent, y)
   local ui = FF.ui
 
   page = { people = {}, zones = {} }
-  ui.Text(parent, "GameFontDisableSmall", ui.PAD, y, ui.INNER):SetText("ALL OF YOUR CHARACTERS TOGETHER")
+  ui.Text(parent, "GameFontDisableSmall", ui.PAD, y, ui.INNER):SetText("All of your characters together")
   page.gifts = ui.Text(parent, "GameFontHighlightSmall", ui.PAD, y - 15, ui.INNER)
   page.giftBar = Bar(parent, y - 29, ui.INNER, 1, 0.33, 0.27)
   page.presents = ui.Text(parent, "GameFontHighlightSmall", ui.PAD, y - 42, ui.INNER)

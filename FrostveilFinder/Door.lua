@@ -6,7 +6,6 @@ local _, FF = ...
 local format = string.format
 
 local door = { version = FF.VERSION }
-local before                            -- was the arrow on before somebody else took over?
 
 local function Ready()
   return FF.db ~= nil and FF.PanelFrame() ~= nil
@@ -47,9 +46,16 @@ function door.Progress()
   return opened.g, all.g, opened.p, all.p, (FF.People())
 end
 
-local function About(spot, x, y)
-  return { spot = spot, name = spot.name or FF.NAMES[spot.kind], kind = spot.kind, map = spot.m, x = spot.x, y = spot.y, zone = spot.zone and spot.zone[2], where = FF.Where(spot), note = not spot.name and FF.Beside(spot) or
-    nil, sure = not spot.name and FF.Sure(spot) and spot.source ~= "likely", likely = spot.source == "likely", yards = x and FF.Yards(spot, x, y) or nil }
+-- "next to Mike Miller, 9 yd above you"
+local function Note(spot, x, y, z)
+  local beside, you = FF.Beside(spot), x and FF.FromYou(spot, x, y, z)
+
+  return (beside or you) and (beside or "") .. (beside and you and ", " or "") .. (you or "") or nil
+end
+
+local function About(spot, x, y, z)
+  return { careful = FF.Careful(spot), spot = spot, name = spot.name or FF.NAMES[spot.kind], kind = spot.kind, map = spot.m, x = spot.x, y = spot.y, zone = spot.zone and spot.zone[2], where = FF.Where(spot), note = not spot.name and
+    Note(spot, x, y, z) or nil, sure = not spot.name and FF.Sure(spot) and spot.source ~= "likely", likely = spot.source == "likely", yards = x and FF.Yards(spot, x, y) or nil }
 end
 
 -- the nearest ones that you haven't opened: at most so many, on this continent
@@ -60,14 +66,14 @@ function door.Near(count)
     return list
   end
 
-  local x, y, _, m = FF.Here()
+  local x, y, z, m = FF.Here()
 
   for index, entry in ipairs(x and FF.List(m, x, y) or {}) do
     if index > count then
       break
     end
 
-    list[index] = About(entry.spot, x, y)
+    list[index] = About(entry.spot, x, y, z)
     list[index].count = entry.count
   end
 
@@ -81,12 +87,11 @@ function door.Lead(on)
   end
 
   if on and not FF.led then
-    before = FF.db.arrow
     FF.led = true
     FF.ShowArrow(true)
   elseif not on and FF.led then
     FF.led = nil
-    FF.ShowArrow(before)
+    FF.ShowArrow(FF.db.arrow)
   end
 
   return true
@@ -97,9 +102,9 @@ function door.Target()
   local spot = Ready() and FF.led and FF.target
 
   if spot then
-    local x, y = FF.Here()
+    local x, y, z = FF.Here()
 
-    return About(spot, x, y)
+    return About(spot, x, y, z)
   end
 end
 
@@ -118,6 +123,30 @@ function door.Report()
   if Ready() then
     FF.FlagHere()
   end
+end
+
+-- takes the last report back
+function door.Undo()
+  if Ready() then
+    FF.Unmark()
+  end
+end
+
+-- the two kinds that aren't sure: "possible" = found by one player so far, "likely" = predicted
+function door.Shows(kind)
+  return Ready() and FF.db[kind] and true or false
+end
+
+function door.SetShows(kind, on)
+  if Ready() and kind == "possible" then
+    FF.SetPossible(on and true or false)
+  elseif Ready() and kind == "likely" then
+    FF.SetLikely(on and true or false)
+  end
+end
+
+function door.Over()
+  return Ready() and FF.Over() or false
 end
 
 _G.FrostveilFinder = door

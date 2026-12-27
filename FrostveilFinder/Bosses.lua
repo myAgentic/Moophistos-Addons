@@ -502,8 +502,8 @@ FF.said.boss = function(rest)
   if state == "there" and seconds < STALE and (before ~= "there" or since > OLD) then
     TellUp(place)
   elseif state and state ~= "there" and Last(place.id) ~= last and Now() - (Last(place.id)[1] or 0) < STALE then
+    -- your group leaves the list when you've seen it yourself. Anybody can say that a boss is dead.
     TellDead(place)
-    FF.GroupKill(place)
   end
 end
 

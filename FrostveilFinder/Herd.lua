@@ -7,8 +7,14 @@
 -- then which of the addons they have, and that's how many are there right now. For all players that there have ever been, nobody keeps a list. Every player
 -- has a number of their own, made by chance, and from the most unlikely number that anybody has heard of comes a good guess of how many there are. The
 -- addons pass that on to each other. Nobody can tell from it who you are.
+--
+-- Anybody can write into a chat channel, and what gets into these numbers stays there and is passed on. So nobody is believed much alone: a player counts
+-- once, heights that nobody has in a world of this size don't count at all, and a long list of numbers only counts where two different players say the same.
+--
+-- What's saved with an addon's settings, for EbonForge to show: sketch2 = the numbers for all players so far (sketch without the 2 is from the first version),
+-- live = { at, B, F, M, T }: how many had each addon the last time that somebody was listening here.
 
-local VERSION = 1
+local VERSION = 3
 
 local old = _G.MooHerd
 
@@ -28,9 +34,17 @@ local JOIN_AFTER, JOIN_LATEST = 25, 60  -- seconds after login. The game and the
 local CHANNELS = 10                     -- the game's limit
 local BEAT, EACH = 600, 6               -- seconds until somebody says again that they're there: at least the first, and more the more there are
 local GAP = 3                           -- seconds between two lines of yours
-local SHARE = 120                       -- and between two of the long ones
+local SHARE = 60                        -- and between two of the long ones
+local PAUSE = 300                       -- nobody has to say the long ones of an addon again before that
+local NOTE = 60                         -- and between two notes of how many are there
+local LETTERS = { "B", "F", "M", "T" }  -- Bull Necessities, Frostveil Finder, MooRanks, the Tradesman Panel
 local PARTS = 256                       -- the guess is made from so many numbers
 local HALF = 8388608
+local TALL = 16                         -- one of 65,536 players has a higher number than that
+local EVERYBODY = 50000                 -- more players than that have never been here
+local BELIEVED = 60                     -- about so many one player alone can tell you
+local FIRST = 500                       -- the first version was out for a day, so it can't know more
+local BOTH = 600                        -- seconds in which two lists of different players belong together
 local ABC = "ABCDEFGHIJKLMNOPQRTUVWXYZabcdefghijklmnopqrtuvwxyz0123456789+-*/"      -- no s: a drunken character makes sh out of it
 
 local herd = type(old) == "table" and old or { addons = {}, order = {} }
@@ -41,10 +55,14 @@ herd.version = VERSION
 local addons, order = herd.addons, herd.order    -- letter -> { name, version, db }
 local sketch = {}                       -- letter -> the numbers, 1 to PARTS
 local roster = {}                       -- name -> { letters, at }
-local told = {}                         -- letter -> how many somebody else has counted, for the first minutes
+local told = {}                         -- letter -> name -> how many that one has counted, for your first minutes
 local lines, troubles = {}, {}
-local inside, insideAt, startedAt, tryAt, lineAt, beatAt, shareAt, answerAt = false, nil, nil, 0, -99, nil, -999, nil
-local shareTurn, calm, channels = 0, 0, nil
+local placed = {}                       -- name -> the number of that player. Whoever comes with another one later isn't counted again.
+local views = {}                        -- letter -> name -> { list, at }: the long lists of others
+local need = {}                         -- letter -> { left, at }: somebody new wants to hear that list from so many players, and when you say yours
+local sent, quiet = {}, {}              -- letter -> your list as you've said it last, and when nobody needed that one any more
+local inside, insideAt, startedAt, tryAt, lineAt, beatAt, shareAt, answerAt, answers = false, nil, nil, 0, -99, nil, -999, nil, 0
+local calm, channels, noteAt = 0, nil, 0
 local mine                              -- { place, height }: your own number
 local footers = {}
 
@@ -178,36 +196,64 @@ end
 
 local function Keep(letter)
   for _, one in pairs(addons) do
-    one.db.sketch = type(one.db.sketch) == "table" and one.db.sketch or {}
-    one.db.sketch[letter] = Pack(sketch[letter])
+    one.db.sketch2 = type(one.db.sketch2) == "table" and one.db.sketch2 or {}
+    one.db.sketch2[letter] = Pack(sketch[letter])
   end
 end
 
--- takes over what's higher. Returns whether it has, and whether the other one lacks something that's known here.
-local function Merge(letter, list)
-  local have, news, more = sketch[letter] or Empty(), false, false
-  local both = {}
+-- One more list, see at the top. Returns whether it lacks something that's known here, and how many different players have said theirs lately.
+local function Merge(letter, list, sender)
+  local have, said, now = sketch[letter] or Empty(), views[letter] or {}, GetTime()
+  local alone, both, count, news, more = {}, {}, 0, false, false
 
-  for index = 1, PARTS do
-    both[index] = max(have[index], list[index])
-    news, more = news or list[index] > have[index], more or have[index] > list[index]
+  views[letter], said[sender] = said, { list = list, at = now }
+
+  for name, one in pairs(said) do
+    if now - one.at > BOTH then
+      said[name] = nil
+    else
+      count = count + 1
+    end
   end
 
-  -- nobody finds that many new players at once
-  if news and Guess(both) > Guess(have) * 4 + 400 then
-    return false, more
-  elseif news then
+  for index = 1, PARTS do
+    local first, second = 0, 0
+
+    for _, one in pairs(said) do
+      local height = one.list[index] <= TALL and one.list[index] or 0
+
+      if height > first then
+        first, second = height, first
+      elseif height > second then
+        second = height
+      end
+    end
+
+    alone[index], both[index] = max(have[index], first), max(have[index], second)
+    more = more or have[index] > list[index]
+  end
+
+  -- a small number does no harm, so for that one player is enough
+  if Guess(alone) <= BELIEVED then
+    both = alone
+  end
+
+  for index = 1, PARTS do
+    news = news or both[index] > have[index]
+  end
+
+  if news and Guess(both) <= EVERYBODY then
     sketch[letter] = both
     Keep(letter)
   end
 
-  return news, more
+  return more, count
 end
 
 local function Count(letter, place, height)
   sketch[letter] = sketch[letter] or Empty()
 
-  if place >= 1 and place <= PARTS and height >= 1 and height <= 30 and sketch[letter][place] < height then
+  if place >= 1 and place <= PARTS and height >= 1 and height <= TALL and sketch[letter][place] < height then
     sketch[letter][place] = height
     Keep(letter)
   end
@@ -225,12 +271,9 @@ local function Beat()
   return max(BEAT, count * EACH)
 end
 
-function herd:Live(letter)
-  if not inside or not addons[letter] then
-    return nil
-  end
-
-  local count, now, long = 1, GetTime(), Beat() * 1.7
+-- how many have this one right now, you included. It can also be one that you don't have.
+local function Living(letter)
+  local count, now, long = addons[letter] and 1 or 0, GetTime(), Beat() * 1.7
 
   for name, one in pairs(roster) do
     if now - one.at > long then
@@ -240,12 +283,35 @@ function herd:Live(letter)
     end
   end
 
-  -- others have been listening for longer
+  -- Others have been listening for longer. A big number only counts when two of them say it.
   if now - (insideAt or now) < Beat() * 1.3 then
-    count = max(count, told[letter] or 0)
+    local first, second = 0, 0
+
+    for _, number in pairs(told[letter] or {}) do
+      first, second = max(first, number), max(second, min(first, number))
+    end
+
+    count = max(count, min(first, max(second, BELIEVED)))
   end
 
   return count
+end
+
+function herd:Live(letter)
+  return inside and addons[letter] and Living(letter) or nil
+end
+
+-- writes down how many there are, for whoever looks into the saved files later
+local function Note()
+  local live = { at = time() }
+
+  for _, letter in ipairs(LETTERS) do
+    live[letter] = Living(letter)
+  end
+
+  for _, one in pairs(addons) do
+    one.db.live = live
+  end
 end
 
 function herd:Total(letter)
@@ -306,7 +372,7 @@ end
 local function Numbers()
   local list = {}
 
-  for _, letter in ipairs({ "B", "F", "M", "T" }) do
+  for _, letter in ipairs(LETTERS) do
     local count = 0
 
     for _, one in pairs(roster) do
@@ -319,19 +385,34 @@ local function Numbers()
   return "n;" .. table.concat(list, ",") .. ";?"
 end
 
--- the numbers of one addon, the next one each time
-local function Share()
-  local letters = {}
+-- somebody said this list, you or another one
+local function Said(letter)
+  local one = need[letter]
 
-  for letter in pairs(sketch) do
-    letters[#letters + 1] = letter
+  if one then
+    one.left = one.left - 1
+
+    if one.left < 1 then
+      need[letter], quiet[letter] = nil, GetTime()
+    end
+  end
+end
+
+-- the numbers of one addon, when it's your turn
+local function Share()
+  local now = GetTime()
+
+  if now - shareAt <= SHARE then
+    return
   end
 
-  table.sort(letters)
+  for letter, one in pairs(need) do
+    if now >= one.at and sketch[letter] then
+      shareAt, sent[letter] = now, Pack(sketch[letter])
+      need[letter], quiet[letter] = nil, now
 
-  if letters[1] and GetTime() - shareAt > SHARE then
-    shareAt, shareTurn = GetTime(), shareTurn % #letters + 1
-    Say(format("k;%s;%s;?", letters[shareTurn], Pack(sketch[letters[shareTurn]])))
+      return Say(format("kk;%s;%s;?", letter, sent[letter]))
+    end
   end
 end
 
@@ -346,12 +427,26 @@ function heard.hi(rest, sender)
 
   letters = gsub(letters, "[^A-Z]", "")
   roster[sender] = { letters = letters, at = GetTime() }
+  placed[sender] = placed[sender] or place .. "." .. height
 
   for index = 1, #letters do
-    Count(sub(letters, index, index), tonumber(place), tonumber(height))
+    local letter = sub(letters, index, index)
+
+    if placed[sender] == place .. "." .. height then
+      Count(letter, tonumber(place), tonumber(height))
+    end
+
+    -- two of those who are here tell somebody new what they know about each addon
+    if ask == "1" and sketch[letter] and not need[letter] then
+      need[letter] = { left = 2, at = max(GetTime(), (quiet[letter] or -999) + PAUSE) + 5 + random() * 55 + (GetTime() - (insideAt or 0) < Beat() * 1.3 and 45 or 0) }
+    end
   end
 
-  -- somebody new wants to know. One of all those who are here answers, whoever is first.
+  -- somebody new wants to know. Two of all those who are here answer, whoever is first.
+  if ask == "1" then
+    answers = 0
+  end
+
   if ask == "1" and not answerAt then
     local count = 0
 
@@ -364,26 +459,32 @@ function heard.hi(rest, sender)
   end
 end
 
-function heard.n(rest)
-  answerAt = nil
+function heard.n(rest, sender)
+  answers = answers + 1
+
+  if answers > 1 then
+    answerAt = nil
+  end
 
   for letter, count in string.gmatch(rest, "([A-Z])(%d+)") do
-    told[letter] = min(5000, tonumber(count))
+    told[letter] = told[letter] or {}
+    told[letter][sender] = min(5000, tonumber(count))
   end
 end
 
-function heard.k(rest)
+-- the lines with one k are from the first version, which believed everything
+function heard.kk(rest, sender)
   local letter, text = match(rest, "^([A-Z]);([^;]+);")
   local list = letter and Unpack(text)
 
   if list then
-    local _, more = Merge(letter, list)
+    local more, count = Merge(letter, list, sender)
 
-    -- it didn't know everything: somebody should say so, but not everybody at once
-    if more and (not shareAt or GetTime() - shareAt > SHARE) and not herd.again then
-      herd.again = { at = GetTime() + 10 + random() * 60, letter = letter }
-    elseif not more and herd.again and herd.again.letter == letter then
-      herd.again = nil
+    Said(letter)
+
+    -- It didn't know everything, or nobody else has said the same yet: one more should, but not everybody at once. And nobody says the same thing twice for that.
+    if (more or count < 2) and sketch[letter] and not need[letter] and sent[letter] ~= Pack(sketch[letter]) then
+      need[letter] = { left = 1, at = GetTime() + 10 + random() * 60 }
     end
   end
 end
@@ -462,27 +563,51 @@ local function Work()
 
     if now - insideAt > 60 then
       Say(Numbers())
-      Share()
     end
   end
 
-  if herd.again and now >= herd.again.at then
-    shareTurn = 0
-
-    local letter = herd.again.letter
-
-    herd.again = nil
-
-    if sketch[letter] and now - shareAt > SHARE then
-      shareAt = now
-      Say(format("k;%s;%s;?", letter, Pack(sketch[letter])))
-    end
+  -- the others have had a moment to answer
+  if now - noteAt > NOTE and now - (insideAt or now) > 90 then
+    noteAt = now
+    Note()
   end
+
+  Share()
 
   if lines[1] and now - lineAt >= GAP then
     lineAt = now
     SendChatMessage(TAG .. " " .. table.remove(lines, 1), "CHANNEL", nil, index)
   end
+end
+
+-- what an addon has saved about all players so far. The numbers of the first version only count when they can be right.
+local function Read(db)
+  for name, most in pairs({ sketch = FIRST, sketch2 = EVERYBODY }) do
+    for known, text in pairs(type(db[name]) == "table" and db[name] or {}) do
+      local list = Unpack(text)
+
+      if list and type(known) == "string" and match(known, "^[A-Z]$") then
+        for index = 1, PARTS do
+          list[index] = list[index] <= TALL and list[index] or 0
+        end
+
+        if Guess(list) <= most then
+          sketch[known] = sketch[known] or Empty()
+
+          for index = 1, PARTS do
+            sketch[known][index] = max(sketch[known][index], list[index])
+          end
+        end
+      end
+    end
+  end
+
+  db.sketch = nil
+end
+
+-- those that an older file of this kind has taken in before this one was there
+for _, one in pairs(addons) do
+  Read(one.db)
 end
 
 -- One of the addons is there. letter: each addon has one of its own. db: a table in what it saves
@@ -512,19 +637,7 @@ function herd:Join(letter, name, version, db)
   local value = Hash(id)
 
   mine = { place = floor(value / HALF) % PARTS + 1, height = Height(value % HALF) }
-
-  for known, text in pairs(type(db.sketch) == "table" and db.sketch or {}) do
-    local list = Unpack(text)
-
-    if list and type(known) == "string" and match(known, "^[A-Z]$") then
-      sketch[known] = sketch[known] or Empty()
-
-      for index = 1, PARTS do
-        sketch[known][index] = max(sketch[known][index], list[index])
-      end
-    end
-  end
-
+  Read(db)
   Count(letter, mine.place, mine.height)
   Keep(letter)
 
@@ -555,13 +668,18 @@ local function Edge(frame, alpha)
   end
 end
 
+-- One of the addons can know other languages: herd.Tongue(text) gives the words for it. Everything here is written in English.
+local function Speak(text)
+  return type(herd.Tongue) == "function" and herd.Tongue(text) or text
+end
+
 local function Label(parent, font, x, y, width, text)
   local label = parent:CreateFontString(nil, "OVERLAY", font)
 
   label:SetPoint("TOPLEFT", x, y)
   label:SetWidth(width)
   label:SetJustifyH("LEFT")
-  label:SetText(text or "")
+  label:SetText(Speak(text or ""))
 
   return label
 end
@@ -604,7 +722,7 @@ local function Button(parent, text, x, y, width, run)
   button:SetWidth(width)
   button:SetHeight(22)
   button:SetPoint("TOPLEFT", x, y)
-  button:SetText(text)
+  button:SetText(Speak(text))
   button:SetScript("OnClick", run)
 
   return button
@@ -646,7 +764,7 @@ local function Belt()
 end
 
 local function TipState(text, bad)
-  tip.state:SetText((bad and "|cffff7868" or "|cff60e070") .. text .. "|r")
+  tip.state:SetText((bad and "|cffff7868" or "|cff60e070") .. Speak(text) .. "|r")
 end
 
 local function TipSum()
@@ -656,7 +774,7 @@ end
 local function RefreshTip()
   local gold = TipSum()
 
-  tip.send:SetText(gold > 0 and format("Send %s gold", Number(gold)) or "Send")
+  tip.send:SetText(Speak(gold > 0 and format("Send %s gold", Number(gold)) or "Type how much gold"))
 
   if sending or gold < 1 then
     tip.send:Disable()
@@ -754,7 +872,7 @@ function herd:Tip()
     Label(tip, "GameFontNormalSmall", 18, -84, 60, "To")
     tip.to = Box(tip, 90, -79, 170, MOO, 12)
     Label(tip, "GameFontNormalSmall", 18, -110, 60, "Gold")
-    tip.gold = Box(tip, 90, -105, 90, "1000", 5)
+    tip.gold = Box(tip, 90, -105, 90, "", 5)
     tip.gold:SetNumeric(true)
     tip.gold:SetScript("OnTextChanged", RefreshTip)
     Label(tip, "GameFontNormalSmall", 18, -136, 60, "Words")
@@ -769,7 +887,7 @@ function herd:Tip()
   end
 
   tip.to:SetText(MOO)
-  tip.state:SetText("|cffb5ada2" .. (atMail and "" or Belt() and "It goes through your Toolbelt's mailbox." or "You need to be at a mailbox for this.") .. "|r")
+  tip.state:SetText("|cffb5ada2" .. Speak(atMail and "" or Belt() and "It goes through your Toolbelt's mailbox." or "You need to be at a mailbox for this.") .. "|r")
   tip:Show()
   tip:Raise()
   RefreshTip()
@@ -800,9 +918,9 @@ local function Copy(box, text)
   box:HighlightText()
 
   if type(_G.CopyToClipboard) == "function" and pcall(_G.CopyToClipboard, text) then
-    ideas.state:SetText("|cff60e070Copied. Paste it with Ctrl+V.|r")
+    ideas.state:SetText("|cff60e070" .. Speak("Copied. Paste it with Ctrl+V.") .. "|r")
   else
-    ideas.state:SetText("|cff60e070Press Ctrl+C now, and paste it with Ctrl+V.|r")
+    ideas.state:SetText("|cff60e070" .. Speak("Press Ctrl+C now, and paste it with Ctrl+V.") .. "|r")
   end
 end
 
@@ -842,10 +960,10 @@ local function Link(parent, text, color, run, title, words)
   link:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   link:SetScript("OnClick", run)
   link:SetScript("OnEnter", function(self)
-    self.label:SetTextColor(1, 1, 1)
+    self.label:SetTextColor(1, 0.82, 0)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(title)
-    GameTooltip:AddLine(words, 1, 1, 1, 1)
+    GameTooltip:SetText(Speak(title))
+    GameTooltip:AddLine(Speak(words), 1, 1, 1, 1)
     GameTooltip:Show()
   end)
   link:SetScript("OnLeave", function(self)
@@ -854,6 +972,8 @@ local function Link(parent, text, color, run, title, words)
   end)
 
   function link:Write(words_)
+    words_ = Speak(words_)
+
     if self.words ~= words_ then
       self.words = words_
       self.label:SetText(words_)
@@ -886,17 +1006,123 @@ function herd:Footer(parent, letter)
   footer.count:SetPoint("LEFT")
   footer.ideas = Link(footer, "Ideas or bugs?", { 0.72, 0.68, 0.64 }, function() herd:Ideas() end, "Ideas or bugs?", "Message Moophisto on Discord: " .. DISCORD)
   footer.ideas:SetPoint("RIGHT")
-  footer.tip = Link(footer, "Tip the creator", { 1, 0.82, 0 }, function() herd:Tip() end, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
+  footer.tip = Link(footer, "Tip the creator", { 0.72, 0.68, 0.64 }, function() herd:Tip() end, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
   footer.tip:SetPoint("RIGHT", footer.ideas, "LEFT", -16, 0)
 
   function footer:Refresh()
     self.count:Write(addons[letter] and herd:Words(letter) or "")
+    self.tip:Write("Tip the creator")
+    self.ideas:Write("Ideas or bugs?")
   end
 
   footers[#footers + 1] = footer
   footer:Refresh()
 
   return footer
+end
+
+-- Folds a window up to its title bar and opens it again, with a small button at its upper right corner or a double-click on the bar. That corner stays where it is.
+-- Call it when only what stays has been drawn: the background, the title and the cross. wide, high: its size when it's folded. x, y: where the button is, from
+-- that corner. after(folded): what else changes. window.folded says how it is, and nothing in it should show or hide itself meanwhile.
+function herd:Fold(window, wide, high, x, y, after)
+  local button = CreateFrame("Button", nil, window, "UIPanelButtonTemplate")
+  local stay, gone, open = { [button] = true }, {}, nil
+
+  for _, list in ipairs({ { window:GetChildren() }, { window:GetRegions() } }) do
+    for _, one in ipairs(list) do
+      stay[one] = true
+    end
+  end
+
+  window.fold, window.folded = button, false
+  button:SetWidth(20)
+  button:SetHeight(18)
+  button:SetPoint("TOPRIGHT", x, y)
+  button:SetText("-")
+  button:SetScript("OnClick", function() window:Fold(not window.folded) end)
+  button:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(window.folded and "Open it again" or "Fold it up")
+    GameTooltip:AddLine("A double-click on the bar does the same.", 1, 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+  -- where its middle is, or would be if it weren't folded up
+  function window:Middle()
+    local middleX, middleY = self:GetCenter()
+
+    if middleX and self.folded then
+      return self:GetRight() - open[1] / 2, self:GetTop() - open[2] / 2
+    end
+
+    return middleX, middleY
+  end
+
+  function window:Fold(on)
+    on = on and true or false
+
+    if self.folded == on then
+      return
+    end
+
+    local right, top = self:GetRight(), self:GetTop()
+
+    self.folded = on
+
+    if on then
+      open = { self:GetWidth(), self:GetHeight() }
+
+      for _, list in ipairs({ { self:GetChildren() }, { self:GetRegions() } }) do
+        for _, one in ipairs(list) do
+          if not stay[one] and one:IsShown() then
+            one:Hide()
+            gone[#gone + 1] = one
+          end
+        end
+      end
+    end
+
+    self:SetWidth(on and wide or open[1])
+    self:SetHeight(on and high or open[2])
+
+    if right and top then
+      self:ClearAllPoints()
+      self:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right, top)
+    end
+
+    if not on then
+      for _, one in ipairs(gone) do
+        one:Show()
+      end
+
+      gone = {}
+    end
+
+    button:SetText(on and "+" or "-")
+    GameTooltip:Hide()
+
+    if after then
+      after(on)
+    end
+  end
+
+  local clicked = -9
+
+  window[window:GetScript("OnMouseUp") and "HookScript" or "SetScript"](window, "OnMouseUp", function(self, which)
+    local _, my = GetCursorPosition()
+
+    if which ~= "LeftButton" or not self:GetTop() or my / self:GetEffectiveScale() < self:GetTop() - high then
+      return
+    elseif GetTime() - clicked < 0.4 then
+      clicked = -9
+      self:Fold(not self.folded)
+    else
+      clicked = GetTime()
+    end
+  end)
+
+  return button
 end
 
 -- Events

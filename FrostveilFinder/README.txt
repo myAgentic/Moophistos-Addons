@@ -1,4 +1,4 @@
-Frostveil Finder 2.1
+Frostveil Finder 2.2
 One of Moophisto's Addons, for Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
@@ -10,6 +10,18 @@ TERMS OF USE
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the
 addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch
 for that. If you don't want to share, please don't use this addon.
+
+NEW IN 2.2
+- The window can be folded up to its title and opened again: the small button next to the cross, or a double-click on the bar.
+- EbonForge, the launcher, can show how many players use this addon. The number is saved with your settings.
+- A tidier window, in the look of Moophisto's other addons: one golden button, ticks for possible and predicted ones, and an explanation
+  for every button when you point at it.
+- "Nothing here, report it" and "Add a Gift here" need a second click, and /fv undo takes the last report back.
+- The arrow warns you before it leads you into a capital city of the other side, and goes to those last.
+- Whoever searches a house or a cave for a while isn't sent on any more: moving on by itself only happens where you stand right on the spot.
+- Nobody can put more than 40 new places an hour on everybody's list, and the number of players can't be driven up by a single person.
+- After the event it says so, and what you've opened stays.
+- It's also a module of Bull Necessities by Moophisto now, with a page of its own in the suite's window.
 
 NEW IN 2.1
 - My finds: all of your characters on one page. How many of the 605 Gifts and 485 Presents your account has, which character

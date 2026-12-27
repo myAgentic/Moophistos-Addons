@@ -16,6 +16,10 @@ local GREY = "|cff8a8a8a"
 local panel, popup, button
 local addUntil, flagUntil = { g = 0, p = 0 }, 0
 
+-- of a button: its color, how bright its edge is, and the font of its words. Gold is only for the one thing that comes next.
+local LOOKS = { main = { 0.93, 0.68, 0.24, 1, "FrostveilFinderDark" }, plain = { 0.23, 0.17, 0.28, 0.55, "GameFontHighlightSmall" }, quiet = { 0.14, 0.11, 0.18, 0.28,
+  "GameFontHighlightSmall" } }
+
 local function Edge(frame, r, g, b, a)
   for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" },
     { "TOPRIGHT", "BOTTOMRIGHT" } }) do
@@ -32,9 +36,54 @@ end
 local function Background(frame, alpha)
   local back = frame:CreateTexture(nil, "BACKGROUND")
 
-  back:SetTexture(0.03, 0.06, 0.11, alpha)
+  -- the same colors as in Moophisto's other windows
+  back:SetTexture(0.085, 0.065, 0.115, alpha)
   back:SetAllPoints()
-  Edge(frame, 0.45, 0.78, 0.95, 0.8)
+  Edge(frame, 0.91, 0.6, 0.29, 0.75)
+end
+
+-- dark words for the gold button
+local dark = CreateFont("FrostveilFinderDark")
+
+dark:SetFontObject(GameFontHighlightSmall)
+dark:SetTextColor(0.13, 0.07, 0.02)
+dark:SetShadowColor(0, 0, 0, 0)
+
+-- a flat button. SetText, Enable and Disable are the game's own.
+function FF.Flat(parent, look)
+  local made = CreateFrame("Button", nil, parent)
+  local one = LOOKS[look or "plain"]
+  local back = made:CreateTexture(nil, "BACKGROUND")
+
+  back:SetTexture(one[1], one[2], one[3], 1)
+  back:SetAllPoints()
+  Edge(made, 0.91, 0.6, 0.29, one[4])
+
+  local lit = made:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(1, 0.9, 0.7, 0.14)
+  lit:SetAllPoints()
+
+  local words = made:CreateFontString(nil, "OVERLAY", one[5])
+
+  words:SetPoint("CENTER")
+  made:SetFontString(words)
+  made:SetNormalFontObject(one[5])
+  made:SetHighlightFontObject(one[5])
+  made:SetDisabledFontObject("GameFontDisableSmall")
+
+  return made
+end
+
+-- a title and what it does
+function FF.Explain(frame, title, text)
+  frame:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(title)
+    GameTooltip:AddLine(text, 1, 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 local function Text(parent, font, x, y, width, justify)
@@ -98,7 +147,7 @@ local function Row(parent, y)
 
   local lit = row:CreateTexture(nil, "HIGHLIGHT")
 
-  lit:SetTexture(0.45, 0.78, 0.95, 0.15)
+  lit:SetTexture(0.91, 0.6, 0.29, 0.16)
   lit:SetAllPoints()
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row:SetScript("OnClick", function(self, which)
@@ -154,7 +203,9 @@ local function Describe(entry)
 end
 
 function FF.Refresh()
-  if panel.event:IsShown() then
+  if panel.folded then
+    return
+  elseif panel.event:IsShown() then
     FF.RefreshEvent()
   elseif panel.groups:IsShown() then
     FF.RefreshGroups()
@@ -211,18 +262,18 @@ function FF.Refresh()
   end
 
   panel.flag:SetText(GetTime() < flagUntil and "Click again to report" or "Nothing here, report it")
-  panel.possible:SetText(FF.db.possible and "Hide possible ones" or "Show possible ones")
-  panel.likely:SetText((FF.db.likely and "Hide " or "Show ") .. FF.PREDICTED)
+  panel.possible:Set(FF.db.possible)
+  panel.likely:Set(FF.db.likely)
   panel.npc:SetText(FF.Tracked() and "Stop looking out" or "Look out for the NPC")
   panel.state:SetText((live and "|cff60e070" or "|cffffb040") .. state .. "|r")
   panel.total:SetText(format("%d spots, %d not confirmed yet, you opened %d", all, all - sure, opened.p + opened.g))
 end
 
-local function Button(text, x, y, onClick, width, parent)
-  local made = CreateFrame("Button", nil, parent or panel.gifts, "UIPanelButtonTemplate")
+local function Button(text, x, y, onClick, width, parent, look, tip)
+  local made = FF.Flat(parent or panel.gifts, look)
 
   made:SetWidth(width or (WIDTH - 2 * PAD - 6) / 2)
-  made:SetHeight(22)
+  made:SetHeight(look == "main" and 26 or 21)
   made:SetPoint("TOPLEFT", x, y)
   made:SetText(text)
   made:SetScript("OnClick", function()
@@ -230,7 +281,50 @@ local function Button(text, x, y, onClick, width, parent)
     FF.Refresh()
   end)
 
+  if tip then
+    FF.Explain(made, text, tip)
+  end
+
   return made
+end
+
+-- something that's on or off
+local function Tick(text, x, y, onClick, tip)
+  local tick = CreateFrame("Button", nil, panel.gifts)
+
+  tick:SetPoint("TOPLEFT", x, y)
+  tick:SetWidth(WIDTH - 2 * PAD)
+  tick:SetHeight(18)
+
+  local box = CreateFrame("Frame", nil, tick)
+
+  box:SetPoint("LEFT")
+  box:SetWidth(13)
+  box:SetHeight(13)
+  Edge(box, 0.91, 0.6, 0.29, 0.6)
+  tick.mark = box:CreateTexture(nil, "OVERLAY")
+  tick.mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+  tick.mark:SetPoint("CENTER")
+  tick.mark:SetWidth(21)
+  tick.mark:SetHeight(21)
+  tick.text = Text(tick, "GameFontHighlightSmall", 20, -3, WIDTH - 2 * PAD - 20)
+  tick.text:SetText(text)
+
+  function tick:Set(on)
+    if on then
+      self.mark:Show()
+    else
+      self.mark:Hide()
+    end
+  end
+
+  tick:SetScript("OnClick", function()
+    onClick()
+    FF.Refresh()
+  end)
+  FF.Explain(tick, text, tip)
+
+  return tick
 end
 
 -- goes out to everyone, so it takes a second click
@@ -242,7 +336,7 @@ local function AddButton(kind, x, y)
     else
       addUntil[kind] = GetTime() + 4
     end
-  end)
+  end, nil, nil, "quiet", "You stand in front of one that isn't on the list yet: this adds it for everybody. It takes a second click.")
 end
 
 FF.ui = { Text = Text, Row = Row, Button = Button, ROW = ROW, PAD = PAD, INNER = WIDTH - 2 * PAD }
@@ -250,15 +344,19 @@ FF.ui = { Text = Text, Row = Row, Button = Button, ROW = ROW, PAD = PAD, INNER =
 -- the four pages: what is near you, the finds of all your characters, the event with its bosses, and the groups for them
 
 local function ShowPage(name)
+  panel:Fold(false)
+
   for key, tab in pairs(panel.tabs) do
     if key == name then
       panel[key]:Show()
-      tab.back:SetTexture(0.45, 0.78, 0.95, 0.22)
-      tab.text:SetTextColor(1, 1, 1)
+      tab.back:SetTexture(0.23, 0.17, 0.28, 1)
+      tab.text:SetTextColor(1, 0.87, 0.6)
+      tab.under:Show()
     else
       panel[key]:Hide()
-      tab.back:SetTexture(0.45, 0.78, 0.95, 0.06)
-      tab.text:SetTextColor(0.6, 0.65, 0.7)
+      tab.back:SetTexture(0.12, 0.09, 0.155, 1)
+      tab.text:SetTextColor(0.8, 0.74, 0.8)
+      tab.under:Hide()
     end
   end
 
@@ -273,6 +371,12 @@ local function Tab(name, text, x, width)
   tab:SetHeight(20)
   tab.back = tab:CreateTexture(nil, "BORDER")
   tab.back:SetAllPoints()
+  tab.under = tab:CreateTexture(nil, "OVERLAY")
+  tab.under:SetTexture(0.93, 0.68, 0.24, 1)
+  tab.under:SetPoint("BOTTOMLEFT")
+  tab.under:SetPoint("BOTTOMRIGHT")
+  tab.under:SetWidth(1)
+  tab.under:SetHeight(2)
   tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   tab.text:SetPoint("CENTER")
   tab.text:SetText(text)
@@ -331,7 +435,7 @@ function FF.SetHost(one)
   back.text:SetText("Back to " .. one.name)
   back:SetWidth(back.text:GetStringWidth() + 38)
   back:SetScript("OnClick", function()
-    local x, y = panel:GetCenter()
+    local x, y = panel:Middle()
 
     panel:Hide()
     one.open(x, y)
@@ -346,7 +450,8 @@ end
 local function Build()
   panel = CreateFrame("Frame", "FrostveilFinderPanel", UIParent)
   panel:SetWidth(WIDTH)
-  panel:SetFrameStrata("MEDIUM")
+  -- as a part of Bull Necessities it must not lie below its pointer
+  panel:SetFrameStrata(_G.BullNecessities and "HIGH" or "MEDIUM")
   panel:SetClampedToScreen(true)
   panel:SetMovable(true)
   panel:EnableMouse(true)
@@ -357,9 +462,14 @@ local function Build()
 
     local point, _, relative, x, y = panel:GetPoint()
 
+    -- folded up: where the whole window would be
+    if panel.folded then
+      point, relative, x, y = "CENTER", "BOTTOMLEFT", panel:Middle()
+    end
+
     FF.db.panel = { point, relative, x, y }
   end)
-  Background(panel, 0.92)
+  Background(panel, 0.97)
 
   local at = FF.db.panel
 
@@ -378,7 +488,12 @@ local function Build()
   icon:SetPoint("TOPLEFT", PAD, -9)
   icon:SetWidth(16)
   icon:SetHeight(16)
-  Text(panel, "GameFontNormal", PAD + 21, -10, inner - 50):SetText("Frostveil Finder " .. FF.VERSION)
+  Text(panel, "GameFontNormal", PAD + 21, -10, 190):SetText("Frostveil Finder " .. FF.VERSION)
+  MooHerd:Fold(panel, 270, 34, -29, -8, function(folded)
+    if not folded then
+      FF.Refresh()
+    end
+  end)
 
   panel.tabs = {}
   Tab("gifts", "Gifts, Presents", PAD, 90)
@@ -388,13 +503,13 @@ local function Build()
 
   local gifts = panel.gifts
 
-  Text(gifts, "GameFontDisableSmall", PAD, -62, inner):SetText("YOUR ZONE")
+  Text(gifts, "GameFontDisableSmall", PAD, -62, inner):SetText("Your zone")
   panel.zone = Text(gifts, "GameFontHighlightLarge", PAD, -75, inner)
   panel.detail = Text(gifts, "GameFontHighlightSmall", PAD, -94, inner)
 
   local y = -115
 
-  Text(gifts, "GameFontDisableSmall", PAD, y, inner):SetText("NEAREST TO YOU")
+  Text(gifts, "GameFontDisableSmall", PAD, y, inner):SetText("Nearest to you")
   panel.near, panel.finds = {}, {}
 
   for index = 1, ROWS do
@@ -402,7 +517,7 @@ local function Build()
   end
 
   y = y - 14 - ROWS * ROW - 8
-  Text(gifts, "GameFontDisableSmall", PAD, y, inner):SetText("LATEST FINDS")
+  Text(gifts, "GameFontDisableSmall", PAD, y, inner):SetText("Latest finds")
 
   for index = 1, ROWS do
     panel.finds[index] = Row(gifts, y - 14 - (index - 1) * ROW)
@@ -412,24 +527,25 @@ local function Build()
 
   local right = PAD + (inner - 6) / 2 + 6
 
-  panel.arrow = Button("Start the arrow", PAD, y, function() FF.ShowArrow(not FF.db.arrow) end)
-  Button("Skip this one", right, y, FF.Skip)
+  panel.arrow = Button("Start the arrow", PAD, y, function() FF.ShowArrow(not FF.db.arrow) end, inner, nil, "main", "It points to the nearest one that your account hasn't opened, and then to the next.")
+  Button("Skip this one", PAD, y - 31, FF.Skip, nil, nil, nil, "On to the next one. This one comes again tomorrow, or with /fv reset.")
   panel.add = {}
-  AddButton("g", PAD, y - 25)
-  AddButton("p", right, y - 25)
+  AddButton("g", PAD, y - 55)
+  AddButton("p", right, y - 55)
   -- counts for everyone, so this takes a second click, too
-  panel.flag = Button("Nothing here, report it", PAD, y - 50, function()
+  panel.flag = Button("Nothing here, report it", PAD, y - 79, function()
     if GetTime() < flagUntil then
       flagUntil = 0
       FF.FlagHere()
     else
       flagUntil = GetTime() + 4
     end
-  end)
-  panel.npc = Button("Look out for the NPC", right, y - 50, FF.TrackCommand)
-  panel.possible = Button("Hide possible ones", PAD, y - 75, function() FF.SetPossible(not FF.db.possible) end)
+  end, nil, nil, "quiet", "You stand where one should be, and nothing is there. When a second player says so, too, it goes off everybody's list. It takes a second click, and /fv undo takes it back.")
+  panel.npc = Button("Look out for the NPC", right, y - 79, FF.TrackCommand, nil, nil, "quiet", "Nearly every Gift lies next to somebody. This tells you when that one comes into sight.")
+  panel.possible = Tick("Possible ones: opened by one player so far", PAD, y - 104, function() FF.SetPossible(not FF.db.possible) end,
+    "As soon as somebody else opens one, too, it isn't only possible any more.")
 
-  local travel = Button("TP to nearest waystone", right, y - 75, function() FF.TravelNear(FF.target) end)
+  local travel = Button("TP to nearest waystone", right, y - 31, function() FF.TravelNear(FF.target) end)
 
   travel:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -446,14 +562,19 @@ local function Build()
     GameTooltip:Show()
   end)
   travel:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  panel.likely = Button("Show " .. FF.PREDICTED, PAD, y - 100, function() FF.SetLikely(not FF.db.likely) end, inner)
-  Button("Export a code", PAD, y - 125, function() FF.OpenExport() end)
-  Button("Import a code", right, y - 125, function() FF.OpenImport() end)
+  panel.likely = Tick(FF.PREDICTED, PAD, y - 123, function() FF.SetLikely(not FF.db.likely) end,
+    "Gifts that nobody has opened yet, where an algorithm expects them. About 8 out of 10 are right.")
+
+  local third = (inner - 10) / 3
+
+  Button("Export a code", PAD, y - 146, function() FF.OpenExport() end, third, nil, "quiet", "All of your finds as text, for somebody without this addon's channel.")
+  Button("Import a code", PAD + third + 5, y - 146, function() FF.OpenImport() end, third, nil, "quiet", "Takes the finds out of a code that somebody has posted.")
+  Button("Settings", PAD + 2 * (third + 5), y - 146, function() FF.OpenMenu() end, third, nil, "quiet", "Sound, pop-ups, the chat tab, the icons on the map, and more. The same menu as with a right-click on the button at the minimap.")
   FF.BuildMine(panel.mine, -62)
   FF.BuildEvent(panel.event, -62)
   FF.BuildGroups(panel.groups, -62)
 
-  y = y - 156
+  y = y - 176
   panel.state = Text(panel, "GameFontHighlightSmall", PAD, y, inner)
   panel.total = Text(panel, "GameFontDisableSmall", PAD, y - 14, inner)
   -- how many use this, and how to reach Moophisto
@@ -483,7 +604,9 @@ local function Build()
 end
 
 function FF.TogglePanel()
-  if panel:IsShown() then
+  if panel:IsShown() and panel.folded then
+    panel:Fold(false)
+  elseif panel:IsShown() then
     panel:Hide()
   else
     panel:Show()
@@ -595,6 +718,8 @@ local function OpenMenu()
     { text = "Hide this button (/fv button brings it back)", notCheckable = true, func = function() FF.SetButton(false) end },
   }, menuFrame, "cursor", 0, 0, "MENU")
 end
+
+FF.OpenMenu = OpenMenu
 
 local function Place()
   local angle = rad(FF.db.angle or 205)
