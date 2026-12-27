@@ -1,9 +1,9 @@
 {
  "format": 1,
- "updated": "2026-12-26",
+ "updated": "2026-12-27",
  "counted": "2026-12-24",
  "launcher": {
-  "version": "1.2.0"
+  "version": "1.3.0"
  },
  "forum": "1429854156444794884",
  "categories": [
@@ -14,6 +14,22 @@
   "Quests, travel and groups"
  ],
  "addons": [
+  {
+   "id": "bull-necessities",
+   "name": "Bull Necessities by Moophisto",
+   "by": "Moophisto",
+   "about": "Beta. All-in-one: leveling with the 400% bonus, call board routes, builds that pick their Echoes, a skill tree that's bought back, Demonic Portals, farming.",
+   "cat": "Builds and automation",
+   "repo": "myAgentic/Moophistos-Addons",
+   "folder": "BullNecessities",
+   "modules": [
+    "frostveil-finder",
+    "moophistos-tradesman-panel",
+    "mooranks"
+   ],
+   "asset": "BullNecessities.zip",
+   "tag": "120362605440139264"
+  },
   {
    "id": "frostveil-finder",
    "name": "Frostveil Finder",
@@ -51,20 +67,6 @@
    "post": "1585922621285859471",
    "asset": "MooRanks.zip",
    "tag": "120362605440139264"
-  },
-  {
-   "id": "ebonapi",
-   "name": "EbonAPI",
-   "by": "Siphelis",
-   "about": "Shared base for other addons. Has AutoCallboard, EbonBuilds, Skill Tree Autoload and action bars built in.",
-   "cat": "Builds and automation",
-   "repo": "Siphelis/EbonAPI",
-   "folder": "EbonAPI",
-   "post": "1553580369654063146",
-   "comments": 378,
-   "reactions": 8,
-   "tag": "204871397623857152",
-   "downloads": 2357
   },
   {
    "id": "nexus",
@@ -110,6 +112,20 @@
    "tag": "1266807552675549207",
    "poster": "Stan Gertz",
    "downloads": 204
+  },
+  {
+   "id": "ebonapi",
+   "name": "EbonAPI",
+   "by": "Siphelis",
+   "about": "Shared base for other addons. Has AutoCallboard, EbonBuilds, Skill Tree Autoload and action bars built in.",
+   "cat": "Builds and automation",
+   "repo": "Siphelis/EbonAPI",
+   "folder": "EbonAPI",
+   "post": "1553580369654063146",
+   "comments": 378,
+   "reactions": 8,
+   "tag": "204871397623857152",
+   "downloads": 2357
   },
   {
    "id": "echoledger",

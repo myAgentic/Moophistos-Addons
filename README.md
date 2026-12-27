@@ -5,22 +5,92 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 > [!WARNING]
 > Everything here is being actively updated, and some info might be wrong. If a spot is off or something breaks, open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues) or say so in its post on the Ebonhold Discord.
 
+### 🐂 The suite
+
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.1 | **[FrostveilFinder-2.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.1/FrostveilFinder-2.1.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, storage, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.2 | **[MoophistosTradesmanPanel-1.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.2/MoophistosTradesmanPanel-1.2.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.1 | **[MooRanks-1.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.1/MooRanks-1.1.zip)** |
-| **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.2.0 | **[EbonForge-1.2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.2.0/EbonForge-1.2.0.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.0 Beta | **[BullNecessities-1.0-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.0-Beta/BullNecessities-1.0-Beta.zip)** |
 
-Use the download links in the table, not the green Code button. That one gives you the whole project.
+### 📦 Standalones
 
-**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder `FrostveilFinder`, `MoophistosTradesmanPanel` or `MooRanks` into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
+You only want one of them? Each one also comes alone. If you have the suite, you don't need these.
+
+| Name | What it does | Version | Download |
+|---|---|---|---|
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.2 | **[FrostveilFinder-2.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.2/FrostveilFinder-2.2.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.3 | **[MoophistosTradesmanPanel-1.3.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.3/MoophistosTradesmanPanel-1.3.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2 | **[MooRanks-1.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2/MooRanks-1.2.zip)** |
+
+### 🔥 The launcher
+
+| Name | What it does | Version | Download |
+|---|---|---|---|
+| **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.3.0 | **[EbonForge-1.3.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.3.0/EbonForge-1.3.0.zip)** |
+
+Use the download links in these tables, not the green Code button. That one gives you the whole project.
+
+**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder `FrostveilFinder`, `MoophistosTradesmanPanel` or `MooRanks`, or all four folders of the suite, into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
+
+---
+
+## Bull Necessities by Moophisto
+
+![Bull Necessities by Moophisto, the all-in-one addon for Project Ebonhold, now in beta. Moophisto, a black tauren, gives a thumbs up next to four signs: Moovelong, By the Tomes, Moo's Routes and Moo's Portals](docs/bull-necessities.png)
+
+> [!NOTE]
+> **This is a beta.** It's new, and not many players have tried all of it. It's being actively updated, and some info might be wrong. "Ideas or bugs?" at the bottom of its window has a text to send.
+
+One window for everything, and Moophisto on your screen, who turns toward the place where you have to go and says what comes next. Type `/bull`. American made for English players, with nothing lost in translation. If you'd rather read it in French, German or Spanish, pick your language on the first card.
+
+![Moo's Routes: the contracts of The Storm Peaks with their tallies, the best zones, and Moophisto with a map in his mouth](docs/bull-routes.png)
+
+### 🧭 Where to go
+
+- **Moo's Routes** farms the call board of your zone: it takes the contracts, leads you to the creatures by the shortest way, turns in and takes them again until the tallies are full, and goes on in the next zone.
+- **Moovelong** is the way from level 1 to 80, one step at a time. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%.
+- **Moo's Portals** shows the Demonic Portals that are open right now, leads you from one to the next, and counts down while you survive the horde.
+- **Moo's Farm** knows where to get cloth, leather, ore, herbs, tomes and Ebonhold's own materials, which creatures drop them, and how often. Moophisto leads you from group to group.
+- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and the way to the nearest one. Off until you want it.
+
+![Moo's Portals: how it works, and a list with the portals that are open, their waystone and how far it is](docs/bull-portals.png)
+
+### 📖 Your character
+
+- **By the Tomes:** whole builds with Echoes, talents, skills, gear, affixes and stats, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up. Share yours with a code, or ask a player nearby what they play.
+- **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them.
+- **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
+
+![By the Tomes: a list of builds, and one of them with its Echoes and its ratings](docs/bull-tomes.png)
+
+![Moo's Web: every Echo from level 2 to 80 as a knot on a spider web, and past lives in a list](docs/bull-web.png)
+
+### 🧰 Tools
+
+- **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes and valuable things from being sold.
+- **Moo Chat:** every whisper gets a talk of its own, and your groups are there, too.
+- **Modules:** [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
+
+### Good to know
+
+- What it does by itself is announced first, with a bar that runs down and a No. Want to decide each time? Tick "Wait for my click before each step". `/bull stop` stops everything.
+- It never fights, walks or targets for you, never spends gold without asking, and never offers your ashes. Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard.
+- Buying the skill tree, learning talents and selling between fights are off until you switch them on. Torment contracts always ask, because each one works only once per account.
+- You don't want Moophisto on your screen? The settings have a simple arrow, with horns or plain.
+- It needs Ebonhold's own addon, which comes with the game. EbonAPI can stay. If both want to take Echoes or buy the skill tree, it asks which one stays.
+- Places of creatures and drop chances are from the original game's database. Ebonhold has changed some, so they can be wrong.
+- Players share builds and call boards through a hidden chat channel called `BullHerd`, and are counted through `MooHerd`. The settings switch off that others see what you play. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
+- `/bull help` lists all commands, and the README in the folder explains every page.
+- The names in these pictures are made up.
+
+### Thanks to
+
+Alandessa, a contributor: the ideas for goals in the skill tree, and for cooldowns, prospecting, prisms and transmuting in the Tradesman Panel come from the addons CherryPicker, TransmuteHelper and IcyPrismHelper
 
 ---
 
 ## Frostveil Finder
 
-![Frostveil Finder 2.1: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
+![Frostveil Finder 2.2: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
 
 For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow, icons on the map and the minimap for Gifts and Presents, and everything about the six world bosses. It works on its own, EbonAPI is not needed.
 
@@ -177,14 +247,16 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **Quest items:** what your contracts from the call board still need, what that costs, and one lasso for all of it.
 - **Professions:** the recipes of all your professions in one list, what they cost and bring, and one queue. The materials come straight out of your banks, and "Craft next" makes one thing after the other.
 - **Tormented Artisan:** how to get there with each of the nine professions, step by step. It sees your Artisan Souls, your skill and your recipes, and shows each Torment Master on the map of Dalaran.
-- **Storage:** everything you have, on all of your characters, in bags, banks, mail and auctions, with a search.
-- **Fill the Warband bank:** tomes that this character knows and another one still needs, Ebonhold's own items, and materials for profession contracts. You see the list first.
+- **Call board dailies:** the 32 things that the daily profession contracts are known to ask for, how many you have, and which of your characters can make them.
+- **Cooldowns:** transmutes, Icy Prisms and everything else that can only be made once a day or less often, for all of your characters. Prospecting, milling and opening with a click each, and the queue makes one material out of another.
+- **Moo's Piggy Bank:** everything about the Warband bank on one page. Gold goes in and out with a click, tomes and materials that your other characters need go in by themselves if you want that, and a search finds everything you have, on all of your characters.
+- **Player market:** WTB and WTS without the chat, for rare tomes and other valuable things. Whoever has what you want gets told, and one click prepares the whisper.
 - **Find it yourself:** who drops a tome, how often, and about how many runs that is. It stays in view and counts your tries.
-- **Mail and gold:** one click takes everything out of all mails, more than 50 as well, or only one kind, like sales. The gold of all your characters and the Warband bank is on one page, and you can move it with a click.
+- **Mail and gold:** one click takes everything out of all mails, more than 50 as well, or only one kind, like sales.
 - **Direct deals:** ask a seller if they'd skip the auction house. You split the 15% that it would keep.
 - **Services:** players offer runs, Torment unlocks and crafting for gold, up to three posts each.
 - **Clean up:** gray items, tomes you know, quest items from below level 80, and everything that a vendor pays more for.
-- **Walkthrough:** 16 short tours that point at the real buttons.
+- **Walkthrough:** 19 short tours that point at the real buttons.
 
 ![TomeSearch: wishlists of three characters, which tomes are missing, what they cost, and a max price and a lasso for each](docs/tradesman-panel-tomesearch.png)
 
@@ -197,12 +269,12 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 ### Good to know
 
 - It never buys, posts, whispers or throws away anything without a click from you. A lasso can't buy alone either, the game doesn't allow that.
-- The DP market and Services only show players who have this addon and are online. So the more people have it, the better it gets.
+- The DP market, the player market and Services only show players who have this addon and are online. So the more people have it, the better it gets.
 - Nobody checks reviews, or whether a player keeps their word. A friend can write a good review, too.
 - The DP prices are from the shop for Fresh I on December 25, 2026. If the shop shows another price, talk to the buyer first.
 - One trade window moves 214,748 gold at the most. A bigger order goes through in several trades, but a single item that costs more than that can't be ordered.
 - The offers travel through a chat channel called `MooServices`. Its lines don't show up in your chat. If you remove the addon, type `/leave MooServices` and `/leave MooHerd` once.
-- Mail, Gold, Storage, Professions, Services and the DP market can have windows of their own, next to each other. Every window can be dragged and stays where you've put it.
+- Mail, Moo's Piggy Bank, Professions, Services and both markets can have windows of their own, next to each other. Every window can be dragged and folded up to its title, and stays where you've put it.
 - At the bottom of the window you see how many players use it. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted.
 - If you have EbonAPI, its update window tells you when there's a newer version.
 - The background and Moophisto himself can be turned off in the settings, the wheel at the top.
@@ -222,7 +294,7 @@ For guild leaders and officers. The game can only add a guild rank at the end of
 - **New rank anywhere:** press "New rank below" next to a rank and give it a name. The ranks below make room, with their names, rights and members. If you have already added the rank at the end by hand, MooRanks moves that one to its place.
 - **Remove any rank.** You choose if its members go to the rank above or below.
 - **Many members at once:** filter by rank, level, days offline, and name or note. Then promote them, demote them, or move them to a certain rank.
-- **Stop at any time,** then continue, or put everything back. After a logout or a `/reload` it reminds you that something isn't finished.
+- **Stop at any time,** then continue, or put everything back. "Put it back" also undoes moving many members. After a logout or a `/reload` it reminds you that something isn't finished.
 
 ### 🛠️ How a new rank gets into the middle
 
@@ -256,7 +328,7 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 ### 🚀 Start
 
-1. Download **[EbonForge-1.2.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.2.0/EbonForge-1.2.0.zip)** and unzip it wherever you like.
+1. Download **[EbonForge-1.3.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.3.0/EbonForge-1.3.0.zip)** and unzip it wherever you like.
 2. Start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway".
 3. Read the warning, accept it, and pick your game folder, the one with `Wow.exe` in it.
 
@@ -266,9 +338,10 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 ![Get addons in EbonForge: categories, downloads, comments and reactions](docs/ebonforge-get.png)
 
-- **Get addons:** 40 addons for the Fresh server, each one straight from its author's GitHub page. 16 were made or updated for it, and 24 are older ones that don't use anything that has changed. For anything else, paste the link of its GitHub page.
+- **Get addons:** 41 addons for the Fresh server, each one straight from its author's GitHub page. 17 were made or updated for it, and 24 are older ones that don't use anything that has changed. For anything else, paste the link of its GitHub page.
 - **Only on Discord:** 27 more have no GitHub page, only a zip in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
-- **See what others use:** downloads, comments and reactions of each addon, and sorting by them. The comments and reactions are counted by hand, so they're from the day that the page names.
+- **Suites and standalones:** Bull Necessities by Moophisto brings Frostveil Finder, Moophisto's Tradesman Panel and MooRanks as modules. Install it, and the standalones that you have go by themselves, with your settings kept.
+- **See what others use:** downloads, comments and reactions of each addon, and sorting by them. For Moophisto's addons also how many players are online. The comments and reactions are counted by hand, so they're from the day that the page names.
 - **👍 👎 🐞 Feedback:** a thumb or a short bug form becomes a ready message that tags whoever made the addon's post. EbonForge copies it and opens the post, and you paste it there. EbonForge itself never writes on Discord.
 - **Updates by itself:** at the start, every hour while it's open, and when you press Play. Never while the game is open. You can switch it off for all addons or for a single one.
 - **Knows what you already have** in your AddOns folder and can keep it updated, too.
