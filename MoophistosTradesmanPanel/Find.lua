@@ -1,10 +1,10 @@
 -- "Find it yourself": where a tome drops, how often, and about how many runs that is, for everybody who'd rather go there than pay. What you look for
--- stays in view in a small window on the screen, with your tries. An addon that knows the way can lead you there.
+-- stays in view in a small window on the screen, with your tries, and so do the reagents that you track. An addon that knows the way can lead you there.
 
 local _, TP = ...
 
 local UI = TP.UI
-local format, gsub = string.format, string.gsub
+local format, gsub, max = string.format, string.gsub, math.max
 
 local MOST = 5                          -- tomes in view at the same time
 local WIDTH, ROW = 252, 36
@@ -255,7 +255,62 @@ function TP.CanFind(item)
   return TP.Tome(item) ~= nil
 end
 
--- What you look for, small on the screen
+-- What you look for, small on the screen: tomes with your tries, and reagents with how many you have
+
+local function Row(index)
+  local frame = view.frame
+  local row = CreateFrame("Button", nil, frame)
+
+  view.rows[index] = row
+  row:SetPoint("TOPLEFT", 4, -20 - (index - 1) * ROW)
+  row:SetWidth(WIDTH - 8)
+  row:SetHeight(ROW - 2)
+  row:RegisterForDrag("LeftButton")
+  row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  row:SetScript("OnDragStart", function() frame:StartMoving() end)
+  row:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
+  row:SetScript("OnClick", function(self, which)
+    if not self.track then
+      TP.ShowFind(self.item)
+    elseif which == "RightButton" then
+      TP.GoFarm(self.item)
+    else
+      TP.ShowReagents(self.item)
+      TP.Go("crafts")
+    end
+  end)
+  row.icon = UI.Icon(row, 4, -4, 26)
+  row.name = UI.Label(row, "GameFontHighlightSmall", 36, -4, 180)
+  row.name:SetHeight(12)
+  row.line = UI.Label(row, "GameFontHighlightSmall", 36, -18, 196)
+  row.line:SetHeight(12)
+  row.off = CreateFrame("Button", nil, row, "UIPanelCloseButton")
+  row.off:SetPoint("TOPRIGHT", 4, 4)
+  row.off:SetWidth(22)
+  row.off:SetHeight(22)
+  row.off:SetScript("OnClick", function(self)
+    local one = self:GetParent()
+
+    if one.track then
+      TP.Track(one.item, false)
+    else
+      TP.Find(one.item, false)
+    end
+  end)
+  UI.Tip(row, function() return row.track and row.track.name or Name(row.item) end, function()
+    if row.track then
+      local one = row.track
+      local best = TP.ReagentPlaces(one.id)[1]
+
+      return format("%s%s\n\nClick: all places. Right-click: %s.", one.banks > 0 and format("%d in your bags, %d in your banks. ", one.bags, one.banks) or "", best and format("Best: %s.",
+        best.names and format("%s, %s", best.names, best.zone) or best.zone) or "", TP.CanLead(one.id) and "the hand leads you there" or "the best place on the map")
+    end
+
+    return TP.Source(row.item) .. "\n\nA click shows all places, and the way there."
+  end)
+
+  return row
+end
 
 local function BuildView()
   local frame = CreateFrame("Frame", "TradesmanPanelFind", UIParent)
@@ -271,38 +326,19 @@ local function BuildView()
   back:SetTexture(0.075, 0.06, 0.09, 0.86)
   back:SetAllPoints()
   UI.Edge(frame, 0.7)
-  UI.Label(frame, "GameFontNormalSmall", 9, -6, 200):SetText("Find it yourself")
-
-  for index = 1, MOST do
-    local row = CreateFrame("Button", nil, frame)
-
-    view.rows[index] = row
-    row:SetPoint("TOPLEFT", 4, -20 - (index - 1) * ROW)
-    row:SetWidth(WIDTH - 8)
-    row:SetHeight(ROW - 2)
-    row:RegisterForDrag("LeftButton")
-    row:SetScript("OnDragStart", function() frame:StartMoving() end)
-    row:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
-    row:SetScript("OnClick", function(self) TP.ShowFind(self.item) end)
-    row.icon = UI.Icon(row, 4, -4, 26)
-    row.name = UI.Label(row, "GameFontHighlightSmall", 36, -4, 180)
-    row.name:SetHeight(12)
-    row.line = UI.Label(row, "GameFontHighlightSmall", 36, -18, 196)
-    row.line:SetHeight(12)
-    row.off = CreateFrame("Button", nil, row, "UIPanelCloseButton")
-    row.off:SetPoint("TOPRIGHT", 4, 4)
-    row.off:SetWidth(22)
-    row.off:SetHeight(22)
-    row.off:SetScript("OnClick", function(self) TP.Find(self:GetParent().item, false) end)
-    UI.Tip(row, function() return Name(row.item) end, function() return TP.Source(row.item) .. "\n\nA click shows all places, and the way there." end)
-  end
+  UI.Label(frame, "GameFontNormalSmall", 9, -6, 200):SetText("What you look for")
+  UI.Fold(frame, WIDTH, 24, -2, -1)
 end
 
 local function RefreshView()
   local list = {}
 
   for item, one in pairs(TP.me.find) do
-    list[#list + 1] = { item = item, one = one }
+    list[#list + 1] = { item = item, one = one, since = one.since }
+  end
+
+  for _, one in ipairs(TP.TrackList()) do
+    list[#list + 1] = { item = one.id, track = one, since = one.since }
   end
 
   if not list[1] and not view.frame then
@@ -312,25 +348,36 @@ local function RefreshView()
   end
 
   table.sort(list, function(a, b)
-    if a.one.since ~= b.one.since then
-      return a.one.since < b.one.since
+    if a.since ~= b.since then
+      return a.since < b.since
     end
 
     return a.item < b.item
   end)
 
-  for index, row in ipairs(view.rows) do
-    local one = list[index]
+  if view.frame.folded then
+    UI.Show(view.frame, list[1] ~= nil)
+    return
+  end
+
+  for index = 1, max(#list, #view.rows) do
+    local one, row = list[index], view.rows[index] or Row(index)
 
     UI.Show(row, one ~= nil)
 
     if one then
-      local best = TP.FindList(one.item)[1]
-
-      row.item = one.item
+      row.item, row.track = one.item, one.track
       row.icon:SetTexture(TP.Icon(one.item) or "Interface\\Icons\\INV_Misc_Book_09")
-      row.name:SetText(gsub(Name(one.item), "^Tome of Echo: ", ""))
-      row.line:SetText(Tries(one.item, one.one) .. (best and "  " .. UI.GREY .. best.who .. "|r" or ""))
+
+      if one.track then
+        row.name:SetText(one.track.name)
+        row.line:SetText(TP.TrackWords(one.track))
+      else
+        local best = TP.FindList(one.item)[1]
+
+        row.name:SetText(gsub(Name(one.item), "^Tome of Echo: ", ""))
+        row.line:SetText(Tries(one.item, one.one) .. (best and "  " .. UI.GREY .. best.who .. "|r" or ""))
+      end
     end
   end
 
@@ -357,7 +404,16 @@ TP.OnStart(function()
       TP.Safe(RefreshView)
     end
   end)
-  TP.On("BAG_UPDATE", function() TP.After(0.5, Look) end)
+  TP.On("BAG_UPDATE", function()
+    TP.After(0.5, function()
+      Look()
+
+      -- what you track goes up while you loot
+      if next(TP.me.track) then
+        TP.Changed()
+      end
+    end)
+  end)
   TP.After(3, function()
     Look()
     RefreshView()

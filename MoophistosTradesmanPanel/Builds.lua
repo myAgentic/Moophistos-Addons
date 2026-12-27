@@ -397,6 +397,7 @@ function TP.Wish(item, on, name)
 
   if not on and person == TP.me then
     TP.me.lasso[item] = nil
+    TP.LassoPeer(item)
   elseif on and not Read(name or TP.name, person).needs[item] then
     person.wished[item] = true          -- no build asks for it
   end

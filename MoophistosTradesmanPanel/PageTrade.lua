@@ -390,6 +390,17 @@ function Post(sure)
       "Post it", function() Post(true) end)
   end
 
+  -- On the first evenings nobody knows yet what it usually costs. But the others are right there: less than half of the cheapest is a slip of the finger.
+  local others = nil
+
+  for _, row in ipairs(sure ~= true and sell.looked and sell.rows or {}) do
+    others = not row.mine and row.unit and (not others or row.unit < others) and row.unit or others
+  end
+
+  if others and sell.unit < others * 0.5 then
+    return UI.Ask("That's cheap", format("The cheapest other one costs %s. Post yours for %s all the same?", TP.Money(others), TP.Money(sell.unit)), "Post it", function() Post(true) end)
+  end
+
   local key, unit, hours = sell.key, sell.unit, TP.opt.hours
   local stack, stacks = sell.stack, min(sell.stacks, Most(item))
   local _, index = Find(key)

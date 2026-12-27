@@ -102,7 +102,7 @@ function TP.TradeIsRight(order)
   elseif buying and some then
     return false, format("This is missing: %s.", TP.NameGoods(missing, 3))
   elseif not buying and paid * 10000 + GetMoney() > TP.CAP then
-    return false, "With what you have that's more gold than you can carry. Put some into the Warband bank first."
+    return false, "With what you have that's more gold than you can carry. Put some into Moo's Piggy Bank first."
   elseif not buying and paid < gold then
     return false, format("Only %s of %s gold is in there. Don't accept before all of it is.", TP.Number(paid), TP.Number(gold))
   elseif buying and paid > gold then

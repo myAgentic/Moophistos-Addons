@@ -27,7 +27,7 @@ end
 TP.TOURS = {
   { name = "around", title = "Show me around", icon = "INV_Misc_Map_01", page = "home", steps = {
     { page = "home", at = { "menu" }, title = "The menu",
-      text = "Nine lines, and each one says what's behind it right now. The open one shows its pages below it." },
+      text = "Ten lines, and each one says what's behind it right now. The open one shows its pages below it." },
     { page = "home", at = { "now" }, title = "Worth doing now",
       text = "What brings you gold right now, the most at the top. The button does it, or it takes you there." },
     { page = "home", at = { "trade" }, title = "DP market",
@@ -180,9 +180,28 @@ TP.TOURS = {
     { page = "crafts", at = { "main" }, title = "Put it into the queue", start = function() TP.ShowQueue(false) end,
       text = "Pick a recipe, say how often, and press Add to the queue. The queue takes recipes of all your professions." },
     { page = "crafts", at = { "fetch" }, title = "Get the materials", start = function() TP.ShowQueue(true) end,
-      text = "This takes them out of your bank, the Extended bank and the Warband bank. For what nobody has, there's a lasso next to it." },
+      text = "This takes them out of your bank, the Extended bank and Moo's Piggy Bank. For what nobody has, there's a lasso next to it." },
     { page = "crafts", at = { "main" }, title = "Press Craft next", start = function() TP.ShowQueue(true) end,
       text = "Each click makes the next thing in the queue, as often as your materials allow. The right profession opens by itself." },
+  } },
+  { name = "cooldowns", title = "Cooldowns and ore", icon = "INV_Misc_Gem_Diamond_01", page = "crafts", steps = {
+    { page = "crafts", at = { "slow" }, title = "What can be made once a day", start = function() TP.ShowCooldowns() end,
+      text = "Transmutes, prisms, Titansteel and the like, for all of your characters. Green ones are ready. A click on one of yours puts it into the queue." },
+    { page = "crafts", at = { "apart" }, title = "Take things apart", start = function() TP.ShowCooldowns() end,
+      text = "Ore to prospect, herbs to mill, and boxes to open. Each click does it once, and what comes out goes into your bags." },
+    { page = "crafts", at = { "main" }, title = "Make what's ready", start = function() TP.ShowCooldowns() end,
+      text = "All that's ready and has its materials goes into the queue, and the first one gets made right away." },
+  } },
+  { name = "reagents", title = "Farm reagents", icon = "INV_Pick_02", page = "crafts", steps = {
+    { page = "crafts", at = { "kinds" }, title = "Pick a kind", start = function() TP.ShowReagents() end,
+      text = "Tormented has the materials that only exist on Ebonhold. The others are cloth, leather, ore, herbs and all the rest, and the search finds them by name." },
+    { page = "crafts", at = { "places" }, title = "See where to get it", start = function() TP.ShowReagents() end,
+      text = function()
+        return "The best places, with the levels of the enemies there or the length of the round. " .. (TP.CanLead(195000) and "Click one, and the hand leads you there." or
+          "Click one to see it on the map.")
+      end },
+    { page = "crafts", at = { "main" }, title = "Track what you farm", start = function() TP.ShowReagents() end,
+      text = "Type how many you want, or nothing for as many as you like. Then it stays in view on your screen, with how many you have and how many you get in an hour." },
   } },
   { name = "artisan", title = "Tormented Artisan", icon = "Trade_BlackSmithing", page = "crafts", steps = {
     { page = "crafts", at = { "artisans" }, title = "Pick a profession", start = function() TP.ShowArtisan() end,
@@ -192,24 +211,29 @@ TP.TOURS = {
     { page = "crafts", at = { "main" }, title = "The button does the next one", start = function() TP.ShowArtisan() end,
       text = "It opens the page for your contracts, the skill tree, or the map with the way to the Torment Master." },
   } },
-  { name = "storage", title = "Find something I own", icon = "INV_Misc_Bag_10", page = "storage", steps = {
-    { page = "storage", at = { "search" }, title = "Type a name", text = "It looks through your bags, all banks, your mailbox and your auctions, on every character that you've logged in with." },
-    { page = "storage", at = { "list" }, title = "See where it lies", text = "Point at a line for all places, and for when I saw it there the last time." },
-    { page = "storage", at = { "get" }, title = "Press Get it", text = "That works for what's in this character's banks and in the Warband bank." },
-  } },
-  { name = "gold", title = "Use the Warband bank", icon = "INV_Misc_Coin_01", page = "gold", steps = {
-    { page = "gold", at = { "list" }, title = "See all of your gold",
-      text = "Every character that you've logged in with since you have this panel, and the Warband bank, which all of them share." },
-    { page = "gold", at = { "keep" }, title = "Type how much to keep", text = "That's what this character always has on hand." },
-    { page = "gold", at = { "move" }, title = "Press the button below it",
+  { name = "piggy", title = "Use Moo's Piggy Bank", icon = "*PiggyIcon", page = "piggy", steps = {
+    { page = "piggy", at = { "how" }, title = "One bank for all of your characters", start = function() TP.SetPiggy("how") end,
+      text = "Ebonhold calls it the Warband bank. The ticks say what happens by itself: gold goes in, missing gold comes out, and things for your other characters are kept there." },
+    { page = "piggy", at = { "list" }, title = "See all of your gold", start = function() TP.SetPiggy("gold") end,
+      text = "Every character that you've logged in with since you have this panel, and the bank, which all of them share." },
+    { page = "piggy", at = { "keep" }, title = "Type how much to keep", start = function() TP.SetPiggy("gold") end, text = "That's what this character always has on hand." },
+    { page = "piggy", at = { "move" }, title = "Press the button below it", start = function() TP.SetPiggy("gold") end,
       text = function()
         return "It puts away what's too much, or gets what's missing. " .. (TP.Owns("bank") and "With your Toolbelt that works from anywhere, and the "
           .. "bank closes again right after." or "It works at any bank.")
       end },
-    { page = "gold", at = { "take" }, title = "Take some out again",
+    { page = "piggy", at = { "take" }, title = "Take some out again", start = function() TP.SetPiggy("gold") end,
       text = "Type how much and press the button. The bank gives it back to this character." },
-    { page = "gold", at = { "ticks" }, title = "Or let it happen by itself",
-      text = "With the first tick, it goes into the Warband bank whenever you open a bank." },
+    { page = "piggy", at = { "ticks" }, title = "Or let it happen by itself", start = function() TP.SetPiggy("gold") end,
+      text = "With the first tick, it goes into Moo's Piggy Bank whenever you open a bank." },
+    { page = "piggy", at = { "put", "bulk" }, title = "Things for your other characters", start = function() TP.SetPiggy("fill") end,
+      text = "Tomes that another one needs, Ebonhold's own items, and materials for contracts. A click on a line keeps it with this character." },
+  } },
+  { name = "storage", title = "Find something I own", icon = "INV_Misc_Bag_10", page = "piggy", steps = {
+    { page = "piggy", at = { "search" }, title = "Type a name", start = function() TP.SetPiggy("things") end, text = "It looks through your bags, all banks, your mailbox and your auctions, on every "
+      .. "character that you've logged in with." },
+    { page = "piggy", at = { "list" }, title = "See where it lies", start = function() TP.SetPiggy("things") end, text = "Point at a line for all places, and for when I saw it there the last time." },
+    { page = "piggy", at = { "get" }, title = "Press Get it", start = function() TP.SetPiggy("things") end, text = "That works for what's in this character's banks and in Moo's Piggy Bank." },
   } },
   { name = "clean", title = "Clean up my bags", icon = "INV_Misc_Bag_08", page = "clean", steps = {
     { page = "clean", at = { "list" }, title = "Look through the list",
@@ -237,6 +261,16 @@ TP.TOURS = {
     { page = "buy", at = { "send", "ask" }, title = "Press Whisper it", text = "One click is one whisper. Nobody is asked twice a day for the same thing." },
     { page = "deals", at = { "list" }, title = "Wait for the answer",
       text = "What they write shows up here. You can write back, invite them, or pay for their mail when the price is right." },
+  } },
+  { name = "peers", title = "Get a rare tome from a player", icon = "INV_Misc_GroupLooking", page = "peers", steps = {
+    { page = "peers", at = { "kinds" }, title = "See what others post",
+      text = "WTB is what somebody wants, WTS is what somebody sells. For you shows requests for things that you have, and offers from your wishlist." },
+    { page = "peers", at = { "foot", "list" }, title = "Whisper a player",
+      text = "Click a post, then the button with the whisper. The words are ready in your chat, just press Enter." },
+    { page = "peers", at = { "want" }, title = "Press I want something", done = Now("forming"),
+      text = "Rare tomes often never get to the auction house. A request shows everybody with this panel what you'd pay." },
+    { page = "peers", at = { "form", "want" }, title = "Pick the item and say what you pay",
+      text = "Type a part of its name and click the right line. Then the gold, and Post the request. Whoever has one gets told." },
   } },
   { name = "service", title = "Offer or book a service", icon = "INV_Misc_GroupLooking", page = "services", steps = {
     { page = "services", at = { "kinds" }, title = "Pick a kind of service",

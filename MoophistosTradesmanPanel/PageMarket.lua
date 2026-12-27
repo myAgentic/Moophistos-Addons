@@ -219,9 +219,9 @@ local function Refuse(why)
   TP.Tell(why, true)
 end
 
--- What to know about an order, the worst first: there isn't enough, the price isn't the one you've asked for, or it takes more than one trade. A yes
--- is binding, so all of this comes before it. order: one, or what's in the form so far.
-local function Worries(order)
+-- What to know about an order, the worst first: the other one has bad reviews, there isn't enough, the price isn't the one you've asked for, or it takes more than one
+-- trade. A yes is binding, so all of this comes before it. order: one, or what's in the form so far. who: the other one, when the order doesn't say it.
+local function Worries(order, who)
   local list, selling = {}, order.role == "sell"
   local mine = selling and TP.me.dp or not selling and TP.me.want
   local _, middle = TP.DPPrice()
@@ -229,6 +229,17 @@ local function Worries(order)
 
   local function Add(text, ...)
     list[#list + 1] = format(text, ...)
+  end
+
+  who = who or order.with
+
+  local _, bad, _, all = TP.Reviews(who or "?")
+
+  for _, one in ipairs(who and bad > 0 and all or {}) do
+    if not one.good and one.counts then
+      Add("%s%s has %s:|r %s, %s, %s.", UI.RED, who, TP.Plural(bad, "bad review"), one.text, one.author, TP.Ago(one.day * 86400 + 43200))
+      break
+    end
   end
 
   if selling and not order.deal then
@@ -305,7 +316,7 @@ local function GoOnPick()
         ClosePick()
         view.show, view.fresh, view.chosen.orders = "orders", true, order
         TP.Tell(format("Sent to %s. You see the answer here.", who))
-      end, Worries({ role = mode == "order" and "buy" or "sell", items = items, got = {}, dp = dp, price = price, gold = dp * price, paid = 0 }))
+      end, Worries({ role = mode == "order" and "buy" or "sell", items = items, got = {}, dp = dp, price = price, gold = dp * price, paid = 0 }, who))
   end
 end
 
@@ -401,7 +412,7 @@ local function RefreshPick()
 
   local fine, why = TP.CanTrade(pick.items, price)
   local worries = dp > 0 and price > 0 and fine and Worries({ role = pick.mode == "offer" and "sell" or "buy", items = pick.items, got = {}, dp = dp,
-    price = price, gold = dp * price, paid = 0 }) or {}
+    price = price, gold = dp * price, paid = 0 }, pick.who) or {}
 
   if seller and dp > seller.amount then
     text, fine = format("%sThat's %s DP, and %s only sells %s.|r", UI.ORANGE, TP.Number(dp), pick.who, TP.Number(seller.amount)), false
@@ -411,6 +422,7 @@ local function RefreshPick()
 
   pick.note:SetText(worries[1] and UI.ORANGE .. worries[1] .. "|r" or format("DP prices from the shop for Fresh I on %s.", TP.SHOP_DATE))
   pick.sum:SetText(text)
+  UI.Look(pick.go, pick.who and TP.Shady(pick.who) and "quiet" or "golden")
   UI.Enable(pick.go, pieces > 0 and fine)
   pick.go:SetText(pick.mode == "want" and "Put it on the list" or (pick.mode == "order" and "Order it" or "Offer it") .. (dp * price > 0
     and format(" for %s", TP.Coins(dp * price * 10000)) or ""))
@@ -1001,7 +1013,7 @@ local function FootSeller(one)
       end } })
   end
 
-  SetButtons({ { "Order items", function() OpenPick("order", one.who, nil, one.price) end, nil, true }, { "Whisper", function() Whisper(one.who) end },
+  SetButtons({ { "Order items", function() OpenPick("order", one.who, nil, one.price) end, nil, not one.shady }, { "Whisper", function() Whisper(one.who) end },
     { "Reviews", function() ShowReviews(one.who) end }, { "Hide this player", function() TP.HidePlayer(one.who) end } })
 end
 
@@ -1055,7 +1067,11 @@ local function Refresh()
     names[#names + 1] = one.who or one.with
   end
 
-  chosen = chosen or items[1]
+  -- nobody with bad reviews is ever picked by itself
+  for _, one in ipairs(chosen and {} or items) do
+    chosen = chosen or not one.shady and one or nil
+  end
+
   view.chosen[show] = chosen
   UI.Show(view.top, closed)
   UI.Show(view.foot, closed and chosen)

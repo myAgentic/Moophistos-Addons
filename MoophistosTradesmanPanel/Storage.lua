@@ -16,7 +16,7 @@ local TABS, PLACES = 8, 98              -- a guild bank has that many tabs at th
 -- the places, in the order in which they're named
 TP.STORES = {
   { "bags", "Bags", "INV_Misc_Bag_08" }, { "bank", "Bank", "INV_Misc_Bag_10" }, { "extended", "Extended bank", "INV_Misc_Bag_EnchantedMageweave" },
-  { "warband", "Warband bank", "INV_Misc_Bag_10_Green" }, { "mail", "Mailbox", "INV_Letter_15" }, { "auctions", "For sale", "INV_Misc_Coin_02" },
+  { "warband", "Piggy Bank", "INV_Misc_Bag_10_Green" }, { "mail", "Mailbox", "INV_Letter_15" }, { "auctions", "For sale", "INV_Misc_Coin_02" },
   { "guild", "Guild bank", "INV_Misc_Bag_CenarionHerbBag" },
 }
 

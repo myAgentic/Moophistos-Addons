@@ -88,7 +88,7 @@ local function Build(page)
   view.choice = UI.Choice(top, 134, -2, options, function() return view.show end, function(show) view.show, view.fresh = show, true end)
   view.offer = UI.Push(top, "Post yours", 586, -1, 90, function() OpenForm(nil) end)
   UI.Tip(view.offer, "Post yours", format("Offer something for gold: a run, a Torment unlock, a craft. Everybody with this panel sees it while "
-    .. "you're online. You can have %d posts.", TP.PLACES))
+    .. "you're online. You can have %d posts.", TP.POST_PLACES))
 
   local box = UI.Box(page, 0, -30, TP.WIDE, 224)
 
@@ -134,7 +134,7 @@ local function Build(page)
       TP.Tell(format("You don't see posts from %s any more, until you log out.", view.chosen.who))
     end
   end)
-  view.third = UI.Quiet(UI.Push(foot, "Delete it", 520, -64, 146, function() TP.DropPost(view.chosen.place) end))
+  view.third = UI.Danger(UI.Push(foot, "Delete it", 520, -64, 146, function() TP.DropPost(view.chosen.place) end))
   UI.Quiet(view.second)
   BuildForm(page)
 end
@@ -158,10 +158,10 @@ local function RefreshForm()
   form.kinds:Refresh()
   form.per:Refresh()
   form.send:SetText(form.place and "Change it" or "Put it on the list")
-  UI.Enable(form.send, form.place or used < TP.PLACES)
-  form.note:SetText(not form.place and used >= TP.PLACES and UI.ORANGE .. format("You have %d posts already, that's the most. Delete one of "
-    .. "them under Mine first.|r", TP.PLACES) or form.place and "Everybody sees the change within a few seconds."
-    or format("It shows while you're online, and not while you're AFK. This is post %d of %d.", used + 1, TP.PLACES))
+  UI.Enable(form.send, form.place or used < TP.POST_PLACES)
+  form.note:SetText(not form.place and used >= TP.POST_PLACES and UI.ORANGE .. format("You have %d posts already, that's the most. Delete one of "
+    .. "them under Mine first.|r", TP.POST_PLACES) or form.place and "Everybody sees the change within a few seconds."
+    or format("It shows while you're online, and not while you're AFK. This is post %d of %d.", used + 1, TP.POST_PLACES))
 end
 
 local function Refresh()

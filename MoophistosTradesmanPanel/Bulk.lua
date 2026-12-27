@@ -13,7 +13,7 @@ local INTO = 255                        -- stands for the first free place in th
 local WARBAND = 1
 local PATIENCE = 4                      -- seconds until something that should have gone counts as stuck
 local STUCK = 3                         -- so many things in a row that didn't go: then it isn't tried any longer
-local FULL = "The Warband bank didn't take all of it. It's full, or some of these things can't go there."
+local FULL = "Moo's Piggy Bank didn't take all of it. It's full, or some of these things can't go there."
 
 local goods                             -- what trade goods are called in this language
 
@@ -21,7 +21,7 @@ local goods                             -- what trade goods are called in this l
 local function Material(id)
   local name, _, _, _, _, kind, sort = GetItemInfo(id)
 
-  if name and TP.realm.asked[name] then
+  if TP.IsDaily(id) or name and TP.realm.wants[name] then
     return true
   end
 
@@ -34,8 +34,9 @@ end
 -- what quests in the log and the queue of the page Professions want: item -> how many stay here
 local function Needed()
   local needed = {}
+  local items, folded = TP.QuestItems(true)
 
-  for _, item in ipairs((TP.QuestItems(true))) do
+  for _, item in ipairs(items) do
     local id = item.key and TP.Id(item.key)
 
     if id and item.need > 0 then
@@ -47,7 +48,12 @@ local function Needed()
     needed[one.id] = (needed[one.id] or 0) + one.need
   end
 
-  return needed
+  return needed, folded
+end
+
+-- Is a headline of your quest log folded up? Then nobody knows which materials your contracts still want, and those stay here.
+function TP.BulkBlind()
+  return (select(2, Needed())) and TP.opt.bulkgoods or false
 end
 
 -- Why something belongs into the Warband bank: "tome", "own" or "board", and the words for it. nil: it stays.
@@ -90,7 +96,8 @@ function TP.Bulk()
     return list, going
   end
 
-  local needed, byKey = Needed(), {}
+  local needed, folded = Needed()
+  local byKey = {}
 
   list, listAt = {}, TP.turn .. GetTime()
 
@@ -104,7 +111,7 @@ function TP.Bulk()
         why, words = Why(id)
       end
 
-      if why then
+      if why and not (why == "board" and folded) then
         local look, key = TP.Look(bag, slot), TP.Key(link)
         local count = select(2, GetContainerItemInfo(bag, slot)) or 1
 
@@ -201,7 +208,7 @@ local function Go()
   elseif TP.ShownStore() ~= WARBAND then
     -- the server hasn't shown it yet
     if GetTime() - job.began > PATIENCE then
-      return Finish(false, "The Warband bank didn't open.")
+      return Finish(false, "The bank didn't open.")
     end
 
     TP.After(0.2, Go)
@@ -304,7 +311,7 @@ local function ByItself(tries)
   if count > 0 then
     Start(function(ok, why, put)
       if (put or 0) > 0 then
-        TP.Tell(format("%s went into the Warband bank.", TP.Plural(put, "thing")))
+        TP.Tell(format("%s went into Moo's Piggy Bank.", TP.Plural(put, "thing")))
       elseif not ok then
         TP.Tell(why, true)
       end

@@ -138,23 +138,50 @@ local function Jobs()
       TP.Coins(cost)) or "What the call board wants from you.", 0, "Get them", "quests")
   end
 
+  local crafts, words = TP.ReadyCrafts(), {}
+
+  for _, one in ipairs(crafts) do
+    words[#words + 1] = one.name
+  end
+
+  if crafts[1] then
+    Add("Trade_Alchemy", format("%s ready again", TP.Plural(#crafts, "craft is", "crafts are")), table.concat(words, ", ") .. ". You have the materials.", 0, "Look at it", function()
+      TP.ShowCooldowns()
+      TP.Go("crafts")
+    end)
+  end
+
   local missing, sale, low = TP.WishNews()
 
   if sale > 0 then
     Add("INV_Misc_Book_09", format("%d of your %d missing tomes are for sale", sale, missing), format("From %s.", TP.Coins(low)), 0, "Look at them", "tomes")
   end
 
-  local _, new, cheap = TP.AffixNews()
+  local _, new, cheap, anvil = TP.AffixNews()
 
   if (new or 0) > 0 then
-    Add("Trade_BlackSmithing", format("%s for sale that you don't know yet", TP.Plural(new, "V affix", "V affixes")), format("From %s. Take one out at the "
-      .. "anvil, and put it on your own gear.", TP.Coins(cheap)), 0, "Look at them", "affixes")
+    Add("Trade_BlackSmithing", format("%s for sale that you don't know yet", TP.Plural(new, "V affix", "V affixes")), format("From %s%s to get it out and onto your "
+      .. "own gear.", TP.Coins(cheap), anvil and format(", and %s at the anvil", TP.Coins(anvil)) or ", and the anvil's price"), 0, "Look at them", "affixes")
+  end
+
+  local yours = TP.Peers("you", "")
+
+  if yours[1] then
+    local post = yours[1]
+    local name, quality = TP.PeerName(post)
+
+    Add("INV_Misc_GroupLooking", format("%s %s %s", post.who, post.want and "wants" or "sells", TP.Colored(name, quality)), format("%s%s", post.gold > 0 and format("For %s gold. ", TP.Number(post.gold)) or
+      "", #yours > 1 and format("%s more for you on the player market.", TP.Number(#yours - 1)) or post.want and "You have it. No auction house, no fee." or "It's on your list. No auction house, no fee."),
+      post.want and post.gold * 10000 or 0, "Look at it", function()
+        TP.ShowPeers("you")
+        TP.Go("peers")
+      end)
   end
 
   local more = TP.Surplus()
 
   if more >= 2 * TP.LITTLE and TP.HasWarband() and TP.Warband().open ~= false then
-    Add("INV_Misc_Coin_01", format("Put %s into the Warband bank", TP.Coins(more)), format("All your characters share it. %s stays with you.",
+    Add("*PiggyIcon", format("Put %s into Moo's Piggy Bank", TP.Coins(more)), format("All your characters share it. %s stays with you.",
       TP.Coins(TP.Keep())), 0, "Put gold away", function() Told(TP.BankFromHere()) end, "bank", TP.AtBank)
   end
 
@@ -179,6 +206,7 @@ local HINTS = {
   { "affix", "Trade_BlackSmithing", "Find a V affix", "What each one does, and the cheapest thing that has it on it.", "affixes" },
   { "quest", "INV_Misc_Note_02", "Get items for your contracts", "One lasso for everything that the call board wants.", "quests" },
   { "dpbuy", "*Coin", "Get things from the shop for gold", "Somebody with Donation Points buys them for you." },
+  { "peers", "INV_Misc_GroupLooking", "Get a rare tome from a player", "Ask everybody with this panel for it, without the auction house." },
   { "service", "INV_Misc_GroupLooking", "Offer or book a service", "Runs, Torment unlocks and crafting for gold." },
 }
 
@@ -383,10 +411,12 @@ local TICKS = {
   { "where", "And where you have more of it, on all characters" },
   { "Vendor" },
   { "grey", "Sell gray items whenever a vendor opens" },
-  { "junk", "Also known tomes that aren't worth an auction" },
+  { "junk", "Tomes that I know, when an auction isn't worth it" },
   { "spare", "But keep those that another character could learn" },
-  { "Bank and mail" },
-  { "draw", "Get missing gold out of the Warband bank when I buy something" },
+  { "Player market" },
+  { "peernews", "Tell me when somebody wants what I have, or sells what I want" },
+  { "peerask", "Offer a request there when I lasso a tome" },
+  { "Mail" },
   { "pending", "Throw away the auction house's notes about pending sales" },
   { "post", "Open the page Mail by itself at a mailbox" },
 }
@@ -422,7 +452,7 @@ local function BuildSettings(page)
 
   UI.Label(right, "GameFontNormalSmall", 14, -14, 260):SetText("A character keeps this much gold")
   set.keep = UI.Count(right, 20, -30, 64, 6, function(text) TP.opt.keep = tonumber(text) or 0 end)
-  UI.Label(right, "GameFontHighlightSmall", 92, -35, 190):SetText("gold. On the page Gold you can set another sum for one of them.")
+  UI.Label(right, "GameFontHighlightSmall", 92, -35, 190):SetText("gold. Moo's Piggy Bank has a box for each character's own sum.")
   UI.Label(right, "GameFontNormalSmall", 14, -76, 260):SetText("A known tome is worth an auction from")
   set.tomes = UI.Count(right, 20, -92, 64, 5, function(text)
     TP.opt.tomes = tonumber(text) or 0
@@ -435,13 +465,13 @@ local function BuildSettings(page)
     .. "game closes during a scan, this turns itself off.")
   UI.Label(right, "GameFontNormalSmall", 14, -168, 260):SetText("Things that you wanted to keep")
   set.kept = UI.Label(right, "GameFontHighlightSmall", 14, -184, 266)
-  set.again = UI.Push(right, "Suggest them again", 14, -200, 160, function()
+  set.again = UI.Quiet(UI.Push(right, "Suggest them again", 14, -200, 160, function()
     for id in pairs(TP.realm.choice) do
       TP.realm.choice[id] = nil
     end
 
     TP.Turn()
-  end)
+  end))
   UI.Label(right, "GameFontNormalSmall", 14, -234, 260):SetText("Support")
   set.give = UI.Quiet(UI.Push(right, "Tip the creator", 14, -250, 130, function() MooHerd:Tip() end))
   UI.Tip(set.give, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")

@@ -3,7 +3,7 @@
 -- everybody in it work. A line looks like this:
 --   MTP1 <word>;<more>;?
 --   MTP1 who;?                 somebody has opened a list: what is on it?
--- All the other words belong to the lists: Services.lua, Market.lua and Reviews.lua. Whoever doesn't know a word leaves it alone, so
+-- All the other words belong to the lists: Services.lua, Peers.lua, Market.lua and Reviews.lua. Whoever doesn't know a word leaves it alone, so
 -- older versions of this panel get along with newer ones.
 --
 -- A post is a line that is said again every few minutes, as long as its owner is online and not away. When nobody has heard of it for a
@@ -328,7 +328,7 @@ local function Work()
     return
   end
 
-  if (TP.Shows("home") or TP.Shows("services") or TP.Shows("market")) and (not askedAt or now - askedAt > ASK) then
+  if (TP.Shows("home") or TP.Shows("services") or TP.Shows("market") or TP.Shows("peers")) and (not askedAt or now - askedAt > ASK) then
     askedAt = now
     Channel.Say("who;?")
   end

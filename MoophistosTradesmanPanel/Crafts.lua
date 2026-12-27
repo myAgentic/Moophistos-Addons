@@ -112,6 +112,7 @@ local function Read()
       if spell and fine then
         list[spell] = format("%s|%d|%d|%s|%s|%s", match(made or "", "item:(%d+)") or "0", max(1, low or 1), max(1, high or low or 1), kind or "?", table.concat(parts, ","), name)
         count = count + 1
+        TP.SawCooldown(spell, name, trade[1], GetTradeSkillCooldown(index))
       else
         whole = false                   -- the game doesn't know all of the materials yet, a moment later it does
       end
@@ -152,14 +153,14 @@ local function Read()
 end
 
 -- Recipes, ready to be used: { spell, trade, name, item, key, low, high, kind, parts = { { id, need }, ... } }
-local recipes, bySpell, byItem, recipesFrom = {}, {}, {}, nil
+local recipes, bySpell, byItem, turns, recipesFrom = {}, {}, {}, {}, nil
 
 function TP.Recipes()
   if recipesFrom == version then
     return recipes
   end
 
-  recipes, bySpell, byItem, recipesFrom = {}, {}, {}, version
+  recipes, bySpell, byItem, turns, recipesFrom = {}, {}, {}, {}, version
 
   for trade, known in pairs(Store()) do
     if type(known) == "table" and type(known.list) == "table" and byName[trade] then
@@ -180,6 +181,11 @@ function TP.Recipes()
 
           if one.item then
             byItem[one.item] = byItem[one.item] or one
+          end
+
+          if one.item and #one.parts == 1 then
+            turns[one.item] = turns[one.item] or {}
+            tinsert(turns[one.item], one)
           end
         end
       end
@@ -208,6 +214,13 @@ function TP.MadeBy(item)
   TP.Recipes()
 
   return byItem[item]
+end
+
+-- the recipes that make this item out of only one other thing, like a transmute
+function TP.Turns(item)
+  TP.Recipes()
+
+  return turns[item] or {}
 end
 
 function TP.IsTormented(recipe)
@@ -372,11 +385,13 @@ function TP.QueueWants(name)
   return false
 end
 
--- the first thing in the queue that can be made with what's in your bags, and how often
+-- the first thing in the queue that can be made with what's in your bags, and how often. Something with a cooldown only once, and not before that's over.
 local function Ready()
   for _, one in ipairs(TP.Queue()) do
-    if one.state.can > 0 then
-      return one, min(one.count, one.state.can)
+    local spell = one.recipe.spell
+
+    if one.state.can > 0 and not TP.Cooldown(spell) then
+      return one, min(one.count, one.state.can, TP.IsSlow(spell) and 1 or huge)
     end
   end
 end
@@ -683,6 +698,19 @@ end)
 TP.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
   if unit ~= "player" or not TP.me then
     return
+  end
+
+  -- something with a cooldown: a moment later the game knows until when
+  for _, one in ipairs(TP.Recipes()) do
+    if TP.IsSlow(one.spell) and (one.name == spell or GetSpellInfo(one.spell) == spell) then
+      TP.MadeSlow(one.spell)
+      TP.After(1, function()
+        if Line() == one.trade then
+          Read()
+        end
+      end)
+      break
+    end
   end
 
   -- what you make by hand counts for the queue, too

@@ -49,7 +49,7 @@ end
 -- a card: title, icon, text, the page that it is about, and the walkthrough for it, see Tours.lua
 local CARDS = {
   { "Home", "INV_Misc_Map_01", "Here you see what's worth doing right now, the most gold at the top. Each button does it, or takes you there.\n\nThe "
-    .. "menu at the left has nine lines, and each one says what's behind it. |cffffd100Walkthrough|r at the top has a tour for every job, and the "
+    .. "menu at the left has ten lines, and each one says what's behind it. |cffffd100Walkthrough|r at the top has a tour for every job, and the "
     .. "wheel next to it the settings, also for me and for the picture behind all this.\n\nThe |cffffd100Toolbelt|r opens what you own from anywhere. "
     .. "A plus means that you can get it for gold.", "home", "around" },
   { "DP market", "*Coin", "Donation Points for gold: say how many you'd spend for others and what one costs, or request what you "
@@ -62,8 +62,8 @@ local CARDS = {
     .. "only takes up room.\n\nAn affix only counts when it's a |cffffd100V|r. Then its price is what others pay for that affix. From item level 200 on, "
     .. "I take the thing itself if that's worth more.", "sell", "sell" },
   { "Buy", "INV_Misc_Coin_01", "|cffffd100Scan all|r looks at the whole auction house in some seconds. Then pick a kind at the left, or type a name."
-    .. "\n\nA click on a thing shows its auctions, with their stats. |cffffd100Back|r takes you to where you were. Too little gold? It comes out of the "
-    .. "Warband bank.\n\n|cffffd100Whisper seller|r asks for a better price without the auction house's fee. The answers are under |cffffd100Direct deals|r.",
+    .. "\n\nA click on a thing shows its auctions, with their stats. |cffffd100Back|r takes you to where you were. Too little gold? With the Toolbelt's bank it comes out of "
+    .. "Moo's Piggy Bank.\n\n|cffffd100Whisper seller|r asks for a better price without the auction house's fee. The answers are under |cffffd100Direct deals|r.",
     "buy", "buy" },
   { "TomeSearch and Lasso Tome", "INV_Misc_Book_09", "The wishlist shows the builds of all your characters from EbonAPI and the Echo journal, how "
     .. "far each one is, and what the missing tomes cost. No EbonAPI? Import build takes a code from the Echo Builder.\n\nRather go there? |cffffd100Find it yourself|r shows who drops it and how often.\n\nWant a tome for less? "
@@ -78,9 +78,14 @@ local CARDS = {
   { "Professions", "Trade_Alchemy", "Press |cffffd100Read my professions|r once. Then all of your recipes are in one list, with what they cost and what they bring.\n\nPut what you want "
     .. "to make into the |cffffd100queue|r, from as many professions as you like. It gets the materials out of your banks, throws a lasso for the rest, and |cffffd100Craft next|r makes one thing "
     .. "after the other.", "crafts", "crafts" },
-  { "Mail and gold", "INV_Letter_15", "|cffffd100Mail|r shows your mailbox by kind and empties all of it, or only the sales, purchases and so on. Mail that wants money stays."
-    .. "\n\n|cffffd100Gold|r shows all of your characters and the Warband bank. It puts gold away and takes it out again.\n\n|cffffd100Storage|r knows where everything lies, on all "
-    .. "characters and in all banks.", "gold", "mail" },
+  { "Mail", "INV_Letter_15", "Shows your mailbox by kind and empties all of it, or only the sales, purchases and so on. Mail that wants money stays."
+    .. "\n\n|cffffd100Collect all mail|r takes the gold and the items out, even when there are more than 50. The game's own mailbox has a button for it, too.", "mail", "mail" },
+  { "Moo's Piggy Bank", "*PiggyIcon", "One bank for all of your characters. Ebonhold calls it the Warband bank, and here is everything about it.\n\n|cffffd100Gold|r goes in by itself and comes out when you need "
+    .. "it.\n\n|cffffd100Fill it|r keeps tomes, Ebonhold's own items and materials for your other characters.\n\n|cffffd100All my things|r knows where everything lies, on all characters and in "
+    .. "all banks, and gets it out.", "piggy", "piggy" },
+  { "Player market", "INV_Misc_GroupLooking", "Rare tomes and other valuable things straight from player to player, without the auction house and its fee.\n\n|cffffd100WTB|r is what somebody wants, "
+    .. "|cffffd100WTS|r is what somebody sells. When a post fits you, because you have the thing or because it's on your wishlist, the chat tells you.\n\n|cffffd100I want something|r asks everybody "
+    .. "for it. A lasso for a tome offers that, too.", "peers", "peers" },
   { "Services", "INV_Misc_GroupLooking", "Players offer runs, Torment unlocks and crafting for gold here. You can have three posts of your own, and they "
     .. "show while you're online.\n\nNobody checks whether a player keeps their word, so agree on when you pay.", "services", "service" },
 }
@@ -123,7 +128,7 @@ function TP.Welcome()
 end
 
 -- pages without a card of their own
-local NEAR = { mine = "sell", ranks = "tomes", mail = "gold", storage = "gold", clean = "sell", deals = "buy", settings = "home" }
+local NEAR = { mine = "sell", ranks = "tomes", clean = "sell", deals = "buy", settings = "home" }
 
 local guide, at
 

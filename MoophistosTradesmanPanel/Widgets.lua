@@ -22,19 +22,113 @@ UI.DARK:SetFontObject(GameFontNormalSmall)
 UI.DARK:SetTextColor(0.16, 0.07, 0.02)
 UI.DARK:SetShadowColor(1, 0.94, 0.66, 0.6)
 UI.OFF:SetFontObject(GameFontDisableSmall)
-UI.OFF:SetTextColor(0.75, 0.72, 0.68)
+UI.OFF:SetTextColor(0.62, 0.59, 0.56)
+UI.DARKBIG = CreateFont("TradesmanPanelDarkBig")
+UI.DARKBIG:SetFontObject(GameFontNormal)
+UI.DARKBIG:SetTextColor(0.16, 0.07, 0.02)
+UI.DARKBIG:SetShadowColor(1, 0.94, 0.66, 0.6)
 
-function UI.Edge(frame, alpha, red, green, blue)
+-- four lines around a frame. layer: where they're drawn. Returns them.
+function UI.Edge(frame, alpha, red, green, blue, layer)
+  local lines = {}
+
   for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" },
     { "TOPRIGHT", "BOTTOMRIGHT" } }) do
-    local line = frame:CreateTexture(nil, "BORDER")
+    local line = frame:CreateTexture(nil, layer or "BORDER")
 
     line:SetTexture(red or R, green or G, blue or B, alpha)
     line:SetPoint(side[1])
     line:SetPoint(side[2])
     line:SetWidth(1)
     line:SetHeight(1)
+    lines[#lines + 1] = line
   end
+
+  return lines
+end
+
+-- Folds a window up to its title bar and opens it again: with a small button at its upper right corner, or with a double-click on the bar. That corner stays where it
+-- is, so a second click in the same spot opens the window again. Call it when only what stays has been drawn: the background, the bar, the icon and the title.
+-- Everything that comes later goes away meanwhile. wide, high: its size when it's folded. x, y: where the button is, from that corner. after(folded): what else
+-- changes. window.stay[frame] = true: this one stays, too.
+local TWICE = 0.4                       -- seconds between two clicks that belong together
+
+function UI.Fold(window, wide, high, x, y, after)
+  local button = UI.Quiet(UI.Push(window, "-", 0, 0, 22, function() window:Fold(not window.folded) end))
+  local gone = {}
+
+  window.stay, window.folded, window.fold = { [button] = true }, false, button
+
+  for _, one in ipairs({ window:GetRegions() }) do
+    window.stay[one] = true
+  end
+
+  button:ClearAllPoints()
+  button:SetPoint("TOPRIGHT", x, y)
+  UI.Tip(button, function() return window.folded and "Open it again" or "Fold it up" end, "Only the title bar stays, and everything goes on. A double-click on the bar does the same.")
+
+  function window:Fold(on)
+    on = on and true or false
+
+    if self.folded == on then
+      return
+    end
+
+    local right, top = self:GetRight(), self:GetTop()
+
+    self.folded = on
+
+    if on then
+      self.open = { self:GetWidth(), self:GetHeight() }
+
+      for _, list in ipairs({ { self:GetChildren() }, { self:GetRegions() } }) do
+        for _, one in ipairs(list) do
+          if not self.stay[one] and one:IsShown() then
+            one:Hide()
+            gone[#gone + 1] = one
+          end
+        end
+      end
+    end
+
+    self:SetWidth(on and wide or self.open[1])
+    self:SetHeight(on and high or self.open[2])
+
+    if right and top then
+      self:ClearAllPoints()
+      self:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right, top)
+    end
+
+    if not on then
+      for _, one in ipairs(gone) do
+        one:Show()
+      end
+
+      gone = {}
+    end
+
+    button:SetText(on and "+" or "-")
+    GameTooltip:Hide()
+
+    if after then
+      after(on)
+    end
+
+    TP.Changed()
+  end
+
+  window[window:GetScript("OnMouseUp") and "HookScript" or "SetScript"](window, "OnMouseUp", function(self, which)
+    local _, my = GetCursorPosition()
+
+    if which ~= "LeftButton" or not self:GetTop() or my / self:GetEffectiveScale() < self:GetTop() - high then
+      return
+    elseif GetTime() - (self.clicked or -9) < TWICE then
+      self.clicked = nil
+      self:Fold(not self.folded)
+    else
+      self.clicked = GetTime()
+    end
+  end)
 end
 
 -- Gold, for the one thing that should be seen first. tone: "gold" is as bright as it gets and wants dark words on it, "bronze" is darker, and
@@ -99,11 +193,22 @@ function UI.Box(parent, x, y, width, height, shade, edge)
   box:SetWidth(width)
   box:SetHeight(height)
   box.back = box:CreateTexture(nil, "BACKGROUND")
-  box.back:SetTexture(0.045, 0.04, 0.05, shade or 0.88)
+  box.back:SetTexture(0.045, 0.04, 0.05, shade or 0.94)
   box.back:SetAllPoints()
   UI.Edge(box, edge or 0.35)
 
   return box
+end
+
+-- the middle of a window, or where that would be if it weren't folded up
+function UI.Middle(frame)
+  local x, y = frame:GetCenter()
+
+  if x and frame.folded then
+    return frame:GetRight() - frame.open[1] / 2, frame:GetTop() - frame.open[2] / 2
+  end
+
+  return x, y
 end
 
 -- Makes a window that can be dragged anywhere with the mouse. name: then it comes back to its place, even after a logout. after(frame): what else is
@@ -117,7 +222,7 @@ function UI.Drag(frame, name, after)
   frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
 
-    local x, y = self:GetCenter()
+    local x, y = UI.Middle(self)
 
     if name and x then
       TP.opt.places[name] = { math.floor(x + 0.5), math.floor(y + 0.5) }
@@ -184,6 +289,15 @@ function UI.Tip(frame, title, text)
   frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
+-- How a button looks. "main" is gold: what people come to a page or a small window for, and there's only one of it. "golden" is the same on the DP market, with a rim and a
+-- shine. "danger" is red: that can't be undone. "quiet" is everything else. Bull Necessities by Moophisto has the same looks. Each: the button, its edge.
+local LOOKS = {
+  main = { { 0.93, 0.68, 0.24 }, { 1, 0.88, 0.55, 0.9 } },
+  golden = { { 0.93, 0.68, 0.24 }, { 1, 0.95, 0.72, 0 } },
+  danger = { { 0.5, 0.08, 0.05 }, { 0.9, 0.45, 0.32, 0.8 } },
+  quiet = { { 0.17, 0.125, 0.1 }, { R, G, B, 0.55 } },
+}
+
 function UI.Push(parent, text, x, y, width, onClick)
   local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 
@@ -191,44 +305,51 @@ function UI.Push(parent, text, x, y, width, onClick)
   button:SetHeight(22)
   button:SetPoint("TOPLEFT", x, y)
   button:SetText(text)
-  button:SetNormalFontObject(GameFontNormalSmall)
-  button:SetHighlightFontObject(GameFontHighlightSmall)
   button:SetDisabledFontObject(UI.OFF)
+  button.edge = UI.Edge(button, 1, nil, nil, nil, "OVERLAY")
+  button:GetDisabledTexture():SetTexture(0.13, 0.115, 0.11, 0.95)
+  button:GetHighlightTexture():SetTexture(1, 0.92, 0.75, 0.16)
   button:SetScript("OnClick", function(self, which)
     onClick(self, which)
     TP.Changed()
   end)
 
-  return button
+  return UI.Look(button, "main")
 end
 
--- How a button looks: "main" is the game's red one, and there's only one of it on a page or in a small window, for what people come there for.
--- "golden" is the same on the DP market. "quiet" is for everything else: the same button without the red.
-local FACES = { Normal = "Up", Pushed = "Down" }
+-- the words on it, dark on gold
+local function Words(button)
+  local dark = button.look == "main" or button.look == "golden"
+
+  button:SetNormalFontObject(button.big and (dark and UI.DARKBIG or GameFontNormal) or dark and UI.DARK or GameFontNormalSmall)
+  button:SetHighlightFontObject(button.big and (dark and UI.DARKBIG or GameFontHighlight) or dark and UI.DARK or GameFontHighlightSmall)
+end
 
 function UI.Look(button, look)
-  if (button.look or "main") == look then
+  if button.look == look then
     return button
   end
 
-  local golden = look == "golden"
+  local golden, color, edge = look == "golden", unpack(LOOKS[look])
 
   button.look = look
 
-  for name, file in pairs(FACES) do
-    button["Set" .. name .. "Texture"](button, golden and ART .. "Gold" or "Interface\\Buttons\\UI-Panel-Button-" .. file)
-
+  for _, name in ipairs({ "Normal", "Pushed" }) do
     local face = button["Get" .. name .. "Texture"](button)
-    local shade = golden and name == "Pushed" and 0.8 or 1
+    local shade = name == "Pushed" and 0.8 or 1
 
-    face:SetTexCoord(0, golden and 1 or 0.625, 0, golden and 1 or 0.6875)
-    face:SetDesaturated(look == "quiet")
-
-    if look == "quiet" then
-      face:SetVertexColor(0.86, 0.7, 0.58)
-    else
+    if golden then
+      face:SetTexture(ART .. "Gold")
+      face:SetTexCoord(0, 1, 0, 1)
       face:SetVertexColor(shade, shade, shade)
+    else
+      face:SetTexture(color[1] * shade, color[2] * shade, color[3] * shade, 1)
+      face:SetVertexColor(1, 1, 1)
     end
+  end
+
+  for _, line in ipairs(button.edge) do
+    line:SetTexture(edge[1], edge[2], edge[3], edge[4])
   end
 
   if golden and not button.rim then
@@ -241,14 +362,17 @@ function UI.Look(button, look)
     UI.Show(button.rim, golden)
   end
 
-  button:SetNormalFontObject(golden and UI.DARK or GameFontNormalSmall)
-  button:SetHighlightFontObject(golden and UI.DARK or GameFontHighlightSmall)
+  Words(button)
 
   return button
 end
 
 function UI.Quiet(button)
   return UI.Look(button, "quiet")
+end
+
+function UI.Danger(button)
+  return UI.Look(button, "danger")
 end
 
 function UI.Golden(button)
@@ -258,16 +382,16 @@ end
 -- the main button in the bar at the bottom of a page: higher, and with bigger words
 function UI.Big(button)
   button:SetHeight(32)
-  button:SetNormalFontObject(GameFontNormal)
-  button:SetHighlightFontObject(GameFontHighlight)
+  button.big = true
+  Words(button)
 
   return button
 end
 
 -- The bar at the bottom of a page, always in the same place: what you're about to do, what you get, and at the right the one main button.
--- bar:Write(what, note, sum, picture)
-function UI.Bar(page)
-  local bar = UI.Box(page, 0, -322, TP.WIDE, 48, 1, 0.7)
+-- bar:Write(what, note, sum, picture). up: the page begins so far below the top, so the bar goes up as much
+function UI.Bar(page, up)
+  local bar = UI.Box(page, 0, (up or 0) - 322, TP.WIDE, 48, 1, 0.7)
 
   bar.icon = UI.Icon(bar, 9, -8, 32)
   bar.what = UI.Label(bar, "GameFontHighlight", 51, -10, 290)
@@ -375,7 +499,10 @@ function UI.Cell(parent, x, y, width, digits, onType, onDone)
   return cell
 end
 
--- a flat button for the row of a list. button:Paint(text, look): true is green, for on. "main" is red. Without a look it's dark.
+-- A flat button for the row of a list. button:Paint(text, look): true is green, for something that's on or done. "chosen" is brown, like the chosen one of several buttons.
+-- "main" is gold, and "danger" is red. Without a look it's dark.
+local FLAT = { main = { 0.93, 0.68, 0.24 }, danger = { 0.42, 0.07, 0.05 }, chosen = { 0.5, 0.29, 0.09 } }
+
 function UI.Flat(parent, x, y, width, onClick)
   local button = CreateFrame("Button", nil, parent)
 
@@ -399,16 +526,62 @@ function UI.Flat(parent, x, y, width, onClick)
   function button:Paint(text, look)
     self.label:SetText(text)
 
-    if look == "main" then
-      self.back:SetTexture(0.42, 0.07, 0.05, 0.95)
-    elseif look then
-      self.back:SetTexture(0.1, 0.42, 0.16, 0.95)
-    else
-      self.back:SetTexture(0.19, 0.145, 0.12, 0.95)
-    end
+    local color = FLAT[look] or look and { 0.1, 0.42, 0.16 } or { 0.19, 0.145, 0.12 }
+
+    self.back:SetTexture(color[1], color[2], color[3], 0.95)
+    self.label:SetTextColor(look == "main" and 0.16 or 1, look == "main" and 0.07 or 1, look == "main" and 0.02 or 1)
   end
 
   return button
+end
+
+-- Some things only happen when you click on a button of the game's own kind. So one of those lies on top of ours as long as the mouse is there, and it's gone
+-- during a fight. macro() is what the click does, or nil when there's nothing to do. after: runs with each click.
+local cover
+
+local function Uncover()
+  if cover and cover:IsShown() and not InCombatLockdown() then
+    cover:Hide()
+    GameTooltip:Hide()
+  end
+end
+
+function UI.Cover(button, macro, after)
+  button:HookScript("OnEnter", function(self)
+    local text = not InCombatLockdown() and macro()
+
+    if not text then
+      return
+    elseif not cover then
+      cover = CreateFrame("Button", "MoophistosTradesmanCover", UIParent, "SecureActionButtonTemplate")
+      cover:RegisterForClicks("LeftButtonUp")
+      cover:SetAttribute("type1", "macro")
+      cover:SetScript("OnLeave", Uncover)
+      cover:HookScript("OnClick", function()
+        Uncover()
+
+        if cover.after then
+          cover.after()
+        end
+
+        TP.After(0.5, TP.Turn)
+      end)
+      TP.On("PLAYER_REGEN_DISABLED", Uncover)
+    end
+
+    local scale = self:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local x, y = self:GetCenter()
+
+    cover.after = after
+    cover:SetAttribute("macrotext1", text)
+    cover:SetFrameStrata("TOOLTIP")
+    cover:SetWidth(self:GetWidth() * scale)
+    cover:SetHeight(self:GetHeight() * scale)
+    cover:ClearAllPoints()
+    cover:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
+    cover:Show()
+  end)
+  button:HookScript("OnHide", Uncover)
 end
 
 function UI.Enable(button, on)
@@ -416,6 +589,11 @@ function UI.Enable(button, on)
     button:Enable()
   else
     button:Disable()
+  end
+
+  -- a button that's off has no bright edge
+  for _, line in ipairs(button.look and button.edge or {}) do
+    line:SetAlpha(on and 1 or 0.35)
   end
 
   if button.rim then
@@ -586,6 +764,17 @@ function UI.Tick(parent, x, y, width, text, onClick, round)
   end)
 
   return tick
+end
+
+-- the box for a tick in the look of the rows: frame.square, and frame.tick that's shown or not
+function UI.Mark(frame, x, y)
+  frame.square = UI.Icon(frame, x, y, 16)
+  frame.square:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
+  frame.tick = frame:CreateTexture(nil, "OVERLAY")
+  frame.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+  frame.tick:SetPoint("TOPLEFT", x - 1, y + 1)
+  frame.tick:SetWidth(18)
+  frame.tick:SetHeight(18)
 end
 
 function UI.Icon(parent, x, y, size)
@@ -846,7 +1035,7 @@ local function Option(parent, onClick)
   end
 
   function button:Paint(on)
-    self.back:SetTexture(on and 0.45 or 0.08, on and 0.26 or 0.07, on and 0.08 or 0.07, on and 0.95 or 0.7)
+    self.back:SetTexture(on and 0.45 or 0.08, on and 0.26 or 0.07, on and 0.08 or 0.07, on and 1 or 0.92)
   end
 
   return button
@@ -941,7 +1130,8 @@ UI.asking = {}
 -- A question with two buttons
 local question
 
-function UI.Ask(title, text, yes, run, no)
+-- about: what the question is about, for UI.CloseQuestion
+function UI.Ask(title, text, yes, run, no, about)
   if not question then
     question = CreateFrame("Frame", "TradesmanPanelQuestion", UIParent)
     question:SetWidth(420)
@@ -970,7 +1160,7 @@ function UI.Ask(title, text, yes, run, no)
     question.no:SetPoint("BOTTOMRIGHT", -20, 16)
   end
 
-  question.run = run
+  question.run, question.about = run, about
   question.title:SetText(title)
   question.text:SetText(text)
   question.yes:SetText(yes)
@@ -980,8 +1170,9 @@ function UI.Ask(title, text, yes, run, no)
   question:Raise()                      -- it can be about another window that's just as far in front
 end
 
-function UI.CloseQuestion()
-  if question then
+-- about: only the question about that, because nobody needs an answer to it any more
+function UI.CloseQuestion(about)
+  if question and (about == nil or question.about == about) then
     question:Hide()
   end
 end

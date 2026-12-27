@@ -461,7 +461,7 @@ local function You(affix)
 
   -- for another class it doesn't matter whether you know it, but somebody else may want it
   if not TP.AffixSuits(affix, TP.me.class) then
-    return UI.GREY .. TP.AffixClass(affix) .. "|r"
+    return UI.GREY .. "only " .. TP.AffixClass(affix, true) .. "|r"
   end
 
   return knows and UI.GREEN .. "Known|r" or knows == false and "Not yet" or UI.GREY .. "?|r"
@@ -532,6 +532,21 @@ local function BuildVees(box)
   buy.all = UI.List(vees, 1, -22, 520, 8, 32, { { 38, 180, nil, "GameFontNormal", -3 }, { 221, 98, nil, nil, -4 }, { 323, 46, "RIGHT", nil, -4 },
     { 375, 66, "RIGHT", nil, -4 }, { 447, 54, "RIGHT", nil, -4 }, { 38, 462, nil, nil, -18 } }, function(row, one)
       local bargain = one.low and one.usual and one.low <= one.usual * 0.75
+      local color = TP.SORT_COLORS[one.sort or 0]
+
+      -- a stripe in the color of its kind, the same as at the left
+      if not row.stripe then
+        row.stripe = row:CreateTexture(nil, "ARTWORK")
+        row.stripe:SetPoint("TOPLEFT", 32, -3)
+        row.stripe:SetWidth(3)
+        row.stripe:SetHeight(26)
+      end
+
+      UI.Show(row.stripe, color)
+
+      if color then
+        row.stripe:SetTexture(color[1], color[2], color[3], 0.9)
+      end
 
       row.icon:SetTexture(one.texture)
       row.text[1]:SetText(TP.Colored(one.name, one.quality))
@@ -606,12 +621,15 @@ local function BuildBuy(page)
   buy.sorts = { { "all", "All V affixes", "Trade_BlackSmithing" } }
 
   for index, part in ipairs(TP.Kind("affixes")[4]) do
-    buy.sorts[index + 1] = { index, part[1], SORTS[index] }
+    buy.sorts[index + 1] = { index, part[1], SORTS[index], tonumber(part[3]) }
   end
 
   buy.side = UI.List(left, 1, -4, 144, #buy.sorts, 24, { { 25, 116 } }, function(row, sort)
+    local color = TP.SORT_COLORS[sort[4] or 0] or { 1, 1, 1 }
+
     row.icon:SetTexture("Interface\\Icons\\" .. sort[3])
     row.text[1]:SetText(sort[2])
+    row.text[1]:SetTextColor(color[1], color[2], color[3])
   end, function(sort) PickPart(sort[1] ~= "all" and sort[1] or nil) end)
   buy.lesson = UI.Label(left, "GameFontHighlightSmall", 9, -205, 130)
   buy.lesson:SetText("Buy anything with the V that you want. The anvil takes it out and puts it on your own gear.")
@@ -1039,7 +1057,8 @@ TP.Page({
 TP.Page({
   name = "affixes", title = "V affixes",
   about = "Every affix of rank V, what it does, and what it costs, whatever it's on. The anvil takes it out and puts it on your own gear. Ranks I to IV "
-    .. "aren't worth anything, so they don't show up.",
+    .. "aren't worth anything, so they don't show up. On a two-handed weapon an affix counts double. With Titan's Grip, the talent or the Echo, an axe, a mace or a sword only "
+    .. "counts once, a polearm or a staff still double.",
   icon = "Trade_BlackSmithing", place = 6, same = "buy",
   refresh = RefreshBuy,
   show = function()

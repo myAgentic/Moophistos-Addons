@@ -104,7 +104,7 @@ function TP.RefreshArtisan(bar, main)
     local one = TP.Artisan(button.name)
 
     button.icon:SetTexture("Interface\\Icons\\" .. (one.icon or "INV_Misc_QuestionMark"))
-    button:Paint(format("%s %s|r", one.title, one.done and UI.GREEN .. "done" or UI.GREY .. (one.rank or "")), button.name == name)
+    button:Paint(format("%s %s|r", one.title, one.done and UI.GREEN .. "done" or UI.GREY .. (one.rank or "")), button.name == name and "chosen")
   end
 
   view.souls:SetText(state.learned and UI.GREEN .. "You have Torment Artisan.|r" or state.souls and format("%sArtisan Souls:|r %d of %d", UI.GREY, state.souls, state.need) or UI.GREY

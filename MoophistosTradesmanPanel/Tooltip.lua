@@ -61,6 +61,10 @@ local function Add(tooltip)
       not TP.AffixSuits(affix, TP.me.class) and ", only for " .. TP.AffixClass(affix) or known and ", you know it"
       or known == false and ", |cff60e070you don't know it yet|r" or ""))
 
+    if select(9, GetItemInfo(link)) == "INVTYPE_2HWEAPON" then
+      Line(" ", "It counts double on a two-handed weapon, but not with Titan's Grip.")
+    end
+
     if price and basis ~= affix.key then
       Line(" ", "The thing itself is worth more.")
     end

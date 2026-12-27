@@ -1,11 +1,12 @@
--- The page Storage: everything that you have, on all of your characters, in all banks, in the mail and up for sale, in one list.
+-- Two views of Moo's Piggy Bank: what goes in for your other characters, and everything that you have, on all of your characters, in all banks, in the mail and
+-- up for sale, in one list.
 
 local _, TP = ...
 
 local UI = TP.UI
 local format, lower = string.format, string.lower
 
-local ROWS, HIGH = 13, 20
+local ROWS, HIGH, UP = 12, 20, 26
 
 local view = {}
 local place, who, text = "all", nil, ""  -- what the list shows: a kind of place, a character, and what's in the search
@@ -92,6 +93,9 @@ local function Get()
   local id = TP.Id(one.key)
   local _, stored = TP.Have(id)
   local count = math.min(stored, tonumber(view.count:GetText()) or 1)
+  -- what you take out by hand doesn't go back in at the next bank
+  TP.BulkStays(id, true)
+
   local ok, why = TP.Fetch({ [id] = count }, function(fine, problem, got)
     TP.Tell(fine and format("Got %d %s out of your banks.", got or 0, one.name) or problem, not fine)
   end)
@@ -101,14 +105,13 @@ local function Get()
   end
 end
 
--- What goes into the Warband bank: the second side of this page
+-- What goes into the bank
 
 local bulk = {}
-local filling = false                   -- does the page show that side?
 
 local function Put()
   local ok, why = TP.StoreBulk(function(fine, problem, put)
-    TP.Tell((put or 0) > 0 and format("%s in the Warband bank.%s", TP.Plural(put, "thing"), fine and "" or " " .. (problem or "")) or problem or "", not fine)
+    TP.Tell((put or 0) > 0 and format("%s in Moo's Piggy Bank.%s", TP.Plural(put, "thing"), fine and "" or " " .. (problem or "")) or problem or "", not fine)
   end)
 
   if not ok then
@@ -116,21 +119,16 @@ local function Put()
   end
 end
 
-local function BuildBulk(page)
-  local side = CreateFrame("Frame", nil, page)
-
+local function BuildBulk(side)
   bulk.side = side
-  side:SetAllPoints()
-  side:Hide()
-  UI.Label(side, "GameFontNormal", 6, -4, 460):SetText("What goes into the Warband bank, for all of your characters")
-  bulk.back = UI.Quiet(UI.Push(side, "Back to the list", TP.WIDE - 140, 0, 140, function() filling = false end))
+  UI.Label(side, "GameFontNormal", 6, -4, 460):SetText("What goes into Moo's Piggy Bank, for all of your characters")
   bulk.ticks = {}
   UI.Box(side, 0, -24, TP.WIDE, 25, 0.8)
 
   for index, one in ipairs({ { "bulktomes", "Tomes that another one needs", 200, "Tomes that this character knows already or can't learn, as long as another one of yours could still learn them." },
-    { "bulkown", "Ebonhold's own items", 150, "Tormented Cloth, orbs and everything else that only exists on Ebonhold. Not what's bound to this character." },
+    { "bulkown", "Ebonhold's own items", 150, "Tormented Cloth, Tormented Leather and everything else that only exists on Ebonhold. Not what's bound to this character." },
     { "bulkgoods", "Materials for contracts", 160, "Cloth, leather, ore, herbs, meat, essences and the like, and whatever a profession contract on the call board has ever asked for." },
-    { "bulk", "By itself at a bank", 140, "Whenever you open a bank, everything on this list goes into the Warband bank." } }) do
+    { "bulk", "Put things in by itself", 140, "Whenever you open a bank, everything that's ticked in this list goes into Moo's Piggy Bank." } }) do
     local x = ({ 6, 210, 364, 528 })[index]
 
     bulk.ticks[one[1]] = UI.Tick(side, x, -26, one[3], one[2], function(on)
@@ -142,21 +140,30 @@ local function BuildBulk(page)
 
   local box = UI.Box(side, 0, -50, TP.WIDE, ROWS * HIGH + 6)
 
-  for _, head in ipairs({ { "Item", 26, 200 }, { "How many", 232, 60, "RIGHT" }, { "Why", 312, 200 } }) do
+  for _, head in ipairs({ { "Item", 48, 200 }, { "How many", 254, 60, "RIGHT" }, { "Why", 334, 200 } }) do
     UI.Label(box, "GameFontNormalSmall", head[2], -7, head[3], head[4]):SetText(head[1])
   end
 
-  bulk.list = UI.List(box, 1, -23, TP.WIDE - 2, ROWS - 1, HIGH, { { 26, 206 }, { 232, 60, "RIGHT" }, { 312, 230 }, { 560, 96, "RIGHT" } }, function(row, one)
+  -- a tick, like in Clean up: with it, the thing goes there
+  bulk.list = UI.List(box, 1, -23, TP.WIDE - 2, ROWS - 1, HIGH, { { 48, 206 }, { 254, 60, "RIGHT" }, { 334, 320 } }, function(row, one)
+    if not row.tick then
+      UI.Mark(row, 4, -(HIGH - 16) / 2)
+      row.icon:ClearAllPoints()
+      row.icon:SetPoint("LEFT", 26, 0)
+    end
+
+    UI.Show(row.tick, not one.stays)
     row.icon:SetTexture(TP.Icon(one.key))
-    row.text[1]:SetText(TP.Colored(one.name, one.quality))
-    row.text[2]:SetText(TP.Number(one.count))
-    row.text[3]:SetText(one.words)
-    row.text[4]:SetText(one.stays and UI.ORANGE .. "stays here|r" or UI.GREEN .. "goes|r")
+    row.icon:SetAlpha(one.stays and 0.45 or 1)
+    row.text[1]:SetText(one.stays and UI.GREY .. one.name .. "|r" or TP.Colored(one.name, one.quality))
+    row.text[2]:SetText((one.stays and UI.GREY or "") .. TP.Number(one.count))
+    row.text[3]:SetText((one.stays and UI.GREY or "") .. (one.stays and "Stays with this character" or one.words))
   end, function(one)
     TP.BulkStays(one.id, not one.stays)
   end)
   bulk.none = UI.Label(box, "GameFontHighlight", 60, -90, TP.WIDE - 120, "CENTER")
-  bulk.bar = UI.Bar(side)
+  bulk.blind = UI.Label(box, "GameFontHighlightSmall", 14, -(ROWS * HIGH - 14), TP.WIDE - 28, "CENTER")
+  bulk.bar = UI.Bar(side, UP)
   bulk.go = UI.Big(UI.Push(bulk.bar, "", TP.WIDE - 230, -8, 222, Put))
 end
 
@@ -170,11 +177,13 @@ local function RefreshBulk()
   end
 
   for _, one in ipairs(list) do
-    one.tipTitle, one.tip = one.name, (one.stays and "It stays with this character. A click puts it on the way again." or "A click keeps it with this character.")
+    one.tipTitle, one.tip = one.name, (one.stays and "It stays with this character. A click ticks it again." or "A click takes the tick off, then it stays with this character.")
   end
 
   bulk.list:Set(list)
-  bulk.none:SetText(list[1] and "" or "Nothing in your bags fits. As much as your quests and your queue want stays here, and so does everything that's soulbound.")
+  bulk.none:SetText(list[1] and "" or TP.BulkBlind() and "" or "Nothing in your bags fits. As much as your quests and your queue want stays here, and so does everything that's soulbound.")
+  -- the game doesn't list the quests below a headline that's folded up, so nobody knows what your contracts still want
+  bulk.blind:SetText(TP.BulkBlind() and UI.ORANGE .. "Materials stay here for now: a headline in your quest log is folded up, so I can't see what your contracts still want.|r" or "")
   bulk.bar:Write(busy and "On its way..." or count > 0 and TP.Plural(count, "thing") or "", busy and format("%d of %d", busy.put, busy.all) or open == false and
     "Your Warband bank isn't unlocked yet. Any bank has a tab for it." or count > 0 and (TP.AtBank() and "The bank is open." or TP.Owns("bank") and "Your Toolbelt's bank works from here." or
     "Go to any bank for this.") or "", "", nil)
@@ -184,16 +193,10 @@ end
 
 -- shows that side right away: for the Toolbelt's bank, and for a walkthrough
 function TP.ShowBulk(on)
-  filling = on and true or false
-  TP.Changed()
+  TP.OpenPiggy(on and "fill" or "things")
 end
 
-local function Build(whole)
-  local page = CreateFrame("Frame", nil, whole)
-
-  page:SetAllPoints()
-  BuildBulk(whole)
-
+local function Build(page)
   local options = { { "all", "All", 52 } }
 
   for _, one in ipairs(TP.STORES) do
@@ -203,7 +206,7 @@ local function Build(whole)
   view.page = page
   view.kinds = UI.Choice(page, 0, 0, options, function() return place end, function(value) place = value end)
 
-  local box = UI.Box(page, 0, -50, TP.WIDE, ROWS * HIGH + 26 - 20)
+  local box = UI.Box(page, 0, -50, TP.WIDE, ROWS * HIGH + 6)
 
   view.box, view.heads = box, {}
   view.input = UI.Input(page, 6, -25, 190, 40, "Search in everything you have", function(words)
@@ -213,8 +216,8 @@ local function Build(whole)
   view.who = UI.Quiet(UI.Push(page, "", 206, -24, 150, function(_, which) NextKeeper(which == "RightButton") end))
   view.who:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   UI.Tip(view.who, "Whose things", "A click goes on to the next of your characters. All of them show up here once you've logged in with them.")
-  view.fill = UI.Push(page, "", TP.WIDE - 196, -24, 196, function() filling = true end)
-  UI.Tip(view.fill, "Fill the Warband bank", "Tomes that another character of yours still needs, Ebonhold's own items, and materials for profession contracts. You see the list before anything goes there.")
+  view.fill = UI.Quiet(UI.Push(page, "", TP.WIDE - 196, -24, 196, function() TP.OpenPiggy("fill") end))
+  UI.Tip(view.fill, "Fill Moo's Piggy Bank", "Tomes that another character of yours still needs, Ebonhold's own items, and materials for profession contracts. You see the list before anything goes there.")
   view.guild = UI.Tick(page, 366, -24, 110, "With guild bank", function(on)
     local guild = GetGuildInfo("player")
 
@@ -243,24 +246,17 @@ local function Build(whole)
     end
   end)
   view.none = UI.Label(box, "GameFontHighlight", 60, -90, TP.WIDE - 120, "CENTER")
-  view.bar = UI.Bar(page)
+  view.bar = UI.Bar(page, UP)
   view.count = UI.Count(view.bar, TP.WIDE - 224, -14, 44, 5, function() end)
   view.get = UI.Big(UI.Push(view.bar, "Get it", TP.WIDE - 170, -8, 162, Get))
-  UI.Tip(view.get, "Get it", "Takes it out of your bank, Extended bank or Warband bank and puts it into your bags. At any bank, or from anywhere with the Toolbelt's one. Ebonhold's two banks "
+  UI.Tip(view.get, "Get it", "Takes it out of your bank, Extended bank or Moo's Piggy Bank and puts it into your bags. At any bank, or from anywhere with the Toolbelt's one. Ebonhold's two banks "
     .. "only give whole stacks.")
 end
 
 local function Refresh()
   local _, going = TP.Bulk()
 
-  UI.Show(view.page, not filling)
-  UI.Show(bulk.side, filling)
-
-  if filling then
-    return RefreshBulk()
-  end
-
-  view.fill:SetText(going > 0 and format("Fill the Warband bank (%s)", TP.Number(going)) or "Fill the Warband bank")
+  view.fill:SetText(going > 0 and format("Fill Moo's Piggy Bank (%s)", TP.Number(going)) or "Fill Moo's Piggy Bank")
 
   local rows, chosen, sum = Shown(), nil, 0
   local guild = GetGuildInfo("player")
@@ -310,16 +306,8 @@ local function Refresh()
   UI.Enable(view.get, can and not TP.Fetching())
 end
 
-TP.Page({
-  name = "storage", title = "Storage",
-  about = "Everything you have, on all characters and in all banks.",
-  icon = "INV_Misc_Bag_10", place = 9,
-  build = Build,
-  refresh = Refresh,
-  hide = function()
-    if view.input then
-      view.input:ClearFocus()
-    end
-  end,
-  parts = function() return { fill = view.fill, put = bulk.go, bulk = bulk.side, list = view.box, search = view.input, kinds = { view.page, 0, 2, TP.WIDE, 24 }, get = view.get, who = view.who } end,
-})
+TP.PiggyView({ name = "fill", title = "Fill it", wide = 70, build = BuildBulk, refresh = RefreshBulk, parts = function() return { put = bulk.go, bulk = bulk.side } end })
+
+TP.PiggyView({ name = "things", title = "All my things", wide = 100, build = Build, refresh = Refresh, hide = function() view.input:ClearFocus() end, parts = function()
+  return { fill = view.fill, list = view.box, search = view.input, kinds = { view.page, 0, 2, TP.WIDE, 24 }, get = view.get, who = view.who }
+end })

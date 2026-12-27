@@ -181,7 +181,7 @@ end
 
 local STATES = {
   looking = "Looking for the cheapest one...",
-  gold = "Getting the gold out of the Warband bank...",
+  gold = "Getting the gold out of Moo's Piggy Bank...",
   back = "The gold is here. Opening the auction house again...",
   page = "Getting it ready...",
   buying = "Buying it...",

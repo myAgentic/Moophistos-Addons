@@ -152,7 +152,7 @@ function TP.MoveGold(put, copper, done)
     moving = nil
 
     if ok then
-      TP.Say(put and "Put %s into the Warband bank." or "Took %s out of the Warband bank.", TP.Money(copper))
+      TP.Say(put and "Put %s into Moo's Piggy Bank." or "Took %s out of Moo's Piggy Bank.", TP.Money(copper))
     end
 
     done(ok, why)
@@ -185,7 +185,7 @@ local function Level(asked, done)
   elseif more <= -LEAST and (bank.gold or 0) >= LEAST and (asked or TP.opt.fill) then
     TP.MoveGold(false, -more, Moved)
   elseif asked then
-    done(false, more < 0 and "The Warband bank has nothing to give." or "This character already has what you want it to keep.")
+    done(false, more < 0 and "Moo's Piggy Bank has nothing to give." or "This character already has what you want it to keep.")
   else
     return false
   end
@@ -372,7 +372,7 @@ end
 -- What's missing for this sum, and where some of it is
 function TP.Short(copper)
   return format("You're %s short.%s", TP.Coins(copper - GetMoney()), (TP.realm.warband.gold or 0) < 10000 and "" or not TP.Owns("bank")
-    and " The Warband bank has some, at any bank." or not TP.opt.draw and " Settings has a tick for the Warband bank." or "")
+    and " Moo's Piggy Bank has some, at any bank." or not TP.opt.draw and " Moo's Piggy Bank has a tick for that." or "")
 end
 
 -- need: the copper that has to be on hand. most: take out enough for this much, so that several things only need one trip. done(ok, why, wait).
@@ -390,7 +390,7 @@ function TP.Draw(need, most, done)
     local bank, missing = TP.realm.warband, need - GetMoney()
 
     if (bank.gold or 0) < missing then
-      return back(false, "You don't have enough gold, not even with the Warband bank.")
+      return back(false, "You don't have enough gold, not even with Moo's Piggy Bank.")
     end
 
     TP.MoveGold(false, max(missing, min((most or 0) - GetMoney(), bank.gold)), back)

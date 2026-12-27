@@ -25,7 +25,7 @@ TP.SERVICES = {
   { "Crafting", "Trade_BlackSmithing" },
   { "Other", "INV_Misc_Note_01" },
 }
-TP.PLACES, TP.POST_LETTERS = PLACES, LETTERS
+TP.POST_PLACES, TP.POST_LETTERS = PLACES, LETTERS
 
 local posts = {}                        -- of others, by "name/place": { who, place, category, gold, each, since, heard, text }
 local hidden = {}                       -- players whose posts you don't want to see, until you log out

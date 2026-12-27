@@ -251,8 +251,8 @@ local function Build(page)
     .. "the sum before it starts. It looks as long as this panel is open at the auction house.")
   view.stop = UI.Quiet(UI.Push(page, "Cancel these lassos", 206, -346, 160, StopAll))
   view.bank = UI.Box(page, 372, -345, TP.WIDE - 372, 23)
-  view.draw = UI.Tick(view.bank, 6, -1, 280, "Get missing gold out of the Warband bank", function(on) TP.opt.draw = on end)
-  UI.Tip(view.draw, "Gold from the Warband bank", "When there isn't enough gold on this character, it's taken out of the Warband bank by itself, as "
+  view.draw = UI.Tick(view.bank, 6, -1, 280, "Get missing gold out of Moo's Piggy Bank", function(on) TP.opt.draw = on end)
+  UI.Tip(view.draw, "Gold from Moo's Piggy Bank", "When there isn't enough gold on this character, it's taken out of there by itself, as "
     .. "much as is missing, right before you buy something.\n\nAt the auction house this needs the Toolbelt's bank.")
 end
 

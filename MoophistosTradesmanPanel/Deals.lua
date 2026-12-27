@@ -199,7 +199,7 @@ TP.On("CHAT_MSG_WHISPER", function(text, sender)
     if newest.state ~= "answered" then
       newest.state = "answered"
       PlaySound("TellMessage")
-      TP.Say("%s has answered about %s. It's under Buy, Direct deals.", newest.owner, newest.link)
+      TP.Say("%s has answered about %s. It's under Buy, Direct deals.", newest.owner, newest.link or newest.name or "it")
     end
 
     TP.Changed()

@@ -167,6 +167,8 @@ function TP.SaveKnown()
       -- A wish that has come true. It stays on its list, and counts for the progress.
       if known then
         TP.me.unwished[tome.item], TP.me.lasso[tome.item] = nil, nil
+        -- and the request that came with the lasso goes, too
+        TP.LassoPeer(tome.item)
       end
     end
   end
@@ -535,8 +537,8 @@ function TP.Board()
       -- "Collect 40 Icethorn.": what profession contracts have ever asked for, see Bulk.lua. The item that the board sends along is what it pays.
       local asks = one.category == PROFESSION and match(tostring(one.objectives or ""), "^%a+ %d+ (.-)%.?%s*$")
 
-      if asks and type(TP.realm.asked) == "table" then
-        TP.realm.asked[asks] = true
+      if asks then
+        TP.realm.wants[asks] = true
       end
     end
   end

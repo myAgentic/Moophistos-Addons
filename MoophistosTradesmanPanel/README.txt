@@ -1,8 +1,8 @@
-Moophisto's Tradesman Panel 1.2
+Moophisto's Tradesman Panel 1.3
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
-Buying, selling, Echo tomes, quest items, mail, gold, direct deals, Donation Points for gold and services in one simple window. No groups,
-no operations, nothing to set up. A tauren keeps an eye on it. Sometimes two.
+Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
+groups, no operations, nothing to set up. A tauren keeps an eye on it. Sometimes two.
 
 This addon is being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy. "Ideas or bugs?"
 at the bottom of the window has the name to copy, and a text with your version and the last errors to go with it.
@@ -26,40 +26,57 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
 
-NEW IN 1.2
+NEW IN 1.3
 
-- Professions: the recipes of all your professions in one list, with what they cost and bring. Show only what you have the materials for,
-  what your banks have them for, what still gives skill, or only the Tormented ones. One queue for all professions, with the materials
-  straight out of your banks, and "Craft next" makes one thing after the other. Profession contracts from the call board go in there by
-  themselves, if you like.
-- Tormented Artisan: a guide on the page Professions, step by step for each of the nine professions that can make Ebonhold's Tormented
-  things. It sees how many Artisan Souls you have, if Torment Artisan is yours, your skill, and which recipes you know, and it shows the
-  Torment Master of each profession on the map of Dalaran. /mtp artisan opens it.
-- Storage: everything you have, on all of your characters, in bags, banks, mail and auctions, with a search. "Get it" takes things out of
-  your banks. Tooltips say where you have more of something.
-- Mail by kind: sales, purchases, expired auctions, support, players. Collect all of it, one kind, or a single mail. Letters from support
-  can be emptied and thrown away in one go. The page opens by itself at a mailbox, there's a tick for that.
-- My auctions has a history: everything that you've sold and bought, for how much and to whom, and the sums for each item.
-- The Warband bank as the store for all of your characters: "Fill the Warband bank" on the page Storage puts tomes there that this
-  character knows and another one still needs, Ebonhold's own items like Tormented Cloth, and materials for profession contracts. You see
-  the list first, a click keeps something here, and with a tick it happens by itself whenever you open a bank.
-- Find it yourself: next to every tome on Buy and TomeSearch. It shows who drops it, how often, and about how many runs that is. It can
-  stay on the screen and count your tries.
-- Mail, Gold, Storage, Professions, Services and the DP market can have a window of their own: the button with the two squares at the top.
-  So several of them are open next to each other.
-- Every window can be dragged and stays where you've put it. That goes for the panel at the auction house, too: drag it at its top.
-- Gold shows how far you are with Ebonhold's Piggy Bank.
-- At the bottom of the window: how many players use this panel, "Tip the creator" and "Ideas or bugs?".
+- Moo's Piggy Bank: everything about the bank that all of your characters share (Ebonhold calls it the Warband bank) is on one page now.
+  "What it does" explains it and has the switches. "Gold" puts gold away and takes it out, "Fill it" has the things that go in for your
+  other characters, and "All my things" finds whatever you own, on every character. It also shows how far you are with Ebonhold's
+  achievement for the gold in there. /mtp bank opens it, and /mtp gold and /mtp storage still work.
+- Player market: WTB and WTS without the chat. Rare tomes and other valuable things often never get to the auction house, so say what you
+  want and what you'd pay, or what you sell. Everybody with this panel sees it, and whoever has the thing or wants it gets told. One click
+  prepares the whisper. You can have five posts, and there's no fee. /mtp players opens it.
+- When you lasso a tome, the panel asks whether to put up a request for it on the player market as well. It goes away with the lasso.
+- Every window can be folded up to its title bar: the small button next to the cross, or a double-click on the bar. A lasso goes on.
+- Reagents on the page Professions: where Ebonhold's own materials and the ones for your recipes come from, and "Track" counts what you
+  farm. /mtp reagents opens it.
+- Cooldowns on the page Professions: transmutes, Icy Prisms, Titansteel and everything else that can only be made once a day or less often,
+  for all of your characters, and one button that makes what's ready. Next to it: ore to prospect, herbs to mill and boxes to open, with a
+  click each. /mtp cooldowns opens it. With ideas from Alandessa.
+- Call board, below your professions: the 32 things that the daily profession contracts are known to ask for, from Light Armor Kits to Ethereal
+  Ink. How many you have of each, whether you can make it, or which of your characters can. Make some ahead, then you have them when the
+  board asks. They also go into Moo's Piggy Bank with your other contract materials. /mtp dailies opens it.
+- The queue knows how to get one material out of another: a right-click on a missing Eternal Fire makes it out of the Eternal Life that you
+  have, in several steps if it takes that. It waits for a cooldown instead of trying.
+- An affix on a two-handed weapon counts double, unless you have Titan's Grip or the Echo for it: then only on polearms and staves.
+  The page Buy and the tooltips say so.
+- Fixed: an ordinary profession contract on the call board could leave all pages empty, also after a new start.
+- Players with more bad reviews than good ones come last on the DP market and the player market, are never picked by themselves, and the
+  question before a trade begins with the bad review.
+- It asks before you post something for less than half of what the cheapest other one costs.
+- An offer goes off the player market when you don't have the thing any more, and a request changes with its lasso. The chat only shows
+  posts from 500 gold on, one every five minutes at most.
+- Mail: "Write a letter", with items and gold. Moo's Piggy Bank: ticks for what goes in, and what you take out stays out.
+- V affixes: a colored stripe for each kind, which class can use it, and a price that includes the anvil.
+- One golden button on each page, that's what comes next. Red ones can't be undone, and they ask first.
+- The number of players at the bottom can't be driven up by a single person any more.
+- It's also a module of Bull Necessities by Moophisto now: the suite's window has two doors to it, and a tab leads back.
 
 
 WHAT IT DOES
 
-The menu at the left has nine lines, and each one says what's behind it right now.
+The menu at the left has ten lines, and each one says what's behind it right now.
 
 Home           What's worth doing right now, the most gold at the top: collect mail, sell what's in your bags, get what your contracts need,
                put gold away. Each line has one button that does it. Below that is your Toolbelt: a click opens what you own from
                anywhere, and what you don't own can be had for gold on the DP market.
 DP market      Donation Points for gold, see below. It's the golden line. "TP to Dalaran" on that page takes you to the meeting.
+Player market
+  WTB and WTS  What players want from each other and what they sell, straight from player to player. "For you" shows requests for things
+               that you have on any of your characters, and offers from your wishlist. A right-click on a line prepares the whisper. "I want
+               something" and "I sell" put up a post of your own: pick the item, say how many and how much gold, and add a note if you like.
+               Settings has a tick for the lines in the chat.
+  Services     A list on which players offer runs, Torment unlocks, crafting and other things for gold, by category. One click prepares a
+               whisper. "Post yours" puts up to three posts of your own on it. Everybody who has this panel sees them while you're online.
 Sell
   My bags      Each thing with what it brings, after the auction house's fee. Orange means that a vendor pays more. The price is filled in,
                and one click posts it. A right-click keeps something for good.
@@ -74,7 +91,7 @@ Buy
                everything that shoots, armor by material and place, jewelry, tomes, gems and so on. "I can use" leaves out what your class
                can't wear. Or type a name. A click on a thing shows its auctions, each one with its stats, and "< Back" takes you to
                where you were. Pick an auction, and one more click buys it. If you don't have enough gold on you, it gets the rest out of
-               the Warband bank and then asks again whether to buy.
+               Moo's Piggy Bank and then asks again whether to buy.
                "Scan all" looks at everything in some seconds, like Auctionator does.
   Quest items  What your daily and weekly contracts from the call board still need, and what that costs, with a max price of its own for
                each item. "Lasso Quest Items" holds everything ready that's cheap enough, one after the other. You just click until nothing
@@ -95,26 +112,27 @@ V affixes      Every affix of rank V that's for sale, whatever it's on, what it 
                the menu. See below.
 Professions    "Read my professions" opens each of them once for a moment, without its window. Then all recipes are in one list. The star
                says whether a recipe still gives skill. Green under "Can make" is what's in your bags, the number in brackets counts your
-               bank, the Extended bank and the Warband bank, too. A right-click puts a recipe into the queue. The queue shows every
+               bank, the Extended bank and Moo's Piggy Bank, too. A right-click puts a recipe into the queue. The queue shows every
                material: how many you need, have, and what's missing. "Get it from my banks" fetches them, "Lasso what's missing" waits
                for them at the auction house, and a right-click on a material that you can make yourself puts it into the queue.
-               Ebonhold's two banks only give whole stacks. "Tormented Artisan" is the guide to Ebonhold's Tormented recipes: pick a
-               profession at the left, and the button at the bottom does the next step.
-Mail and gold
-  Mail         Your mailbox as one list, by kind, sorted however you like. One click takes the gold and items out of all mails, more than 50
+               Ebonhold's two banks only give whole stacks. "Cooldowns" has what can only be made once a day, for all of your characters,
+               and takes ore, herbs and boxes apart. "Artisan" is the guide to Ebonhold's Tormented recipes: pick a profession at the
+               left, and the button at the bottom does the next step.
+Mail           Your mailbox as one list, by kind, sorted however you like. One click takes the gold and items out of all mails, more than 50
                as well, or only out of one kind. Mail that wants money from you stays untouched. Letters with words in them stay until you
                delete them, those from support go when you say so.
-  Gold         All your characters and the Warband bank. Puts away what is above the sum you want to keep, by itself if you like, and takes
-               gold out again. When you buy something, missing gold comes out of there by itself, there's a tick for that in Settings. At
-               the auction house that needs the Toolbelt's bank. The bank closes right after the gold has moved, and you're still on the
-               same page. If you've opened a bank yourself and the gold goes in by itself, the bank stays open, unless you tick "Then close
-               the bank again".
-  Storage      Where everything lies, on all characters that you've logged in with. It knows a bank or a mailbox as soon as it was open
-               once. A guild bank only counts with the tick, for a guild that's only yours.
-Services       A list on which players offer runs, Torment unlocks, crafting and other things for gold, by category. One click prepares a
-               whisper. "Post yours" puts up to three posts of your own on it. Everybody who has this panel sees them while you're online.
+Moo's Piggy Bank
+  What it does Everything that the bank for all of your characters can do for you, with a switch for each part.
+  Gold         All your characters and the bank. Puts away what is above the sum you want to keep, by itself if you like, and takes gold
+               out again. When you buy something, missing gold comes out of there by itself, there's a tick for that. At the auction house
+               that needs the Toolbelt's bank. The bank closes right after the gold has moved, and you're still on the same page. If you've
+               opened a bank yourself and the gold goes in by itself, the bank stays open, unless you tick "Then close the bank again".
+  Fill it      Tomes that this character knows and another one still needs, Ebonhold's own items like Tormented Cloth, and materials for
+               profession contracts. You see the list first, a click keeps something here, and with a tick it happens by itself.
+  All my things  Where everything lies, on all characters that you've logged in with. It knows a bank or a mailbox as soon as it was open
+               once. "Get it" takes things out of your banks. A guild bank only counts with the tick, for a guild that's only yours.
 
-Walkthrough    15 short tours through the real window: sell something, buy something, get an Echo tome, empty the mailbox, sell your DP and
+Walkthrough    18 short tours through the real window: sell something, buy something, get an Echo tome, empty the mailbox, sell your DP and
                so on. Everything but the thing to click goes dark, a hand points at it, and when you've clicked it, the next step comes by
                itself. The steps are also there as a list to read. It only shows you around: nothing is bought or sold without your click.
 
@@ -186,17 +204,17 @@ THE DP MARKET
 GOOD TO KNOW
 
 - It never buys, posts, whispers or throws away anything without a click from you. By itself it only does what you've said yes to: gold
-  into the Warband bank or out of it, things for your other characters into the Warband bank, and gray things to a vendor. It asks about
-  those at the first vendor.
+  into Moo's Piggy Bank or out of it, things for your other characters into it, and gray things to a vendor. It asks about those at the
+  first vendor.
 - A price far below the usual one is somebody's typo or a trick, so it isn't taken over. When you want to post something for less than half
   of what it usually costs, it asks.
 - A lasso can't buy alone, the game doesn't let an addon do that. It waits, rings and gets everything ready, and the click is yours.
   After "Not this one", a new Max price or a new lasso starts all over. Lasso Tome is for one tome, then it's off. Lasso Quest Items never
   goes above the sum it has shown you, and what lies in your mailbox counts, so nothing is bought twice.
-- The services list and the DP market travel through a chat channel of their own, MooServices. Its lines don't show up in your chat, and
-  you're in it from the moment you open the panel for the first time after logging in, or while you have a post up or an order open.
-  Everybody can read what you write there. A post shows while you're online and not AFK. Nobody checks whether a player keeps their word, so
-  agree on when you pay.
+- The player market, the services list and the DP market travel through a chat channel of their own, MooServices. Its lines don't show up
+  in your chat, and you're in it from the moment you open the panel for the first time after logging in, or while you have a post up or an
+  order open. Everybody can read what you write there. A post shows while you're online and not AFK. Nobody checks whether a player keeps
+  their word, so agree on when you pay.
 - Every line has the item's own picture. The mouse on it shows the item, shift-click puts it into the chat, ctrl-click tries it on.
 - Things you have protected with an alt-click for Ebonhold's own scrap button are left alone.
 - One click is one whisper. Nobody is asked twice a day for the same thing, and a text can be changed before it goes out.
@@ -209,11 +227,18 @@ GOOD TO KNOW
   good guess, because there's no list anywhere. A right-click on the number takes you out of it.
 
 Commands: /mtp opens and closes it, /mtp help explains the page that you're on, /mtp walkthrough has the tours. Also with a page: /mtp
-sell, buy, auctions, history, affixes, tomesearch, tomeranks, quests, professions, queue, mail, gold, storage, clean, deals, dp, orders,
-services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you to Dalaran. /tradesman and /tman do the same.
+sell, buy, auctions, history, affixes, tomesearch, tomeranks, quests, professions, reagents, queue, cooldowns, mail, bank, gold, storage,
+clean, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you to Dalaran.
+/tradesman and /tman do the same.
+
+
+CONTRIBUTORS
+
+Alandessa, the author of TransmuteHelper and IcyPrismHelper: the ideas for the cooldowns, for prospecting and opening with one click, and for
+transmuting in several steps.
 
 
 LICENSE
 
-GNU General Public License, version 2. See LICENSE.txt. The list of quest items comes from AzerothCore's database (GNU GPL v2). Fan-made,
-not affiliated with Project Ebonhold or Blizzard Entertainment.
+GNU General Public License, version 2. See LICENSE.txt. The list of quest items and what can be prospected or milled come from AzerothCore's
+database (GNU GPL v2). Fan-made, not affiliated with Project Ebonhold or Blizzard Entertainment.

@@ -318,6 +318,21 @@ local function Most(one)
   return typed[one.tome.item] or one.lasso or TP.LassoPrice(one.tome.item) or 0
 end
 
+-- Most rare tomes never get to the auction house, so other players may see that you want one. Only when that isn't known yet, and there's room for a post.
+local function AskPlayers(item, name, quality, copper)
+  if not TP.opt.peerask or TP.MyPeer(tostring(item), true) or TP.PeerCount() >= TP.PEER_PLACES then
+    return
+  end
+
+  UI.Ask("Ask other players for it, too?", format("%s%s\n\nRare tomes often never get to the auction house. A request on the player market shows everybody with this panel that you'd pay %s for it, "
+    .. "and whoever has one gets told.\n\nIt shows while you're online, and goes when you have your tome. The settings have a tick for this question.", TP.Picture(item, 18), TP.Colored(name, quality),
+    TP.Coins(copper)), "Post the request", function()
+    local place, why = TP.PutPeer(nil, true, tostring(item), 1, math.floor(copper / 10000), "", name, true)
+
+    TP.Tell(place and format("Everybody with this panel can see that you want %s.", name) or why, not place)
+  end, "Only the lasso", "peer" .. item)
+end
+
 local function Throw(view, one)
   local item, copper = one.tome.item, Most(one)
 
@@ -338,6 +353,7 @@ local function Throw(view, one)
       TP.SetLasso(item, copper, one.wish or one.person and not one.person.me or one.names ~= nil)
       typed[item], wishedAt, view.turn = nil, -9, nil
       TP.Tell(format("Lasso is out for %s, up to %s.", one.name, TP.Money(copper)))
+      AskPlayers(item, one.name, one.tome.quality, copper)
     end)
 end
 

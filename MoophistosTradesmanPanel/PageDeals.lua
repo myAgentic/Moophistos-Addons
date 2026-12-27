@@ -101,17 +101,6 @@ local function DeleteTicked()
     end)
 end
 
--- the box for a tick, in the look of the rows
-local function Square(frame, x, y)
-  frame.square = UI.Icon(frame, x, y, 16)
-  frame.square:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
-  frame.tick = frame:CreateTexture(nil, "OVERLAY")
-  frame.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-  frame.tick:SetPoint("TOPLEFT", x - 1, y + 1)
-  frame.tick:SetWidth(18)
-  frame.tick:SetHeight(18)
-end
-
 local function BuildClean(page)
   UI.Label(page, "GameFontHighlightSmall", 4, -4, 410):SetText("A click ticks something or leaves it out. A right-click keeps it for good.")
   clean.note = UI.Label(page, "GameFontHighlightSmall", 414, -4, 258, "RIGHT")
@@ -124,7 +113,7 @@ local function BuildClean(page)
   clean.all:SetPoint("TOPLEFT", 2, -2)
   clean.all:SetWidth(24)
   clean.all:SetHeight(20)
-  Square(clean.all, 4, -2)
+  UI.Mark(clean.all, 4, -2)
   clean.all:SetScript("OnClick", function()
     TickAll()
     TP.Changed()
@@ -139,7 +128,7 @@ local function BuildClean(page)
 
   clean.list = UI.List(box, 1, -23, TP.WIDE - 2, 16, 18, columns, function(row, item)
     if not row.tick then
-      Square(row, 4, -1)
+      UI.Mark(row, 4, -1)
       row.icon:ClearAllPoints()
       row.icon:SetPoint("TOPLEFT", 26, -1)
     end
@@ -174,7 +163,7 @@ local function BuildClean(page)
       .. "After the auction house's %d%% you get about %s. The deposit is about %s, and it's gone when nobody buys.", TP.Cut() * 100 + 0.5,
       TP.Coins(sum), TP.Coins(deposit))
   end)
-  clean.delete = UI.Quiet(UI.Push(page, "", 444, -346, 232, DeleteTicked))
+  clean.delete = UI.Danger(UI.Push(page, "", 444, -346, 232, DeleteTicked))
 end
 
 local function RefreshClean()

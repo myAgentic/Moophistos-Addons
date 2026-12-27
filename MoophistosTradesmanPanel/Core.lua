@@ -41,6 +41,8 @@ local DEFAULTS = {
   walked = {},                          -- the walkthroughs that you've been through
   places = {},                          -- where you've put the windows: name -> { x, y }, and their size
   draw = true,                          -- get missing gold out of the Warband bank when something is bought
+  peernews = true,                      -- the chat says when somebody on the player market wants what you have, or sells what you want
+  peerask = true,                       -- a lasso for a tome asks whether other players should see a request for it, too
   mine = false,                         -- the page Buy only shows what this character can use
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
   terms = 1,                            -- the version of the terms for trading DP that you've agreed to, see Kin.lua
@@ -234,10 +236,20 @@ function TP.Load()
   end
 
   Under(me, "services")                 -- your posts on the services list, see Services.lua
+  Under(me, "goods")                    -- your posts on the player market, see Peers.lua
   Under(me, "orders")                   -- your orders on the DP market, see Orders.lua. me.dp and me.want are your posts there.
   Under(me, "stays")                    -- items that this character doesn't put into the Warband bank: item -> true, see Bulk.lua
-  Under(realm, "asked")                 -- what profession contracts have ever asked for: name -> true
+  Under(realm, "wants")                 -- what profession contracts have ever asked for: name -> true
+
+  -- Up to 1.2 those names stood in the list of the direct deals, which broke every page of the panel. They move over once.
+  for key, deal in pairs(realm.asked) do
+    if type(deal) ~= "table" then
+      realm.wants[key], realm.asked[key] = true, nil
+    end
+  end
+
   Under(me, "find")                     -- tomes that you look for yourself: item -> { since, tries }, see Find.lua
+  Under(me, "track")                    -- reagents that you farm: item -> { since, goal, name }, see Reagents.lua
   Under(me, "coming")                   -- what you've bought and what is still in the mailbox, see Contracts.lua
 
   for name, ware in pairs(me.wares) do

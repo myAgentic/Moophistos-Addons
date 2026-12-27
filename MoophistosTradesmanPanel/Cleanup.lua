@@ -64,9 +64,15 @@ function TP.Where(key, bound, price, hours, pieces)
     TP.Cut() * 100 + 0.5), when
 end
 
--- is a quest in the log that asks for it?
+-- Is a quest in the log that asks for it? Below a headline that's folded up the game lists nothing, so then nobody knows, and nothing is thrown away.
 local function Wanted(name)
   for quest = 1, (GetNumQuestLogEntries()) do
+    local _, _, _, _, header, closed = GetQuestLogTitle(quest)
+
+    if header and closed then
+      return true
+    end
+
     for index = 1, GetNumQuestLeaderBoards(quest) or 0 do
       local text = GetQuestLogLeaderBoard(index, quest)
 

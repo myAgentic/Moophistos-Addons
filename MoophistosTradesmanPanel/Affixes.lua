@@ -175,13 +175,16 @@ function TP.KnowsAffix(key)
   return known[key] or false
 end
 
--- Most of them are only for one class. The name of that class, or nil when it's for everybody.
-function TP.AffixClass(affix)
+-- the color of each kind, the same as in Bull Necessities by Moophisto: offensive, defensive, resource, utility, mobility
+TP.SORT_COLORS = { { 1, 0.4, 0.5 }, { 0.455, 0.706, 1 }, { 0.31, 0.84, 0.784 }, { 0.81, 0.61, 1 }, { 0.953, 0.69, 0.878 } }
+
+-- Most of them are only for one class. The name of that class, or nil when it's for everybody. many: "Druids", with an S.
+function TP.AffixClass(affix, many)
   local names = {}
 
   for _, one in ipairs(affix.classes > 0 and CLASSES or {}) do
     if bit.band(affix.classes, one[2]) > 0 then
-      names[#names + 1] = one[3]
+      names[#names + 1] = one[3] .. (many and "s" or "")
     end
   end
 
@@ -201,7 +204,7 @@ end
 -- The V affixes that are for sale, as far as the last look goes: how many there are, how many of those this character can still learn, and what
 -- the cheapest one of these costs. The second one is nil when the game hasn't said yet which ones it knows.
 function TP.AffixNews()
-  local all, new, low = 0, nil, nil
+  local all, new, low, anvil = 0, nil, nil, nil
 
   for _, affix in ipairs(TP.Affixes()) do
     local price = TP.Price(affix.key)
@@ -215,12 +218,16 @@ function TP.AffixNews()
       all = all + 1
 
       if knows == false and TP.AffixSuits(affix, TP.me.class) then
-        new, low = new + 1, math.min(low or price.low, price.low)
+        new = new + 1
+
+        if not low or price.low < low then
+          low, anvil = price.low, affix.out and affix.out + (affix.on or 0) or nil
+        end
       end
     end
   end
 
-  return all, new, low
+  return all, new, low, anvil
 end
 
 -- what it does, who can use it, and what the anvil wants

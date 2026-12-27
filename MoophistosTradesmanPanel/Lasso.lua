@@ -236,6 +236,7 @@ local function After(job, row, ok, why, late)
 
   if job.item and (ok or late) then
     TP.me.lasso[job.item] = nil
+    TP.LassoPeer(job.item)
   elseif job.ware and late then
     TP.me.wares[job.ware] = nil
   elseif job.ware and ok then
@@ -408,6 +409,8 @@ function TP.SetLasso(item, copper, wish)
   end
 
   TP.me.lasso[item], told[item], TP.me.noes[item] = copper, nil, nil
+
+  TP.LassoPeer(item, copper)
   Again()
 end
 
@@ -422,6 +425,10 @@ function TP.CancelLassos()
   for _, list in ipairs({ TP.me.lasso, TP.me.wares }) do
     for id in pairs(list) do
       list[id], told[id], TP.me.noes[id] = nil, nil, nil
+
+      if type(id) == "number" then
+        TP.LassoPeer(id)
+      end
     end
   end
 

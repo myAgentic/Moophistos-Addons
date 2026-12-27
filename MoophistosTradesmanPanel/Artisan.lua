@@ -10,44 +10,44 @@ local FULL = 450                        -- the skill that the Torment Masters as
 local COST = 16                         -- Artisan Souls for it, as long as the tree can't be asked
 local ANY = "250 to 10,000 gold each. You have to know the normal recipe first."
 
--- name: the same as in TP.TRADES. who, shop, x, y: the trainer in Dalaran that the Torment Master stands next to. makes: what it's good for. needs, search:
--- the materials that only come from Torment. order: what the board has asked for once a week.
+-- name: the same as in TP.TRADES. who, shop, x, y: the trainer in Dalaran that the Torment Master stands next to. makes: what it's good for. needs, reagent:
+-- the materials that only come from Torment, see Reagents.lua. order: what the board has asked for once a week.
 TP.ARTISANS = {
   { name = "alchemy", who = "Linzy Blackbolt", shop = "The Agronomical Apothecary", x = 42.6, y = 32.1,
     makes = "Potions and flasks with twice the effect, the Runic Omni-Potion that you can sell, and endless potions that you learn as a spell.",
-    needs = "Tormented Herbs. Herbalists pick them while Torment is on, and bosses drop them.", search = "Tormented Herb",
+    needs = "Tormented Herbs. Herbalists pick them while Torment is on, and bosses drop them.", reagent = 195008,
     order = "Potions of Speed or a Flask of the Frost Wyrm" },
   { name = "blacksmithing", who = "Alard Schmied", shop = "Tanks for Everything", x = 45.3, y = 27.7,
     makes = "Armor and weapons of Torment quality, like the Ornate and Savage Saronite sets, and Socket Engraving: a socket for a piece that has none.",
-    needs = "Tormented Bars. They're smelted from Tormented Ore, which miners find while Torment is on.", search = "Tormented Bar",
+    needs = "Tormented Bars. They're smelted from Tormented Ore, which miners find while Torment is on.", reagent = 195001,
     order = "a Titanium Plating or a Titanium Weapon Chain" },
   { name = "enchanting", who = "Enchanter Nalthanis", shop = "Simply Enchanting", x = 39.0, y = 39.8, master = "Sorrath the Silent",
     makes = "Enchants with twice the effect, for rings, too. On a vellum you can sell them.",
-    needs = "The recipe says which ones. They only drop while Torment is on, from monsters and bosses.", search = "Tormented",
+    needs = "Tormented Essence. It's what's left when you disenchant gear of Torment quality.", reagent = 195011,
     order = "a scroll of Berserking or Powerful Stats" },
   { name = "engineering", who = "Timofey Oshenko", shop = "Like Clockwork", x = 38.4, y = 25.9,
     makes = "Nitro Boosts and Hyperspeed Accelerators that last longer and are ready again sooner, scopes, and gear of Torment quality.",
-    needs = "Tormented Components. Engineers make them themselves.", search = "Tormented Component",
+    needs = "Tormented Components. Engineers make them themselves.", reagent = 195002,
     order = "a Heartseeker Scope" },
   { name = "inscription", who = "Professor Pallin", shop = "The Scribes' Sacellum", x = 41.6, y = 37.2,
     makes = "Stronger glyphs, and arcanums and shoulder inscriptions with twice the stats of the ones that vendors have. You can sell them.",
-    needs = "Tormented Ink. It's made from Tormented Herbs, which herbalists pick while Torment is on.", search = "Tormented Ink",
+    needs = "Tormented Ink. It's made from Tormented Herbs, which herbalists pick while Torment is on.", reagent = 195010,
     order = "two scrolls of Strength or Agility VIII" },
   { name = "jewelcrafting", who = "Timothy Jones", shop = "Cartier & Co.", x = 40.7, y = 35.4,
     makes = "Gems with twice the stats, and rings and necks of Torment quality.",
-    needs = "Tormented Shards. The Tormented Ore for prospecting is mined while Torment is on.", search = "Tormented Shard",
+    needs = "Tormented Shards. The Tormented Ore for prospecting is mined while Torment is on.", reagent = 195003,
     order = "a Bold or Runed Cardinal Ruby" },
   { name = "leatherworking", who = "Diane Cannings", shop = "Legendary Leathers", x = 34.7, y = 28.6,
     makes = "The Eviscerator, Overcast, Swiftarrow and Stormhide sets, linings for bracers, leg armor, and two reagent bags with 36 slots.",
-    needs = "Tormented Leather. It's made from Tormented Hide, which you get by skinning while Torment is on. Bosses drop it, too.", search = "Tormented Leather",
+    needs = "Tormented Leather. It's made from Tormented Hide, which you get by skinning while Torment is on. Bosses drop it, too.", reagent = 195005,
     order = "an Icescale or Frosthide Leg Armor" },
   { name = "tailoring", who = "Charles Worth", shop = "Talismanic Textiles", x = 36.1, y = 33.6,
     makes = "The Black Duskweave set, embroideries with twice the effect, spellthreads, and bags with 26 and 36 slots.",
-    needs = "Bolts of Tormented Cloth. The cloth drops from enemies that carry cloth, and from bosses, while Torment is on.", search = "Tormented Cloth",
+    needs = "Bolts of Tormented Cloth. The cloth drops from enemies that carry cloth, and from bosses, while Torment is on.", reagent = 195007,
     order = "a Brilliant or Sapphire Spellthread" },
   { name = "cooking", who = "Katherine Lee", shop = "A Hero's Welcome", x = 40.6, y = 64.9, only = "Players say that this one is only here, in the Alliance's inn.",
     makes = "Food with twice the effect, like the Tormented Fish Feast.",
-    needs = "Northern Spices are 25 gold for 10 at the cooking supplies in Dalaran. The recipe says what else it wants.", search = "Northern Spices",
+    needs = "Tormented Meat and Tormented Fish from Northrend. Northern Spices are 25 gold for 10 at the cooking supplies in Dalaran.", reagent = 195012,
     order = "a Fish Feast or Firecracker Salmon" },
   -- no Torment Master, but everything starts with them
   { name = "gathering", title = "Gathering", icon = "INV_Pick_02",
@@ -212,7 +212,7 @@ function TP.ArtisanSteps(name)
     Step(nil, "Take the gathering nodes in the skill tree", "Miner's Fortune, Herbalist's Bounty and Butcher's Yield: 10% more each time. A node costs one Artisan Soul.", "Open the tree",
       OpenTree)
     Step(nil, "Wear the gear of your profession", "It takes the skill from 450 up to 525. Each point is about 0.5% more in every node and every hide.")
-    Step(nil, "Bring it to your crafter", "Tormented Ore, Herb, Hide and Cloth go into the Warband bank, where all of your characters can get them.", "Fill the bank", function()
+    Step(nil, "Bring it to your crafter", "Tormented Ore, Herb, Hide and Cloth go into Moo's Piggy Bank, where all of your characters can get them.", "Fill the bank", function()
       TP.Go("storage")
       TP.ShowBulk()
     end)
@@ -236,8 +236,8 @@ function TP.ArtisanSteps(name)
     format("%s in Dalaran, next to %s in %s. %s", info.master or "Stands", info.who, info.shop, info.only or ANY), "Show the way", function()
       TP.ShowDalaran(info.x, info.y, format("%s: Torment Master", title))
     end)
-  Step(nil, "Get the materials", info.needs, "Look for some", function() TP.BuyThis(info.search) end)
-  Step(nil, "Once a week: a Torment order", format("The call board wants something Tormented and pays Orbs and Soul Shards. It has asked for %s before.", info.order))
+  Step(nil, "Get the materials", info.needs, "Where to get it", function() TP.ShowReagents(info.reagent) end)
+  Step(nil, "Once a week: a Torment order", format("The call board wants something Tormented and pays Orbs of Lost Memories and Soul Shards. It has asked for %s before.", info.order))
 
   return steps, state
 end

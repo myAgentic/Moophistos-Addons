@@ -212,12 +212,17 @@ local function Build(page)
     view.chosen = mail
   end)
   view.none = UI.Label(box, "GameFontHighlight", 60, -96, TP.WIDE - 120, "CENTER")
-  view.go = UI.Push(box, "Open my mailbox", TP.WIDE / 2 - 90, -140, 180, function() TP.CollectMail() end)
+  view.go = UI.Quiet(UI.Push(box, "Open my mailbox", TP.WIDE / 2 - 90, -140, 180, function() TP.CollectMail() end))
 
   view.take = UI.Quiet(UI.Push(page, "", 0, -297, 190, TakeOne))
   view.money = UI.Quiet(UI.Push(page, "Only the gold", 196, -297, 110, function() TP.CollectMail({ money = true, kind = kind ~= "all" and kind or nil }) end))
   UI.Tip(view.money, "Only the gold", "Takes the gold out and leaves the items where they are. For full bags.")
-  view.itself = UI.Tick(page, 330, -296, 330, "Open this page by itself at a mailbox", function(on) TP.opt.post = on end)
+  view.write = UI.Quiet(UI.Push(page, "Write a letter", TP.WIDE - 104, -297, 104, function()
+    TP.Close()
+    MailFrameTab_OnClick(nil, 2)
+  end))
+  UI.Tip(view.write, "Write a letter", "Opens the game's own page for it. It's right behind this window.")
+  view.itself = UI.Tick(page, 316, -296, 240, "Open this page by itself at a mailbox", function(on) TP.opt.post = on end)
   UI.Tip(view.itself, "Open this page by itself at a mailbox", "In place of the game's own list. That one is still there, behind this window.")
 
   view.bar = UI.Bar(page)
@@ -357,3 +362,43 @@ TP.Page({
     return box and (count > 0 and UI.GREEN .. count .. "|r" or "") or HasNewMail() and UI.GREEN .. "new|r" or ""
   end,
 })
+
+-- A button in the game's own mailbox window does the same, without opening this one. Postal has one in this place already.
+local button
+
+TP.On("MAIL_SHOW", function()
+  if button or _G.Postal then
+    return
+  end
+
+  button = UI.Push(InboxFrame, "Collect all mail", 0, 0, 150, function()
+    if TP.Mailing() then
+      TP.StopMail()
+    else
+      TP.CollectMail()
+    end
+  end)
+  button:ClearAllPoints()
+  button:SetPoint("CENTER", InboxFrame, "TOP", 16, -53)
+  button.clock = 0
+  button:SetScript("OnUpdate", function(self, elapsed)
+    self.clock = self.clock + elapsed
+
+    if self.clock > 0.3 then
+      local box, work = TP.Mailbox(), TP.Mailing()
+
+      self.clock = 0
+      self:SetText(work and format("Stop, %d left", box and box.todo or 0) or "Collect all mail")
+      UI.Enable(self, work or box and box.todo > 0)
+    end
+  end)
+  UI.Tip(button, "Collect all mail", "Moophisto's Tradesman Panel takes the gold and items out of all mails. Mail that wants money from "
+    .. "you stays where it is.")
+end)
+
+TP.Lines.mail = function()
+  local box = TP.Mailbox()
+  local count = box and box.ready + box.behind or 0
+
+  return count > 0 and UI.GREEN .. TP.Plural(count, "mail") .. "|r" or not box and HasNewMail() and UI.GREEN .. "New mail|r" or "Opens all at once"
+end

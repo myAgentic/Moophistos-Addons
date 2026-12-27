@@ -179,6 +179,19 @@ local function Add(list, one, words)
   end
 end
 
+-- More bad reviews than good ones: these go to the end, whatever their price is, and are never picked by themselves
+function TP.Shady(name)
+  local good, bad = TP.Reviews(name)
+
+  return bad > good, bad
+end
+
+local function Judge(list)
+  for _, one in ipairs(list) do
+    one.shady = not one.mine and TP.Shady(one.who) or false
+  end
+end
+
 function TP.Sellers(words)
   local list, mine = {}, TP.me.dp
 
@@ -193,9 +206,12 @@ function TP.Sellers(words)
     end
   end
 
+  Judge(list)
   table.sort(list, function(a, b)
     if (a.mine or false) ~= (b.mine or false) then
       return a.mine or false
+    elseif a.shady ~= b.shady then
+      return b.shady
     elseif a.price ~= b.price then
       return a.price < b.price
     elseif a.amount ~= b.amount then
@@ -223,9 +239,12 @@ function TP.Seekers(words)
     end
   end
 
+  Judge(list)
   table.sort(list, function(a, b)
     if (a.mine or false) ~= (b.mine or false) then
       return a.mine or false
+    elseif a.shady ~= b.shady then
+      return b.shady
     elseif a.since ~= b.since then
       return a.since > b.since
     end
