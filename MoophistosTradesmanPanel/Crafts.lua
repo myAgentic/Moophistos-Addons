@@ -601,7 +601,8 @@ local function Rest()
   end
 
   resting = mine
-  TP.After(0.5, function()
+  -- the game only tells a cooldown while that profession is open, so the next one waits for that
+  TP.After(TP.WaitsForCooldown() and 1.3 or 0.5, function()
     if resting == mine then
       Ahead()
     end

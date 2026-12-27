@@ -85,6 +85,11 @@ function TP.MadeSlow(spell)
   end
 end
 
+-- has something just been made, and nobody knows yet until when it can't be made again?
+function TP.WaitsForCooldown()
+  return next(made) ~= nil
+end
+
 function TP.IsSlow(spell)
   return TP.me ~= nil and Mine(TP.me)[spell] ~= nil
 end
