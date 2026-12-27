@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.0.1 Beta | **[BullNecessities-1.0.1-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.0.1-Beta/BullNecessities-1.0.1-Beta.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.1 Beta | **[BullNecessities-1.1-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.1-Beta/BullNecessities-1.1-Beta.zip)** |
 
 ### 📦 Standalones
 
@@ -17,9 +17,9 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.2 | **[FrostveilFinder-2.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.2/FrostveilFinder-2.2.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.3.1 | **[MoophistosTradesmanPanel-1.3.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.3.1/MoophistosTradesmanPanel-1.3.1.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.1 | **[MooRanks-1.2.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.1/MooRanks-1.2.1.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.2.1 | **[FrostveilFinder-2.2.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.2.1/FrostveilFinder-2.2.1.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.3.2 | **[MoophistosTradesmanPanel-1.3.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.3.2/MoophistosTradesmanPanel-1.3.2.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.2 | **[MooRanks-1.2.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.2/MooRanks-1.2.2.zip)** |
 
 ### 🔥 The launcher
 
@@ -50,13 +50,15 @@ One window for everything, and Moophisto on your screen, who turns toward the pl
 - **Moovelong** is the way from level 1 to 80, one step at a time. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%.
 - **Moo's Portals** shows the Demonic Portals that are open right now, leads you from one to the next, and counts down while you survive the horde.
 - **Moo's Farm** knows where to get cloth, leather, ore, herbs, tomes and Ebonhold's own materials, which creatures drop them, and how often. Moophisto leads you from group to group.
-- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and the way to the nearest one. Off until you want it.
+- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and the way to the nearest one. Drag it anywhere, pull it to any size. Off until you want it.
 
 ![Moo's Portals: how it works, and a list with the portals that are open, their waystone and how far it is](docs/bull-portals.png)
 
 ### 📖 Your character
 
 - **By the Tomes:** whole builds with Echoes, talents, skills, gear, affixes and stats, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up. Share yours with a code, or ask a player nearby what they play.
+- **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it does that by itself at level 80.
+- **Real talents:** level 80 players who have EbonAPI tell each other their talents and glyphs. If you have it, too, you see them by name, in their builds and when you ask about a player.
 - **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them.
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
 
