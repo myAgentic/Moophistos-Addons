@@ -8,7 +8,7 @@ local TOURS = {
     { at = { "near" }, title = "The nearest ones", text = "A click lets the arrow point at it. Ctrl and a click teleports you to the nearest waystone. Hold the mouse on one to see who stands next to it, and whether it's above or "
       .. "below you." },
     { at = { "arrow" }, title = "Start the arrow", text = "That's all you need: it leads you to the nearest one, and on to the next as soon as you've opened it." },
-    { at = { "travel" }, title = "Skip it, or get there faster", text = "A skipped one comes again tomorrow. The other button teleports you to the waystone that's closest to the arrow's target." },
+    { at = { "travel" }, title = "Skip it, or get there faster", text = "A skipped one comes again tomorrow. Where nothing opens for you, your account has most likely opened it before, and it stays off your list. The other button teleports you to the waystone that's closest to the arrow's target." },
     { at = { "add" }, title = "You've found a new one?", text = "It's shared by itself when you open it. When you can't open it, stand in front of it and click here twice: then it's on everybody's list." },
     { at = { "flag" }, title = "Nothing is there?", text = "Report it while you stand there. When a second player says so, too, it goes off everybody's list. The other button tells you when the NPC next to a Gift comes into sight." },
     { at = { "ticks" }, title = "Possible and predicted ones", text = "Possible: one player has opened it so far. Predicted: nobody has yet, but the AI Predictive Algorithm expects one there, and about 8 out of 10 are right." },

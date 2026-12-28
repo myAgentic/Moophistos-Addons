@@ -1,4 +1,4 @@
-Frostveil Finder 2.3
+Frostveil Finder 2.3.1
 One of Moophisto's Addons, for Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
@@ -10,6 +10,15 @@ TERMS OF USE
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the
 addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch
 for that. If you don't want to share, please don't use this addon.
+
+NEW IN 2.3.1
+
+- Boxes that you looted before you had the addon don't come back any more. You went there, nothing opened, and half a day later the arrow and
+  the map had all of them again. Now a place where nothing opens for you stays off your list, because your account has most likely opened it
+  before. That also goes for the ones you've been to with an older version.
+- The same when you skip one while you stand at it. One that you skip from afar still comes again tomorrow.
+- "My finds" says how many of those places there are, and a click shows them again. /fv reset does it, too.
+- /fv undo takes back everything that went off your list, one after the other: skipped ones, marked ones, and places where nothing opened.
 
 NEW IN 2.3
 
@@ -221,8 +230,8 @@ COMMANDS (work after /fv and /frostveil)
 /frostveil       arrow on or off
 /fv scan         what is known in your zone, and turn the arrow on
 /fv skip         next one please (or right-click the arrow)
-/fv reset        bring skipped spots back
-/fv undo         take back the last "already opened"
+/fv reset        bring back skipped spots, and the places where nothing opened for you
+/fv undo         take back the last one that went off your list, then the one before
 /fv bad          nothing is here: report the spot around you, or the one the arrow points at
 /fv possible     hide or show what isn't confirmed yet
 /fv predicted    AI Predictive Algorithm on or off

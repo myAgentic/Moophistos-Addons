@@ -132,7 +132,7 @@ function Frost.Show()
     view.note = UI.EMBER .. BN.Tongue("Careful: " .. careful) .. "|r"
   end
 
-  view.other = { "Skip it", Frost.Next, "On to the next one. This one comes again tomorrow." }
+  view.other = { "Skip it", Frost.Next, "On to the next one. This one comes again tomorrow, unless you've been there and nothing opened." }
 
   if stone and (BN.Far(view.target) or 99999) > far + 150 then
     view.button = { "Teleport", function() BN.Go(stone) end, format("To %s, only %d yards from there.", stone.name, far) }

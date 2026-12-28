@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.3 Beta
+Bull Necessities by Moophisto 1.3.1 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,15 @@ Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, M
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.3.1 BETA
+
+- Moo Chat counts the letters while you type: "26/250" at the end of the line. A longer text goes out as two messages, or as many as it takes,
+  and the line above says how many. No word, link or Echo is cut in two. The same for what you yell and for /me.
+- A very long one goes out a little slower, so that the server doesn't take it for spam. When somebody isn't online, all of it waits.
+- Frostveil Finder: boxes that you looted before you had the addon don't come back every day any more. Where nothing opens for you, it stays
+  off your list, and "My finds" can show all of those again.
 
 
 NEW IN 1.3 BETA
@@ -462,6 +471,8 @@ MOO CHAT
 - Enter opens it in the tab that you were in last, also after a logout. Type, Enter again, and it's sent. In front of the line it says who's
   going to read it: in Main that's the one that you've written to last, and the Tab key takes the next one. Escape leaves the line, Up brings
   back what you've sent, and Shift-click puts an item in.
+- The number at the end of the line counts the letters, 250 fit into one message. A longer text goes out as two, or as many as it takes, up to
+  ten, and the line above says how many. It's always cut between two words, and links count with the whole code behind them.
 - R answers whoever has whispered last. "Whisper" in the game's menus opens the talk here, and so does Moophisto's Tradesman Panel.
 - Commands work in the same line, so you see what you type: /roll, /dance or /reload run when you press Enter. /g, /p, /w Name or a
   channel's number switch to that talk, like in the game. For /cast, /target, /logout and the like the game wants its own line. That one

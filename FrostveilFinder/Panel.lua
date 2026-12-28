@@ -535,7 +535,7 @@ local function Build()
   local right = PAD + (inner - 6) / 2 + 6
 
   panel.arrow = Button("Start the arrow", PAD, y, function() FF.ShowArrow(not FF.db.arrow) end, inner, nil, "main", "It points to the nearest one that your account hasn't opened, and then to the next.")
-  panel.skip = Button("Skip this one", PAD, y - 31, FF.Skip, nil, nil, nil, "On to the next one. This one comes again tomorrow, or with /fv reset.")
+  panel.skip = Button("Skip this one", PAD, y - 31, FF.Skip, nil, nil, nil, "On to the next one. This one comes again tomorrow. If you've been there and nothing opened, it stays off your list. /fv undo takes that back.")
   panel.add = {}
   AddButton("g", PAD, y - 55)
   AddButton("p", right, y - 55)

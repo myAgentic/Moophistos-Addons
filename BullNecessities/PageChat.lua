@@ -8,6 +8,9 @@ local floor, max, min = math.floor, math.max, math.min
 local date, find, format, gsub, lower, match, sub, upper = date, string.find, string.format, string.gsub, string.lower, string.match, string.sub, string.upper
 
 local SIDE, ROW = 142, 30               -- how wide the list is, and how high one of its lines
+local COUNT = 52                        -- how much room the number of letters takes at the end of the line
+local NEARLY, FULL = 200, 2500          -- from here on that number is golden, and so many letters fit into the line
+local PLAIN, WARM = { 0.62, 0.57, 0.65 }, { 1, 0.82, 0.45 }
 local TAB = 19                          -- how high a tab is
 local TABS = 8                          -- so many talks that you've had open are remembered
 local OLDER = 60                        -- so many lines of the past are shown at first
@@ -348,7 +351,8 @@ local function Aim(view, key)
   local wide = min(110, max(1, view.to:GetStringWidth() + 2))
 
   view.to:SetWidth(wide)
-  view.box:SetTextInsets(wide + 10, 6, 0, 0)
+  view.before = wide + 10
+  view.box:SetTextInsets(view.before, view.after or 6, 0, 0)
   view.box.hint:ClearAllPoints()
   view.box.hint:SetPoint("TOPLEFT", wide + 12, -6)
   view.box.hint:SetWidth(max(1, view.box:GetWidth() - wide - 18))
@@ -520,6 +524,7 @@ end
 
 local TALKS = { SAY = "#say", GUILD = "#guild", OFFICER = "#officer", PARTY = "#party", RAID = "#raid", BATTLEGROUND = "#battle" }
 local OWN = { "LOGOUT", "QUIT" }        -- only from the game's line, besides those that it calls secure
+local LOUD = { "YELL", "EMOTE", "RAID_WARNING" }
 local LETTERS = 255                     -- so many fit into the game's line
 
 -- Is it one of the game's words for that? They're different in every language: SLASH_GUILD1, SLASH_GUILD2 and so on.
@@ -612,9 +617,54 @@ local function Own(word)
   return false
 end
 
+-- what of a command others get to read: "/y ", "/me " and "/rw ". Returns which one it is, and the words.
+local function Loud(text)
+  local word, rest = match(text, "^(/%S+)%s+(.*)$")
+
+  for _, kind in ipairs(word and LOUD or {}) do
+    if Means(lower(word), kind) then
+      return kind, rest
+    end
+  end
+end
+
+-- How long is it, and how many messages does it take? At the end of the line, and above it as soon as it's more than one.
+local function Count(view)
+  local text = view.box:GetText()
+  local words = sub(text, 1, 1) ~= "/" and text or select(2, Loud(text)) or ""
+  local parts, last = Chat.Measure(words)
+  local many = parts > 1
+
+  -- a small window needs the room for the words
+  local narrow = view.box:GetWidth() < 200
+
+  UI.Show(view.count, parts > 0)
+  view.count.words:SetText(narrow and last or format("%d/%d", last, Chat.LONG))
+  view.count.words:SetTextColor(unpack((many or last > NEARLY) and WARM or PLAIN))
+  view.after = parts > 0 and (narrow and 28 or COUNT) or 6
+  view.box:SetTextInsets(view.before or 6, view.after, 0, 0)
+
+  if many ~= view.many then
+    local newest = view.talk:AtBottom()
+
+    view.many = many
+    view:Fit(view.wide, view.high)
+
+    if newest then
+      view.talk:ScrollToBottom()
+    end
+
+    BN.Changed()
+  end
+
+  view.goes:SetText(many and BN.Speak((strlenutf8 or strlen)(text) >= FULL and "Goes out as %d messages, and no more fits in" or "Goes out as %d messages", parts) or "")
+end
+
 -- what to do when the text in the line changes
 local function Typed(view, text)
   local fixed = BN.Spelling.Typed(view.box, text)
+
+  Count(view)
 
   if fixed then
     view.box:Write(fixed)
@@ -662,6 +712,13 @@ local function Run(view, text)
   end
 
   drafts[current or ""] = nil
+
+  local loud, words = Loud(text)
+
+  if loud and #text > LETTERS then
+    Chat.Loud(loud, words)
+    return
+  end
 
   -- a long one doesn't fit into the game's line, but the one who's meant can have it
   for kind, run in pairs(#text > LETTERS and SlashCmdList or {}) do
@@ -875,7 +932,16 @@ function BN.ChatView(frame, w, h, most)
   view.down:SetFrameLevel(talk:GetFrameLevel() + 3)
   UI.Art(view.down, "Down", 5, -5, 10, 10, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
   UI.Tip(view.down, "To the newest line")
-  view.box = UI.Input(frame, 0, 0, 40, 1000, "", function(text) Typed(view, text) end, function() Send(view) end)
+  view.box = UI.Input(frame, 0, 0, 40, FULL, "", function(text) Typed(view, text) end, function() Send(view) end)
+
+  local write = view.box.Write
+
+  -- the same for a text that nobody has typed
+  function view.box:Write(text)
+    write(self, text)
+    Count(view)
+  end
+
   view.box:SetScript("OnEscapePressed", function(self)
     -- like in the game: half a command doesn't stay
     if sub(self:GetText(), 1, 1) == "/" then
@@ -889,6 +955,17 @@ function BN.ChatView(frame, w, h, most)
   view.box:SetAltArrowKeyMode(false)
   view.box:SetHistoryLines(20)
   view.to = UI.Line(view.box, "GameFontHighlightSmall", 7, -6, 40)
+  -- how many letters it has so far
+  view.count = CreateFrame("Button", nil, view.box)
+  view.count:SetPoint("TOPRIGHT", -1, -1)
+  view.count:SetWidth(COUNT - 4)
+  view.count:SetHeight(20)
+  view.count:SetScript("OnClick", function() view.box:SetFocus() end)
+  view.count.words = UI.Line(view.count, "GameFontHighlightSmall", 0, -5, COUNT - 9, "RIGHT")
+  UI.Tip(view.count, "How long it is", "So many letters fit into one message. A longer text goes out as two messages, or as many as it takes, and no word is cut in two.\n\nLinks count with the whole code behind them.")
+  view.count:Hide()
+  view.goes = UI.Line(frame, "GameFontHighlightSmall", 0, 0, 40, "RIGHT")
+  view.goes:SetTextColor(unpack(WARM))
   view.gone = UI.Label(frame, "GameFontHighlightSmall", 0, 0, 40)
   view.gone:SetTextColor(0.72, 0.67, 0.74)
   view.box:SetScript("OnEditFocusGained", function()
@@ -910,6 +987,8 @@ function BN.ChatView(frame, w, h, most)
 
     local top, x = self.top, SIDE + 8
     local rest = wide - x
+    -- room for the line that says how many messages it takes
+    local low = self.many and 14 or 0
 
     local function At(what, left, down)
       what:ClearAllPoints()
@@ -927,11 +1006,13 @@ function BN.ChatView(frame, w, h, most)
     At(self.forget, x + rest - 50, -top)
     At(back, x, -top - 24)
     back:SetWidth(rest)
-    back:SetHeight(high - top - 50)
+    back:SetHeight(high - top - 50 - low)
     self.none:SetWidth(rest - 48)
     talk:SetWidth(rest - 14)
-    talk:SetHeight(high - top - 62)
-    At(self.down, rest - 24, 28 - (high - top - 50))
+    talk:SetHeight(high - top - 62 - low)
+    At(self.down, rest - 24, 28 - (high - top - 50 - low))
+    At(self.goes, x + 2, 37 - high)
+    self.goes:SetWidth(max(1, rest - 66))
     At(self.box, x, 22 - high)
     self.box:SetWidth(rest - 62)
     At(self.gone, x + 2, 16 - high)

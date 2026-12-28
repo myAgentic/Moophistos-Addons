@@ -14,7 +14,8 @@ local FRESH = 12                        -- seconds in which "not online" belongs
 local WHOLE = 0.6                       -- a long message comes back in several parts
 local SURE = 8                          -- seconds for the server to say that a message has arrived
 local KEEP = 14 * 86400                 -- how long one waits
-local PEOPLE, MOST = 20, 5              -- for so many players, and so many for each
+local PEOPLE, MOST = 20, 12             -- for so many players, and so many for each
+local SHOWN = 500                       -- letters of it that the question shows
 
 local Later = {}
 
@@ -86,7 +87,7 @@ function Later.Keep(name, texts)
   end
 
   if not known and people >= PEOPLE or #list + #texts > MOST then
-    return BN.Say(#list + #texts > MOST and "More than five messages don't wait for one player." or "Messages for twenty players wait already.")
+    return BN.Say(#list + #texts > MOST and "More than twelve messages don't wait for one player." or "Messages for twenty players wait already.")
   end
 
   for index, text in ipairs(texts) do
@@ -126,7 +127,15 @@ local function Ask(name, texts, since)
     return
   end
 
-  BN.UI.Ask(format("%s isn't online", name), format("Do you want to send this when %s is back online?\n\n\"%s\"", name, table.concat(texts, " ")), "Send it then", function(always)
+  local words = table.concat(texts, " ")
+
+  if #words > SHOWN then
+    local parts = Chat.Cut(words)
+
+    words = parts[1] .. " " .. parts[2] .. " ..."
+  end
+
+  BN.UI.Ask(format("%s isn't online", name), format("Do you want to send this when %s is back online?\n\n\"%s\"", name, words), "Send it then", function(always)
     BN.opt.offline = always and "keep" or BN.opt.offline
     Later.Keep(name, texts)
   end, "Cancel", nil, function(always)
@@ -183,9 +192,16 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
     going[key], one.fails = nil, one.fails + 1
     one.next, one.hide = GetTime() + math.min(600, 60 * one.fails), GetTime() + 1
   elseif Fresh(name)[1] and not sent[key].asked then
+    -- of a very long one the last parts haven't gone out yet, and now they don't
+    local rest = Chat.Unsent(name)
+
     sent[key].asked = true
     BN.After(WHOLE, function()
       local list = Fresh(name)
+
+      for _, one in ipairs(rest) do
+        list[#list + 1] = one
+      end
 
       sent[key] = nil
 

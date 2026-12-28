@@ -13,6 +13,7 @@ local find, format, gsub, lower, match, sub = string.find, string.format, string
 local PEOPLE, LINES = 60, 150           -- so many talks, and so many lines of each
 local OLD = 30 * 86400                  -- and for how long
 local LONG = 250                        -- letters that fit into one message
+local ATONCE, PAUSE = 4, 1.2             -- so many messages go out at once, and the seconds between the others
 local ANSWER = 12                       -- seconds in which "is not online" belongs to your last whisper
 
 local Chat = {}
@@ -480,23 +481,37 @@ end
 
 -- Sending
 
--- cuts a text that's too long at a space, but never inside of a link
+-- what has to stay in one piece: links, codes like {echo:200523:2} or {star}, a letter that takes several bytes, and "||", which is how the game writes one stroke
+local WHOLE = { "^||", "^|c%x%x%x%x%x%x%x%x|H.-|h.-|h|r", "^|H.-|h.-|h", "^{%a+[%d:]*}", "^[\192-\255][\128-\191]*" }
+
+-- Cuts a text that's too long for one message, between two words. Only a word that doesn't fit into a message of its own is cut itself.
 local function Cut(text)
   local list = {}
 
-  while #text > LONG do
-    local at = LONG
+  text = strtrim(text)
 
-    for index = LONG, 100, -1 do
-      if sub(text, index, index) == " " and not find(sub(text, 1, index), "|c[^|]*|H[^|]*$") and select(2, gsub(sub(text, 1, index), "|H", "")) == floor(select(2, gsub(sub(text, 1, index), "|h",
-        "")) / 2) then
-        at = index
-        break
+  while #text > LONG do
+    local at, space, gap = 1, nil, nil  -- where it is, the last space, and the last place between two letters
+
+    while at <= LONG + 1 do
+      local to
+
+      if sub(text, at, at) == " " then
+        space = at
+      elseif find(text, "^[|{\192-\255]", at) then
+        for _, whole in ipairs(WHOLE) do
+          to = to or select(2, find(text, whole, at))
+        end
       end
+
+      gap = at > 1 and at or gap
+      at = (to or at) + 1
     end
 
-    list[#list + 1] = strtrim(sub(text, 1, at))
-    text = strtrim(sub(text, at + 1))
+    local cut = space or gap or LONG + 1
+
+    list[#list + 1] = strtrim(sub(text, 1, cut - 1))
+    text = strtrim(sub(text, cut))
   end
 
   if text ~= "" then
@@ -506,7 +521,110 @@ local function Cut(text)
   return list
 end
 
-Chat.Cut = Cut
+Chat.Cut, Chat.LONG = Cut, LONG
+
+-- how many messages it takes, and how many letters are in the last one. The game counts a link with the whole code behind it.
+function Chat.Measure(text)
+  text = strtrim((gsub(text or "", "\n", " ")))
+
+  if #text <= LONG then
+    return text ~= "" and 1 or 0, #text
+  end
+
+  local list = Cut(text)
+
+  return #list, #list[#list]
+end
+
+-- Why it can't go there right now, or the number of the channel when it can. key: the name of a player, or of a group chat.
+local function Way(key)
+  local one = group[key]
+
+  if not key or key == "#main" or key == "#game" then
+    return false, "Nobody can write there. It only shows what the game says."
+  elseif key == "#world" then
+    return Chat.World() or false, "You aren't in the world chat."
+  elseif one and one[3] == "CHANNEL" then
+    return Chat.Number(key) or false, "You aren't in this channel any more."
+  elseif not Chat.Writes(key) then
+    return false, "You aren't in this group any more."
+  end
+
+  return 0
+end
+
+-- Too many at once, and the server doesn't let you talk for a while. So the first few go out right away, and the rest one after the other.
+local waiting, pouring = {}, false      -- { key = for whom, or loud = "YELL" and the like, text }
+
+local function Out(one)
+  if one.loud then
+    SendChatMessage(one.text, one.loud)
+    return true
+  end
+
+  local number, why = Way(one.key)
+
+  if not number then
+    return false, why
+  elseif group[one.key] then
+    SendChatMessage(one.text, group[one.key][3], nil, number > 0 and number or nil)
+  else
+    wrote[lower(one.key)] = GetTime()
+    SendChatMessage(one.text, "WHISPER", nil, one.key)
+  end
+
+  return true
+end
+
+local function Pour()
+  local one = table.remove(waiting, 1)
+
+  if one then
+    local ok, why = Out(one)
+
+    if not ok then
+      Chat.Unsent(one.key)
+      BN.Say(why)
+    end
+  end
+
+  pouring = waiting[1] ~= nil
+
+  if pouring then
+    BN.After(PAUSE, Pour)
+  end
+end
+
+-- the parts for somebody that haven't gone out yet. They don't, any more.
+function Chat.Unsent(key)
+  local list = {}
+
+  for index = #waiting, 1, -1 do
+    if waiting[index].key and lower(waiting[index].key) == lower(key) then
+      table.insert(list, 1, table.remove(waiting, index).text)
+    end
+  end
+
+  return list
+end
+
+local function Line(list, key, loud)
+  for index, text in ipairs(list) do
+    local one = { key = key, loud = loud, text = text }
+
+    -- what's still on its way comes first
+    if index <= ATONCE and not pouring then
+      Out(one)
+    else
+      waiting[#waiting + 1] = one
+    end
+  end
+
+  if waiting[1] and not pouring then
+    pouring = true
+    BN.After(PAUSE, Pour)
+  end
+end
 
 -- key: the name of a player or of a group chat. Returns false and why when it can't.
 function Chat.Send(key, text)
@@ -517,36 +635,20 @@ function Chat.Send(key, text)
     return false
   end
 
-  local one, number = group[key], nil
+  local number, why = Way(key)
 
-  if not Chat.Writes(key) then
-    return false, "Nobody can write there. It only shows what the game says."
-  elseif key == "#world" then
-    number = Chat.World()
-
-    if not number then
-      return false, "You aren't in the world chat."
-    end
-  elseif one and one[3] == "CHANNEL" then
-    number = Chat.Number(key)
-
-    if not number then
-      return false, "You aren't in this channel any more."
-    end
-  elseif one and not Here(key) then
-    return false, "You aren't in this group any more."
+  if not number then
+    return false, why
   end
 
-  for _, part in ipairs(Cut(text)) do
-    if one then
-      SendChatMessage(part, one[3], nil, number)
-    else
-      wrote[lower(key)] = GetTime()
-      SendChatMessage(part, "WHISPER", nil, key)
-    end
-  end
+  Line(Cut(text), key)
 
   return true
+end
+
+-- what you yell, what you do ("/me waves"), and warnings for the raid: kind is "YELL", "EMOTE" or "RAID_WARNING"
+function Chat.Loud(kind, text)
+  Line(Cut(text), nil, kind)
 end
 
 -- Listening

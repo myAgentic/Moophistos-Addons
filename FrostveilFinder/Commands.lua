@@ -204,7 +204,7 @@ local COMMANDS = {
   arrow = Toggle("arrow", "arrow", function(on) FF.ShowArrow(on) end),
   reset = function()
     FF.Reset()
-    FF.Say("skipped spots are back. Opened ones stay hidden.")
+    FF.Say("skipped spots are back, and the places where nothing opened for you. Opened ones stay hidden.")
     FF.Tick()
   end,
   list = function()

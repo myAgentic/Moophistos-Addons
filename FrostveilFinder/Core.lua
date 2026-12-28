@@ -2,7 +2,7 @@
 --
 -- The server tells the client nothing about where these are, and an addon can't see objects around you. So this
 -- works from a list of exact spots: the known tree piles, and every one that you or anyone else running the addon
--- opens. Each one opens once per account, so what you opened is never shown again.
+-- opens. Each one opens once per account, so what you opened is never shown again, and neither is a place where nothing opened for you.
 
 local ADDON, FF = ...
 
@@ -36,14 +36,15 @@ local TREE = 45                         -- yards around a tree that belong to it
 local ASIDE = 12 * 3600                 -- seconds a skipped spot stays hidden
 local ENDS = 1798934400                 -- January 3, 2027: the event is over then, unless somebody still opens one
 local FEED = 40                         -- finds the window remembers
+local UNDO = 30                         -- so many things can be taken back
 local HELLO = 6                         -- counts up when there is something new to say at the first login
 local POSSIBLE, WRONG, CONFIRMED = FF.POSSIBLE, FF.WRONG, FF.CONFIRMED
 
 local db
 local spots, byKey = {}, {}
 local target, chosen, thereSince
-local marked                            -- keys of what was last marked as opened by hand
-local reported                          -- the spot that you've just reported
+local undo = {}                         -- what has gone off your list, the last one at the end: { "mark" or "hide", keys } or { "report", spot }
+local stood                             -- the spot where you've been standing, and nothing has opened so far
 local lastOpened, lastSignal = -100, -100
 local told = { p = -100, g = -100 }     -- when the game itself last named what was opened
 local guess                             -- an opening that only unsure signs speak of so far: { kind, at, place }
@@ -51,6 +52,7 @@ local gifts, recountAt                  -- how many the achievement says you ope
 local casting, hovered, hoveredAt
 local buffCount, buffEnds, buffWorks, settled
 local cleaned                           -- how many made up spots were taken out at login
+local empty                             -- how many places where nothing had opened an older version would have shown again
 local zoneFile                          -- the map of the zone you are in
 local wasOff                            -- sharing had been switched off, which earlier versions allowed
 
@@ -205,7 +207,7 @@ end
 
 -- still something to do here for this account; what you picked yourself counts even if you hide its kind
 function FF.Left(spot)
-  if spot.covered or FF.Done(spot.key) or FF.Wrong(spot)
+  if spot.covered or FF.Done(spot.key) or FF.Wrong(spot) or db.been[spot.key]
     or spot ~= chosen and not (FF.Sure(spot) or db[spot.source == "likely" and "likely" or "possible"]) then
     return false
   end
@@ -298,6 +300,7 @@ local function Replace(old, new)
   db.done[new.key], db.done[old.key] = db.done[old.key] or db.done[new.key], nil
   FF.Rekey(old.key, new.key)
   db.aside[new.key], db.aside[old.key] = db.aside[old.key] or db.aside[new.key], nil
+  db.been[new.key], db.been[old.key] = db.been[old.key] or db.been[new.key], nil
 
   for _, find in ipairs(db.feed) do
     if find[1] == old.zone[1] and find[2] == old.code then
@@ -411,6 +414,14 @@ function FF.Doubt(spot, name)
   return SetState(spot, name == spot.finder and WRONG or spot.state + 1)
 end
 
+local function Undo(kind, what)
+  undo[#undo + 1] = { kind, what }
+
+  if #undo > UNDO then
+    table.remove(undo, 1)
+  end
+end
+
 local function Close(spot)
   local x, y, _, m = FF.Here()
 
@@ -438,7 +449,7 @@ function FF.Flag(spot)
   elseif spot.code and spot.state ~= CONFIRMED then
     db.flagged[spot.key] = true
     db.done[spot.key] = 0
-    reported, marked = spot, nil
+    Undo("report", spot)
     -- counts for everybody at the same moment, when the line with it goes out
     FF.Spread("wrong", spot)
     FF.Say((spot.state >= WRONG - 1 or spot.finder == UnitName("player"))
@@ -516,7 +527,7 @@ end
 
 -- "I opened that one before I had this addon". A pile under a tree goes as a whole.
 function FF.Mark(spot)
-  marked, reported = {}, nil
+  local marked = {}
 
   for _, other in ipairs(spots[spot.m]) do
     local included = other == spot
@@ -529,33 +540,42 @@ function FF.Mark(spot)
     end
   end
 
+  Undo("mark", marked)
   FF.changed = FF.changed + 1
   FF.Say("marked as opened: %s. /fv undo takes that back.", FF.Where(spot))
   FF.Tick()
 end
 
+-- "/fv undo": the last thing that went off your list, and then the one before
 function FF.Unmark()
-  if reported then
-    -- the others only hear of it when it hasn't gone out yet
-    FF.Unspread("wrong", reported)
-    db.flagged[reported.key], db.done[reported.key], reported = nil, nil, nil
-    FF.changed = FF.changed + 1
-    FF.Say("back on your list.")
-    FF.Tick()
-    return
-  elseif not marked then
+  local last = table.remove(undo)
+
+  if not last then
     FF.Say("nothing to undo.")
     return
   end
 
-  for _, key in ipairs(marked) do
-    FF.Unnote(key)
-    db.done[key] = FF.OpenedBy(key) and db.done[key] or nil
+  local kind, what = last[1], last[2]
+
+  if kind == "report" then
+    -- the others only hear of it when it hasn't gone out yet
+    FF.Unspread("wrong", what)
+    db.flagged[what.key], db.done[what.key] = nil, nil
+  else
+    for _, key in ipairs(what) do
+      if kind == "mark" then
+        FF.Unnote(key)
+        db.done[key] = FF.OpenedBy(key) and db.done[key] or nil
+      else
+        db.aside[key], db.been[key] = nil, nil
+      end
+    end
   end
 
-  marked = nil
+  -- otherwise the same half a minute there would count again at once
+  thereSince, stood = nil, nil
   FF.changed = FF.changed + 1
-  FF.Say("back on the list.")
+  FF.Say(kind == "report" and "back on your list." or "back on the list.")
   FF.Tick()
 end
 
@@ -626,7 +646,7 @@ local function Opened(kind, place)
 
   FF.Note(spot, kind)
   db.done[spot.key] = time()
-  db.aside[spot.key], db.flagged[spot.key] = nil, nil
+  db.aside[spot.key], db.been[spot.key], db.flagged[spot.key] = nil, nil, nil
   FF.changed = FF.changed + 1
   FF.Tick()
 end
@@ -849,18 +869,54 @@ function FF.SetAside(spot)
   FF.changed = FF.changed + 1
 end
 
--- Where nothing opened it comes again tomorrow. Whoever searches a house for a while hasn't seen everything yet, so nobody but you takes one off the list for good.
-local function LeavePile(m, x, y)
-  local count = 0
+-- You've been there, and nothing opened for you. Then your account has most likely opened it before, when nobody wrote that down. It doesn't come again by itself, but it isn't gone, either: "/fv reset"
+-- and the page My finds bring all of them back.
+local function Hide(list, been)
+  local keys = {}
+
+  for _, spot in ipairs(list) do
+    if been then
+      db.been[spot.key] = time()
+      FF.changed = FF.changed + 1
+    else
+      FF.SetAside(spot)
+    end
+
+    keys[#keys + 1] = spot.key
+  end
+
+  if keys[1] then
+    Undo("hide", keys)
+  end
+
+  return #keys
+end
+
+local function LeavePile(m, x, y, been)
+  local list = {}
 
   for _, spot in ipairs(spots[m] or {}) do
     if not spot.radius and FF.Left(spot) and FF.Yards(spot, x, y) <= PILE then
-      FF.SetAside(spot)
-      count = count + 1
+      list[#list + 1] = spot
     end
   end
 
-  return count
+  return Hide(list, been)
+end
+
+-- how many places there are where nothing opened for you: Gifts, Presents
+function FF.Empty()
+  local count = { g = 0, p = 0 }
+
+  for key in pairs(db.been) do
+    local spot = byKey[key]
+
+    if spot and not FF.Done(key) and not FF.Wrong(spot) and not spot.covered then
+      count[spot.kind] = count[spot.kind] + 1
+    end
+  end
+
+  return count.g, count.p
 end
 
 function FF.Skip()
@@ -870,16 +926,19 @@ function FF.Skip()
   end
 
   local skipped = target
+  -- you've had a look there, so this doesn't mean "later"
+  local been = stood == skipped and not InCombatLockdown()
 
   if skipped.name then
     FF.Unchoose()
   elseif skipped.radius then
-    FF.SetAside(skipped)
+    Hide({ skipped }, been)
   else
-    LeavePile(skipped.m, skipped.x, skipped.y)
+    LeavePile(skipped.m, skipped.x, skipped.y, been)
   end
 
-  FF.Say("skipped %s.", skipped.name or FF.Where(skipped))
+  FF.Say(skipped.name and "skipped %s." or been and "off your list: %s, because nothing opened while you were there. /fv undo takes that back."
+    or "skipped %s, it comes again tomorrow. /fv undo takes that back.", skipped.name or FF.Where(skipped))
   FF.Tick()
 end
 
@@ -896,10 +955,10 @@ local function DoneHere(m, x, y)
     return done
   elseif target.radius then
     if yards <= PLACE then
-      target.visited = true
+      target.visited, stood = true, target
     elseif target.visited and yards > target.radius + 40 then
       target.visited = nil
-      FF.SetAside(target)
+      Hide({ target }, true)
       return true
     end
 
@@ -914,7 +973,7 @@ local function DoneHere(m, x, y)
     return false
   end
 
-  thereSince = thereSince or now
+  thereSince, stood = thereSince or now, target
 
   if now - max(thereSince, lastOpened) < WAIT or InCombatLockdown() then
     return false
@@ -922,10 +981,10 @@ local function DoneHere(m, x, y)
 
   thereSince = nil
 
-  if LeavePile(m, x, y) > 0 then
-    FF.Say(FF.Sure(target) and "nothing left to open here, moving on. It comes again tomorrow, or with /fv reset."
-      or "nothing opened here, moving on. If there is no %s here at all, |cffffd200/fv bad|r reports it for everyone.",
-      FF.WORDS[target.kind])
+  if LeavePile(m, x, y, true) > 0 then
+    FF.Say(not FF.Sure(target) and "nothing opened here, so it's off your list, and /fv undo takes that back. If there is no %s here at all, |cffffd200/fv bad|r reports it for everyone."
+      or now - lastOpened < WAIT * 3 and "nothing left to open here, moving on."
+      or "nothing left to open here, so your account has most likely opened it before. It's off your list now. /fv undo takes that back.", FF.WORDS[target.kind])
   end
 
   return true
@@ -933,7 +992,7 @@ end
 
 function FF.SetTarget(spot)
   if spot ~= target then
-    target, thereSince = spot, nil
+    target, thereSince, stood = spot, nil, nil
     FF.target = spot
   end
 end
@@ -950,7 +1009,7 @@ function FF.Choose(spot, quiet)
     return false
   end
 
-  db.aside[spot.key] = nil
+  db.aside[spot.key], db.been[spot.key] = nil, nil
   chosen = spot
   FF.ShowArrow(true)
 
@@ -1094,8 +1153,15 @@ function FF.CountOpened()
 end
 
 function FF.Reset()
-  db.aside = {}
+  db.aside, db.been = {}, {}
   FF.changed = FF.changed + 1
+
+  -- what was only hidden is back already, the rest can still be taken back
+  for index = #undo, 1, -1 do
+    if undo[index][1] == "hide" then
+      table.remove(undo, index)
+    end
+  end
 end
 
 function FF.Find(zone, code)
@@ -1124,7 +1190,7 @@ local function Upgrade()
   db.found = nil
 
   -- and 1.1 guessed: towns, places named on Discord, quest NPCs
-  for _, list in ipairs({ db.done, db.aside }) do
+  for _, list in ipairs({ db.done, db.aside, db.been }) do
     for key in pairs(list) do
       if match(key, "^told:") or match(key, "^town:") or match(key, "^hunch:") then
         list[key] = nil
@@ -1150,7 +1216,7 @@ local function CleanUp()
       saved[5] = saved[5] or saved[2] == "shared" and (db.done[key] or 0) > 0 and CONFIRMED or POSSIBLE
 
       if saved[2] == "shared" and FF.Bogus(px, py) then
-        list[code], db.done[key], db.aside[key], db.flagged[key] = nil, nil, nil, nil
+        list[code], db.done[key], db.aside[key], db.been[key], db.flagged[key] = nil, nil, nil, nil, nil
         removed = removed + 1
       else
         Account(id, code, saved, 1)
@@ -1183,6 +1249,15 @@ local function Load()
   for key, value in pairs(defaults) do
     if db[key] == nil then
       db[key] = value
+    end
+  end
+
+  -- up to 2.3 a place where nothing had opened came back after half a day, and all of them together were a long way for nothing
+  if type(db.been) ~= "table" then
+    db.been, db.aside, empty = db.aside, {}, 0
+
+    for _ in pairs(db.been) do
+      empty = empty + 1
     end
   end
 
@@ -1314,6 +1389,12 @@ frame:SetScript("OnUpdate", function(_, elapsed)
         FF.Say("removed %d wrong %s that an older version had put on your list by mistake.", cleaned,
           cleaned == 1 and "spot" or "spots")
         cleaned = nil
+      end
+
+      if (empty or 0) > 0 then
+        FF.Say("%d %s where nothing had opened for you, or that you had skipped, won't come back every day any more. |cffffd200/fv reset|r shows all of them again.", empty,
+          empty == 1 and "place" or "places")
+        empty = nil
       end
 
       if db.hello ~= HELLO and _G.BullNecessities then

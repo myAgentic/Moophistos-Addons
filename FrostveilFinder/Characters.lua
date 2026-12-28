@@ -334,7 +334,7 @@ end
 local function Tip(frame, title, text)
   frame:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(title)
+    GameTooltip:SetText(type(title) == "function" and title() or title)
     GameTooltip:AddLine(type(text) == "function" and text() or text, 1, 1, 1, 1)
     GameTooltip:Show()
   end)
@@ -369,9 +369,19 @@ function FF.BuildMine(parent, y)
       if self.spot then
         FF.Choose(self.spot)
         FF.Refresh()
+      elseif self.empty then
+        FF.Reset()
+        FF.Say("the places where nothing opened for you are back on your list.")
+        FF.Tick()
+        FF.Refresh()
       end
     end)
-    Tip(page.zones[index], "Go there", "A click points the arrow at one of them. The ones that nobody has found yet aren't counted here.")
+    Tip(page.zones[index], function()
+      return page.zones[index].empty and "Show them again" or "Go there"
+    end, function()
+      return page.zones[index].empty and "You've been there, and nothing opened. Most likely your account had opened them before you had this addon. The arrow and the map leave them out.\n\nA click puts all of "
+        .. "them back on your list." or "A click points the arrow at one of them. The ones that nobody has found yet aren't counted here."
+    end)
   end
 
   y = y - 2 - (ZONES + 1) * ui.ROW - 10
@@ -423,14 +433,20 @@ function FF.RefreshMine()
   end
 
   local zones = FF.LeftByZone()
+  local gifts, presents = FF.Empty()
+  -- the places where nothing opened for you have the line after the last zone
+  local room = gifts + presents > 0 and ZONES - 1 or ZONES
+  local last = room < ZONES and min(#zones, room) + 1 or 0
 
   for index, line in ipairs(page.zones) do
-    local one = zones[index]
+    local one = index <= room and zones[index] or nil
 
-    line.spot = one and one.spot or nil
+    line.spot, line.empty = one and one.spot or nil, index == last
 
     if one then
-      line:Write(one.zone[2], one.g > 0 and one.g or GREY .. "0|r", one.p > 0 and one.p or GREY .. "0|r", index == ZONES and #zones > ZONES and GREY .. format("and %d more|r", #zones - ZONES) or "")
+      line:Write(one.zone[2], one.g > 0 and one.g or GREY .. "0|r", one.p > 0 and one.p or GREY .. "0|r", index == room and #zones > room and GREY .. format("and %d more|r", #zones - room) or "")
+    elseif index == last then
+      line:Write(GREY .. "nothing opened for you|r", gifts > 0 and gifts or GREY .. "0|r", presents > 0 and presents or GREY .. "0|r", GOLD .. "show again|r")
     else
       line:Write(index == 1 and GREY .. "nothing left that anybody has found|r" or nil)
     end
