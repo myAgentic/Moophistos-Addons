@@ -47,6 +47,8 @@ local DEFAULTS = {
   peerask = true,                       -- a lasso for a tome asks whether other players should see a request for it, too
   all = true,                           -- a new offer or service is one of all of your characters, not only of the one that you play
   mine = false,                         -- the page Buy only shows what this character can use
+  sellall = false,                      -- on the page Sell everything has a tick from the start, see SellAll.lua
+  least = 10,                           -- what's sold like that has to bring so many percent more than a vendor pays
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
   terms = 1,                            -- the version of the terms for trading DP that you've agreed to, see Kin.lua
   post = true,                          -- at a mailbox the page Mail opens, and the game's own window stays shut
@@ -239,7 +241,7 @@ function TP.Load()
   local realm = Under(Under(db, "realms"), GetRealmName())
 
   for _, name in ipairs({ "prices", "sold", "people", "asked", "choice", "stacks", "recent", "warband", "contracts", "wares",
-    "reviews", "kin", "looks" }) do
+    "reviews", "kin", "looks", "ticks", "binds" }) do
     Under(realm, name)
   end
 
@@ -511,6 +513,19 @@ local function AskNext()
   end
 
   TP.Changed()
+end
+
+-- asks the server for an item that the game doesn't know yet, once
+function TP.AskFor(id)
+  if not asked[id] and not GetItemInfo(id) then
+    asked[id] = true
+    waiting[#waiting + 1] = id
+
+    if not asking then
+      asking = true
+      TP.After(0, AskNext)
+    end
+  end
 end
 
 -- The picture of an item, straight from the game. item: its number or its key. nil as long as the game doesn't know it.

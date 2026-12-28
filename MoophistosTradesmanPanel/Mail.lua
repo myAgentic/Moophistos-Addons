@@ -1,23 +1,38 @@
 -- Mail: takes everything out of the mailbox with one click, or only the sales, only what you've bought, and so on. One thing at a time, and only
 -- when the server has answered for the one before. It never pays for a mail with cash on delivery, and it never throws anything away that has gold
 -- or an item in it.
+--
+-- Three things used to hold it up, and each of them has an answer in here:
+-- 1. When a mail is empty, the game asks the server to throw it away, and until that's through the mail is still on the list. Whoever goes on right away asks for the same thing twice,
+--    or the game doesn't even listen. So it waits until the empty one is gone, see Leaving.
+-- 2. A mailbox can stop answering without a word, for example the Toolbelt's one. Then it opens a new one and goes on, or it says so, see Deaf.
+-- 3. The game hands out 50 mails at a time, and the next ones only a minute after the last list. After a reload of the interface it does that at once, see TP.MailReload.
 
 local _, TP = ...
 
 local floor, max, min = math.floor, math.max, math.min
 local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match
 
-local ANSWER = 5                        -- seconds until something is tried again
-local TICK = 0.15
+local TICK = 0.05                       -- how often it looks whether something has happened
+local PATIENCE, LONGEST = 2, 5          -- seconds without an answer until the same thing is asked for once more, and until that's it, as long as nobody knows how quick the server is
+local LEAVES = 1.5                      -- so long the game gets to throw an emptied mail away. One with words in it stays.
+local BLIND = 1.5                       -- after that, things that the game doesn't know yet are taken without a look at them
+local COMES = 7                         -- seconds for a new mailbox from the Toolbelt
+local GOES_ON = 180                     -- so long a click on the mailbox makes it go on with the rest
 local SHOWN = 50                        -- the game only shows that many mails at once,
-local REFRESH = 70                      -- and gets the next ones within about a minute
+local REFRESH = 60                      -- and gets the next ones a minute after the last list,
+local LATE = 15                         -- or a bit later
 local FEW = 15                          -- fewer than that always fit into its list, no matter how much is in them
 local SLOW = 3                          -- seconds until the list counts, even if the server hasn't sent a new one
 local PLACES = ATTACHMENTS_MAX_RECEIVE or 16
+local PAGES, DIARY = 8, 40              -- so many times are in the diary, with so many lines each
+local DEAF = "The mailbox doesn't answer any more. Click on it once more, then I go on with the rest."
 
 local open, opened = false, 0
 local listed, behind = nil, 0           -- how many mails the list had when it changed the last time, and how many more there are
+local fetched = 0                       -- when the last list with new mails in it came
 local work                              -- what is going on, see TP.OpenMail
+local wanted                            -- what to do when a mailbox opens: { at, onDone, what, long = seconds that it stays wanted }
 
 function TP.AtMail()
   return open
@@ -31,6 +46,7 @@ local function Count()
 
   if not listed or shown > listed then
     behind = shown >= FEW and more or 0
+    fetched = GetTime()
   else
     behind = min(behind, more)
   end
@@ -272,10 +288,22 @@ local function GoldStays(head, met)
   return Skipped(met, Key(head, "money")) or GetMoney() + head.money > TP.CAP and "cap" or nil
 end
 
--- the next thing to do: "money", "item", "note" or "wait", the mail, its head, and the place in it. From behind, so that the numbers
+-- the next thing to do: "money", "item", "all", "note" or "wait", the mail, its head, and the place in it. From behind, so that the numbers
 -- of the others stay the same when a mail is gone.
 local function Next()
-  local met, note, waiting = {}, nil, nil
+  local met, note, dark, waiting = {}, nil, nil, nil
+  local only = work.only
+
+  -- a new list can have the one that's meant in another place
+  if only and only.index > 0 and (Head(only.index) or only).name ~= only.name then
+    only.index = 0
+
+    for index = (GetInboxNumItems()), 1, -1 do
+      if Head(index) and Head(index).name == only.name then
+        only.index = index
+      end
+    end
+  end
 
   for index = (GetInboxNumItems()), 1, -1 do
     local head = Head(index)
@@ -291,7 +319,7 @@ local function Next()
         if place then
           return "item", index, head, place
         elseif unknown and not Skipped(met, Key(head, "all")) then
-          waiting = head
+          dark, waiting = index, head
         end
       elseif not work.moneyOnly and head.items == 0 and head.money == 0 and (head.invoice == "seller_temp_invoice" and TP.opt.pending or CanGo(head))
         and not Skipped(met, Key(head, "note")) then
@@ -300,16 +328,22 @@ local function Next()
     end
   end
 
-  if waiting then
-    work.unknown = (work.unknown or 0) + 1
+  if dark then
+    work.dark = work.dark or GetTime()
 
-    if work.unknown * TICK > ANSWER then
-      Skip(Key(waiting, "all"), "error")
-      work.unknown = 0
+    if GetTime() - work.dark > BLIND and TP.FreeSlots() > waiting.items then
+      return "all", dark, waiting
+    elseif GetTime() - work.dark > LONGEST then
+      Skip(Key(waiting, "all"), "full")
+      work.dark = nil
     end
 
     return "wait"
-  elseif note then
+  end
+
+  work.dark = nil
+
+  if note then
     return "note", note, Head(note)
   end
 end
@@ -330,7 +364,7 @@ local function CountLeft()
       if head.items > 0 and not work.moneyOnly then
         local _, why, unknown = NextItem(index, head, met)
 
-        reason = reason or why or unknown and "error" or nil
+        reason = reason or why or unknown and (Skipped(met, Key(head, "all")) or "error") or nil
       end
     end
 
@@ -342,6 +376,27 @@ local function CountLeft()
   return left
 end
 
+-- A diary of the last times, for the case that it still gets stuck somewhere: numbers and reasons, no names and nothing that's written in a mail. It's in the saved file.
+local function Diary(text, ...)
+  if #work.diary < DIARY then
+    work.diary[#work.diary + 1] = format("%.1f " .. text, GetTime() - work.began, ...)
+  end
+end
+
+local function KeepDiary(done, why)
+  local pages = type(TP.me.mailings) == "table" and TP.me.mailings or {}
+
+  pages[#pages + 1] = format("%d|%s|%s|%s|%d and %d more|%.1f s|%d asked, %.2f s each, slowest %.2f|left %d, %d more|%s|%s", time(), TP.VERSION or "?", done.kind or done.only and "one" or done.moneyOnly
+    and "money" or "all", done.belt and "belt" or "box", done.shown, done.more, GetTime() - done.began, done.asks, done.answer or 0, done.slowest, (GetInboxNumItems()) or 0, behind, why or "done",
+    table.concat(done.diary, "; "))
+
+  while #pages > PAGES do
+    table.remove(pages, 1)
+  end
+
+  TP.me.mailings = pages
+end
+
 local function Stop(why)
   local done = work
 
@@ -350,12 +405,40 @@ local function Stop(why)
     done.left = open and CountLeft() or {}
     done.why = why
     done.running = false
+    TP.Safe(KeepDiary, done, why)
     work = nil
     TP.lastMail = done
     TP.Safe(done.onDone, done, why)
   end
 
   TP.Changed()
+end
+
+-- An emptied mail that the game is just throwing away. As long as that isn't through it's still on the list, and the game doesn't listen to anything else.
+local function Leaving(ask)
+  local head = Head(ask.index)
+
+  return (GetInboxNumItems()) >= ask.count and head and head.name == ask.head.name and head.money == 0 and head.items == 0 or false
+end
+
+-- The red words that the game has said since we've asked: "error" (it can go through a moment later), "unique", "full", "cap", or "words" with the game's own ones, when it's something else.
+local function Refused(ask)
+  if TP.Problem(ask.mark, "ERR_MAIL_DATABASE_ERROR") then
+    return "error"
+  elseif TP.Problem(ask.mark, "ERR_ITEM_MAX_COUNT") then
+    return "unique"
+  elseif TP.Problem(ask.mark, "ERR_INV_FULL", "ERR_BAG_FULL") then
+    return "full"
+  elseif TP.Problem(ask.mark, "ERR_TOO_MUCH_GOLD") then
+    return "cap"
+  end
+
+  -- something else is only about this mail when nothing comes out of it after all
+  local words = GetTime() - ask.at > 0.6 and TP.Scolded(ask.mark)
+
+  if words then
+    return "words", words
+  end
 end
 
 -- has the server done what we asked for? true, false and why not, or nil for "not yet"
@@ -372,17 +455,138 @@ local function Answered()
   end
 
   local head = Head(ask.index)
-  local problem = TP.Problem(ask.mark, "ERR_MAIL_DATABASE_ERROR") and "error"
-    or TP.Problem(ask.mark, "ERR_ITEM_MAX_COUNT") and "unique"
-    or TP.Problem(ask.mark, "ERR_INV_FULL", "ERR_BAG_FULL") and "full"
 
-  if shown < ask.count or not head or head.name ~= ask.head.name then
+  if not head or head.name ~= ask.head.name then
     return true
-  elseif ask.kind == "money" and head.money == 0 or ask.kind == "item" and not GetInboxItem(ask.index, ask.place) then
+  elseif ask.kind == "money" and head.money ~= ask.head.money or ask.kind == "item" and not GetInboxItem(ask.index, ask.place) then
     return true
-  elseif problem then
-    return false, problem
+  elseif shown < ask.count and work.late < 1 then
+    return true
+  elseif shown < ask.count then
+    -- one that was emptied before is gone at last. This one is still there.
+    ask.count, work.late = shown, work.late - 1
+  elseif ask.kind == "all" then
+    -- the game takes out one thing after the other
+    if head.items < ask.items then
+      ask.items, ask.at, ask.again = head.items, GetTime(), nil
+    end
+
+    if head.items == 0 and head.money == 0 then
+      return true
+    end
   end
+
+  local why, words = Refused(ask)
+
+  -- What we've asked for twice and what has come after the first time gets refused the second time. That's no word about this one.
+  if why == "error" and GetTime() < (work.twice or 0) then
+    ask.mark, work.twice = TP.Mark(), nil
+    -- and it says that the first one was only on its way for longer than I've waited
+    work.answers, work.answer = max(3, work.answers), max(work.answer or 0, work.took or 0)
+
+    return nil
+  elseif why then
+    return false, why, words
+  end
+end
+
+-- How long to wait for an answer until it's asked again, and until that's it. The server's usual time says what's too long.
+local function Patience()
+  if work.answers < 3 then
+    return PATIENCE, LONGEST
+  end
+
+  local soon = max(0.8, min(6, work.answer * 4))
+
+  return soon, soon + max(1.4, min(6, work.answer * 6))
+end
+
+local function Send(ask)
+  ask.mark = TP.Mark()
+  TP.taking = GetTime()                 -- the history watches all others that take something out, see History.lua
+
+  if ask.kind == "money" then
+    TakeInboxMoney(ask.index)
+  elseif ask.kind == "item" then
+    TakeInboxItem(ask.index, ask.place)
+  elseif ask.kind == "all" then
+    AutoLootMailItem(ask.index)
+  else
+    DeleteInboxItem(ask.index)
+  end
+
+  TP.taking = nil
+end
+
+-- what we've asked for has happened
+local function Got(ask)
+  local took = GetTime() - ask.at
+
+  work.took = took
+
+  if not ask.again then
+    work.answers, work.answer = work.answers + 1, ((work.answer or took) * min(work.answers, 7) + took) / (min(work.answers, 7) + 1)
+  end
+
+  work.slowest = max(work.slowest, took)
+  work.items = work.items + (ask.kind == "item" and 1 or ask.kind == "all" and ask.head.items or 0)
+  work.notes = work.notes + (ask.kind == "note" and ask.head.kind ~= "support" and 1 or 0)
+  work.letters = work.letters + (ask.kind == "note" and ask.head.kind == "support" and 1 or 0)
+  work.silent, work.anew, work.dark, work.doubt = 0, 0, nil, nil
+
+  for _, save in ipairs(ask.notes or {}) do
+    TP.Safe(save)
+  end
+
+  if ask.sale then
+    TP.SaveSale(ask.sale.name, ask.sale.price)
+    TP.LearnCut(ask.sale.price, ask.sale.share)
+    work.sales = work.sales + 1
+  end
+
+  if Leaving(ask) then
+    local usual = work.answer or 0.3
+
+    ask.leaves = GetTime() + (ask.head.kind == "others" and max(0.3, min(LEAVES, usual * 3)) or max(LEAVES, min(8, usual * 2.5)))
+  end
+
+  TP.Changed()
+end
+
+-- on to the next one
+local function Through(ask)
+  -- it has words in it and stays, or the server is slower than I've waited
+  if ask.leaves and Leaving(ask) then
+    work.late = work.late + 1
+  end
+
+  -- the one that was meant is gone, and another one has moved up into its place
+  if work.only and (GetInboxNumItems()) < ask.count then
+    work.only.index = 0
+  end
+
+  work.ask, work.tries = nil, 0
+end
+
+-- Nothing comes back any more: the mailbox has gone deaf. The Toolbelt opens a new one, and for all others a click on the mailbox does the same.
+local function Deaf()
+  if TP.Owns("mail") and work.anew < 2 then
+    local ok, _, rest = TP.OpenPart("mail", true)
+
+    if ok or rest then
+      Diary(ok and "a new mailbox" or "a new mailbox in a moment")
+      work.anew, work.ask, work.tries = work.anew + (ok and 1 or 0), nil, 0
+      work.opening = { at = GetTime(), till = GetTime() + (ok and COMES or rest), later = not ok }
+      TP.Changed()
+
+      return
+    end
+  end
+
+  local how, onDone = { money = work.moneyOnly, kind = work.kind, delete = work.delete, only = work.only }, work.onDone
+
+  Stop(DEAF)
+  wanted = { at = GetTime(), onDone = onDone, what = how, long = GOES_ON }
 end
 
 -- Nothing left to do? What didn't work because of the server gets one more chance, it may just have been busy.
@@ -402,88 +606,153 @@ local function Again()
   return some
 end
 
-local Step
+-- What to do when nothing is left on the list. There can be more than the game shows at once: it asks for them until they come. Returns true when that was all.
+local function Finished()
+  if behind > 0 and not work.only and (GetInboxNumItems()) < SHOWN and GetTime() <= (work.till or GetTime()) + LATE then
+    work.till = work.till or max(GetTime(), fetched + REFRESH)
 
-function Step()
-  if not work then
-    return
-  elseif not open then
-    return Stop("You have closed the mailbox.")
-  elseif not Ready() then
-    return TP.After(TICK, Step)
+    if GetTime() >= (work.again or 0) then
+      work.again = GetTime() + 2
+      CheckInbox()
+    end
+  elseif Again() then
+    work.till = nil
+  else
+    return true
   end
 
-  if work.ask then
-    local ask = work.ask
-    local ok, reason = Answered()
+  return false
+end
+
+-- one look: has something happened, and what's next? Returns false when it's over.
+local function Look()
+  local ask, now = work.ask, GetTime()
+
+  if now >= (work.paint or 0) then
+    work.paint = now + 0.5
+    TP.Changed()
+  end
+
+  if work.opening then
+    if open and opened > work.opening.at then
+      work.opening, work.visit = nil, opened            -- it's there, and its list is on the way
+    elseif now > work.opening.till and work.opening.later then
+      work.opening = nil
+      Deaf()
+    elseif now > work.opening.till then
+      work.opening, work.anew = nil, 2
+      Deaf()
+    end
+
+    return work ~= nil
+  elseif not open then
+    Stop("You have closed the mailbox.")
+    return false
+  elseif not Ready() then
+    return true
+  end
+
+  if ask and ask.leaves then
+    if not Leaving(ask) or now > ask.leaves then
+      Through(ask)
+    end
+  elseif ask then
+    local ok, reason, words = Answered()
+    local soon, late = Patience()
 
     if ok then
-      work.items = work.items + (ask.kind == "item" and 1 or 0)
-      work.notes = work.notes + (ask.kind == "note" and ask.head.kind ~= "support" and 1 or 0)
-      work.letters = work.letters + (ask.kind == "note" and ask.head.kind == "support" and 1 or 0)
+      Got(ask)
 
-      -- the one that was meant is gone, and another one has moved up into its place
-      if work.only and (GetInboxNumItems()) < ask.count then
-        work.only.index = 0
+      if not ask.leaves then
+        Through(ask)
       end
-
-      if ask.sale then
-        TP.SaveSale(ask.sale.name, ask.sale.price)
-        TP.LearnCut(ask.sale.price, ask.sale.share)
-        work.sales = work.sales + 1
-      end
-      work.ask, work.tries = nil, 0
-      TP.Changed()
-    elseif ok == false or GetTime() - ask.at > ANSWER then
+    elseif ok == false then
       -- once more after a moment, then this one stays where it is and the others go on
-      work.ask, work.tries, work.rest = nil, work.tries + 1, GetTime() + 1
+      Diary("%s %s: %s", ask.head.kind, ask.kind, reason)
+      work.ask, work.tries, work.rest, work.silent = nil, work.tries + 1, now + 0.7, 0
+      work.words = words or work.words
 
-      if work.tries >= 2 or reason and reason ~= "error" then
-        Skip(Key(ask.head, ask.place or ask.kind), reason or "error")
+      if work.tries >= 2 or reason ~= "error" and reason ~= "words" then
+        Skip(Key(ask.head, ask.place or ask.kind), reason)
         work.tries, work.rest = 0, 0
       end
+    elseif now - ask.at > late then
+      Diary("%s %s: no answer", ask.head.kind, ask.kind)
+      work.ask, work.tries, work.silent = nil, 0, work.silent + 1
+
+      -- Is it only this one? The next one shows that. When that one stays silent, too, it's the mailbox.
+      if work.silent == 1 then
+        Skip(Key(ask.head, ask.place or ask.kind), "error")
+        work.doubt = Key(ask.head, ask.place or ask.kind)
+      else
+        if work.doubt then
+          work.skip[work.doubt], work.doubt = nil, nil
+        end
+
+        Deaf()
+
+        return work ~= nil
+      end
+    elseif now - ask.at > soon and not ask.again and ask.kind ~= "note" then
+      ask.again, work.twice = now, now + 8
+      Diary("%s %s: asked again", ask.head.kind, ask.kind)
+      Send(ask)
     end
   end
 
-  if not work.ask and GetTime() >= work.rest then
+  if not work.ask and now >= work.rest then
     local kind, index, head, place = Next()
 
     if not kind then
-      -- there are more than the game shows at once: ask for them until they come
-      if behind > 0 and not work.only and (GetInboxNumItems()) < SHOWN and GetTime() <= (work.till or GetTime()) then
-        work.till = work.till or GetTime() + REFRESH
-
-        if GetTime() >= (work.again or 0) then
-          work.again = GetTime() + 5
-          CheckInbox()
-        end
-      elseif Again() then
-        work.till = nil
-      else
-        return Stop()
+      if Finished() then
+        Stop()
+        return false
       end
     elseif kind ~= "wait" then
-      work.ask = { kind = kind, index = index, place = place, head = head, at = GetTime(), mark = TP.Mark(),
-        count = (GetInboxNumItems()) }
-      work.till, work.unknown = nil, 0
+      work.ask = { kind = kind, index = index, place = place, head = head, items = head.items, at = now, count = (GetInboxNumItems()), sale = kind == "money" and Sale(index) or nil }
+      work.till, work.asks = nil, work.asks + 1
 
-      if kind == "money" then
-        work.ask.sale = Sale(index)
-        TakeInboxMoney(index)
-      elseif kind == "item" then
-        TakeInboxItem(index, place)
-      else
-        DeleteInboxItem(index)
+      if kind ~= "note" then
+        TP.Safe(function() work.ask.notes = TP.MailNotes(kind, index, place) end)
       end
+
+      Send(work.ask)
     end
   end
 
-  TP.After(TICK, Step)
+  return true
+end
+
+local function Step()
+  if not work then
+    return
+  end
+
+  local mine, goes = work, false
+
+  -- A mistake in here must not leave it standing around for ever: that one mail stays, and the others go on.
+  if not TP.Safe(function() goes = Look() end) and work == mine then
+    work.broken = (work.broken or 0) + 1
+    goes = work.broken < 5
+
+    if work.ask then
+      Skip(Key(work.ask.head, work.ask.place or work.ask.kind), "error")
+      work.ask, work.tries = nil, 0
+    end
+
+    if not goes then
+      Stop("Something went wrong with a mail, so I've stopped.")
+    end
+  end
+
+  if goes and work == mine then
+    TP.After(TICK, Step)
+  end
 end
 
 -- Takes everything, or only a part of it. what: nil or { money = true: leaves the items where they are, kind = only this kind of mail, delete = true: letters
 -- from support go when they're empty, only = one of TP.Mails() }. onDone(work, why): work has money, items, sales, notes and letters, and left, that's a
--- table of reasons with the number of mails: "cod", "full", "unique", "cap" or "error".
+-- table of reasons with the number of mails: "cod", "full", "unique", "cap", "words" or "error".
 function TP.OpenMail(what, onDone)
   if not open then
     return false, "Open a mailbox first."
@@ -492,8 +761,10 @@ function TP.OpenMail(what, onDone)
   end
 
   what = what or {}
+  wanted = nil
   work = { running = true, before = GetMoney(), items = 0, sales = 0, notes = 0, letters = 0, tries = 0, rest = 0, skip = {}, moneyOnly = what.money, kind = what.kind,
-    delete = what.delete, only = what.only and { index = what.only.index, name = what.only.name }, visit = opened, onDone = onDone or function() end }
+    delete = what.delete, only = what.only and { index = what.only.index, name = what.only.name }, visit = opened, onDone = onDone or function() end, began = GetTime(), asks = 0, answers = 0, slowest = 0,
+    silent = 0, anew = 0, late = 0, diary = {}, shown = (GetInboxNumItems()), more = behind, belt = TP.Owns("mail") }
   Step()
   TP.Changed()
 
@@ -513,12 +784,28 @@ function TP.Mailing()
   return work, work and work.till and max(0, floor(work.till - GetTime())) or nil
 end
 
+-- what holds it up right now, in words, or nil when it isn't held up
+function TP.MailWaits()
+  local ask = work and work.ask
+
+  if not work then
+    return nil
+  elseif work.opening then
+    return "The mailbox has stopped answering, so I'm opening a new one..."
+  elseif not Ready() then
+    return "Looking into your mailbox..."
+  elseif ask and not ask.leaves and GetTime() - ask.at > PATIENCE then
+    return "The server takes its time with this one..."
+  end
+end
+
 local REASONS = {
   cod = { "wants money (cash on delivery)", "want money (cash on delivery)" },
   full = { "doesn't fit into your bags", "don't fit into your bags" },
   unique = { "has something that you can only have one of", "have something that you can only have one of" },
   cap = { "has more gold than you can carry", "have more gold than you can carry" },
   error = { "didn't open because of a problem on the server", "didn't open because of a problem on the server" },
+  words = { "stays, and the game says", "stay, and the game says" },
 }
 
 -- one line about what has been taken
@@ -558,7 +845,7 @@ function TP.MailLeft(done, now)
     local count = done.left[reason]
 
     if count and not (now and reason == "cod") then
-      lines[#lines + 1] = format("%s %s.", TP.Plural(count, "mail"), words[count == 1 and 1 or 2])
+      lines[#lines + 1] = format(reason == "words" and "%s %s: %s" or "%s %s.", TP.Plural(count, "mail"), words[count == 1 and 1 or 2], done.words or "")
     end
   end
 
@@ -619,19 +906,54 @@ function TP.PayMail(mail, done)
 end
 
 -- With the Toolbelt's mailbox: opens it and takes everything. Returns false and why not.
-local wanted                            -- since when, and what to do afterwards
-
-function TP.MailFromHere(onDone)
+function TP.MailFromHere(onDone, what)
   if open then
-    return TP.OpenMail(nil, onDone)
+    return TP.OpenMail(what, onDone)
   end
 
   local ok, why = TP.OpenPart("mail")
 
-  wanted = ok and { at = GetTime(), onDone = onDone } or nil
+  wanted = ok and { at = GetTime(), onDone = onDone, what = what } or nil
 
   return ok, why
 end
+
+-- The game hands out the next mails a minute after the last list. When the interface has been loaded anew it has no list at all, so it gets one right away. It goes on by itself after that, with the
+-- Toolbelt's mailbox, and for everybody else with a click on the mailbox.
+function TP.MailReload()
+  TP.me.mailagain = { at = time(), kind = work and work.kind, money = work and work.moneyOnly }
+  ReloadUI()
+end
+
+TP.OnStart(function()
+  local job, tries = TP.me.mailagain, 0
+
+  TP.me.mailagain = nil
+
+  if type(job) ~= "table" or time() - (tonumber(job.at) or 0) > GOES_ON then
+    return
+  end
+
+  wanted = { at = GetTime(), onDone = TP.MailDone, what = { kind = job.kind, money = job.money }, long = GOES_ON }
+
+  local function Try()
+    local owns = TP.Owns("mail")
+
+    tries = tries + 1
+
+    if open or work or not wanted then
+      return
+    elseif owns and TP.OpenPart("mail", true) or owns == false or tries > 15 then
+      if not owns then
+        TP.Tell("Click on the mailbox, then I go on with the rest of your mail.")
+      end
+    else
+      TP.After(1, Try)                  -- the server hasn't said yet what you own
+    end
+  end
+
+  TP.After(1.5, Try)
+end)
 
 -- The game's own mail window stays shut, the page Mail takes its place. It opens when it hears that there's a mailbox, so it doesn't hear that any more. Without the tick
 -- on the page it's back.
@@ -690,7 +1012,7 @@ local function Watch()
 end
 
 TP.On("MAIL_SHOW", function()
-  local job, again = wanted, open
+  local job, again, goes = wanted, open, work ~= nil
 
   open, opened, listed, behind, wanted, list, unseen = true, GetTime(), nil, 0, nil, nil, 0
   TP.Changed()
@@ -715,9 +1037,17 @@ TP.On("MAIL_SHOW", function()
     end
   end
 
-  if job and GetTime() - job.at < 12 then
-    TP.After(0.1, function() TP.OpenMail(nil, job.onDone) end)
-  elseif TP.opt.post and not (_G.MooHerdTip and _G.MooHerdTip:IsShown()) then
+  if goes then
+    return                              -- a new one for what's going on, see Deaf
+  elseif job and GetTime() - job.at < (job.long or 12) then
+    TP.After(0.1, function() TP.OpenMail(job.what, job.onDone) end)
+
+    if not job.long then
+      return
+    end
+  end
+
+  if TP.opt.post and not (_G.MooHerdTip and _G.MooHerdTip:IsShown()) then
     came = came and again or not TP.Visible() and not TP.IsOut("mail")
     TP.Go("mail")
 
@@ -729,6 +1059,12 @@ TP.On("MAIL_SHOW", function()
 end)
 
 TP.On("MAIL_CLOSED", function()
+  -- the old one goes when the Toolbelt opens a new one
+  if work and work.opening then
+    open = false
+    return
+  end
+
   local alone = came and open and TP.Current() == "mail" and not TP.IsOut("mail")
 
   open, came = false, false

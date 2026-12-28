@@ -71,12 +71,14 @@ local function TickAll()
 end
 
 local function PostTicked()
-  if not TP.AtAuction() then
+  if TP.PostingAll() and TP.PostingAll().wait then
+    return TP.PostingAll().wait()       -- the game wants a click for each one
+  elseif not TP.AtAuction() then
     return TP.OpenAuction()
   end
 
-  local ok, why = TP.PostItems((Ticked("post")), function(up, sum, stay)
-    TP.Tell(format("%s up. When all of them sell, you get %s after the fee.", TP.Plural(up, "auction"), TP.Money(sum)))
+  local ok, why = TP.PostItems((Ticked("post")), function(up, sum, stay, stopped)
+    TP.Tell(format("%s up. When all of them sell, you get %s after the fee.%s", TP.Plural(up, "auction"), TP.Money(sum), stopped and " " .. stopped or ""), stopped)
 
     for _, line in ipairs(stay) do
       TP.Say("Not posted, %s", line)
@@ -226,11 +228,11 @@ local function RefreshClean()
     or #vendor == 0 and None("vendor", "Nothing for the vendor", "Tick what to sell")
     or not shop and format("%d for the next vendor", #vendor) or format("Sell %d for %s", #vendor, TP.Money(worth)))
   UI.Enable(clean.sell, shop and #vendor > 0 and not selling)
-  clean.post:SetText(posting and format("Posting %d of %d", min(posting.at, posting.all), posting.all)
+  clean.post:SetText(posting and format(posting.wait and "Post the next one, %d of %d" or "Posting %d of %d", min(posting.at, posting.all), posting.all)
     or #post == 0 and None("post", "Nothing to post", "Tick what to post")
     or not house and format("%d for the auction house", #post) or not TP.AtAuction() and "Open the auction house"
     or format("Post %d for %s", #post, TP.Money(sum)))
-  UI.Enable(clean.post, house and #post > 0 and not posting and not TP.Posting())
+  UI.Enable(clean.post, posting and posting.wait or house and #post > 0 and not posting and not TP.Posting())
   clean.delete:SetText(#delete == 0 and None("delete", "Nothing to throw away", "Tick what to throw away")
     or format("Throw away %s", TP.Plural(#delete, "quest item")))
   UI.Enable(clean.delete, #delete > 0)

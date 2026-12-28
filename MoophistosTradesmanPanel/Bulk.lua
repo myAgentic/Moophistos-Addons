@@ -51,6 +51,8 @@ local function Needed()
   return needed, folded
 end
 
+TP.Needed = Needed
+
 -- Is a headline of your quest log folded up? Then nobody knows which materials your contracts still want, and those stay here.
 function TP.BulkBlind()
   return (select(2, Needed())) and TP.opt.bulkgoods or false

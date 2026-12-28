@@ -80,8 +80,13 @@ local function Hear(text)
   heard[text], count = newest, count + 1
 end
 
+local red                               -- the last of its red ones: { number, words }
+
 TP.On("CHAT_MSG_SYSTEM", Hear)
-TP.On("UI_ERROR_MESSAGE", Hear)
+TP.On("UI_ERROR_MESSAGE", function(text)
+  Hear(text)
+  red = type(text) == "string" and { newest, text } or red
+end)
 
 -- the number of the last message so far, to be asked for right before something is sent to the server
 function TP.Mark()
@@ -90,6 +95,11 @@ end
 
 function TP.Heard(text, since)
   return text and heard[text] and heard[text] > since or false
+end
+
+-- the last red words that came after a mark, whatever they are, or nil
+function TP.Scolded(since)
+  return red and red[1] > since and red[2] or nil
 end
 
 -- the first of the game's messages, by the names of their texts, that came after a mark
@@ -1215,6 +1225,8 @@ end
 local posting
 
 -- what: { key, stack, stacks, unit, hours }. done(stacks that are up, why it isn't all of them)
+TP.WANTS_CLICK = "The game didn't let me post it. Try it on the page Sell."
+
 function TP.Post(what, done)
   if not open then
     return done(0, "Open the auction house first.")
@@ -1261,7 +1273,7 @@ function TP.Post(what, done)
     if problem or failure then
       return false, problem or failure
     elseif blocked then
-      return false, "The game didn't let me post it. Try it on the page Sell."
+      return false, TP.WANTS_CLICK
     end
 
     -- a single one has no progress of its own, but it leaves the bags

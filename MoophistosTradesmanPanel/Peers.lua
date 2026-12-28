@@ -92,6 +92,8 @@ function TP.PutPeer(place, want, key, count, gold, text, name, lasso)
 
   if not id then
     return nil, "Pick the item first. Type a part of its name, or click it with Shift."
+  elseif TP.Tome(id) and TP.Binds(id) then
+    return nil, "That tome binds when it's picked up, so nobody can sell one."
   elseif count < 1 or count > MANY then
     return nil, format("Between 1 and %s pieces, please.", TP.Number(MANY))
   elseif gold > MOST then

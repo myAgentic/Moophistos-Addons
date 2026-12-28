@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.1
+Moophisto's Tradesman Panel 1.5.2
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -26,6 +26,23 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
+
+NEW IN 1.5.2
+
+- "Collect all mail" could get stuck. An emptied mail stays on the list until the game has thrown it away, and the panel used to go on before
+  that. So it asked for some things twice, and then it waited for answers that never came. Now it waits for the right moment. When the
+  mailbox itself stops answering, the panel opens the Toolbelt's one again, or it asks you for a click on the mailbox, and goes on with the
+  rest. A single mail that the server refuses stays where it is, and the others still come. Does it still hang for you? Then tell me what the
+  line at the bottom of the page Mail says.
+- More than 50 mails: the game only hands out 50 at a time, and the next ones a minute later. The page counts down to that. "Faster: reload"
+  reloads the interface. Then the game hands them out right away, and the panel goes on by itself.
+- Sell: each thing in your bags has a box for a tick, and one button puts everything with a tick up for sale, each one just below the
+  cheapest. The box at the top ticks all that may go, now and from now on. What doesn't bring at least 10% more than a vendor pays, after the
+  auction house's fee, stays in your bags. You can change that number. What you keep, what you still need yourself and what your contracts
+  are waiting for never goes.
+- Some tomes bind when they're picked up, like Prismatic Beams. The panel reads that from their tooltip and says so: no price, no lasso and no
+  request for them, only where they drop.
+- The history doesn't write down a sale twice any more when the server is slow.
 
 NEW IN 1.5.1
 
@@ -84,6 +101,10 @@ Player market
 Sell
   My bags      Each thing with what it brings, after the auction house's fee. Orange means that a vendor pays more. The price is filled in,
                and one click posts it. A right-click keeps something for good.
+               Many things at once: tick them at the left, and press "Sell". It looks up each price, goes just below the cheapest one, and
+               posts one after the other, in stacks as big as the last time. The box at the top ticks everything that may go, also what comes
+               into your bags later. A tick that you take out stays out. A dim box can't have a tick, and a click on it says why. "At least 10%
+               more than a vendor pays" is what has to be left after the fee, or the thing stays. The deposit is gone for what nobody buys.
   My auctions  Shows whether you are still the cheapest, and takes auctions back. "History" has everything that you've sold and bought and
                what came back, "By item" the sums: how often something sells, for how much, and what's left after your purchases. It's
                written down when you take the gold or the items out of the mail, with this panel or without it. How many pieces a sold
@@ -110,7 +131,8 @@ Echo tomes
   Lasso Tome   Lies in wait for a tome. Every line in TomeSearch has a box "Max price" with a recommended price in gray: take it or type
                your own, and press "Lasso". As long as the panel is open at the auction house, it looks again and again. When one costs that
                much or less, it rings and holds it ready: one click, and it's yours. "Not this one" means no to that price, so it only rings
-               again for something cheaper. "Cancel this lasso" and "Cancel all lassos" are right there, too.
+               again for something cheaper. "Cancel this lasso" and "Cancel all lassos" are right there, too. A tome that binds when it's
+               picked up can't be sold by anybody, so it has no lasso. "Find it yourself" shows the way to it.
   TomeRanks    All tomes, by price or by how many builds want them, and whether each one is a bargain, fair or overpriced.
 V affixes      Every affix of rank V that's for sale, whatever it's on, what it does, and whether you know it already. The purple line in
                the menu. See below.
@@ -124,7 +146,8 @@ Professions    "Read my professions" opens each of them once for a moment, witho
                left, and the button at the bottom does the next step.
 Mail           Your mailbox as one list, by kind, sorted however you like. One click takes the gold and items out of all mails, more than 50
                as well, or only out of one kind. Mail that wants money from you stays untouched. Letters with words in them stay until you
-               delete them, those from support go when you say so.
+               delete them, those from support go when you say so. The game shows 50 mails at a time and hands out the next ones after a
+               minute. "Faster: reload" skips that. If it ever hangs, the line at the bottom says what it's waiting for.
 Moo's Piggy Bank
   What it does Everything that the bank for all of your characters can do for you, with a switch for each part.
   Gold         All your characters and the bank. Puts away what is above the sum you want to keep, by itself if you like, and takes gold

@@ -31,7 +31,11 @@ end
 -- after collecting mail
 function TP.MailDone(done, why)
   TP.Tell(why or TP.MailSummary(done), why)
-  TP.BankAfterMail()
+
+  -- a mailbox that has to be opened once more comes before the bank
+  if not why then
+    TP.BankAfterMail()
+  end
 end
 
 local function CollectMail()

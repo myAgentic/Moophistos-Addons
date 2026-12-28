@@ -1279,7 +1279,10 @@ local function BuildLists(frame)
   part.shelf = UI.Button(frame, "", LEFT + 102, -318, 182, function() BN.Little.Switch(BN.Build()) end, "main", 22)
   UI.Tip(part.shelf, "Tomes for this life", "At level 1 Ebonhold lets you switch learned tomes on and off. This switches off what your build doesn't want, so that the right Echoes come up more often. Nothing gets lost: a tome "
     .. "that's off stays learned.")
-  UI.Tip(part.tomes, "Buy the missing tomes", "Goes straight to the auction house, to TomeSearch in Moophisto's Tradesman Panel. It shows the tomes that this build needs and you don't know yet.")
+  UI.Tip(part.tomes, "Buy the missing tomes", function()
+    return BN.Tongue("Goes straight to the auction house, to TomeSearch in Moophisto's Tradesman Panel. It shows the tomes that this build needs and you don't know yet.")
+      .. ((part.bound or 0) > 0 and "\n\n" .. BN.Speak(part.bound == 1 and "%d more binds when it's picked up, so nobody can sell it." or "%d more bind when they're picked up, so nobody can sell them.", part.bound) or "")
+  end)
   part.twice = CreateFrame("Frame", nil, frame)
   part.twice:SetPoint("TOPLEFT", LEFT, -343)
   part.twice:SetWidth(MAIN)
@@ -1496,7 +1499,7 @@ local function Below(build)
   local affixes = tab == "affixes" and reads
   local ready = affixes and own and #BN.Gear.Ready(build) or 0
   local at, of = BN.Gear.Round()
-  local missing, tomes, worn = 0, 0, BN.WornAffixes()
+  local missing, tomes, bound, worn = 0, 0, 0, BN.WornAffixes()
 
   if reads and build == BN.Build() then
     for _, family in ipairs(affixes and build.affixes or {}) do
@@ -1506,7 +1509,11 @@ local function Below(build)
     for _, wish in ipairs(tab == "echoes" and build.echoes or {}) do
       local echo = Echoes.Echo(wish.g, build.class)
 
-      tomes = tomes + (echo and not (Echoes.Unlocked(echo)) and 1 or 0)
+      if echo and not (Echoes.Unlocked(echo)) then
+        local binds = BN.BindsTome(echo)
+
+        tomes, bound = tomes + (binds and 0 or 1), bound + (binds and 1 or 0)
+      end
     end
   end
 
@@ -1527,6 +1534,7 @@ local function Below(build)
   part.shelf:Words(format("Switch %s", BN.Plural(shelf, "tome")))
   UI.Show(part.tomes, tomes > 0)
   part.tomes:Words(format("Buy the missing tomes (%d)", tomes))
+  part.bound = bound
   UI.Show(part.twice, affixes)
   UI.Show(part.foot, not affixes)
   part.anvil:SetText(affixes and own and (BN.Belt.CanSalvage() and "Enhance and Learn work right here, with your anvil." or "Enhance and Learn take the Portable Affix-Anvil, or an Enchanted Anvil's open window.") or "")

@@ -87,6 +87,12 @@ TP.TOURS = {
         return before.posted and not now.posting
       end,
       text = "Then it's up. The next thing in your bags is picked by itself, so you can go on like that." },
+    { page = "sell", at = { "ticks", "list" }, title = "Or many things in one go",
+      text = "Tick what you want to sell. The box at the top ticks everything that may go, now and from now on. A click on a dim box says why that thing stays." },
+    { page = "sell", at = { "least", "list" }, title = "Never too cheap",
+      text = "What doesn't bring at least that much more than a vendor pays stays in your bags. That's after the auction house's fee." },
+    { page = "sell", at = { "all", "list" }, title = "One button sells all of them",
+      text = "It looks up each price, goes just below the cheapest one, and posts one thing after the other. Stop it whenever you want." },
     { page = "mine", at = { "check" }, title = "Ask if you're the cheapest",
       text = "Do that later, from time to time. You can also take an auction back here, but then its deposit is gone." },
     { page = "mail", at = { "all" }, title = "Collect the gold",

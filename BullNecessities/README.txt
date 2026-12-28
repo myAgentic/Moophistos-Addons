@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.3.3 Beta
+Bull Necessities by Moophisto 1.3.4 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,23 @@ Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, M
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.3.4 BETA
+
+All of this is in Moophisto's Tradesman Panel, which comes with this addon:
+
+- "Collect all mail" could get stuck. An emptied mail stays on the list until the game has thrown it away, and the panel used to go on before
+  that. So it asked for some things twice, and then it waited for answers that never came. Now it waits for the right moment. When the
+  mailbox itself stops answering, it opens the Toolbelt's one again, or it asks you for a click on the mailbox, and goes on with the rest.
+  Does it still hang for you? Then tell me what the line at the bottom of the page Mail says.
+- More than 50 mails: the game only hands out 50 at a time, and the next ones a minute later. The page counts down to that, and "Faster:
+  reload" gets them right away.
+- Sell: each thing in your bags has a box for a tick, and one button puts everything with a tick up for sale. The box at the top ticks all
+  that may go, now and from now on. What doesn't bring at least 10% more than a vendor pays, after the auction house's fee, stays in your
+  bags. You can change that number. What you keep, what you still need yourself and what your contracts are waiting for never goes.
+- Some tomes bind when they're picked up, like Prismatic Beams, so nobody can sell one. The panel says so now, and offers no lasso and no
+  request for them. "Buy the missing tomes" in By the Tomes doesn't count them any more, and its tooltip says how many there are.
 
 
 NEW IN 1.3.3 BETA
@@ -555,6 +572,7 @@ MOOPHISTO'S TRADESMAN PANEL, PROFESSIONS AND MOORANKS
 - Moophisto's Tradesman Panel has two doors, one for buying, selling and gold and one for the professions. MooRanks is for guild leaders and
   officers. Both are modules in folders of their own, because they also exist as standalones. Their windows take the place of this one, and
   the tab on top of them leads back. Your prices, wishlists and lassos stay where they are. Their own READMEs have the rest.
+- On the page Sell you can tick everything in your bags that may go, and one button puts all of it up for sale.
 - Professions also has "Call board": what the daily profession contracts are known to ask for, how many you have, and who can make it.
 
 

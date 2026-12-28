@@ -11,6 +11,8 @@ local PAUSE = 0.18                      -- seconds between two items at the vend
 
 local atVendor = false
 local selling, posting
+local clicks = false                    -- does the game want a click for each auction?
+local PATIENT = 45                      -- seconds until nobody seems to click any more
 
 -- is a vendor's window open? Without one, using an item would really use it.
 function TP.AtVendor()
@@ -269,9 +271,38 @@ function TP.Selling()
   return selling
 end
 
+-- in what sizes something goes up for sale: { { pieces in each, how many of those }, ... }. The size is the one that you've used the last time, or a full stack. The rest goes up on its own.
+local function Sizes(item, count)
+  local id, sizes = TP.Id(item.key), {}
+  local most = item.stack or 1
+  local size = max(1, math.min(TP.realm.stacks[id] or most, most))
+
+  -- The game can't tell apart several of the same thing with different endings, so those go up one at a time
+  if item.mixed or id ~= tonumber(item.key) then
+    for index = 1, count do
+      sizes[index] = { 1, 1 }
+    end
+
+    return sizes
+  end
+
+  if count >= size then
+    sizes[1] = { size, math.floor(count / size) }
+  end
+
+  if count % size > 0 then
+    sizes[#sizes + 1] = { count % size, 1 }
+  end
+
+  return sizes
+end
+
 -- Posts items at the auction house, one after the other: looks up the price of each, and leaves out what a vendor pays more for.
--- done(number of auctions, copper that they bring when all of them sell, lines about those that stay)
-function TP.PostItems(list, done)
+-- done(number of auctions, copper that they bring when all of them sell, lines about those that stay, why it has stopped before the end)
+-- ticked: these are the ones with a tick on the page Sell. They go up in stacks, each has the count that may go, and what has to be in it for you is the number on that page. All others are tomes
+-- that you know, and nobody needs two of the same one, so they go up one by one.
+-- When the game only lets an auction through right after a click, TP.PostingAll().wait is the function that goes on with the next one, and the button of the page has to call it.
+function TP.PostItems(list, done, ticked)
   if not TP.AtAuction() then
     return false, "Open the auction house first."
   elseif posting then
@@ -290,17 +321,19 @@ function TP.PostItems(list, done)
 
   posting = { all = #keys, at = 0 }
 
-  local function Next()
+  local function Next(why)
     at = at + 1
     posting.at = at
 
     local item = all[keys[at]]
 
-    if not item or not TP.AtAuction() then
-      posting = nil
-      TP.Changed()
+    why = why or posting.stop and "Stopped." or item and not TP.AtAuction() and "The auction house is closed, so the rest is still in your bags." or nil
 
-      return done(up, sum, stay)
+    if not item or why then
+      posting = nil
+      TP.Turn()
+
+      return done(up, sum, stay, why)
     end
 
     posting.name = item.name
@@ -311,10 +344,16 @@ function TP.PostItems(list, done)
       local count = TP.CountItem(item.key)
       local where, _, reason
 
+      count = ticked and math.min(count, item.count) or count
+
       if unit then
         local usual = TP.TooCheap(basis or item.key, unit, #rows)
 
-        where, _, reason = TP.Where(item.key, false, unit)
+        if not ticked then
+          where, _, reason = TP.Where(item.key, false, unit)
+        elseif not TP.Pays(unit, TP.Vendor(item.link)) then
+          where, reason = "vendor", TP.PaysWords(unit, TP.Vendor(item.link))
+        end
 
         if usual then
           why = format("It usually costs %s, and right now only %s. Post it on the page Sell if you still want to.", TP.Money(usual), TP.Money(unit))
@@ -322,22 +361,58 @@ function TP.PostItems(list, done)
       end
 
       if why or not unit or where == "vendor" or count < 1 then
-        stay[#stay + 1] = format("%s: %s", item.link, why or not unit and "Nobody sells one, so I don't know a good price."
-          or count < 1 and "It isn't in your bags any more." or reason)
+        stay[#stay + 1] = format("%s: %s", item.link, why or not unit and (TP.Affix(item.key) and "Nobody sells this V right now, so it needs a price of your own."
+          or "Nobody sells one, so I don't know a good price.") or count < 1 and "It isn't in your bags any more." or reason)
 
         return TP.After(0.1, Next)
       end
 
-      -- one by one, nobody needs two of the same tome
-      TP.Post({ key = item.key, stack = 1, stacks = count, unit = unit, hours = TP.opt.hours }, function(number, problem)
-        up, sum = up + number, sum + TP.Net(unit) * number
+      local sizes, turn = ticked and Sizes(item, count) or { { 1, count } }, 0
 
-        if problem then
-          stay[#stay + 1] = format("%s: %s", item.link, problem)
+      local function One(clicked)
+        local size = sizes[turn + 1]
+
+        if not size or posting.stop or not TP.AtAuction() then
+          return TP.After(0.3, Next)
+        elseif clicks and not clicked then
+          local mine = posting
+
+          local function Go()
+            mine.wait = nil
+            One(true)
+          end
+
+          mine.wait = Go
+          TP.Changed()
+
+          return TP.After(PATIENT, function()
+            if posting == mine and mine.wait == Go then
+              mine.stop = true
+              Go()
+            end
+          end)
         end
 
-        TP.After(0.3, Next)
-      end)
+        turn = turn + 1
+
+        TP.Post({ key = item.key, stack = size[1], stacks = size[2], unit = unit, hours = TP.opt.hours }, function(number, problem)
+          up, sum = up + number, sum + TP.Net(unit) * number * size[1]
+
+          if not problem then
+            return TP.After(0.2, One)
+          elseif problem == TP.WANTS_CLICK and not clicked then
+            clicks, turn = true, turn - 1
+
+            return One()
+          end
+
+          stay[#stay + 1] = format("%s: %s", item.link, problem)
+          -- without gold for the deposit the others don't go up either
+          TP.After(0.3, function() Next(ticked and problem == ERR_NOT_ENOUGH_MONEY and "You don't have enough gold for the deposit." or nil) end)
+        end)
+      end
+
+      One()
     end, true)
   end
 
@@ -349,6 +424,25 @@ end
 function TP.PostingAll()
   return posting
 end
+
+-- the one that's just going up still does, and no other one after it
+function TP.StopPosting()
+  if posting then
+    posting.stop = true
+
+    if posting.wait then
+      posting.wait()
+    end
+
+    TP.Changed()
+  end
+end
+
+TP.On("AUCTION_HOUSE_CLOSED", function()
+  if posting and posting.wait then
+    TP.After(0, posting.wait)
+  end
+end)
 
 -- Throws items away for good. The window asks first, with their names. Returns how many are gone.
 function TP.DeleteItems(list)

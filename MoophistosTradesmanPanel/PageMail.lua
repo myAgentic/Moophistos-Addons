@@ -245,6 +245,11 @@ local function Build(page)
 
   view.bar = UI.Bar(page)
   view.all = UI.Big(UI.Push(view.bar, "", TP.WIDE - 178, -8, 170, CollectKind))
+  view.again = UI.Quiet(UI.Push(view.bar, "Faster: reload", TP.WIDE - 312, -13, 126, TP.MailReload))
+  UI.Tip(view.again, "Faster: reload", function()
+    return "The game only hands out 50 mails at a time, and the next ones a minute after the last list. After a reload of the interface it does that right away.\n\n"
+      .. (TP.Owns("mail") and "I open your mailbox again and go on by myself." or "Click on the mailbox after that, and I go on by myself.")
+  end)
   TP.Letter.Build(page)
 end
 
@@ -257,7 +262,7 @@ local function Stays(box, last)
   elseif box.stuck then
     return "The game shows 50 mails at once, and all of these stay. Delete some of them, then the next ones come."
   elseif box.behind > 0 then
-    return format("%s more wait behind these. They come by themselves.", TP.Number(box.behind))
+    return format("%s more wait behind these. The game shows 50 at a time.", TP.Number(box.behind))
   elseif box.kinds.cod.count > 0 and kind ~= "cod" then
     return TP.Plural(box.kinds.cod.count, "mail wants money and stays", "mails want money and stay") .. "."
   end
@@ -271,14 +276,16 @@ local function RefreshBar(box, work, wait)
 
   if work then
     view.most = max(view.most or 1, box and box.todo or 0, 1)
-    bar:Write(box and format("%s left", TP.Plural(box.todo, "mail")) or "One moment...", wait and format("The next ones come within a minute, %s left to wait.", UI.Time(wait))
-      or TP.MailSummary(work), "", picture)
+    bar:Write(box and format("%s left", TP.Plural(box.todo, "mail")) or "One moment...", wait and (wait > 0 and format("The game hands out the next ones in %s.", UI.Time(wait))
+      or "The next ones have to come any moment now.") or TP.MailWaits() or TP.MailSummary(work), "", picture)
     view.all:SetText("Stop")
+    UI.Show(view.again, wait and wait > 5)
 
     return UI.Enable(view.all, true)
   end
 
   view.most = nil
+  UI.Show(view.again, false)
 
   local last = TP.lastMail
   local ready = one and one.ready or 0

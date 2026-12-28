@@ -312,6 +312,42 @@ function TP.Tome(item)
   return byItem and byItem[tonumber(item) or 0] or nil
 end
 
+-- Does a tome bind to whoever picks it up? Then nobody can sell one, and nobody can buy one. Only its tooltip says so, and that's read as soon as the game knows the tome. true, false, or nil for
+-- "nobody knows yet". One that has been seen for sale can't be like that.
+local BOUND = { [301492] = true }       -- Prismatic Beams, known before its tooltip is
+
+-- quiet: only what's known already, without asking the server
+function TP.Binds(item, quiet)
+  local known, price = TP.realm.binds[item], TP.Price(tostring(item))
+
+  if price and price.count > 0 then
+    return false
+  elseif known == nil and GetItemInfo(item) then
+    known = false
+
+    for index, text in ipairs(TP.ReadTip("item:" .. item)) do
+      known = known or index > 1 and index < 7 and text == ITEM_BIND_ON_PICKUP
+    end
+
+    TP.realm.binds[item] = known
+
+    -- a lasso that's out for one never catches anything
+    if known and TP.me.lasso[item] then
+      TP.SetLasso(item, nil, true)
+      TP.LassoPeer(item)
+      TP.Say("The lasso for %s is off. That tome binds when it's picked up, so nobody can sell one.", TP.Tome(item) and TP.Tome(item).name or "a tome")
+    end
+  elseif known == nil then
+    known = BOUND[item]
+
+    if not quiet then
+      TP.AskFor(item)
+    end
+  end
+
+  return known
+end
+
 -- can a class use the Echo of a tome?
 function TP.Suits(tome, class)
   local one = CLASS_BITS[class or ""]

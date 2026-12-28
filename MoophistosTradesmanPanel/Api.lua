@@ -38,6 +38,11 @@ function api.BuyTomes()
   TP.BuyTomes()
 end
 
+-- does a tome bind to whoever picks it up, so that nobody can sell one? true, false, or nil when nobody knows yet. quiet: without asking the server for it.
+function api.Binds(item, quiet)
+  return TP.realm and TP.Tome(item) and TP.Binds(item, quiet) or nil
+end
+
 -- any item, by the name that the game has for it
 function api.BuyNamed(name)
   if type(name) == "string" and name ~= "" then

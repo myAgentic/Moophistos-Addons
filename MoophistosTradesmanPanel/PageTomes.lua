@@ -88,11 +88,15 @@ local function SetWish(view, item, on, name)
   wishedAt, view.turn = -9, nil
 end
 
+local BINDS = "It binds when it's picked up, so nobody can sell one. You only get it yourself."
+
 -- What a tome asks for, compared to what it's worth: by how many builds want it, and by what it takes to get it yourself.
 local function Verdict(one)
   local wanted, low, worth = one.wanted, one.sale and one.low or nil, one.worth
 
-  if wanted and wanted.count == 0 then
+  if one.binds then
+    return UI.ORANGE .. "Can't be sold|r" .. (wanted and wanted.count > 0 and ", " .. TP.Plural(wanted.count, "build") or "")
+  elseif wanted and wanted.count == 0 then
     return low and low >= TP.LITTLE and UI.ORANGE .. "Overpriced, no build wants it|r" or UI.GREY .. "No build wants it|r"
   elseif not worth then
     return one.kind == "rare" and "A rare drop" or UI.GREY .. "From the open world|r"
@@ -116,7 +120,10 @@ local function Story(one)
   local wanted = one.wanted
   local by = wanted and TP.WantedBy(wanted)
 
-  if wanted and wanted.count == 0 then
+  if one.binds then
+    -- nobody pays for it, so only the part about where it is
+    return format("%s%s|r%s\n%s", UI.ORANGE, BINDS, wanted and wanted.count > 0 and format(" %d of %d builds want it.", wanted.count, wanted.of) or "", (string.gsub(one.text, "^You pay for [%a ]+: ", "")))
+  elseif wanted and wanted.count == 0 then
     return format("None of %d builds in the Echo journal wants it.\n%s", wanted.of, one.text)
   elseif not one.worth then
     return one.text
@@ -145,6 +152,8 @@ local function Row(tome, person)
     end
   end
 
+  -- the server is only asked about what's on the wishlist here, and about what one sees in Paint
+  one.binds = not one.sale and TP.Binds(tome.item, one.knows or not one.wish) or false
   one.kind, one.drop, one.text = TP.Worth(tome.item)
   one.source = TP.Source(tome.item)
   one.worth, one.wanted = TP.TomeWorth(tome.item)
@@ -286,7 +295,9 @@ local function Rows(view)
 end
 
 local function Price(one)
-  if one.sale then
+  if one.binds then
+    return UI.GREY .. "never|r"
+  elseif one.sale then
     return TP.Money(one.low)
   elseif one.low then
     return UI.GREY .. TP.Number(floor(one.low / 10000 + 0.5)) .. "g before|r"
@@ -343,7 +354,9 @@ end
 local function Throw(view, one)
   local item, copper = one.tome.item, Most(one)
 
-  if one.lasso then
+  if one.binds then
+    return TP.Tell(format("%s: %s", one.name, BINDS), true)
+  elseif one.lasso then
     TP.SetLasso(item, nil, true)
     view.turn = nil
     return TP.Tell(format("The lasso for %s is off.", one.name))
@@ -409,7 +422,9 @@ local ONE = "This one is for a tome: one catch, then it's off."
 local function LassoWords(one)
   local on, at = TP.Lassos()
 
-  if one.lasso and TP.Caught() == one.key then
+  if one.binds then
+    return UI.ORANGE .. "It binds when it's picked up, so there's never one for sale.|r"
+  elseif one.lasso and TP.Caught() == one.key then
     return UI.GREEN .. "Caught one! It's waiting for your click.|r"
   elseif one.lasso then
     local no = TP.LassoNo(one.tome.item)
@@ -599,11 +614,11 @@ local function RefreshSide()
 
   search.lines:Set(list)
 
-  local missing, sale, sum = 0, 0, 0
+  local missing, sale, sum, binds = 0, 0, 0, 0
 
   for _, one in ipairs(search.rows or {}) do
     if not one.knows then
-      missing, sale, sum = missing + 1, sale + (one.sale and 1 or 0), sum + (one.sale and one.low or 0)
+      missing, sale, sum, binds = missing + 1, sale + (one.sale and 1 or 0), sum + (one.sale and one.low or 0), binds + (one.binds and 1 or 0)
     end
   end
 
@@ -618,7 +633,8 @@ local function RefreshSide()
   search.bar:SetValue(all > 0 and not unsure and known / all or 0)
   search.sum:SetText(unsure and person and format("%sLog in with %s once, then I know which ones are there already.|r", UI.ORANGE, person.name)
     or missing == 0 and (all > 0 and UI.GREEN .. "Nothing is missing.|r" or build and build.bull and "No Echo in it needs a tome." or "")
-    or format("%d missing. %s", missing, sale > 0 and format("%d for sale, %s together.", sale, TP.Money(sum)) or not TP.realm.tomesAt and "Scan all at the auction house shows which ones are for sale." or "None of them is for sale."))
+    or format("%d missing. %s%s", missing, sale > 0 and format("%d for sale, %s together.", sale, TP.Money(sum)) or not TP.realm.tomesAt and "Scan all at the auction house shows which ones are for sale."
+    or "None of them is for sale.", binds > 0 and format(" %d can't be sold.", binds) or ""))
   UI.Show(search.drop, build and build.import)
 end
 
@@ -683,6 +699,9 @@ local function AddParts(view, row, at)
   row.unit = UI.Label(row, "GameFontNormalSmall", at[2], y - 2, 10)
   row.unit:SetText("g")
   UI.Tip(row.most, "Max price", "The most gold that you'd pay for this tome. A lasso never goes above it.")
+  row.never = UI.Label(row, "GameFontHighlightSmall", at[1] - 4, y - 3, 112)
+  row.never:SetHeight(12)
+  row.never:SetText(UI.GREY .. "Binds when picked up|r")
   row.lasso = UI.Flat(row, at[3], y, at[6], function()
     view.chosen = row.item
     Throw(view, row.item)
@@ -695,13 +714,19 @@ local function Paint(view, row, one, at)
     AddParts(view, row, at)
   end
 
+  if not one.sale and not one.binds and not one.knows and TP.Binds(one.tome.item) then
+    one.binds = true
+    TP.Turn()
+  end
+
   -- what is known needs no lasso and no sign
   if row.most then
     FillBox(row.most, one)
     row.lasso:Paint(one.lasso and "On" or "Lasso", one.lasso)
-    UI.Show(row.most, not one.knows)
-    UI.Show(row.unit, not one.knows)
-    UI.Show(row.lasso, not one.knows)
+    UI.Show(row.most, not one.knows and not one.binds)
+    UI.Show(row.unit, not one.knows and not one.binds)
+    UI.Show(row.lasso, not one.knows and not one.binds)
+    UI.Show(row.never, not one.knows and one.binds)
   end
 
   UI.Show(row.wish, not one.names and (one.wish or not one.knows))
@@ -913,7 +938,9 @@ local function RefreshFoot(view)
 
   local cheap = there and one.sale and one.low <= Most(one)
 
-  UI.Look(view.throw, (one.lasso or cheap) and "quiet" or "main")
+  UI.Look(view.throw, (one.lasso or cheap or one.binds) and "quiet" or "main")
+  UI.Enable(view.throw, not one.binds)
+  UI.Look(view.find, one.binds and "main" or "quiet")
   UI.Look(view.buy, cheap and "main" or "quiet")
   view.throw:SetText(one.lasso and "Cancel this lasso" or "Lasso Tome")
   view.words2:SetText(LassoWords(one))

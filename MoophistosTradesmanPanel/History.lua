@@ -138,9 +138,10 @@ local function Pieces(name, copper)
   return tonumber(match(Offers()[format("%s|%.0f", name, copper)] or "", "^(%d+)")) or 0
 end
 
--- Watching the mails. What is asked for is only written down once the server has given it.
+-- Watching the mails that another addon or your own hand empties. What is asked for is only written down once the server has given it. That comes in two steps: first the gold or the item is
+-- out, and a moment later the empty mail leaves the list. So a list that got shorter says nothing yet about the next one that has been asked for.
 
-local waiting = {}
+local waiting, leaving, last = {}, {}, 0          -- leaving: the empty ones that are still on the list, last: how many there were at the last look
 
 local function Alike(index)
   local _, _, sender, subject, _, cod = GetInboxHeaderInfo(index)
@@ -148,66 +149,95 @@ local function Alike(index)
   return format("%s/%s/%s", sender or "", subject or "", cod or 0)
 end
 
+local function Empty(index)
+  local _, _, _, _, money, _, _, items = GetInboxHeaderInfo(index)
+
+  return (money or 0) == 0 and (items or 0) == 0
+end
+
 local function Expect(index, place, save)
   -- a second try for the same thing
   for _, one in ipairs(waiting) do
-    if one.index == index and one.place == place and one.mail == Alike(index) and one.shown == GetInboxNumItems() then
+    if one.index == index and one.place == place and one.mail == Alike(index) then
       one.at = GetTime()
       return
     end
   end
 
-  waiting[#waiting + 1] = { index = index, place = place, mail = Alike(index), shown = (GetInboxNumItems()), at = GetTime(), save = save }
+  last = (GetInboxNumItems())
+  waiting[#waiting + 1] = { index = index, place = place, mail = Alike(index), at = GetTime(), save = save }
 end
 
-local function Given(one)
-  local shown = (GetInboxNumItems())
+local function Shift(from, by)
+  for _, list in ipairs({ waiting, leaving }) do
+    for _, one in ipairs(list) do
+      one.index = one.index > from and one.index + by or one.index
+    end
+  end
+end
 
-  if shown < one.shown or Alike(one.index) ~= one.mail then
-    return true, shown < one.shown
-  elseif one.place then
-    return not GetInboxItem(one.index, one.place)
+-- one mail less than before: which one was it?
+local function Gone()
+  for at, one in ipairs(leaving) do
+    if Alike(one.index) ~= one.mail or not Empty(one.index) then
+      table.remove(leaving, at)
+
+      return Shift(one.index, -1)
+    end
   end
 
-  return (select(5, GetInboxHeaderInfo(one.index)) or 0) == 0
+  -- not an empty one, so it has given everything and left at once
+  for round = 1, 2 do
+    for at, one in ipairs(waiting) do
+      if round == 2 or Alike(one.index) ~= one.mail then
+        table.remove(waiting, at)
+        TP.Safe(one.save)
+
+        return Shift(one.index, -1)
+      end
+    end
+  end
 end
 
 local function Look()
-  for index = #waiting, 1, -1 do
-    if GetTime() - waiting[index].at > PATIENCE then
-      table.remove(waiting, index)
+  local shown = (GetInboxNumItems())
+
+  for _, list in ipairs({ waiting, leaving }) do
+    for at = #list, 1, -1 do
+      if GetTime() - list[at].at > PATIENCE then
+        table.remove(list, at)
+      end
     end
   end
 
-  local at = 1
-
-  while waiting[at] do
-    local one = waiting[at]
-    local shown = (GetInboxNumItems())
-
-    if shown > one.shown then
-      one.index, one.shown = one.index + shown - one.shown, shown
+  if #waiting > 0 or #leaving > 0 then
+    -- new mail comes in at the front
+    if shown > last then
+      Shift(0, shown - last)
     end
 
-    local yes, gone = Given(one)
+    for _ = shown + 1, last do
+      Gone()
+    end
 
-    if yes then
-      table.remove(waiting, at)
-      TP.Safe(one.save)
+    for at = #waiting, 1, -1 do
+      local one = waiting[at]
 
-      -- the mails behind it have moved up
-      for _, other in ipairs(waiting) do
-        if gone then
-          other.shown = other.shown - 1
-          other.index = other.index > one.index and other.index - 1 or other.index
+      if Alike(one.index) == one.mail and (one.place and not GetInboxItem(one.index, one.place) or not one.place and (select(5, GetInboxHeaderInfo(one.index)) or 0) == 0) then
+        table.remove(waiting, at)
+        TP.Safe(one.save)
+
+        if Empty(one.index) then
+          leaving[#leaving + 1] = { index = one.index, mail = one.mail, at = GetTime() }
         end
       end
-    else
-      at = at + 1
     end
   end
+
+  last = shown
 end
 
+-- what gets written down when the gold in this mail comes out, or nil
 local function Money(index)
   local kind, name, other, bid, buyout = GetInboxInvoiceInfo(index)
   local money = select(5, GetInboxHeaderInfo(index)) or 0
@@ -222,10 +252,11 @@ local function Money(index)
       count = 1
     end
 
-    Expect(index, nil, function() Save("s", count, copper, money, name, other, key) end)
+    return function() Save("s", count, copper, money, name, other, key) end
   end
 end
 
+-- the same for the thing at this place in it
 local function Item(index, place)
   local kind, _, other, bid, buyout = GetInboxInvoiceInfo(index)
   local name, _, count = GetInboxItem(index, place)
@@ -239,9 +270,42 @@ local function Item(index, place)
   elseif sort == "buys" and kind == "buyer" then
     local copper = (bid or 0) > 0 and bid or buyout or 0
 
-    Expect(index, place, function() Save("b", count or 1, copper, copper, name, other, key) end)
+    return function() Save("b", count or 1, copper, copper, name, other, key) end
   elseif sort == "back" then
-    Expect(index, place, function() Save(word == "Expired" and "x" or "c", count or 1, 0, 0, name, "", key) end)
+    return function() Save(word == "Expired" and "x" or "c", count or 1, 0, 0, name, "", key) end
+  end
+end
+
+-- kind: "money", "item" or "all", as in Mail.lua. run(place, save) for each thing that will be written down.
+local function Each(kind, index, place, run)
+  local save = kind ~= "item" and Money(index)
+
+  if save then
+    run(nil, save)
+  end
+
+  for at = place or 1, kind == "money" and 0 or place or ATTACHMENTS_MAX_RECEIVE or 16 do
+    save = GetInboxItem(index, at) and Item(index, at)
+
+    if save then
+      run(at, save)
+    end
+  end
+end
+
+-- For "Collect all mail", which knows best when it has got something: what's to be written down then, as a list of functions
+function TP.MailNotes(kind, index, place)
+  local notes = {}
+
+  Each(kind, index, place, function(_, save) notes[#notes + 1] = save end)
+
+  return notes
+end
+
+-- somebody else takes something out
+local function Watch(kind, index, place)
+  if TP.taking ~= GetTime() then
+    TP.Safe(Each, kind, index, place, function(at, save) Expect(index, at, save) end)
   end
 end
 
@@ -251,17 +315,9 @@ local slot
 TP.On("NEW_AUCTION_UPDATE", function() slot = GetAuctionSellItemInfo() or slot end)
 
 TP.OnStart(function()
-  hooksecurefunc("TakeInboxMoney", function(index) TP.Safe(Money, index) end)
-  hooksecurefunc("TakeInboxItem", function(index, place) TP.Safe(Item, index, place) end)
-  hooksecurefunc("AutoLootMailItem", function(index)
-    TP.Safe(Money, index)
-
-    for place = 1, ATTACHMENTS_MAX_RECEIVE or 16 do
-      if GetInboxItem(index, place) then
-        TP.Safe(Item, index, place)
-      end
-    end
-  end)
+  hooksecurefunc("TakeInboxMoney", function(index) Watch("money", index) end)
+  hooksecurefunc("TakeInboxItem", function(index, place) Watch("item", index, place) end)
+  hooksecurefunc("AutoLootMailItem", function(index) Watch("all", index) end)
   hooksecurefunc("StartAuction", function(_, buyout, _, stack) Offer(GetAuctionSellItemInfo() or slot, buyout, stack) end)
 
   for name, text in pairs(Offers()) do

@@ -82,6 +82,27 @@ function BN.BuyNamed(name)
   Shopping("BuyNamed", name)
 end
 
+-- Do the tomes of an Echo bind to whoever picks them up? Then nobody sells one. The panel reads that from their tooltips. quiet: only what it knows already.
+function BN.BindsTome(echo, quiet)
+  local panel, all = There(), false
+
+  if not panel or type(panel.Binds) ~= "function" then
+    return false
+  end
+
+  for _, id in pairs(echo.ids) do
+    local ok, binds = pcall(panel.Binds, id + 100000, quiet)
+
+    if not ok or binds ~= true then
+      return false
+    end
+
+    all = true
+  end
+
+  return all
+end
+
 -- the tomes that the build is missing that you follow
 function BN.BuyTomes()
   Shopping("BuyTomes")
