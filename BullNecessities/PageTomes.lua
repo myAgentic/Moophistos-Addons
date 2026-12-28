@@ -34,6 +34,7 @@ local words = ""                        -- what you've typed to add something
 local askedAt = -LOOKING                -- when we've asked for the builds of others
 
 page.running = function() return BN.opt.echoes and BN.Build() ~= nil end
+page.has = function() return Echoes.OrbWords() end
 
 -- the hidden channel stays open while somebody looks at the builds of others
 function BN.TomesView()
@@ -129,7 +130,8 @@ end
 -- what following a build means, right after the click on it
 local function SayFollowing()
   BN.Say(not BN.opt.echoes and "The pointer says which Echoes of \"%s\" to pick." or BN.opt.ask and "When you level up I pick the Echoes of \"%s\". Each one waits for your click." or
-    "When you level up I take the Echoes of \"%s\" for you, the highest on its list first. You see each one %d seconds before, with a No.", BN.Build().name, BN.opt.think)
+    BN.opt.grace > 0 and "When you level up I take the Echoes of \"%s\" for you, the highest on its list first. You see each one %d seconds before, with a No." or
+    "When you level up I take the Echoes of \"%s\" for you at once, the highest on its list first. The chat says which one, and why.", BN.Build().name, BN.opt.grace)
 end
 
 local function Import()
@@ -1318,8 +1320,8 @@ function page.build(frame)
   end
 
   part.auto = UI.Tick(frame, "Take Echoes for me", 0, -325, SIDE, function(on) BN.opt.echoes = on end)
-  UI.Tip(part.auto, "Take Echoes for me", "When a choice comes up it says what it takes and why, waits a moment for your No, and takes it. While something on your list is missing it "
-    .. "rolls again, and keeps some rerolls for later. Your specialization at level 10 and an Echo from your memory that isn't on your list always stay yours.")
+  UI.Tip(part.auto, "Take Echoes for me", "When a choice comes up it takes what's highest on your list, at once. The chat says which one, and why. While something on your list is missing it "
+    .. "rolls again, and keeps some rerolls for later. In the settings you can have it ask about special choices, or give you a few seconds for a No.")
   part.autoTalents = UI.Tick(frame, "Learn talents for me", 0, -347, SIDE, function(on) BN.opt.talents = on end)
   UI.Tip(part.autoTalents, "Learn talents for me", "Puts new talent points where the build that you follow wants them. You see it a few seconds before, with a No. Without this the pointer "
     .. "has a button for it.")
@@ -1367,8 +1369,7 @@ local function DrawSwap(build, others)
   end
 
   part.swap.words:SetText(run and format("%s spent, %d for your build, %s left", BN.Plural(run.used, "orb"), #run.got, BN.Plural(BN.Swap.Left(), "orb")) or own and last and last.why
-    or count > 0 and format("%s not in this build, you have %s", BN.Plural(count, "Echo", "Echoes"), BN.Plural(Echoes.Orbs(), "orb")) or format("Nothing to swap, you have %s", BN.Plural(
-    Echoes.Orbs(), "orb")))
+    or count > 0 and format("%s not in this build, you have %s", BN.Plural(count, "Echo", "Echoes"), Echoes.OrbWords()) or format("Nothing to swap, you have %s", Echoes.OrbWords()))
   part.swap.all:Words(run and "Stop" or "Swap them all for me")
   part.swap.all:Look(run and "quiet" or "main")
   part.swap.all:Usable(run or not BN.Swap.Idle(build))
@@ -1668,8 +1669,8 @@ function page.refresh()
   part.autoTalents:Set(BN.opt.talents)
   part.foot:SetText(rival and BN.opt.echoes and UI.EMBER .. rival .. "|r" or BN.Build() and BN.opt.talents and not BN.Build().talents and tab == "talents" and UI.EMBER ..
     "The build that you follow has no talents yet, so I can't learn any. Click Talents, then Edit, to plan them.|r" or format(
-    "%s\n%s, the last %d stay for later. %s, %s.", not BN.Build() and "Follow a build first." or BN.opt.echoes and format(
-    "The bar says what it takes, and why. You have %d seconds for a No.", BN.opt.think) or "Off: the pointer says which one to pick.", BN.Plural(rerolls, "reroll"), BN.opt.keep, BN.Plural(
+    "%s\n%s. %s, the last %d stay for later. %s, %s.", not BN.Build() and "Follow a build first." or BN.opt.echoes and (BN.opt.grace > 0 and format(
+    "The bar says what it takes, and why. You have %d seconds for a No.", BN.opt.grace) or "They're taken at once. The chat says which one, and why.") or "Off: the pointer says which one to pick.", Echoes.OrbWords(), BN.Plural(rerolls, "reroll"), BN.opt.keep, BN.Plural(
     banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")) .. (places > 0 and " " .. BN.Speak("Locked for your next life: %d of %d.", kept, places) or ""))
   BN.HeadLine(BN.Build() and "You follow " .. BN.Build().name or "")
 end

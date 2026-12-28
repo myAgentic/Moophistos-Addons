@@ -1,5 +1,5 @@
 -- Quick emotes: a narrow bar at the right side of Moo Chat, next to its small window and next to its page. A click on a word does the emote, to your target when you have one. The arrow next to it
--- opens the list of all emotes that the game knows, by the game's own words for them, and you pick what belongs there.
+-- opens the list of all emotes that the game knows, by the game's own words for them, and you pick what belongs there. The line above them folds the bar up to one small button, and that opens it again.
 
 local _, BN = ...
 
@@ -7,6 +7,7 @@ local UI = BN.UI
 local format, gsub, lower, sub, upper = string.format, string.gsub, string.lower, string.sub, string.upper
 
 local WORD, ARROW, HIGH, GAP, EDGE = 64, 16, 20, 2, 4
+local HEAD, SMALL = 16, 22              -- how high the line above them is, and how wide the button when it's folded up
 local MOST = 16                         -- so many have a place
 local SLOTS = 600                       -- the game has fewer than that, with holes in between
 local FIRST = { "WAVE", "DANCE", "CHEER", "THANK", "LAUGH", "BOW", "FLEX", "MOO" }
@@ -84,7 +85,7 @@ local function Put(index, token)
 end
 
 local function Row(bar, index)
-  local y = -EDGE - (index - 1) * (HIGH + GAP)
+  local y = -EDGE - HEAD - GAP - (index - 1) * (HIGH + GAP)
   local row = {}
 
   row.drop = UI.Drop(bar, EDGE + WORD + 1, y, ARROW, function() return Options(true) end, function() return Mine()[index] end, function(token) Put(index, token) end, HIGH)
@@ -114,6 +115,12 @@ function BN.EmoteBar(parent, host, down)
   bar.rows = {}
   bar.more = UI.Drop(bar, EDGE, 0, WORD + 1 + ARROW, function() return Options() end, function() end, function(token) Put(#Mine() + 1, token) end, HIGH)
   UI.Tip(bar.more, "One more", "Pick an emote, and it gets a button of its own. Up to sixteen fit.")
+  bar.fold = UI.Button(bar, "", EDGE, -EDGE, WORD + 1 + ARROW, function() BN.opt.emotefold = not BN.opt.emotefold end, "quiet", HEAD)
+  bar.sign = UI.Art(bar.fold, "Minus", WORD + 1 + ARROW - 13, -3, 10, 10, "OVERLAY")
+  bar.sign:SetVertexColor(0.95, 0.88, 0.8)
+  UI.Tip(bar.fold, function() return BN.opt.emotefold and "Emotes" or "Fold it up" end, function()
+    return BN.opt.emotefold and "Click: brings your quick emotes back." or "Only a small button stays, and a click on that brings them back."
+  end)
   bars[#bars + 1] = bar
 
   -- at the right side. When that's off the screen it goes to the left one.
@@ -148,22 +155,29 @@ function BN.EmoteBar(parent, host, down)
 
     Load()
 
-    local mine = Mine()
+    local mine, folded = Mine(), BN.opt.emotefold
+    local wide = folded and SMALL or WORD + 1 + ARROW
+
+    self.fold:Wide(wide, HEAD)
+    self.fold:Words(folded and ":)" or "Emotes")
+    UI.Show(self.sign, not folded)
+    self:SetWidth(2 * EDGE + wide)
 
     for index = 1, math.max(#mine, #self.rows) do
       local row = self.rows[index] or Row(self, index)
       local word = names[mine[index] or ""]
+      local there = mine[index] and not folded
 
-      UI.Show(row.word, mine[index])
-      UI.Show(row.drop, mine[index])
+      UI.Show(row.word, there)
+      UI.Show(row.drop, there)
       row.word:Words(word or mine[index] or "")
     end
 
-    UI.Show(self.more, #mine < MOST)
+    UI.Show(self.more, #mine < MOST and not folded)
     self.more:ClearAllPoints()
-    self.more:SetPoint("TOPLEFT", EDGE, -EDGE - #mine * (HIGH + GAP))
+    self.more:SetPoint("TOPLEFT", EDGE, -EDGE - HEAD - GAP - #mine * (HIGH + GAP))
     self.more:Words("Add")
-    self:SetHeight(2 * EDGE + (#mine + (#mine < MOST and 1 or 0)) * (HIGH + GAP) - GAP)
+    self:SetHeight(2 * EDGE + HEAD + (folded and 0 or (#mine + (#mine < MOST and 1 or 0)) * (HIGH + GAP)))
     self:Hang()
   end
 

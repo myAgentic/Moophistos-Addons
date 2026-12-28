@@ -11,6 +11,7 @@ local ROW = 5                           -- points above it that each further row
 local MOST, EXTENDED = 71, 115          -- points at level 80, and with everything that Ebonhold adds
 local PATIENCE = 6                      -- seconds for the server to answer
 local CALM = 8                          -- seconds after the login before anything is learned by itself
+local NOTICE = 4                        -- seconds for a No, because a talent costs gold to take back
 
 local Talents = {}
 
@@ -610,7 +611,7 @@ local function Work()
     return
   end
 
-  BN.Soon({ key = "talents", text = #now.next > 1 and format("Learning %d talent points", #now.next) or "Learning a talent", why = Words(now.next, 1), seconds = BN.opt.think, run = function()
+  BN.Soon({ key = "talents", text = #now.next > 1 and format("Learning %d talent points", #now.next) or "Learning a talent", why = Words(now.next, 1), seconds = math.max(NOTICE, BN.opt.grace), run = function()
     if BN.Build() == build then
       Talents.Learn(build)
     end

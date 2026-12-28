@@ -58,7 +58,7 @@ local function Tab(parent, page)
   tab.badge:SetHeight(12)
   tab.count = UI.Line(tab, "GameFontHighlightSmall", SIZE - 18, -1, 18, "CENTER")
   UI.Tip(tab, page.title .. (page.second and " " .. page.second or ""), function()
-    return BN.Tongue(page.tip) .. (page.running and page.running() and "\n\n" .. UI.GREEN .. BN.Tongue("It's on right now.") .. "|r" or "") .. "\n\n" .. BN.Tongue(Modules.IsOpen(page) and
+    return BN.Tongue(page.tip) .. (page.has and "\n\n" .. BN.Tongue(page.has()) or "") .. (page.running and page.running() and "\n\n" .. UI.GREEN .. BN.Tongue("It's on right now.") .. "|r" or "") .. "\n\n" .. BN.Tongue(Modules.IsOpen(page) and
       "Click: closes it again." or "Click: opens it.")
   end)
 

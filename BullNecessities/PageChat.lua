@@ -19,6 +19,7 @@ local WEB, NAME, KEY, OLD = "bnweb:", "bnname:", "bnkey:", "bnold:"
 
 local current                           -- the talk that's open, in both places
 local aim                               -- who gets what you write while that's one that is only for reading
+local RED = "|cffff6052"                -- for the Torment that somebody is on
 -- a few kinds of lines have a color of their own, like in the game
 local YELL, EMOTE = { 1, 0.35, 0.3 }, { 1, 0.6, 0.36 }
 local views = {}
@@ -85,6 +86,11 @@ local function Name(line)
   return "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h"
 end
 
+-- Who has said it: Ebonhold's picture for his prestige, his name, and the Torment that he was on
+local function Who(line, name)
+  return Chat.Rank(line.name) .. Hex(line.class) .. name .. "|r" .. (line.torment and " " .. RED .. "[Torment " .. MooLadder.Roman(line.torment) .. "]|r" or "")
+end
+
 -- the color that the game gives to a kind of chat
 local function Info(key)
   local info = ChatTypeInfo and ChatTypeInfo[Chat.Kind(key)]
@@ -106,8 +112,8 @@ local function Words(key, line, before)
   -- "Main" says where each line is from. A click on that opens its tab.
   if key == "#main" then
     if not group then
-      return time .. (line.who == "me" and BN.Speak("To %s", "|H" .. NAME .. line.from .. "|h" .. Hex(Chat.Class(line.from)) .. line.from .. "|r|h") or BN.Speak("%s whispers", Hex(line.class) ..
-        Name(line) .. "|r")) .. ": " .. Said(line)
+      return time .. (line.who == "me" and BN.Speak("To %s", "|H" .. NAME .. line.from .. "|h" .. Hex(Chat.Class(line.from)) .. line.from .. "|r|h") or BN.Speak("%s whispers", Who(line,
+        Name(line)))) .. ": " .. Said(line)
     elseif line.from ~= "#say" then
       time = time .. "|H" .. KEY .. line.from .. "|h[" .. (Chat.IsChannel(line.from) and Chat.Title(line.from) or BN.Tongue(Chat.Title(line.from))) .. "]|h "
     end
@@ -116,12 +122,12 @@ local function Words(key, line, before)
   if line.kind == "sentence" then
     return time .. line.text
   elseif line.kind == "emote" then
-    return time .. line.name .. " " .. Links(line.text)
+    return time .. Chat.Rank(line.name) .. line.name .. " " .. Links(line.text)
   elseif line.who == "me" then
-    return time .. Hex(line.class) .. BN.Tongue("You") .. "|r: " .. (key == "#main" and Said(line) or "|cffc9bfd6" .. gsub(Said(line), "|r", "|r|cffc9bfd6") .. "|r")
+    return time .. Who(line, BN.Tongue("You")) .. ": " .. (key == "#main" and Said(line) or "|cffc9bfd6" .. gsub(Said(line), "|r", "|r|cffc9bfd6") .. "|r")
   end
 
-  return time .. Hex(line.class) .. (group and Name(line) or line.name) .. "|r: " .. Said(line)
+  return time .. Who(line, group and Name(line) or line.name) .. ": " .. Said(line)
 end
 
 -- A line onto the screen. What the game says keeps its color, and in "Main" everything has the one that the game gives it.
@@ -504,7 +510,7 @@ local function Refresh(view)
   UI.Show(view.invite, player)
   UI.Show(view.build, player)
   UI.Show(view.forget, player)
-  view.title:SetText(current and (group and Chat.Title(current) or Hex(Chat.Class(current)) .. current .. "|r" .. (Chat.Away(current) and UI.GREY .. (Chat.Away(current) == "AFK" and "  away" or
+  view.title:SetText(current and (group and Chat.Title(current) or Chat.Rank(current) .. Hex(Chat.Class(current)) .. current .. "|r" .. (Chat.Away(current) and UI.GREY .. (Chat.Away(current) == "AFK" and "  away" or
     "  busy") .. "|r" or "")) or "Moo Chat")
   Aim(view, target)
   view.box.hint:SetText(not target and "" or BN.opt.chat and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
@@ -846,7 +852,7 @@ function BN.ChatView(frame, w, h, most)
     row.count:ClearAllPoints()
     row.count:SetPoint("CENTER", row.spot, "CENTER")
   end, function(row, one)
-    BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Hex(one.class) .. one.title .. "|r")
+    BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Chat.Rank(one.key) .. Hex(one.class) .. one.title .. "|r")
     BN.Verbatim(row.last, Short(Links(one.last or ""), 22))
     row.count:SetText(one.unread > 0 and (one.unread > 99 and "99" or one.unread) or "")
     UI.Show(row.spot, one.unread > 0)

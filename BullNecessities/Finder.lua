@@ -11,6 +11,7 @@ local format = string.format
 local LEAST = 15                        -- the finder opens at this level
 local TOP = 80
 local PATIENCE = 12                     -- seconds for each step before it asks you to help
+local TIDY = 15                         -- so many seconds it waits at most until the last dungeon's contracts are back at the board
 local TRIES = 10                        -- after so many wrong ones it waits outside and asks whether to go on
 local QUESTION = "EBONHOLD_LFD_TORMENT_CONFIRM"  -- Ebonhold's own window that asks before every join above Normal
 
@@ -217,7 +218,7 @@ local function Leave()
   Set("leaving")
 
   if IsInInstance() then
-    LFGTeleport(true)
+    BN.LeaveDungeon()
   else
     LeaveParty()
   end
@@ -234,6 +235,16 @@ local function Step(run)
 end
 
 local function JoinSoon()
+  -- behind the next loading screen there's no time for what the last dungeon has left in your quest log
+  if not IsInInstance() and GetTime() - hunt.at < TIDY and BN.GivingUp() then
+    BN.After(0.2, function()
+      if hunt then
+        JoinSoon()
+      end
+    end)
+    return
+  end
+
   if hunt.any and hunt.tries > 0 then
     Stuck("The invitation has run out.")
     return
@@ -248,14 +259,14 @@ local function JoinSoon()
     Finder.Enough })
 end
 
--- Is it the same dungeon? Returns a second true when it is, but nobody knows yet which part of it.
+-- Is it the same dungeon? Returns a second true when it is, but nobody knows yet which part of it, or it's only a guess that it's another one.
 function Finder.Same(dungeon, other)
   if dungeon.id and dungeon.id == other.id then
     if not dungeon.wing or dungeon.wing == other.wing then
       return true
     end
 
-    return false, not other.wing
+    return false, not other.wing or BN.WingGuessed(other)
   end
 
   for _, name in ipairs(dungeon.names or {}) do
@@ -404,7 +415,7 @@ function Finder.Over(here)
     return { title = here.name .. " is done", line = "walk out, and it goes on" }
   end
 
-  return { title = here.name .. " is done", line = "leave it, and it goes on", button = { "Leave dungeon", function() LFGTeleport(true) end,
+  return { title = here.name .. " is done", line = "leave it, and it goes on", button = { "Leave dungeon", BN.LeaveDungeon,
     "Teleports you out, like the finder's eye at the minimap." } }
 end
 

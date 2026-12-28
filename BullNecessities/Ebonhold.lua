@@ -4,7 +4,7 @@
 
 local _, BN = ...
 
-local find, format, gmatch, match = string.find, string.format, string.gmatch, string.match
+local find, format, gmatch, lower, match, sub = string.find, string.format, string.gmatch, string.lower, string.match, string.sub
 
 -- a part of it, or nil: Part("Callboard", "board")
 local function Part(...)
@@ -183,6 +183,38 @@ function BN.BossList()
   end
 end
 
+-- Is this name in a text as words of its own? "Ick" isn't in "a quick one".
+function BN.Names(text, name)
+  local first, last = nil, 0
+
+  text, name = lower(text), lower(name)
+
+  while name ~= "" do
+    first, last = find(text, name, last + 1, true)
+
+    if not first then
+      return false
+    elseif not find(sub(text, first - 1, first - 1), "%a") and not find(sub(text, last + 1, last + 1), "%a") then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Some contracts only name a boss, "Wanted: Loken". Is he one of those that the server names where you are?
+function BN.WantsBoss(one)
+  local text, own, _, list = format("%s %s", one.title or "", one.objectives or ""), (BN.InDungeon() or {}).bosses, BN.BossList()
+
+  for _, boss in ipairs(list or {}) do
+    if (not own or own[BN.Plain(boss.name)]) and BN.Names(text, boss.name) then
+      return true
+    end
+  end
+
+  return false
+end
+
 -- How it stands with the bosses: { dead, all, cleared, left = the names of those that are alive }, or nil. For a part of a dungeon only its own
 -- count, if the server names all of them. about: what it's asked for, or else the one that you're in.
 function BN.Bosses(about)
@@ -195,6 +227,17 @@ function BN.Bosses(about)
   about = about or BN.InDungeon()
 
   local count = { dead = 0, all = 0, left = {} }
+
+  -- the server only names those of another part: then nobody knows how it stands with the ones of this
+  local foreign = about and about.whole and about.bosses and (about.wing or 0) > 0
+
+  for _, boss in ipairs(foreign and list or {}) do
+    foreign = foreign and not about.bosses[BN.Plain(boss.name)] and BN.WingIn(boss.name, about.whole) ~= nil
+  end
+
+  if foreign and list[1] then
+    return nil
+  end
 
   for _, own in ipairs({ about and about.bosses or false, false }) do
     for _, boss in ipairs(count.all == 0 and list or {}) do

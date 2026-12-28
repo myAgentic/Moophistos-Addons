@@ -22,7 +22,7 @@ local view, shelf, words, mine = "goods", "all", "", false
 local chosen, many                      -- the link of what you look at, and how many of it
 
 local function Colored(item)
-  return (COLORS[item.quality or 1] or COLORS[1]) .. item.name .. "|r"
+  return item.name ~= "" and (COLORS[item.quality or 1] or COLORS[1]) .. item.name .. "|r" or UI.GREY .. BN.Tongue("Asking for its name...") .. "|r"
 end
 
 -- colored letters can't be read on a golden button
@@ -157,12 +157,14 @@ function page.build(frame)
   end, function(row, item)
     row.icon:SetTexture(item.icon)
     row.icon:SetVertexColor(item.usable == false and 1 or 1, item.usable == false and 0.4 or 1, item.usable == false and 0.4 or 1)
-    row.name:SetText(Colored(item) .. ((item.each or item.count) > 1 and " x" .. (item.each or item.count) or ""))
+    BN.Verbatim(row.name, Colored(item) .. ((item.each or item.count) > 1 and " x" .. (item.each or item.count) or ""))
     row.state:SetText(item.state or "")
     row.price:SetText(view == "back" and BN.Money(item.value) or Cost(item, 1))
   end, function(item, which)
     if view == "back" then
       Trader.BuyBack(item)
+    elseif item.unknown then
+      BN.Say("The game doesn't know this one yet and has asked the server for it. One moment.")
     elseif which == "RightButton" then
       Buy(item, 1)
     else
@@ -231,7 +233,7 @@ function page.build(frame)
     row.price = UI.Line(row, "GameFontHighlightSmall", 262, -6, 66, "RIGHT")
   end, function(row, item)
     row.icon:SetTexture(item.icon)
-    row.name:SetText(Colored(item) .. (item.count > 1 and " x" .. item.count or ""))
+    BN.Verbatim(row.name, Colored(item) .. (item.count > 1 and " x" .. item.count or ""))
     row.state:SetText(item.never and UI.GOLD .. BN.Tongue(item.why or "never") .. "|r" or item.sells and UI.GREY .. BN.Tongue("by my rules") .. "|r" or "")
     row.price:SetText(item.value > 0 and BN.Money(item.value) or UI.GREY .. "-|r")
     row:SetAlpha(item.locked and 0.4 or 1)
@@ -261,10 +263,40 @@ function page.build(frame)
   part.theirs = UI.Button(foot, "The game's window", RIGHT - 126, -76, 116, function() BN.Original("vendor") end, "quiet", 18)
 end
 
+-- The game asks the server for the things that it doesn't know yet, and doesn't always say when they're there. So it's looked at again after a moment.
+local asking, asked = false, 0
+local OFTEN, SOON, LATER = 25, 0.4, 3
+
+local function Again()
+  if not asking then
+    asking = true
+    BN.After(asked < OFTEN and SOON or LATER, function()
+      asking, asked = false, asked + 1
+
+      if BN.PageOpen("vendor") then
+        BN.Changed()
+      end
+    end)
+  end
+end
+
+-- another vendor: what was typed at the last one would only hide things here
+BN.On("MERCHANT_SHOW", function()
+  asked, words = 0, ""
+
+  if part.search then
+    part.search:Write("")
+  end
+end)
+
 local function Goods()
   local list = {}
 
   for _, item in ipairs(Trader.Goods()) do
+    if item.unknown then
+      Again()
+    end
+
     if Trader.Fits(item, words) and (not mine or item.usable and not item.known) then
       item.state = item.known and UI.GREY .. BN.Tongue("you know it") .. "|r" or not item.usable and UI.EMBER .. BN.Tongue("not for you") .. "|r" or item.left and (item.left == 0 and UI.EMBER ..
         BN.Tongue("sold out") .. "|r" or BN.Speak("%d left", item.left)) or ""
@@ -312,7 +344,7 @@ local function Card(item)
   part.most, part.pile = Trader.Most(item), pile
   many = max(1, min(many or 1, max(1, item.left and floor(item.left / item.each) or 9999)))
   part.pick.icon:SetTexture(item.icon)
-  part.name:SetText(Colored(item) .. (item.each > 1 and " x" .. item.each or ""))
+  BN.Verbatim(part.name, Colored(item) .. (item.each > 1 and " x" .. item.each or ""))
   part.about:SetText((have > 0 and BN.Speak("You have %s.", BN.Number(have)) or BN.Tongue("You have none.")) .. "  " .. BN.Tongue("One costs") .. " " .. Cost(item, 1) .. "|r")
 
   if part.many:GetText() ~= tostring(many * item.each) and not part.many:HasFocus() then
@@ -357,7 +389,7 @@ function page.refresh()
   part.list.selected = nil
 
   for _, one in ipairs(view == "goods" and goods or {}) do
-    if one.link == chosen then
+    if chosen and one.link == chosen then
       item, part.list.selected = one, one
     end
   end

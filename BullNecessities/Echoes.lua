@@ -3,7 +3,7 @@
 
 local _, BN = ...
 
-local max, min = math.max, math.min
+local floor, max, min = math.floor, math.max, math.min
 local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match
 
 local BITS = { WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16, DEATHKNIGHT = 32, SHAMAN = 64, MAGE = 128, WARLOCK = 256,
@@ -331,11 +331,14 @@ end
 
 Echoes.InFamily = InFamily
 
-local PLACE = { "1st", "2nd", "3rd" }
-
+-- "1st", "12th", "22nd"
 local function Place(index)
-  return PLACE[index] or index .. "th"
+  local last = floor(index / 10) % 10 ~= 1 and index % 10 or 0
+
+  return index .. (last == 1 and "st" or last == 2 and "nd" or last == 3 and "rd" or "th")
 end
+
+Echoes.Place = Place
 
 -- What an Echo is worth that isn't on the list: its points, and why
 local function Extra(echo, id, quality, build)
@@ -440,17 +443,24 @@ end
 local CLASS = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest", DEATHKNIGHT = "Death Knight", SHAMAN = "Shaman", MAGE = "Mage",
   WARLOCK = "Warlock", DRUID = "Druid" }
 
+-- the tree of a class that a tank or a healer plays, for a build whose talents and Echoes don't say it
+local KEEPS = { tank = { WARRIOR = 3, PALADIN = 2, DEATHKNIGHT = 1, DRUID = 2 }, healer = { PALADIN = 1, PRIEST = 2, SHAMAN = 3, DRUID = 3 } }
+
 -- The specialization that a build plays, as Ebonhold calls it ("Warrior - Fury"), and its short name. That's the tree with the most talents, or the one that most of its Echoes
--- belong to when it has none. nil when that isn't clear.
+-- belong to when it has none, or else the one for a tank or a healer. nil when that isn't clear.
 function Echoes.Spec(build)
   local class, points = build.class or BN.class, {}
   local start = (CLASS[class] or "?") .. " - "
 
-  for tab, sum in ipairs({ match(build.talents and BN.Talents.Short(build.talents) or "", "^(%d+)/(%d+)/(%d+)$") }) do
+  local function Family(tab)
     local name = match(BN.TALENT_TREES and BN.TALENT_TREES[class] and BN.TALENT_TREES[class][tab] or "", "^([^/]+)/")
 
-    if name then
-      points[start .. gsub(name, "_", " ")] = tonumber(sum)
+    return name and start .. gsub(name, "_", " ") or nil
+  end
+
+  for tab, sum in ipairs({ match(build.talents and BN.Talents.Short(build.talents) or "", "^(%d+)/(%d+)/(%d+)$") }) do
+    if Family(tab) then
+      points[Family(tab)] = tonumber(sum)
     end
   end
 
@@ -481,7 +491,7 @@ function Echoes.Spec(build)
       end
     end
 
-    family = Most()
+    family = Most() or Family(KEEPS[build.role] and KEEPS[build.role][class] or 0)
   end
 
   return family, family and family:sub(#start + 1)
@@ -542,29 +552,53 @@ local function Nuisance(judged, build, banishes)
   return worst
 end
 
+-- Ebonhold deals the specialization at level 10, one card for each of them, and every ten levels after that three Echoes of the one that was taken. As long as none was taken the cards for all of them
+-- come again. The one that the build plays gets taken, or the one that fits it best when the build doesn't say.
+local function Specialize(cards, build, mine)
+  local family, name = Echoes.Spec(build)
+  local best, most
+
+  if BN.opt.special then
+    return { act = "ask", why = "it decides your specialization", yours = true }
+  end
+
+  for index, card in ipairs(cards) do
+    if not No("take", card) then
+      local group = Echoes.Group(card.spellId)
+      local echo = group and Echoes.Echo(group)
+      local points = Judge(card, build, mine)
+
+      for _, one in ipairs(family and echo and echo.families or {}) do
+        if one == family then
+          return { act = "take", index = index, card = card, why = format("your build plays %s, so that's your specialization", name), wanted = true, slow = true }
+        end
+      end
+
+      if not best or points > most then
+        best, most = index, points
+      end
+    end
+  end
+
+  return best and { act = "take", index = best, card = cards[best], why = "it fits your build best, so that's your specialization", wanted = true, slow = true } or
+    { act = "ask", why = "it decides your specialization", yours = true }
+end
+
 -- What to do with a choice: { act = "take", "reroll", "banish", "freeze", "orb", "draw" or "ask", index, card, why, yours, wanted, slow }. yours: it's never done for you,
 -- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list. slow: there's more time for a No.
 function Echoes.Decide(cards, build)
   local mine = Echoes.Mine()
   local best, second, memory
   local spec = BN.Part("Perks", "currentSpecDraw")
+  local souvenir = false
 
-  -- the choice of your specialization, one card for each of them
-  if type(spec) == "table" and spec.chosen == 0 then
-    local family, name = Echoes.Spec(build)
+  for _, card in ipairs(cards) do
+    souvenir = souvenir or card.isGuaranteed and true or false
+  end
 
-    for index, card in ipairs(family and not BN.opt.special and cards or {}) do
-      local group = Echoes.Group(card.spellId)
-      local echo = group and Echoes.Echo(group)
-
-      for _, one in ipairs(echo and echo.families or {}) do
-        if one == family and not No("take", card) then
-          return { act = "take", index = index, card = card, why = format("your build plays %s, so that's your specialization", name), wanted = true, slow = true }
-        end
-      end
-    end
-
-    return { act = "ask", why = "it decides your specialization", yours = true }
+  -- With a souvenir on top of them the cards for the specialization don't lie on the table yet. So that one is decided first, like any other.
+  if type(spec) == "table" and spec.chosen == 0 and (BN.opt.special or not souvenir) then
+    return Specialize(cards, build, mine)
   end
 
   local judged = {}
@@ -660,13 +694,16 @@ local LOCKS = { "pendingSelectSpellId", "pendingReroll", "pendingBanishIndex", "
 local LOST = 6                          -- seconds, and an answer is taken for lost
 local PAUSES = { 4, 5, 8, 12, 20, 30 }  -- seconds from one try to the next, the longer nothing comes of it
 local SILENT = 4                        -- so many tries without an answer, and the pointer says so
-local THINK = 10                        -- seconds for a No when it decides more than one Echo
+local THINK = 10                        -- seconds for a No when it decides more than one Echo, for those who want to have any
+local SETTLE = 1                        -- so many seconds after new cards it waits at most for the numbers that belong to them
 
 local locks = {}                        -- since when Ebonhold waits for which answer
 local drawn                             -- since when it waits for the three others that you've asked for in its own window: there it doesn't lock anything, but its cards take no clicks
 local face                              -- the cards on the table as a text: the server can send the same ones again
 local handled                           -- and as Ebonhold's list
 local picked = false                    -- one of them has been picked, by whomever. So when the same ones come once more, that's the next choice.
+local came = 0                          -- when they came
+local before                            -- { act, list } the last step, and Ebonhold's list that it changes, as it was before that
 local missed                            -- the step whose answer got lost, until the server says again what's on the table
 local refused                           -- the ones that you want to choose from yourself
 local told                              -- the ones that the chat has said something about
@@ -736,6 +773,20 @@ local function Waits()
   return waits or lost
 end
 
+-- Ebonhold's list that a step changes: a pick what you have, everything else how many rolls and banishes are left. It's a new one each time.
+local function Numbers(act)
+  return (BN.Call(act == "take" and BN.Part("PerkService", "GetGrantedPerks") or BN.Part("PlayerRunService", "GetCurrentData")))
+end
+
+-- The next cards come in a moment before that list does. Whoever decides in between doesn't know of the last step yet, and takes the same Echo once too often.
+local function Settled()
+  if before and (Numbers(before.act) ~= before.list or GetTime() - came > SETTLE) then
+    before = nil
+  end
+
+  return not before
+end
+
 -- cards, taken: what lay on the table, and what was taken of it. The others are remembered, too.
 local function Remember(text, cards, taken)
   local list, over = BN.Under(BN.me, "picks"), nil
@@ -760,12 +811,33 @@ local function CardName(card)
   return Echoes.Color(name, card.quality)
 end
 
+-- with a link, for the chat
+local function CardLink(card)
+  return Echoes.Color(format("|Hecho:%d|h[%s]|h", card.spellId, GetSpellInfo(card.spellId) or "Echo"), card.quality)
+end
+
+-- What was taken without a bar before it: the chat says what it was, why, and what else there was
+local function Report(plan, cards)
+  local others = {}
+
+  for _, card in ipairs(cards) do
+    others[#others + 1] = card ~= plan.card and CardLink(card) or nil
+  end
+
+  if others[1] then
+    BN.Say("Took %s: %s. Also offered: %s.", CardLink(plan.card), plan.why, table.concat(others, ", "))
+  else
+    BN.Say("Took %s: %s.", CardLink(plan.card), plan.why)
+  end
+end
+
 -- the same thing in two plans?
 local function Same(a, b)
   return a.act == b.act and a.index == b.index and (a.card and a.card.spellId) == (b.card and b.card.spellId)
 end
 
-local function Do(plan)
+-- quick: there was no bar before it
+local function Do(plan, quick)
   local service, cards = BN.Part("PerkService") or {}, Echoes.Choice()
   local fresh = BN.Build() and cards and Echoes.Decide(cards, BN.Build())
 
@@ -775,7 +847,7 @@ local function Do(plan)
     return
   end
 
-  plan, did = fresh, fresh
+  plan, did, before = fresh, fresh, { act = fresh.act, list = Numbers(fresh.act) }
   did.key = Key(plan.act, plan.card)
   again = GetTime() + PAUSES[min(fails + 1, #PAUSES)]
 
@@ -788,6 +860,10 @@ local function Do(plan)
     if did.key ~= tried then
       BN.Swap.Took(plan.card, plan.wanted)
       Remember(format("%s, %s", CardName(plan.card), plan.why), cards, plan.card)
+
+      if quick and not BN.Swap.On() then
+        Report(plan, cards)
+      end
     end
   elseif plan.act == "reroll" then
     BN.Call(service.RequestReroll)
@@ -866,7 +942,9 @@ local function Watch()
     watched = true
 
     if type(service) == "table" and type(service.SelectPerk) == "function" then
-      hooksecurefunc(service, "SelectPerk", function() picked = true end)
+      hooksecurefunc(service, "SelectPerk", function()
+        picked, before = true, before or { act = "take", list = Numbers("take") }
+      end)
     end
 
     local question = StaticPopupDialogs and StaticPopupDialogs.PROJECTEBONHOLD_MEMORY_DRAW
@@ -950,7 +1028,7 @@ local function Work()
   if now ~= face or picked and cards ~= handled then
     -- the next choice: whatever was tried has worked, or somebody else has picked
     BN.StopSoon("echo")
-    picked, drawn = false, nil
+    picked, drawn, came = false, nil, GetTime()
     face, again, did, tried, missed, fails, refused, free = now, 0, nil, nil, nil, 0, nil, nil
 
     for key in pairs(noes) do
@@ -985,7 +1063,7 @@ local function Work()
     BN.Changed()
   end
 
-  if not cards or not build or not Auto() or now == refused or waits or did or GetTime() < again or BN.HasSoon("echo") then
+  if not cards or not build or not Auto() or now == refused or waits or did or GetTime() < again or BN.HasSoon("echo") or not Settled() then
     return
   elseif BN.Rival("echoes") then
     -- the pointer asks which one stays. When it's hidden the chat has to say it.
@@ -1016,9 +1094,18 @@ local function Work()
     PutAway(cards)
   end
 
+  local grace = BN.opt.grace
+
   -- the same step once more doesn't ask again
   if tried == Key(plan.act, plan.card) and Can() then
     return Do(plan)
+  elseif grace <= 0 and not BN.opt.ask and not UnitIsAFK("player") then
+    -- At once, without a bar. When it can't be done right now it's tried again in a moment.
+    if Can() then
+      Do(plan, true)
+    end
+
+    return
   end
 
   -- the game's window is away, so this says what else was offered, and its tooltip what this one does
@@ -1033,7 +1120,7 @@ local function Work()
 
   BN.Soon({ key = "echo", text = Words(WORDS, plan), why = BN.Tongue(plan.why) .. (icons[1] and ", " .. BN.Tongue("not") .. " " .. table.concat(icons, " ") or ""), spell = plan.card and
     plan.card.spellId, more = others[1] and BN.Tongue("Also offered") .. ": " .. table.concat(others, ", ") .. "." or nil, seconds = BN.Swap.On() and BN.Swap.QUICK or plan.slow and
-    max(THINK, BN.opt.think) or BN.opt.think, can = Can, run = function() Do(plan) end, stop = function()
+    max(THINK, grace) or grace, can = Can, run = function() Do(plan) end, stop = function()
     Yours()
 
     if BN.Swap.On() then
@@ -1053,6 +1140,11 @@ end)
 
 function Echoes.Orbs()
   return tonumber((BN.Call(BN.Part("OrbService", "GetCharges")))) or 0
+end
+
+-- "12 orbs", with their icon. It's the one that Ebonhold has for them.
+function Echoes.OrbWords()
+  return "|TInterface\\Icons\\inv_112_arcane_orb:13|t " .. BN.Plural(Echoes.Orbs(), "orb")
 end
 
 function Echoes.Forget(id)

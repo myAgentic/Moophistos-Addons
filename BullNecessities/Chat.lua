@@ -133,6 +133,43 @@ function Chat.Away(name)
   return away[name]
 end
 
+-- What the server says about a player with everything that he says: the mark of his prestige, "PR07", for which Ebonhold has a picture, and in front of his words the Torment that he's on. Both belong to his
+-- name and not to what he has said.
+local ranks = {}                        -- name -> that mark
+
+-- his words without the Torment in front of them, and its number, or nil
+local function Bare(text)
+  local roman, rest = match(text, "^|c%x%x%x%x%x%x%x%x%[Torment ([IVXLC]+)%]|r%s*(.*)$")
+
+  if not roman then
+    roman, rest = match(text, "^%[Torment ([IVXLC]+)%]%s*(.*)$")
+  end
+
+  local torment = roman and MooLadder.FromRoman(roman)
+
+  return torment and rest or text, torment or nil
+end
+
+-- flag: what the game says about him with a line. While he's away it says that instead.
+local function Standing(name, flag)
+  if type(flag) == "string" and (flag == "" or find(flag, "^PR")) then
+    ranks[name] = find(flag, "^PR%a*%d%d$") and flag or nil
+
+    if type(Store()[name]) == "table" then
+      Store()[name].rank = ranks[name]
+    end
+  end
+end
+
+-- the picture of his prestige, with a space behind it, or ""
+function Chat.Rank(name)
+  local mark = ranks[name] or type(Store()[name]) == "table" and Store()[name].rank
+  local picture = mark and _G["CHAT_FLAG_" .. mark]
+
+  return type(picture) == "string" and picture or ""
+end
+
+
 -- The lines of a talk, the oldest one first: { { at, who = "me", "them" or "game", name, text, class }, ... }
 function Chat.Lines(key)
   local list = {}
@@ -147,7 +184,9 @@ function Chat.Lines(key)
     local at, who, text = match(line, "^(%d+)|(%d)|(.*)$")
 
     if at then
-      list[#list + 1] = { at = tonumber(at), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or key, text = text, class = who == "1" and
+      local words, torment = Bare(text)
+
+      list[#list + 1] = { at = tonumber(at), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or key, text = words, torment = torment, class = who == "1" and
         BN.class or Chat.Class(key) }
     end
   end
@@ -320,7 +359,7 @@ function Chat.List(words)
       end
 
       if has then
-        people[#people + 1] = { key = name, title = name, class = Chat.Class(name), unread = talk.unread or 0, at = talk.at or 0, last = match(talk.lines[#talk.lines] or "", "^%d+|%d|(.*)$") or "" }
+        people[#people + 1] = { key = name, title = name, class = Chat.Class(name), unread = talk.unread or 0, at = talk.at or 0, last = (Bare(match(talk.lines[#talk.lines] or "", "^%d+|%d|(.*)$") or "")) }
       end
     end
   end
@@ -441,7 +480,7 @@ local function Write(name, who, text, class)
   local talk = Talk(name)
 
   classes[name] = class or classes[name]
-  talk.class = classes[name] or talk.class
+  talk.class, talk.rank = classes[name] or talk.class, ranks[name] or talk.rank
   talk.at, talk.open = time(), true
   talk.lines[#talk.lines + 1] = format("%d|%s|%s", time(), who, text)
 
@@ -456,13 +495,17 @@ local function Write(name, who, text, class)
     talk.unread = nil
   end
 
-  Tell(name, { at = time(), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or name, text = text, class = who == "1" and BN.class or talk.class })
+  local words, torment = Bare(text)
+
+  Tell(name, { at = time(), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or name, text = words, torment = torment, class = who == "1" and BN.class or
+    talk.class })
 end
 
 -- kind: "yell", "emote" for "Moobert scratches his head", "sentence" when the name is in it, or "raw" for a line of the game with its color
 local function WriteGroup(key, name, text, class, kind, color)
   local room = Room(key)
-  local line = { at = time(), who = name == BN.name and "me" or "them", name = name, text = text, class = class, kind = kind, color = color }
+  local words, torment = Bare(text)
+  local line = { at = time(), who = name == BN.name and "me" or "them", name = name, text = words, torment = torment, class = class, kind = kind, color = color }
 
   if name ~= "" then
     classes[name] = class or classes[name]
@@ -696,6 +739,7 @@ BN.On("CHAT_MSG_WHISPER", function(text, name, ...)
     local flag = select(4, ...)
 
     away[name] = nil
+    Standing(name, flag)
     Write(name, "0", (flag == "GM" and "|cff56a3ff<GM>|r " or "") .. text, ClassOf(select(10, ...)))
   end
 end)
@@ -737,6 +781,7 @@ for _, one in ipairs(GROUPS) do
       text = BN.opt.chat and BN.opt.chatgroups and name and name ~= "" and Sift(event, text, name, ...)
 
       if text then
+        Standing(name, (select(4, ...)))
         WriteGroup(one[1], name, text, ClassOf(select(10, ...)), KIND[event])
       end
     end)
@@ -753,7 +798,11 @@ BN.On("CHAT_MSG_CHANNEL", function(...)
 
     if not text then
       return
-    elseif world then
+    end
+
+    Standing(name, (select(6, ...)))
+
+    if world then
       WriteGroup("#world", name, text, ClassOf(guid))
     else
       local base = Base(channel)

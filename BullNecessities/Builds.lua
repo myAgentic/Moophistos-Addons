@@ -78,8 +78,18 @@ local function Number()
   return number
 end
 
+-- where talents, glyphs and affixes of others are from, when they've told them
+BN.REAL = "Real: told by this player's own addon."
+
 -- brings a build into order, wherever it's from
 local function Mend(build)
+  local from = type(build.from) == "table" and build.from or nil
+
+  -- up to 1.3.1 it got the glyphs of others when it didn't say any
+  if from and from.glyphs and from.glyphs ~= BN.REAL then
+    build.glyphs, from.glyphs = nil, nil
+  end
+
   build.name = Clean(build.name, NAME)
   build.name = build.name ~= "" and build.name or "My build"
   build.class = CLASSES[build.class or ""] and build.class or BN.class
@@ -91,6 +101,7 @@ local function Mend(build)
   build.armor = BN.Armor(build.armor) and build.armor or nil
   build.spots = type(build.spots) == "table" and next(build.spots) and build.spots or nil
   build.glyphs, build.gear = BN.Glyphs.Mend(build.glyphs), BN.Gear.Mend(build.gear)
+  build.glyphs = not BN.Glyphs.Filled(build.glyphs) and build.glyphs or nil
 
   for _, name in ipairs({ "echoes", "never", "affixes", "stats" }) do
     build[name] = type(build[name]) == "table" and build[name] or {}

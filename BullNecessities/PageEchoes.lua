@@ -337,7 +337,7 @@ function page.refresh()
 
   part.auto:Set(BN.opt.locks)
   part.kept:SetText(places > 0 and BN.Speak("%d of %d places are taken.", count, places) or UI.GREY .. BN.Tongue("The server hasn't said how many places you have.") .. "|r")
-  part.sum:SetText(format("%s, %s, %s, %s, %s.", BN.Plural(all or 0, "Echo", "Echoes"), BN.Plural(Echoes.Orbs(), "orb"), BN.Plural(rerolls, "reroll"), BN.Plural(banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")) .. "\n" .. (build and
+  part.sum:SetText(format("%s, %s, %s, %s, %s.", BN.Plural(all or 0, "Echo", "Echoes"), Echoes.OrbWords(), BN.Plural(rerolls, "reroll"), BN.Plural(banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")) .. "\n" .. (build and
     BN.Speak("You follow %s.", build.name) or BN.Tongue("You don't follow a build yet.")))
   BN.HeadLine("")
 end

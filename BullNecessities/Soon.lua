@@ -1,5 +1,5 @@
 -- What this addon is about to do for you. Nothing happens behind your back: each of these steps is written below the pointer first, a bar runs
--- down, and one click says no. One at a time. One that can't happen right now, like buying while you walk, lets the others go first.
+-- down, and one click says no. Only contracts and Echoes are taken without that, and the chat says which. One at a time. One that can't happen right now, like buying while you walk, lets the others go first.
 --
 -- With "Wait for my click before each step" the bar stands still and nothing happens without your yes. It's the same while you're away.
 

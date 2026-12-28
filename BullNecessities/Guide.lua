@@ -5,7 +5,7 @@ local _, BN = ...
 local UI = BN.UI
 
 -- What this addon says about Ebonhold's rules, here and in the settings
-BN.RULES = "Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard. Contracts are taken at once, the rest is announced first, with a No."
+BN.RULES = "Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard. Contracts and Echoes are taken at once, the rest is announced first, with a No."
 
 -- his picture (see UI.Moo), name, what it does, its button (words, or a function that gives them), what the button does, what it does at level 80
 local LEVEL = { 2, "Moovelong", "The way from level 1 to 80, one step at a time, with the best contracts for up to 400% more ashes.", function()

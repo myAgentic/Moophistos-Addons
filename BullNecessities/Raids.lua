@@ -1,6 +1,9 @@
--- Dungeons, raids and Torment on the call board. The daily and weekly contracts for dungeons and raids are taken by themselves, as soon as a call board is close or the Toolbelt has
--- one, and again as long as their tally isn't full. There's always room left in your quest log for other contracts. What's done is turned in by Board.lua, and what you leave a
--- dungeon with unfinished is given up by Leave.lua, and then only taken again when you go there once more, or tomorrow.
+-- Dungeons, raids and Torment on the call board. The daily and weekly contracts for dungeons and raids are taken by themselves, and again as long as their tally isn't full. There's always room left in your
+-- quest log for other contracts. What's done is turned in by Board.lua, and what you leave a dungeon with unfinished is given up by Leave.lua, and then only taken again when you go there once more, or
+-- tomorrow.
+--
+-- When: whoever has a call board in the Toolbelt gets a dungeon's contracts once he's in that dungeon, and not a moment before. Everybody else has to take them at a board, before he goes in, and there it's
+-- all that fit his level. Those for raids come at level 80, anywhere with the Toolbelt's. In a dungeon or a raid only those for this very place are taken, all others wait until you're out.
 --
 -- What works once for your whole account is another matter, whichever character does it. So that's never taken without a question. The one for the Torment contracts only names those that
 -- you can finish where you are, on the Torment that you play.
@@ -67,6 +70,17 @@ local function ByPay(a, b)
   return a.questId < b.questId
 end
 
+-- Is now the time for a contract? In a dungeon or a raid only for those of this very place. Outside not for those of dungeons, as long as the Toolbelt has a board that one can use in there.
+local function Here(one)
+  if not IsInInstance() then
+    return one.category ~= DUNGEON or not BN.Owns("callboard")
+  end
+
+  local raid, dungeon = BN.InRaid(), BN.InDungeon()
+
+  return raid and BN.Mentions(format("%s %s", one.title or "", one.objectives or ""), raid) or dungeon and BN.Level.About(one, dungeon) or BN.WantsBoss(one)
+end
+
 -- not given up lately, by you or because you've left the dungeon
 local function Fresh(one)
   return (BN.Under(BN.me, "left")[one.questId] or 0) + LEFT < time()
@@ -77,7 +91,7 @@ function Raids.Open()
   local board, list = BN.Board(), {}
 
   for _, one in ipairs(board and board.quests or {}) do
-    if one.category == RAID and not BN.OnlyOnce(one) and Open(one) and Fresh(one) then
+    if one.category == RAID and not BN.OnlyOnce(one) and Open(one) and Fresh(one) and Here(one) then
       list[#list + 1] = one
     end
   end
@@ -87,15 +101,16 @@ function Raids.Open()
   return list
 end
 
--- The same for dungeons, and for running the dungeon finder. Not those that pay too little because you've outgrown them.
+-- The same for dungeons, and for running the dungeon finder, which count in each of them. Not those that pay too little because you've outgrown them.
 function Raids.Dungeons()
   local board, here, list = BN.Board(), BN.InDungeon(), {}
+  local any = here or not BN.Owns("callboard")
 
   for _, one in ipairs(board and board.quests or {}) do
     local text = one.category == OTHER and lower(format("%s %s", one.title or "", one.objectives or "")) or ""
     local fits = one.category == DUNGEON or find(text, "dungeon finder", 1, true) or find(text, "random dungeon", 1, true)
 
-    if fits and not BN.OnlyOnce(one) and (one.payPct or 100) >= BN.opt.outgrown and Open(one) and (Fresh(one) or here and BN.Level.About(one, here)) then
+    if fits and not BN.OnlyOnce(one) and (one.payPct or 100) >= BN.opt.outgrown and Open(one) and (Fresh(one) or here and Here(one)) and (one.category == OTHER and any or one.category ~= OTHER and Here(one)) then
       list[#list + 1] = one
     end
   end
@@ -105,12 +120,12 @@ function Raids.Dungeons()
   return list
 end
 
--- Those that work once for your account and have nothing to do with a Torment
+-- Those that work once for your account and have nothing to do with a Torment, as far as now is the time for them
 function Raids.Single()
   local board, list = BN.Board(), {}
 
   for _, one in ipairs(board and board.quests or {}) do
-    if one.category ~= TORMENT and BN.OnlyOnce(one) and Open(one) then
+    if one.category ~= TORMENT and BN.OnlyOnce(one) and Open(one) and Here(one) then
       list[#list + 1] = one
     end
   end
@@ -321,7 +336,7 @@ local function Look()
     end
   end
 
-  if not can or asking or GetTime() - calm < 6 or BN.BoardBusy() or UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") or BN.GuideOpen() or BN.opt.first then
+  if not can or asking or GetTime() - calm < 6 or BN.Finder.On() and IsInInstance() or BN.BoardBusy() or UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") or BN.GuideOpen() or BN.opt.first then
     return
   elseif TakeDaily() then
     return

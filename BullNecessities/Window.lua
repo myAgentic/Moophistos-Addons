@@ -84,6 +84,11 @@ function BN.PageThere(name)
   return window ~= nil and window:IsShown() and window.page == name and true or false
 end
 
+-- has something gone wrong with what's on it?
+function BN.PageBroken(name)
+  return BN.PageThere(name) and pages[name].broken or false
+end
+
 -- is the overview open?
 function BN.OverviewShown()
   return Open(rooms.all)
@@ -136,9 +141,7 @@ local function Draw()
       window.footer:Refresh()
       window.wheel:Look(window.page == "settings" and "on" or "quiet")
 
-      if page.refresh then
-        BN.Safe(page.refresh)
-      end
+      page.broken = page.refresh and not BN.Safe(page.refresh) or false
     end
   end
 

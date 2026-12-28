@@ -127,7 +127,7 @@ function BN.Go(stone)
   if IsInInstance() and IsPartyLFG and IsPartyLFG() and not BN.NoTrip(true) then
     after = { stone = stone, at = GetTime() }
     BN.Say("Out of here first, then on to %s.", stone.name)
-    LFGTeleport(true)
+    BN.LeaveDungeon()
 
     return true
   end
@@ -456,15 +456,15 @@ function Level.BoardFor(dungeon)
   return list
 end
 
--- Takes what belongs to a dungeon, where a board can be reached. Returns how many are waiting for a board.
+-- Takes what belongs to a dungeon, where a board can be reached. With one in the Toolbelt there's time for it until you're in there. Returns how many are waiting for a board.
 local function BoardWork(dungeon)
-  local waiting = 0
+  local waiting, can = 0, BN.CanBoard() and (IsInInstance() or not BN.Owns("callboard"))
 
   for _, one in ipairs(BN.opt.boardtoo and Level.BoardFor(dungeon) or {}) do
     if BN.State(one) == BN.FREE and not BN.Refused(one.questId) then
       waiting = waiting + 1
 
-      if BN.CanBoard() and not BN.LogFull() then
+      if can and not BN.LogFull() then
         BN.Queue("accept", one.questId)
       end
     end
@@ -679,7 +679,16 @@ end
 local function Clear(one)
   local dungeon = BN.Healer.Dungeon(one)
   local here = BN.InDungeon()
-  local waiting = BoardWork(dungeon)
+  local same, maybe
+
+  if here and dungeon then
+    same, maybe = BN.Finder.Same(dungeon, here)
+  end
+
+  -- In another dungeon only what's for that one gets taken. What's for the one of your contract waits until you're out, or it would be given up when you leave. And when the finder has thrown you in there
+  -- it's left again in a moment, so nothing gets taken.
+  local elsewhere = here and not same and not maybe
+  local waiting = elsewhere and BN.Finder.On() and 0 or BoardWork(elsewhere and here or dungeon)
   local left = BN.Healer.TimeLeft(one)
   local time = left and ", " .. BN.Clock(left) .. " left" or ""
 
@@ -1060,7 +1069,7 @@ local function Grind()
     view.step = "contracts"
 
     if BN.BossesLeft() and BN.Finder.Paid() then
-      view.other = { "Leave dungeon", function() LFGTeleport(true) end, "The finder has paid for it already. Those that are left only matter for a contract." }
+      view.other = { "Leave dungeon", BN.LeaveDungeon, "The finder has paid for it already. Those that are left only matter for a contract." }
     end
 
     return Alive(view)

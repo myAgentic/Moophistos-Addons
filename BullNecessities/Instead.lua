@@ -12,6 +12,11 @@ local TABS = {
 }
 local NUMBER = { echoes = 1, tree = 2, looks = 3, prestige = 6 }
 
+-- the page here -> which window it takes the place of, see BN.Original
+local WHAT = { echoes = "echoes", ash = "tree", moomog = "looks", prestige = "prestige", anvil = "anvil", friends = "friends", vendor = "vendor" }
+
+local placed = {}                       -- the pages that are open in the place of another window
+local sorry = false                     -- has the chat said that one of them has a problem?
 local theirs = false                    -- somebody wants to see Ebonhold's own one, until it closes
 local anvil = {}                        -- the same for its anvil. hidden = it's open where nobody sees it, and that's where it was: { GetPoint }
 
@@ -23,6 +28,27 @@ end
 
 local function Selected(journal)
   return type(_G.PanelTemplates_GetSelectedTab) == "function" and BN.Call(_G.PanelTemplates_GetSelectedTab, journal) or nil
+end
+
+-- Whatever goes wrong with a page: nobody should stand there and see nothing. So the window comes back whose place it has taken.
+local function Give(name)
+  placed[name] = nil
+  BN.ClosePage(name)
+  BN.Original(WHAT[name])
+
+  if not sorry then
+    sorry = true
+    BN.Say("My own window has a problem here, so this is the usual one. \"Ideas or bugs?\" at the bottom of my window tells Moophisto about it.")
+  end
+end
+
+-- opens a page in the place of another window
+local function Open(name, more)
+  placed[name] = true
+
+  if not BN.Safe(BN.OpenPage, name, more) or not BN.PageThere(name) then
+    Give(name)
+  end
 end
 
 local function Turn()
@@ -46,7 +72,7 @@ local function Turn()
     if BN.PageOpen(one.page) then
       BN.ClosePage(one.page)
     else
-      BN.OpenPage(one.page)
+      Open(one.page)
     end
   end
 end
@@ -120,7 +146,7 @@ local function Friends()
   if BN.PageOpen("friends") and (not folk and BN.FriendsAt() == view or view == "friends") then
     BN.ClosePage("friends")
   else
-    BN.OpenPage("friends", view ~= "friends" and view or nil)
+    Open("friends", view ~= "friends" and view or nil)
   end
 end
 
@@ -154,7 +180,7 @@ local function Merchant()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 1000, -1000)
     frame:Show()
   end)
-  BN.OpenPage("vendor")
+  Open("vendor")
 end
 
 local function Vendor()
@@ -229,6 +255,17 @@ function BN.Original(what)
 end
 
 BN.Start(function()
+  -- a page that has been drawn with an error
+  BN.View(function()
+    for name in pairs(placed) do
+      if not BN.PageThere(name) then
+        placed[name] = nil
+      elseif BN.PageBroken(name) then
+        Give(name)
+      end
+    end
+  end)
+
   local journal = Journal()
 
   if journal and type(_G.CollectionsJournal_SetTab) == "function" then
@@ -258,11 +295,11 @@ BN.Start(function()
         self:Hide()
       elseif BN.Belt.Owns("anvil") then
         -- it works anywhere
-        BN.OpenPage("anvil")
         self:Hide()
+        Open("anvil")
       else
-        BN.OpenPage("anvil")
         Hide(self)
+        Open("anvil")
       end
     end)
     forge:HookScript("OnHide", function(self)

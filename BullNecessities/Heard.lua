@@ -616,45 +616,28 @@ function Heard.Of(name, class, role)
   return best
 end
 
--- how far two trees are from each other, in points, or two sets of glyphs, in glyphs
+-- how far two trees are from each other, in points
 local function Far(a, b)
-  local far = 0
+  local others, far, tab = {}, 0, 0
 
-  if type(a) == "string" then
-    local others = {}
-
-    for tree in string.gmatch(b .. "-", "([^-]*)%-") do
-      others[#others + 1] = tree
-    end
-
-    local tab = 0
-
-    for tree in string.gmatch(a .. "-", "([^-]*)%-") do
-      tab = tab + 1
-
-      for place = 1, math.max(#tree, #(others[tab] or "")) do
-        far = far + math.abs((tonumber(sub(tree, place, place)) or 0) - (tonumber(sub(others[tab] or "", place, place)) or 0))
-      end
-    end
-
-    return far
+  for tree in string.gmatch(b .. "-", "([^-]*)%-") do
+    others[#others + 1] = tree
   end
 
-  for _, spell in ipairs(a) do
-    local same = false
+  for tree in string.gmatch(a .. "-", "([^-]*)%-") do
+    tab = tab + 1
 
-    for _, other in ipairs(b) do
-      same = same or other == spell
+    for place = 1, math.max(#tree, #(others[tab] or "")) do
+      far = far + math.abs((tonumber(sub(tree, place, place)) or 0) - (tonumber(sub(others[tab] or "", place, place)) or 0))
     end
-
-    far = far + (same and 0 or 1)
   end
 
   return far
 end
 
--- What most players of a class with a role have: { talents, n = so many have exactly these, of = so many have told theirs }, and the same for { glyphs, n, of }. When no two of them are the
--- same it's the one that's closest to all others. Either is nil as long as nobody has told any that can be read. role: "tank", "healer" or "dps"
+-- What most players of a class with a role have: { talents, n = so many have exactly these, of = so many have told theirs }. When no two of them are the same it's the one that's closest to all
+-- others. And the glyphs that they have in: { glyphs = the three major and three minor ones that most of them have, 0 where there's none, counts = how many of them have each one, of = so many have told
+-- theirs }. Either is nil as long as nobody has told any that can be read. role: "tank", "healer" or "dps"
 function Heard.Usual(class, role)
   local letter, key = LETTERS[class], tostring(class) .. tostring(role)
 
@@ -662,9 +645,15 @@ function Heard.Usual(class, role)
     return usual[key].talents, usual[key].glyphs
   end
 
-  local counts, all = { {}, {} }, { 0, 0 }
+  local counts, all, singles = { {}, {} }, { 0, 0 }, { {}, {} }
 
   local function Add(which, one, n)
+    for place, spell in ipairs(which == 2 and one or {}) do
+      local kind = singles[place <= 3 and 1 or 2]
+
+      kind[spell] = spell > 0 and (kind[spell] or 0) + n or nil
+    end
+
     if one then
       local name = which == 1 and one or table.concat(one, ".")
 
@@ -698,7 +687,7 @@ function Heard.Usual(class, role)
     end
 
     if told > all[which] then
-      counts[which], all[which] = {}, 0
+      counts[which], all[which], singles = {}, 0, which == 2 and { {}, {} } or singles
 
       for _, one in ipairs(theirs) do
         Add(which, one.role == role and one[field] or nil, one.n)
@@ -712,18 +701,43 @@ function Heard.Usual(class, role)
       Add(which, which == 1 and BN.Talents.Mend(one) or which == 2 and one, 1)
     end
 
-    for name, one in pairs(counts[which]) do
+    for name, one in pairs(which == 1 and counts[1] or {}) do
       local now, far = best[field], 0
 
       if not now or one[2] >= now.n then
-        for _, other in pairs(one[2] == 1 and counts[which] or {}) do
+        for _, other in pairs(one[2] == 1 and counts[1] or {}) do
           far = far + Far(one[1], other[1])
         end
 
         if not now or one[2] > now.n or far < now.far or far == now.far and name < now.name then
-          best[field] = { [field] = one[1], n = one[2], of = all[which], name = name, far = far }
+          best[field] = { [field] = one[1], n = one[2], of = all[1], name = name, far = far }
         end
       end
+    end
+  end
+
+  -- glyphs are counted one by one, because hardly two players have all six the same
+  best.glyphs = all[2] > 0 and { glyphs = {}, counts = {}, of = all[2] } or nil
+
+  for half = 1, best.glyphs and 2 or 0 do
+    local order = {}
+
+    for spell in pairs(singles[half]) do
+      order[#order + 1] = spell
+    end
+
+    table.sort(order, function(a, b)
+      if singles[half][a] ~= singles[half][b] then
+        return singles[half][a] > singles[half][b]
+      end
+
+      return a < b
+    end)
+
+    for place = half * 3 - 2, half * 3 do
+      local spell = order[place - half * 3 + 3]
+
+      best.glyphs.glyphs[place], best.glyphs.counts[place] = spell or 0, spell and singles[half][spell] or 0
     end
   end
 

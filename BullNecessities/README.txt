@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.3.1 Beta
+Bull Necessities by Moophisto 1.3.2 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,30 @@ Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, M
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.3.2 BETA
+
+- Vendor: everything that he sells is on the list at once, also things that your game has never seen before. In a new game, or one in another
+  language, that was everything, and the list stayed empty until it had the names.
+- When something goes wrong in a window of this addon that stands in the place of an old one, the old one comes back by itself.
+- Glyphs: a build only shows those that its player really has in. The standard lists that filled the gaps are gone, also out of the builds
+  that you've saved. When a build's glyphs aren't known it says so, and shows what others of the same class and role have in.
+- Ebonhold's choice of an Echo specialization doesn't come up every ten levels any more. When a souvenir from your last build lies on top of
+  it, that one is decided first, and then the specialization that your build plays is taken.
+- The call board's contracts for a dungeon are only taken once you're inside that dungeon, not somewhere out in the world and not in another
+  one. What was taken too early and isn't begun goes back once, with a No, and comes again in its dungeon. Without a call board in your
+  Toolbelt it stays like it was: at a board, before you go in.
+- What the board wanted from a dungeon and didn't get goes back to it before the addon takes you out, and the next dungeon waits for that.
+- Stratholme: it knows the service entrance by the door that you come in by. When it isn't sure in which part of a dungeon you are, it asks,
+  and doesn't leave by itself.
+- Echoes are taken at once now, without a countdown before each one. The chat says which one it was, why, and what else there was. Whoever
+  wants a few seconds for a No sets them in the settings under By the Tomes.
+- A small popup shows each Echo of your build that you get, how many of it you have, and how far the build is. It goes away by itself, and
+  you can drag it where you want to have it. The settings have a tick for it under Windows.
+- By the Tomes says at the bottom how many orbs you have, and so does the tooltip of its icon on the small bar.
+- Moo Chat shows everybody's prestige icon and the Torment that he's on, next to his name.
+- The emotes next to Moo Chat can be folded up to one small button.
 
 
 NEW IN 1.3.1 BETA
@@ -51,7 +75,7 @@ A simpler start:
 - The three dots on the bar have the windows that aren't modules.
 
 Builds:
-- A tab with the glyphs of every build, for every class.
+- A tab with glyphs. A build only shows those that its player really has in, and otherwise it says that they aren't known.
 - Important Echoes are locked for your next life by themselves.
 - At level 1 it switches off the tomes that your build doesn't want, so the right Echoes come more often. It asks first.
 - Echoes that you don't want are banished before it rolls again.
@@ -107,15 +131,16 @@ THE RULES
 Automatic Echo picks are fine on Ebonhold: its own addon has an option for them, too. What's banned are bots, scripts and programs outside
 of the game that press keys for you. So stay at your keyboard. When you're AFK this addon waits for you.
 
-Contracts and quests are taken and turned in at once, as soon as you've started a route or the guide. Everything else that it does for you is
-written below the pointer first, with a bar that runs down and a No, and so is whatever takes things out of your bags.
+Contracts and quests are taken and turned in at once, as soon as you've started a route or the guide, and so are the Echoes of the build that
+you follow: the chat says which one it was. Everything else that it does for you is written below the pointer first, with a bar that runs
+down and a No, and so is whatever takes things out of your bags.
 Want to decide each time? Tick "Wait for my click before each step", on the first card or in the settings. Then nothing happens without your
 Yes. In the game's key bindings you can set a key for Yes and one for No.
 
   On from the start     the Echoes of the build that you follow, turning in whatever is done at the call board, taking contracts there while
-                        a route is on, daily and weekly contracts for dungeons and raids, the contract at the Spirit Healer and the teleport to
-                        the next one, joining the dungeon finder for a dungeon contract, giving up a dungeon's unfinished board contracts
-                        when you leave it, and the guide's quests
+                        a route is on, daily and weekly contracts for the dungeon that you're in and for raids, the contract at the Spirit
+                        Healer and the teleport to the next one, joining the dungeon finder for a dungeon contract, giving up a dungeon's
+                        unfinished board contracts when you leave it, and the guide's quests
   Off until you say so  buying the skill tree, because that can't be taken back, swapping Echoes with orbs, learning talents, and selling
                         between fights
   Always asks           contracts that work only once for your whole account, like those for a Torment, and whatever destroys something
@@ -228,8 +253,9 @@ MOO'S ROUTES
   The bar says "Call board" then. "Spirit Healer" is about the other kind of contract, and of those you can only have one at a time.
 - Take the tick out of a contract that you don't like. Those that want materials or pay very little at your level have none from the start,
   and their tooltip says why. The search finds contracts by name, creature or zone.
-- Daily and weekly contracts for dungeons and raids are taken by themselves, the raid ones at level 80. Ten places in your quest log stay
-  free for everything else. The settings have a tick for each of the two.
+- Daily and weekly contracts for dungeons and raids are taken by themselves: a dungeon's once you're inside it, the raid ones at level 80.
+  Without a call board in your Toolbelt both are taken at a board. Ten places in your quest log stay free for everything else. The settings
+  have a tick for each of the two.
 
 
 MOOVELONG
@@ -307,7 +333,8 @@ BY THE TOMES
   more expensive. Builds with a Moo rating of 4 or less aren't on the list. The numbers are worked out from what a build has and how
   players do with things like it, so they're a good guess and not the truth.
 - "Follow" means that it takes the Echoes of that build for you when you level up: the highest on the list first, and it rolls again while
-  some are missing. You see each one four seconds before, with a No. Ebonhold's windows "Select an Echo" and "Choose Echo Spec" stay away
+  some are missing. It does that at once, and the chat says which one, why, and what else there was. If you'd rather have some seconds for a
+  No, set them in the settings under By the Tomes. Ebonhold's windows "Select an Echo" and "Choose Echo Spec" stay away
   meanwhile, because your build decides those, too: it takes the specialization that it plays, and looks at three others when a souvenir from
   your last build isn't on its list. The settings have a tick if you'd rather be asked about these. After a No the window is back, and that
   one choice is yours. Without the tick at "Take Echoes for me" the pointer only says which one to pick.
@@ -324,8 +351,9 @@ BY THE TOMES
   order from the talents, Echoes and glyphs, and says that it's a guess.
 - "Gear" goes through your gear place by place: what the top players wear there, a better thing from your bags, enchants, gems, glyphs and
   which affix belongs there, also for places where you wear nothing yet.
-- "Glyphs" has the major and minor glyphs of the build, for every class: the player's own, or those that most players of that kind use, or the
-  usual ones. The line above says which.
+- "Glyphs" has the major and minor glyphs that the player of this build has in, when he has told them. The game and Ebonhold's website don't
+  show anybody's glyphs, so for most builds they aren't known yet, and then it says that. Below it you see what others of the same class and
+  role have in, with how many of them have each one. Players of level 80 tell theirs by themselves, so it fills up while you play.
 - "Affixes" has them by kind and color: offense, defense, mobility and so on. Every line says how it stands with you and has the button for the
   next step: "Enhance" your item in that slot, "Learn" it from a piece in your bags, or "Buy" it at the auction house. An affix on a two-handed
   weapon counts double. With Titan's Grip you can hold two of them, but then only polearms and staves count double.

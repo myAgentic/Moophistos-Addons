@@ -1,22 +1,26 @@
--- When you leave a dungeon, what the call board wanted from it and didn't get is given up, however far it was. Otherwise it sits in your quest log for good. The bar says it first, with a No
--- that counts for good, and gives way to whatever is more urgent. What's done isn't touched, it gets turned in (Board.lua).
+-- When you leave a dungeon, what the call board wanted from it and didn't get is given up, however far it was. Otherwise it sits in your quest log for good. When this addon takes you out it goes back
+-- before that, because behind the loading screen the next dungeon may be on already. When you've left by yourself the bar says it first, with a No that counts for good, and gives way to whatever is more
+-- urgent. The finder waits for it before it joins again. What's done isn't touched, it gets turned in (Board.lua).
 
 local _, BN = ...
 
 local max = math.max
-local find, format, lower = string.find, string.format, string.lower
+local format = string.format
 
-local CALM = 5                          -- seconds to say no
-local GAP = 0.6                         -- seconds between two of them
+local CALM = 3                          -- seconds to say no
+local GAP = 0.25                        -- seconds between two of them
 local SURE = 8                          -- seconds after which it doesn't wait any longer for the name of the part that you're in
 local MOST = 5                          -- so many dungeons that you've left are remembered
 local PATIENT = 12                      -- so many seconds long everything else that the pointer wants to do goes first
 local FIGHT = 30                        -- and so long it waits for the end of a fight
 local LATER = 1.5                       -- seconds until it looks whether one is really gone
 local TRIES = 5                         -- how often it tries, because in a loading screen that can get lost
+local SETTLED, FOUND = 8, 40            -- seconds after a loading screen: things have settled, and nothing more comes to light
 
 local since = 0                         -- when the last loading screen was over
 local first                             -- since when something waits to be given up
+local busy = 0                          -- until when some of them are on their way back to the board
+local going = {}                        -- number of a contract -> until when it's one of those
 
 -- BN.me.visit is the dungeon that you're in, BN.me.visited are those that you've left with something open: { id = its map, wing, name, bosses = { name = true }, back = it's not the first
 -- time }. BN.me.kept[number of a contract] = you've said that it stays.
@@ -33,7 +37,7 @@ local function Open()
   for id, quest in pairs(quests) do
     local one = BN.Contract(id)
 
-    if one and one.category == 1 and not quest.done and not kept[id] and BN.State(one) == BN.TAKEN then
+    if one and one.category == 1 and not quest.done and not kept[id] and (going[id] or 0) < GetTime() and BN.State(one) == BN.TAKEN then
       list[#list + 1] = one
     end
   end
@@ -55,10 +59,10 @@ local function About(one, visit)
     return true
   end
 
-  local text = lower(format("%s %s", one.title or "", one.objectives or ""))
+  local text = format("%s %s", one.title or "", one.objectives or "")
 
   for name in pairs(visit.bosses) do
-    if find(text, lower(name), 1, true) then
+    if BN.Names(text, name) then
       return true
     end
   end
@@ -98,6 +102,23 @@ local function Same(visit, here)
   return visit.id == here.id and (visit.id or visit.name == here.name) and ((visit.wing or 0) == 0 or (here.wing or 0) == 0 or visit.wing == here.wing)
 end
 
+-- this dungeon as a visit. visit: what's known of it already
+local function Visit(here, visit)
+  visit = visit or { id = here.id, name = here.name, bosses = {} }
+
+  local _, bosses = BN.BossList()
+
+  for _, boss in ipairs(bosses or {}) do
+    if not here.bosses or here.bosses[BN.Plain(boss.name)] then
+      visit.bosses[boss.name] = true
+    end
+  end
+
+  visit.wing = (here.wing or 0) > 0 and not BN.WingGuessed(here) and here.wing or visit.wing
+
+  return visit
+end
+
 -- you're inside: which one it is, and what's still open there
 local function Inside(here)
   local visit, visited = BN.me.visit, BN.Under(BN.me, "visited")
@@ -117,18 +138,7 @@ local function Inside(here)
     end
   end
 
-  visit = visit or { id = here.id, name = here.name, bosses = {} }
-
-  local _, bosses = BN.BossList()
-
-  for _, boss in ipairs(bosses or {}) do
-    if not here.bosses or here.bosses[BN.Plain(boss.name)] then
-      visit.bosses[boss.name] = true
-    end
-  end
-
-  visit.wing = (here.wing or 0) > 0 and here.wing or visit.wing
-  BN.me.visit = visit
+  BN.me.visit = Visit(here, visit)
 end
 
 -- which of them are still in your quest log, and not done
@@ -147,7 +157,10 @@ local function Left(list)
 end
 
 local function Drop(list, try)
+  busy = max(busy, GetTime() + (#list - 1) * GAP + 0.3)
+
   for index, one in ipairs(list) do
+    going[one.questId] = GetTime() + index * GAP + LATER + 1
     BN.After((index - 1) * GAP, function()
       if Left({ one })[1] then
         -- so that it isn't taken again the next moment (Raids.lua)
@@ -178,14 +191,46 @@ function BN.GiveUpAll(list)
   Drop(list, 1)
 end
 
+-- The finder has thrown you into the wrong one, and you go on to the next. Whoever has a call board in the Toolbelt can take its contracts again when he comes here once more. Everybody else would have to go
+-- back to a board for that, so there it costs nothing.
+local function Spared()
+  local goal = BN.Finder.Goal()
+
+  return goal ~= nil and goal.id ~= nil and not BN.Owns("callboard")
+end
+
+-- Out of the finder's dungeon. What the board wanted from here goes back first.
+function BN.LeaveDungeon()
+  local here = BN.opt.giveup and BN.Board() and not Spared() and BN.InDungeon()
+  local visit = here and Visit(here, BN.me.visit and Same(BN.me.visit, here) and BN.me.visit or nil)
+  local list = visit and Unfinished(visit) or {}
+
+  local function Out()
+    if IsInInstance() then
+      LFGTeleport(true)
+    end
+  end
+
+  if list[1] then
+    BN.Say("Given up, because you've left %s: %s. The call board still has %s.", Dungeon(visit).name, BN.Titles(list), #list == 1 and "it" or "them")
+    Drop(list, 1)
+  end
+
+  -- a game that wants a click for it doesn't wait
+  if list[1] and not BN.Blocked("LFGTeleport") then
+    BN.After(busy - GetTime(), Out)
+  else
+    Out()
+  end
+end
+
 -- you're outside: the dungeon that you were in is one that you've left
 local function Outside()
   local visit, visited = BN.me.visit, BN.Under(BN.me, "visited")
 
   BN.me.visit = nil
 
-  -- the finder has thrown you into the wrong one, and you go on to the next: that costs nothing
-  if visit and (visit.back or not BN.Finder.Goal()) then
+  if visit and (visit.back or not Spared()) then
     table.insert(visited, 1, visit)
     visited[MOST + 1] = nil
   end
@@ -232,7 +277,7 @@ local function Offer()
     return
   end
 
-  BN.Soon({ key = "leave", lazy = max(0, first + PATIENT - GetTime()), text = text, why = why, more = BN.Titles(list) .. ".", seconds = CALM, can = function()
+  BN.Soon({ key = "leave", lazy = not BN.Finder.On() and max(0, first + PATIENT - GetTime()) or nil, text = text, why = why, more = BN.Titles(list) .. ".", seconds = CALM, can = function()
     if UnitAffectingCombat("player") and GetTime() - (first or 0) < FIGHT then
       return false, "Not during a fight"
     end
@@ -259,29 +304,84 @@ local function Offer()
   end })
 end
 
+-- Until 1.3.1 this addon took every contract that the board had for a dungeon, wherever you were. As long as you haven't begun with one of those it goes back, once, and comes again by itself when you're in its
+-- dungeon.
+local function Early()
+  local waited, list = GetTime() - since, {}
+
+  if BN.me.early or IsInInstance() or waited < SETTLED or not BN.opt.dungeons then
+    BN.StopSoon("early")
+    return
+  end
+
+  for _, one in ipairs(BN.Owns("callboard") and Open() or {}) do
+    local begun = BN.OnlyOnce(one)
+
+    for _, part in ipairs(BN.Quest(one.questId).parts) do
+      begun = begun or part.done or (part.have or 0) > 0
+    end
+
+    list[#list + 1] = not begun and one or nil
+  end
+
+  if #list == 0 then
+    BN.StopSoon("early")
+    BN.me.early = waited > FOUND or nil
+    return
+  end
+
+  local text = "Giving back " .. BN.Plural(#list, "dungeon contract")
+
+  if BN.HasSoon("early") then
+    BN.SoonText("early", text, "you get them again in there")
+    return
+  end
+
+  BN.Soon({ key = "early", lazy = 0, text = text, why = "you get them again in there", more = BN.Titles(list) .. ".", seconds = 2 * CALM, can = function()
+    return not UnitAffectingCombat("player"), "Not during a fight"
+  end, run = function()
+    BN.me.early = true
+    BN.Say("Given back to the call board: %s. From now on a dungeon's contracts only come once you're in that dungeon.", BN.Titles(list))
+    Drop(list, 1)
+  end, stop = function()
+    BN.me.early = true
+    BN.Say("They stay in your quest log.")
+  end })
+end
+
 BN.On("PLAYER_ENTERING_WORLD", function() since = GetTime() end)
 
+local function Look()
+  -- a ghost runs back to its body
+  if UnitIsDeadOrGhost("player") or not BN.Board() then
+    return
+  end
+
+  local here = BN.InDungeon()
+
+  if here then
+    Inside(here)
+  end
+
+  if not BN.opt.giveup then
+    BN.StopSoon("leave")
+    BN.me.visited = nil
+    return
+  elseif not here then
+    Outside()
+  end
+
+  Offer()
+  Early()
+end
+
+-- Is something of the last dungeon still on its way back to the board, or about to be? The finder waits for that.
+function BN.GivingUp()
+  BN.Safe(Look)
+
+  return BN.HasSoon("leave") or GetTime() < busy
+end
+
 BN.Start(function()
-  BN.Every(1, function()
-    -- a ghost runs back to its body
-    if UnitIsDeadOrGhost("player") or not BN.Board() then
-      return
-    end
-
-    local here = BN.InDungeon()
-
-    if here then
-      Inside(here)
-    end
-
-    if not BN.opt.giveup then
-      BN.StopSoon("leave")
-      BN.me.visited = nil
-      return
-    elseif not here then
-      Outside()
-    end
-
-    Offer()
-  end)
+  BN.Every(1, Look)
 end)

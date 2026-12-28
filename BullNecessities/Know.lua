@@ -240,7 +240,7 @@ local function Turn(one)
 
     if one.said then
       build.talents, build.glyphs = one.said.talents, one.said.glyphs
-      build.from = { talents = one.said.talents and (one.maybe and "Real, but this player may use them with another build." or "Real: told by this player's own addon.") or nil }
+      build.from = { talents = one.said.talents and (one.maybe and "Real, but this player may use them with another build." or BN.REAL) or nil, glyphs = one.said.glyphs and BN.REAL or nil }
       build.note = format("Echoes, %s as this player has told them.", BN.Heard.Words(one.said))
     end
 
@@ -616,12 +616,12 @@ local function From(build)
   return build.from
 end
 
--- The talents and glyphs of a player go into a build: his own, when they have been heard, or else what most of the class with that role have
+-- The talents and glyphs of a player go into a build: his own, when they have been heard. Without them it gets the talents that most of the class with that role have, and says so, and no glyphs.
 local function Dress(build, said)
   local from = From(build)
 
   if said and said.talents then
-    build.talents, from.talents = said.talents, "Real: told by this player's own addon."
+    build.talents, from.talents = said.talents, BN.REAL
   end
 
   if not build.talents then
@@ -635,9 +635,7 @@ local function Dress(build, said)
   end
 
   if said and said.glyphs then
-    build.glyphs, from.glyphs = said.glyphs, "Real: told by this player's own addon."
-  elseif not build.glyphs then
-    build.glyphs, from.glyphs = BN.Glyphs.Guess(build)
+    build.glyphs, from.glyphs = said.glyphs, BN.REAL
   end
 end
 
@@ -930,8 +928,8 @@ local function Usual(class)
 end
 
 -- Puts a build together for somebody who doesn't want to choose: the Echoes that most of the others have, first of all those that are easy to get,
--- filled up with Echoes for the role that need no tome. Stats, armor and gear are those of the highest ranked players of the class, talents and glyphs
--- the most used ones, as far as somebody has told them. stats: go by these, and not by the ones of the best players.
+-- filled up with Echoes for the role that need no tome. Stats, armor and gear are those of the highest ranked players of the class, talents the
+-- most used ones, as far as somebody has told them. It says no glyphs, the tab shows what others have in. stats: go by these, and not by the ones of the best players.
 function Know.Make(class, role, stats)
   class = class or BN.class
 
@@ -1019,18 +1017,11 @@ function Know.Make(class, role, stats)
         build.talents = one.talents
       end
     end
-
-    for _, one in ipairs(BN.Api.GlyphSets()) do
-      if one.role == BN.Api.Role(role) and not build.glyphs then
-        build.glyphs = one.glyphs
-      end
-    end
   end
 
   for _, setup in ipairs(BN.Setups.List(class)) do
     if setup.build.role == role then
       build.talents = build.talents or setup.build.talents
-      build.glyphs = build.glyphs or setup.build.glyphs
     end
   end
 
@@ -1148,7 +1139,7 @@ function Know.Offer()
   BN.UI.Ask("You have no build yet", format("With a build I know which Echoes to take when you level up. My pick for you: %s%s|r%s\n\n%s\n\nYou can change it at any time on the page By the Tomes.", BN.UI.GOLD, name, one
     and format(", Moo rating %s of 10", one.moo) or "", why), "Take that one", function()
       BN.Follow(BN.AddBuild(build))
-      BN.Say("You follow %s. %s", build.name, BN.opt.echoes and "I take its Echoes for you when you level up, each one with a No before." or "The pointer says which Echo to pick.")
+      BN.Say("You follow %s. %s", build.name, BN.opt.echoes and "I take its Echoes for you when you level up." or "The pointer says which Echo to pick.")
     end, "Let me choose", false, function()
       BN.OpenPage("tomes", "others")
     end)

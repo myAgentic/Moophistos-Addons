@@ -86,7 +86,7 @@ BN.TOURS = {
     { at = { "card" }, start = Tab("echoes"), title = "Whose it is, and how far you are", text = "The card says who made it. The bar says how much of it you have already, and the four numbers are here again: hold the mouse on them for the "
       .. "reasons, and for where its Echoes come from." },
     { at = { "follow" }, title = "Follow it", done = Follows, text = "That's the most important click. It puts the build into your own list, and from now on everything goes by it. You can switch to another one at any time." },
-    { at = { "auto" }, title = "Echoes by themselves", text = "With this tick it takes the Echoes for you when you level up: the highest on the list first. You see each one four seconds before, with a No. While something is still missing it rolls "
+    { at = { "auto" }, title = "Echoes by themselves", text = "With this tick it takes the Echoes for you when you level up: the highest on the list first, at once. The chat says which one, and why. While something is still missing it rolls "
       .. "again, and it keeps some rerolls for later." },
     { at = { "tabs" }, start = Tab("echoes"), title = "The parts of a build", text = "Eight tabs, and I show you each of them now. What's green you have, what's gold you can do right now, and what's gray is still missing." },
     { at = { "echoes", "box" }, start = Tab("echoes"), title = "Echoes", text = "The order is the point: what stands at the top is taken first. The number says how many of it the build wants. Some only come from a tome that you have to learn "
@@ -95,8 +95,8 @@ BN.TOURS = {
       .. "first. Moophisto's Tradesman Panel can also wait for one and buy it when it's cheap: that's \"Lasso Tome\"." },
     { at = { "box" }, start = Tab("talents"), title = "Talents", text = "The three trees, with what the build wants and what you have. One button puts your free points where they belong, and with the tick \"Learn talents for me\" that happens by "
       .. "itself when you level up." },
-    { at = { "box" }, start = Tab("glyphs"), title = "Glyphs", text = "Three major and three minor ones, and what they do. A glyph in your bags goes in with one click, and \"Buy it\" looks for the others at the auction house. A line "
-      .. "below says where they're from: from this player, from most players of the role, or the usual ones of the game." },
+    { at = { "box" }, start = Tab("glyphs"), title = "Glyphs", text = "Three major and three minor ones, and what they do. A glyph in your bags goes in with one click, and \"Buy it\" looks for the others at the auction house. They're "
+      .. "only there when this player has told them. Without that it says so, and shows what others of the same class and role really have in." },
     { at = { "box" }, start = Tab("gear"), title = "Gear, place by place", text = "Click a place on the body. You see what the best players wear there, whether something better is in your bags, and which enchant, gems and affix go on it." },
     { at = { "box" }, start = Tab("affixes"), title = "Affixes", text = "Every line has the button for what comes next: \"Buy\" it, \"Learn\" it from a piece in your bags, or \"Enhance\" your item with it. Only rank V is offered. A click on "
       .. "the line shows where it drops." },
@@ -120,7 +120,7 @@ BN.TOURS = {
     { at = { "travel" }, title = "Get there", text = "The nearest waystone that you have for the zone that you look at." },
     { at = { "search" }, title = "Look for one", text = "By its name, by a creature or by a zone." },
     { at = { "week" }, title = "What the week brings", text = "Every five turn-ins are a cache, and every twenty an elixir. Hold the mouse on the bars." },
-    { at = { "wheel" }, title = "Dungeons and raids", text = "Their daily and weekly contracts are taken by themselves, and those that work once per account always ask first. The settings have a tick for each." },
+    { at = { "wheel" }, title = "Dungeons and raids", text = "A dungeon's daily and weekly contracts are taken once you're inside, and those for raids at level 80. What works once per account always asks first. The settings have a tick for each." },
   } },
   { name = "level", title = "Moovelong: level 1 to 80", page = "level", steps = {
     { at = { "way" }, title = "Your way to level 80", text = "\"Full bonus\" takes contracts from the Spirit Healer on the way, for up to +400% on the ashes that you offer at the end. \"Only fast\" is one dungeon after the other, without contracts." },

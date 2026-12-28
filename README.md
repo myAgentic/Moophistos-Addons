@@ -60,11 +60,11 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 
 ### 📖 Your character
 
-- **By the Tomes:** whole builds with Echoes, talents, glyphs, skills, gear, affixes and stats, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up, banishes what you don't want, and locks the important ones for your next life. Share yours with a code, or ask a player nearby what they play.
+- **By the Tomes:** whole builds with Echoes, talents, skills, gear, affixes and stats, and the glyphs of those who have told theirs, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up, banishes what you don't want, and locks the important ones for your next life. Share yours with a code, or ask a player nearby what they play.
 - **Affixes with a button on every line:** "Enhance" puts one that you know on your item in the same slot that the build shows, "Learn" takes it from a piece in your bags, and "Buy" opens the auction house and shows everything that has it at rank V. "Enhance all" does it for everything that you know. It always asks first, with the item and the price.
 - **Builds of real players:** 507 of them come along, for all ten classes, with a list of the ten best of each class. Newer ones come in while you play.
 - **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it does that by itself at level 80.
-- **Real talents:** many level 80 players tell each other their talents and glyphs through a hidden channel. This addon listens, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player.
+- **Real talents and glyphs:** many level 80 players tell each other theirs through a hidden channel. This addon listens, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player. When nobody has told the glyphs of a build, it says so.
 - **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them. The whole tree is there as a map, too, with your next steps in numbers.
 - **Affix forge:** every affix with your rank, where you wear it and where it drops. Enhance and learn in the same window.
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
@@ -100,7 +100,7 @@ They come up by themselves. Each has a button that shows the old one, and a tick
 
 ### Good to know
 
-- What it does by itself is announced first, with a bar that runs down and a No. Want to decide each time? Tick "Wait for my click before each step". `/bull stop` stops everything.
+- Echoes and contracts are taken at once, and the chat says which. Everything else that it does by itself is announced first, with a bar that runs down and a No. Want to decide each time? Tick "Wait for my click before each step". `/bull stop` stops everything.
 - It never fights, walks or targets for you, never spends gold without asking, and never offers your ashes. Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard.
 - Buying the skill tree, learning talents and selling between fights are off until you switch them on. Torment contracts always ask, because each one works only once per account.
 - You don't want Moophisto on your screen? The settings have a simple arrow, with horns or plain.

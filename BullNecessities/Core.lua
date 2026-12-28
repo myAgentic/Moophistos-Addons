@@ -47,6 +47,7 @@ local DEFAULTS = {
   ownvendor = true,                     -- and in the place of the game's one at a vendor
   overview = false,                     -- all modules in one window with a menu, instead of one window for each
   emotes = true,                        -- the bar with quick emotes at Moo Chat
+  emotefold = false,                    -- and folded up to one button
   saveboe = true,                       -- and gear that binds when it's equipped, blue or better
   boelow = 0,                           -- from which item level
   boehigh = 0,                          -- to which one, 0: without an end
@@ -103,7 +104,8 @@ local DEFAULTS = {
   ear = true,                           -- listen to what other players tell each other about their builds
   setup = true,                         -- trade setups with other players: what you play for what they play
   echoes = true,                        -- take the Echoes of the build that you follow
-  think = 4,                            -- seconds that you have to say no
+  grace = 0,                            -- seconds that you have to say no before an Echo is taken. With 0 it's taken at once
+  got = true,                           -- a small popup for each Echo of your build that you get
   talents = false,                      -- put talent points where the build wants them, by itself
   keep = 3,                             -- rerolls that stay for later
   swap = false,                         -- at level 80: forget what isn't in the build with orbs, by itself
@@ -308,6 +310,11 @@ local function Load()
   -- It used to wait for 4 seconds before it joined or left a dungeon. Whoever has chosen another number keeps it.
   if BN.opt.wait then
     BN.opt.pause, BN.opt.wait = BN.opt.pause or BN.opt.wait ~= 4 and tonumber(BN.opt.wait) or nil, nil
+  end
+
+  -- The same before it took an Echo, and that happens at once now
+  if BN.opt.think then
+    BN.opt.grace, BN.opt.think = BN.opt.grace or BN.opt.think ~= 4 and tonumber(BN.opt.think) or nil, nil
   end
 
   -- The first try asked before it took an Echo. Who was never asked gets what a new player gets.
