@@ -95,7 +95,7 @@ They come up by themselves. Each has a button that shows the old one, and a tick
 ### 🧰 Tools
 
 - **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes and valuable things from being sold.
-- **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back.
+- **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back. It counts the letters while you type, and what's too long for one message goes out as two, or as many as it takes.
 - **Modules:** [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
 
 ### Good to know
@@ -135,7 +135,7 @@ For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow,
 - Pops up when someone finds a new one in your zone, and lists all live finds in a chat tab of their own
 - Marks what only one player has opened as possible, and confirms it by itself once a second one opens it too
 - Lets you report spots where nothing is
-- Remembers what you opened, since each one only opens once per account
+- Remembers what you opened, since each one only opens once per account, and doesn't lead you back to places where nothing opened for you
 - Shows all of your characters on one page: who found what, how far your account is, and in which zones some are left
 - Starts with about 500 Present spots under the trees and 360 Gifts found by players. The rest fills in as people find them
 - Exports your finds as a short code, and imports the codes of others
@@ -146,7 +146,7 @@ You get what everyone finds, and everyone gets what you find. Every new find of 
 
 ### 🎁 My finds
 
-`/fv finds` shows how many of the 605 Gifts and 485 Presents your account has, which character found what, and in which zones some are left. A click on a zone points the arrow there.
+`/fv finds` shows how many of the 605 Gifts and 485 Presents your account has, which character found what, and in which zones some are left. A click on a zone points the arrow there. The last line says at how many places nothing opened for you, most likely because your account had opened them before you had the addon, and a click shows those again.
 
 - What one character has opened is off the arrow and the map for all of them.
 - Finds from before 2.1 have no name yet. One click gives them to the character that you're on.
@@ -210,8 +210,8 @@ To catch up on what others found, copy a code from there, type `/fv import`, pas
 | `/fv finds` | All of your characters: who found what, and where some are left |
 | `/fv save` | Save your finds now, by reloading the interface |
 | `/fv skip` | Go to the next one (or right-click the arrow) |
-| `/fv reset` | Bring skipped spots back |
-| `/fv undo` | Take back the last "already opened" |
+| `/fv reset` | Bring back skipped spots, and the places where nothing opened for you |
+| `/fv undo` | Take back the last one that went off your list, then the one before |
 | `/fv bad` | Nothing is here: report the spot around you |
 | `/fv possible` | Hide or show what isn't confirmed yet |
 | `/fv predicted` | AI Predictive Algorithm on or off |
