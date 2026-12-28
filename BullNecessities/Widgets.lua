@@ -45,6 +45,16 @@ function UI.Middle(frame)
   return x, y
 end
 
+-- Remembers where it is: its middle, in the units of the screen, because its own ones change with its size
+function UI.Keep(frame, name)
+  local x, y = UI.Middle(frame)
+  local k = MooSize.K(frame)
+
+  if x then
+    BN.SetPlace(name, { BN.Round(x * k), BN.Round(y * k) })
+  end
+end
+
 -- Makes a window that can be dragged anywhere with the mouse. name: then it comes back to its place, even after a logout. after(frame): what else is
 -- done when it's let go.
 function UI.Drag(frame, name, after)
@@ -56,10 +66,8 @@ function UI.Drag(frame, name, after)
   frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
 
-    local x, y = UI.Middle(self)
-
-    if name and x then
-      BN.SetPlace(name, { BN.Round(x), BN.Round(y) })
+    if name then
+      UI.Keep(self, name)
     end
 
     if after then
@@ -68,16 +76,49 @@ function UI.Drag(frame, name, after)
   end)
 end
 
--- puts it where you've left it, or else so far from the middle of the screen
+-- puts it where you've left it, or else so far from the middle of the screen. It has its size already.
 function UI.Place(frame, name, x, y)
-  local at = BN.Place(name)
+  local at, k = BN.Place(name), MooSize.K(frame)
 
   frame:ClearAllPoints()
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1], at[2])
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1] / k, at[2] / k)
   else
-    frame:SetPoint("CENTER", UIParent, "CENTER", x or 0, y or 0)
+    frame:SetPoint("CENTER", UIParent, "CENTER", (x or 0) / k, (y or 0) / k)
+  end
+end
+
+-- Gives a window the size that you've given it, or the one from the settings, and a corner to change that. Before UI.Place. name: the one of its place. parent: what the corner is on, when that isn't its body.
+-- base: how big 100% is. after(window): what else has to know. older: where an older version has kept its size.
+function UI.Sizable(window, name, parent, base, after, older)
+  local key = "big_" .. name
+
+  MooSize.Window(window, { base = base, speak = BN.Tongue, all = function() return BN.opt.winsize end, get = function()
+    return BN.Place(key) or older and older()
+  end, set = function(percent)
+    BN.SetPlace(key, percent)
+  end, full = function(self)
+    if self.folded then
+      return self.full[1], self.full[2]
+    end
+
+    return self:GetWidth(), self:GetHeight()
+  end, after = function(self, done)
+    if done and self:GetLeft() then
+      UI.Keep(self, name)
+    end
+
+    if after then
+      after(self)
+    end
+
+    BN.Changed()
+  end })
+
+  if parent ~= false then
+    parent = parent or window.body or window
+    MooSize.Corner(window, parent, UI.Grip(parent, 13))
   end
 end
 
@@ -1164,6 +1205,7 @@ function UI.Popup(name, width, height, fold)
 
   popup:SetWidth(width)
   popup:SetHeight(height)
+  UI.Sizable(popup, name, false)
   popup:SetPoint("CENTER", 0, 40)
   popup:SetFrameStrata("FULLSCREEN_DIALOG")
   popup:SetToplevel(true)
@@ -1177,6 +1219,8 @@ function UI.Popup(name, width, height, fold)
     UI.Body(popup)
     UI.Fold(popup, fold, 56, -10, -10, 22)
   end
+
+  MooSize.Corner(popup, popup.body or popup, UI.Grip(popup.body or popup, 13))
 
   return popup
 end

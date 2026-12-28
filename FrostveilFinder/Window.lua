@@ -13,9 +13,37 @@ local BACKDROP = {
   insets = { left = 11, right = 12, top = 12, bottom = 11 },
 }
 
--- A window that can be dragged anywhere and stays where it was left, even after a logout. point, x, y: where it is before that.
+-- how big all windows are that have no size of their own: Bull Necessities by Moophisto has a setting for that
+local function All()
+  local suite = _G.BullNecessities
+
+  return type(suite) == "table" and type(suite.WindowSize) == "function" and suite.WindowSize() or 100
+end
+
+-- Gives a window its size, and a corner to change that. Before it gets its place. keep(frame) remembers its place.
+function FF.Sizable(frame, name, keep)
+  local key = "big_" .. name
+
+  MooSize.Window(frame, { all = All, get = function() return FF.db.places[key] end, set = function(percent) FF.db.places[key] = percent end, after = function(self, done)
+    if done then
+      keep(self)
+    end
+  end })
+  MooSize.Corner(frame)
+end
+
+-- A window that can be dragged anywhere and stays where it was left, even after a logout. point, x, y: where it is before that. All places are in the units of the screen.
 function FF.Drag(frame, name, point, x, y)
   local at = FF.db.places[name]
+
+  local function Keep(self)
+    local middleX, middleY = self:GetCenter()
+    local k = MooSize.K(self)
+
+    if middleX then
+      FF.db.places[name] = { floor(middleX * k + 0.5), floor(middleY * k + 0.5) }
+    end
+  end
 
   frame:SetMovable(true)
   frame:SetClampedToScreen(true)
@@ -24,19 +52,17 @@ function FF.Drag(frame, name, point, x, y)
   frame:SetScript("OnDragStart", frame.StartMoving)
   frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
-
-    local middleX, middleY = self:GetCenter()
-
-    if middleX then
-      FF.db.places[name] = { floor(middleX + 0.5), floor(middleY + 0.5) }
-    end
+    Keep(self)
   end)
+  FF.Sizable(frame, name, Keep)
   frame:ClearAllPoints()
 
+  local k = MooSize.K(frame)
+
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1], at[2])
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1] / k, at[2] / k)
   else
-    frame:SetPoint(point, UIParent, point, x or 0, y or 0)
+    frame:SetPoint(point, UIParent, point, (x or 0) / k, (y or 0) / k)
   end
 end
 

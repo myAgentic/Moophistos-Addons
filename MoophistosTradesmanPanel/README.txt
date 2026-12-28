@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5
+Moophisto's Tradesman Panel 1.5.1
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -26,6 +26,13 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
+
+NEW IN 1.5.1
+
+- Every window can be bigger or smaller: pull at the corner at its lower right. The mouse wheel on that corner goes in small steps, and a
+  right-click brings the normal size back. Each window remembers its size. The pages in a window of their own have it instead of the button
+  with 100%, 85% and 70%. At the auction house the panel covers the game's own window, so there it can be bigger, but not smaller.
+- With Bull Necessities by Moophisto its setting for the size of all windows counts here, too.
 
 NEW IN 1.5
 

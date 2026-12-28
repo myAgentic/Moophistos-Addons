@@ -271,8 +271,9 @@ function UI.Face(parent, width, x, below, tip, onClick)
 
   -- He needs room above the window. When there is less of it, he gets smaller.
   function face:Fit()
+    -- his window can be bigger or smaller, and he with it
     local top, edge, need = UIParent:GetTop(), parent:GetTop(), EDGE * self.k + 4
-    local scale = top and edge and max(0.5, min(1, (top - edge) / need)) or 1
+    local scale = top and edge and max(0.5, min(1, (top / MooSize.K(parent) - edge) / need)) or 1
 
     self:SetScale(scale)
     self.sun:SetScale(scale)

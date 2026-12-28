@@ -40,6 +40,8 @@ local SELF = { {
   { "home" },
   { "take", "Take the best contract at the Spirit Healer", "One at a time, the one that you've chosen on the page or the one with the highest bonus. As soon as the healer's window opens." },
   { "find", "Join the dungeon finder for a dungeon contract", "It joins, leaves the wrong ones and joins again until it's yours, each time with a No. Your only click is the game's own button Enter Dungeon." },
+  { "findlevel", "Dungeon finder: on the Torment that I'm on", "The dungeon finder has a Torment of its own, and it stays on it until somebody changes it. With this tick it follows yours, up to Torment XXX, which is as far as it goes. "
+    .. "If you pick another one in the finder yourself, that one counts until you switch yours." },
   { "pause", "Seconds to say no", low = 1, high = 10, step = 1, look = "%d s" },
   { "boardtoo", "Take the call board's contracts for a dungeon", "Daily and weekly ones for the dungeon of your contract, and those about the dungeon finder. With a call board in your Toolbelt it does that once you're inside." },
   { "giveup", "Give them up when I leave it", "What the call board wants from a dungeon and isn't done when you leave it goes back to the board, however far it was. When this addon takes you out it does that first. When you leave by yourself you have a few seconds for a No, and that one counts for good." },
@@ -78,11 +80,16 @@ local LOOK = { {
 } }
 local ROOMS = { {
   "The windows",
+  { "winsize", "Size of all windows", "For all of them that you haven't given a size of their own. Every window has a corner at its lower right: pull at it, and that one gets bigger or smaller. A right-click on the corner brings this size back.", low = 50,
+    high = 200, step = 10, look = "%d%%" },
+  { "barsize", "Size of the two small bars", "The one with the modules, and the Toolbelt's.", low = 50, high = 200, step = 10, look = "%d%%" },
   { "overview", "All modules in one window", "With the menu at its left. Without the tick every module has a simple window of its own, and several can be open at once. The button \"All modules\" in each window does the same.",
     function(on) BN.SetOverview(on) end, function() return BN.opt.overview end },
   { "modules", "Bar with all modules", "A tab for every module, right on the screen. It folds up and can be dragged anywhere. /bull modules does the same." },
   { "ways" },
   { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
+  { "bell", "Messages from Moophisto", "When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself. "
+    .. "/bull bell shows the last ones again." },
   { "got", "Show me each Echo of my build that I get", "A small popup says what it is, how many of it you have, and how far the build is. It goes away by itself. Drag it where you want to have it." },
 }, {
   "In place of other windows",
@@ -146,6 +153,10 @@ local function Number(frame, one, x, y, width)
 
       if one[1] == "scale" then
         BN.LayoutPointer()
+      elseif one[1] == "winsize" then
+        MooSize.Refresh()
+      elseif one[1] == "barsize" then
+        BN.LayoutStrips()
       elseif string.sub(one[1], 1, 4) == "over" then
         BN.Over.Look()
       end

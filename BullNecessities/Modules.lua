@@ -202,12 +202,16 @@ end
 
 local HEAD_WIDE = 150                   -- Moophisto and his horns, from the middle of the window to each side
 
--- the lower edge of the bar when it hangs over the window, where Moophisto looks over its edge
+-- the lower edge of the bar when it hangs over the window, where Moophisto looks over its edge, in the units of the screen
 function Modules.Above(window)
-  local x, top = window:GetCenter(), window:GetTop()
-  local low = Modules.Shown() and bar:GetBottom()
+  local left, _, right, top = MooSize.Rect(window)
 
-  return x and low and low >= top and bar:GetLeft() < x + HEAD_WIDE and bar:GetRight() > x - HEAD_WIDE and low or nil
+  if left and Modules.Shown() then
+    local one, low, two = MooSize.Rect(bar)
+    local x, far = (left + right) / 2, HEAD_WIDE * MooSize.K(window)
+
+    return one and low >= top and one < x + far and two > x - far and low or nil
+  end
 end
 
 local function Tabs()

@@ -317,8 +317,10 @@ local function BuildView()
 
   view.frame, view.rows = frame, {}
   frame:SetWidth(WIDTH)
+  frame:SetHeight(60)
   frame:SetFrameStrata("MEDIUM")
   UI.Drag(frame, "find")
+  UI.Sizable(frame, "find")
   UI.Place(frame, "find", -552, 40)
 
   local back = frame:CreateTexture(nil, "BACKGROUND")

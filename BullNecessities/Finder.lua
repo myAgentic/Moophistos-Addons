@@ -24,6 +24,7 @@ BN.Finder = Finder
 local GROUP = 5                         -- seconds until somebody who has accepted should be inside
 local ANSWER = 6                        -- seconds for the server to say what's open to you
 local LOOKS = 3                         -- so many times it looks whether the server has named the bosses
+local PAYS, GROWS, FULL = 3, 1.3, 10    -- orbs for a dungeon on Normal, so many times as much with each Torment, and up to which one
 
 local hunt                              -- { dungeon, tries, state, at, rest = tries until it asks, here = the wrong one, out = it's stuck inside }
 local finished = false                  -- the finder has paid for its dungeon, so leaving costs nothing. Some bosses can still be alive then.
@@ -75,6 +76,13 @@ end
 -- the group that the finder has made. Up to the next try it has to go.
 local function Grouped()
   return IsPartyLFG and IsPartyLFG() and true or false
+end
+
+-- how many orbs it pays for a dungeon, on the Torment that it's on, and the name of that one, or nil for Normal
+function Finder.Orbs()
+  local tier = BN.FinderLevel() or 1
+
+  return math.floor(PAYS * GROWS ^ math.min(FULL, tier - 1) + 0.5), tier > 1 and BN.Tongue(MooLadder.Name(tier)) or nil
 end
 
 -- until when the finder won't take you, or nil
@@ -197,12 +205,25 @@ local function Join()
     return
   end
 
+  -- on the Torment that you're on, see Torment.lua
+  if not BN.Torment.Fit() then
+    Set("level")
+    return
+  end
+
   hunt.tries, hunt.rest = hunt.tries + 1, hunt.rest - 1
   Set("queued")
 
   -- Ebonhold has its own version of this one. It picks the random dungeon for your level, and asks first above Normal.
   if type(LFDQueueFrame_Join) == "function" then
     BN.Call(LFDQueueFrame_Join)
+  end
+
+  -- It asks so that nobody joins on a Torment that he has forgotten about. This one is yours, and the bar has said it.
+  local _, dialog = StaticPopup_Visible(QUESTION)
+
+  if dialog and BN.Torment.Fits() and not NoJoin() and type(StaticPopup_OnClick) == "function" then
+    BN.Call(StaticPopup_OnClick, dialog, 1)
   end
 
   if StaticPopup_Visible(QUESTION) then
@@ -474,7 +495,11 @@ BN.Start(function()
 
     local barred = Barred() or 0
 
-    if hunt.state == "looking" then
+    if hunt.state == "level" then
+      if BN.Torment.Fit() then
+        Join()
+      end
+    elseif hunt.state == "looking" then
       local open, id = Opened()
 
       if open then
@@ -533,16 +558,33 @@ BN.Start(function()
 end)
 
 -- Why it joins again and again until it's one certain dungeon: only the finder pays orbs, and it picks at random. In the contract's own dungeon both count.
-Finder.WHY = "Why: the finder pays 3 orbs, walking in none"
-Finder.LONG = "Why the finder: every dungeon through it pays 3 Orbs of Lost Memories, and walking in pays none. It picks one at random, so it takes a few tries until it's the one where your contract counts, too."
+function Finder.Why()
+  return format("Why: the finder pays %d orbs, walking in none", (Finder.Orbs()))
+end
+
+function Finder.Long()
+  return BN.Speak("Why the finder: every dungeon through it pays %d Orbs of Lost Memories, and walking in pays none. It picks one at random, so it takes a few tries until it's the one where your "
+    .. "contract counts, too.", (Finder.Orbs()))
+end
+
+-- "for Deadmines, it pays 3 orbs"
+function Finder.For(dungeon)
+  local orbs, torment = Finder.Orbs()
+
+  if torment then
+    return format("for %s on %s, it pays %d orbs", BN.ShortName(dungeon), torment, orbs)
+  end
+
+  return format("for %s, it pays %d orbs", BN.ShortName(dungeon), orbs)
+end
 
 local explained = false                 -- has the chat said it since the login?
 
 local function Explain()
   if not explained and not hunt.any then
     explained = true
-    BN.Say("I join the finder until it's %s. It pays 3 Orbs of Lost Memories for every dungeon, and walking in pays none. It picks one at random, and in this one your contract counts, too. \"Walk in\" on the "
-      .. "pointer goes there without the orbs.", hunt.dungeon.name)
+    BN.Say("I join the finder until it's %s. It pays %d Orbs of Lost Memories for every dungeon, and walking in pays none. It picks one at random, and in this one your contract counts, too. \"Walk in\" on the "
+      .. "pointer goes there without the orbs.", hunt.dungeon.name, (Finder.Orbs()))
   end
 end
 
@@ -626,6 +668,11 @@ end
 local function Words()
   local state, name, short = hunt.state, hunt.dungeon.name, BN.ShortName(hunt.dungeon)
   local try = hunt.any and "it takes a moment" or hunt.tries > 0 and format("%s so far", BN.Plural(hunt.tries, "try", "tries")) or nil
+  local torment = select(2, Finder.Orbs())
+
+  if torment and state == "queued" then
+    try = try and format("%s: %s", torment, BN.Tongue(try)) or torment
+  end
 
   local over = { "Stop", Finder.Enough, "Stops looking." }
 
@@ -642,7 +689,7 @@ local function Words()
     return { title = format("Is this %s?", name), line = hunt.here, button = { "Yes", function() Named(true) end, wing and "Then you stay in it." or "I remember the name, and stay." },
       other = { "No, go on", function() Named(false) end, wing and "Leaves it and looks on." or "I remember that it's another one, leave it and look on." } }
   elseif state == "question" then
-    return { title = "Click Accept in Ebonhold's window", line = "It asks before every try, because your finder is set to a Torment", other = { "Stop", Finder.Enough,
+    return { title = "Click Accept in Ebonhold's window", line = "It asks before every try, because the finder is on a Torment", other = { "Stop", Finder.Enough,
       "Stops looking. With the finder on Normal nothing asks." } }
   elseif state == "stuck" then
     return { title = format("Looking for %s", name), brief = format("Looking for %s", short), line = hunt.why, button = { "Try again", function()
@@ -670,14 +717,14 @@ local function Words()
     return { title = "This is " .. (hunt.here or "another one"), line = format("not %s%s", short, words), button = stop }
   end
 
-  return { title = "Looking for " .. name, brief = "Looking for " .. short, line = state == "leaving" and "leaving this one" .. words or state == "looking" and "one moment" or try or "", button = stop }
+  return { title = "Looking for " .. name, brief = "Looking for " .. short, line = state == "leaving" and "leaving this one" .. words or (state == "looking" or state == "level") and "one moment" or try or "", button = stop }
 end
 
 function Finder.Show()
   local view = hunt and Words() or nil
 
   if view and not hunt.any then
-    view.note = view.note or Finder.WHY
+    view.note = view.note or Finder.Why()
   end
 
   return view

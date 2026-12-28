@@ -96,9 +96,12 @@ end
 
 -- a window that lies over this frame. above: how far Moophisto stands out on top of the overview.
 function BN.WindowOver(frame, above)
+  local left, low, right, top = MooSize.Rect(frame)
+
   for _, window in pairs(rooms) do
-    if Open(window) and frame:GetLeft() and window:GetLeft() and frame:GetRight() > window:GetLeft() and frame:GetLeft() < window:GetRight() and frame:GetBottom() < window:GetTop() + (window.face and
-      above or 0) and frame:GetTop() > window:GetBottom() then
+    local one, two, three, four = MooSize.Rect(window)
+
+    if Open(window) and left and one and right > one and left < three and low < four + (window.face and (above or 0) * MooSize.K(window) or 0) and top > two then
       return window
     end
   end
@@ -242,7 +245,10 @@ end
 -- where the overview is: its middle, in the units of the screen, for a window that takes its place. BN.PlaceWindow(x, y) puts it there.
 function BN.WindowPlace()
   if BN.opt.overview and rooms.all then
-    return UI.Middle(rooms.all)
+    local x, y = UI.Middle(rooms.all)
+    local k = MooSize.K(rooms.all)
+
+    return x and x * k, y and y * k
   end
 end
 
@@ -250,9 +256,11 @@ function BN.PlaceWindow(x, y)
   local window = BN.WindowOf(last)
 
   if window and x and y then
+    local k = MooSize.K(window)
+
     window:Fold(false)
     window:ClearAllPoints()
-    window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+    window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / k, y / k)
 
     if window.face then
       window.face:Fit()
@@ -289,7 +297,11 @@ end
 function BN.SetOverview(on)
   local from = Front()
   local page = from and (pages[from.page] and pages[from.page].big and last or from.page)
-  local left, top = from and from:GetLeft(), from and from:GetTop()
+  local left, _, _, top
+
+  if from then
+    left, _, _, top = MooSize.Rect(from)
+  end
 
   BN.opt.overview = on and true or false
 
@@ -298,7 +310,7 @@ function BN.SetOverview(on)
     return
   end
 
-  local x = left and left + from.left
+  local x = left and left + from.left * MooSize.K(from)
 
   from:Hide()
   BN.OpenPage(page)
@@ -306,8 +318,10 @@ function BN.SetOverview(on)
   local window = BN.WindowOf(page)
 
   if window and x then
+    local k = MooSize.K(window)
+
     window:ClearAllPoints()
-    window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", math.max(4, x - window.left), top)
+    window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", math.max(4, x / k - window.left), top / k)
 
     if window.face then
       window.face:Fit()
@@ -421,11 +435,12 @@ function Make(key)
   window:SetWidth(wide)
   window:SetHeight(high)
 
-  if page and page.big then
-    -- a small screen gets a smaller one
-    window:SetScale(math.min(1, (UIParent:GetWidth() - 16) / wide, (UIParent:GetHeight() - 16) / high))
-  end
-
+  -- a small screen gets a smaller one of those that are bigger than the others
+  UI.Sizable(window, place, false, page and page.big and math.min(1, (UIParent:GetWidth() - 16) / wide, (UIParent:GetHeight() - 16) / high) or 1, function(self)
+    if self.face then
+      self.face:Fit()
+    end
+  end)
   -- folded up right here it doesn't touch the pointer. Those with one module don't lie exactly on top of each other.
   UI.Place(window, place, all and 0 or step * 26 - 40, all and 16 or 40 - step * 22)
   window:SetFrameStrata("HIGH")
@@ -456,6 +471,8 @@ function Make(key)
 
   local body = UI.Body(window)
   local title
+
+  MooSize.Corner(window, body, UI.Grip(body, 13))
 
   if all then
     UI.Art(window, "Icon", 11, -6, 30)
@@ -528,7 +545,8 @@ function Make(key)
   -- how many use this, and how to reach Moophisto
   window.footer = MooHerd:Footer(body, "B")
   window.footer:SetPoint("TOPLEFT", window.left, 15 - high)
-  window.footer:SetWidth(wide - window.left - SIDE)
+  -- the corner that makes the window bigger needs some room, too
+  window.footer:SetWidth(wide - window.left - SIDE - 9)
   -- what a page says about itself, between the two
   window.note = UI.Line(body, "GameFontHighlightSmall", window.left + 190, 14 - high, wide - window.left - SIDE - 390, "CENTER")
   window.note:SetTextColor(0.8, 0.74, 0.8)
@@ -714,6 +732,7 @@ local HELP = {
   { "ask", "asks your target what it plays: Echoes, talents, gear. /bull ask Moobert asks Moobert" },
   { "web", "shows all Echoes of this life, and your past lives" },
   { "chat", "opens Moo Chat. /bull chat Moobert writes to Moobert" },
+  { "bell", "shows Moophisto's last messages again" },
   { "debug", "shows what addons say to each other in hidden channels" },
   { "show", "brings the pointer back, or hides it" },
   { "arrow", "takes a simple arrow instead of Moophisto, or brings him back" },
@@ -764,6 +783,8 @@ local COMMANDS = {
   all = function() BN.SetOverview(not BN.opt.overview) end,
   chat = function(name) BN.ToggleChat(name ~= "" and name or nil) end,
   debug = function() BN.ToggleDebug() end,
+  bell = function(word) BN.Bell.Open(lower(word or "")) end,
+  message = function(word) BN.Bell.Open(lower(word or "")) end,
   -- everything that this addon does by itself, not only what the pointer shows
   stop = function()
     local off, lasting = {}, false

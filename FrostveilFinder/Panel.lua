@@ -403,8 +403,10 @@ end
 -- name: "gifts", "mine", "event" or "groups". x, y: where the middle of the window should be
 function FF.OpenPage(name, x, y)
   if x and y then
+    local k = MooSize.K(panel)
+
     panel:ClearAllPoints()
-    panel:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+    panel:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / k, y / k)
   end
 
   panel:Show()
@@ -436,15 +438,31 @@ function FF.SetHost(one)
   back:SetWidth(back.text:GetStringWidth() + 38)
   back:SetScript("OnClick", function()
     local x, y = panel:Middle()
+    local k = MooSize.K(panel)
 
     panel:Hide()
-    one.open(x, y)
+    one.open(x * k, y * k)
   end)
 end
 
 -- whether you are looking at the groups right now
 function FF.GroupsOpen()
   return panel:IsShown() and panel.groups:IsShown() and true or false
+end
+
+-- in the units of the screen
+local function KeepPanel()
+  local point, _, relative, x, y = panel:GetPoint()
+  local k = MooSize.K(panel)
+
+  -- folded up: where the whole window would be
+  if panel.folded then
+    point, relative, x, y = "CENTER", "BOTTOMLEFT", panel:Middle()
+  end
+
+  if point and x and y then
+    FF.db.panel = { point, relative, x * k, y * k }
+  end
 end
 
 local function Build()
@@ -459,25 +477,9 @@ local function Build()
   panel:SetScript("OnDragStart", panel.StartMoving)
   panel:SetScript("OnDragStop", function()
     panel:StopMovingOrSizing()
-
-    local point, _, relative, x, y = panel:GetPoint()
-
-    -- folded up: where the whole window would be
-    if panel.folded then
-      point, relative, x, y = "CENTER", "BOTTOMLEFT", panel:Middle()
-    end
-
-    FF.db.panel = { point, relative, x, y }
+    KeepPanel()
   end)
   Background(panel, 0.97)
-
-  local at = FF.db.panel
-
-  if at then
-    panel:SetPoint(at[1], UIParent, at[2], at[3], at[4])
-  else
-    panel:SetPoint("CENTER", UIParent, "CENTER", 320, 100)
-  end
 
   CreateFrame("Button", nil, panel, "UIPanelCloseButton"):SetPoint("TOPRIGHT", 2, 2)
 
@@ -590,8 +592,17 @@ local function Build()
   -- how many use this, and how to reach Moophisto
   panel.footer = MooHerd:Footer(panel, "F")
   panel.footer:SetPoint("TOPLEFT", PAD, y - 31)
-  panel.footer:SetWidth(inner)
+  panel.footer:SetWidth(inner - 6)      -- the corner for its size is next to it
   panel:SetHeight(-y + 52)
+  FF.Sizable(panel, "panel", KeepPanel)
+
+  local at, k = FF.db.panel, MooSize.K(panel)
+
+  if at then
+    panel:SetPoint(at[1], UIParent, at[2], at[3] / k, at[4] / k)
+  else
+    panel:SetPoint("CENTER", UIParent, "CENTER", 320 / k, 100 / k)
+  end
 
   local since = 0
 

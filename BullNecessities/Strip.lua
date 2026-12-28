@@ -6,7 +6,7 @@ local _, BN = ...
 local UI = BN.UI
 local GAP = 4
 local WAYS = { "right", "down", "left", "up" }
-local WORDS = { right = "right", down = "down", left = "left", up = "up" }
+local WORDS = { right = "to the right", down = "down", left = "to the left", up = "up" }
 -- The corner of the bar where the handle is, the side of the bar that stays where it is, and how far that is from the middle of the handle
 local CORNER = { right = "TOPLEFT", down = "TOPLEFT", left = "TOPRIGHT", up = "BOTTOMLEFT" }
 local SIDE = { right = { "LEFT", -1, 0 }, down = { "TOP", 0, 1 }, left = { "RIGHT", 1, 0 }, up = { "BOTTOM", 0, -1 } }
@@ -22,6 +22,13 @@ end
 
 function BN.WayWord(way)
   return BN.Tongue(WORDS[BN.Way(way)])
+end
+
+-- they've got another size
+function BN.LayoutStrips()
+  for _, bar in pairs(strips) do
+    bar:Arrange()
+  end
 end
 
 -- the next one, once around
@@ -79,7 +86,7 @@ function UI.Strip(one)
     at = BN.Place(one.place)
 
     local x = type(at) == "table" and tonumber(at[1]) or UIParent:GetWidth() / 2 + (one.x or 0)
-    local y = type(at) == "table" and tonumber(at[2]) or one.top and UIParent:GetHeight() - one.top - thick / 2 or UIParent:GetHeight() / 2 + (one.y or 0)
+    local y = type(at) == "table" and tonumber(at[2]) or one.top and UIParent:GetHeight() - one.top - thick / 2 * MooSize.K(bar) or UIParent:GetHeight() / 2 + (one.y or 0)
 
     return x + (one.old - thick) / 2, y
   end
@@ -103,12 +110,15 @@ function UI.Strip(one)
   function bar:Arrange()
     local way, count = BN.Way(one.way), self.folded and 0 or #self.tabs
     local flat, back = way == "left" or way == "right", way == "left" or way == "up"
-    local side, x, y = SIDE[way], At()
+
+    self:SetScale(BN.opt.barsize / 100)
+
+    local side, k, x, y = SIDE[way], MooSize.K(self), At()
 
     self:SetWidth(thick + (flat and count * step or 0))
     self:SetHeight(thick + (flat and 0 or count * step))
     self:ClearAllPoints()
-    self:SetPoint(side[1], UIParent, "BOTTOMLEFT", x + side[2] * thick / 2, y + side[3] * thick / 2)
+    self:SetPoint(side[1], UIParent, "BOTTOMLEFT", x / k + side[2] * thick / 2, y / k + side[3] * thick / 2)
     handle:ClearAllPoints()
     handle:SetPoint(CORNER[way])
     UI.Show(self.body, not self.folded)
@@ -145,9 +155,10 @@ function UI.Strip(one)
     self:StopMovingOrSizing()
 
     local x, y = handle:GetCenter()
+    local k = MooSize.K(self)
 
     if x then
-      BN.SetPlace(one.place .. "at", { BN.Round(x), BN.Round(y) })
+      BN.SetPlace(one.place .. "at", { BN.Round(x * k), BN.Round(y * k) })
     end
 
     self:Arrange()
@@ -174,7 +185,7 @@ function UI.Strip(one)
     end
   end)
   UI.Tip(head, one.title, function()
-    return BN.Tongue(one.words) .. "\n\n" .. BN.Speak("Right-click: they unfold in another direction. Now it's %s.", BN.WayWord(one.way))
+    return BN.Tongue(one.words) .. "\n\n" .. BN.Speak("Right-click: they unfold in another direction. Now they go %s.", BN.WayWord(one.way))
   end)
 
   return bar

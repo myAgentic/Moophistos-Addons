@@ -214,6 +214,10 @@ local function OnLink(_, link, text, button)
     BN.Changed()
   elseif match(link, "^bnlater:") then
     BN.Later.Drop(match(link, "^bnlater:([^:]+):(%d+)"), tonumber(match(link, "(%d+)$")))
+  elseif match(link, "^bnperson:") then
+    local word, name = match(link, "^bnperson:(%a+):(.+)$")
+
+    BN.People.Answer(name, word == "yes")
   elseif not Player(link, button) then
     SetItemRef(link, text, button)
   end
@@ -243,6 +247,33 @@ end
 
 local function Look(view)
   return view.frame:IsVisible() and true or false
+end
+
+-- All characters of a player in one talk, see People.lua
+
+-- the names, typed in by hand
+local function TypeNames(name)
+  UI.CodeBox(format("All characters of %s", name), format("Type in the other characters of %s, with spaces between them. Your messages go to the one that's online then.", name), nil, "That's all", function(text)
+    BN.People.Type(name, text)
+  end)
+end
+
+local function Alts(name)
+  if BN.People.Of(name) then
+    local list = {}
+
+    for _, one in ipairs(BN.People.All(name)) do
+      list[#list + 1] = Hex(one.class) .. one.name .. "|r" .. (one.on and "  " .. UI.GREEN .. BN.Tongue("online") .. "|r" or "")
+    end
+
+    UI.Ask(format("All characters of %s", name), table.concat(list, "\n") .. "\n\n" .. BN.Tongue(BN.People.Agreed(name) and "New ones come in by themselves." or "You've typed these in yourself."), "Unlink",
+      function() BN.People.Part(name) end, "Close", true, nil, nil, { "Add one", function() TypeNames(name) end })
+    return
+  end
+
+  UI.Ask(format("Reach %s on all characters?", name), format("Your messages go to whichever character of %s is online, and this talk is there on all of your own characters. %s gets a small question. After a yes you both see the names of "
+    .. "each other's characters on this realm.\n\nWithout the addon on the other side you can type in the names yourself.", name, name), format("Ask %s", name), function() BN.People.Ask(name) end, "Cancel", nil, nil, nil,
+    { "Type them in", function() TypeNames(name) end })
 end
 
 -- the talks that you've had open, the last one first, also after a logout
@@ -442,7 +473,7 @@ local function Refresh(view)
   local searching = view.words ~= ""
   local all = Chat.List()
   local found, list, tabs = searching and Chat.List(view.words) or all, {}, {}
-  local name = searching and Chat.Name(view.words)
+  local name = searching and BN.People.Key(Chat.Name(view.words))
   local chosen
 
   -- the first time that it's open: the talk that you had last, if there is one
@@ -510,10 +541,25 @@ local function Refresh(view)
   UI.Show(view.invite, player)
   UI.Show(view.build, player)
   UI.Show(view.forget, player)
-  view.title:SetText(current and (group and Chat.Title(current) or Chat.Rank(current) .. Hex(Chat.Class(current)) .. current .. "|r" .. (Chat.Away(current) and UI.GREY .. (Chat.Away(current) == "AFK" and "  away" or
-    "  busy") .. "|r" or "")) or "Moo Chat")
+  UI.Show(view.alts, player)
+  view.alts:Look(player and BN.People.Of(current) and "on" or "quiet")
+
+  local where = player and BN.People.Where(current)
+
+  view.where = where and where ~= current and "  " .. UI.GREY .. BN.Speak("on %s", where) .. "|r" or ""
+  local name = current and (group and Chat.Title(current) or Chat.Rank(current) .. Hex(Chat.Class(current)) .. current .. "|r" .. (Chat.Away(current) and UI.GREY .. (Chat.Away(current) == "AFK" and "  away" or
+    "  busy") .. "|r" or "")) or "Moo Chat"
+
+  view.title:SetText(name .. view.where)
+
+  -- in the small window there's only room for the name, and the line to write in says the rest
+  if view.where ~= "" and view.title:GetStringWidth() > view.title:GetWidth() then
+    view.title:SetText(name)
+  end
+
   Aim(view, target)
-  view.box.hint:SetText(not target and "" or BN.opt.chat and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
+  where = target and BN.People.Where(target)
+  view.box.hint:SetText(not target and "" or where and where ~= target and BN.Speak("Goes to %s", where) or BN.opt.chat and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
   view.gone:SetText(current and not target and "You aren't in this group any more." or "")
 
   if view.key ~= current or not view.filled then
@@ -868,9 +914,21 @@ function BN.ChatView(frame, w, h, most)
     Pick(one.key)
   end)
   view.title = UI.Line(frame, "GameFontNormalLarge", 0, 0, 40)
-  view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() InviteUnit(current) end, "quiet", 20)
+  view.alts = UI.Button(frame, "", 0, 0, 22, function() Alts(current) end, "quiet", 20)
+  UI.Art(view.alts, "Alts", 2, -1, 18, 18, "OVERLAY")
+  UI.Tip(view.alts, "All characters", function()
+    if not BN.People.Of(current) then
+      return BN.People.Asked(current) and BN.Speak("You've asked %s.", current) or BN.Speak("Click: one talk with all characters of %s, on all characters of yours. What you write finds the one that's online.", current)
+    end
+
+    local where = BN.People.Where(current)
+
+    return (where and BN.Speak("%s is online with %s, and that's where your messages go.", current, where) or BN.Tongue("Your messages go to the character that's online.")) .. "\n\n" .. BN.Tongue(
+      "Click: which ones there are.")
+  end)
+  view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() InviteUnit(BN.People.Where(current) or current) end, "quiet", 20)
   UI.Tip(view.invite, "Invite", "Into your group.")
-  view.build = UI.Button(frame, "Their build", 0, 0, 74, function() BN.Live.Open(current) end, "quiet", 20)
+  view.build = UI.Button(frame, "Their build", 0, 0, 74, function() BN.Live.Open(BN.People.Where(current) or current) end, "quiet", 20)
   UI.Tip(view.build, "Their build", "Asks what they play: Echoes, talents, gear. Players with Bull Necessities by Moophisto tell everything.")
   view.forget = UI.Button(frame, "Delete", 0, 0, 50, function()
     local key = current
@@ -1006,7 +1064,8 @@ function BN.ChatView(frame, w, h, most)
     side:SetHeight(high - top - 24)
     self.list:Rows(floor((high - top - 26) / ROW))
     At(self.title, x + 2, -top - 2)
-    self.title:SetWidth(max(40, rest - 190))
+    self.title:SetWidth(max(40, rest - 215))
+    At(self.alts, x + rest - 207, -top)
     At(self.invite, x + rest - 182, -top)
     At(self.build, x + rest - 127, -top)
     At(self.forget, x + rest - 50, -top)
@@ -1182,13 +1241,9 @@ local function Pulled()
   window:StopMovingOrSizing()
 
   local wide, high = BN.Round(window:GetWidth()), BN.Round(window:GetHeight())
-  local x, y = UI.Middle(window)
 
   BN.SetPlace("chatsize", { wide, high })
-
-  if x then
-    BN.SetPlace("chat", { BN.Round(x), BN.Round(y) })
-  end
+  UI.Keep(window, "chat")
 
   Arrange(wide, high)
   BN.Changed()
@@ -1220,7 +1275,8 @@ local function Build()
   window:Hide()
   window.ground = UI.Fill(window, 0.085, 0.065, 0.115, 0.96)
   window.edge = UI.Edge(window, 0.75)
-  -- above the game's own chat
+  -- above the game's own chat. Its corner makes room for more of it, and with Shift it makes all of it bigger, like at the other windows.
+  UI.Sizable(window, "chat", false)
   UI.Place(window, "chat", -262, -32)
   UI.Drag(window, "chat")
   window:SetResizable(true)
@@ -1271,12 +1327,23 @@ local function Build()
 
   local grip = UI.Grip(body, 13)
 
-  grip:SetScript("OnMouseDown", function()
-    window.pulled = true
-    window:StartSizing("BOTTOMRIGHT")
+  MooSize.windows[window].words = "Pull here for more room. With Shift, or with the mouse wheel, everything gets bigger or smaller, the words, too. Right-click: their normal size."
+  MooSize.Corner(window, body, grip)
+
+  local pull, let = grip:GetScript("OnMouseDown"), grip:GetScript("OnMouseUp")
+
+  grip:SetScript("OnMouseDown", function(self, which)
+    if IsShiftKeyDown() then
+      pull(self, which)
+    elseif which == "LeftButton" then
+      window.pulled = true
+      window:StartSizing("BOTTOMRIGHT")
+    end
   end)
-  grip:SetScript("OnMouseUp", Pulled)
-  UI.Tip(grip, "Size", "Pull here to make it bigger or smaller.")
+  grip:SetScript("OnMouseUp", function(self, which)
+    let(self, which)
+    Pulled()
+  end)
   window:SetScript("OnSizeChanged", function(_, now, tall)
     if window.pulled then
       Arrange(now, tall)
@@ -1314,6 +1381,7 @@ end
 -- opens the talk with somebody. page: in the big window when that's where you are
 function BN.OpenTalk(key, page)
   if key and not Chat.IsGroup(key) then
+    key = BN.People.Key(key)
     Chat.Begin(key)
   end
 
@@ -1576,7 +1644,7 @@ page.parts = function()
     marks[index] = one[1]
   end
 
-  return view and { tabs = view.tabs, side = { view.find, view.side }, talk = view.back, write = { view.box, view.send }, emotes = page.emotes, ticks = marks, small = page.small } or {}
+  return view and { tabs = view.tabs, side = { view.find, view.side }, talk = view.back, alts = view.alts:IsShown() and view.alts or nil, write = { view.box, view.send }, emotes = page.emotes, ticks = marks, small = page.small } or {}
 end
 
 BN.Page(page)
@@ -1644,6 +1712,7 @@ end
 
 -- a whisper to somebody. text: what's in the line already
 function BN.WriteTo(name, text, letters)
+  name = BN.People.Key(name)
   Chat.Begin(name)
   Switch(name)
 

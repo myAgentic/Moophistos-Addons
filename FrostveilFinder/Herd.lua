@@ -17,10 +17,13 @@
 -- Who has which addon: everybody hears it from the greetings, and whoever comes in later gets the names of those who are there from one of the others. That's for the line in a player's
 -- tooltip. It's forgotten with the next login.
 --
+-- Other parts of an addon can have words of their own in the channel: herd:Listen(word, run), herd:Tell(line), and herd:Greet(add, run) for what goes behind the greeting. Whoever doesn't know
+-- a word leaves it alone, so older versions get along with newer ones.
+--
 -- What's saved with an addon's settings, for EbonForge to show: sketch2 = the numbers for all players so far (sketch without the 2 is from the first version),
 -- live = { at, B, F, M, T }: how many had each addon the last time that somebody was listening here.
 
-local VERSION = 5
+local VERSION = 6
 
 local old = _G.MooHerd
 
@@ -65,6 +68,8 @@ local herd = type(old) == "table" and old or { addons = {}, order = {} }
 
 _G.MooHerd = herd
 herd.version = VERSION
+herd.words = herd.words or {}           -- word -> run(rest, sender), of the other parts
+herd.greets = herd.greets or {}         -- { add() = what goes behind the greeting, run(sender, versions, what theirs has there, ask) }
 
 local addons, order = herd.addons, herd.order    -- letter -> { name, version, public = the version that others hear of, db }
 local sketch = {}                       -- letter -> the numbers, 1 to PARTS
@@ -562,14 +567,40 @@ local function Letters()
   return table.concat(list, ",")
 end
 
+-- a line, or a function that makes one when it's its turn, or nothing if it isn't needed any more
 local function Say(line)
   lines[#lines + 1] = line
 end
 
+function herd:Tell(line)
+  Say(line)
+end
+
+function herd:Listen(word, run)
+  self.words[word] = run
+end
+
+function herd:Greet(add, run)
+  table.insert(self.greets, { add = add, run = run })
+end
+
+function herd:Inside()
+  return inside
+end
+
 -- I'm here. ask: tell me what you know, too.
 local function Hello(ask)
+  local more = ""
+
+  for _, one in ipairs(herd.greets) do
+    local text
+
+    Safe(function() text = one.add() end)
+    more = more .. (type(text) == "string" and text ~= "" and #text < 60 and gsub(text, "[;?]", "") .. ";" or "")
+  end
+
   beatAt = GetTime() + Beat() * (0.85 + 0.3 * random())
-  Say(format("hi;%s;%d.%d;%d;?", Letters(), mine.place, mine.height, ask and 1 or 0))
+  Say(format("hi;%s;%d.%d;%d;%s?", Letters(), mine.place, mine.height, ask and 1 or 0, more))
 end
 
 local function Numbers()
@@ -697,6 +728,10 @@ function heard.hi(rest, sender)
     answers = 0
   end
 
+  for _, one in ipairs(herd.greets) do
+    Safe(one.run, sender, versions, match(rest, "^[^;]*;[^;]*;[^;]*;(.*)$") or "", ask == "1")
+  end
+
   -- and one of them says who has what
   if ask == "1" and not whoAt then
     whoAt = max(GetTime() + 5, whoLast + SHARE) + random() * 30 + (GetTime() - (insideAt or 0) < Beat() * 1.3 and 45 or 0)
@@ -780,8 +815,8 @@ end
 local function Hear(text, sender, _, channel, _, _, _, _, name)
   local word, rest = match(Line(text), "^" .. TAG .. " (%a+);(.*)$")
 
-  if word and heard[word] and Ours(channel, name) and sender and sender ~= "" and sender ~= UnitName("player") then
-    Safe(heard[word], rest, sender)
+  if word and (heard[word] or herd.words[word]) and Ours(channel, name) and sender and sender ~= "" and sender ~= UnitName("player") then
+    Safe(heard[word] or herd.words[word], rest, sender)
   end
 end
 
@@ -872,9 +907,20 @@ local function Work()
 
   Share()
 
-  if lines[1] and now - lineAt >= GAP then
-    lineAt = now
-    SendChatMessage(TAG .. " " .. table.remove(lines, 1), "CHANNEL", nil, index)
+  while lines[1] and now - lineAt >= GAP do
+    local line = table.remove(lines, 1)
+
+    if type(line) == "function" then
+      local made
+
+      Safe(function() made = line() end)
+      line = made
+    end
+
+    if type(line) == "string" then
+      lineAt = now
+      SendChatMessage(TAG .. " " .. line, "CHANNEL", nil, index)
+    end
   end
 end
 
@@ -1558,6 +1604,7 @@ function herd:Fold(window, wide, high, x, y, after)
 
     if on then
       open = { self:GetWidth(), self:GetHeight() }
+      self.open = open                  -- for MooSize
 
       for _, list in ipairs({ { self:GetChildren() }, { self:GetRegions() } }) do
         for _, one in ipairs(list) do

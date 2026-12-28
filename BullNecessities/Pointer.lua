@@ -318,7 +318,7 @@ end
 -- never lies behind it.
 local function Hang()
   local to = BN.OverviewShown() and _G.BullNecessitiesWindow or strip:IsShown() and BN.WindowOver(strip) or strip
-  local low = to:GetBottom()
+  local _, low = MooSize.Rect(to)
 
   soon:ClearAllPoints()
 
@@ -338,7 +338,10 @@ local function Below(window, above)
     return false
   end
 
-  return strip:GetRight() > window:GetLeft() and strip:GetLeft() < window:GetRight() and strip:GetBottom() < window:GetTop() + above and strip:GetTop() > window:GetBottom()
+  local left, low, right, top = MooSize.Rect(strip)
+  local one, two, three, four = MooSize.Rect(window)
+
+  return right > one and left < three and low < four + above and top > two
 end
 
 -- The first card is about everything, and it has the same buttons. So he waits until it's gone.

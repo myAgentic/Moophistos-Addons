@@ -378,8 +378,10 @@ end
 -- x, y: the middle of the window, in the units of the screen. At the auction house it stays where it belongs.
 function TP.PlaceWindow(x, y)
   if window and x and y and not docked then
+    local k = MooSize.K(window)
+
     window:ClearAllPoints()
-    window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x, y)
+    window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / k, y / k)
     window.face:Fit()
   end
 end
@@ -393,7 +395,7 @@ local OWN = {
   mail = { "mail", "Open the mailbox", "Opens your mailbox right here." }, piggy = { "bank", "Open the bank", "Opens your bank right here." }, peers = {}, crafts = { "forge", "Place a forge", "Puts a forge and an anvil next to you for five minutes." },
   market = {}, services = {},
 }
-local SIZES = { 100, 85, 70 }
+local BASE = 0.85                       -- they're a bit smaller than the panel, and that counts as 100%
 -- where each one opens for the first time, from the middle of the screen, so that they don't lie on top of each other
 local SPOTS = { mail = { -310, 110 }, piggy = { 310, 110 }, crafts = { -310, -70 }, peers = { 310, -70 }, market = { -60, 60 }, services = { 60, 20 } }
 
@@ -460,11 +462,24 @@ local function Built(name)
   return page
 end
 
-local function Size(one)
-  local size = TP.opt.places[one.size] or 85
+-- Its size and its place. Older versions had three sizes, and kept its place in the units of the window.
+local function Seat(one, name)
+  local places, place = TP.opt.places, "out_" .. name
+  local at, size = places["own" .. name], tonumber(places["size" .. name])
 
-  one:SetScale(size / 100)
-  one.zoom:SetText(size .. "%")
+  if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
+    local k = size and size / 100 or BASE
+
+    places[place] = { math.floor(at[1] * k + 0.5), math.floor(at[2] * k + 0.5) }
+  end
+
+  if size then
+    places["big_" .. place] = math.floor(size / BASE + 0.5)
+  end
+
+  places["own" .. name], places["size" .. name] = nil, nil
+  UI.Sizable(one, place, { base = BASE })
+  UI.Place(one, place, SPOTS[name][1] * BASE, SPOTS[name][2] * BASE)
 end
 
 local function BuildOut(name)
@@ -472,13 +487,13 @@ local function BuildOut(name)
   local one = CreateFrame("Frame", "TradesmanPanelOwn" .. name, UIParent)
 
   outs[name] = one
-  one.size, one.clock, one.seen = "size" .. name, 0, -1
+  one.clock, one.seen = 0, -1
   one:SetWidth(TP.WIDE + 20)
   one:SetHeight(TP.HIGH + 60)
   one:SetFrameStrata("HIGH")
   one:SetToplevel(true)
   one:Hide()
-  UI.Drag(one, "own" .. name)
+  UI.Drag(one, "out_" .. name)
   tinsert(UISpecialFrames, "TradesmanPanelOwn" .. name)
 
   local back = one:CreateTexture(nil, "BACKGROUND")
@@ -506,21 +521,6 @@ local function BuildOut(name)
     UI.Tip(one.tool, tool[2], tool[3])
   end
 
-  one.zoom = UI.Quiet(UI.Push(one, "", 430, -5, 50, function()
-    local now = TP.opt.places[one.size] or 85
-    local after = SIZES[1]
-
-    for index, size in ipairs(SIZES) do
-      if size == now then
-        after = SIZES[index % #SIZES + 1]
-      end
-    end
-
-    TP.opt.places[one.size], TP.opt.places["own" .. name] = after, nil
-    Size(one)
-    UI.Place(one, "own" .. name, SPOTS[name][1], SPOTS[name][2])
-  end))
-  UI.Tip(one.zoom, "Size", "How big this window is: 100%, 85% or 70%.")
   one.back = UI.Quiet(UI.Push(one, "Back into the panel", 484, -5, 140, function()
     one:Hide()
     TP.Go(name)
@@ -584,8 +584,7 @@ local function BuildOut(name)
       end
     end
   end)
-  Size(one)
-  UI.Place(one, "own" .. name, SPOTS[name][1], SPOTS[name][2])
+  Seat(one, name)
 end
 
 local Build                             -- the big window, see below
@@ -714,6 +713,12 @@ function Build()
   window = CreateFrame("Frame", "TradesmanPanelWindow", UIParent)
   window:SetWidth(WIDTH)
   window:SetHeight(HEIGHT)
+  -- at the auction house it hangs on the game's window, and it's never smaller than that one there
+  UI.Sizable(window, "window", { held = function() return docked end, low = function() return docked and 100 or nil end, after = function(self)
+    if self.face then
+      self.face:Fit()
+    end
+  end })
   UI.Place(window, "window", 0, 40)
   window:SetFrameStrata("HIGH")
   window:SetToplevel(true)
@@ -738,13 +743,7 @@ function Build()
     end
 
     self:StopMovingOrSizing()
-
-    local x, y = UI.Middle(self)
-
-    if x then
-      TP.opt.places.window = { math.floor(x + 0.5), math.floor(y + 0.5) }
-    end
-
+    UI.Keep(self, "window")
     self.face:Fit()
   end)
   window:Hide()
@@ -1006,6 +1005,7 @@ function Build()
     -- without this panel on top of it, the auction house shows its own first page again
     if docked then
       docked = false
+      MooSize.Fit(window)
       UI.Place(window, "window", 0, 40)
 
       if TP.AtAuction() and AuctionFrame and AuctionFrame:IsShown() and AuctionFrameTab1 then
@@ -1216,6 +1216,7 @@ end
 local function Dock(name)
   docked = true
   TP.Go(name)
+  MooSize.Fit(window)
   Attach()
   window.face:Fit()
   TP.Changed()
@@ -1276,6 +1277,7 @@ local function AddTabs()
     if docked then
       docked = false
       TP.Close()
+      MooSize.Fit(window)
     end
   end)
 end

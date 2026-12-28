@@ -14,6 +14,7 @@ function UI.Popup(name, width, height, title, strata, aside)
 
   popup:SetWidth(width)
   popup:SetHeight(height)
+  UI.Sizable(popup)
   popup:SetPoint("CENTER", 0, 20)
   popup:SetFrameStrata(strata or "DIALOG")
   popup:SetToplevel(true)

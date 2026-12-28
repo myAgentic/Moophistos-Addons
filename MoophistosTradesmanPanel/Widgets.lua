@@ -211,6 +211,16 @@ function UI.Middle(frame)
   return x, y
 end
 
+-- remembers where it is: its middle, in the units of the screen, because its own ones change with its size
+function UI.Keep(frame, name)
+  local x, y = UI.Middle(frame)
+  local k = MooSize.K(frame)
+
+  if x then
+    TP.opt.places[name] = { math.floor(x * k + 0.5), math.floor(y * k + 0.5) }
+  end
+end
+
 -- Makes a window that can be dragged anywhere with the mouse. name: then it comes back to its place, even after a logout. after(frame): what else is
 -- done when it's let go.
 function UI.Drag(frame, name, after)
@@ -222,10 +232,8 @@ function UI.Drag(frame, name, after)
   frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
 
-    local x, y = UI.Middle(self)
-
-    if name and x then
-      TP.opt.places[name] = { math.floor(x + 0.5), math.floor(y + 0.5) }
+    if name then
+      UI.Keep(self, name)
     end
 
     if after then
@@ -234,16 +242,51 @@ function UI.Drag(frame, name, after)
   end)
 end
 
--- puts it where you've left it, or else so far from the middle of the screen
+-- puts it where you've left it, or else so far from the middle of the screen. It has its size already.
 function UI.Place(frame, name, x, y)
-  local at = TP.opt.places[name]
+  local at, k = TP.opt.places[name], MooSize.K(frame)
 
   frame:ClearAllPoints()
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1], at[2])
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1] / k, at[2] / k)
   else
-    frame:SetPoint("CENTER", UIParent, "CENTER", x or 0, y or 0)
+    frame:SetPoint("CENTER", UIParent, "CENTER", (x or 0) / k, (y or 0) / k)
+  end
+end
+
+-- how big all windows are that have no size of their own: the suite has a setting for that
+local function All()
+  local suite = _G.BullNecessities
+
+  return type(suite) == "table" and type(suite.WindowSize) == "function" and suite.WindowSize() or 100
+end
+
+-- Gives a window its size, and a corner to change that. Before UI.Place. name: the one of its place, or nil when it has none. more: { base = how big 100% is, after(window), held(), low(), bare = no corner }
+function UI.Sizable(window, name, more)
+  local key = "big_" .. (name or window:GetName())
+
+  more = more or {}
+  MooSize.Window(window, { base = more.base, held = more.held, low = more.low, all = All, get = function() return TP.opt.places[key] end, set = function(percent)
+    TP.opt.places[key] = percent
+  end, full = function(self)
+    if self.folded then
+      return self.open[1], self.open[2]
+    end
+
+    return self:GetWidth(), self:GetHeight()
+  end, after = function(self, done)
+    if done and name and self:GetLeft() and not (more.held and more.held()) then
+      UI.Keep(self, name)
+    end
+
+    if more.after then
+      more.after(self)
+    end
+  end })
+
+  if not more.bare then
+    MooSize.Corner(window)
   end
 end
 
@@ -1194,6 +1237,8 @@ function UI.Ask(title, text, yes, run, no, about)
   if not question then
     question = CreateFrame("Frame", "TradesmanPanelQuestion", UIParent)
     question:SetWidth(420)
+    question:SetHeight(160)
+    UI.Sizable(question, nil, { bare = true })
     question:SetPoint("CENTER", 0, 60)
     question:SetFrameStrata("FULLSCREEN_DIALOG")
     question:SetToplevel(true)

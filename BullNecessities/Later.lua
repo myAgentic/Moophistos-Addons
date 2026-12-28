@@ -32,7 +32,14 @@ local function Store()
   return BN.Under(BN.me, "later")
 end
 
+-- all characters of one player are one, see People.lua
+local function Key(name)
+  return lower(BN.People.Key(name))
+end
+
 local function Known(name)
+  name = BN.People.Key(name)
+
   for known, list in pairs(Store()) do
     if lower(known) == lower(name) and list[1] then
       return known, list
@@ -41,7 +48,7 @@ local function Known(name)
 end
 
 local function About(name)
-  local key = lower(name)
+  local key = Key(name)
 
   looks[key] = looks[key] or { hide = -99, next = 0, fails = 0 }
 
@@ -55,7 +62,7 @@ end
 
 -- Is this answer of the server only about one of these looks?
 function Later.Looking(name)
-  local one = looks[lower(name)]
+  local one = looks[Key(name)]
 
   return one ~= nil and GetTime() < one.hide
 end
@@ -146,6 +153,19 @@ local function Ask(name, texts, since)
   end })
 end
 
+function Later.Offer(name, texts)
+  if BN.opt.chat then
+    Ask(Known(name) or name, texts, GetTime())
+  end
+end
+
+-- one of his characters has just come online
+function Later.Here(name)
+  if Known(name) then
+    About(name).next, lookedAt = GetTime() + 2, -99
+  end
+end
+
 -- What has come back
 
 -- everything that you whisper, in here or in the game's own line
@@ -170,7 +190,7 @@ end
 
 BN.On("CHAT_MSG_SYSTEM", function(text)
   local name = BN.Channel.NotThere(text)
-  local key = name and lower(name)
+  local key, small = name and Key(name), name and lower(name)
 
   if not name then
     -- a friend or somebody of your guild has come online: he's there in a moment
@@ -191,11 +211,11 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
     -- gone again in the same moment
     going[key], one.fails = nil, one.fails + 1
     one.next, one.hide = GetTime() + math.min(600, 60 * one.fails), GetTime() + 1
-  elseif Fresh(name)[1] and not sent[key].asked then
+  elseif Fresh(name)[1] and not sent[small].asked then
     -- of a very long one the last parts haven't gone out yet, and now they don't
-    local rest = Chat.Unsent(name)
+    local rest = Chat.Unsent(BN.People.Key(name))
 
-    sent[key].asked = true
+    sent[small].asked = true
     BN.After(WHOLE, function()
       local list = Fresh(name)
 
@@ -203,10 +223,17 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
         list[#list + 1] = one
       end
 
-      sent[key] = nil
+      sent[small] = nil
 
       if list[1] and BN.opt.chat then
-        Ask(Known(name) or Chat.Name(name) or name, list, GetTime())
+        -- is he there with another character?
+        BN.People.Instead(name, function(other)
+          if other then
+            Chat.SendTo(BN.People.Key(name), list)
+          else
+            Ask(Known(name) or BN.People.Of(name) and BN.People.Key(name) or Chat.Name(name) or name, list, GetTime())
+          end
+        end)
       end
     end)
   end
@@ -214,7 +241,7 @@ end)
 
 -- one that has arrived
 BN.On("CHAT_MSG_WHISPER_INFORM", function(_, name)
-  local key = lower(name or "")
+  local key, small = Key(name or ""), lower(name or "")
   local way = going[key]
 
   if way then
@@ -225,20 +252,20 @@ BN.On("CHAT_MSG_WHISPER_INFORM", function(_, name)
     if not Known(name) then
       BN.Say("%s is online, and your message has gone out.", name)
     end
-  elseif sent[key] then
-    table.remove(sent[key], 1)
+  elseif sent[small] then
+    table.remove(sent[small], 1)
   end
 end)
 
 local function Go(name)
   local known, list = Known(name)
-  local key = lower(name)
+  local key = Key(name)
 
   if known and not going[key] then
     going[key] = { one = list[1], til = GetTime() + SURE }
     About(name).til, About(name).hide = nil, GetTime() + SURE
     mine = true
-    SendChatMessage(list[1].text, "WHISPER", nil, known)
+    SendChatMessage(list[1].text, "WHISPER", nil, BN.People.Where(known) or About(name).who or known)
     mine = false
   end
 end
@@ -259,7 +286,7 @@ local function Look()
   local now, best = GetTime(), nil
 
   for name, list in pairs(Store()) do
-    local one, key = About(name), lower(name)
+    local one, key = About(name), Key(name)
 
     for index = #list, 1, -1 do
       if time() - list[index].at > KEEP then
@@ -282,10 +309,13 @@ local function Look()
   end
 
   if best and now - lookedAt >= GAP then
-    local one = About(best)
+    local one, list = About(best), BN.People.All(best)
 
+    -- of a player with several characters another one each time
+    one.turn = list[1] and (one.turn or 0) % #list + 1 or nil
+    one.who = BN.People.Where(best) or one.turn and list[one.turn].name or best
     lookedAt, one.til, one.hide, one.next = now, now + QUIET, now + QUIET + 5, now + EACH
-    SendAddonMessage(PREFIX, "?", "WHISPER", best)
+    SendAddonMessage(PREFIX, "?", "WHISPER", one.who)
   end
 end
 

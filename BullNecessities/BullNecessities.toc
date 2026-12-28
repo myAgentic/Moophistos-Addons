@@ -1,9 +1,9 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.3.2 Beta
+## Title: |cffffb347Bull Necessities by Moophisto|r 1.3.3 Beta
 ## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.3.2
+## Version: 1.3.3
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -25,6 +25,7 @@ Data\Words.lua
 Data\Spelling.lua
 Herd.lua
 Ladder.lua
+Size.lua
 Core.lua
 Lang.lua
 Ebonhold.lua
@@ -61,6 +62,8 @@ Glyphs.lua
 Gear.lua
 Builds.lua
 Channel.lua
+Seal.lua
+Bell.lua
 Share.lua
 Api.lua
 Heard.lua
@@ -74,6 +77,7 @@ Live.lua
 Folk.lua
 Looks.lua
 Trader.lua
+People.lua
 Chat.lua
 Widgets.lua
 Strip.lua
@@ -129,6 +133,7 @@ Panel.lua
 Little.lua
 Got.lua
 Modules.lua
+ViewBell.lua
 PageSettings.lua
 Guide.lua
 Updates.lua

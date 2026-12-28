@@ -754,7 +754,7 @@ local function Clear(one)
   end
 
   local find = { "Use finder", function() Level.Find(dungeon) end, rolls and format(
-    "Joins the random dungeon finder, and leaves and joins again until it's %s. You only click Enter Dungeon.\n\n%s", dungeon.name, BN.Tongue(BN.Finder.LONG)) or why }
+    "Joins the random dungeon finder, and leaves and joins again until it's %s. You only click Enter Dungeon.\n\n%s", dungeon.name, BN.Finder.Long()) or why }
   local walk = { "Walk in", function() Level.Walk(dungeon) end, "Moophisto shows the way to its entrance, and a waystone makes it short. There are no orbs for that, only the finder pays them." }
 
   if walking then
@@ -762,7 +762,7 @@ local function Clear(one)
     view.line = dungeon.hint or "Moophisto points to its entrance"
   elseif rolls then
     view.button, view.other, view.find = find, walk, dungeon
-    view.line, view.note = "It takes a few tries", view.note or BN.Finder.WHY
+    view.line, view.note = "It takes a few tries", view.note or BN.Finder.Why()
   else
     view.button, view.other = walk, find
     view.line = "Walk in, or try your luck"
@@ -1469,7 +1469,7 @@ local function Queue()
   elseif not dungeon or not taken or BN.me.noFind == taken.key or BN.Finder.On() or due or BN.HasSoon("trip") or BN.BoardBusy() or IsInInstance() and not BN.InDungeon() then
     BN.StopSoon("find")
   elseif not BN.HasSoon("find") and not BN.Finder.No() then
-    BN.Soon({ key = "find", keep = true, text = "Joining the dungeon finder", why = format("for %s, it pays 3 orbs", BN.ShortName(dungeon)), more = BN.Tongue(BN.Finder.LONG), seconds = BN.opt.pause, can = CanGo, run = function()
+    BN.Soon({ key = "find", keep = true, text = "Joining the dungeon finder", why = BN.Finder.For(dungeon), more = BN.Finder.Long(), seconds = BN.opt.pause, can = CanGo, run = function()
       Level.Find(dungeon)
     end, stop = function()
       BN.me.noFind = taken.key

@@ -248,8 +248,10 @@ function UI.Face(parent, width, x, tip, onClick)
 
   -- He needs room above the window. When there is less of it, he gets smaller. The bar with the modules may hang there, too.
   function face:Fit()
+    -- his window can be bigger or smaller, and he with it
+    local k = MooSize.K(parent)
     local top, edge, need = BN.Modules and BN.Modules.Above(parent) or UIParent:GetTop(), parent:GetTop(), EDGE * self.k + 4
-    local scale = top and edge and max(0.5, min(1, (top - edge) / need)) or 1
+    local scale = top and edge and max(0.5, min(1, (top / k - edge) / need)) or 1
 
     self:SetScale(scale)
   end

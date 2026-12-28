@@ -79,6 +79,7 @@ end
 local PREFIX = "AAM0x9"
 local pieces = {}
 local hour, bonus                       -- the dungeons of your account in the last hour, and what the finder still has for you
+local level, most                       -- the Torment that the dungeon finder is on, as a tier, and the highest one that it takes from you
 local enteredAt = 0
 local bosses                            -- of the dungeon that you're in, as the server says them: { place = its name, cleared, { name, dead }, ... }
 
@@ -105,12 +106,27 @@ local READ = {
     table.sort(hour.ends)
     BN.Changed()
   end,
-  -- "1|31|31|2|0|5|1|0|...": the fifth is 1 when today's first run is done, the eighth when this week's is
+  -- "1|31|31|2|0|5|1|0|...": the tier that the dungeon finder is on, and the highest one that it takes from you. The fifth is 1 when today's first run is done, the eighth when
+  -- this week's is.
   ["1250"] = function(text)
-    local day, week = match(text, "^%d+|%d+|%d+|%d+|(%d)|%d+|%d+|(%d)")
+    local now, high, day, week = match(text, "^(%d+)|(%d+)|%d+|%d+|(%d)|%d+|%d+|(%d)")
 
     if day then
+      level, most = tonumber(now), tonumber(high)
       bonus = { day = day == "0", week = week == "0" }
+      BN.Changed()
+    end
+  end,
+  -- "OK,11": the finder is on that tier from now on. "FAIL,why". Your own question has the same number, and that's only the tier.
+  ["1251"] = function(text)
+    local word, rest = match(text, "^(%a+),(.*)$")
+
+    if word == "OK" and tonumber(rest) then
+      level = tonumber(rest)
+    end
+
+    if word then
+      BN.Torment.Told(word == "OK" and level or nil)
       BN.Changed()
     end
   end,
@@ -324,6 +340,11 @@ function BN.AskDungeonHour()
   if RequestRaidInfo then
     RequestRaidInfo()
   end
+end
+
+-- the tier that the dungeon finder is on, 1 is Normal, and the highest one that it takes from you. nil when it isn't known.
+function BN.FinderLevel()
+  return level, most
 end
 
 -- what the first run with the finder still brings at level 80: ten times the orbs today, and a cache this week. Both false when it isn't known.

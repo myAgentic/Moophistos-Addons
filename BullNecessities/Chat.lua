@@ -3,7 +3,8 @@
 -- the channels. So it can take the place of the game's chat.
 -- This file knows and remembers the talks, PageChat.lua shows them.
 --
--- Whispers are kept for 30 days on this computer, for each of your characters. What groups say is only kept until you log out.
+-- Whispers are kept for 30 days on this computer, for each of your characters. What groups say is only kept until you log out. A talk can be with all characters of a player instead of one, and
+-- then all of yours have it, see People.lua.
 
 local _, BN = ...
 
@@ -56,7 +57,7 @@ local away = {}                         -- name -> "AFK" or "DND"
 local filtering = false                 -- this addon asks the filters itself right now
 local spoken = {}                       -- key of a channel -> somebody has said something in it that one may see
 
--- The talks that are saved: BN.me.chat[name] = { at, class, "time|who|text", ... }, who: 1 = you, 0 = the other one, 2 = the game
+-- The talks that are saved: BN.me.chat[name] = { at, class, "time|who|text", ... }, who: 1 = you, 0 = the other one, 2 = the game, and 0@Zug = another character of the same player
 
 local function Store()
   return BN.Under(BN.me, "chat")
@@ -181,13 +182,14 @@ function Chat.Lines(key)
   local talk = Store()[key]
 
   for index, line in ipairs(type(talk) == "table" and talk.lines or {}) do
-    local at, who, text = match(line, "^(%d+)|(%d)|(.*)$")
+    local at, who, from, text = match(line, "^(%d+)|(%d)@?([^|]*)|(.*)$")
 
     if at then
       local words, torment = Bare(text)
 
-      list[#list + 1] = { at = tonumber(at), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or key, text = words, torment = torment, class = who == "1" and
-        BN.class or Chat.Class(key) }
+      from = from ~= "" and from or key
+      list[#list + 1] = { at = tonumber(at), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or from, text = words, torment = torment, class = who == "1" and
+        BN.class or Chat.Class(from) }
     end
   end
 
@@ -195,6 +197,15 @@ function Chat.Lines(key)
   for _, one in ipairs(BN.Later.For(key)) do
     list[#list + 1] = { at = one.at, who = "game", kind = "raw", name = key, text = format("|cffa79cae%s|r |cff8fc7ff|Hbnlater:%s:%d|h[%s]|h|r", BN.Speak("Goes out when %s is online: %s", key, one.text), key, one.at,
       BN.Tongue("Take it back")) }
+  end
+
+  -- somebody asks whether you two want to reach each other on all characters
+  local asks = BN.People.Question(key)
+
+  if asks then
+    list[#list + 1] = { at = time(), who = "game", kind = "raw", name = key, text = format("|cffffd9a0%s|r |cff60e070|Hbnperson:yes:%s|h[%s]|h|r |cffff8b57|Hbnperson:no:%s|h[%s]|h|r", BN.Speak(
+      "%s would like to reach you on all of your characters. Then you both see the names of each other's characters, and your messages find the one that's online.", asks), asks, BN.Tongue("Yes"), asks,
+      BN.Tongue("No")) }
   end
 
   return list
@@ -355,11 +366,11 @@ function Chat.List(words)
           break
         end
 
-        has = find(lower(match(talk.lines[index], "^%d+|%d|(.*)$") or ""), words, 1, true) ~= nil
+        has = find(lower(match(talk.lines[index], "^%d+|%d[^|]*|(.*)$") or ""), words, 1, true) ~= nil
       end
 
       if has then
-        people[#people + 1] = { key = name, title = name, class = Chat.Class(name), unread = talk.unread or 0, at = talk.at or 0, last = (Bare(match(talk.lines[#talk.lines] or "", "^%d+|%d|(.*)$") or "")) }
+        people[#people + 1] = { key = name, title = name, class = Chat.Class(name), unread = talk.unread or 0, at = talk.at or 0, last = (Bare(match(talk.lines[#talk.lines] or "", "^%d+|%d[^|]*|(.*)$") or "")) }
       end
     end
   end
@@ -475,14 +486,15 @@ local function Tidy()
   end
 end
 
--- a new line of a talk with a player. who: "1" = you, "0" = the other one, "2" = the game
-local function Write(name, who, text, class)
+-- a new line of a talk with a player. who: "1" = you, "0" = the other one, "2" = the game. from: the character that has said it, when the talk is with all of them
+local function Write(name, who, text, class, from)
   local talk = Talk(name)
 
-  classes[name] = class or classes[name]
+  from = from or name
+  classes[from] = class or classes[from]
   talk.class, talk.rank = classes[name] or talk.class, ranks[name] or talk.rank
   talk.at, talk.open = time(), true
-  talk.lines[#talk.lines + 1] = format("%d|%s|%s", time(), who, text)
+  talk.lines[#talk.lines + 1] = format("%d|%s%s|%s", time(), who, who == "0" and from ~= name and "@" .. from or "", text)
 
   while #talk.lines > LINES do
     table.remove(talk.lines, 1)
@@ -497,8 +509,20 @@ local function Write(name, who, text, class)
 
   local words, torment = Bare(text)
 
-  Tell(name, { at = time(), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or name, text = words, torment = torment, class = who == "1" and BN.class or
-    talk.class })
+  Tell(name, { at = time(), who = who == "1" and "me" or who == "0" and "them" or "game", name = who == "1" and BN.name or from, text = words, torment = torment, class = who == "1" and BN.class or
+    Chat.Class(from) or talk.class })
+end
+
+-- the game says something in a talk
+function Chat.Note(name, text)
+  Write(name, "2", text)
+end
+
+-- there's something new in a talk, though nobody has said a word
+function Chat.Poke(name)
+  local talk = Talk(name)
+
+  talk.at, talk.open, talk.unread = time(), true, (talk.unread or 0) + 1
 end
 
 -- kind: "yell", "emote" for "Moobert scratches his head", "sentence" when the name is in it, or "raw" for a line of the game with its color
@@ -597,7 +621,7 @@ local function Way(key)
 end
 
 -- Too many at once, and the server doesn't let you talk for a while. So the first few go out right away, and the rest one after the other.
-local waiting, pouring = {}, false      -- { key = for whom, or loud = "YELL" and the like, text }
+local waiting, pouring = {}, false      -- { key = for whom, to = the character of theirs that's online, or loud = "YELL" and the like, text }
 
 local function Out(one)
   if one.loud then
@@ -612,8 +636,8 @@ local function Out(one)
   elseif group[one.key] then
     SendChatMessage(one.text, group[one.key][3], nil, number > 0 and number or nil)
   else
-    wrote[lower(one.key)] = GetTime()
-    SendChatMessage(one.text, "WHISPER", nil, one.key)
+    wrote[lower(one.to or one.key)] = GetTime()
+    SendChatMessage(one.text, "WHISPER", nil, one.to or one.key)
   end
 
   return true
@@ -651,9 +675,9 @@ function Chat.Unsent(key)
   return list
 end
 
-local function Line(list, key, loud)
+local function Line(list, key, loud, to)
   for index, text in ipairs(list) do
-    local one = { key = key, loud = loud, text = text }
+    local one = { key = key, loud = loud, to = to, text = text }
 
     -- what's still on its way comes first
     if index <= ATONCE and not pouring then
@@ -684,9 +708,25 @@ function Chat.Send(key, text)
     return false, why
   end
 
-  Line(Cut(text), key)
+  if BN.People.Of(key) then
+    Chat.SendTo(key, Cut(text))
+  else
+    Line(Cut(text), key)
+  end
 
   return true
+end
+
+-- For a talk with all characters of a player: to the one that's online. When none is, it asks whether it should wait.
+function Chat.SendTo(key, list)
+  BN.People.Reach(key, function(name)
+    if name then
+      Line(list, key, nil, name)
+    else
+      Chat.Note(key, format("%s isn't online with any character.", key))
+      BN.Later.Offer(key, list)
+    end
+  end)
 end
 
 -- what you yell, what you do ("/me waves"), and warnings for the raid: kind is "YELL", "EMOTE" or "RAID_WARNING"
@@ -740,7 +780,7 @@ BN.On("CHAT_MSG_WHISPER", function(text, name, ...)
 
     away[name] = nil
     Standing(name, flag)
-    Write(name, "0", (flag == "GM" and "|cff56a3ff<GM>|r " or "") .. text, ClassOf(select(10, ...)))
+    Write(BN.People.Key(name), "0", (flag == "GM" and "|cff56a3ff<GM>|r " or "") .. text, ClassOf(select(10, ...)), name)
   end
 end)
 BN.On("CHAT_MSG_WHISPER_INFORM", function(text, name, ...)
@@ -748,16 +788,16 @@ BN.On("CHAT_MSG_WHISPER_INFORM", function(text, name, ...)
 
   if text then
     wrote[lower(name)] = GetTime()
-    Write(name, "1", text, ClassOf(select(10, ...)))
+    Write(BN.People.Key(name), "1", text, ClassOf(select(10, ...)), name)
   end
 end)
 
 for _, one in ipairs({ { "CHAT_MSG_AFK", "AFK", "is away" }, { "CHAT_MSG_DND", "DND", "doesn't want to be disturbed" } }) do
   BN.On(one[1], function(text, name)
     -- the game says it again after each whisper, once is enough
-    if BN.opt.chat and name and type(Store()[name]) == "table" and away[name] ~= one[2] then
+    if BN.opt.chat and name and type(Store()[BN.People.Key(name)]) == "table" and away[name] ~= one[2] then
       away[name] = one[2]
-      Write(name, "2", format("%s %s%s", name, one[3], text and text ~= "" and ": " .. text or ""))
+      Write(BN.People.Key(name), "2", format("%s %s%s", name, one[3], text and text ~= "" and ": " .. text or ""))
     end
   end)
 end
@@ -765,7 +805,8 @@ end
 BN.On("CHAT_MSG_SYSTEM", function(text)
   local name = BN.opt.chat and BN.Channel.NotThere(text)
 
-  if name and GetTime() - (wrote[lower(name)] or -99) < ANSWER and not BN.Later.Looking(name) then
+  -- a player with several characters can still be there with another one, see Later.lua
+  if name and GetTime() - (wrote[lower(name)] or -99) < ANSWER and not BN.Later.Looking(name) and not BN.People.Of(name) then
     for known in pairs(Store()) do
       if lower(known) == lower(name) then
         Write(known, "2", known .. " isn't online.")

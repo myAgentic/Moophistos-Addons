@@ -201,7 +201,6 @@ No, go on	Non, continuer	Nein, weiter	No, seguir
 Leaves it and looks on.	Le quitte et continue de chercher.	Verlässt ihn und sucht weiter.	Sale y sigue buscando.
 I remember that it's another one, leave it and look on.	Je retiens que c'en est un autre, je le quitte et je continue de chercher.	Ich merke mir, dass es ein anderer ist, verlasse ihn und suche weiter.	Recuerdo que es otra, salgo y sigo buscando.
 Click Accept in Ebonhold's window	Clique sur Accept dans la fenêtre d'Ebonhold	Klick in Ebonholds Fenster auf Accept	Pulsa Accept en la ventana de Ebonhold
-It asks before every try, because your finder is set to a Torment	Il demande avant chaque essai, parce que ton chercheur est réglé sur un Torment	Es fragt vor jedem Versuch, weil dein Browser auf ein Torment gestellt ist	Pregunta antes de cada intento, porque tu buscador está en un Torment
 Stops looking. With the finder on Normal nothing asks.	Arrête la recherche. Avec le chercheur sur Normal, rien ne demande.	Hört auf zu suchen. Steht der Browser auf Normal, fragt nichts.	Deja de buscar. Con el buscador en Normal no pregunta nada.
 Try again	Réessayer	Nochmal versuchen	Intentar otra vez
 Joins the dungeon finder again.	S'inscrit à nouveau au chercheur.	Tritt dem Dungeonbrowser wieder bei.	Se apunta otra vez al buscador.
@@ -1217,7 +1216,6 @@ Your recipes and the queue, with a button that places a forge.	Tes recettes et l
 What gets sold, what stays, and repairs.	Ce qui est vendu, ce qui reste, et les réparations.	Was verkauft wird, was bleibt, und Reparaturen.	Qué se vende, qué se queda, y reparaciones.
 Auto loot	Butin auto	Auto-Loot	Botín automático
 What Scavenger's Eye picks up around you.	Ce que Scavenger's Eye ramasse autour de toi.	Was Scavenger's Eye um dich herum aufhebt.	Lo que Scavenger's Eye recoge a tu alrededor.
-How big this window is: 100%, 85% or 70%.	La taille de cette fenêtre : 100%, 85% ou 70%.	Wie groß dieses Fenster ist: 100%, 85% oder 70%.	El tamaño de esta ventana: 100%, 85% o 70%.
 Back to the page	Retour à la page	Zurück zur Seite	Volver a la página
 Open the anvil	Ouvrir l'enclume	Amboss öffnen	Abrir el yunque
 Ebonhold's own window: put affixes that you know on your gear, and make legendaries stronger.	La fenêtre d'Ebonhold : pose les affixes que tu connais sur ton équipement, et renforce tes légendaires.	Ebonholds eigenes Fenster: Setz Affixe, die du kennst, auf deine Ausrüstung, und verstärk Legendäres.	La ventana de Ebonhold: pon los afijos que conoces en tu equipo, y mejora tus legendarios.
@@ -2546,7 +2544,6 @@ Press %s to write	Appuie sur %s pour écrire	Zum Schreiben %s drücken	Pulsa %s 
 Click here to write	Clique ici pour écrire	Zum Schreiben hier klicken	Haz clic aquí para escribir
 Whispers show up here, one talk per player.\n\nType a name at the top left to write to somebody, or pick one of the tabs.	Les chuchotements apparaissent ici, une conversation par joueur.\n\nTape un nom en haut à gauche pour écrire à quelqu'un, ou choisis un des onglets.	Geflüster steht hier, ein Gespräch pro Spieler.\n\nTipp oben links einen Namen ein, um jemandem zu schreiben, oder such dir einen der Reiter aus.	Los susurros aparecen aquí, una charla por jugador.\n\nEscribe un nombre arriba a la izquierda para escribir a alguien, o elige una de las pestañas.
 It's your only chat right now, so its bar stays.	C'est ta seule discussion en ce moment, alors sa barre reste.	Das ist gerade dein einziger Chat, deshalb bleibt seine Leiste.	Ahora mismo es tu único chat, así que su barra se queda.
-Pull here to make it bigger or smaller.	Tire ici pour l'agrandir ou la réduire.	Zieh hier, um es größer oder kleiner zu machen.	Tira de aquí para hacerla más grande o más pequeña.
 Whispers like in a messenger: one talk per player, with everything that was said before. Guild, group and world chat, too, and it can take the place of the game's own chat.	Les chuchotements comme dans une messagerie : une conversation par joueur, avec tout ce qui a été dit avant. Guilde, groupe et canal mondial aussi, et il peut remplacer la discussion du jeu.	Flüstern wie in einem Messenger: ein Gespräch pro Spieler, mit allem, was vorher gesagt wurde. Gilde, Gruppe und Weltchat auch, und er kann den Chat des Spiels ersetzen.	Susurros como en un mensajero: una conversación por jugador, con todo lo que se dijo antes. Hermandad, grupo y chat mundial también, y puede sustituir al chat del juego.
 Tabs for all other chats, too	Des onglets pour tout le reste aussi	Reiter für alle anderen Chats auch	Pestañas para los demás chats también
 What's said around you, guild, group, raid, world chat, Trade and other channels, and what the game says. That's only kept until you log out.	Ce qui se dit autour de toi, guilde, groupe, raid, canal mondial, Commerce et autres canaux, et ce que dit le jeu. Ce n'est gardé que jusqu'à la déconnexion.	Was um dich herum gesagt wird, Gilde, Gruppe, Schlachtzug, Weltchat, Handel und andere Kanäle, und was das Spiel sagt. Das bleibt nur bis zum Ausloggen.	Lo que se dice a tu alrededor, hermandad, grupo, banda, chat mundial, Comercio y otros canales, y lo que dice el juego. Solo se guarda hasta que te desconectas.
@@ -2681,9 +2678,6 @@ rank V %s	rang V %s	Rang V %s	rango V %s
 %s items	%s des objets	%s der Gegenstände	%s de los objetos
 %s%sin your bags at rank %s	%s%sdans tes sacs au rang %s	%s%sin deinen Taschen auf Rang %s	%s%sen tus bolsas en rango %s
 Next dungeon	Donjon suivant	Nächster Dungeon	Siguiente mazmorra
-Why: the finder pays 3 orbs, walking in none	Pourquoi : le chercheur paie 3 orbes, y entrer à pied aucun	Warum: Der Browser zahlt 3 Kugeln, selbst reingehen keine	Por qué: el buscador paga 3 orbes, entrar a pie ninguno
-Why the finder: every dungeon through it pays 3 Orbs of Lost Memories, and walking in pays none. It picks one at random, so it takes a few tries until it's the one where your contract counts, too.	Pourquoi le chercheur : chaque donjon par lui paie 3 Orbs of Lost Memories, et y entrer à pied n'en paie aucun. Il en choisit un au hasard, donc il faut quelques essais jusqu'à celui où ton contrat compte aussi.	Warum der Browser: Jeder Dungeon über ihn zahlt 3 Orbs of Lost Memories, und selbst reingehen zahlt keine. Er sucht zufällig einen aus, also braucht es ein paar Versuche, bis es der ist, in dem dein Vertrag auch zählt.	Por qué el buscador: cada mazmorra con él paga 3 Orbs of Lost Memories, y entrar a pie no paga ninguno. Elige una al azar, así que hacen falta unos intentos hasta que sea la que también cuenta para tu contrato.
-I join the finder until it's %s. It pays 3 Orbs of Lost Memories for every dungeon, and walking in pays none. It picks one at random, and in this one your contract counts, too. "Walk in" on the pointer goes there without the orbs.	J'utilise le chercheur jusqu'à %s. Il paie 3 Orbs of Lost Memories par donjon, et y entrer à pied n'en paie aucun. Il en choisit un au hasard, et dans celui-ci ton contrat compte aussi. « Entrer à pied » sur le pointeur t'y mène sans les orbes.	Ich nehme den Browser, bis es %s ist. Er zahlt 3 Orbs of Lost Memories für jeden Dungeon, und selbst reingehen zahlt keine. Er sucht zufällig einen aus, und in diesem zählt dein Vertrag auch. "Zu Fuß hinein" am Zeiger führt dich ohne die Kugeln hin.	Uso el buscador hasta que sea %s. Paga 3 Orbs of Lost Memories por cada mazmorra, y entrar a pie no paga ninguno. Elige una al azar, y en esta también cuenta tu contrato. "Entrar andando" en el puntero te lleva sin los orbes.
 Type a name, a class, a place or a guild first.	Écris d'abord un nom, une classe, un lieu ou une guilde.	Schreib zuerst einen Namen, eine Klasse, einen Ort oder eine Gilde.	Escribe primero un nombre, una clase, un lugar o una hermandad.
 The server only answers one search every few seconds. Try again in a moment.	Le serveur ne répond qu'à une recherche toutes les quelques secondes. Réessaie dans un instant.	Der Server beantwortet nur alle paar Sekunden eine Suche. Versuch es gleich noch mal.	El servidor solo responde una búsqueda cada pocos segundos. Inténtalo otra vez en un momento.
 it isn't where it was any more.	ce n'est plus là où c'était.	es ist nicht mehr da, wo es war.	ya no está donde estaba.
@@ -2734,7 +2728,6 @@ Joins the random dungeon finder, and again after each dungeon.	Rejoint le cherch
 Shows the best place with creatures of your level instead.	Montre plutôt le meilleur endroit avec des créatures de ton niveau.	Zeigt stattdessen den besten Ort mit Kreaturen deiner Stufe.	Muestra en cambio el mejor lugar con criaturas de tu nivel.
 One random dungeon after the other instead.	Plutôt un donjon aléatoire après l'autre.	Stattdessen ein zufälliger Dungeon nach dem anderen.	En cambio, una mazmorra aleatoria tras otra.
 a random one, for experience	un aléatoire, pour l'expérience	ein zufälliger, für Erfahrung	una aleatoria, por experiencia
-for %s, it pays 3 orbs	pour %s, il paie 3 orbes	für %s, er zahlt 3 Kugeln	por %s, paga 3 orbes
 How do you want to level?	Comment veux-tu monter de niveau ?	Wie willst du leveln?	¿Cómo quieres subir de nivel?
 Full bonus: contracts from the Spirit Healer on the way up, for up to +400% on the ashes that you offer at the end. That takes trips to the healer and certain dungeons.\n\nOnly fast: nothing but experience. One random dungeon after the other, and creatures in between. No contracts before level 80.\n\nThe page Moovelong changes it at any time.	Bonus complet : des contrats du Spirit Healer en chemin, pour jusqu'à +400% sur les cendres que tu offres à la fin. Ça demande des trajets vers lui et certains donjons.\n\nSeulement vite : rien que l'expérience. Un donjon aléatoire après l'autre, et des créatures entre-temps. Aucun contrat avant le niveau 80.\n\nLa page Moovelong le change à tout moment.	Voller Bonus: Verträge vom Spirit Healer auf dem Weg, für bis zu +400% auf die Asche, die du am Ende opferst. Das braucht Wege zu ihm und bestimmte Dungeons.\n\nNur schnell: nichts als Erfahrung. Ein zufälliger Dungeon nach dem anderen, und dazwischen Kreaturen. Keine Verträge vor Stufe 80.\n\nDie Seite Moovelong ändert das jederzeit.	Bonus completo: contratos del Spirit Healer por el camino, hasta un +400% en las cenizas que ofreces al final. Eso pide viajes hasta él y ciertas mazmorras.\n\nSolo rápido: nada más que experiencia. Una mazmorra aleatoria tras otra, y criaturas entre medias. Sin contratos antes del nivel 80.\n\nLa página Moovelong lo cambia cuando quieras.
 Full bonus	Bonus complet	Voller Bonus	Bonus completo
@@ -3219,7 +3212,7 @@ Your build wants	Ton build veut	Dein Build will	Tu build quiere
 none of its stats	aucune de ses stats	keinen seiner Werte	ninguna de sus estadísticas
 Your build wears	Ton build porte	Dein Build trägt	Tu build lleva
 %s, not %s	%s, pas %s	%s, nicht %s	%s, no %s
-Right-click: they unfold in another direction. Now it's %s.	Clic droit : ils se déplient dans une autre direction. Maintenant c'est %s.	Rechtsklick: Sie klappen in eine andere Richtung aus. Jetzt ist es %s.	Clic derecho: se despliegan en otra dirección. Ahora es %s.
+Right-click: they unfold in another direction. Now they go %s.	Clic droit : ils se déplient dans une autre direction. Maintenant ils vont %s.	Rechtsklick: Sie klappen in eine andere Richtung aus. Jetzt gehen sie %s.	Clic derecho: se despliegan en otra dirección. Ahora van %s.
 Alright, your orbs stay. By the Tomes has it under Swap whenever you want it.	D'accord, tes orbes restent. By the Tomes l'a sous Échange quand tu veux.	Gut, deine Kugeln bleiben. By the Tomes hat es unter Tauschen, wann immer du willst.	Vale, tus orbes se quedan. By the Tomes lo tiene en Cambio cuando quieras.
 not in your build, for up to %s	pas dans ton build, pour jusqu'à %s	nicht in deinem Build, für bis zu %s	no está en tu build, por hasta %s
 Use your Orbs of Lost Memories?	Utiliser tes Orbs of Lost Memories ?	Deine Orbs of Lost Memories benutzen?	¿Usar tus Orbs of Lost Memories?
@@ -3653,4 +3646,126 @@ Click: away with it. Drag: another place for it. The settings have a tick for th
 Show me each Echo of my build that I get	Montre-moi chaque Écho de mon build que j'obtiens	Zeig mir jedes Echo meines Builds, das ich bekomme	Muéstrame cada Eco de mi build que consigo
 A small popup says what it is, how many of it you have, and how far the build is. It goes away by itself. Drag it where you want to have it.	Une petite fenêtre dit ce que c'est, combien tu en as, et où en est le build. Elle s'en va toute seule. Glisse-la où tu veux l'avoir.	Ein kleines Fenster sagt, was es ist, wie viele du davon hast und wie weit der Build ist. Es geht von selbst wieder weg. Zieh es dorthin, wo du es haben willst.	Una ventanita dice qué es, cuántos tienes y cómo va el build. Se va sola. Arrástrala adonde la quieras.
 %s\n%s. %s, the last %d stay for later. %s, %s.	%s\n%s. %s, les %d dernières restent pour plus tard. %s, %s.	%s\n%s. %s, die letzten %d bleiben für später. %s, %s.	%s\n%s. %s, las últimas %d se guardan para luego. %s, %s.
+Pull here for more room. With Shift, or with the mouse wheel, everything gets bigger or smaller, the words, too. Right-click: their normal size.	Tire ici pour avoir plus de place. Avec Maj, ou avec la molette, tout devient plus grand ou plus petit, les mots aussi. Clic droit : leur taille normale.	Zieh hier für mehr Platz. Mit Umschalt oder mit dem Mausrad wird alles größer oder kleiner, auch die Wörter. Rechtsklick: ihre normale Größe.	Tira aquí para tener más sitio. Con Mayús, o con la rueda del ratón, todo se hace más grande o más pequeño, también las palabras. Clic derecho: su tamaño normal.
+Size of all windows	Taille de toutes les fenêtres	Größe aller Fenster	Tamaño de todas las ventanas
+For all of them that you haven't given a size of their own. Every window has a corner at its lower right: pull at it, and that one gets bigger or smaller. A right-click on the corner brings this size back.	Pour toutes celles à qui tu n'as pas donné leur propre taille. Chaque fenêtre a un coin en bas à droite : tire dessus, et celle-là devient plus grande ou plus petite. Un clic droit sur le coin remet cette taille.	Für alle, denen du keine eigene Größe gegeben hast. Jedes Fenster hat unten rechts eine Ecke: Zieh daran, und dieses wird größer oder kleiner. Ein Rechtsklick auf die Ecke bringt diese Größe zurück.	Para todas a las que no les has dado un tamaño propio. Cada ventana tiene una esquina abajo a la derecha: tira de ella, y esa se hace más grande o más pequeña. Un clic derecho en la esquina devuelve este tamaño.
+Size of the two small bars	Taille des deux petites barres	Größe der beiden kleinen Leisten	Tamaño de las dos barritas
+The one with the modules, and the Toolbelt's.	Celle des modules, et celle du Toolbelt.	Die mit den Modulen und die vom Toolbelt.	La de los módulos, y la del Toolbelt.
+Pull here to make this window bigger or smaller, or turn the mouse wheel. Right-click: its normal size.	Tire ici pour rendre cette fenêtre plus grande ou plus petite, ou tourne la molette. Clic droit : sa taille normale.	Zieh hier, um dieses Fenster größer oder kleiner zu machen, oder dreh am Mausrad. Rechtsklick: seine normale Größe.	Tira aquí para hacer esta ventana más grande o más pequeña, o gira la rueda del ratón. Clic derecho: su tamaño normal.
+Selling 	Vend 	Verkauft 	Vende 
+Turning in %s	Rend %s	Gibt ab: %s	Entrega %s
+Level on	Continue à monter	Weiterleveln	Sigue subiendo
+Then: 	Puis : 	Dann: 	Luego: 
+Switching %s	Bascule %s	Schaltet um: %s	Cambia %s
+%s for %s.	%s pour %s.	%s für %s.	%s por %s.
+Buy %s for %s	Acheter %s pour %s	%s für %s kaufen	Comprar %s por %s
+Switch %s	Basculer %s	%s umschalten	Cambiar %s
+Came for 	Venu pour 	Kam für 	Vino por 
+To %s.	Vers %s.	Nach %s.	A %s.
+Switching to %s	Passe à %s	Wechselt zu %s	Cambia a %s
+Kind	Genre	Art	Tipo
+Worn on	Porté sur	Getragen an	Se lleva en
+Add	Ajouter	Hinzufügen	Añadir
+Places	Lieux	Orte	Lugares
+More	Plus	Mehr	Más
+Friends	Amis	Freunde	Amigos
+Promote	Promouvoir	Befördern	Ascender
+Demote	Rétrograder	Degradieren	Degradar
+Remove	Retirer	Entfernen	Quitar
+Looking...	Cherche...	Sucht...	Buscando...
+Asking %s...	Demande à %s...	Fragt %s...	Preguntando a %s...
+Creatures	Créatures	Kreaturen	Criaturas
+Dungeons:	Donjons :	Dungeons:	Mazmorras:
+%s of %s	%s sur %s	%s von %s	%s de %s
+in %s, %s	dans %s, %s	in %s, %s	en %s, %s
+%s, for %s. %s	%s, pour %s. %s	%s, für %s. %s	%s, para %s. %s
+Careful: 	Attention : 	Vorsicht: 	Cuidado: 
+Bosses	Boss	Bosse	Jefes
+Honor	Honneur	Ehre	Honor
+Arena Points	Points d'arène	Arenapunkte	Puntos de arena
+Write	Écrire	Schreiben	Escribir
+Farming: %s	Farm : %s	Farmt: %s	Farmeando: %s
+Repair: %s	Réparer : %s	Reparieren: %s	Reparar: %s
+Afterwards	Ensuite	Danach	Después
+Outfits	Tenues	Outfits	Conjuntos
+Outfit	Tenue	Outfit	Conjunto
+Swap %s?	Échanger %s ?	%s tauschen?	¿Cambiar %s?
+Disenchant %s?	Désenchanter %s ?	%s entzaubern?	¿Desencantar %s?
+Disenchant (%d)	Désenchanter (%d)	Entzaubern (%d)	Desencantar (%d)
+Never (%d)	Jamais (%d)	Nie (%d)	Nunca (%d)
+Always (%d)	Toujours (%d)	Immer (%d)	Siempre (%d)
+Rank %d of %d	Rang %d sur %d	Rang %d von %d	Rango %d de %d
+Level %d:	Niveau %d :	Stufe %d:	Nivel %d:
+Banished:	Bannis :	Verbannt:	Desterrados:
+Unfold	Déplier	Aufklappen	Desplegar
+Modules: %s	Modules : %s	Module: %s	Módulos: %s
+Tools: %s	Outils : %s	Werkzeuge: %s	Herramientas: %s
+to the left	à gauche	nach links	a la izquierda
+to the right	à droite	nach rechts	a la derecha
+down	vers le bas	nach unten	hacia abajo
+up	vers le haut	nach oben	hacia arriba
+Windows	Fenêtres	Fenster	Ventanas
+Help	Aide	Hilfe	Ayuda
+%s would like to reach you on all of your characters. Then you both see the names of each other's characters, and your messages find the one that's online.	%s aimerait pouvoir te joindre sur tous tes personnages. Vous voyez alors tous les deux les noms des personnages de l'autre, et vos messages trouvent celui qui est en ligne.	%s möchte dich auf allen deinen Charakteren erreichen. Dann seht ihr beide die Namen der Charaktere des anderen, und eure Nachrichten finden den, der online ist.	%s quiere poder escribirte en todos tus personajes. Entonces los dos veis los nombres de los personajes del otro, y vuestros mensajes encuentran al que está conectado.
+%s isn't online with any character.	%s n'est en ligne avec aucun personnage.	%s ist mit keinem Charakter online.	%s no está conectado con ningún personaje.
+Why: the finder pays %d orbs, walking in none	Pourquoi : le chercheur paie %d orbes, y entrer à pied aucun	Warum: Der Browser zahlt %d Kugeln, selbst reingehen keine	Por qué: el buscador paga %d orbes, entrar a pie ninguno
+Why the finder: every dungeon through it pays %d Orbs of Lost Memories, and walking in pays none. It picks one at random, so it takes a few tries until it's the one where your contract counts, too.	Pourquoi le chercheur : chaque donjon par lui paie %d Orbs of Lost Memories, et y entrer à pied n'en paie aucun. Il en choisit un au hasard, donc il faut quelques essais jusqu'à celui où ton contrat compte aussi.	Warum der Browser: Jeder Dungeon über ihn zahlt %d Orbs of Lost Memories, und selbst reingehen zahlt keine. Er sucht zufällig einen aus, also braucht es ein paar Versuche, bis es der ist, in dem dein Vertrag auch zählt.	Por qué el buscador: cada mazmorra con él paga %d Orbs of Lost Memories, y entrar a pie no paga ninguno. Elige una al azar, así que hacen falta unos intentos hasta que sea la que también cuenta para tu contrato.
+for %s on %s, it pays %d orbs	pour %s en %s, il paie %d orbes	für %s auf %s, er zahlt %d Kugeln	por %s en %s, paga %d orbes
+for %s, it pays %d orbs	pour %s, il paie %d orbes	für %s, er zahlt %d Kugeln	por %s, paga %d orbes
+I join the finder until it's %s. It pays %d Orbs of Lost Memories for every dungeon, and walking in pays none. It picks one at random, and in this one your contract counts, too. "Walk in" on the pointer goes there without the orbs.	J'utilise le chercheur jusqu'à %s. Il paie %d Orbs of Lost Memories par donjon, et y entrer à pied n'en paie aucun. Il en choisit un au hasard, et dans celui-ci ton contrat compte aussi. « Entrer à pied » sur le pointeur t'y mène sans les orbes.	Ich nehme den Browser, bis es %s ist. Er zahlt %d Orbs of Lost Memories für jeden Dungeon, und selbst reingehen zahlt keine. Er sucht zufällig einen aus, und in diesem zählt dein Vertrag auch. "Zu Fuß hinein" am Zeiger führt dich ohne die Kugeln hin.	Uso el buscador hasta que sea %s. Paga %d Orbs of Lost Memories por cada mazmorra, y entrar a pie no paga ninguno. Elige una al azar, y en esta también cuenta tu contrato. "Entrar andando" en el puntero te lleva sin los orbes.
+It asks before every try, because the finder is on a Torment	Il demande avant chaque essai, parce que le chercheur est sur un Torment	Es fragt vor jedem Versuch, weil der Browser auf einem Torment steht	Pregunta antes de cada intento, porque el buscador está en un Torment
+All characters of %s	Tous les personnages de %s	Alle Charaktere von %s	Todos los personajes de %s
+Type in the other characters of %s, with spaces between them. Your messages go to the one that's online then.	Écris les autres personnages de %s, séparés par des espaces. Tes messages vont alors à celui qui est en ligne.	Tippe die anderen Charaktere von %s ein, mit Leerzeichen dazwischen. Deine Nachrichten gehen dann an den, der online ist.	Escribe los otros personajes de %s, separados por espacios. Tus mensajes van entonces al que esté conectado.
+That's all	C'est tout	Das sind alle	Eso es todo
+New ones come in by themselves.	Les nouveaux s'ajoutent tout seuls.	Neue kommen von selbst dazu.	Los nuevos se añaden solos.
+You've typed these in yourself.	Tu les as écrits toi-même.	Du hast sie selbst eingetippt.	Los has escrito tú.
+Add one	En ajouter	Hinzufügen	Añadir uno
+Reach %s on all characters?	Joindre %s sur tous ses personnages ?	%s auf allen Charakteren erreichen?	¿Escribir a %s en todos sus personajes?
+Your messages go to whichever character of %s is online, and this talk is there on all of your own characters. %s gets a small question. After a yes you both see the names of each other's characters on this realm.\n\nWithout the addon on the other side you can type in the names yourself.	Tes messages vont au personnage de %s qui est en ligne, et cette conversation est là sur tous tes propres personnages. %s reçoit une petite question. Après un oui, vous voyez tous les deux les noms des personnages de l'autre sur ce royaume.\n\nSans l'addon en face, tu peux écrire les noms toi-même.	Deine Nachrichten gehen an den Charakter von %s, der gerade online ist, und dieses Gespräch ist auf allen deinen eigenen Charakteren da. %s bekommt eine kleine Frage. Nach einem Ja seht ihr beide die Namen der Charaktere des anderen auf diesem Realm.\n\nOhne das Addon auf der anderen Seite kannst du die Namen selbst eintippen.	Tus mensajes van al personaje de %s que esté conectado, y esta charla está en todos tus propios personajes. %s recibe una pequeña pregunta. Tras un sí, los dos veis los nombres de los personajes del otro en este reino.\n\nSin el addon al otro lado puedes escribir los nombres tú.
+Type them in	Les écrire	Eintippen	Escribirlos
+All characters	Tous les personnages	Alle Charaktere	Todos los personajes
+You've asked %s.	Tu as demandé à %s.	Du hast %s gefragt.	Le has preguntado a %s.
+Click: one talk with all characters of %s, on all characters of yours. What you write finds the one that's online.	Clic : une seule conversation avec tous les personnages de %s, sur tous les tiens. Ce que tu écris trouve celui qui est en ligne.	Klick: ein Gespräch mit allen Charakteren von %s, auf allen deinen. Was du schreibst, findet den, der online ist.	Clic: una sola charla con todos los personajes de %s, en todos los tuyos. Lo que escribes encuentra al que está conectado.
+%s is online with %s, and that's where your messages go.	%s est en ligne avec %s, et c'est là que vont tes messages.	%s ist mit %s online, und dorthin gehen deine Nachrichten.	%s está conectado con %s, y ahí van tus mensajes.
+Your messages go to the character that's online.	Tes messages vont au personnage qui est en ligne.	Deine Nachrichten gehen an den Charakter, der online ist.	Tus mensajes van al personaje que está conectado.
+Click: which ones there are.	Clic : lesquels il y a.	Klick: welche es gibt.	Clic: cuáles hay.
+Dungeon finder: on the Torment that I'm on	Chercheur de donjon : au Torment où je suis	Dungeonbrowser: auf dem Torment, auf dem ich bin	Buscador de mazmorras: en el Torment en el que estoy
+The dungeon finder has a Torment of its own, and it stays on it until somebody changes it. With this tick it follows yours, up to Torment XXX, which is as far as it goes. If you pick another one in the finder yourself, that one counts until you switch yours.	Le chercheur de donjon a son propre Torment, et il y reste jusqu'à ce que quelqu'un le change. Avec cette coche, il suit le tien, jusqu'au Torment XXX, c'est son maximum. Si tu en choisis un autre toi-même dans le chercheur, c'est celui-là qui compte jusqu'à ce que tu changes le tien.	Der Dungeonbrowser hat ein eigenes Torment, und auf dem bleibt er, bis es jemand ändert. Mit diesem Haken folgt er deinem, bis Torment XXX, weiter geht er nicht. Wenn du im Browser selbst ein anderes wählst, gilt das, bis du deines wechselst.	El buscador de mazmorras tiene su propio Torment, y se queda en él hasta que alguien lo cambia. Con esta marca sigue al tuyo, hasta Torment XXX, que es su máximo. Si eliges otro tú mismo en el buscador, vale ese hasta que cambies el tuyo.
+When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself. /bull bell shows the last ones again.	Quand il a quelque chose à dire à tous ceux qui jouent avec cet addon, une petite note apparaît en haut de l'écran, jamais pendant un combat, et elle s'en va toute seule. /bull bell montre les dernières à nouveau.	Wenn er allen, die mit diesem Addon spielen, etwas zu sagen hat, kommt oben am Bildschirm eine kleine Notiz, nie während eines Kampfes, und sie geht von selbst wieder weg. /bull bell zeigt die letzten noch einmal.	Cuando tiene algo que decir a todos los que juegan con este addon, aparece una pequeña nota arriba en la pantalla, nunca durante un combate, y se va sola. /bull bell muestra de nuevo las últimas.
+Forty people are the most.	Quarante joueurs au maximum.	Vierzig Leute sind das Höchste.	Cuarenta personas son el máximo.
+That question is over. The button at the top of the talk asks %s yourself.	Cette question est passée. Le bouton en haut de la conversation permet de demander toi-même à %s.	Diese Frage ist vorbei. Mit dem Knopf oben im Gespräch fragst du %s selbst.	Esa pregunta ya pasó. Con el botón de arriba de la charla le preguntas tú a %s.
+From now on this talk is with all characters of %s.	À partir de maintenant, cette conversation est avec tous les personnages de %s.	Von jetzt an ist dieses Gespräch mit allen Charakteren von %s.	Desde ahora esta charla es con todos los personajes de %s.
+I couldn't take these: %s.	Je n'ai pas pu prendre ceux-ci : %s.	Diese konnte ich nicht nehmen: %s.	No he podido tomar estos: %s.
+%s would like to reach you on all of your characters. The question is in Moo Chat.	%s aimerait pouvoir te joindre sur tous tes personnages. La question est dans Moo Chat.	%s möchte dich auf allen deinen Charakteren erreichen. Die Frage steht in Moo Chat.	%s quiere poder escribirte en todos tus personajes. La pregunta está en Moo Chat.
+%s has said yes. From now on this talk is with all characters of %s.	%s a dit oui. À partir de maintenant, cette conversation est avec tous les personnages de %s.	%s hat ja gesagt. Von jetzt an ist dieses Gespräch mit allen Charakteren von %s.	%s ha dicho que sí. Desde ahora esta charla es con todos los personajes de %s.
+%s has said no.	%s a dit non.	%s hat nein gesagt.	%s ha dicho que no.
+This talk is only with %s again.	Cette conversation est de nouveau seulement avec %s.	Dieses Gespräch ist wieder nur mit %s.	Esta charla es de nuevo solo con %s.
+%s's addon doesn't answer. Both of you need Bull Necessities by Moophisto 1.3.3 or newer for this. Or type the names in yourself, with the button at the top.	L'addon de %s ne répond pas. Il vous faut à tous les deux Bull Necessities by Moophisto 1.3.3 ou plus récent. Ou écris les noms toi-même, avec le bouton en haut.	Das Addon von %s antwortet nicht. Ihr braucht dafür beide Bull Necessities by Moophisto 1.3.3 oder neuer. Oder tippe die Namen selbst ein, mit dem Knopf oben.	El addon de %s no responde. Los dos necesitáis Bull Necessities by Moophisto 1.3.3 o más nuevo para esto. O escribe los nombres tú, con el botón de arriba.
+1 day	1 jour	1 Tag	1 día
+3 days	3 jours	3 Tage	3 días
+1 week	1 semaine	1 Woche	1 semana
+2 weeks	2 semaines	2 Wochen	2 semanas
+1 month	1 mois	1 Monat	1 mes
+%d days ago	il y a %d jours	vor %d Tagen	hace %d días
+Ctrl+C copies it. I can't open it from here, the game doesn't allow that.	Ctrl+C la copie. Je ne peux pas l'ouvrir d'ici, le jeu ne le permet pas.	Strg+C kopiert sie. Ich kann sie von hier nicht öffnen, das Spiel erlaubt es nicht.	Ctrl+C la copia. No puedo abrirla desde aquí, el juego no lo permite.
+Got it	Compris	Verstanden	Entendido
+There's no message from Moophisto right now.	Il n'y a pas de message de Moophisto en ce moment.	Gerade gibt es keine Nachricht von Moophisto.	Ahora no hay ningún mensaje de Moophisto.
+It's away, and the cowbell, too. /bull bell shows it again.	Elle s'en va, et la cloche aussi. /bull bell la montre à nouveau.	Sie ist weg, und die Glocke auch. /bull bell zeigt sie noch einmal.	Se va, y el cencerro también. /bull bell lo muestra de nuevo.
+Read opens it. Without a click the note goes away by itself. It never comes up during a fight. Drag it where you want to have it. The settings have a tick for it.	Lire l'ouvre. Sans clic, la note s'en va toute seule. Elle n'apparaît jamais pendant un combat. Fais-la glisser où tu veux. Les réglages ont une coche pour ça.	Lesen öffnet sie. Ohne Klick geht die Notiz von selbst weg. Sie kommt nie während eines Kampfes. Zieh sie dahin, wo du sie haben willst. In den Einstellungen gibt es einen Haken dafür.	Leer lo abre. Sin clic la nota se va sola. Nunca aparece durante un combate. Arrástrala a donde la quieras. Los ajustes tienen una marca para eso.
+Moophisto has a message for everybody: "%s". /bull bell opens it.	Moophisto a un message pour tout le monde : « %s ». /bull bell l'ouvre.	Moophisto hat eine Nachricht für alle: "%s". /bull bell öffnet sie.	Moophisto tiene un mensaje para todos: "%s". /bull bell lo abre.
+Click: read it.	Clic : la lire.	Klick: lesen.	Clic: leerlo.
+Message from Moophisto	Message de Moophisto	Nachricht von Moophisto	Mensaje de Moophisto
+Messages from Moophisto	Messages de Moophisto	Nachrichten von Moophisto	Mensajes de Moophisto
+Read	Lire	Lesen	Leer
+Unlink	Séparer	Trennen	Separar
+Older	Plus ancien	Ältere	Anterior
+Newer	Plus récent	Neuere	Siguiente
+online	en ligne	online	conectado
+on %s	avec %s	auf %s	con %s
+Goes to %s	Va à %s	Geht an %s	Va a %s
+Ask %s	Demander à %s	%s fragen	Preguntar a %s
+today	aujourd'hui	heute	hoy
+yesterday	hier	gestern	ayer
+All of their characters	Tous leurs personnages	Alle Charaktere	Todos sus personajes
+The button with the two heads makes it one talk with all characters of that player. They're asked first. Then your messages find the one that's online, and all characters of yours have the talk.	Le bouton avec les deux têtes en fait une seule conversation avec tous les personnages de ce joueur. On lui demande d'abord. Tes messages trouvent alors celui qui est en ligne, et tous tes personnages ont la conversation.	Der Knopf mit den zwei Köpfen macht daraus ein Gespräch mit allen Charakteren dieses Spielers. Er wird vorher gefragt. Dann finden deine Nachrichten den, der online ist, und alle deine Charaktere haben das Gespräch.	El botón con las dos cabezas la convierte en una sola charla con todos los personajes de ese jugador. Antes se le pregunta. Entonces tus mensajes encuentran al que está conectado, y todos tus personajes tienen la charla.
 ]]

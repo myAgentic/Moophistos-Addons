@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.3.2 Beta
+Bull Necessities by Moophisto 1.3.3 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,26 @@ Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, M
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.3.3 BETA
+
+- Every window can be bigger or smaller: pull at the corner at its lower right. The mouse wheel on that corner goes in small steps, and a
+  right-click brings the normal size back. Each window remembers its size. The settings have a number for all windows at once under Windows,
+  and one for the two small bars. In Moo Chat the corner gives you more room, and with Shift the letters grow. Moophisto's Tradesman Panel,
+  Frostveil Finder and MooRanks have the same corner now.
+- Dungeons are on the Torment that you're on. The dungeon finder has one of its own, and it used to stay on whatever somebody had picked
+  there long ago. Now it follows yours, up to Torment XXX, and Ebonhold's question before every try is answered for you. If you pick another
+  one in the finder yourself, that one counts until you switch yours. It also says how many orbs that brings: 3 on Normal, 41 from Torment X
+  on. The settings have a tick for it under Moovelong.
+- Moo Chat: one talk with a player on all of their characters. The button with the two heads asks them. After a yes your messages go to the
+  character that's online, whatever they write from another one comes into the same talk, and all characters of your own have it, too. When
+  none of theirs is online, your message can wait for the first one that is. Nobody hears the names of your characters without your yes. For
+  friends without this addon you can type in the names yourself.
+- Messages from Moophisto: when he has something to say to everybody who plays with this addon, a small note comes up at the top of the
+  screen. Never during a fight, and without a click it goes away by itself and leaves a small cowbell on the bar. Only he can send one.
+  /bull bell shows the last ones again, and the settings have a tick for it under Windows.
+- French, German and Spanish: some short words were still English.
 
 
 NEW IN 1.3.2 BETA
@@ -275,9 +295,9 @@ At level 80 both go on the same way.
   15 to 64   From level 15 on Spirit Healers have contracts. The first one is the Deadmines, from the healer at Sentinel Hill. After that
              it's always the one with the highest bonus. For Stranglethorn Vale Moophisto goes to Kurzen's men, in their camp east of the
              Rebel Camp and in the cave behind it. For a dungeon it joins the random dungeon finder by itself, and leaves and joins again
-             until it's the right one, with 2 seconds each time for a No. Why: the finder pays 3 Orbs of Lost Memories for a dungeon, and
-             walking in pays none. Your only click is the game's own Enter Dungeon. After ten tries
-             it waits for you, and after a No it doesn't look again until you press "Use finder". "Walk in" goes to the entrance instead.
+             until it's the right one, with 2 seconds each time for a No. Why: the finder pays Orbs of Lost Memories for a dungeon, 3 on
+             Normal and more on every Torment up to X, and walking in pays none. It joins on the Torment that you're on. Your only click
+             is the game's own Enter Dungeon. After ten tries it waits for you, and after a No it doesn't look again until you press "Use finder". "Walk in" goes to the entrance instead.
              If a call board has contracts for the same dungeon, it says so.
   65 to 70   The Ring of Blood in Nagrand.
   71 to 73   Two short quests in Valiance Keep, then those in Warsong Hold.
@@ -520,6 +540,10 @@ MOO CHAT
   just as it was.
 - It remembers your talks for 30 days, up to 60 of them, only on your computer. "Delete" throws one away. What the tabs have is forgotten
   when you log out. What you've begun to write stays with the talk that it was meant for.
+- The button with the two heads makes a talk with one character a talk with all characters of that player. They get a small question in
+  their Moo Chat, and it only begins after a yes. From then on both of you see the names of each other's characters on this realm, your
+  messages find the one that's online, and all of your own characters have the talk. A click on the button lists them, and "Unlink" ends it
+  for both. Without the addon on the other side you can type in the names yourself, and a hidden whisper finds out who's online.
 - New whispers can open its small window, folded up while you're in a dungeon or a raid. When you close it, only its bar comes for ten
   minutes. /bull chat opens it, and /bull chat Moobert writes to Moobert. The settings on that page say what comes in there, and whether the
   game's own chat still shows it.
@@ -549,6 +573,10 @@ GOOD TO KNOW
   English names.
 - How many players use this addon is counted through another hidden chat channel, MooHerd, which all of Moophisto's addons share. "So far"
   is a good guess, because there's no list anywhere. A right-click on the number takes you out of it.
+- Messages from Moophisto come through that channel, too, and players pass them on to those who come online later. He puts a seal under each
+  one that only he can make, so nobody else can send one. They're only text, and an address in one is only there to copy.
+- The signs that let two players find each other's characters are made of a secret word that only those two have, so nobody else can tell
+  from them which characters belong together.
 - The game's key bindings have a part for Bull Necessities by Moophisto: Yes, No, the next place, the window, the pointer, the map over the
   screen, and answering the last whisper.
 
@@ -570,6 +598,7 @@ COMMANDS
 /bull ranks        MooRanks,  /bull artisan  the way to a Tormented Artisan,  /bull cooldowns  what can be made again
 /bull show         the pointer, or not.  /bull arrow  an arrow instead of Moophisto,  /bull reset  puts it into the middle
 /bull where        where you are and where Moophisto points. If he ever points the wrong way, send Moophisto that line.
+/bull bell         Moophisto's last messages
 /moo debug         the hidden channels.  /moo  alone still moos, that's the game's own emote
 
 

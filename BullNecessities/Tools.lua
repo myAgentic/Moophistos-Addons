@@ -74,6 +74,7 @@ end
 -- The windows for the views of this addon
 
 local NARROW = 1160                     -- a screen that isn't wide enough for two at 85%
+local PLACE = "toolbelt_"               -- the names that their places are kept with begin like this
 
 local function BuildWindow(tool)
   local name = "BullNecessitiesTool" .. tool.view
@@ -87,7 +88,7 @@ local function BuildWindow(tool)
   window:Hide()
   UI.Fill(window, 0.085, 0.065, 0.115, 0.985)
   UI.Edge(window, 0.75)
-  UI.Drag(window, "tool" .. tool.view)
+  UI.Drag(window, PLACE .. tool.view)
   tinsert(UISpecialFrames, name)
 
   local body = UI.Body(window)
@@ -96,14 +97,6 @@ local function BuildWindow(tool)
 
   icon:SetTexture("Interface\\Icons\\" .. tool[3])
   UI.Line(window, "GameFontNormalLarge", 42, -10, 200):SetText(tool[2])
-  window.zoom = UI.Button(body, "", BN.WIDE - 187, -8, 44, function()
-    local size = BN.Place("size" .. tool.view) or UIParent:GetWidth() < NARROW and 70 or 85
-
-    BN.SetPlace("size" .. tool.view, size == 100 and 85 or size == 85 and 70 or 100)
-    BN.SetPlace("tool" .. tool.view, nil)
-    Tools.Size(tool)
-  end, "quiet", 21)
-  UI.Tip(window.zoom, "Size", "How big this window is: 100%, 85% or 70%.")
   UI.Button(body, "Back to the page", BN.WIDE - 139, -8, 100, function()
     window:Hide()
     BN.OpenPage("belt", tool.view)
@@ -124,15 +117,29 @@ local function BuildWindow(tool)
 end
 
 -- two of them fit next to each other
-local SPOTS = { board = { 340, 100 }, vendor = { -340, 100 }, loot = { 340, -80 } }
+local SPOTS = { board = { 290, 85 }, vendor = { -290, 85 }, loot = { 290, -70 } }
 
+-- Its size and its place. They're a bit smaller than the others, and that counts as 100%.
 function Tools.Size(tool)
-  local window, size = windows[tool.view], BN.Place("size" .. tool.view) or UIParent:GetWidth() < NARROW and 70 or 85
+  local window, base = windows[tool.view], UIParent:GetWidth() < NARROW and 0.7 or 0.85
 
-  window:Fold(false)
-  window:SetScale(size / 100)
-  window.zoom:Words(size .. "%")
-  UI.Place(window, "tool" .. tool.view, SPOTS[tool.view][1], SPOTS[tool.view][2])
+  -- older versions had three sizes, and kept its place in the units of the window
+  local place, size, at = PLACE .. tool.view, tonumber(BN.Place("size" .. tool.view)), BN.Place("tool" .. tool.view)
+
+  if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
+    local k = size and size / 100 or base
+
+    BN.SetPlace(place, { BN.Round(at[1] * k), BN.Round(at[2] * k) })
+  end
+
+  if size then
+    BN.SetPlace("big_" .. place, BN.Round(size / base))
+  end
+
+  BN.SetPlace("tool" .. tool.view, nil)
+  BN.SetPlace("size" .. tool.view, nil)
+  UI.Sizable(window, place, nil, base)
+  UI.Place(window, place, SPOTS[tool.view][1], SPOTS[tool.view][2])
 end
 
 function Tools.OpenView(view)

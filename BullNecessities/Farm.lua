@@ -924,6 +924,11 @@ function door.Whisper(name, text)
   return BN.TakeWhisper and BN.TakeWhisper(name, text) or false
 end
 
+-- how big all windows should be that nobody has given a size of their own, in percent
+function door.WindowSize()
+  return BN.opt and tonumber(BN.opt.winsize) or 100
+end
+
 _G.BullNecessities = door
 
 function door.BuildAffixes()

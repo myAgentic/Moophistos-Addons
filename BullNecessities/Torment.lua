@@ -7,7 +7,7 @@
 local _, BN = ...
 
 local UI = BN.UI
-local max = math.max
+local max, min = math.max, math.min
 local format = string.format
 
 local LAST = 255                        -- Torment CCLIV
@@ -195,6 +195,66 @@ function Torment.Command(text)
   end
 end
 
+-- The dungeon finder has a Torment of its own. Somebody picks it once, and from then on every dungeon is on that one. Here it follows yours, up to XXX, which is as far as the finder goes.
+-- Whoever picks another one in the finder keeps it until his own one changes.
+
+local BUSY = { queued = true, proposal = true, rolecheck = true, listed = true }  -- then it can't be changed
+local SETTLES, RETRY = 4, 300           -- seconds for the server's answer, and until it's asked again after a no
+local asked                             -- what the finder has been told: { tier, at, no = it doesn't want to }
+
+-- the tier that dungeons should be on, or nil when nobody knows, or you don't want that
+function Torment.Goal()
+  local now, _, most = Torment.Now(), BN.FinderLevel()
+
+  if not BN.opt.findlevel or not now or not most then
+    return nil
+  end
+
+  local own = BN.me.findown             -- { the tier that you've picked in the finder, your own one at that moment }
+
+  return max(1, min(type(own) == "table" and own[2] == now and tonumber(own[1]) or now, most))
+end
+
+-- is the finder on the right one, and do you know about it?
+function Torment.Fits()
+  return Torment.Goal() ~= nil and Torment.Goal() == BN.FinderLevel()
+end
+
+-- Tells the finder which one. Returns false as long as the answer isn't there, and true when it's right, or when it can't be changed.
+function Torment.Fit()
+  local goal = Torment.Goal()
+
+  if not goal or Torment.Fits() or BUSY[GetLFGMode() or ""] then
+    return true
+  elseif asked and asked.tier == goal and GetTime() - asked.at < RETRY then
+    return asked.no or GetTime() - asked.at > SETTLES
+  end
+
+  local send, number = BN.Part("sendToServer"), BN.Part("CS", "REQUEST_LFG_TORMENT_SET")
+
+  if type(send) ~= "function" or not number then
+    return true
+  end
+
+  asked = { tier = goal, at = GetTime() }
+  BN.Call(send, number, tostring(goal))
+
+  return false
+end
+
+-- The finder's answer: the tier that it's on now, or nil when it said no. What nobody has asked for in here has been picked by hand.
+function Torment.Told(tier)
+  if not tier then
+    if asked then
+      asked.no = true
+    end
+  elseif asked and asked.tier == tier and GetTime() - asked.at < RETRY then
+    asked = nil
+  else
+    BN.me.findown = tier ~= Torment.Now() and { tier, Torment.Now() } or nil
+  end
+end
+
 -- The list
 
 local WANTS = {
@@ -356,6 +416,10 @@ BN.Start(function()
     if now ~= before then
       before = now
       BN.Changed()
+    end
+
+    if not IsInInstance() then
+      Torment.Fit()
     end
 
     if not waits then

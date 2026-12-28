@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, and own windows for vendors, banks, friends, looks and affixes. Has the three addons below as modules | 1.3 Beta | **[BullNecessities-1.3-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.3-Beta/BullNecessities-1.3-Beta.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, and own windows for vendors, banks, friends, looks and affixes. Has the three addons below as modules | 1.3.3 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -17,9 +17,9 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3 | **[FrostveilFinder-2.3.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.3/FrostveilFinder-2.3.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5 | **[MoophistosTradesmanPanel-1.5.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.5/MoophistosTradesmanPanel-1.5.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.4 | **[MooRanks-1.2.4.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.4/MooRanks-1.2.4.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.2 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.1 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.5 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
 
@@ -51,7 +51,7 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 ### 🧭 Where to go
 
 - **Moo's Routes** farms the call board of your zone: it takes the contracts, leads you to the creatures by the shortest way, turns in and takes them again until the tallies are full, and goes on in the next zone.
-- **Moovelong** is the way from level 1 to 80, one step at a time, with the full contract bonus or only fast. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%.
+- **Moovelong** is the way from level 1 to 80, one step at a time, with the full contract bonus or only fast. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder on your Torment until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%.
 - **Moo's Portals** shows the Demonic Portals that are open right now, leads you from one to the next, and counts down while you survive the horde.
 - **Moo's Farm** knows where to get cloth, leather, ore, herbs, tomes, affixes and Ebonhold's own materials, which creatures drop them, on which Torment and how often. Moophisto leads you from group to group.
 - **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and the way to the nearest one. It shows everybody in your group with their name. Drag it anywhere, pull it to any size. Off until you want it.
@@ -96,6 +96,8 @@ They come up by themselves. Each has a button that shows the old one, and a tick
 
 - **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes and valuable things from being sold.
 - **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back. It counts the letters while you type, and what's too long for one message goes out as two, or as many as it takes.
+- **One talk with a player on all of their characters:** one asks, the other one says yes, and from then on messages find the character that's online, on both sides. Nobody hears the names of your characters without your yes.
+- **Every window as big as you like:** pull at its lower right corner. The settings have one size for all of them, too.
 - **Modules:** [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
 
 ### Good to know
@@ -106,7 +108,8 @@ They come up by themselves. Each has a button that shows the old one, and a tick
 - You don't want Moophisto on your screen? The settings have a simple arrow, with horns or plain.
 - It needs Ebonhold's own addon, which comes with the game. Your other addons can stay. If one of them wants to take Echoes or buy the skill tree, too, it asks which one stays.
 - Places of creatures and drop chances are from the original game's database. Ebonhold has changed some, so they can be wrong.
-- Players share builds and call boards through a hidden chat channel called `BullHerd`, and are counted through `MooHerd`. The settings switch off that others see what you play. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
+- Now and then Moophisto has a message for everybody who plays with it. Then a small note comes up, never during a fight, and it goes away by itself. Only he can send one, and the settings have a tick for it.
+- Players share builds and call boards through a hidden chat channel called `BullHerd`, and are counted through `MooHerd`. The messages come through that one, too. The settings switch off that others see what you play. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
 - `/bull help` lists all commands, and the README in the folder explains every page.
 - The names in these pictures are made up. In the game every item has its own picture, and Moomog's mirror shows your own character.
 
@@ -303,7 +306,7 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - The DP prices are from the shop for Fresh I on December 25, 2026. If the shop shows another price, talk to the buyer first.
 - One trade window moves 214,748 gold at the most. A bigger order goes through in several trades, but a single item that costs more than that can't be ordered.
 - The offers travel through a chat channel called `MooServices`. Its lines don't show up in your chat. If you remove the addon, type `/leave MooServices` and `/leave MooHerd` once.
-- Mail, Moo's Piggy Bank, Professions, Services and both markets can have windows of their own, next to each other. Every window can be dragged and folded up to its title, and stays where you've put it.
+- Mail, Moo's Piggy Bank, Professions, Services and both markets can have windows of their own, next to each other. Every window can be dragged, folded up to its title, and made bigger or smaller at its lower right corner, and stays where you've put it.
 - At the bottom of the window you see how many players use it. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted.
 - The background and Moophisto himself can be turned off in the settings, the wheel at the top.
 - `/mtp help` explains the page you're on, `/mtp walkthrough` has the tours, `/mtp artisan` the guide to a Tormented Artisan. All other commands are in the addon's README.
@@ -341,7 +344,7 @@ Everybody always moves into a rank with the same name and the same rights. So no
 - A guild can have 5 to 10 ranks. If you have 10 and one is empty, a new rank can take its place.
 - Please don't promote, demote or change ranks yourself while it works.
 - `/mr stop` stops it, too.
-- The window can be dragged and stays where you've put it. At its bottom you see how many players use MooRanks. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted. If you remove the addon, type `/leave MooHerd` once.
+- The window can be dragged, made bigger or smaller at its lower right corner, and stays where you've put it. At its bottom you see how many players use MooRanks. They're counted through a hidden chat channel called `MooHerd`. A right-click on the number, and you aren't counted. If you remove the addon, type `/leave MooHerd` once.
 
 ---
 

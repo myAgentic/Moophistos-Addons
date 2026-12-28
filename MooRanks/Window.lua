@@ -323,11 +323,33 @@ end
 
 -- A question with two buttons.
 
--- A window that can be dragged anywhere and stays where it was left, even after a logout. x, y: how far from the middle of the screen it is before that.
+-- how big all windows are that have no size of their own: Bull Necessities by Moophisto has a setting for that
+local function All()
+  local suite = _G.BullNecessities
+
+  return type(suite) == "table" and type(suite.WindowSize) == "function" and suite.WindowSize() or 100
+end
+
+-- A window that can be dragged anywhere and stays where it was left, even after a logout, and whose size can be changed at its corner. x, y: how far from the middle of the screen it is
+-- before that. Places are in the units of the screen.
 local function Drag(frame, name, x, y)
   MR.db.places = type(MR.db.places) == "table" and MR.db.places or {}
 
-  local at = MR.db.places[name]
+  local at, size = MR.db.places[name], "big_" .. name
+
+  local function Keep(self)
+    local middleX, middleY = self:GetCenter()
+    local k = MooSize.K(self)
+
+    -- folded up: where the middle of the whole window would be
+    if self.folded then
+      middleX, middleY = self:Middle()
+    end
+
+    if middleX then
+      MR.db.places[name] = { floor(middleX * k + 0.5), floor(middleY * k + 0.5) }
+    end
+  end
 
   frame:SetMovable(true)
   frame:SetClampedToScreen(true)
@@ -336,23 +358,20 @@ local function Drag(frame, name, x, y)
   frame:SetScript("OnDragStart", frame.StartMoving)
   frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
-
-    local middleX, middleY = self:GetCenter()
-
-    -- folded up: where the middle of the whole window would be
-    if self.folded then
-      middleX, middleY = self:Middle()
-    end
-
-    if middleX then
-      MR.db.places[name] = { floor(middleX + 0.5), floor(middleY + 0.5) }
-    end
+    Keep(self)
   end)
+  MooSize.Window(frame, { all = All, get = function() return MR.db.places[size] end, set = function(percent) MR.db.places[size] = percent end, after = function(self, done)
+    if done then
+      Keep(self)
+    end
+  end })
+
+  local k = MooSize.K(frame)
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1], at[2])
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1] / k, at[2] / k)
   else
-    frame:SetPoint("CENTER", UIParent, "CENTER", x, y)
+    frame:SetPoint("CENTER", UIParent, "CENTER", x / k, y / k)
   end
 end
 
@@ -365,6 +384,7 @@ local function Ask(title, text, yes, run, look, no)
   if not question then
     question = CreateFrame("Frame", "MooRanksQuestion", UIParent)
     question:SetWidth(400)
+    question:SetHeight(160)
     question:SetFrameStrata("FULLSCREEN_DIALOG")
     Drag(question, "question", 0, 60)
     Back(question, 0.085, 0.065, 0.115, 0.985)
@@ -1403,13 +1423,15 @@ local function ShowHost()
     tab:SetScript("OnClick", function()
       local x, y = window:GetCenter()
 
+      local k = MooSize.K(window)
+
       if window.folded then
         x, y = window:Middle()
       end
 
       PlaySound("igCharacterInfoTab")
       window:Hide()
-      host.open(x, y)
+      host.open(x * k, y * k)
     end)
     Tip(tab, "Back to the big window", "This one closes. Work that's running goes on.")
     window.host = tab
@@ -1463,6 +1485,7 @@ local function Build()
   fold:SetWidth(22)
   fold:SetHeight(22)
   Style(fold, "quiet")
+  MooSize.Corner(window)
   window.walk = Push(window, "Walkthrough", WIDTH - 164, -10, 96, function() walk:Menu(window.page) end)
   Tip(window.walk, "Walkthrough", "Moophisto shows you this page step by step.")
   window.tabs = {}
