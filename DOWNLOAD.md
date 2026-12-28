@@ -5,9 +5,9 @@ You're probably here because one of Moophisto's addons has a new version. Here i
 | Addon | Newest version |
 |---|---|
 | **Bull Necessities by Moophisto,** the all-in-one addon (beta). Has the other three as modules | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
-| **Frostveil Finder** | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **Moophisto's Tradesman Panel** | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
-| **MooRanks** | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
+| **Only Frostveil Finder** | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
+| **Only Moophisto's Tradesman Panel** | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **Only MooRanks** | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 **By hand:**
 
@@ -17,17 +17,23 @@ You're probably here because one of Moophisto's addons has a new version. Here i
 
 ## Never do this by hand again: EbonForge
 
-**[EbonForge](https://github.com/myAgentic/Moophistos-Addons#ebonforge)** is a small Windows program that does it for all of your Ebonhold addons, not only for these four.
+**[EbonForge](https://github.com/myAgentic/Moophistos-Addons#ebonforge)** is a small program for Windows and Linux that does it for all of your Ebonhold addons, not only for these four.
 
 - It installs addons with one click and keeps them up to date.
 - It looks into every download for things that don't belong into an addon, and says when two addons get in each other's way.
 - It also removes addons, even those that it hasn't installed.
 
-**[Download EbonForge-1.3.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.3.0/EbonForge-1.3.0.zip)**, unzip it, start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway".
+| Your computer | Download |
+|---|---|
+| **Windows** 10 or 11 | **[EbonForge-1.4.0-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Windows.zip)** |
+| **Linux with Flatpak,** like Fedora, Linux Mint or the Steam Deck | **[EbonForge-1.4.0-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Linux.flatpak)** |
+| **Linux without Flatpak** | **[EbonForge-1.4.0-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Linux.tar.gz)** |
+
+On Windows, unzip it and start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway". For Linux the [front page](https://github.com/myAgentic/Moophistos-Addons#-start-on-linux) says how.
 
 > Addons are made by other players, and a download can contain malicious software. EbonForge checks every download, but that's a basic check and it can't find everything. Only install what you trust.
 
-On Linux or a Mac, take the zips above.
+On a Mac, take the zips above.
 
 ---
 

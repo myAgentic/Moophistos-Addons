@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, tools and whispers. Has the three addons below as modules | 1.2.1 Beta | **[BullNecessities-1.2.1-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.2.1-Beta/BullNecessities-1.2.1-Beta.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, and own windows for vendors, banks, friends, looks and affixes. Has the three addons below as modules | 1.3 Beta | **[BullNecessities-1.3-Beta.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/BullNecessities-v1.3-Beta/BullNecessities-1.3-Beta.zip)** |
 
 ### 📦 Standalones
 
@@ -17,15 +17,19 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.2.2 | **[FrostveilFinder-2.2.2.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.2.2/FrostveilFinder-2.2.2.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.4.1 | **[MoophistosTradesmanPanel-1.4.1.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.4.1/MoophistosTradesmanPanel-1.4.1.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.3 | **[MooRanks-1.2.3.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.3/MooRanks-1.2.3.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3 | **[FrostveilFinder-2.3.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/FrostveilFinder-v2.3/FrostveilFinder-2.3.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5 | **[MoophistosTradesmanPanel-1.5.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MoophistosTradesmanPanel-v1.5/MoophistosTradesmanPanel-1.5.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.4 | **[MooRanks-1.2.4.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/MooRanks-v1.2.4/MooRanks-1.2.4.zip)** |
 
 ### 🔥 The launcher
 
-| Name | What it does | Version | Download |
-|---|---|---|---|
-| **[EbonForge](#ebonforge)** | A Windows launcher that installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along | 1.3.0 | **[EbonForge-1.3.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.3.0/EbonForge-1.3.0.zip)** |
+**[EbonForge](#ebonforge)** installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along. Version 1.4.0, take the file for your computer:
+
+| Your computer | Download |
+|---|---|
+| **Windows** 10 or 11 | **[EbonForge-1.4.0-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Windows.zip)** |
+| **Linux with Flatpak,** like Fedora, Linux Mint or the Steam Deck | **[EbonForge-1.4.0-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Linux.flatpak)** |
+| **Linux without Flatpak** | **[EbonForge-1.4.0-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Linux.tar.gz)** |
 
 Use the download links in these tables, not the green Code button. That one gives you the whole project.
 
@@ -40,28 +44,29 @@ Use the download links in these tables, not the green Code button. That one give
 > [!NOTE]
 > **This is a beta.** It's new, and not many players have tried all of it. It's being actively updated, and some info might be wrong. "Ideas or bugs?" at the bottom of its window has a text to send.
 
-One window for everything, and Moophisto on your screen, who turns toward the place where you have to go and says what comes next. Type `/bull`. American made for English players, with nothing lost in translation. If you'd rather read it in French, German or Spanish, pick your language on the first card.
+One small bar with a head for each module, and Moophisto on your screen, who turns toward the place where you have to go and says what comes next. Every module opens in a window of its own, and "All modules" shows everything in one. After you log in he offers a short tour, and every module has a walkthrough. Type `/bull`. American made for English players, with nothing lost in translation. If you'd rather read it in French, German or Spanish, pick your language on the first card.
 
-![Moo's Routes: the contracts of The Storm Peaks with their tallies, the best zones, and Moophisto with a map in his mouth](docs/bull-routes.png)
+![The small bar, Moophisto who points to the next place, and Moo's Routes with the contracts of The Storm Peaks and their tallies](docs/bull-routes.png)
 
 ### 🧭 Where to go
 
 - **Moo's Routes** farms the call board of your zone: it takes the contracts, leads you to the creatures by the shortest way, turns in and takes them again until the tallies are full, and goes on in the next zone.
-- **Moovelong** is the way from level 1 to 80, one step at a time. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%.
+- **Moovelong** is the way from level 1 to 80, one step at a time, with the full contract bonus or only fast. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%.
 - **Moo's Portals** shows the Demonic Portals that are open right now, leads you from one to the next, and counts down while you survive the horde.
-- **Moo's Farm** knows where to get cloth, leather, ore, herbs, tomes and Ebonhold's own materials, which creatures drop them, and how often. Moophisto leads you from group to group.
+- **Moo's Farm** knows where to get cloth, leather, ore, herbs, tomes, affixes and Ebonhold's own materials, which creatures drop them, on which Torment and how often. Moophisto leads you from group to group.
 - **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and the way to the nearest one. It shows everybody in your group with their name. Drag it anywhere, pull it to any size. Off until you want it.
 
 ![Moo's Portals: how it works, and a list with the portals that are open, their waystone and how far it is](docs/bull-portals.png)
 
 ### 📖 Your character
 
-- **By the Tomes:** whole builds with Echoes, talents, skills, gear, affixes and stats, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up. Share yours with a code, or ask a player nearby what they play.
+- **By the Tomes:** whole builds with Echoes, talents, glyphs, skills, gear, affixes and stats, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up, banishes what you don't want, and locks the important ones for your next life. Share yours with a code, or ask a player nearby what they play.
 - **Affixes with a button on every line:** "Enhance" puts one that you know on your item in the same slot that the build shows, "Learn" takes it from a piece in your bags, and "Buy" opens the auction house and shows everything that has it at rank V. "Enhance all" does it for everything that you know. It always asks first, with the item and the price.
 - **Builds of real players:** 507 of them come along, for all ten classes, with a list of the ten best of each class. Newer ones come in while you play.
 - **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it does that by itself at level 80.
 - **Real talents:** many level 80 players tell each other their talents and glyphs through a hidden channel. This addon listens, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player.
-- **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them.
+- **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them. The whole tree is there as a map, too, with your next steps in numbers.
+- **Affix forge:** every affix with your rank, where you wear it and where it drops. Enhance and learn in the same window.
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
 
 ![By the Tomes: a list of builds, and one of them with its Echoes and its ratings](docs/bull-tomes.png)
@@ -70,10 +75,27 @@ One window for everything, and Moophisto on your screen, who turns toward the pl
 
 ![Moo's Web: every Echo from level 2 to 80 as a knot on a spider web, and past lives in a list](docs/bull-web.png)
 
+![The ash tree as a map: what you have in gold, and the next nine steps with numbers](docs/bull-ash.png)
+
+### 🪟 Windows in the place of the old ones
+
+They come up by themselves. Each has a button that shows the old one, and a tick in the settings brings that back for good.
+
+- **Vendor:** what he sells with a search, how many you want, your bags with what each thing is worth, one click for everything that your rules sell, buying back, and repairs, also with your guild's gold.
+- **One bag for all banks:** the game's bank, the Extended bank and Moo's Piggy Bank as one sorted bag, next to your own ones.
+- **Friends and guild:** who's online, and what each of them plays: Echoes, affixes, gear, stats, talents and glyphs. One click follows their build.
+- **Moomog:** the looks of your gear in a mirror. Try on as many as you like, then put them all on with one button, and save whole outfits.
+
+![Vendor: what he sells, how many you want, your bags, and what your rules sell](docs/bull-vendor.png)
+
+![Friends and guild: a list with who's online, and the affixes of one of them](docs/bull-friends.png)
+
+![Moomog: Moophisto in the mirror, what you wear, and the looks for the head](docs/bull-moomog.png)
+
 ### 🧰 Tools
 
 - **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes and valuable things from being sold.
-- **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat.
+- **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back.
 - **Modules:** [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
 
 ### Good to know
@@ -86,7 +108,7 @@ One window for everything, and Moophisto on your screen, who turns toward the pl
 - Places of creatures and drop chances are from the original game's database. Ebonhold has changed some, so they can be wrong.
 - Players share builds and call boards through a hidden chat channel called `BullHerd`, and are counted through `MooHerd`. The settings switch off that others see what you play. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
 - `/bull help` lists all commands, and the README in the folder explains every page.
-- The names in these pictures are made up.
+- The names in these pictures are made up. In the game every item has its own picture, and Moomog's mirror shows your own character.
 
 ### Thanks to
 
@@ -254,14 +276,14 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **Tormented Artisan:** how to get there with each of the nine professions, step by step. It sees your Artisan Souls, your skill and your recipes, and shows each Torment Master on the map of Dalaran.
 - **Call board dailies:** the 32 things that the daily profession contracts are known to ask for, how many you have, and which of your characters can make them.
 - **Cooldowns:** transmutes, Icy Prisms and everything else that can only be made once a day or less often, for all of your characters. Prospecting, milling and opening with a click each, and the queue makes one material out of another.
-- **Moo's Piggy Bank:** everything about the Warband bank on one page. Gold goes in and out with a click, tomes and materials that your other characters need go in by themselves if you want that, and a search finds everything you have, on all of your characters.
+- **Moo's Piggy Bank:** all of your banks as one sorted bag, next to your own ones, and everything about the Warband bank. Gold goes in and out with a click, tomes and materials that your other characters need go in by themselves if you want that, and a search finds everything you have, on all of your characters.
 - **Player market:** WTB and WTS without the chat, for rare tomes and other valuable things. Whoever has what you want gets told, and one click prepares the whisper.
 - **Find it yourself:** who drops a tome, how often, and about how many runs that is. It stays in view and counts your tries.
 - **Mail and gold:** one click takes everything out of all mails, more than 50 as well, or only one kind, like sales.
 - **Direct deals:** ask a seller if they'd skip the auction house. You split the 15% that it would keep.
-- **Services:** players offer runs, Torment unlocks and crafting for gold, up to three posts each.
+- **Services:** players offer runs, Torment unlocks and crafting for gold, up to three posts each. "Send to /world" writes the ad for the world chat, for DP and things that you sell, too.
 - **Clean up:** gray items, tomes you know, quest items from below level 80, and everything that a vendor pays more for.
-- **Walkthrough:** 19 short tours that point at the real buttons.
+- **Walkthrough:** 20 short tours that point at the real buttons.
 
 ![TomeSearch: wishlists of three characters, which tomes are missing, what they cost, and a max price and a lasso for each](docs/tradesman-panel-tomesearch.png)
 
@@ -270,6 +292,8 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 ![Tormented Artisan for Tailoring: six steps, what's done of them, and a button for the next one](docs/tradesman-panel-artisan.png)
 
 ![What goes into the Warband bank: tomes for other characters, Ebonhold's own items, materials for contracts](docs/tradesman-panel-warband-bank.png)
+
+![One bag: the bank, the Extended bank and the Piggy Bank in one sorted bag, next to your own bags](docs/tradesman-panel-one-bag.png)
 
 ### Good to know
 
@@ -299,6 +323,7 @@ For guild leaders and officers. The game can only add a guild rank at the end of
 - **Remove any rank.** You choose if its members go to the rank above or below.
 - **Many members at once:** filter by rank, level, days offline, and name or note. Then promote them, demote them, or move them to a certain rank.
 - **Stop at any time,** then continue, or put everything back. "Put it back" also undoes moving many members. After a logout or a `/reload` it reminds you that something isn't finished.
+- **Walkthrough:** Moophisto shows you step by step how each of it works.
 
 ### 🛠️ How a new rank gets into the middle
 
@@ -324,16 +349,31 @@ Everybody always moves into a rank with the same name and the same rights. So no
 
 ![EbonForge, the addon launcher for Project Ebonhold](docs/ebonforge.png)
 
-Installs Ebonhold addons with one click, keeps them up to date, and starts the game. For Windows 10 and 11.
+Installs Ebonhold addons with one click, keeps them up to date, and starts the game. For Windows 10 and 11, and natively for Linux, without Wine.
 
 > [!WARNING]
 > **Addons are made by other players, and a download can contain malicious software.** EbonForge checks every download, but that's a basic check and it can't find everything. Only install what you trust. You do that at your own risk.
 
-### 🚀 Start
+### 🚀 Start on Windows
 
-1. Download **[EbonForge-1.3.0.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.3.0/EbonForge-1.3.0.zip)** and unzip it wherever you like.
+1. Download **[EbonForge-1.4.0-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Windows.zip)** and unzip it wherever you like.
 2. Start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway".
 3. Read the warning, accept it, and pick your game folder, the one with `Wow.exe` in it.
+
+### 🐧 Start on Linux
+
+Take one of the two:
+
+- **With Flatpak,** which Fedora, Linux Mint and the Steam Deck have already: download **[EbonForge-1.4.0-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Linux.flatpak)** and open it with your app store, or type `flatpak install --user ./EbonForge-1.4.0-Linux.flatpak` in the folder that it's in. The first time it also gets the GNOME runtime from Flathub, which is a few hundred megabytes. After that EbonForge is in your app menu.
+- **Without Flatpak:** download **[EbonForge-1.4.0-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.0/EbonForge-1.4.0-Linux.tar.gz)**, unpack it anywhere and start `EbonForge` in it. The Settings can put it into your app menu. The window uses Chrome, Chromium, Brave, Edge or Vivaldi, or WebKitGTK, or else a tab in your browser.
+
+It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those are Flatpaks, and Play starts it the same way as you do. For anything else the Settings have a line for a command of your own.
+
+![EbonForge on Linux: the list of addons with a button for each, and Play, which updates them and then starts the game in Lutris](docs/ebonforge-linux.png)
+
+- The Flatpak may read and write your home folder, because the game can be anywhere, and it may start programs outside of its box, because that's how Play works. So its box doesn't protect you from a bad addon any better than Windows does.
+- It isn't on Flathub. When there's a newer EbonForge, the window says so, and you install the new file the same way. Your addons update themselves as always.
+- You need a 64-bit PC (x86-64). It's new, so tell me if something is off on your system, with the name of your distribution.
 
 ![My addons in EbonForge: versions, feedback, updates, and notes about addons that get in each other's way](docs/ebonforge-window.png)
 
@@ -350,7 +390,7 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 - **Knows what you already have** in your AddOns folder and can keep it updated, too.
 - **Removes any addon**, also the ones you installed yourself, or single parts of a bigger one.
 - **Keeps a copy** of everything it replaces or removes, so you can go back.
-- **Play** starts Ebonhold's own launcher, or `Wow.exe` if that isn't installed.
+- **Play** starts Ebonhold's own launcher, or `Wow.exe` if that isn't installed. On Linux it starts the game in Lutris, Steam, Bottles, Heroic or Wine.
 
 ![The bug form in EbonForge: what happens, what you did before, an error message, and the message it turns into](docs/ebonforge-feedback.png)
 
@@ -359,7 +399,7 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 Every download goes through this before it reaches your game:
 
 1. Programs and scripts are thrown out, also when they're dressed up as a picture or a sound.
-2. The antivirus on your computer looks at every file. If it says no, nothing is installed.
+2. The antivirus on your computer looks at every file. If it says no, nothing is installed. On Linux that's ClamAV, if its service runs, and the Settings say so if it doesn't.
 3. The code is searched for known tricks: mail or gold to a fixed player, hidden code, code from other players, another login server.
 
 If it finds something, you get a question, and an update like that never installs by itself.
@@ -374,7 +414,7 @@ It reads the files of all addons in your game and tells you what doesn't go toge
 
 - It only writes to `Interface\AddOns`. Your settings in the game (`WTF`) are never touched. It only connects to GitHub.
 - A newer `EbonForge.exe` takes over from an older one that's still open.
-- To get rid of EbonForge, choose **Uninstall** at the end of the Settings. It deletes `EbonForge.exe`, its settings and the saved copies (`%LOCALAPPDATA%\EbonForge`). Your game stays, and so do your addons, unless you say otherwise. A program can't delete itself while it runs, so a copy in the temp folder does that. You can delete that copy, too.
+- To get rid of EbonForge, choose **Uninstall** at the end of the Settings. It deletes the program, its settings and the saved copies (`%LOCALAPPDATA%\EbonForge` on Windows, `~/.local/share/EbonForge` on Linux, all of its own data with the Flatpak). Your game stays, and so do your addons, unless you say otherwise. On Windows a program can't delete itself while it runs, so a copy in the temp folder does that. You can delete that copy, too.
 - A shortcut to `EbonForge.exe -play` updates your addons and starts the game without opening the window. `EbonForge.exe -update` only updates.
 - **You made one of the addons?** Everybody gets it from your own GitHub page, with your name next to it. The [list](EbonForge/addons.json) is about addons that work on the Fresh server. Yours is missing, or something about it should change? Open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
 - The whole code is in the folder [EbonForge](EbonForge). `build.sh` in there builds it with Go 1.27 or newer.
