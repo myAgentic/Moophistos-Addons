@@ -1505,6 +1505,10 @@ end
 Level.Look = Think
 
 function Level.Begin()
+  if BN.Switch.Blocks("level", Level.Begin) then
+    return
+  end
+
   on, choice = true, 1
   BN.SetMode("level")
 
@@ -1524,7 +1528,7 @@ function Level.Begin()
   Think()
 
   -- without a build nobody knows which Echoes to take, so it asks, once per run
-  if not offered and UnitLevel("player") < 80 and not BN.Build() and not BN.me.askedBuild then
+  if not offered and UnitLevel("player") < 80 and not BN.Build() and not BN.me.askedBuild and BN.Switch.On("tomes") then
     local began = GetTime()
 
     offered = true

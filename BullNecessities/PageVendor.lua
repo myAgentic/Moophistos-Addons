@@ -260,7 +260,7 @@ function page.build(frame)
   UI.Tip(part.savegood, "Save good gear", "Upgrades, affixes V that you don't know yet, and what the auction house pays a lot more for.")
   part.rules = UI.Button(foot, "All rules", 10, -76, 96, function() BN.OpenPage("belt", "vendor") end, "quiet", 18)
   UI.Tip(part.rules, "All rules", "What gets sold, what stays, item levels, disenchanting, and selling by itself.")
-  part.theirs = UI.Button(foot, "The game's window", RIGHT - 126, -76, 116, function() BN.Original("vendor") end, "quiet", 18)
+  part.theirs = UI.Button(foot, "The game's window", RIGHT - 126, -76, 116, function() BN.Switch.Theirs("vendor") end, "quiet", 18)
 end
 
 -- The game asks the server for the things that it doesn't know yet, and doesn't always say when they're there. So it's looked at again after a moment.

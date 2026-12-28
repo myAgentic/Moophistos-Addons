@@ -60,7 +60,7 @@ Channel.Counts(Count)
 local function Mine()
   local list = {}
 
-  for _, build in ipairs(BN.db and BN.db.builds or {}) do
+  for _, build in ipairs(BN.db and BN.Switch.On("tomes") and BN.db.builds or {}) do
     if build.shared and #list < PLACES then
       list[#list + 1] = build
     end

@@ -348,7 +348,7 @@ end
 function Belt.KeepSaved(fresh)
   local never, always = List("never"), List("always")
 
-  if not never or not BN.ready then
+  if not never or not BN.ready or not BN.Switch.On("belt") then
     return
   elseif fresh then
     good, boes = nil, {}
@@ -365,12 +365,18 @@ function Belt.KeepSaved(fresh)
 
       if id and not base[id] then
         base[id] = best[id] or Belt.Saves(id) or "no"
+
+        -- what's on the auto-sell list isn't kept for the auction house
+        if base[id] == "auction" and BN.AutoOf(id) then
+          base[id] = "no"
+        end
+
         seen[id] = base[id]
       end
 
       -- of two that are the same one can be yours for good already, and the other one not
       if id and base[id] == "no" and seen[id] ~= "boe" then
-        seen[id] = BN.opt.saveboe and BN.InLevels(link, BN.opt.boelow, BN.opt.boehigh) and IsBoE(bag, slot, link) and "boe" or BN.Dust.Wants(id, link) and "dust" or seen[id]
+        seen[id] = BN.opt.saveboe and not BN.AutoOf(id) and BN.InLevels(link, BN.opt.boelow, BN.opt.boehigh) and IsBoE(bag, slot, link) and "boe" or BN.Dust.Wants(id, link) and "dust" or seen[id]
       end
     end
   end
@@ -559,9 +565,15 @@ function Belt.Sell()
   BN.After(1, BN.Changed)
 end
 
--- Selling by itself, between fights. Not after every single one: it waits until some things have come together, or until your bags are nearly full.
+-- Selling by itself. Not after every single thing: after a fight it waits until some have come together, and it goes whenever your bags are nearly full, also without a fight. With the tick "only when my
+-- bags are nearly full" that's the only reason.
 local ENOUGH, TIGHT, REST = 8, 6, 600   -- so many things, so few free places, and so many seconds of quiet after a No
-local quiet = -9999
+local SETTLED, AGAIN = 1.5, 6           -- seconds until all of the loot is in your bags, and from one sale to the next at least
+local quiet, soldAt = -9999, -9999
+-- while one of these is open nothing goes by itself: what has just come out of the mail or a bank isn't loot
+local PLACES = { { "MAIL_SHOW", "MAIL_CLOSED" }, { "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }, { "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }, { "GUILDBANKFRAME_OPENED",
+  "GUILDBANKFRAME_CLOSED" }, { "TRADE_SHOW", "TRADE_CLOSED" }, { "MERCHANT_SHOW", "MERCHANT_CLOSED" } }
+local open = {}
 
 local function Free()
   local count = 0
@@ -574,7 +586,7 @@ local function Free()
 end
 
 function Belt.SellsItself()
-  return BN.opt.autosell or Belt.Rule("vendorAutoSell")
+  return BN.Does("autosell") or Belt.Rule("vendorAutoSell")
 end
 
 -- Ebonhold's own switch does the same without a word, so only one of them is on
@@ -589,8 +601,30 @@ function Belt.SetSelling(on)
   BN.Changed()
 end
 
-local function AutoSell()
-  if not BN.opt.autosell or not Belt.Owns("vendor") or BN.HasSoon("sell") or GetTime() < quiet or UnitIsDeadOrGhost("player") then
+-- when it has sold something by itself the last time
+function Belt.SoldAt()
+  return soldAt
+end
+
+local function MaySell()
+  if UnitAffectingCombat("player") then
+    return false, "After the fight"
+  elseif next(open) then
+    return false, "When you've closed this window"
+  end
+
+  return true
+end
+
+-- full: nobody has fought, so only full bags are a reason
+local function AutoSell(full)
+  if not BN.Does("autosell") or not Belt.Owns("vendor") or BN.HasSoon("sell") or GetTime() < quiet or GetTime() - soldAt < AGAIN or UnitIsDeadOrGhost("player") or not MaySell() then
+    return
+  end
+
+  local tight = Free() <= TIGHT
+
+  if not tight and (full or BN.opt.sellfull) then
     return
   end
 
@@ -598,11 +632,14 @@ local function AutoSell()
 
   local count, sum = Belt.Taken()
 
-  if count >= ENOUGH or count > 0 and Free() <= TIGHT then
-    BN.Soon({ key = "sell", text = "Selling " .. BN.Plural(count, "thing"), why = "for " .. BN.Money(sum), seconds = 4, run = Belt.Sell, stop = function()
+  if count >= ENOUGH or count > 0 and tight then
+    BN.Soon({ key = "sell", text = "Selling " .. BN.Plural(count, "thing"), why = "for " .. BN.Money(sum), seconds = 4, run = function()
+      soldAt = GetTime()
+      Belt.Sell()
+    end, stop = function()
       quiet = GetTime() + REST
       BN.Say("Nothing gets sold for ten minutes. The list is on the page Toolbelt: a click there puts something on \"Never\".")
-    end, can = function() return not UnitAffectingCombat("player"), "After the fight" end })
+    end, can = MaySell })
   end
 end
 
@@ -610,6 +647,34 @@ BN.On("PLAYER_REGEN_ENABLED", function()
   -- the loot of the fight comes a moment later
   BN.After(2, AutoSell)
 end)
+
+local due = false                       -- it looks at your bags in a moment
+
+local function Soonest()
+  if BN.Does("autosell") and not due then
+    due = true
+    BN.After(SETTLED, function()
+      due = false
+      AutoSell(true)
+    end)
+  end
+end
+
+BN.On("BAG_UPDATE", Soonest)
+-- a trip closes all of them
+BN.On("PLAYER_ENTERING_WORLD", function()
+  for name in pairs(open) do
+    open[name] = nil
+  end
+end)
+
+for _, pair in ipairs(PLACES) do
+  BN.On(pair[1], function() open[pair[1]] = true end)
+  BN.On(pair[2], function()
+    open[pair[1]] = nil
+    Soonest()
+  end)
+end
 
 -- a merchant who repairs is open
 local function Smith()
@@ -1050,7 +1115,7 @@ BN.Start(function()
 
     if type(frame) == "table" and frame.HookScript then
       frame:HookScript("OnShow", function(self)
-        if BN.opt.belt then
+        if BN.Does("belt") then
           self:Hide()
           BN.OpenPage("belt", part)
         end

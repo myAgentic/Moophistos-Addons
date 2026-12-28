@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.2
+Moophisto's Tradesman Panel 1.5.3
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -26,6 +26,23 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
+
+NEW IN 1.5.3
+
+- Auto-sell list, under Sell: what you never want to keep goes by itself. Each thing on it is either sold or disenchanted. The loot of the
+  Violet Hold is ready for a tick, on Normal and heroic, with what a vendor pays and what the materials bring. "What brings more" picks the
+  better one of the two for all of them. Anything else goes on it, too: click it with Shift, drop it on the list, or tick it under My bags.
+  With the Toolbelt's vendor it sells from anywhere after each fight, and without it at the next vendor. The game wants one click for each
+  thing that's disenchanted, so a small button comes up for those. What has a V affix or is better than what you wear stays.
+- Offers and requests stay when a player logs off, on the player market, the services list and the DP market, for three days. Those are gray
+  and say "offline". "Leave a message" writes to that player, and it goes out by itself as soon as they're back. Whoever comes online later
+  gets the list from the others. Settings has a tick that leaves out everybody who's offline.
+- Moo's Piggy Bank: the gold of your other characters was always 0, because the game says 0 at every logout, and that's what the panel wrote
+  down. Now it keeps the last real number. Those that were 0 show a "?" until you've logged in with that character once.
+- "You can only be in 10 channels at a time": the panel doesn't need a hidden channel of its own any more. It shares one with Moophisto's
+  other addons, and stays out of its old one when you're in more than six already.
+- V affixes: "Ask other players", when you have Bull Necessities by Moophisto. It writes a question to the world chat or your guild for the
+  affixes that your build is missing.
 
 NEW IN 1.5.2
 
@@ -96,8 +113,11 @@ Player market
                something" and "I sell" put up a post of your own: pick the item, say how many and how much gold, and add a note if you like.
                Settings has a tick for the lines in the chat.
   Services     A list on which players offer runs, Torment unlocks, crafting and other things for gold, by category. One click prepares a
-               whisper. "Post yours" puts up to three posts of your own on it. Everybody who has this panel sees them while you're online,
-               whichever of your characters you play. Or offer one only with a single character: that's a tick in the form.
+               whisper. "Post yours" puts up to three posts of your own on it. Everybody who has this panel sees them, whichever of your
+               characters you play. Or offer one only with a single character: that's a tick in the form.
+Offline?       Offers and requests stay on all three lists for three days after their owner has logged off. Those are gray and say
+               "offline". "Leave a message" writes to that player, and it goes out by itself as soon as they're back, also when you play
+               another of your characters by then. Settings has a tick that leaves out everybody who's offline.
 Sell
   My bags      Each thing with what it brings, after the auction house's fee. Orange means that a vendor pays more. The price is filled in,
                and one click posts it. A right-click keeps something for good.
@@ -109,6 +129,10 @@ Sell
                what came back, "By item" the sums: how often something sells, for how much, and what's left after your purchases. It's
                written down when you take the gold or the items out of the mail, with this panel or without it. How many pieces a sold
                auction had is only known when you've posted it or looked at My auctions since then.
+  Auto-sell list  What you never want to keep: each thing on it is sold or disenchanted by itself. "The Violet Hold" has all of its loot ready
+               for a tick, "My bags" what you carry right now. A copy from a Torment counts like the thing itself. Three ticks: whether it
+               happens by itself, and whether things with a V affix and better gear than yours stay. What's on your wishlist, in an equipment
+               set or kept on another page always stays, and the list says why. The chat says what has been sold, and for how much.
   Clean up     Gray things, tomes you know, everything else that a vendor pays more for, and quest items from below level 80. It says why,
                you decide.
 Buy
@@ -242,11 +266,12 @@ GOOD TO KNOW
 - A lasso can't buy alone, the game doesn't let an addon do that. It waits, rings and gets everything ready, and the click is yours.
   After "Not this one", a new Max price or a new lasso starts all over. Lasso Tome is for one tome, then it's off. Lasso Quest Items never
   goes above the sum it has shown you, and what lies in your mailbox counts, so nothing is bought twice.
-- The player market, the services list and the DP market travel through a chat channel of their own, MooServices. Its lines don't show up
-  in your chat, and you're in it from the moment you open the panel for the first time after logging in, or while you have a post up or an
-  order open. Everybody can read what you write there. A post shows while you're online and not AFK, with all of your
-  characters or with the one that you've chosen for it. Nobody checks whether a player keeps
-  their word, so agree on when you pay.
+- The player market, the services list and the DP market travel through MooHerd, a hidden chat channel that all of Moophisto's addons share.
+  Its lines don't show up in your chat. Everybody can read what you write there. When you log off or go AFK your posts stay on the lists for
+  three days, marked as offline. The panels of the others keep them and pass them on to those who come online later. With your next login
+  they're back by themselves. Nobody checks whether a player keeps their word, so agree on when you pay.
+- Until February an older channel, MooServices, is used next to it, so that players with older versions see you, too. But only while you're
+  in six other channels at most, because the game doesn't allow more than ten.
 - Every line has the item's own picture. The mouse on it shows the item, shift-click puts it into the chat, ctrl-click tries it on.
 - Things you have protected with an alt-click for Ebonhold's own scrap button are left alone.
 - One click is one whisper. Nobody is asked twice a day for the same thing, and a text can be changed before it goes out.
@@ -260,7 +285,7 @@ GOOD TO KNOW
 
 Commands: /mtp opens and closes it, /mtp help explains the page that you're on, /mtp walkthrough has the tours. Also with a page: /mtp
 sell, buy, auctions, history, affixes, tomesearch, tomeranks, quests, professions, reagents, queue, cooldowns, mail, bank, gold, storage,
-clean, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you to Dalaran.
+clean, auto, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you to Dalaran.
 /tradesman and /tman do the same.
 
 

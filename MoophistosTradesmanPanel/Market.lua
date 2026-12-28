@@ -31,7 +31,16 @@ local function Size(list)
   return count
 end
 
-Channel.Counts(function() return Size(sellers) + Size(seekers) end)
+Channel.Keeps(sellers)
+Channel.Keeps(seekers)
+
+-- somebody's offer or request doesn't count any more
+function TP.DropTrader(what, name)
+  local list = what == "dp" and sellers or seekers
+
+  list[name] = nil
+  TP.Changed()
+end
 
 -- What a sum of DP costs, in gold
 function TP.DPGold(gold)
@@ -186,7 +195,7 @@ function TP.Reserve(role, items, dp, back)
   end
 end
 
--- The lists. Yours comes first, then the cheapest seller, and the newest request.
+-- The lists. Yours comes first, then the cheapest seller, and the newest request. Those who are offline come after the others, the ones that were here last first.
 
 local function Add(list, one, words)
   if TP.HasWord(one.who, words) or TP.HasWord(TP.NameGoods(one.items), words) then
@@ -216,7 +225,7 @@ function TP.Sellers(words)
   end
 
   for name, one in pairs(sellers) do
-    if not TP.IsHidden(name) then
+    if not TP.IsHidden(name) and (not one.away or TP.opt.offline) then
       Add(list, one, words)
     end
   end
@@ -227,6 +236,8 @@ function TP.Sellers(words)
       return a.mine or false
     elseif a.shady ~= b.shady then
       return b.shady
+    elseif (a.away or 0) ~= (b.away or 0) then
+      return TP.Sooner(a, b)
     elseif a.price ~= b.price then
       return a.price < b.price
     elseif a.amount ~= b.amount then
@@ -249,7 +260,7 @@ function TP.Seekers(words)
   end
 
   for name, one in pairs(seekers) do
-    if not TP.IsHidden(name) then
+    if not TP.IsHidden(name) and (not one.away or TP.opt.offline) then
       Add(list, one, words)
     end
   end
@@ -260,6 +271,8 @@ function TP.Seekers(words)
       return a.mine or false
     elseif a.shady ~= b.shady then
       return b.shady
+    elseif (a.away or 0) ~= (b.away or 0) then
+      return TP.Sooner(a, b)
     elseif a.since ~= b.since then
       return a.since > b.since
     end
@@ -315,9 +328,11 @@ Channel.On("dp", function(rest, sender)
   amount, price, minutes = tonumber(amount), tonumber(price), tonumber(minutes)
 
   if amount and amount > 0 and amount <= MOST_DP and price > 0 and price <= MOST_GOLD and (sellers[sender] or Size(sellers) < LIST) then
-    sellers[sender] = { who = sender, amount = amount, price = price, items = (TP.ReadGoods(goods)), since = time() - min(minutes, 100000)
-      * 60, heard = GetTime() }
+    sellers[sender] = { who = sender, amount = amount, price = price, items = (TP.ReadGoods(goods)), since = Channel.Time() - min(minutes, 100000)
+      * 60, heard = GetTime(), away = Channel.Away() }
     TP.Changed()
+
+    return true
   end
 end)
 
@@ -328,8 +343,10 @@ Channel.On("want", function(rest, sender)
   price, minutes = tonumber(price), tonumber(minutes)
 
   if price and pieces > 0 and price <= MOST_GOLD and Size(items) <= THINGS and (seekers[sender] or Size(seekers) < LIST) then
-    seekers[sender] = { who = sender, items = items, dp = dp, price = price, since = time() - min(minutes, 100000) * 60, heard = GetTime() }
+    seekers[sender] = { who = sender, items = items, dp = dp, price = price, since = Channel.Time() - min(minutes, 100000) * 60, heard = GetTime(), away = Channel.Away() }
     TP.Changed()
+
+    return true
   end
 end)
 
@@ -342,32 +359,6 @@ Channel.On("wantgone", function(_, sender)
   seekers[sender] = nil
   TP.Changed()
 end)
-
-Channel.OnLeft(function(name)
-  for _, list in ipairs({ sellers, seekers }) do
-    for known in pairs(list) do
-      if lower(known) == lower(name) then
-        list[known] = nil
-        TP.Changed()
-      end
-    end
-  end
-end)
-
-local function Sweep()
-  TP.After(5, Sweep)
-
-  local oldest = GetTime() - Channel.Again() * 2.6
-
-  for _, list in ipairs({ sellers, seekers }) do
-    for name, one in pairs(list) do
-      if one.heard < oldest then
-        list[name] = nil
-        TP.Changed()
-      end
-    end
-  end
-end
 
 -- Something from the shop has come into your bags or left them: the others should know, but not with every single piece.
 local shown
@@ -433,6 +424,5 @@ TP.OnStart(function()
     end
   end
 
-  TP.After(5, Sweep)
   TP.After(6, Watch)
 end)

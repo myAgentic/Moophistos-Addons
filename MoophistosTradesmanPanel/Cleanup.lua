@@ -472,12 +472,16 @@ function TP.DeleteItems(list)
   return gone
 end
 
--- at a vendor, without a click: gray items, and known tomes that aren't worth an auction, if you want that
+-- At a vendor, without a click: what's on the auto-sell list, gray items, and known tomes that aren't worth an auction, if you want that
 local function SellJunk()
-  local list = {}
+  local list, seen = TP.opt.autosell and TP.AutoFind() or {}, {}
+
+  for _, item in ipairs(list) do
+    seen[item.bag * 100 + item.slot] = true
+  end
 
   for _, item in ipairs(TP.Suggest()) do
-    if item.what == "vendor" and item.tick and (item.quality == 0 and TP.opt.grey or item.quality > 0 and TP.opt.junk) then
+    if item.what == "vendor" and item.tick and not seen[item.bag * 100 + item.slot] and (item.quality == 0 and TP.opt.grey or item.quality > 0 and TP.opt.junk) then
       list[#list + 1] = item
     end
   end
@@ -485,7 +489,7 @@ local function SellJunk()
   if #list > 0 then
     TP.SellItems(list, function(count, copper)
       if count > 0 then
-        TP.Say("Sold %s for %s.", TP.Plural(count, "piece of junk", "pieces of junk"), TP.Money(copper))
+        TP.Say("Sold %s for %s.", TP.Plural(count, next(seen) and "thing" or "piece of junk", next(seen) and "things" or "pieces of junk"), TP.Money(copper))
       end
     end)
   end
@@ -527,8 +531,10 @@ TP.On("MERCHANT_SHOW", function()
             TP.opt.grey = true
             SellJunk()
           end, "No")
+      elseif TP.opt.autosell then
+        SellJunk()
       end
-    elseif TP.opt.grey or TP.opt.junk then
+    elseif TP.opt.grey or TP.opt.junk or TP.opt.autosell then
       SellJunk()
     end
   end)

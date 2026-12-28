@@ -516,7 +516,7 @@ local SAYS = {
   ask = function(sender, word)
     local known, no = People.Of(sender), BN.Under(BN.db, "peopleno")[lower(sender)]
 
-    if #word ~= WORD or find(word, "[^%w]") or not BN.opt.chat or no and time() - no < NEVER then
+    if #word ~= WORD or find(word, "[^%w]") or not BN.Does("chat") or no and time() - no < NEVER then
       return
     elseif known and known.word then
       -- one of theirs already, so they've only lost what was agreed on

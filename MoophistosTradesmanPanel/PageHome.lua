@@ -428,6 +428,7 @@ local TICKS = {
   { "Player market" },
   { "peernews", "Tell me when somebody wants what I have, or sells what I want" },
   { "peerask", "Offer a request there when I lasso a tome" },
+  { "offline", "Also show players who are offline, on all lists" },
   { "Mail" },
   { "pending", "Throw away the auction house's notes about pending sales" },
   { "post", "The page Mail in place of the game's mail window" },
@@ -452,14 +453,16 @@ local function BuildSettings(page)
 
         TP.Turn()
       end)
-      y = y - 21
+      y = y - 20
     else
-      y = y - (y < -8 and 7 or 0)
+      y = y - (y < -8 and 5 or 0)
       UI.Label(left, "GameFontNormalSmall", 14, y - 2, 320):SetText(one[1])
       y = y - 17
     end
   end
 
+  UI.Tip(set.ticks.offline, "Players who are offline", "Their offers and requests stay on the lists for three days after they've gone. They're gray, and you can leave them a message that "
+    .. "goes out by itself as soon as they're back.")
   UI.Tip(set.ticks.house, "The auction house comes along", "With the Toolbelt's auction house from Ebonhold's shop. Who doesn't have that one gets the panel by itself.")
 
   local right = UI.Box(page, 382, 0, 294, TP.HIGH)

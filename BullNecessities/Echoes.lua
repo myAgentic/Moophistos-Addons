@@ -414,6 +414,21 @@ local function Judge(card, build, mine)
   return points, why, false
 end
 
+-- the best card on the table that your build wants, or nil
+function Echoes.Lucky(cards, build)
+  local mine, best, most = Echoes.Mine(), nil, nil
+
+  for _, card in ipairs(cards) do
+    local points, _, wanted = Judge(card, build, mine)
+
+    if wanted and (not most or points > most) then
+      best, most = card, points
+    end
+  end
+
+  return best
+end
+
 local function Left(run, used, all)
   return max(0, (tonumber(run[all]) or 0) - (tonumber(run[used]) or 0))
 end
@@ -655,8 +670,9 @@ function Echoes.Decide(cards, build)
     return { act = "take", index = best.index, card = best.card, why = best.why, wanted = true, all = judged }
   end
 
-  -- a new card for nothing, before a reroll or an orb brings three
-  local nuisance = missing and BN.opt.banish and banishes > 0 and (not orb or Auto()) and Nuisance(judged, build, banishes)
+  -- A new card for nothing, before a reroll brings three. On a choice that an orb has paid for the server takes no banish, no freeze and no reroll, only another orb. So asking there only cost
+  -- time: some seconds each, until it was sure that no answer comes.
+  local nuisance = missing and BN.opt.banish and banishes > 0 and not orb and Nuisance(judged, build, banishes)
 
   if nuisance then
     return { act = "banish", index = nuisance.index, card = nuisance.card, why = nuisance.never and nuisance.why or "your build doesn't want it, and it won't come again", all = judged }
@@ -1035,6 +1051,10 @@ local function Work()
       noes[key] = nil
     end
 
+    if cards and build then
+      BN.Dice.Fell(cards, build, OrbOffer())
+    end
+
     BN.Changed()
   elseif missed and cards ~= handled then
     -- it's there after all, and the step hasn't been done
@@ -1155,6 +1175,7 @@ function Echoes.Forget(id)
   end
 
   BN.Call(BN.Part("OrbService", "ConfirmSpend"), id, 1)
+  BN.Dice.Roll()
   Remember(format("Forgot %s for an orb", GetSpellInfo(id) or "an Echo"))
 
   return true

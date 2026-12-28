@@ -653,6 +653,13 @@ local function BuildBuy(page)
   end, function(sort) PickPart(sort[1] ~= "all" and sort[1] or nil) end)
   buy.lesson = UI.Label(left, "GameFontHighlightSmall", 9, -205, 130)
   buy.lesson:SetText("Buy anything with the V that you want. The anvil takes it out and puts it on your own gear.")
+  -- Nobody sells it? Then somebody who knows it can put it on a thing of yours. Bull Necessities by Moophisto writes the question, because it knows your build.
+  buy.others = UI.Quiet(UI.Push(left, "Ask other players", 8, -254, 130, function()
+    local affix = buy.affix
+
+    _G.BullNecessities.AskAffixes(affix and not TP.KnowsAffix(affix.key) and string.match(affix.key, "%d+") or nil)
+  end))
+  UI.Tip(buy.others, "Ask other players", "A question in the world chat or to your guild: who can engrave it on a BoE of yours? You say how much gold you pay, or you ask for a price. You see the line before it goes out.")
 
   local box = UI.Box(page, 152, -30, TP.WIDE - 152, 280)
 
@@ -1014,6 +1021,7 @@ local function RefreshBuy()
   UI.Show(buy.menu, not affixes)
   UI.Show(buy.side, affixes)
   UI.Show(buy.lesson, affixes)
+  UI.Show(buy.others, affixes and type(_G.BullNecessities) == "table" and type(_G.BullNecessities.AskAffixes) == "function")
   UI.Show(buy.shelf, kind and not affixes)
   UI.Show(buy.vees, kind and affixes)
   UI.Show(buy.found, not kind and buy.text)

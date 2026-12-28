@@ -60,7 +60,7 @@ local function UnitOf(name)
   end
 end
 
--- the gear of somebody who has been inspected: slot -> { item, enchant, gems... }, its level, the affixes on it, and slot -> affix
+-- the gear of somebody who has been inspected: slot -> { item, enchant, gems... }, its level, the affixes on it, and slot -> affix, where the same one can be in several places
 local function Read(unit)
   local gear, affixes, seen, spots = {}, {}, {}, {}
   local sum, count = 0, 0
@@ -85,9 +85,9 @@ local function Read(unit)
 
       local affix = (numbers[7] or 0) >= ENDING and type(data) == "table" and data[numbers[7]]
 
-      if type(affix) == "table" and affix.familyId and not seen[affix.familyId] then
-        seen[affix.familyId], affixes[#affixes + 1] = true, affix.familyId
-        spots[place[1]] = affix.familyId
+      if type(affix) == "table" and affix.familyId then
+        affixes[#affixes + 1] = not seen[affix.familyId] and affix.familyId or nil
+        seen[affix.familyId], spots[place[1]] = true, affix.familyId
       end
     end
   end

@@ -432,7 +432,7 @@ end
 local function Score(place)
   local level = UnitLevel("player")
   -- nobody knows the chance: about one in five, like in the raids
-  local score = place.stops and place.many or (place.chance > 0 and place.chance or 20) * min(place.many, 45)
+  local score = place.stops and place.many or ((place.chance or 0) > 0 and place.chance or 20) * min(place.many, 45)
 
   if Farm.TooHard(place) then
     return -place.low
@@ -577,6 +577,10 @@ end
 
 -- Begins: thing, and one of its places or one of its bosses. goal: how many you want, or nil for as many as you like.
 function Farm.Begin(thing, place, goal)
+  if BN.Switch.Blocks("farm", function() Farm.Begin(thing, place, goal) end) then
+    return
+  end
+
   place = place or Farm.Best(thing)[1] or Farm.Bosses(thing)[1]
 
   if not place then
@@ -929,6 +933,26 @@ function door.WindowSize()
   return BN.opt and tonumber(BN.opt.winsize) or 100
 end
 
+-- why this addon has put an item on Ebonhold's list of what's never sold: "better", "affix", "auction", "own", "board", "boe", "dust", "new", or nil
+function door.Saves(id)
+  return BN.db and BN.db.saved and BN.Belt.ReasonOf(id) or nil
+end
+
+-- does the pointer have the button for what waits to be disenchanted?
+function door.Dusts()
+  return BN.opt and BN.opt.strip and true or false
+end
+
+-- the question in the world or guild chat for affixes. family: Ebonhold's number of one, or nil for all that the build wants that you follow
+function door.AskAffixes(family)
+  BN.AskAffixes(tonumber(family))
+end
+
+-- when the Toolbelt's vendor has taken something by itself, in the seconds of GetTime()
+function door.SoldAt()
+  return BN.Belt.SoldAt()
+end
+
 _G.BullNecessities = door
 
 function door.BuildAffixes()
@@ -969,6 +993,30 @@ function door.Builds()
   end
 
   return list
+end
+
+-- A message for somebody who's offline: it goes out as soon as he's back, see Later.lua. Without Moo Chat the panel does that itself.
+function door.Later(name, text)
+  if not BN.ready or not BN.Does("chat") or type(name) ~= "string" or type(text) ~= "string" or strtrim(text) == "" then
+    return false
+  end
+
+  BN.Later.Keep(name, BN.Chat.Cut(strtrim(text)))
+
+  return true
+end
+
+-- the first one that waits for a player, or nil
+function door.LaterFor(name)
+  local list = BN.ready and BN.Does("chat") and type(name) == "string" and BN.Later.For(name) or {}
+
+  return list[1] and list[1].text or nil
+end
+
+function door.LaterDrop(name)
+  if BN.ready and type(name) == "string" then
+    BN.Later.Drop(name)
+  end
 end
 
 function door.CanFarm(item)

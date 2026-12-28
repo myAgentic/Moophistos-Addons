@@ -38,9 +38,31 @@ function BN.HasPage(name)
   return pages[name] ~= nil
 end
 
--- all that have a door in the menu, in their order
-function BN.Pages()
+-- all that have a door in the menu, in their order: the modules
+function BN.AllPages()
   return order
+end
+
+-- the same without those that are switched off, see Switch.lua
+function BN.Pages()
+  local list = {}
+
+  for _, page in ipairs(order) do
+    list[#list + 1] = BN.Switch.On(page.name) and page or nil
+  end
+
+  return list
+end
+
+-- the page to begin with: the one that you've been on, or the first module that's on
+local function Usual()
+  if pages[last] and BN.Switch.On(last) then
+    return last
+  end
+
+  local first = BN.Pages()[1]
+
+  return first and first.name or "settings"
 end
 
 local function Open(window)
@@ -145,6 +167,10 @@ local function Draw()
       window.wheel:Look(window.page == "settings" and "on" or "quiet")
 
       page.broken = page.refresh and not BN.Safe(page.refresh) or false
+
+      if page.failed or page.broken then
+        window.note:SetText(UI.EMBER .. BN.Tongue("Something is missing here. \"Ideas or bugs?\" says what.") .. "|r")
+      end
     end
   end
 
@@ -168,6 +194,14 @@ local function Room(key)
   return rooms[key]
 end
 
+-- the place of a page in its window
+local function Seat(page, window)
+  page.window = window
+  page.frame:ClearAllPoints()
+  page.frame:SetPoint("TOPLEFT", window.body, "TOPLEFT", window.key == "all" and LEFT or SIDE, -TOP)
+  page.frame:Show()
+end
+
 -- puts a page into a window. It leaves the one that it was in, and that one closes.
 local function Enter(window, name, more)
   local page = pages[name] or pages[window.page]
@@ -189,21 +223,19 @@ local function Enter(window, name, more)
     page.frame = CreateFrame("Frame", nil, window.body)
     page.frame:SetWidth(page.big and page.big[1] - 2 * SIDE or BN.WIDE)
     page.frame:SetHeight(page.big and page.big[2] - TOP - 14 or BN.HIGH)
-    page.window = window
-    page.build(page.frame)
+    -- Its place comes first. A page without one is an empty window: that's what players saw when something went wrong with one single button while it was built.
+    Seat(page, window)
+    page.failed = not BN.Safe(page.build, page.frame) or nil
   end
 
   if page.frame:GetParent() ~= window.body then
     page.frame:SetParent(window.body)
   end
 
-  page.window = window
-  page.frame:ClearAllPoints()
-  page.frame:SetPoint("TOPLEFT", window.left, -TOP)
-  page.frame:Show()
+  Seat(page, window)
 
   if page.show then
-    page.show(more)
+    BN.Safe(page.show, more)
   end
 
   BN.Changed()
@@ -216,11 +248,13 @@ local function Enter(window, name, more)
 end
 
 function BN.OpenPage(name, more)
-  local page = pages[name] or pages[last]
+  local page = pages[name] or pages[Usual()]
 
   BN.CloseGuide()
 
-  if BN.ready and not (page.go and page.go(more)) then
+  if not BN.ready or BN.Switch.Blocks(page.name, function() BN.OpenPage(page.name, more) end) then
+    return
+  elseif not (page.go and page.go(more)) then
     local window = Room(BN.opt.overview and not page.big and "all" or page.name)
 
     window:Show()
@@ -354,25 +388,43 @@ function BN.Toggle()
     BN.Modules.Unfold()
   end
 
-  local list = not BN.opt.overview and again or { BN.Mode() or last }
+  local list = not BN.opt.overview and again or { pages[BN.Mode() or ""] and BN.Mode() or Usual() }
 
   for _, name in ipairs(list) do
-    BN.OpenPage(name)
+    -- one of them may have been switched off meanwhile
+    if BN.Switch.On(name) then
+      BN.OpenPage(name)
+    end
   end
 end
 
 -- the way back from the windows of the other addons: to the overview, in their place
 function BN.OpenOverview(x, y)
   BN.opt.overview = true
-  BN.OpenPage(last)
+  BN.OpenPage(Usual())
   BN.PlaceWindow(x, y)
 end
 
+-- the doors of the modules that are on, one below the other
+function BN.LayoutDoors()
+  local place = 0
+
+  for _, page in ipairs(order) do
+    if page.tab then
+      local on = BN.Switch.On(page.name)
+
+      page.tab:ClearAllPoints()
+      page.tab:SetPoint("TOPLEFT", 10, -TOP - place * NEXT)
+      UI.Show(page.tab, on)
+      place = place + (on and 1 or 0)
+    end
+  end
+end
+
 local function MakeDoors(body)
-  for index, page in ipairs(order) do
+  for _, page in ipairs(order) do
     local tab = CreateFrame("Button", nil, body)
 
-    tab:SetPoint("TOPLEFT", 10, -TOP - (index - 1) * NEXT)
     tab:SetWidth(MENU)
     tab:SetHeight(DOOR)
     tab.back = UI.Fill(tab, 0.105, 0.08, 0.14, 1)
@@ -416,6 +468,8 @@ local function MakeDoors(body)
     UI.Tip(tab, page.title .. (page.second and " " .. page.second or ""), page.tip)
     page.tab = tab
   end
+
+  BN.LayoutDoors()
 end
 
 -- key: "all" for the overview, or the name of a page
@@ -511,7 +565,7 @@ function Make(key)
     if window.page ~= "settings" then
       BN.OpenPage("settings")
     elseif all then
-      BN.OpenPage("routes")
+      BN.OpenPage(Usual())
     else
       window:Hide()
     end
@@ -581,7 +635,7 @@ function BN.Parts(name)
   local window = page and page.window
   local menu, others = {}, {}
 
-  for index, one in ipairs(order) do
+  for index, one in ipairs(BN.Pages()) do
     menu[index] = one.tab
     others[#others + 1] = one.go and one.tab or nil
   end
@@ -616,6 +670,21 @@ end, done = function(tour)
   end
 end })
 
+-- A walkthrough of a module that's off needs that one back first. The tour begins with the first one that's on.
+local start = BN.Tour.Start
+
+function BN.Tour:Start(name)
+  for _, tour in ipairs(BN.TOURS) do
+    if tour.name == name and tour.roams then
+      tour.page = BN.Pages()[1] and BN.Pages()[1].name or "settings"
+    elseif tour.name == name and BN.Switch.Blocks(tour.page, function() BN.Tour:Start(name) end) then
+      return false
+    end
+  end
+
+  return start(self, name)
+end
+
 -- the ones that have their walkthrough in another addon
 function BN.WalkElsewhere(what)
   local other = _G[what == "MooRanks" and "MooRanks" or "MoophistosTradesmanPanel"]
@@ -633,7 +702,7 @@ end
 
 local button
 
-local function Seat()
+local function Rim()
   local angle = math.rad(BN.opt.angle or 205)
 
   button:ClearAllPoints()
@@ -679,7 +748,7 @@ function BN.LayoutButton()
         local x, y = GetCursorPosition()
 
         BN.opt.angle = math.deg(math.atan2(y / scale - my, x / scale - mx)) % 360
-        Seat()
+        Rim()
       end)
     end)
     button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
@@ -695,7 +764,7 @@ function BN.LayoutButton()
   end
 
   if button then
-    Seat()
+    Rim()
     UI.Show(button, BN.opt.button)
   end
 end
@@ -920,6 +989,10 @@ local COMMANDS = {
   setting = function() BN.OpenPage("settings") end,
 }
 
+-- the module that a command belongs to, when that one isn't the word itself. If it's off it asks first whether it should come back.
+local MODULE = { route = "routes", level = "level", echoes = "tomes", list = "tomes", swap = "tomes", undo = "tomes", chat = "chat", tool = "belt", board = "belt", artisan = "crafts",
+  cooldown = "crafts" }
+
 local function List()
   for _, line in ipairs(HELP) do
     BN.Say("|cffffd166/bull %s|r %s", line[1], line[2])
@@ -931,22 +1004,31 @@ COMMANDS.help = function()
   BN.ShowGuide()
 end
 
--- what a word does, or nil
+-- what a word does, and which module that belongs to, or nil
 local function Known(word)
   word = lower(word or "")
+  word = COMMANDS[word] and word or gsub(word, "s$", "")
 
-  return word ~= "" and (COMMANDS[word] or COMMANDS[(gsub(word, "s$", ""))]) or nil
+  return word ~= "" and COMMANDS[word] or nil, MODULE[word]
 end
 
 local function Command(text)
   local word, rest = match(text or "", "^%s*(%S*)%s*(.-)%s*$")
-  local run = Known(word) or word == "" and COMMANDS[""]
+  local run, module = Known(word)
+
+  run = run or word == "" and COMMANDS[""]
+
+  local function Run()
+    run(rest or "")
+    BN.Changed()
+  end
 
   if not BN.ready then
     return
   elseif run then
-    run(rest or "")
-    BN.Changed()
+    if not module or not BN.Switch.Blocks(module, Run) then
+      Run()
+    end
   else
     List()
   end
@@ -997,7 +1079,9 @@ function BullNecessities_Key(what)
       elseif what == "map" then
         BN.Over.Switch(not BN.opt.over)
       elseif what == "chat" then
-        BN.AnswerChat(BN.KeyLetters("BULLNECESSITIES_CHAT"))
+        if not BN.Switch.Blocks("chat") then
+          BN.AnswerChat(BN.KeyLetters("BULLNECESSITIES_CHAT"))
+        end
       else
         BN.SayNo()
       end

@@ -1,6 +1,6 @@
 -- Moo Chat: whispers in a window of their own, one talk per player, with everything that was said before. What's said around you, guild, party, raid, the world chat and all other channels
--- can be in there, too, and "Game" has whatever else the game's own chat window says: loot, experience, messages of the server and of other addons. "Main" has all of it in one, except for
--- the channels. So it can take the place of the game's chat.
+-- can be in there, too, and "Game" has whatever else the game's own chat window says: loot, experience, messages of the server and of other addons. "Main" has all of it in one, the world
+-- chat, too, and only the other channels have nothing but their own tabs. So it can take the place of the game's chat.
 -- This file knows and remembers the talks, PageChat.lua shows them.
 --
 -- Whispers are kept for 30 days on this computer, for each of your characters. What groups say is only kept until you log out. A talk can be with all characters of a player instead of one, and
@@ -12,6 +12,7 @@ local floor, max, min = math.floor, math.max, math.min
 local find, format, gsub, lower, match, sub = string.find, string.format, string.gsub, string.lower, string.match, string.sub
 
 local PEOPLE, LINES = 60, 150           -- so many talks, and so many lines of each
+local MOST = 400                        -- the same for "Main", where a lively world chat shouldn't push everything else out
 local OLD = 30 * 86400                  -- and for how long
 local LONG = 250                        -- letters that fit into one message
 local ATONCE, PAUSE = 4, 1.2             -- so many messages go out at once, and the seconds between the others
@@ -34,7 +35,7 @@ local GROUPS = {
 -- these two only show, nobody can write there
 local MAIN = { "#main", "Main", nil, {}, quiet = true }
 local GAME = { "#game", "Game", nil, {}, quiet = true }
-local ABOUT = { ["#main"] = "All in one: whispers, what's said around you, your guild and your group, and what the game says. World, Trade and other channels only have their own tabs.",
+local ABOUT = { ["#main"] = "All in one: whispers, what's said around you, your guild, your group, the world chat, and what the game says. Trade and other channels only have their own tabs.",
   ["#say"] = "What's said, yelled and done around you.", ["#guild"] = "Your guild.", ["#officer"] = "The officers of your guild.", ["#party"] = "Your party.", ["#raid"] = "Your raid.",
   ["#battle"] = "Everybody on your side of the battleground.", ["#world"] = "The world chat of the server.", ["#game"] =
   "What the game says: loot, experience, messages of the server and of other addons." }
@@ -110,7 +111,30 @@ end
 
 -- does "Main" have what's said there?
 function Chat.InMain(key)
+  if key == "#world" then
+    return BN.opt.chatworld and true or false
+  end
+
   return not Chat.IsGroup(key) or group[key] ~= nil and group[key][3] ~= "CHANNEL" and key ~= "#main"
+end
+
+-- the tick for it. Without it, what "Main" already has from the world chat goes, too, but not what you've said there yourself.
+function Chat.WorldInMain(on)
+  BN.opt.chatworld = on and true or false
+
+  if on or not rooms["#main"] then
+    return
+  end
+
+  local kept = {}
+
+  for _, line in ipairs(rooms["#main"].lines) do
+    if line.from ~= "#world" or line.who == "me" then
+      kept[#kept + 1] = line
+    end
+  end
+
+  rooms["#main"].lines = kept
 end
 
 -- the game's own name for that kind of chat, which has its color
@@ -452,7 +476,7 @@ local function Tell(key, line)
     line.main = true
     main.lines[#main.lines + 1], main.at = line, line.at
 
-    while #main.lines > LINES do
+    while #main.lines > MOST do
       table.remove(main.lines, 1)
     end
   end
@@ -773,7 +797,7 @@ local function Sift(event, text, ...)
 end
 
 BN.On("CHAT_MSG_WHISPER", function(text, name, ...)
-  text = BN.opt.chat and name and name ~= "" and Sift("CHAT_MSG_WHISPER", text, name, ...)
+  text = BN.Does("chat") and name and name ~= "" and Sift("CHAT_MSG_WHISPER", text, name, ...)
 
   if text then
     local flag = select(4, ...)
@@ -784,7 +808,7 @@ BN.On("CHAT_MSG_WHISPER", function(text, name, ...)
   end
 end)
 BN.On("CHAT_MSG_WHISPER_INFORM", function(text, name, ...)
-  text = BN.opt.chat and name and name ~= "" and Sift("CHAT_MSG_WHISPER_INFORM", text, name, ...)
+  text = BN.Does("chat") and name and name ~= "" and Sift("CHAT_MSG_WHISPER_INFORM", text, name, ...)
 
   if text then
     wrote[lower(name)] = GetTime()
@@ -795,7 +819,7 @@ end)
 for _, one in ipairs({ { "CHAT_MSG_AFK", "AFK", "is away" }, { "CHAT_MSG_DND", "DND", "doesn't want to be disturbed" } }) do
   BN.On(one[1], function(text, name)
     -- the game says it again after each whisper, once is enough
-    if BN.opt.chat and name and type(Store()[BN.People.Key(name)]) == "table" and away[name] ~= one[2] then
+    if BN.Does("chat") and name and type(Store()[BN.People.Key(name)]) == "table" and away[name] ~= one[2] then
       away[name] = one[2]
       Write(BN.People.Key(name), "2", format("%s %s%s", name, one[3], text and text ~= "" and ": " .. text or ""))
     end
@@ -803,7 +827,7 @@ for _, one in ipairs({ { "CHAT_MSG_AFK", "AFK", "is away" }, { "CHAT_MSG_DND", "
 end
 
 BN.On("CHAT_MSG_SYSTEM", function(text)
-  local name = BN.opt.chat and BN.Channel.NotThere(text)
+  local name = BN.Does("chat") and BN.Channel.NotThere(text)
 
   -- a player with several characters can still be there with another one, see Later.lua
   if name and GetTime() - (wrote[lower(name)] or -99) < ANSWER and not BN.Later.Looking(name) and not BN.People.Of(name) then
@@ -819,7 +843,7 @@ end)
 for _, one in ipairs(GROUPS) do
   for _, event in ipairs(one[4]) do
     BN.On(event, function(text, name, ...)
-      text = BN.opt.chat and BN.opt.chatgroups and name and name ~= "" and Sift(event, text, name, ...)
+      text = BN.Does("chat") and BN.opt.chatgroups and name and name ~= "" and Sift(event, text, name, ...)
 
       if text then
         Standing(name, (select(4, ...)))
@@ -832,7 +856,7 @@ end
 BN.On("CHAT_MSG_CHANNEL", function(...)
   local text, name, _, _, _, _, _, _, channel, _, _, guid = ...
 
-  if BN.opt.chat and BN.opt.chatgroups and type(channel) == "string" and channel ~= "" and name and name ~= "" and text then
+  if BN.Does("chat") and BN.opt.chatgroups and type(channel) == "string" and channel ~= "" and name and name ~= "" and text then
     local world = match(lower(channel), "^world%-?%a?%a?$")
 
     text = (world or Visible(channel)) and Sift("CHAT_MSG_CHANNEL", ...)
@@ -870,7 +894,7 @@ local writing = false
 
 local function Raw(frame, text, red, green, blue, id)
   -- when something goes wrong in here, that's written into the chat, too
-  if writing or type(text) ~= "string" or text == "" or not BN.opt.chat or not BN.opt.chatgroups or id and elsewhere[id] then
+  if writing or type(text) ~= "string" or text == "" or not BN.Does("chat") or not BN.opt.chatgroups or id and elsewhere[id] then
     return
   end
 
@@ -911,7 +935,7 @@ end)
 
 -- The normal chat can do without whispers, but only while this one shows them. In a fight for example it doesn't, and nobody should miss one.
 local function Filter()
-  return not filtering and BN.opt.chat and BN.opt.chatown and Chat.Shows() and true or false
+  return not filtering and BN.Does("chat") and BN.opt.chatown and Chat.Shows() and true or false
 end
 
 BN.Start(function()

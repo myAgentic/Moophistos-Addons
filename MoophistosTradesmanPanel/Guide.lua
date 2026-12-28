@@ -60,7 +60,7 @@ local CARDS = {
     "market", "dpbuy" },
   { "Sell", "INV_Misc_Bag_10", "Click a thing in |cffffd100My bags|r. You see what it brings, after the fee, and whether a vendor pays more. The price is "
     .. "filled in, and one click posts it.\n\n|cffffd100My auctions|r shows whether somebody is cheaper. |cffffd100Clean up|r goes through everything that "
-    .. "only takes up room.\n\nAn affix only counts when it's a |cffffd100V|r. Then its price is what others pay for that affix. From item level 200 on, "
+    .. "only takes up room, and what's on the |cffffd100Auto-sell list|r goes by itself.\n\nAn affix only counts when it's a |cffffd100V|r. Then its price is what others pay for that affix. From item level 200 on, "
     .. "I take the thing itself if that's worth more.", "sell", "sell" },
   { "Buy", "INV_Misc_Coin_01", "|cffffd100Scan all|r looks at the whole auction house in some seconds. Then pick a kind at the left, or type a name."
     .. "\n\nA click on a thing shows its auctions, with their stats. |cffffd100Back|r takes you to where you were. Too little gold? With the Toolbelt's bank it comes out of "
@@ -87,8 +87,8 @@ local CARDS = {
   { "Player market", "INV_Misc_GroupLooking", "Rare tomes and other valuable things straight from player to player, without the auction house and its fee.\n\n|cffffd100WTB|r is what somebody wants, "
     .. "|cffffd100WTS|r is what somebody sells. When a post fits you, because you have the thing or because it's on your wishlist, the chat tells you.\n\n|cffffd100I want something|r asks everybody "
     .. "for it. A lasso for a tome offers that, too.", "peers", "peers" },
-  { "Services", "INV_Misc_GroupLooking", "Players offer runs, Torment unlocks and crafting for gold here. You can have three posts of your own, and they "
-    .. "show while you're online, with whichever of your characters you play or with just one.\n\nNobody checks whether a player keeps their word, so agree on when you pay.", "services", "service" },
+  { "Services", "INV_Misc_GroupLooking", "Players offer runs, Torment unlocks and crafting for gold here. You can have three posts of your own, "
+    .. "with all of your characters or with just one, and they stay for three days after you've logged off. Who's offline is gray, and you can leave them a message.\n\nNobody checks whether a player keeps their word, so agree on when you pay.", "services", "service" },
 }
 
 -- the first card: what it says and which walkthrough it leads to, away from the auction house and at it
@@ -129,7 +129,7 @@ function TP.Welcome()
 end
 
 -- pages without a card of their own
-local NEAR = { mine = "sell", ranks = "tomes", clean = "sell", deals = "buy", settings = "home" }
+local NEAR = { mine = "sell", ranks = "tomes", clean = "sell", auto = "sell", deals = "buy", settings = "home" }
 
 local guide, at
 

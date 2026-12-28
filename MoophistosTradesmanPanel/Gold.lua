@@ -445,19 +445,19 @@ function TP.Draw(need, most, done)
   end
 end
 
--- All characters on this realm: { name, money, seen, class, me, person }, the richest first, and the sum with the Warband bank
+-- All characters on this realm: { name, money = nil when nobody knows it yet, seen, class, me, person }, the richest first, and the sum with the Warband bank
 function TP.Everybody()
   local list, sum = {}, TP.realm.warband.gold or 0
 
   for name, person in pairs(TP.realm.people) do
-    list[#list + 1] = { name = name, money = person.money or 0, seen = person.seen, class = person.class, me = name == TP.name,
+    list[#list + 1] = { name = name, money = person.money, seen = person.seen, class = person.class, me = name == TP.name,
       person = person }
     sum = sum + (person.money or 0)
   end
 
   table.sort(list, function(a, b)
     if a.money ~= b.money then
-      return a.money > b.money
+      return (a.money or -1) > (b.money or -1)
     end
 
     return a.name < b.name

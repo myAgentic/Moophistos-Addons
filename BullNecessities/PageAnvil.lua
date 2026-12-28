@@ -203,7 +203,7 @@ local function BuildGear(frame)
       Gear.AskAll(BN.Build())
     end
   end, "main", 26)
-  UI.Tip(part.all, "Enhance all", "Everything that the build you follow wants, as far as you've learned it at rank V, each in its best place. It asks first, with all names and what it costs.")
+  UI.Tip(part.all, "Enhance all", "Everything that the build you follow wants, as far as you've learned it at rank V, each on the same piece as in the build. It asks first, with all names and what it costs.")
 
   local card = UI.Box(gear, LEFT + 8, 0, INNER - LEFT - 8, TALL, 0.85, 0.55)
   local wide = INNER - LEFT - 8
@@ -259,7 +259,9 @@ local function BuildGear(frame)
   part.farm = UI.Button(card, "Where it drops", 12, -400, 104, function() BN.OpenPage("farm", picked and "affix:" .. picked or nil) end, "quiet", 26)
   part.buy = UI.Button(card, "Buy V", 122, -400, 64, function() BN.BuyAffix(picked) end, "quiet", 26)
   UI.Tip(part.buy, "Buy", "Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first.")
-  part.put = UI.Button(card, "Enhance", wide - 160, -400, 150, function()
+  part.ask = UI.Button(card, "Ask", 192, -400, 50, function() BN.AskAffixes(picked) end, "quiet", 26)
+  UI.Tip(part.ask, "Ask for it", "A question in the world chat or to your guild: who can engrave this affix on a BoE of yours? You say how much gold you pay, or you ask for a price.")
+  part.put = UI.Button(card, "Enhance", wide - 142, -400, 132, function()
     local one = One(part.item, picked)
 
     if one then
@@ -281,7 +283,9 @@ end
 function page.build(frame)
   part.views = UI.Choice(frame, 0, 0, { { "gear", "Enhance my gear", 140 }, { "learn", "Learn from old gear", 150, "Gear in your bags with affixes of rank V that you can learn." }, { "all", "All affixes", 110,
     "Every affix that your class can have, what it does, and how good you know it." } }, function() return view end, function(value) view = value BN.Changed() end, 22, true)
-  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 134, 0, 134, function() BN.Original("anvil") end, "quiet", 22)
+  part.asks = UI.Button(frame, "", INNER - 134 - 156, 0, 152, function() BN.AskAffixes() end, "plain", 22)
+  UI.Tip(part.asks, "Ask for affixes", "A question in the world chat or to your guild for what your build still needs. You say how much gold you pay, or you ask for a price. You see the line before it goes out.")
+  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 134, 0, 134, function() BN.Switch.Theirs("anvil") end, "quiet", 22)
   BuildGear(frame)
 
   local box = UI.Box(frame, 0, DOWN, INNER, TALL)
@@ -358,12 +362,20 @@ local function RefreshGear()
     here = one.affix.family == picked and one or here
   end
 
-  -- what's on it already doesn't have to be picked
+  -- What your build has on this piece, also when it's on already or when you haven't learned it yet
   for _, one in ipairs(affixes) do
-    here = here or not (one.here and piece.rank >= (one.rank or 0)) and one or nil
+    here = here or want and one.affix.family == want and one or nil
   end
 
-  here = here or affixes[1]
+  -- Nothing else is offered by itself for a piece that your build has nothing for. Without a build it's the first one that isn't on it already.
+  if not here and (not build or from ~= "worn" or words ~= "") then
+    for _, one in ipairs(affixes) do
+      here = here or not (one.here and piece.rank >= (one.rank or 0)) and one or nil
+    end
+
+    here = here or affixes[1]
+  end
+
   picked = here and here.affix.family or nil
   part.affixes.selected = here
   part.affixes:Set(affixes, #BN.Affixes() == 0 and "Ebonhold hasn't told me its affixes yet." or words ~= "" and "Nothing has these words." or "You haven't learned an affix that fits here yet.")
@@ -376,10 +388,11 @@ local function RefreshGear()
   end
 
   part.note:SetText(here and format("%s: %s. ", BN.Kind(here.affix.sort, here.affix.name), BN.AffixWords(here.affix, here.rank)) .. (ok and BN.Speak("It costs %s.", BN.Money(one.affix.cost)) or UI.EMBER ..
-    BN.Tongue(why or "") .. "|r") or "")
+    BN.Tongue(why or "") .. "|r") or affixes[1] and BN.Tongue("Your build has nothing for this piece. Pick one yourself if you like.") or "")
   part.put:Usable(ok and not Gear.Putting())
   UI.Show(part.farm, here)
   UI.Show(part.buy, here and (here.rank or 0) < TOP)
+  UI.Show(part.ask, here and (here.rank or 0) < TOP)
 
   local key = piece.link .. item.key
 
@@ -406,7 +419,11 @@ local function RefreshGear()
 end
 
 function page.refresh()
+  local missing = #BN.MissingAffixes()
+
   part.views:Refresh()
+  UI.Show(part.asks, missing > 0)
+  part.asks:Words(BN.Speak("Ask for affixes (%d)", missing))
   UI.Show(part.gear, view == "gear")
   UI.Show(part.box, view ~= "gear")
   UI.Show(part.learn, view == "learn")

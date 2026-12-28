@@ -21,7 +21,7 @@ local SEEN = 86400                      -- the chat tells you about the same pos
 
 TP.PEER_PLACES, TP.PEER_LETTERS = PLACES, LETTERS
 
-local posts = {}                        -- of others, by "name/place": { who, place, want, key, count, gold, since, heard, text }
+local posts = {}                        -- of others, by "name/place": { who, place, want, key, count, gold, since, heard, text, away = since when he's offline }
 local told = {}                         -- "name/place/item" -> when the chat has said it
 
 -- one line without anything that the game or this list reads as a sign of its own
@@ -55,7 +55,7 @@ local function Count()
   return count
 end
 
-Channel.Counts(Count)
+Channel.Keeps(posts)
 
 for place = 1, PLACES do
   Channel.Post("item" .. place, function()
@@ -305,7 +305,7 @@ function TP.Peers(what, words)
   end
 
   for _, post in pairs(posts) do
-    if not TP.IsHidden(post.who) then
+    if not TP.IsHidden(post.who) and (not post.away or TP.opt.offline) then
       Add(post)
     end
   end
@@ -313,6 +313,8 @@ function TP.Peers(what, words)
   table.sort(list, function(a, b)
     if (a.mine or false) ~= (b.mine or false) then
       return a.mine or false
+    elseif (a.away or 0) ~= (b.away or 0) then
+      return TP.Sooner(a, b)
     elseif a.since ~= b.since then
       return a.since > b.since
     elseif a.who ~= b.who then
@@ -374,11 +376,11 @@ Channel.On("item", function(rest, sender)
   local old = posts[name]
 
   if old or Count() < LIST then
-    posts[name] = { who = sender, place = place, want = kind == "1", key = gsub(key, ":$", ""), count = count, gold = gold, since = time() - min(minutes, 100000) * 60, heard = GetTime(),
+    posts[name] = { who = sender, place = place, want = kind == "1", key = gsub(key, ":$", ""), count = count, gold = gold, since = Channel.Time() - min(minutes, 100000) * 60, away = Channel.Away(), heard = GetTime(),
       text = Clean(Channel.Unsober(text)) }
     TP.Changed()
 
-    if not old or old.key ~= posts[name].key or old.want ~= posts[name].want then
+    if not Channel.Away() and (not old or old.key ~= posts[name].key or old.want ~= posts[name].want) then
       -- the game may have to ask the server for its name first
       TP.Icon(key)
       TP.After(1.5, function()
@@ -387,6 +389,8 @@ Channel.On("item", function(rest, sender)
         end
       end)
     end
+
+    return true
   end
 end)
 
@@ -399,16 +403,6 @@ Channel.On("itemgone", function(rest, sender)
   end
 end)
 
-Channel.OnLeft(function(name)
-  for key, post in pairs(posts) do
-    if lower(post.who) == lower(name) then
-      posts[key] = nil
-      TP.Changed()
-    end
-  end
-end)
-
--- what hasn't been heard for a while is gone
 local function Sweep()
   TP.After(5, Sweep)
   Gone()
@@ -416,15 +410,6 @@ local function Sweep()
   if others > 0 and GetTime() - lineAt >= EVERY then
     TP.Say("%s on the player market for you. /mtp players shows them.", TP.Plural(others, "more post"))
     lineAt, others = GetTime(), 0
-  end
-
-  local oldest = GetTime() - Channel.Again() * 2.6
-
-  for key, post in pairs(posts) do
-    if post.heard < oldest then
-      posts[key] = nil
-      TP.Changed()
-    end
   end
 end
 

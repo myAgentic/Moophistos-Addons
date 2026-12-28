@@ -1,4 +1,4 @@
--- The settings, behind the wheel at the top.
+-- The settings, behind the wheel at the top. The first page of them says which modules are on and whose windows open, see Switch.lua.
 
 local _, BN = ...
 
@@ -91,16 +91,9 @@ local ROOMS = { {
   { "bell", "Messages from Moophisto", "When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself. "
     .. "/bull bell shows the last ones again." },
   { "got", "Show me each Echo of my build that I get", "A small popup says what it is, how many of it you have, and how far the build is. It goes away by itself. Drag it where you want to have it." },
+  { "dice", "Moophisto rolls the dice for my orbs", "Whenever an Orb of Lost Memories is spent, he shakes two dice and throws them. He cheers when the new choice has an Echo of your build, and he's sad when it hasn't. "
+    .. "A click puts it away, and you can drag it where you want to have it." },
 }, {
-  "In place of other windows",
-  { "ownprestige", "Prestige: what it brings, and what to do before", "When you open Ebonhold's page for the prestige, the one of this addon comes instead. A button on it leads to Ebonhold's own one." },
-  { "ownechoes", "Echoes: all of them with their buttons", "When you open Ebonhold's window for Echoes, the one of this addon comes instead. A button on it leads to Ebonhold's own one, for the loadouts." },
-  { "ownash", "Ash tree: the map with numbers", "When you open Ebonhold's skill tree, the map of this addon comes instead. A button on it leads to Ebonhold's own one." },
-  { "ownmog", "Moomog: the looks of your gear", "When you open Ebonhold's page for transmogrification, the one of this addon comes instead. A button on it leads to Ebonhold's own one." },
-  { "ownanvil", "Affix forge: a piece, an affix, one click", "When you use an Enchanted Anvil, or the portable one, the affix forge of this addon opens instead of Ebonhold's window. A button on it leads to that one." },
-  { "ownfriends", "Friends and guild: what each of them plays", "When you open the game's window for friends or guild, the one of this addon comes instead. A button on it leads to the game's own one, for channels and raids." },
-  { "ownvendor", "Vendors: everything in one list, with a search", "When you talk to a vendor, the window of this addon opens instead of the game's one: what he sells, your bags with their worth, what your rules sell, and repairs. A button on it leads to the game's own one." },
-  { "belt", "Page Toolbelt instead of Ebonhold's windows", "The Toolbelt's button at the bottom of the screen opens this addon's page for the vendor's rules and for Scavenger's Eye." },
   "Tooltips, and other players",
   { "tips", "Show in tooltips what your build wants of an item" },
   { "meet", "Players' tooltips say who has this addon, too", "When your mouse is over somebody who plays with Bull Necessities by Moophisto right now, the game's tooltip has a line for it." },
@@ -175,11 +168,19 @@ local function Number(frame, one, x, y, width)
   steps[one[1]] = { text, one.look }
 end
 
+-- the headings with the name of a module
+local HEADS = { ["Moo's Routes"] = "routes", ["By the Tomes"] = "tomes", Moovelong = "level" }
+local heads = {}                        -- { line, words, module }
+
 local function Column(frame, list, x, y, width)
   for index, one in ipairs(list) do
     if type(one) == "string" then
       y = y - (index > 1 and 3 or 0)
-      UI.Line(frame, "GameFontNormal", x, y, width):SetText(one)
+
+      local line = UI.Line(frame, "GameFontNormal", x, y, width)
+
+      line:SetText(one)
+      heads[#heads + 1] = HEADS[one] and { line, one, HEADS[one] } or nil
       y = y - 17
     elseif one.step then
       Number(frame, one, x, y, width)
@@ -215,7 +216,7 @@ local function Column(frame, list, x, y, width)
         UI.Tip(tick, one[2], one[3])
       end
 
-      ticks[#ticks + 1] = { tick, one[5] or function() return BN.opt[one[1]] end }
+      ticks[#ticks + 1] = { tick, one[5] or function() return BN.opt[one[1]] end, one[1] }
       y = y - 18
     end
   end
@@ -287,12 +288,87 @@ local function Guides(frame, x, y)
   return tiles
 end
 
-local VIEWS = { { "self", "What it does for you", 160 }, { "look", "Pointer and map", 130 }, { "rooms", "Windows", 100 } }
+-- Which modules are on, and whose windows open
+
+local ROW, LINE = 24, 25                -- how far it is from one to the next: modules, and windows
+local RIGHT, NAMES = 344, 128           -- where the windows begin, and how wide their names are
+local PICK = 86                         -- each of the two buttons
+local mods, wins = {}, {}
+
+local function Pair(frame, y, theirs, tip, get, set)
+  return UI.Choice(frame, RIGHT + NAMES, y, { { true, "Moo's", PICK, tip }, { false, theirs, PICK, tip } }, get, set, 20)
+end
+
+local function Switches(frame)
+  local Switch = BN.Switch
+
+  UI.Line(frame, "GameFontNormal", 4, 0, 300):SetText("Which modules are on")
+
+  for index, one in ipairs(BN.AllPages()) do
+    local name = one.name
+    local tick = UI.Tick(frame, one.title .. (one.second and " " .. one.second or ""), 4, -19 - (index - 1) * ROW, 316, function(on)
+      -- those that are addons of their own need the interface to load again, so they ask before
+      if Switch.Folder(name) then
+        Switch.Ask(name, on)
+      else
+        Switch.Set(name, on)
+      end
+    end)
+
+    tick:SetHeight(22)
+    UI.Moo(tick, one.moo, 22, 0, 22)
+    tick.label:ClearAllPoints()
+    tick.label:SetPoint("TOPLEFT", 50, -6)
+    tick.label:SetWidth(one.plain and 140 or 260)
+
+    if one.plain then
+      tick.plain = UI.Line(tick, "GameFontHighlightSmall", 194, -6, 122)
+      tick.plain:SetText(one.plain)
+      tick.plain:SetTextColor(0.7, 0.64, 0.72)
+    end
+
+    UI.Tip(tick, one.title .. (one.second and " " .. one.second or ""), function()
+      return BN.Tongue(one.tip) .. "\n\n" .. BN.Tongue(Switch.On(name) and "Click: switches it off. Its tab goes away, and it does nothing by itself any more." or "Click: switches it on again.")
+    end)
+    mods[index] = { tick, name }
+  end
+
+  UI.Line(frame, "GameFontNormal", RIGHT, 0, 300):SetText("Whose windows open")
+  parts.all = Pair(frame, -19, "The others", "All of them at once.", Switch.All, Switch.SetAll)
+  UI.Line(frame, "GameFontHighlight", RIGHT, -23, NAMES - 6):SetText("All of them")
+
+  for index, one in ipairs(Switch.WINDOWS) do
+    local y = -22 - index * LINE
+    local label = UI.Line(frame, "GameFontHighlightSmall", RIGHT, y - 5, NAMES - 6)
+
+    label:SetText(one[2])
+    wins[index] = { one, label, Pair(frame, y, one[3], one.tip, function() return Switch.Own(one) end, function(mine)
+      local off = Switch.Missing(one)
+
+      if off and mine then
+        Switch.Ask(off, true, function() Switch.SetOwn(one, true) end)
+      elseif not off then
+        Switch.SetOwn(one, mine)
+      end
+    end) }
+  end
+
+  parts.hint = UI.Line(frame, "GameFontHighlightSmall", 4, -21 - #BN.AllPages() * ROW, BN.WIDE - 8)
+  parts.hint:SetTextColor(0.7, 0.64, 0.72)
+  parts.hint:SetText("A right-click on a tab of the small bar switches that module off, too.")
+end
+
+local VIEWS = { { "modules", "Modules", 100 }, { "self", "What it does for you", 160 }, { "look", "Pointer and map", 130 }, { "rooms", "Windows", 100 } }
 local LISTS = { self = SELF, look = LOOK, rooms = ROOMS }
-local view = "self"
+local view = "modules"
 
 function page.build(frame)
   parts.views = UI.Choice(frame, 0, 0, VIEWS, function() return view end, function(value) view = value BN.Changed() end, 22, true)
+  parts.modules = CreateFrame("Frame", nil, frame)
+  parts.modules:SetPoint("TOPLEFT", 0, -28)
+  parts.modules:SetWidth(BN.WIDE)
+  parts.modules:SetHeight(BN.HIGH - 28)
+  Switches(parts.modules)
 
   for name, list in pairs(LISTS) do
     local part = CreateFrame("Frame", nil, frame)
@@ -336,17 +412,37 @@ function page.build(frame)
   end
 end
 
--- more: which half of it
+-- more: which part of it
 function page.show(more)
-  view = LISTS[more or ""] and more or view
+  view = (LISTS[more or ""] or more == "modules") and more or view
 end
 
 function page.refresh()
   parts.views:Refresh()
   parts.tongues:Refresh()
 
-  for name in pairs(LISTS) do
-    UI.Show(parts[name], view == name)
+  for _, one in ipairs(VIEWS) do
+    UI.Show(parts[one[1]], view == one[1])
+  end
+
+  for _, one in ipairs(mods) do
+    one[1]:Set(BN.Switch.On(one[2]))
+  end
+
+  parts.all:Refresh()
+
+  for _, one in ipairs(wins) do
+    local there = BN.Switch.Has(one[1])
+
+    UI.Show(one[2], there)
+    one[3]:Show(there)
+    one[3]:Refresh()
+    one[2]:SetAlpha(BN.Switch.Missing(one[1]) and 0.5 or 1)
+  end
+
+  -- what belongs to a module that's off is gray
+  for _, one in ipairs(heads) do
+    one[1]:SetText(BN.Switch.On(one[3]) and one[2] or BN.Speak("%s (off)", BN.Tongue(one[2])))
   end
 
   parts.home:Words(HomeWord())
@@ -362,6 +458,7 @@ function page.refresh()
 
   for _, one in ipairs(ticks) do
     one[1]:Set(one[2]())
+    one[1]:Usable(not BN.Switch.Of(one[3]) or BN.Switch.On(BN.Switch.Of(one[3])))
   end
 
   for name, one in pairs(steps) do

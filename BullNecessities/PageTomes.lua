@@ -769,34 +769,52 @@ local function AffixItems(build)
   local list, counts = {}, build.class == BN.class
   local worn = counts and BN.WornAffixes() or {}
   local bags = counts and Teachers() or {}
-  local goes, theirs = {}, {}
+  local plan, goes, theirs = BN.Gear.Plan(build), {}, {}
 
-  -- the tab Gear shows one for each place on the body, and this is the same list
-  for slot, family in pairs(BN.Gear.Plan(build)) do
-    goes[family] = slot
-  end
-
-  for slot, family in pairs(build.spots or {}) do
-    theirs[family] = slot
+  -- The tab Gear shows one for each place on the body, and this is the same list. A build can have one of them in several places, and then it has a line for each.
+  for _, place in ipairs(BN.Gear.PLACES) do
+    for _, one in ipairs({ { goes, plan[place[1]] }, { theirs, (build.spots or {})[place[1]] } }) do
+      if one[2] then
+        one[1][one[2]] = one[1][one[2]] or {}
+        table.insert(one[1][one[2]], place[1])
+      end
+    end
   end
 
   list[1] = build.from and build.from.affixes and { remark = build.from.affixes } or nil
 
+  local function Add(place, family, affix, turn)
+    local at = (goes[family] or {})[turn]
+    local known, piece = counts and BN.LearnedAffix(family) or 0, counts and at and BN.Gear.Worn(at) or nil
+    local now = piece and piece.affix == family and piece.rank or not at and worn[family] and worn[family].rank or 0
+    -- it's on you, but on another piece than in the build
+    local other = now < TOP and worn[family] and worn[family].at ~= at and worn[family].rank >= TOP and BN.Gear.PlaceName(worn[family].at) or nil
+    local spot = at and BN.Gear.PlaceName(at)
+    local names = {}
+
+    for index, slot in ipairs(theirs[family] or {}) do
+      names[index] = BN.Tongue(BN.Gear.PlaceName(slot))
+    end
+
+    local there = names[1] and table.concat(names, ", ")
+    local one = counts and at and BN.Gear.For(family, at) or nil
+    local teacher = known < TOP and now < TOP and not other and bags[family] or nil
+
+    list[#list + 1] = { place = place, again = turn > 1, name = BN.Kind(affix.sort, affix.name), sort = spot or BN.Kind(affix.sort), state = not counts and affix.what or other and
+      BN.Speak("V on: %s", BN.Tongue(other)) or Stand(known, now, teacher), reads = not counts,
+      good = now >= TOP, worn = worn[family], put = not teacher and one and known > now and one or nil, learn = teacher, buy = (not counts or known < TOP and now < TOP and not teacher and not other)
+      and family or nil, family = family, tipTitle = affix.name, tip = affix.what .. "\n\n" .. BN.Kind(affix.sort) .. (there and format("\nThe build has it on: %s", there) or spot and
+      format("\nBest on: %s", spot) or "") .. (there and spot and not string.find(there, BN.Tongue(spot), 1, true) and format("\nFor you: %s", spot) or "") ..
+      (counts and not spot and "\nThere's no place left for it on your gear." or "") .. "\n\n" .. BN.Tongue(BN.Drops.Line(affix) or "") .. "\n" ..
+      BN.Tongue("Click: where it drops, and the way there.") }
+  end
+
   for place, family in ipairs(build.affixes) do
     local affix = BN.Affix(family)
 
-    if affix and (kind == 0 or kind == affix.sort) then
-      local known, now = counts and BN.LearnedAffix(family) or 0, worn[family] and worn[family].rank or 0
-      local at = now >= TOP and worn[family].at or goes[family]
-      local spot, there = at and BN.Gear.PlaceName(at), theirs[family] and BN.Gear.PlaceName(theirs[family])
-      local one = counts and at and BN.Gear.For(family, at) or nil
-      local teacher = known < TOP and now < TOP and bags[family] or nil
-
-      list[#list + 1] = { place = place, name = BN.Kind(affix.sort, affix.name), sort = spot or BN.Kind(affix.sort), state = counts and Stand(known, now, teacher) or affix.what, reads = not counts,
-        good = now >= TOP, worn = worn[family], put = not teacher and one and known > now and one or nil, learn = teacher, buy = (not counts or known < TOP and now < TOP and not teacher)
-        and family or nil, family = family, tipTitle = affix.name, tip = affix.what .. "\n\n" .. BN.Kind(affix.sort) .. (there and format("\nThe build has it on: %s", there) or spot and format("\nBest on: %s", spot) or "")
-        .. (there and spot and there ~= spot and format("\nFor you: %s", spot) or "") .. (counts and not spot and "\nThere's no place left for it on your gear." or "") .. "\n\n" ..
-        BN.Tongue(BN.Drops.Line(affix) or "") .. "\n" .. BN.Tongue("Click: where it drops, and the way there.") }
+    -- while you sort them each one is there once
+    for turn = 1, affix and (kind == 0 or kind == affix.sort) and (editing and 1 or math.max(1, #(goes[family] or {}))) or 0 do
+      Add(place, family, affix, turn)
     end
   end
 
@@ -1091,7 +1109,7 @@ local function BuildLists(frame)
     UI.Show(row.go, not remark and not editing and (item.put or item.learn))
     UI.Show(row.buy, not remark and not editing and item.buy)
 
-    row.place:SetText(remark and "" or item.place)
+    row.place:SetText((remark or item.again) and "" or item.place)
     row.name:SetText(remark and "" or item.name)
     row.sort:SetText(remark and "" or item.sort)
 
@@ -1273,6 +1291,8 @@ local function BuildLists(frame)
   end)
   part.buyAll = UI.Button(frame, "", LEFT + 166, -318, 162, function() Away(BN.BuyAffix) end, "plain", 22)
   UI.Tip(part.buyAll, "Buy what's missing", "Goes straight to the auction house and shows the affixes of rank V that your build still needs, with what each one costs.")
+  part.askAll = UI.Button(frame, "Ask for them", LEFT + 332, -318, 120, function() BN.AskAffixes() end, "plain", 22)
+  UI.Tip(part.askAll, "Ask for affixes", "A question in the world chat or to your guild for what your build still needs. You say how much gold you pay, or you ask for a price. You see the line before it goes out.")
   part.tomes = UI.Button(frame, "", LEFT + MAIN - 200, -318, 200, function() Away(BN.BuyTomes) end, "plain", 22)
   part.tally = UI.Button(frame, "Small list", LEFT, -318, 96, function() BN.Little.Show(not BN.opt.tally) end, "quiet", 22)
   UI.Tip(part.tally, "Small list", "The Echoes of the build that you follow on your screen while you level, the missing ones first. Drag it wherever you like. /bull list does the same.")
@@ -1517,14 +1537,25 @@ local function Below(build)
     end
   end
 
-  UI.Show(part.putAll, affixes and (of or ready > 1))
+  local puts, asks = affixes and (of or ready > 1), affixes and build == BN.Build() and BN.MissingAffixes(build)[1]
+  -- next to the list with the kinds there's only room for all three when each one is smaller
+  local small = puts and missing > 0 and asks
+
+  UI.Show(part.putAll, puts)
+  part.putAll:Wide(small and 104 or 162, 22)
   part.putAll:Words(of and format("Stop (%d of %d)", at, of) or format("Enhance all (%d)", ready))
   part.putAll:Look(of and "quiet" or "main")
   part.putAll:Usable(of ~= nil or not BN.Gear.Putting())
   UI.Show(part.buyAll, missing > 0)
+  part.buyAll:Wide(small and 138 or 162, 22)
   part.buyAll:Words(format("Buy what's missing (%d)", missing))
   part.buyAll:ClearAllPoints()
-  part.buyAll:SetPoint("TOPLEFT", LEFT + (part.putAll:IsShown() and 166 or 0), -318)
+  part.buyAll:SetPoint("TOPLEFT", LEFT + (puts and (small and 108 or 166) or 0), -318)
+  UI.Show(part.askAll, asks)
+  part.askAll:Wide(small and 80 or 120, 22)
+  part.askAll:Words("Ask for them")
+  part.askAll:ClearAllPoints()
+  part.askAll:SetPoint("TOPLEFT", LEFT + (small and 250 or (puts and 166 or 0) + (missing > 0 and 166 or 0)), -318)
   local follows = tab == "echoes" and reads and build == BN.Build()
   local shelf = follows and #(BN.Little.Tomes(build)) or 0
 

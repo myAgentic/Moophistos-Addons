@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.3.4 Beta
+Bull Necessities by Moophisto 1.3.5 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,43 @@ Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, M
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.3.5 BETA
+
+- Pick your modules: the settings begin with a page that switches each module on or off. One that's off has no tab, does nothing by itself
+  any more, and Ebonhold's own windows come back for it. What it knows stays. Right next to it you choose for each window whether it's
+  Moophisto's or the other one: Echoes, ash tree, prestige, the looks of your gear, affix forge, vendors, friends, auction house, banks and
+  mailbox. A right-click on a tab of the small bar switches that module off, too.
+- "You can only be in 10 channels at a time": Moophisto's addons used up to five of them. Now two are enough, and they stay out of any
+  other when you're in more than six already. So there's room again for Trade and whatever else you want to join.
+- Moomog knows whole sets: "Whole sets" at the top has more than 600 armor sets of the game, for your class first. One click puts all of one
+  on your character in the mirror, also what you don't have yet, and "Only mine" shows those that you have. "Save what you see as a set"
+  keeps what you've put together yourself, for all of your characters, and one click puts it on again.
+- Ask for affixes: the affixes of your build, the affix forge and the auction house's page for V affixes have a button that asks other
+  players for what you're missing. Tick the ones that you want, say how much gold you pay, or leave that empty and they tell you a price.
+  You see the line first, and one click sends it to the world chat or to your guild.
+- "Enhance" follows your build piece by piece: each piece of your gear gets the affix that the build has on the same one, also one that it
+  has on several. The question before it names every place, so you can hold it next to the build. A piece that's done isn't offered another
+  affix any more, and when you pick one yourself it says what your build has there. When nobody has seen where a build has its affixes, it
+  says that, too.
+- Offers and requests stay, in Moophisto's Tradesman Panel: services, player market and DP market keep them for three days after a player has
+  logged off, marked as offline. "Leave a message" goes out by itself as soon as they're back.
+- Auto-sell list, in Moophisto's Tradesman Panel under Sell: things that you never want to keep are sold or disenchanted by themselves after a
+  fight. The loot of the Violet Hold is ready for a tick, with what a vendor pays and what its dust brings. Anything else can go on it, too.
+- Toolbelt: "Sell by itself" also sells whenever your bags are nearly full, without a fight. A second tick makes that the only time.
+- Moophisto rolls the dice when an orb is spent. He cheers when the new choice has an Echo of your build, and he's sad when it hasn't. A click
+  puts him away, and the settings have a tick for it.
+- The pointer does two things at once: Moovelong and the call board routes go on leading you while Echoes are picked or rolled again. What
+  goes on besides has a small line of its own below it.
+- Moo's Piggy Bank shows the gold of your other characters again. It said 0 for all of them, because the game says that at every logout. Log
+  in with each of them once, then it's right.
+- Shift-click works in the game's own chat again. A link vanished there when your line was still empty. In Moo Chat it also puts in players'
+  names, quests and achievements now.
+- Moo Chat: Main has the world chat now, too. The tick "World in Main" on that page takes it out again.
+- Moo Chat: "Invite" makes a sound, and the talk says what becomes of it: invited, joined, declined, in a group already or not online.
+- Some players with a French game saw empty windows. One word or one button that a game doesn't take can't empty a whole window any more. When
+  something is missing, the window says so. Is one still empty for you? Then click "Ideas or bugs?" and send me that text.
 
 
 NEW IN 1.3.4 BETA
@@ -179,7 +216,7 @@ Yes. In the game's key bindings you can set a key for Yes and one for No.
                         Healer and the teleport to the next one, joining the dungeon finder for a dungeon contract, giving up a dungeon's
                         unfinished board contracts when you leave it, and the guide's quests
   Off until you say so  buying the skill tree, because that can't be taken back, swapping Echoes with orbs, learning talents, and selling
-                        between fights
+                        by itself
   Always asks           contracts that work only once for your whole account, like those for a Torment, and whatever destroys something
 
 A No counts: a contract that you've refused or given up stays away, and doesn't come back a minute later. /bull stop stops everything.
@@ -190,7 +227,8 @@ It never fights, walks or targets for you, never spends gold without asking, and
 THE POINTER
 
 Moophisto points to the next place, and the lines next to him say what to do there, how far it is and what it brings. When something is
-done, it goes on to the next one by itself. There's one gold button at most: that's what helps right now.
+done, it goes on to the next one by itself. There's one gold button at most: that's what helps right now. When something else goes on
+besides, like picking Echoes, that has a small line of its own below it, and he keeps leading you.
 
 He's a small figure that turns all the way around: the ring on the ground is gold when you're on the right way, red when you walk away from
 it, and green when you're there. In the settings you can have only his head and his arm, or only the arm.
@@ -217,6 +255,16 @@ THE WINDOWS
   window up to its title, and so does a double-click on its bar. Everything goes on meanwhile.
 
 
+PICK YOUR MODULES
+
+- You don't need all of it? The wheel at the top of each window opens the settings, and those begin with the modules. A click on one switches
+  it off: its tab goes, it does nothing by itself any more, and Ebonhold's own windows come back for it. Another click brings it back, with
+  everything that it knows. If you want something from one that's off, like with a command, it asks whether it should come back.
+- Moophisto's Tradesman Panel, Frostveil Finder and MooRanks are addons of their own, so your interface loads again for those. It asks before.
+  What you choose counts for all of your characters. The others get it with their next login.
+- At the right is whose windows open: Moophisto's, or Ebonhold's and the game's. Each one by itself, or all of them at once.
+
+
 THE TOUR, AND WALKTHROUGHS
 
 - After you log in it asks "Take the tour?". The tour goes once through every module in its real window, one short stop each, and takes about
@@ -233,7 +281,7 @@ THE TOUR, AND WALKTHROUGHS
 WINDOWS IN THE PLACE OF THE OLD ONES
 
 These come up when you'd open the old ones, with the same keys and buttons. The three dots on the small bar have them, too. Each has a button
-that shows the game's or Ebonhold's own window, and the settings have a tick for each.
+that shows the game's or Ebonhold's own window, and the first page of the settings has both to choose from.
 
 - Vendor. What he sells is one list: what you know already and what isn't for your class says so, and "Only what I can use" leaves those out.
   Click a thing and choose how many, or right-click it to buy one right away. What costs emblems or more than 1,000 gold asks first. When your
@@ -245,13 +293,15 @@ that shows the game's or Ebonhold's own window, and the settings have a tick for
   who don't have this addon you see what others have seen or told. "Follow this build" plays what they play. It also finds players, whispers,
   invites, and changes notes and ranks. /bull friends, /bull guild.
 - Moomog. Pick a place, click a look to try it on, drag the character to turn it around. The button says what all changes cost together.
-  Outfits are saved under a name. /bull moomog.
+  "Whole sets" has the armor sets of the game, and a click puts all of one on. "Save what you see as a set" keeps your own ones under a name,
+  up to 60, for all of your characters. /bull moomog.
 - My Echoes: what you have, what your build still lacks, and all that there are, with buttons to lock, to swap for an orb and to add one to
   your build. /bull mine.
 - Ash tree: every skill with its price, your own steps in their order, and what you want next. A click picks it, nothing is bought without a
   question. /bull ash.
 - Affix forge: your gear, the affixes that fit, and "Enhance". It also learns affixes from old gear and makes legendary ones stronger with
-  Marks of Torment. /bull anvil.
+  Marks of Torment. "Ask for affixes" writes to the world chat or your guild for the ones that your build wants and you don't know. Somebody
+  who knows one can engrave it on a BoE of yours for 200g, you take it out again for 1,000g, and then you know it, too. /bull anvil.
 - Prestige: your rank, what the next one brings, what to do before, and what stays. A tick buys your skill tree back afterwards. /bull prestige.
 
 
@@ -399,7 +449,8 @@ BY THE TOMES
   orb is one new choice. When a choice has nothing for your build it rolls again, or keeps a good Echo and forgets a poorer one instead. Each
   step has a No, and "Stop" ends it. "Keep" is for those that stay in any case, "Orbs that stay" for orbs that you want to save. With "Ask me
   at level 80" it asks whether to use your orbs when you have three or more, after a fight and outside of dungeons. No orb is ever spent
-  without your Yes. What's forgotten is gone for good. The orbs are a number like your ashes, nothing that you'd find in your bags.
+  without your Yes, and Moophisto rolls the dice for each one. What's forgotten is gone for good. The orbs are a number like your ashes,
+  nothing that you'd find in your bags.
 - Echoes for your next life: Ebonhold has up to six places that keep an Echo when a life ends, one more for each milestone of Soul Ashes. This
   fills them for you. First come the important ones: those that the player of your build keeps, or the ones that you've marked with the
   padlock while you change a build, or without any marks those that most players of your class keep. When you have none of them it locks the
@@ -458,8 +509,9 @@ TOOLBELT
   profession shows where to get what it wants. More than five at once are only taken after a question, and so is giving up all of them.
 - "Vendor" says what gets sold: only junk, junk and old gear, all gear up to blue, or whatever you choose. The list at the right shows
   what would go right now and what it brings. A click puts something on the list "Never", a right-click on "Always". The rules work with
-  every merchant, and with the Vendor book from anywhere. With the tick "Sell by itself between fights" it sells after a fight, when eight
-  things have come together or your bags are nearly full, four seconds before with a No. It repairs, too.
+  every merchant, and with the Vendor book from anywhere. With the tick "Sell by itself" it sells after a fight, when eight things have come
+  together, and whenever your bags are nearly full, also without a fight, four seconds before with a No. The tick next to it leaves only
+  full bags as a reason. Never while your mail, a bank, a trade, the auction house or a merchant is open. It repairs, too.
 - "Auto loot" is for Scavenger's Eye: for each quality leave, take, disenchant or destroy, and which kinds of things. Before it destroys
   anything better than gray it asks.
 - "Affixes" has two lists. "All affixes" is what your class can have, with your rank, dropdowns and a search, "Enhance" for the gear
@@ -475,6 +527,8 @@ TOOLBELT
 - For BoEs you can say from which to which item level they're saved. And if you have Enchanting, "Disenchant gear" does the same for gear
   that becomes dust instead of being sold: pick how good it may be and the item levels. It waits on a list of its own, and after a fight
   the pointer has a button for the next piece. The game wants one click of yours for each, so it can't happen all by itself.
+- "Auto-sell list" is for single things that you never want to keep, whatever the rules say: tick them once, and each one is sold or
+  disenchanted. The loot of the Violet Hold is on it ready to be ticked. It's a page in Moophisto's Tradesman Panel.
 - These are Ebonhold's own switches, so its windows always show the same. There's a tick if you'd rather have those.
 
 
@@ -530,14 +584,16 @@ FROSTVEIL FINDER
 MOO CHAT
 
 - Every whisper gets a talk of its own at the left, the newest on top, and the number says how many lines you haven't read.
-- The tabs at the top have everything else. Main is all of it in one: whispers, what's said nearby, your guild, your group and what the game
-  says. A click on a name or on [Guild] opens that talk. World, General, Trade and other channels only have their own tabs, because they'd
-  bury the rest. Game has loot, experience and messages of the server and of other addons.
+- The tabs at the top have everything else. Main is all of it in one: whispers, what's said nearby, your guild, your group, the world chat and
+  what the game says. A click on a name or on [Guild] opens that talk. General, Trade and other channels only have their own tabs, because
+  they'd bury the rest. If the world chat does that, too, take the tick off "World in Main". Game has loot, experience and messages of the
+  server and of other addons.
 - Enter opens it in the tab that you were in last, also after a logout. Type, Enter again, and it's sent. In front of the line it says who's
   going to read it: in Main that's the one that you've written to last, and the Tab key takes the next one. Escape leaves the line, Up brings
-  back what you've sent, and Shift-click puts an item in.
+  back what you've sent, and Shift-click puts something in: items, Echoes, spells, quests, achievements and the names of players.
 - The number at the end of the line counts the letters, 250 fit into one message. A longer text goes out as two, or as many as it takes, up to
   ten, and the line above says how many. It's always cut between two words, and links count with the whole code behind them.
+- "Invite" at the top of a talk asks that player into your group. The talk says what becomes of it, and you hear it.
 - R answers whoever has whispered last. "Whisper" in the game's menus opens the talk here, and so does Moophisto's Tradesman Panel.
 - Commands work in the same line, so you see what you type: /roll, /dance or /reload run when you press Enter. /g, /p, /w Name or a
   channel's number switch to that talk, like in the game. For /cast, /target, /logout and the like the game wants its own line. That one
@@ -578,20 +634,21 @@ MOOPHISTO'S TRADESMAN PANEL, PROFESSIONS AND MOORANKS
 
 GOOD TO KNOW
 
-- Players with this addon talk through a hidden chat channel, BullHerd. Its lines don't show up in your chat, and you're only in it when
-  there's a reason: you look at builds of others, you share one, or somebody has to be asked for a call board. Everybody in it can read
-  what's shared: builds that you share, places of call boards, and what you play at level 80, because that's what the builds here learn
-  from. The tick "Share what I play, and see what others play" in the settings switches that last one off, and then you don't get theirs
-  either.
+- Players with this addon talk through MooHerd, a hidden chat channel that all of Moophisto's addons share. Its lines don't show up in your
+  chat. Everybody in it can read what's shared: builds that you share, places of call boards, and what you play at level 80, because that's
+  what the builds here learn from. The tick "Share what I play, and see what others play" in the settings switches that last one off, and
+  then you don't get theirs either.
+- Until February an older channel, BullHerd, is used next to it, so that players with older versions see you, too. But only while you're in
+  six channels or fewer, so there's always room for yours.
 - Your other addons can stay. But two addons that take Echoes get in each other's way, and so do two that buy the skill tree. When both are
   switched on, the pointer asks which one stays.
 - The places of creatures are from the original game. Ebonhold has changed some.
 - The names of Echoes, creatures, zones and items stay the way the game says them, also when you've picked another language.
 - Does your game run in another language? Then it asks you once for each dungeon whether it's the right one, because it only knows their
   English names.
-- How many players use this addon is counted through another hidden chat channel, MooHerd, which all of Moophisto's addons share. "So far"
-  is a good guess, because there's no list anywhere. A right-click on the number takes you out of it.
-- Messages from Moophisto come through that channel, too, and players pass them on to those who come online later. He puts a seal under each
+- How many players use this addon is counted in MooHerd, too. "So far" is a good guess, because there's no list anywhere. A right-click on
+  the number takes you out of that channel.
+- Messages from Moophisto come through it, too, and players pass them on to those who come online later. He puts a seal under each
   one that only he can make, so nobody else can send one. They're only text, and an address in one is only there to copy.
 - The signs that let two players find each other's characters are made of a secret word that only those two have, so nobody else can tell
   from them which characters belong together.

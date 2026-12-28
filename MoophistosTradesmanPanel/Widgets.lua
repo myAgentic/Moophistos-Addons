@@ -621,8 +621,12 @@ function UI.Flat(parent, x, y, width, onClick)
 end
 
 -- Some things only happen when you click on a button of the game's own kind. So one of those lies on top of ours as long as the mouse is there, and it's gone
--- during a fight. macro() is what the click does, or nil when there's nothing to do. after: runs with each click.
+-- during a fight. macro() is what the click does, or nil when there's nothing to do. It's asked again and again while the mouse stays, so the same place has
+-- the click for the next thing. after: runs with each click.
 local cover
+local under                             -- our button that the mouse is on: { button, macro, after }
+local LOOKS_AGAIN = 0.2
+local watch, since = CreateFrame("Frame"), 0
 
 local function Uncover()
   if cover and cover:IsShown() and not InCombatLockdown() then
@@ -631,40 +635,75 @@ local function Uncover()
   end
 end
 
+local function Lay()
+  if InCombatLockdown() then
+    return
+  end
+
+  local text = under.macro()
+
+  if not text then
+    return Uncover()
+  elseif not cover then
+    cover = CreateFrame("Button", "MoophistosTradesmanCover", UIParent, "SecureActionButtonTemplate")
+    cover:RegisterForClicks("LeftButtonUp")
+    cover:SetAttribute("type1", "macro")
+    cover:SetScript("OnLeave", Uncover)
+    cover:HookScript("OnClick", function(self)
+      local after = self.after
+
+      Uncover()
+      since = 0
+
+      if after then
+        after()
+      end
+
+      TP.After(0.5, TP.Turn)
+    end)
+    TP.On("PLAYER_REGEN_DISABLED", Uncover)
+  end
+
+  local button = under.button
+  local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  local x, y = button:GetCenter()
+
+  cover.after = under.after
+  cover:SetAttribute("macrotext1", text)
+  cover:SetFrameStrata("TOOLTIP")
+  cover:SetWidth(button:GetWidth() * scale)
+  cover:SetHeight(button:GetHeight() * scale)
+  cover:ClearAllPoints()
+  cover:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
+  cover:Show()
+end
+
+watch:Hide()
+watch:SetScript("OnUpdate", function(self, elapsed)
+  since = since + elapsed
+
+  if since < LOOKS_AGAIN then
+    return
+  end
+
+  since = 0
+
+  if under and under.button:IsVisible() and MouseIsOver(under.button) then
+    TP.Safe(Lay)
+  else
+    under = nil
+    Uncover()
+    self:Hide()
+  end
+end)
+
 function UI.Cover(button, macro, after)
-  button:HookScript("OnEnter", function(self)
-    local text = not InCombatLockdown() and macro()
+  local one = { button = button, macro = macro, after = after }
 
-    if not text then
-      return
-    elseif not cover then
-      cover = CreateFrame("Button", "MoophistosTradesmanCover", UIParent, "SecureActionButtonTemplate")
-      cover:RegisterForClicks("LeftButtonUp")
-      cover:SetAttribute("type1", "macro")
-      cover:SetScript("OnLeave", Uncover)
-      cover:HookScript("OnClick", function()
-        Uncover()
-
-        if cover.after then
-          cover.after()
-        end
-
-        TP.After(0.5, TP.Turn)
-      end)
-      TP.On("PLAYER_REGEN_DISABLED", Uncover)
-    end
-
-    local scale = self:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local x, y = self:GetCenter()
-
-    cover.after = after
-    cover:SetAttribute("macrotext1", text)
-    cover:SetFrameStrata("TOOLTIP")
-    cover:SetWidth(self:GetWidth() * scale)
-    cover:SetHeight(self:GetHeight() * scale)
-    cover:ClearAllPoints()
-    cover:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
-    cover:Show()
+  button:HookScript("OnEnter", function()
+    under, since = one, 0
+    Lay()
+    watch:Show()
   end)
   button:HookScript("OnHide", Uncover)
 end

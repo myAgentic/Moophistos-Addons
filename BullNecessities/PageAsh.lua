@@ -257,7 +257,7 @@ function page.build(frame)
   UI.Tip(part.auto, "Buy them for me as soon as I can pay", "The same tick as on the page Skill tree: first the steps of your saved tree come back, then what you've picked here, in this order. You see it five seconds before, with a No.")
   part.steps = UI.Button(frame, "My saved trees", INNER - 270, last, 132, function() BN.OpenPage("tree") end, "quiet", 24)
   UI.Tip(part.steps, "My saved trees", "The page Skill tree: every step that you buy is written down, and after a prestige one click buys it back.")
-  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 132, last, 132, function() BN.Original("tree") end, "quiet", 24)
+  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 132, last, 132, function() BN.Switch.Theirs("ash") end, "quiet", 24)
   UI.Tip(part.theirs, "Ebonhold's window", "Its own skill tree, for the stars of your class and for choices between several.")
 end
 

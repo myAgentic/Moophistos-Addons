@@ -154,7 +154,7 @@ local function Ask(name, texts, since)
 end
 
 function Later.Offer(name, texts)
-  if BN.opt.chat then
+  if BN.Does("chat") then
     Ask(Known(name) or name, texts, GetTime())
   end
 end
@@ -170,7 +170,7 @@ end
 
 -- everything that you whisper, in here or in the game's own line
 hooksecurefunc("SendChatMessage", function(text, kind, _, to)
-  if not mine and kind == "WHISPER" and type(text) == "string" and type(to) == "string" and to ~= "" and BN.ready and BN.opt.chat then
+  if not mine and kind == "WHISPER" and type(text) == "string" and type(to) == "string" and to ~= "" and BN.ready and BN.Does("chat") then
     local key = lower(to)
 
     sent[key] = sent[key] or {}
@@ -225,7 +225,7 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
 
       sent[small] = nil
 
-      if list[1] and BN.opt.chat then
+      if list[1] and BN.Does("chat") then
         -- is he there with another character?
         BN.People.Instead(name, function(other)
           if other then

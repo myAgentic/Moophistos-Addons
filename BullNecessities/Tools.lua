@@ -283,7 +283,9 @@ local function Owned()
 end
 
 function Tools.BarIsOn()
-  if BN.opt.bar == "auto" then
+  if not BN.Switch.On("belt") then
+    return false
+  elseif BN.opt.bar == "auto" then
     return Owned() >= ENOUGH
   end
 

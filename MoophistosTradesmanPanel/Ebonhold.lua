@@ -90,6 +90,20 @@ function TP.Owns(what)
   return state.owned[what] and true or false
 end
 
+-- The Toolbelt's vendor sells these items from anywhere, by their numbers, and nothing else. Returns false when it can't be asked.
+function TP.SellIds(ids)
+  local send, codes = Part("sendToServer"), Part("CS")
+
+  if #ids == 0 or type(send) ~= "function" or type(codes) ~= "table" or not codes.REQUEST_TOOLBELT_SELL then
+    return false
+  end
+
+  -- no qualities, no kinds, not everything: only what's named
+  Call(send, codes.REQUEST_TOOLBELT_SELL, "q:0|t:0|all:0|never:|always:" .. table.concat(ids, ","))
+
+  return true
+end
+
 -- what the game says when one of them has opened, and the window that belongs to it
 local OPENS = { bank = { "BANKFRAME_OPENED", "BankFrame" }, mail = { "MAIL_SHOW", "MailFrame" }, auction = { "AUCTION_HOUSE_SHOW", "AuctionFrame" },
   vendor = { "MERCHANT_SHOW", "MerchantFrame" }, guildBank = { "GUILDBANKFRAME_OPENED", "GuildBankFrame" } }

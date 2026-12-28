@@ -24,9 +24,11 @@ local FITS = {
 local THERE = { seen = 9, learned = 20, area = 60, crowd = 45 }
 
 local strip, soon, pin
+local beside                            -- a smaller strip that hangs on the pointer, for what there is to do besides
 local guide, sign                       -- who points, and the picture that's there instead when the hand alone has nothing to point at
 local since = 0
 local view                              -- what it shows
+local extra                             -- and what's on the small one next to it, while he leads you
 local mode
 
 -- Modes: "routes", "level", "farm", "frost", "portal" or "lead". One at a time, because there's only one hand to point with.
@@ -122,7 +124,13 @@ local function Idle()
   local some = count and count.left > 0
   local route = some and { "Start the route", function() BN.Routes.Begin(zone) end, "Moo's Routes: Moophisto points from one contract to the next." } or nil
 
-  if UnitLevel("player") < 80 then
+  -- only what's switched on
+  if not BN.Switch.On("routes") or not BN.Switch.On("level") then
+    local two = not BN.Switch.On("routes") and BN.Switch.On("level") and { "Start Moovelong", function() BN.Level.Begin() end, "Moovelong: one step after the other, up to level 80." } or
+      BN.Switch.On("routes") and route or nil
+
+    return { title = "Grazing", line = "Nothing is on, pick what you want to do", button = two, other = { "All modules", function() BN.OpenPage() end, "Opens the window." }, sign = "Head" }
+  elseif UnitLevel("player") < 80 then
     return { title = "Grazing", line = some and BN.Plural(count.left, "call board contract") .. (count.left == 1 and " waits here" or " wait here") or "Nothing is on, pick what you want to do", button = {
       "Start leveling", function() BN.Level.Begin() end, "Moovelong: one step after the other, up to level 80." }, other = route or { "Show builds", function()
         BN.OpenPage("tomes") end, "By the Tomes: which Echoes, talents and gear you want." }, sign = "Head" }
@@ -135,32 +143,43 @@ local function Idle()
     "Head" }
 end
 
--- What it says, and whether that matters even when nothing is on: a choice of Echoes on the screen comes first, then the dungeon finder at work, then
--- a skill tree to buy back, talent points for your build, and then what you've started.
+-- where you go: the dungeon finder at work, or what you've started
+local function Way()
+  if BN.Finder.On() then
+    return BN.Level.Show() or BN.Finder.Show()
+  elseif mode == "routes" then
+    return BN.Routes.Show()
+  elseif mode == "level" then
+    return BN.Level.Show()
+  elseif mode == "farm" then
+    return BN.Farm.Show()
+  elseif mode == "frost" then
+    return BN.Frost.Show()
+  elseif mode == "portal" then
+    return BN.Portals.Show()
+  elseif mode == "lead" then
+    return BN.Lead.Show()
+  end
+end
+
+-- What it says, whether that matters even when nothing is on, and what there is to do besides. The way always stays on the pointer: a choice of Echoes, orbs that are spent, a skill tree to buy
+-- back and talent points for your build hang below it meanwhile. Without a way they're on the pointer themselves.
 local function View()
   if mode and UnitIsDeadOrGhost("player") then
     return BN.DeadView(), true
   end
 
-  local now = BN.Echoes.Show() or BN.Finder.On() and (BN.Level.Show() or BN.Finder.Show()) or BN.Tree.Show() or BN.Talents.Show()
+  local way = Way()
+  -- on the way to level 80 the tree is a step of its own
+  local more = BN.Echoes.Show() or not (way and way.step == "tree") and BN.Tree.Show() or BN.Talents.Show()
 
-  if now then
-    return now, true
-  elseif mode == "routes" then
-    return BN.Routes.Show() or Idle(), true
-  elseif mode == "level" then
-    return BN.Level.Show() or Idle(), true
-  elseif mode == "farm" then
-    return BN.Farm.Show() or Idle(), true
-  elseif mode == "frost" then
-    return BN.Frost.Show() or Idle(), true
-  elseif mode == "portal" then
-    return BN.Portals.Show() or Idle(), true
-  elseif mode == "lead" then
-    return BN.Lead.Show() or Idle(), true
+  if way then
+    return way, true, more
+  elseif more then
+    return more, true
   end
 
-  return Idle(), false
+  return Idle(), mode ~= nil
 end
 
 function BN.Target()
@@ -209,6 +228,9 @@ local function Turn(_, elapsed)
   end
 end
 
+-- what's done for you on the way, and has nothing to do with it
+local BESIDES = { echo = true, swap = true, talents = true, tree = true, tomes = true, sell = true, dust = true }
+
 -- gold is only for what brings you on
 local QUIET = { ["Another place"] = true, ["No, go on"] = true, Stop = true, ["Start over"] = true, ["Not yet"] = true, ["Not now"] = true, ["Skip it"] = true, ["Leave it on"] = true,
   ["Not here"] = true }
@@ -217,7 +239,7 @@ local function Press(button, action)
   if action and (not button.action or button.action[1] ~= action[1]) then
     button.since = GetTime()
     button:Words(action[1])
-    button:Look(action[1] == "Really not here?" and "danger" or button == strip.one and not QUIET[action[1]] and "main" or "quiet")
+    button:Look(action[1] == "Really not here?" and "danger" or (button == strip.one or button == beside.one) and not QUIET[action[1]] and "main" or "quiet")
   end
 
   button.action = action
@@ -232,7 +254,7 @@ local function Place()
   if type(at) == "table" and at[1] then
     strip:SetPoint(at[1], UIParent, at[2], at[3], at[4])
   else
-    strip:SetPoint("TOP", UIParent, "TOP", 0, -60)
+    strip:SetPoint("TOP", UIParent, "TOP", 0, -86)
   end
 end
 
@@ -244,6 +266,7 @@ local function Layout()
   strip:SetScale(BN.opt.scale / 100)
   -- locked: a click goes through it to the world, but its buttons still work
   strip:EnableMouse(not BN.opt.lock)
+  beside:EnableMouse(not BN.opt.lock)
   soon:SetScale(BN.opt.scale / 100)
 
   for _, art in ipairs({ guide, sign }) do
@@ -314,20 +337,60 @@ local function Buttons(small, x, high, one, two)
   return not small and (one or two) and ROW or 0
 end
 
+-- What there is to do besides, below the pointer, or above it when that's the edge of the screen
+local function Besides(small, x)
+  UI.Show(beside, extra)
+
+  if not extra then
+    return
+  end
+
+  local wide = strip:GetWidth() - x + 10
+  local room = wide - 20
+  local one, two = extra.button, not small and extra.other or nil
+  local color, words = extra.late and UI.EMBER or UI.GREY, extra.line or ""
+  local _, low = MooSize.Rect(strip)
+
+  one = not (small and one and QUIET[one[1]]) and one or nil
+  beside:SetWidth(wide)
+  beside.title:SetWidth(room)
+  beside.line:SetWidth(room)
+  Fit(beside.title, room, extra.own, extra.title or "", extra.brief or false)
+  Fit(beside.line, room, false, color .. words .. "|r", extra.less and color .. extra.less .. "|r" or false)
+  Press(beside.one, one)
+  Press(beside.two, two)
+  beside.one:ClearAllPoints()
+  beside.one:SetPoint("TOPLEFT", 10, small and -21 or -38)
+  beside.one:Wide(small and 100 or 112, small and 16 or 19)
+  beside.two:ClearAllPoints()
+  beside.two:SetPoint("TOPLEFT", one and 128 or 10, -38)
+  UI.Show(beside.line, not small or not one)
+  beside:SetHeight(small and 40 or (one or two) and 63 or 39)
+  beside.above = low and low < 130 or false
+  beside:ClearAllPoints()
+
+  if beside.above then
+    beside:SetPoint("BOTTOMLEFT", strip, "TOPLEFT", x - 10, 3)
+  else
+    beside:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", x - 10, -3)
+  end
+end
+
 -- Where the bar goes: below the pointer, or above it when that's the edge of the screen. With the window open it hangs below that one, so that it
 -- never lies behind it.
 local function Hang()
   local to = BN.OverviewShown() and _G.BullNecessitiesWindow or strip:IsShown() and BN.WindowOver(strip) or strip
   local _, low = MooSize.Rect(to)
+  local more = to == strip and extra and beside:GetHeight() + 3 or 0
 
   soon:ClearAllPoints()
 
   if to == strip and not strip:IsShown() then
     soon:SetPoint("TOP", UIParent, "TOP", 0, -60)
   elseif low and low < 50 then
-    soon:SetPoint("BOTTOM", to, "TOP", 0, 4)
+    soon:SetPoint("BOTTOM", to, "TOP", 0, 4 + (beside.above and more or 0))
   else
-    soon:SetPoint("TOP", to, "BOTTOM", 0, -4)
+    soon:SetPoint("TOP", to, "BOTTOM", 0, -4 - (beside.above and 0 or more))
   end
 end
 
@@ -351,10 +414,10 @@ end
 
 -- A mistake in the words must never hide the bar that counts down, because that one has the No.
 local function Words()
-  local one, matters
+  local one, matters, more
 
-  if BN.Safe(function() one, matters = View() end) then
-    return one, matters
+  if BN.Safe(function() one, matters, more = View() end) then
+    return one, matters, more
   end
 
   return { title = "One moment", sign = "Head" }, true
@@ -367,7 +430,7 @@ local function Draw()
 
   local matters
 
-  view, matters = Words()
+  view, matters, extra = Words()
 
   local small = BN.opt.small
   local now = BN.SoonNow()
@@ -382,8 +445,9 @@ local function Draw()
     local far = view.target and BN.Far(view.target) and 48 or 0
     local room = wide - x - 10
     local high = small and LOW or HIGH + (note and NOTE or 0)
-    -- while something counts down, the only button is the one that says no. A trip can also begin right away, with the button that's there for it.
-    local free = not now or now.keep
+    -- While something counts down, the only button is the one that says no. A trip can also begin right away, with the button that's there for it, and what happens besides
+    -- doesn't change anything about your way.
+    local free = not now or now.keep or view ~= nil and BESIDES[now.key] and mode ~= nil
     local one, two = free and view.button or nil, free and view.other or nil
 
     one = not (small and one and QUIET[one[1]]) and one or nil
@@ -408,6 +472,7 @@ local function Draw()
     strip:SetHeight(high + Buttons(small, x, high, one, two))
     strip.bar:SetWidth(max(1, wide * min(1, view.bar or 0)))
     UI.Show(strip.bar, view.bar and view.bar > 0)
+    Besides(small, x)
   end
 
   UI.Show(soon, now)
@@ -487,6 +552,25 @@ local function Build()
       end
     end, name == "one" and "main" or "quiet", 20)
     UI.Tip(strip[name], function(self) return self.action and self.action[1] end, function(self) return self.action and self.action[3] end)
+  end
+
+  beside = CreateFrame("Frame", "BullNecessitiesBeside", strip)
+  beside:EnableMouse(true)
+  beside:Hide()
+  UI.Fill(beside, 0.075, 0.057, 0.1, 0.88)
+  UI.Edge(beside, 0.55)
+  beside.title = UI.Line(beside, "GameFontHighlight", 10, -7, 230)
+  beside.title:SetTextColor(0.98, 0.94, 0.86)
+  beside.line = UI.Line(beside, "GameFontHighlightSmall", 10, -23, 230)
+  UI.Tip(beside, function() return extra and extra.title end, function() return extra and extra.line end)
+
+  for _, name in ipairs({ "one", "two" }) do
+    beside[name] = UI.Button(beside, "", 10, -38, 112, function(self)
+      if self.action and GetTime() - (self.since or 0) >= FRESH then
+        self.action[2]()
+      end
+    end, name == "one" and "main" or "quiet", 19)
+    UI.Tip(beside[name], function(self) return self.action and self.action[1] end, function(self) return self.action and self.action[3] end)
   end
 
   strip.hide = CreateFrame("Button", nil, strip)
@@ -677,6 +761,11 @@ BN.Start(function()
   -- goes on with what was on at the last logout
   BN.After(4, function()
     local strip = BN.opt.strip
+
+    -- its module has been switched off, maybe on another character
+    if BN.me.mode and not BN.Switch.On(BN.me.mode) then
+      BN.me.mode = nil
+    end
 
     if BN.me.mode == "level" then
       BN.Level.Begin()

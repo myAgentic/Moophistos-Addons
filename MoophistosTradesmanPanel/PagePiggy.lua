@@ -267,10 +267,17 @@ local function RefreshGold()
   local warband, more = TP.Warband(), TP.Surplus()
   local can = TP.AtBank() or TP.Owns("bank")
 
+  local unknown = false
+
+  for _, one in ipairs(list) do
+    unknown = unknown or not one.money
+  end
+
   table.insert(list, 1, { name = UI.GOLD .. "Moo's Piggy Bank|r", money = warband.gold, seen = warband.seen })
   gold.list:Set(list)
   gold.sum[2]:SetText(TP.Money(sum))
   gold.warn:SetText(TP.NearCap() and UI.ORANGE .. "A character can't carry more than 214,748 gold. Put some of it away!|r"
+    or unknown and "Is there a \"?\"? Log in with that character once, then its gold is here, too."
     or "A character can carry 214,748 gold, the bank holds more. A right-click takes a deleted one off the list.")
   gold.bank:SetText(not TP.HasWarband() and "Ebonhold's Warband bank isn't there. Is Ebonhold's own addon switched on?"
     or not warband.seen and "Open a bank once, then I know what's in it." or not warband.open

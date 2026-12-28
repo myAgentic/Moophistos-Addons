@@ -70,7 +70,9 @@ end
 
 -- the hand goes from one to the next. spot: begins with this one
 function Frost.Begin(spot)
-  if not There() then
+  if BN.Switch.Blocks("frost") then
+    return
+  elseif not There() then
     return BN.OpenPage("frost")
   end
 

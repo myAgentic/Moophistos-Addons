@@ -28,7 +28,7 @@ TP.SERVICES = {
 }
 TP.POST_PLACES, TP.POST_LETTERS = PLACES, LETTERS
 
-local posts = {}                        -- of others, by "name/place": { who, place, category, gold, each, since, heard, text }
+local posts = {}                        -- of others, by "name/place": { who, place, category, gold, each, since, heard, text, away = since when he's offline }
 local hidden = {}                       -- players whose posts you don't want to see, until you log out
 
 -- one line without anything that the game or this list reads as a sign of its own
@@ -72,7 +72,7 @@ local function Count()
   return count
 end
 
-Channel.Counts(Count)
+Channel.Keeps(posts)
 
 for place = 1, PLACES do
   Channel.Post("offer" .. place, function()
@@ -174,7 +174,7 @@ function TP.Posts(category, words)
   end
 
   for _, post in pairs(posts) do
-    if not hidden[post.who] then
+    if not hidden[post.who] and (not post.away or TP.opt.offline) then
       Add(post)
     end
   end
@@ -184,6 +184,8 @@ function TP.Posts(category, words)
       return a.mine or false
     elseif a.mine then
       return a.place < b.place
+    elseif (a.away or 0) ~= (b.away or 0) then
+      return TP.Sooner(a, b)
     elseif a.since ~= b.since then
       return a.since > b.since
     elseif a.who ~= b.who then
@@ -212,8 +214,18 @@ Channel.On("offer", function(rest, sender)
 
   if posts[key] or Count() < LIST then
     posts[key] = { who = sender, place = place, category = TP.SERVICES[category] and category or #TP.SERVICES, gold = gold,
-      each = each == "1", since = time() - min(minutes, 100000) * 60, heard = GetTime(), text = text }
+      each = each == "1", since = Channel.Time() - min(minutes, 100000) * 60, heard = GetTime(), text = text, away = Channel.Away() }
     TP.Changed()
+
+    -- The same one of somebody who's offline: that's another character of this player.
+    for other, post in pairs(Channel.Away() and {} or posts) do
+      if post.away and post.text == text and post.gold == gold and post.who ~= sender then
+        posts[other] = nil
+        TP.DropHeld(post.who, "offer" .. post.place)
+      end
+    end
+
+    return true
   end
 end)
 
@@ -225,29 +237,6 @@ Channel.On("gone", function(rest, sender)
     TP.Changed()
   end
 end)
-
-Channel.OnLeft(function(name)
-  for key, post in pairs(posts) do
-    if lower(post.who) == lower(name) then
-      posts[key] = nil
-      TP.Changed()
-    end
-  end
-end)
-
--- what hasn't been heard for a while is gone
-local function Sweep()
-  TP.After(5, Sweep)
-
-  local oldest = GetTime() - Channel.Again() * 2.6
-
-  for key, post in pairs(posts) do
-    if post.heard < oldest then
-      posts[key] = nil
-      TP.Changed()
-    end
-  end
-end
 
 -- Up to 1.4 every character had posts of its own. The newest three of all of them stay, those on the list first.
 local function Gather()
@@ -334,6 +323,4 @@ TP.OnStart(function()
       Channel.Want()
     end
   end
-
-  TP.After(5, Sweep)
 end)

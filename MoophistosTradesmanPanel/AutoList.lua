@@ -1,0 +1,392 @@
+-- The auto-sell list: things that you never want to keep. Each one of them is sold or disenchanted, by itself. With the Toolbelt's vendor that happens from anywhere, a moment after a fight, and without it
+-- at the next vendor. The game wants a click of yours for each thing that's disenchanted, so for those a button comes up, see PageAuto.lua. What could be worth more than that stays, and it says why.
+-- Loot.lua has lists that are ready, like the one of the Violet Hold.
+
+local _, TP = ...
+
+local floor = math.floor
+local concat, sort = table.concat, table.sort
+local format, match = string.format, string.match
+
+local SPELL = 13262                     -- Disenchant
+local COPY, THEIRS = 1000000, 56807     -- Gear of a Torment is a copy of the game's own, with its number and this on top. The game's own numbers end before the second one.
+local SETTLED, AGAIN = 2, 6             -- seconds until all of the loot is in the bags, and from one sale to the next one at least
+local APART = 3                         -- the same when Bull Necessities has just sold something
+local ANSWER = 2.5                      -- and until one can see what the server has taken
+local BEGINS = 1                        -- seconds until one can see that the server has begun to disenchant
+local TRIES = 2                         -- so often it may refuse a thing, then that one waits for a vendor
+
+-- What disenchanting gear of Northrend gives: quality, item level from, and { number of the material, how many of it on average }. The first line that fits counts.
+local DUST = {
+  { 4, 186, { { 34057, 1 } } },
+  { 3, 167, { { 34052, 1 } } },
+  { 3, 130, { { 34053, 1 } } },
+  { 2, 152, { { 34054, 4.1 }, { 34055, 0.33 }, { 34052, 0.03 } } },
+  { 2, 130, { { 34054, 2.6 }, { 34056, 0.33 }, { 34053, 0.03 } } },
+}
+
+-- the places of the body for each kind of gear
+local SLOTS = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = { 3 }, INVTYPE_CHEST = { 5 }, INVTYPE_ROBE = { 5 }, INVTYPE_WAIST = { 6 }, INVTYPE_LEGS = { 7 }, INVTYPE_FEET = { 8 },
+  INVTYPE_WRIST = { 9 }, INVTYPE_HAND = { 10 }, INVTYPE_FINGER = { 11, 12 }, INVTYPE_TRINKET = { 13, 14 }, INVTYPE_CLOAK = { 15 }, INVTYPE_WEAPON = { 16, 17 }, INVTYPE_WEAPONMAINHAND = { 16 },
+  INVTYPE_2HWEAPON = { 16 }, INVTYPE_WEAPONOFFHAND = { 17 }, INVTYPE_SHIELD = { 17 }, INVTYPE_HOLDABLE = { 17 }, INVTYPE_RANGED = { 18 }, INVTYPE_RANGEDRIGHT = { 18 }, INVTYPE_THROWN = { 18 },
+  INVTYPE_RELIC = { 18 } }
+
+TP.STAYS = { kept = "you keep it", protected = "on the Never list", wish = "on your wishlist", build = "your build wants it", affix = "it has a V affix",
+  better = "better than yours", set = "in an equipment set", skill = "for a disenchanter" }
+
+local loot                              -- number of an item -> its line in Loot.lua
+local refused = {}                      -- number of an item -> how often the server hasn't taken it
+local undusted = {}                     -- numbers of items that can't be disenchanted
+
+-- the number that an item has in the game itself
+local function Base(item)
+  local id = tonumber(item) or TP.Id(item)
+
+  return id and id >= COPY and id % COPY < THEIRS and id % COPY or id
+end
+
+TP.AutoBase = Base
+
+local function List()
+  TP.realm.auto = TP.realm.auto or {}
+
+  return TP.realm.auto
+end
+
+-- its line in one of the lists that are ready, or nil
+function TP.LootOf(item)
+  if not loot then
+    loot = {}
+
+    for _, list in ipairs(TP.LOOT) do
+      for _, one in ipairs(list[3]) do
+        loot[one[1]] = one
+      end
+    end
+  end
+
+  return loot[Base(item)]
+end
+
+-- "sell", "dust" or nil. A copy of a Torment counts like the item itself.
+function TP.Auto(item)
+  local id = TP.realm and Base(item)
+
+  return id and List()[id] or nil
+end
+
+function TP.SetAuto(item, what)
+  local id = Base(item)
+
+  List()[id], refused[id], undusted[id] = what, nil, nil
+  TP.Turn()
+end
+
+-- everything on the list: { number, ... }
+function TP.AutoIds()
+  local list = {}
+
+  for id in pairs(List()) do
+    list[#list + 1] = id
+  end
+
+  return list
+end
+
+-- can this character disenchant?
+function TP.CanDust()
+  local name = GetSpellInfo(SPELL)
+
+  return name ~= nil and GetSpellInfo(name) ~= nil
+end
+
+-- is it a thing that can become dust at all?
+function TP.Dusts(quality, place)
+  return quality ~= nil and quality >= 2 and quality <= 4 and SLOTS[place or ""] ~= nil
+end
+
+-- what the dust of a thing brings at the auction house after the fee, in copper, or nil when nobody knows
+function TP.DustWorth(quality, level)
+  for _, line in ipairs(DUST) do
+    if quality == line[1] and (level or 0) >= line[2] then
+      local sum = 0
+
+      for _, one in ipairs(line[3]) do
+        local price = TP.Fair(tostring(one[1]))
+
+        if not price then
+          return nil
+        end
+
+        sum = sum + TP.Net(price) * one[2]
+      end
+
+      return floor(sum)
+    end
+  end
+end
+
+-- Has it a higher item level than what this character wears there? What it can't wear at all isn't better, the game says that in red.
+local function Better(bag, slot, link)
+  local _, _, _, level, _, _, _, _, place = GetItemInfo(link)
+
+  if not level or not SLOTS[place or ""] or TP.Look(bag, slot).red then
+    return false
+  end
+
+  for _, spot in ipairs(SLOTS[place]) do
+    local worn = GetInventoryItemLink("player", spot)
+
+    if level > (worn and select(4, GetItemInfo(worn)) or 0) then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- in one of the game's own equipment sets?
+local function InSet(id)
+  for index = 1, GetNumEquipmentSets and GetNumEquipmentSets() or 0 do
+    for _, item in pairs(GetEquipmentSetItemIDs(GetEquipmentSetInfo(index)) or {}) do
+      if item == id then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- a question for Bull Necessities by Moophisto, when it's there
+local function Suite(what, ...)
+  local suite = _G.BullNecessities
+
+  if type(suite) == "table" and type(suite[what]) == "function" then
+    return suite[what](...)
+  end
+end
+
+-- Why a thing on the list stays all the same, a key of TP.STAYS, or nil
+local function Stays(bag, slot, link, key, what)
+  local id, kept = TP.Id(key), TP.Kept(key)
+  local why = kept == "protected" and Suite("Saves", id)
+
+  -- Bull Necessities puts a lot on that list by itself: what binds when it's equipped, what brings more at the auction house, what waits for the disenchanter. A line on this list here is a wish for just
+  -- that one thing, so it goes first. What's better than yours and what has a new affix stays for as long as the two ticks for that are set.
+  if why == "better" and TP.opt.autobetter or why == "affix" and TP.opt.autoaffix then
+    return why
+  elseif why and why ~= "own" and why ~= "board" then
+    kept = nil
+  end
+
+  if kept then
+    return kept
+  elseif TP.opt.autoaffix and TP.Affix(key) then
+    return "affix"
+  elseif TP.opt.autobetter and Better(bag, slot, link) then
+    return "better"
+  elseif InSet(id) then
+    return "set"
+  elseif what == "dust" and not TP.CanDust() and not TP.Look(bag, slot).bound then
+    return "skill"
+  end
+end
+
+-- What of the list is in the bags: three lists of { bag, slot, link, key, id, base, name, count, quality, level, texture, value, what }: to sell, to disenchant, and what stays, with why
+function TP.AutoFind()
+  local sell, dust, stays = {}, {}, {}
+  local can = TP.CanDust()
+
+  TP.EachItem(function(bag, slot, link, count, locked)
+    local key = TP.Key(link)
+    local id = TP.Id(key)
+    local what = List()[Base(id)]
+    local name, _, quality, level, _, _, _, _, place, texture = GetItemInfo(link)
+
+    if not what or not name or locked then
+      return
+    end
+
+    local one = { bag = bag, slot = slot, link = link, key = key, id = id, base = Base(id), name = name, count = count, quality = quality, level = level or 0, texture = texture,
+      value = TP.Vendor(link) * count }
+
+    one.why = Stays(bag, slot, link, key, what)
+
+    if one.why then
+      stays[#stays + 1] = one
+    elseif what == "dust" and can and TP.Dusts(quality, place) and not undusted[Base(id)] then
+      one.what = "dust"
+      dust[#dust + 1] = one
+    elseif one.value > 0 then
+      -- what's bound to somebody who can't disenchant is only good for a vendor
+      one.what = "sell"
+      sell[#sell + 1] = one
+    end
+  end)
+
+  return sell, dust, stays
+end
+
+-- the macro for your click: the next one, or nil while the last one is still going on
+local tried                             -- what the last click was for: { base, name, at = when you've clicked }
+local clickedAt = -99
+
+function TP.DustMacro()
+  if UnitCastingInfo("player") or LootFrame and LootFrame:IsShown() or UnitAffectingCombat("player") or GetTime() - clickedAt < BEGINS then
+    return nil
+  end
+
+  local _, dust = TP.AutoFind()
+  local one = dust[1]
+
+  if one then
+    tried = { base = one.base, name = one.name }
+
+    return format("/cast %s\n/use %d %d", GetSpellInfo(SPELL), one.bag, one.slot)
+  end
+end
+
+function TP.DustClicked()
+  clickedAt = GetTime()
+
+  if tried then
+    tried.at = GetTime()
+  end
+end
+
+TP.On("UI_ERROR_MESSAGE", function(text)
+  if tried and tried.at and GetTime() - tried.at < 4 and (text == SPELL_FAILED_CANT_BE_DISENCHANTED or text == SPELL_FAILED_CANT_BE_DISENCHANTED_SKILL) then
+    undusted[tried.base] = true
+    TP.Say(text == SPELL_FAILED_CANT_BE_DISENCHANTED and "%s can't be disenchanted, so it gets sold." or "Your Enchanting isn't high enough for %s, so it gets sold.", tried.name)
+    tried = nil
+    TP.Turn()
+  end
+end)
+
+-- Selling
+
+local soldAt = -99
+local open = {}                         -- what's open right now. What has just come out of the mail or a bank isn't loot.
+local waits = false
+
+for _, pair in ipairs({ { "MAIL_SHOW", "MAIL_CLOSED" }, { "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }, { "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }, { "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED" },
+  { "TRADE_SHOW", "TRADE_CLOSED" }, { "MERCHANT_SHOW", "MERCHANT_CLOSED" } }) do
+  TP.On(pair[1], function() open[pair[1]] = true end)
+  TP.On(pair[2], function()
+    open[pair[1]] = nil
+    TP.AutoSoon()
+  end)
+end
+
+local function Names(list)
+  local names, seen = {}, {}
+
+  for _, one in ipairs(list) do
+    if not seen[one.link] then
+      seen[one.link] = true
+      names[#names + 1] = one.link
+    end
+  end
+
+  return concat(names, ", ", 1, math.min(#names, 6)) .. (#names > 6 and format(" and %d more", #names - 6) or "")
+end
+
+-- Sells what's on the list and in the bags, with the Toolbelt's vendor. Returns false and why not. byHand: it was a click
+function TP.AutoSell(byHand)
+  if TP.AtVendor() then
+    local list = TP.AutoFind()
+
+    return #list > 0 and TP.SellItems(list, function(count, copper)
+      if count > 0 then
+        TP.Say("Sold from your auto-sell list: %s, for %s.", Names(list), TP.Money(copper))
+      end
+    end)
+  elseif not TP.Owns("vendor") then
+    return false, "You don't have the Toolbelt's vendor, so this waits for the next one that you talk to."
+  elseif UnitIsDeadOrGhost("player") or UnitAffectingCombat("player") then
+    return false, "Not while you fight."
+  elseif not byHand and (next(open) or GetTime() - soldAt < AGAIN or GetTime() - (Suite("SoldAt") or -99) < APART) then
+    return false, "One moment."
+  end
+
+  local list, dust, stays = TP.AutoFind()
+  local ids, known, go, twins = {}, {}, {}, {}
+
+  -- This vendor sells by the number of an item. So when one of them stays, the others like it wait for a vendor with a window, who takes single ones.
+  for _, others in ipairs({ dust, stays }) do
+    for _, one in ipairs(others) do
+      twins[one.id] = true
+    end
+  end
+
+  for _, one in ipairs(list) do
+    if not twins[one.id] and (byHand or (refused[one.base] or 0) < TRIES) then
+      go[#go + 1] = one
+
+      if not known[one.id] then
+        known[one.id] = true
+        ids[#ids + 1] = one.id
+      end
+    end
+  end
+
+  sort(ids)
+
+  if #go == 0 and #list > 0 and next(twins) then
+    return false, "One like it stays with you, and this vendor would take both. The next one with a window takes only the right one."
+  elseif #go == 0 or not TP.SellIds(ids) then
+    return false, "Nothing to sell."
+  end
+
+  local before = GetMoney()
+
+  soldAt = GetTime()
+  TP.After(ANSWER, function()
+    local gone = {}
+
+    for _, one in ipairs(go) do
+      if GetContainerItemLink(one.bag, one.slot) == one.link then
+        refused[one.base] = (refused[one.base] or 0) + 1
+      else
+        gone[#gone + 1] = one
+        refused[one.base] = nil
+      end
+    end
+
+    if #gone > 0 then
+      local copper = GetMoney() - before
+
+      TP.Say("Sold from your auto-sell list: %s%s.", Names(gone), copper > 0 and ", for " .. TP.Money(copper) or "")
+    end
+
+    TP.Turn()
+  end)
+
+  return true
+end
+
+-- a moment later, when all of the loot is there
+function TP.AutoSoon()
+  if waits or not TP.opt or not TP.opt.autosell or not TP.realm or next(List()) == nil then
+    return
+  end
+
+  waits = true
+  TP.After(SETTLED, function()
+    waits = false
+
+    if not next(open) and TP.Owns("vendor") and not UnitAffectingCombat("player") then
+      TP.AutoSell()
+    end
+  end)
+end
+
+TP.On("PLAYER_REGEN_ENABLED", function() TP.AutoSoon() end)
+TP.On("BAG_UPDATE", function() TP.AutoSoon() end)
+-- a trip closes all windows
+TP.On("PLAYER_ENTERING_WORLD", function()
+  for name in pairs(open) do
+    open[name] = nil
+  end
+end)

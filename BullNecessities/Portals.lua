@@ -286,7 +286,7 @@ end
 local function Trip()
   local one = target
 
-  if on and BN.opt.portaltrip and one and one.trip and not BN.HasSoon("trip") then
+  if on and BN.Does("portaltrip") and one and one.trip and not BN.HasSoon("trip") then
     BN.Soon({ key = "trip", keep = true, text = "Teleporting to " .. one.trip.short, why = "the next portal is near it", seconds = BN.opt.pause, can = BN.CanGo, run = function()
       if on and one.trip then
         BN.Go(one.trip)
@@ -355,6 +355,10 @@ end
 
 -- one: the one that he leads you to first
 function Portals.Begin(one)
+  if BN.Switch.Blocks("portal", function() Portals.Begin(one) end) then
+    return
+  end
+
   on, first, target = true, one and one.id or nil, one
 
   if one then

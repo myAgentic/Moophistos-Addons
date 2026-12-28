@@ -1065,6 +1065,10 @@ end
 -- What the pointer says as long as there's something to buy, above all after a prestige. Not when it's bought for you anyway, and not after a "Not now". New ashes come with
 -- an offering or a death, so from level 15 on it waits until they're enough for several steps.
 function Tree.Show()
+  if not BN.Switch.On("tree") then
+    return nil
+  end
+
   local rival = Tree.Path() and Tree.Buys() and BN.RivalView("tree", "adds nodes", function() Book().buy = false end)
 
   if rival then
@@ -1147,7 +1151,7 @@ end
 
 -- does it buy by itself?
 function Tree.Buys()
-  return Book().buy or false
+  return BN.Switch.On("tree") and Book().buy or false
 end
 
 local function Auto()

@@ -199,9 +199,14 @@ local function Spared()
   return goal ~= nil and goal.id ~= nil and not BN.Owns("callboard")
 end
 
+-- the call board's contracts are a matter of two modules
+local function Gives()
+  return BN.opt.giveup and (BN.Switch.On("routes") or BN.Switch.On("level"))
+end
+
 -- Out of the finder's dungeon. What the board wanted from here goes back first.
 function BN.LeaveDungeon()
-  local here = BN.opt.giveup and BN.Board() and not Spared() and BN.InDungeon()
+  local here = Gives() and BN.Board() and not Spared() and BN.InDungeon()
   local visit = here and Visit(here, BN.me.visit and Same(BN.me.visit, here) and BN.me.visit or nil)
   local list = visit and Unfinished(visit) or {}
 
@@ -309,7 +314,7 @@ end
 local function Early()
   local waited, list = GetTime() - since, {}
 
-  if BN.me.early or IsInInstance() or waited < SETTLED or not BN.opt.dungeons then
+  if BN.me.early or IsInInstance() or waited < SETTLED or not BN.Does("dungeons") then
     BN.StopSoon("early")
     return
   end
@@ -363,7 +368,7 @@ local function Look()
     Inside(here)
   end
 
-  if not BN.opt.giveup then
+  if not Gives() then
     BN.StopSoon("leave")
     BN.me.visited = nil
     return

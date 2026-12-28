@@ -839,7 +839,7 @@ BN.Start(function()
   BN.Every(0.1, Work)
   -- whatever is done gets turned in, also when nothing is on
   BN.Every(0.3, function()
-    if BN.opt.claim and not Old() and BN.CanBoard() then
+    if BN.opt.claim and (BN.Switch.On("routes") or BN.Mode() == "level") and not Old() and BN.CanBoard() then
       for _, one in ipairs(BN.Finished()) do
         BN.Queue("claim", one.questId)
       end

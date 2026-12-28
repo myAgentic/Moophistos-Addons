@@ -13,7 +13,12 @@ local _, BN = ...
 local max, min, random = math.max, math.min, math.random
 local find, gsub, lower, match, sub = string.find, string.gsub, string.lower, string.match, string.sub
 
-local CHANNEL, TAG = "BullHerd", "BN1"
+-- The game allows ten channels and wants some of them for itself, so all of Moophisto's addons meet in one: Herd.lua goes in there. Older versions had one here for builds alone. As long as
+-- there's plenty of room that one is used, too, so that they hear us and we hear them, and some weeks after everybody has a newer version that's over.
+local HOME, CHANNEL, TAG = "MooHerd", "BullHerd", "BN1"
+local ROOM, CROWDED = 6, 9              -- with more channels than the first number nobody goes into the old one, and from the second one on it's left again
+local UNTIL = 1801440000                -- February 1, 2027
+local BOTH = 5                          -- seconds in which the same line comes out of both channels
 local GAP = 2                           -- seconds between two lines of yours
 local AGAIN = 300                       -- seconds until a post is said again, more when there are many
 local CALM = 40                         -- seconds from one time to the next at least, more when there are many posts
@@ -38,6 +43,8 @@ local here = {}                         -- name -> when we've last heard from th
 local wanted, inside, full, tries, tryAt, startedAt = false, false, false, 0, 0, 0
 local askedAt, lineAt, channels, calm, noSuch = nil, 0, nil, 0, nil
 local shown                             -- the state that the pages have been told
+local doubles, doubled = {}, 0          -- who has said what, and when: somebody who's in both channels hears it twice
+local athome = {}                       -- name -> is in the common channel
 
 -- Talking
 
@@ -171,8 +178,26 @@ words.who = function()
 end
 
 -- the game gives the channel's name alone, with its number ("5. MooServices"), or both, depending on the event
+local function Is(wanted, channel, name)
+  return lower(name or "") == lower(wanted) or gsub(lower(channel or ""), "^%d+%.%s*", "") == lower(wanted)
+end
+
 local function Ours(channel, name)
-  return lower(name or "") == lower(CHANNEL) or gsub(lower(channel or ""), "^%d+%.%s*", "") == lower(CHANNEL)
+  return Is(HOME, channel, name) or Is(CHANNEL, channel, name)
+end
+
+local function Twice(sender, line)
+  local key, now = sender .. "\1" .. line, GetTime()
+
+  if doubled > 400 then
+    doubles, doubled = {}, 0
+  end
+
+  local before = doubles[key]
+
+  doubles[key], doubled = now, doubled + (before and 0 or 1)
+
+  return before ~= nil and now - before < BOTH
 end
 
 -- Ebonhold's server puts "[Torment IV]" in front of everything that a player on a Torment says, in hidden channels, too. So a line begins where its tag is.
@@ -185,14 +210,21 @@ end
 local function Hear(text, sender, _, channel, _, _, _, _, name)
   local word, rest = match(Line(text), "^" .. TAG .. " (%a+);(.*)$")
 
-  if word and words[word] and Ours(channel, name) and sender and sender ~= "" and sender ~= BN.name and Fair(sender) then
+  if not word or not words[word] or not Ours(channel, name) or not sender or sender == "" or sender == BN.name then
+    return
+  end
+
+  athome[sender] = athome[sender] or Is(HOME, channel, name) or nil
+
+  if not Twice(sender, word .. rest) and Fair(sender) then
     Channel.Seen(sender)
     words[word](rest, sender)
   end
 end
 
 local function Joined(_, sender, _, channel, _, _, _, _, name)
-  if sender and sender ~= "" and sender ~= BN.name and Ours(channel, name) then
+  -- in the common one there's everybody with any of the addons
+  if sender and sender ~= "" and sender ~= BN.name and Is(CHANNEL, channel, name) then
     Channel.Seen(sender)
   end
 end
@@ -210,7 +242,9 @@ local function Forget(name)
 end
 
 local function Left(_, sender, _, channel, _, _, _, _, name)
-  if sender and Ours(channel, name) then
+  -- whoever only leaves the old one is still there
+  if sender and (Is(HOME, channel, name) or Is(CHANNEL, channel, name) and not athome[sender]) then
+    athome[sender] = nil
     Forget(sender)
   end
 end
@@ -229,8 +263,8 @@ end
 
 -- Going in and out
 
-local function Index()
-  local index = GetChannelName(CHANNEL)
+local function Index(name)
+  local index = GetChannelName(name)
 
   return index and index > 0 and index or nil
 end
@@ -247,7 +281,8 @@ local function Channels()
   return table.concat(list, ","), count
 end
 
-local function Join(now)
+-- alone: the common one isn't there, so this is the only way to the others
+local function Join(now, alone)
   local list, count = Channels()
 
   calm, channels = list == channels and calm + 1 or 0, list
@@ -256,8 +291,15 @@ local function Join(now)
   if now - startedAt < JOIN_AFTER or calm < 4 and now - startedAt < JOIN_LATEST or now < tryAt then
     return
   elseif count >= CHANNELS then
-    full, tryAt = true, now + 15
-    BN.Changed()
+    tryAt = now + 15
+
+    if alone and not full then
+      full = true
+      BN.Changed()
+    end
+
+    return
+  elseif not alone and count > ROOM then
     return
   end
 
@@ -271,10 +313,10 @@ local function Work()
   BN.After(1, Work)
 
   local now = GetTime()
-  local index = Index()
+  local home, old = Index(HOME), Index(CHANNEL)
 
-  if (index ~= nil) ~= inside then
-    inside, tries, full = index ~= nil, 0, false
+  if (home or old) and not inside or inside and not home and not old then
+    inside, tries, full = not inside, 0, false
     BN.Changed()
 
     -- everybody who has just come in asks once for what's there
@@ -292,19 +334,17 @@ local function Work()
     BN.Changed()                        -- the pages say something else from now on
   end
 
-  if not inside then
-    if wanted then
-      Join(now)
-    end
-
-    return
-  elseif not wanted then
-    -- it's only here because the game remembers it
-    if now - startedAt > JOIN_LATEST and now >= tryAt then
-      tryAt = now + 15
+  if old then
+    -- nobody needs it, or it's only here because the game remembers it, or it takes the room away from others
+    if (not wanted or time() > UNTIL or home and select(2, Channels()) >= CROWDED) and now - startedAt > JOIN_LATEST and now >= tryAt then
+      tryAt = now + (wanted and LATER or 15)
       LeaveChannelByName(CHANNEL)
     end
+  elseif wanted and (not home or time() <= UNTIL) then
+    Join(now, not home)
+  end
 
+  if not wanted or not home and not old then
     return
   end
 
@@ -331,7 +371,10 @@ local function Work()
 
     if line then
       lineAt = now
-      SendChatMessage(TAG .. " " .. line, "CHANNEL", nil, index)
+
+      for _, index in ipairs({ home or old, home and old or nil }) do
+        SendChatMessage(TAG .. " " .. line, "CHANNEL", nil, index)
+      end
     end
   end
 end

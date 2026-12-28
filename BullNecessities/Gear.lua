@@ -215,14 +215,49 @@ function Gear.PlaceName(slot)
   return place and place[2]
 end
 
--- slot -> family. What you wear already stays where it is, and an affix goes where the build has it, when somebody has seen that. All others: what's high on the
--- list gets its place first, and a place that takes few kinds goes before one that takes all.
+-- can an affix go on this piece? family: it's fine, too, when that one is on it already
+local function Able(one, family)
+  return one ~= nil and (one.quality >= RARE and not one.foreign or family ~= nil and one.affix == family)
+end
+
+-- Where the build has its affixes. Two rings or two trinkets are the same to an affix, so when yours have them the other way around, that's how they stay.
+local function Spots(build)
+  local spots = {}
+
+  for slot, family in pairs(build.spots or {}) do
+    spots[slot] = family
+  end
+
+  for first = 11, 13, 2 do
+    local a, b = spots[first], spots[first + 1]
+    local one, two = (Gear.Worn(first) or {}).affix, (Gear.Worn(first + 1) or {}).affix
+    local straight = (a and a == one and 1 or 0) + (b and b == two and 1 or 0)
+    local crossed = (b and b == one and 1 or 0) + (a and a == two and 1 or 0)
+
+    if crossed > straight then
+      spots[first], spots[first + 1] = b, a
+    end
+  end
+
+  return spots
+end
+
+-- slot -> family. Each piece gets the affix that the build has on the same piece, as far as somebody has seen that, also one that it has on several. All others stay where you have them, unless that
+-- place is taken now. Of the rest what's high on the list gets its place first, and a place that takes few kinds goes before one that takes all.
 function Gear.Plan(build)
-  local held, plan, spots = {}, {}, build.spots or {}     -- index of a place -> index in the list
+  local held, plan, spots = {}, {}, Spots(build)     -- index of a place -> index in the list
   local shut, fixed = {}, {}            -- places, and what's on the list, that nothing moves any more
 
   local function Fix(at, index)
     held[at], shut[at], fixed[index] = index, true, true
+  end
+
+  for at, place in ipairs(PLACES) do
+    for index, family in ipairs(build.affixes) do
+      if spots[place[1]] == family and not shut[at] and Takes(place, family) and Able(Gear.Worn(place[1]), family) then
+        Fix(at, index)
+      end
+    end
   end
 
   for index, family in ipairs(build.affixes) do
@@ -230,7 +265,7 @@ function Gear.Plan(build)
 
     for at, place in ipairs(PLACES) do
       local one = Gear.Worn(place[1])
-      local worth = one and one.affix == family and not shut[at] and Takes(place, family) and (one.rank or 0) + (one.double and 0.5 or 0)
+      local worth = not fixed[index] and one and one.affix == family and not shut[at] and Takes(place, family) and (one.rank or 0) + (one.double and 0.5 or 0)
 
       if worth and (not best or worth > most) then
         best, most = at, worth
@@ -242,16 +277,8 @@ function Gear.Plan(build)
     end
   end
 
-  for at, place in ipairs(PLACES) do
-    for index, family in ipairs(build.affixes) do
-      if spots[place[1]] == family and not fixed[index] and not shut[at] and Takes(place, family) and Gear.Worn(place[1]) then
-        Fix(at, index)
-      end
-    end
-  end
-
   local main = Gear.Worn(16)
-  local bare = false                    -- the second time it's about the places where you wear nothing yet
+  local bare = false                    -- the second time it's about the places where you wear nothing yet, or nothing that takes one
 
   local function Try(index, seen)
     local family, order = build.affixes[index], {}
@@ -260,7 +287,7 @@ function Gear.Plan(build)
       local one = Gear.Worn(place[1])
 
       -- next to a two-handed weapon the other hand has nothing to put it on
-      if not seen[at] and not shut[at] and Takes(place, family) and (one == nil) == bare and (one or place[1] ~= 17 or not main or main.kind ~= "INVTYPE_2HWEAPON") then
+      if not seen[at] and not shut[at] and Takes(place, family) and Able(one) ~= bare and (one or place[1] ~= 17 or not main or main.kind ~= "INVTYPE_2HWEAPON") then
         -- a two-handed weapon doubles it, so what matters most goes there
         order[#order + 1] = { at, #place[3] + at / 100 - (one and one.double and 0.5 or 0) }
       end
@@ -771,9 +798,13 @@ function Gear.AskPut(one)
   end
 
   local affix, old = one.affix, one.worn.affix
+  local build = BN.Build()
+  local wish = build and not one.worn.bag and Gear.Plan(build)[one.slot]
+  -- whoever puts something else there should know it
+  local other = wish and wish ~= affix.family and BN.Affix(wish)
 
   BN.UI.Ask("Enhance this item?", format("%s goes on your %s for %s.%s", BN.Kind(affix.sort, affix.name .. " " .. (BN.ROMAN[affix.rank] or affix.rank)), one.worn.name, BN.Money(affix.cost), old and
-    old ~= affix.family and format(" It takes the place of %s.", (BN.Affix(old) or {}).name or "the old one") or ""), "Enhance it", function()
+    old ~= affix.family and format(" It takes the place of %s.", (BN.Affix(old) or {}).name or "the old one") or "") .. (other and " " .. BN.UI.EMBER .. BN.Speak("Your build has %s there.", other.name) .. "|r" or ""), "Enhance it", function()
       local done, no = Gear.Put(one)
 
       if not done then
@@ -782,17 +813,40 @@ function Gear.AskPut(one)
     end, "Not now")
 end
 
--- Everything that a build wants and you've learned at rank V, but that isn't on your gear yet, as Gear.For gives it: { one, ... }, and what all of it costs. Lower ranks are only put on
--- one by one, by hand.
+-- Everything that a build wants and you've learned at rank V, but that isn't on the piece yet where the build has it, as Gear.For gives it: { one, ... }, and what all of it costs. Lower ranks are only
+-- put on one by one, by hand.
 function Gear.Ready(build)
-  local list, plan, sum = {}, Gear.Plan(build), 0
+  local list, plan, sum, times = {}, Gear.Plan(build), 0, {}
 
-  for _, place in ipairs(PLACES) do
-    local one = plan[place[1]] and Gear.For(plan[place[1]], place[1])
+  for _, family in pairs(plan) do
+    times[family] = (times[family] or 0) + 1
+  end
+
+  local function Goes(slot)
+    local one = plan[slot] and Gear.For(plan[slot], slot)
     local piece, affix = one and one.worn, one and one.affix
 
-    if piece and affix.spell and affix.rank == TOP and affix.now < TOP and piece.quality >= RARE and not piece.foreign then
-      list[#list + 1], sum = one, sum + affix.cost
+    return piece and affix.spell and affix.rank == TOP and affix.now < TOP and Able(piece) and one or nil
+  end
+
+  -- An affix that's on another piece already, where the build has one that you don't know yet: it stays there until you do. Otherwise you'd pay for the same thing twice.
+  local function Stays(family, slot)
+    local count = 0
+
+    for _, place in ipairs(PLACES) do
+      local piece = place[1] ~= slot and Gear.Worn(place[1])
+
+      count = count + (piece and piece.affix == family and piece.rank >= TOP and not Goes(place[1]) and 1 or 0)
+    end
+
+    return count >= times[family]
+  end
+
+  for _, place in ipairs(PLACES) do
+    local one = Goes(place[1])
+
+    if one and not Stays(one.affix.family, one.slot) then
+      list[#list + 1], sum = one, sum + one.affix.cost
     end
   end
 
@@ -874,11 +928,14 @@ function Gear.AskAll(build)
   for index, one in ipairs(list) do
     local old = one.worn.affix and one.worn.affix ~= one.affix.family and BN.Affix(one.worn.affix)
 
-    lines[index] = BN.Kind(one.affix.sort, one.affix.name .. " " .. (BN.ROMAN[one.affix.rank] or one.affix.rank)) .. ": " .. one.worn.name
+    lines[index] = BN.Tongue(Gear.PlaceName(one.slot)) .. ": " .. BN.Kind(one.affix.sort, one.affix.name .. " " .. (BN.ROMAN[one.affix.rank] or one.affix.rank))
       .. (old and BN.UI.GREY .. ", " .. BN.Tongue("instead of") .. " " .. old.name .. "|r" or "")
   end
 
-  BN.UI.Ask(#list == 1 and "Enhance this item?" or format("Enhance %d items?", #list), table.concat(lines, "\n") .. "\n\n" .. BN.Speak("All of it costs %s.", BN.Money(sum))
+  -- so that one can hold it next to the build
+  local how = build.spots and "Each piece gets the affix that your build has on the same one:" or "Nobody has seen which piece of this build has which affix, so each one goes where it fits best:"
+
+  BN.UI.Ask(#list == 1 and "Enhance this item?" or format("Enhance %d items?", #list), BN.Tongue(how) .. "\n\n" .. table.concat(lines, "\n") .. "\n\n" .. BN.Speak("All of it costs %s.", BN.Money(sum))
     .. (BN.CanPay(sum) and "" or " " .. BN.Tongue("You don't have that much, so I do as many as it's enough for.")), "Enhance them", function() Gear.PutAll(list) end, "Not now")
 end
 

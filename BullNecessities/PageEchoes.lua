@@ -237,7 +237,7 @@ function page.build(frame)
   part.sum:SetHeight(26)
   part.builds = UI.Button(frame, "By the Tomes", at, -440, 92, function() BN.OpenPage("tomes") end, "quiet", 24)
   part.web = UI.Button(frame, "Moo's Web", at + 98, -440, 80, function() BN.OpenPage("web") end, "quiet", 24)
-  part.theirs = UI.Button(frame, "Ebonhold's window", at + 184, -440, wide - 184, function() BN.Original("echoes") end, "quiet", 24)
+  part.theirs = UI.Button(frame, "Ebonhold's window", at + 184, -440, wide - 184, function() BN.Switch.Theirs("echoes") end, "quiet", 24)
   UI.Tip(part.theirs, "Ebonhold's window", "Its own window for Echoes, with the loadouts.")
 end
 

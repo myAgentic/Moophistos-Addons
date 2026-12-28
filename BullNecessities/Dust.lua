@@ -19,7 +19,9 @@ local Dust = {}
 BN.Dust = Dust
 
 local refused = {}                      -- the number of an item that can't be disenchanted, until you log out
-local tried                             -- what the last click was for: { id, name, at }
+local tried                             -- what the last click was for: { id, name, at = when you've clicked }
+local clickedAt = -9999
+local BEGINS = 1                        -- seconds until one can see that the server has begun with it
 local quiet = -9999                     -- no button before that
 
 -- is the item level of this thing in a range? high 0: without an end
@@ -27,6 +29,20 @@ function BN.InLevels(link, low, high)
   local level = select(4, GetItemInfo(link)) or 0
 
   return level >= (low or 0) and ((high or 0) == 0 or level <= high)
+end
+
+-- What the auto-sell list in Moophisto's Tradesman Panel says about an item: "sell", "dust" or nil. That's a wish of yours for just this one, so it goes before all ranges and rules here.
+function BN.AutoOf(id)
+  local panel = _G.MoophistosTradesmanPanel
+
+  return type(panel) == "table" and type(panel.Auto) == "function" and panel.Auto(id) or nil
+end
+
+-- what of that list waits in your bags for a click, the panel has sorted out what stays
+local function Theirs()
+  local panel = _G.MoophistosTradesmanPanel
+
+  return type(panel) == "table" and type(panel.AutoDust) == "function" and type(panel.DustMacro) == "function" and panel.AutoDust() or {}
 end
 
 -- do you have the skill for it?
@@ -37,7 +53,7 @@ function Dust.Can()
 end
 
 function Dust.On()
-  return BN.opt.dust and Dust.Can()
+  return BN.Does("dust") and Dust.Can()
 end
 
 -- how good it can be at most: green, blue or purple
@@ -53,8 +69,14 @@ end
 
 -- is it one of those? What's saved for something else has been sorted out before (Belt.lua).
 function Dust.Wants(id, link)
-  if not BN.opt.dust or refused[id] or not Dust.Can() then
+  if refused[id] or not Dust.Can() then
     return false
+  end
+
+  local auto = BN.AutoOf(id)
+
+  if auto or not BN.Does("dust") then
+    return auto == "dust"
   end
 
   local _, _, quality, _, _, _, _, _, place = GetItemInfo(link)
@@ -62,7 +84,7 @@ function Dust.Wants(id, link)
   return quality ~= nil and quality >= LOW and quality <= BN.opt.dustmost and not NOT[place or ""] and BN.InLevels(link, BN.opt.dustlow, BN.opt.dusthigh)
 end
 
--- all of them in your bags, the lowest item level first: { bag, slot, id, link, name, icon, quality, count, level }
+-- All of them in your bags: first those from the auto-sell list, then the others, the lowest item level first: { bag, slot, id, link, name, icon, quality, count, level, theirs }
 function Dust.List()
   local list = {}
 
@@ -71,7 +93,7 @@ function Dust.List()
       local link = GetContainerItemLink(bag, slot)
       local id = tonumber(match(link or "", "item:(%d+)"))
 
-      if id and BN.Belt.ReasonOf(id) == "dust" and Dust.Wants(id, link) then
+      if id and BN.Belt.ReasonOf(id) == "dust" and not BN.AutoOf(id) and Dust.Wants(id, link) then
         local name, _, quality, level, _, _, _, _, _, icon = GetItemInfo(link)
 
         list[#list + 1] = { bag = bag, slot = slot, id = id, link = link, name = name, icon = icon, quality = quality, count = 1, level = level or 0 }
@@ -89,12 +111,16 @@ function Dust.List()
     return a.slot < b.slot
   end)
 
+  for index, one in ipairs(Theirs()) do
+    table.insert(list, index, { bag = one.bag, slot = one.slot, id = one.id, link = one.link, name = one.name, icon = one.texture, quality = one.quality, count = 1, level = one.level or 0, theirs = true })
+  end
+
   return list
 end
 
 -- the macro for your click on the button: the next one of them, or nil while the last one is still going on
 function Dust.Macro()
-  if UnitCastingInfo("player") or LootFrame and LootFrame:IsShown() or UnitAffectingCombat("player") then
+  if UnitCastingInfo("player") or LootFrame and LootFrame:IsShown() or UnitAffectingCombat("player") or GetTime() - clickedAt < BEGINS then
     return nil
   end
 
@@ -102,17 +128,28 @@ function Dust.Macro()
 
   if not one then
     return nil
+  elseif one.theirs then
+    -- the panel also knows what to do when it can't be disenchanted
+    tried = nil
+
+    return _G.MoophistosTradesmanPanel.DustMacro()
   end
 
-  tried = { id = one.id, name = one.name, at = GetTime() }
+  tried = { id = one.id, name = one.name }
 
   return format("/cast %s\n/use %d %d", GetSpellInfo(SPELL), one.bag, one.slot)
 end
 
 -- You've clicked. The button can stay under the mouse, so when the mouse came is no measure for when the click was.
 function Dust.Clicked()
+  local panel = _G.MoophistosTradesmanPanel
+
+  clickedAt = GetTime()
+
   if tried then
     tried.at = GetTime()
+  elseif type(panel) == "table" and type(panel.DustClicked) == "function" then
+    panel.DustClicked()
   end
 end
 
@@ -141,7 +178,7 @@ local function Offer()
 end
 
 BN.On("UI_ERROR_MESSAGE", function(text)
-  if tried and GetTime() - tried.at < 4 and (text == SPELL_FAILED_CANT_BE_DISENCHANTED or text == SPELL_FAILED_CANT_BE_DISENCHANTED_SKILL) then
+  if tried and tried.at and GetTime() - tried.at < 4 and (text == SPELL_FAILED_CANT_BE_DISENCHANTED or text == SPELL_FAILED_CANT_BE_DISENCHANTED_SKILL) then
     refused[tried.id] = true
     BN.Say(text == SPELL_FAILED_CANT_BE_DISENCHANTED and "%s can't be disenchanted, so your vendor rules count for it." or "Your Enchanting isn't high enough for %s, so your vendor rules count for it.",
       tried.name)

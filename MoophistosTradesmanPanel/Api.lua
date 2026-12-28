@@ -33,6 +33,13 @@ function api.BuyAffix(family)
   TP.BuyAffix(family and "V" .. tostring(family))
 end
 
+-- the cheapest thing with this affix at rank V when somebody last looked at the auction house, in copper, or nil
+function api.AffixPrice(family)
+  local one = TP.realm and TP.Price("V" .. tostring(family))
+
+  return one and one.low or nil
+end
+
 -- the tomes that the build is missing that you follow
 function api.BuyTomes()
   TP.BuyTomes()
@@ -53,6 +60,28 @@ end
 function api.Close()
   TP.Close()
 end
+
+-- the auto-sell list: what happens to an item: "sell", "dust" for disenchanting, or nil when it isn't on the list
+function api.Auto(item)
+  return TP.realm and TP.Auto(item) or nil
+end
+
+-- how many things are on it
+function api.AutoCount()
+  return TP.realm and #TP.AutoIds() or 0
+end
+
+-- what's in the bags and waits for a click to be disenchanted: { bag, slot, id, link, name, quality, level, count, texture }
+function api.AutoDust()
+  return TP.realm and TP.opt.autosell and select(2, TP.AutoFind()) or {}
+end
+
+-- a click for one of them has been made, see TP.DustMacro
+function api.DustMacro()
+  return TP.realm and TP.DustMacro() or nil
+end
+
+api.DustClicked = TP.DustClicked
 
 -- the list with the walkthroughs. page: the one for this page is picked already.
 function api.Walkthrough(page)
@@ -197,6 +226,27 @@ end
 
 function api.Short(copper)
   return TP.realm and TP.Short(copper) or "You don't have enough gold."
+end
+
+-- Which of the panel's windows take the place of the game's: "house" at an auctioneer, "bag" at a bank and "mail" at a mailbox. For the page Modules of Bull Necessities by Moophisto.
+local OWN = { house = "first", bag = "onebag", mail = "post" }
+
+function api.Own(what)
+  return TP.opt ~= nil and OWN[what] ~= nil and TP.opt[OWN[what]] and true or false
+end
+
+function api.SetOwn(what, on)
+  if TP.opt and OWN[what] then
+    TP.opt[OWN[what]] = on and true or false
+
+    if what == "bag" then
+      TP.HushBank()
+    elseif what == "mail" then
+      TP.HushMail()
+    end
+
+    TP.Turn()
+  end
 end
 
 _G.MoophistosTradesmanPanel = api

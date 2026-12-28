@@ -646,6 +646,10 @@ local function Think()
 end
 
 function Routes.Begin(zone)
+  if BN.Switch.Blocks("routes", function() Routes.Begin(zone) end) then
+    return false
+  end
+
   zone = zone or BN.zone
 
   if not zone then

@@ -56,7 +56,7 @@ TP.TOURS = {
     { page = "market", at = { "sell" }, title = "Press Sell DP", start = function() TP.ShowTrades("sellers") end, done = Now("forming"),
       text = "Your Donation Points buy things for other players in Ebonhold's shop, and they pay you in gold." },
     { page = "market", at = { "form", "sell" }, title = "Say how many, and for how much",
-      text = "You also see what others want for one DP. Your offer is on the list as long as you're online. The button for /world puts an ad for it into the world chat." },
+      text = "You also see what others want for one DP. Your offer stays for three days after you've logged off. The button for /world puts an ad for it into the world chat." },
     { page = "market", at = { "orders" }, title = "Answer an order", start = function() TP.ShowTrades("orders") end,
       text = "When somebody wants to order from you, it's under My orders. It only counts when both of you have said yes." },
     { page = "market", at = { "foot" }, title = "Buy the items in the shop",
@@ -264,6 +264,19 @@ TP.TOURS = {
     { page = "clean", at = { "delete" }, title = "Throw old quest items away",
       text = "Only things for quests below level 80 that you don't have any more. You tick them yourself, and it asks you once more." },
   } },
+  { name = "auto", title = "Let loot go by itself", icon = "INV_Enchant_ShardPrismaticLarge", page = "auto", steps = {
+    { page = "auto", at = { "violet" }, title = "The Violet Hold is ready", text = "Everything that its bosses drop, on Normal and heroic, with what a vendor pays and what the materials bring when it's "
+      .. "disenchanted. The better one of the two is green." },
+    { page = "auto", at = { "list" }, title = "Tick what you never keep", text = "One box sells a thing, the other one disenchants it. A copy from a Torment counts like the thing itself." },
+    { page = "auto", at = { "best", "all" }, title = "Or all at once", text = "\"What brings more\" picks the better one for each line. You can still change single ones." },
+    { page = "auto", at = { "input" }, title = "Anything else, too", text = "Put the cursor here and click an item with Shift, or type its name. Or drop it on the list, or tick it under My bags." },
+    { page = "auto", at = { "ticks" }, title = "What stays all the same", text = "Things with a V affix, and gear that's better than what you wear. Your wishlist, your equipment sets and what you keep on "
+      .. "other pages stay, too, and the list says why." },
+    { page = "auto", at = { "buttons" }, title = "Then just play", text = function()
+      return (TP.Owns("vendor") and "After each fight your Toolbelt's vendor takes what's on the list, and the chat says what it was. " or "The next vendor that you open gets what's on the list. ")
+        .. "The game wants one click for each thing that's disenchanted, so a button comes up for those."
+    end },
+  } },
   { name = "direct", title = "Buy without the fee", icon = "INV_Misc_Note_01", page = "deals", steps = {
     House("buy", "scan"),
     { page = "buy", at = { "list" }, title = "Pick an auction", done = Now("row"),
@@ -289,11 +302,11 @@ TP.TOURS = {
   } },
   { name = "service", title = "Offer or book a service", icon = "INV_Misc_GroupLooking", page = "services", steps = {
     { page = "services", at = { "kinds" }, title = "Pick a kind of service",
-      text = "For example runs or Torment unlocks. The list comes from the players who are online with this panel." },
+      text = "For example runs or Torment unlocks. The list comes from the players with this panel. Those who are offline are gray, and you can leave them a message." },
     { page = "services", at = { "foot", "list" }, title = "Whisper a player",
       text = "Click a post, then the button with the whisper. The words are ready in your chat, just press Enter." },
     { page = "services", at = { "offer" }, title = "Press Post yours", done = Now("forming"),
-      text = "Say what you offer and what it costs. You can have three posts. They show while you're online, with all of your characters or with just one." },
+      text = "Say what you offer and what it costs. You can have three posts, with all of your characters or with just one. They stay for three days after you've logged off." },
     { page = "services", at = { "form", "offer" }, title = "Fill it in",
       text = "Leave the gold empty if people should ask for the price. Under Mine you can change it, take it off or delete it. The button for /world puts an ad for it into the world chat." },
   } },

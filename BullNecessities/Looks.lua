@@ -149,6 +149,24 @@ function Looks.Unlock(id)
   end
 end
 
+-- The number of an item that you have with the look of this one. The server remembers items and not looks, so it's one of those that it wants to hear. When you have none, it's the item itself: for the
+-- mirror that's good enough.
+function Looks.Source(id)
+  local store = Store()
+  local have = type(store.Collections) == "table" and store.Collections.Appearances
+  local row = BN.Call(store.GetAppearanceSourceRow, store, id)
+
+  if type(have) == "table" and type(row) == "table" and not have[id] then
+    for _, item in ipairs(BN.Call(store.GetVisualSourceItems, store, row.visual) or {}) do
+      if have[item] then
+        return item
+      end
+    end
+  end
+
+  return id
+end
+
 -- { base = the item that you wear there, on = the look that's on it, try = the one that you try on, back = you try it without a look }. The last three are nil when there's none, and "none" shows nothing.
 function Looks.Now(slot)
   local one = {}
@@ -157,19 +175,22 @@ function Looks.Now(slot)
     return one
   end
 
-  local base, _, on, _, try, _, back = Ask(Tailor().GetSlotVisualInfo, slot)
+  local base, _, on, onLook, try, tryLook, back = Ask(Tailor().GetSlotVisualInfo, slot)
 
   one.base = base and base > 0 and base or nil
   one.on = on and on ~= 0 and (on == HIDDEN and "none" or on) or nil
   one.try = try and try ~= 0 and (try == HIDDEN and "none" or try) or nil
   one.back = back and true or nil
+  -- the same as the number of the look that stands for all items that look like this one
+  one.onLook = one.on ~= "none" and onLook and onLook ~= 0 and onLook or one.on
+  one.tryLook = one.try ~= "none" and tryLook and tryLook ~= 0 and tryLook or one.try
 
   -- an item in the list of what's on it with the number 0 is hidden, too
   local store = Store()
   local kept = type(store.TransmogSlots) == "table" and store.TransmogSlots[slot - 1]
 
   if type(kept) == "table" and kept.item == 0 then
-    one.on = "none"
+    one.on, one.onLook = "none", "none"
   end
 
   return one
@@ -195,13 +216,13 @@ function Looks.Try(slot, look)
   elseif look == nil then
     BN.Call(Tailor().ClearPending, slot)
   else
-    BN.Call(Tailor().SetPending, slot, nil, look == "none" and HIDDEN or look == "worn" and 0 or look)
+    BN.Call(Tailor().SetPending, slot, nil, look == "none" and HIDDEN or look == "worn" and 0 or Looks.Source(look))
   end
 
   BN.Changed()
 end
 
-function Looks.Reset()
+local function Clear()
   for _, place in ipairs(Looks.PLACES) do
     local one = Looks.Now(place[1])
 
@@ -209,7 +230,10 @@ function Looks.Reset()
       BN.Call(Tailor().ClearPending, place[1])
     end
   end
+end
 
+function Looks.Reset()
+  Clear()
   BN.Changed()
 end
 
@@ -237,6 +261,244 @@ function Looks.Bare()
     BN.Call(Tailor().ClearAllTransmog)
     BN.After(1, BN.Changed)
   end
+end
+
+-- Whole sets. The armor sets of the game are in Data/Sets.lua, and your own ones are yours for all of your characters. A set: { name, quality, armor = 1 to 4, classes = as bits, level,
+-- several = there are more with this name, in other colors, own = its place in your list, pieces = { { slot, item or "none", look }, ... }, all = how many of these are looks, have = and how many you
+-- have, icon }.
+
+local CLASSES = { WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16, DEATHKNIGHT = 32, SHAMAN = 64, MAGE = 128, WARLOCK = 256, DRUID = 1024 }
+local WEARS = { WARRIOR = 4, PALADIN = 4, DEATHKNIGHT = 4, HUNTER = 3, SHAMAN = 3, ROGUE = 2, DRUID = 2 }
+local FRESH = 8                         -- seconds until it counts again what you have
+local MOST = 60                         -- so many sets of your own
+
+Looks.SETS = { { "class", "For my class" }, { 0, "Any armor" }, { 1, "Cloth" }, { 2, "Leather" }, { 3, "Mail" }, { 4, "Plate" } }
+
+local sets, countedAt = nil, -99
+local places                            -- Ebonhold's kind of looks -> the number of the place
+
+local function PlaceOf(row)
+  if not places then
+    places = {}
+
+    for _, place in ipairs(Looks.PLACES) do
+      if type(place[3]) == "number" then
+        places[place[3]] = place[1]
+      end
+    end
+  end
+
+  return row and places[row.category]
+end
+
+-- how much of it you have, and the picture of something that you have, if there is one
+local function Count(set)
+  local store = Store()
+
+  set.have, set.all, set.icon = 0, 0, nil
+
+  for _, piece in ipairs(set.pieces) do
+    if type(piece[2]) == "number" then
+      local have = BN.Call(store.IsVisualCollected, store, piece[3]) and true or false
+
+      piece[4], set.all = have, set.all + 1
+      set.have = set.have + (have and 1 or 0)
+
+      if not set.icon or have and set.have == 1 then
+        set.icon = GetItemIcon(piece[2])
+      end
+    end
+  end
+
+  return set
+end
+
+local function AllSets()
+  if not Looks.Ready() then
+    return {}
+  end
+
+  if not sets then
+    local store, names = Store(), {}
+
+    sets = {}
+
+    for _, one in ipairs(BN.SETS) do
+      local set = { name = one[1], quality = one[2], armor = one[3], classes = one[4], level = one[5], pieces = {} }
+
+      for id in string.gmatch(one[6], "%d+") do
+        local row = BN.Call(store.GetAppearanceSourceRow, store, tonumber(id))
+        local slot = PlaceOf(type(row) == "table" and row)
+
+        if slot then
+          set.pieces[#set.pieces + 1] = { slot, tonumber(id), row.visual }
+        end
+      end
+
+      -- what Ebonhold doesn't have the looks of
+      if #set.pieces >= 3 then
+        sets[#sets + 1] = set
+
+        if names[set.name] then
+          names[set.name].several, set.several = true, true
+        end
+
+        names[set.name] = set
+      end
+    end
+  end
+
+  if GetTime() - countedAt > FRESH then
+    countedAt = GetTime()
+
+    for _, set in ipairs(sets) do
+      Count(set)
+    end
+  end
+
+  return sets
+end
+
+-- something is new in your collection, so count again
+function Looks.Recount()
+  countedAt = -99
+end
+
+-- What the game calls it in your language stands in the tooltip of its pieces, as soon as the game knows one of them
+function Looks.SetName(set)
+  if set.own or set.told or string.sub(GetLocale() or "enUS", 1, 2) == "en" then
+    return set.told or set.name
+  end
+
+  for _, piece in ipairs(set.pieces) do
+    if GetItemInfo(piece[2]) then
+      for _, line in ipairs(BN.TipLines(function(tip) tip:SetHyperlink("item:" .. piece[2] .. ":0:0:0:0:0:0:0") end) or {}) do
+        local name = string.match(line, "^(.+) %(%d+/%d+%)$")
+
+        if name then
+          set.told = name
+
+          return name
+        end
+      end
+
+      break
+    end
+  end
+
+  return set.name
+end
+
+-- { class, or 1 to 4 for the armor, 0 for any }, words, whole: only those that you have all of. What you have most of comes first.
+function Looks.Sets(kind, words, whole)
+  local list = {}
+  local mine, wears = CLASSES[BN.class] or 0, WEARS[BN.class] or 1
+
+  for _, set in ipairs(AllSets()) do
+    local fits = kind == 0 or kind == "class" and (set.classes == 0 and set.armor == wears or bit.band(set.classes, mine) ~= 0) or set.armor == kind
+
+    if fits and (not whole or set.have >= set.all) and (words == "" or find(lower(set.name), words, 1, true) or find(lower(Looks.SetName(set)), words, 1, true)) then
+      list[#list + 1] = set
+    end
+  end
+
+  table.sort(list, function(a, b)
+    local one, two = a.have / a.all, b.have / b.all
+
+    if one ~= two then
+      return one > two
+    elseif a.level ~= b.level then
+      return a.level > b.level
+    elseif a.name ~= b.name then
+      return a.name < b.name
+    end
+
+    return a.pieces[1][2] < b.pieces[1][2]
+  end)
+
+  return list
+end
+
+-- the sets that you've put together yourself
+function Looks.MySets()
+  local store, list = Store(), {}
+
+  if not Looks.Ready() then
+    return list
+  end
+
+  for index, one in ipairs(BN.Under(BN.db, "sets")) do
+    local set = { name = one.name, own = index, quality = 1, armor = 0, classes = 0, level = 0, pieces = {} }
+
+    for _, place in ipairs(Looks.PLACES) do
+      local look = one.looks[place[1]]
+      local row = type(look) == "number" and BN.Call(store.GetAppearanceSourceRow, store, look) or nil
+
+      if look then
+        set.pieces[#set.pieces + 1] = { place[1], look, type(row) == "table" and row.visual or look }
+      end
+    end
+
+    list[index] = Count(set)
+  end
+
+  return list
+end
+
+-- Saves what one sees right now. The name of one that you have changes that one. Returns false when there's no room for more.
+function Looks.SaveSet(name)
+  local own, looks, some, at = BN.Under(BN.db, "sets"), {}, false, nil
+
+  for index, one in ipairs(own) do
+    at = lower(one.name) == lower(name) and index or at
+  end
+
+  for _, place in ipairs(Looks.PLACES) do
+    looks[place[1]] = Looks.Seen(place[1])
+    some = some or looks[place[1]] ~= nil
+  end
+
+  if not some or not at and #own >= MOST then
+    return false
+  end
+
+  own[at or #own + 1] = { name = name, looks = looks }
+  BN.Changed()
+
+  return true
+end
+
+function Looks.DropSet(index)
+  table.remove(BN.Under(BN.db, "sets"), index)
+  BN.Changed()
+end
+
+-- All of it at once. What you've tried before goes, and what isn't in the set stays the way you wear it.
+function Looks.TrySet(set)
+  if not Looks.Ready() then
+    return
+  end
+
+  Clear()
+
+  for _, piece in ipairs(set.pieces) do
+    BN.Call(Tailor().SetPending, piece[1], nil, piece[2] == "none" and HIDDEN or Looks.Source(piece[2]))
+  end
+
+  BN.Changed()
+end
+
+-- is all of it on the character in the mirror right now?
+function Looks.Wears(set)
+  for _, piece in ipairs(set.pieces) do
+    local one = Looks.Now(piece[1])
+
+    if (one.tryLook or not one.back and one.onLook) ~= piece[3] then
+      return false
+    end
+  end
+
+  return true
 end
 
 -- your outfits: { { id, name }, ... }, how many there can be, and the one that you have on

@@ -28,7 +28,7 @@ local function Greets()
 end
 
 local function Build()
-  card = UI.Popup("BullNecessitiesGuide", 520, 408)
+  card = UI.Popup("BullNecessitiesGuide", 520, 422)
 
   -- below the pointer, because it talks about it
   card:ClearAllPoints()
@@ -65,11 +65,18 @@ local function Build()
 
   note:SetText(BN.RULES)
   note:SetTextColor(0.75, 0.7, 0.77)
-  wait = UI.Tick(card, "Wait for my click before each step", 20, -352, 300, function(on) BN.opt.ask = on end)
+  wait = UI.Tick(card, "Wait for my click before each step", 20, -366, 300, function(on) BN.opt.ask = on end)
   UI.Tip(wait, "Wait for my click before each step", "Nothing runs down any more. Each step asks, and waits for your Yes.")
-  UI.Button(card, "Close", 20, -376, 90, function() card:Hide() end, "quiet", 22)
-  UI.Button(card, "Take the tour", 116, -376, 122, function() BN.TakeTour() end, "plain", 22)
-  tongues = BN.LanguageChoice(card, 248, -376)
+
+  local pick = UI.Button(card, "Pick your modules", 366, -364, 134, function()
+    card:Hide()
+    BN.OpenPage("settings", "modules")
+  end, "quiet", 20)
+
+  UI.Tip(pick, "Pick your modules", "You don't need all of it? Each module can be switched off, and for each window you can have Ebonhold's own one instead.")
+  UI.Button(card, "Close", 20, -390, 90, function() card:Hide() end, "quiet", 22)
+  UI.Button(card, "Take the tour", 116, -390, 122, function() BN.TakeTour() end, "plain", 22)
+  tongues = BN.LanguageChoice(card, 248, -390)
 end
 
 -- is the first card on the screen? Nothing happens by itself until it's gone.

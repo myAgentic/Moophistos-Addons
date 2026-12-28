@@ -31,6 +31,9 @@ local DEFAULTS = {
   anywhere = false,                     -- with the Toolbelt's bank: also after collecting mail
   grey = true,                          -- sell gray items whenever a vendor opens
   junk = false,                         -- and known tomes that aren't worth an auction
+  autosell = true,                      -- what's on the auto-sell list goes by itself, see AutoList.lua
+  autoaffix = true,                     -- but nothing with an affix of rank V
+  autobetter = true,                    -- and nothing that's better than what one wears
   tomes = 25,                           -- those are the ones that bring less than this many gold
   spare = true,                         -- keep tomes that another character of yours could learn
   pending = true,                       -- throw away the auction house's "sale pending" notes
@@ -50,6 +53,7 @@ local DEFAULTS = {
   sellall = false,                      -- on the page Sell everything has a tick from the start, see SellAll.lua
   least = 10,                           -- what's sold like that has to bring so many percent more than a vendor pays
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
+  offline = true,                       -- the lists also show offers and requests of players who are offline, see Held.lua
   terms = 1,                            -- the version of the terms for trading DP that you've agreed to, see Kin.lua
   post = true,                          -- at a mailbox the page Mail opens, and the game's own window stays shut
   where = true,                         -- tooltips say where you have more of a thing
@@ -235,13 +239,24 @@ function TP.Load()
     TP.opt.draw = true
   end
 
-  db.since = 3
+  -- Up to version 1.5.2 every logout wrote down 0 gold for a character. Those aren't true, so they're unknown until the next login with that one.
+  if (db.since or 0) < 4 then
+    for _, realm in pairs(Under(db, "realms")) do
+      for _, person in pairs(type(realm) == "table" and type(realm.people) == "table" and realm.people or {}) do
+        if type(person) == "table" and person.money == 0 then
+          person.money = nil
+        end
+      end
+    end
+  end
+
+  db.since = 4
 
   -- every realm has its own auction house, its own gold and its own characters
   local realm = Under(Under(db, "realms"), GetRealmName())
 
   for _, name in ipairs({ "prices", "sold", "people", "asked", "choice", "stacks", "recent", "warband", "contracts", "wares",
-    "reviews", "kin", "looks", "ticks", "binds" }) do
+    "reviews", "kin", "looks", "ticks", "binds", "held", "later" }) do
     Under(realm, name)
   end
 
@@ -566,10 +581,20 @@ function TP.Colored(name, quality)
   return (BRIGHT[quality] or color and color.hex or "|cffffffff") .. (name or "?") .. "|r"
 end
 
--- What a tooltip says about an item in the bags, and the game has no function for: { bound, quest, conjured }. "Binds to account" isn't one of them:
+-- What a tooltip says about an item in the bags, and the game has no function for: { bound, quest, conjured, red = this character can't use it }. "Binds to account" isn't one of them:
 -- that only says what becomes of it later. When it's done, the game says "Account Bound".
 
 local looks = {}                        -- bag -> place -> what it said, until something in that bag changes
+
+local function Red(line)
+  if not line or (line:GetText() or "") == "" then
+    return false
+  end
+
+  local red, green, blue = line:GetTextColor()
+
+  return red ~= nil and red > 0.95 and green < 0.2 and blue < 0.2
+end
 
 function TP.Look(bag, slot)
   local known = looks[bag] and looks[bag][slot]
@@ -583,8 +608,11 @@ function TP.Look(bag, slot)
   local seen = {}
 
   for index = 2, reader:NumLines() do
-    local line = _G["TradesmanPanelReaderTextLeft" .. index]
+    local line, other = _G["TradesmanPanelReaderTextLeft" .. index], _G["TradesmanPanelReaderTextRight" .. index]
     local text = line and line:GetText()
+
+    -- what this character can't wear or use stands there in red, at the left or at the right
+    seen.red = seen.red or Red(line) or Red(other) or nil
 
     if text then
       if text == ITEM_SOULBOUND or text == ITEM_ACCOUNTBOUND then
@@ -693,7 +721,13 @@ local function CountGold()
 end
 
 TP.On("PLAYER_MONEY", CountGold)
-TP.On("PLAYER_LOGOUT", CountGold)
+TP.On("PLAYER_ENTERING_WORLD", CountGold)
+-- At a logout the game says 0 already. So what was counted last stays, or all other characters would look poor.
+TP.On("PLAYER_LOGOUT", function()
+  if TP.me then
+    TP.me.seen = time()
+  end
+end)
 
 TP.On("PLAYER_LEVEL_UP", function(level)
   TP.me.level = tonumber(level) or UnitLevel("player")

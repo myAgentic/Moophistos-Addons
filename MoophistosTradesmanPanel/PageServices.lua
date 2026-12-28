@@ -44,11 +44,11 @@ local function Send()
     form.only == TP.name and format("Your post is on the list as long as you play %s.", form.only) or format("Saved. It's on the list when you play %s.", form.only))
 end
 
--- opens the chat with a whisper that is ready to go out
+-- Opens the chat with a whisper that is ready to go out. When the player is offline it's a message for later, see Later.lua.
 local function Whisper()
   local post = view.chosen
 
-  TP.Whisper(post.who, format("Hi! Is this still open: %s%s?", post.text, post.gold > 0 and format(" for %s gold%s", TP.Number(post.gold), post.each and " a slot" or "") or ""))
+  TP.Reach(post, format("Hi! Is this still open: %s%s?", post.text, post.gold > 0 and format(" for %s gold%s", TP.Number(post.gold), post.each and " a slot" or "") or ""))
 end
 
 local function BuildForm(page)
@@ -95,8 +95,8 @@ local function Build(page)
   view.input = UI.Input(top, 8, -2, 118, 30, "Search", function(text) view.words = text end)
   view.choice = UI.Choice(top, 134, -2, options, function() return view.show end, function(show) view.show, view.fresh = show, true end)
   view.offer = UI.Push(top, "Post yours", 586, -1, 90, function() OpenForm(nil) end)
-  UI.Tip(view.offer, "Post yours", format("Offer something for gold: a run, a Torment unlock, a craft. Everybody with this panel sees it while "
-    .. "you're online. You can have %d posts, for all of your characters together or for one of them.", TP.POST_PLACES))
+  UI.Tip(view.offer, "Post yours", format("Offer something for gold: a run, a Torment unlock, a craft. Everybody with this panel sees it, and for "
+    .. "three days after you've logged off, too. You can have %d posts, for all of your characters together or for one of them.", TP.POST_PLACES))
 
   local box = UI.Box(page, 0, -30, TP.WIDE, 224)
 
@@ -110,8 +110,8 @@ local function Build(page)
     row.icon:SetTexture("Interface\\Icons\\" .. TP.SERVICES[post.category][2])
     row.text[1]:SetText(post.text)
     row.text[2]:SetText(TP.PostPrice(post))
-    row.text[3]:SetText(post.mine and UI.GREEN .. "You|r" or post.who)
-    row.text[4]:SetText(post.mine and not post.on and UI.GREY .. "Off|r" or post.mine and not TP.Offered(post) and UI.GREY .. post.only .. "|r" or TP.Ago(post.since))
+    row.text[3]:SetText(post.mine and UI.GREEN .. "You|r" or post.away and UI.GREY .. post.who .. "|r" or post.who)
+    row.text[4]:SetText(post.away and UI.GREY .. "offline|r" or post.mine and not post.on and UI.GREY .. "Off|r" or post.mine and not TP.Offered(post) and UI.GREY .. post.only .. "|r" or TP.Ago(post.since))
   end, function(post, which)
     view.chosen = post
 
@@ -171,7 +171,7 @@ local function RefreshForm()
   UI.Enable(form.send, form.place or used < TP.POST_PLACES)
   form.note:SetText(not form.place and used >= TP.POST_PLACES and UI.ORANGE .. format("You have %d posts already, that's the most. Delete one of "
     .. "them under Mine first.|r", TP.POST_PLACES) or form.place and "Everybody sees the change within a few seconds."
-    or format("It shows while you're online, and not while you're AFK. This is post %d of %d for all of your characters.", used + 1, TP.POST_PLACES))
+    or format("When you log off it stays for three days, marked as offline. This is post %d of %d for all of your characters.", used + 1, TP.POST_PLACES))
 end
 
 local function Refresh()
@@ -213,14 +213,14 @@ local function Refresh()
   view.what:SetText(format("%s, %s.\n%s", TP.SERVICES[post.category][1], post.gold == 0 and "ask for the price" or TP.PostPrice(post),
     post.mine and (not post.on and "Yours, but it isn't on the list right now." or trouble and TP.Offered(post) and UI.ORANGE .. "Nobody else sees it yet. " .. trouble
       .. "|r" or format("Yours, %s.", TP.OfferedFrom(post)))
-    or format("From %s, posted %s.\n%sAgree on when you pay. Nobody checks whether a player keeps their word.|r", post.who, TP.Ago(post.since),
-      UI.GREY)))
+    or format("From %s, posted %s.%s\n%sAgree on when you pay. Nobody checks whether a player keeps their word.|r", post.who, TP.Ago(post.since),
+      post.away and " " .. UI.ORANGE .. TP.AwayWords(post) .. "|r" or "", UI.GREY)))
   -- under your own ones the world chat is first, and the first two make room for it
   UI.Show(view.shout, post.mine)
   UI.Halves(view.first, view.second, post.mine and -36, 520, -8, -36, 146)
   UI.Look(view.first, post.mine and "quiet" or "main")
   TP.DressShout(view.shout, post.mine and "service", post)
-  view.first:SetText(not post.mine and format("Whisper %s", post.who) or post.on and "Pause it" or "List it")
+  view.first:SetText(not post.mine and TP.ReachWords(post) or post.on and "Pause it" or "List it")
   view.second:SetText(post.mine and "Change it" or "Hide this player")
   UI.Show(view.third, post.mine)
 end

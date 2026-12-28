@@ -164,7 +164,7 @@ function page.build(frame)
       end
     end, "Not now", true, nil, { "I know that it can't be undone", false })
   end, "danger", 28)
-  part.theirs = UI.Button(frame, "Ebonhold's window", BN.WIDE - 366, -334, 130, function() BN.Original("prestige") end, "quiet", 28)
+  part.theirs = UI.Button(frame, "Ebonhold's window", BN.WIDE - 366, -334, 130, function() BN.Switch.Theirs("prestige") end, "quiet", 28)
 end
 
 function page.show()

@@ -182,12 +182,32 @@ local function Fill(view)
   talk:ScrollToBottom()
 end
 
--- a name that the game has written: a click opens the talk with him, and everything else is the game's business
-local function Player(link, button)
-  local name = button ~= "RightButton" and not IsShiftKeyDown() and Chat.Name(match(link, "^player:([^:]+)") or "")
+-- the line of Moo Chat that you're writing in right now, or nil
+function BN.ChatFocus()
+  for _, view in ipairs(views) do
+    if view.box:HasFocus() then
+      return view.box
+    end
+  end
+end
 
-  if name and name ~= BN.name then
+-- a click on a name opens the talk with him. With Shift it goes into the line that you're writing.
+local function Name(name)
+  local box = IsShiftKeyDown() and BN.ChatFocus()
+
+  if box then
+    box:Insert(name)
+  elseif name ~= BN.name then
     BN.OpenTalk(name, true)
+  end
+end
+
+-- a name that the game has written. Everything else is the game's business, like who somebody is, with Shift, while nobody writes.
+local function Player(link, button)
+  local name = button ~= "RightButton" and Chat.Name(match(link, "^player:([^:]+)") or "")
+
+  if name and (IsShiftKeyDown() and BN.ChatFocus() or not IsShiftKeyDown() and name ~= BN.name) then
+    Name(name)
 
     return true
   end
@@ -197,11 +217,7 @@ local function OnLink(_, link, text, button)
   if sub(link, 1, #WEB) == WEB then
     UI.CodeBox("Copy the address", "Ctrl+C copies it. I can't open it from here, the game doesn't allow that. Only open what you trust.", sub(link, #WEB + 1))
   elseif sub(link, 1, #NAME) == NAME then
-    local name = sub(link, #NAME + 1)
-
-    if name ~= BN.name then
-      BN.OpenTalk(name, true)
-    end
+    Name(sub(link, #NAME + 1))
   elseif sub(link, 1, #KEY) == KEY then
     BN.OpenTalk(sub(link, #KEY + 1), true)
   elseif sub(link, 1, #OLD) == OLD then
@@ -559,7 +575,7 @@ local function Refresh(view)
 
   Aim(view, target)
   where = target and BN.People.Where(target)
-  view.box.hint:SetText(not target and "" or where and where ~= target and BN.Speak("Goes to %s", where) or BN.opt.chat and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
+  view.box.hint:SetText(not target and "" or where and where ~= target and BN.Speak("Goes to %s", where) or BN.Does("chat") and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
   view.gone:SetText(current and not target and "You aren't in this group any more." or "")
 
   if view.key ~= current or not view.filled then
@@ -926,8 +942,8 @@ function BN.ChatView(frame, w, h, most)
     return (where and BN.Speak("%s is online with %s, and that's where your messages go.", current, where) or BN.Tongue("Your messages go to the character that's online.")) .. "\n\n" .. BN.Tongue(
       "Click: which ones there are.")
   end)
-  view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() InviteUnit(BN.People.Where(current) or current) end, "quiet", 20)
-  UI.Tip(view.invite, "Invite", "Into your group.")
+  view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() BN.Invite(BN.People.Where(current) or current, current) end, "quiet", 20)
+  UI.Tip(view.invite, "Invite", "Into your group. What becomes of it stands here in the talk, and you hear it.")
   view.build = UI.Button(frame, "Their build", 0, 0, 74, function() BN.Live.Open(BN.People.Where(current) or current) end, "quiet", 20)
   UI.Tip(view.build, "Their build", "Asks what they play: Echoes, talents, gear. Players with Bull Necessities by Moophisto tell everything.")
   view.forget = UI.Button(frame, "Delete", 0, 0, 50, function()
@@ -1419,7 +1435,7 @@ end
 
 -- Is it the only chat? Then the game's own one is hidden, see ChatGame.lua.
 function BN.ChatOnly()
-  return BN.opt.chat and BN.opt.chatgroups and BN.opt.chatonly and true or false
+  return BN.Does("chat") and BN.opt.chatgroups and BN.opt.chatonly and true or false
 end
 
 -- the line that one writes in, for the game's own line, which comes to the same place when there's no other chat
@@ -1522,17 +1538,17 @@ end)
 -- a click on an item with Shift puts it into the line that you're writing
 if ChatEdit_InsertLink then
   hooksecurefunc("ChatEdit_InsertLink", function(text)
-    for _, view in ipairs(views) do
-      if text and view.box:HasFocus() then
-        view.box:Insert(text)
+    local box = text and not BN.JustMoved() and BN.ChatFocus()
 
-        -- the game thinks that nobody has taken the link, and asks how many of the stack you want
-        BN.After(0, function()
-          if _G.StackSplitFrame and _G.StackSplitFrame:IsShown() then
-            _G.StackSplitFrame:Hide()
-          end
-        end)
-      end
+    if box then
+      box:Insert(text)
+
+      -- the game thinks that nobody has taken the link, and asks how many of the stack you want
+      BN.After(0, function()
+        if _G.StackSplitFrame and _G.StackSplitFrame:IsShown() then
+          _G.StackSplitFrame:Hide()
+        end
+      end)
     end
   end)
 end
@@ -1589,6 +1605,17 @@ function page.build(frame)
 
   UI.Tip(tick, "Emote bar", "A small bar at the right side of Moo Chat with your favorite emotes: a click does one, and the arrow next to it picks another one.")
   ticks[#ticks + 1] = { tick, "emotes" }
+  tick = UI.Tick(frame, "World in Main", BN.WIDE - 100, -high - 50, 100, function(on)
+    Chat.WorldInMain(on)
+
+    for _, view in ipairs(views) do
+      view.filled = view.filled and view.key ~= "#main"
+    end
+
+    BN.Changed()
+  end)
+  UI.Tip(tick, "World in Main", "The world chat shows up in the tab Main, too, between everything else. Without the tick it's only in its own tab.")
+  ticks[#ticks + 1] = { tick, "chatworld" }
   tick = UI.Tick(frame, "Fix my typos while I write", 2, -high - 67, 262, function(on) BN.opt.typos = on end)
   UI.Tip(tick, "Fix my typos while I write", "In the line of Moo Chat, in English. Names, links, commands and the talk of the game stay as they are. Backspace right after it brings your own word back.")
   ticks[#ticks + 1] = { tick, "typos" }
@@ -1633,7 +1660,7 @@ function page.refresh()
     end
   end
 
-  BN.HeadLine(not BN.opt.chat and "It's off" or current and Chat.IsGroup(current) and "Kept until you log out" or "Kept for 30 days")
+  BN.HeadLine(not BN.Does("chat") and "It's off" or current and Chat.IsGroup(current) and "Kept until you log out" or "Kept for 30 days")
 end
 
 -- what a walkthrough can point at

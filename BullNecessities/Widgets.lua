@@ -170,6 +170,7 @@ function UI.Label(parent, font, x, y, width, justify)
   text:SetPoint("TOPLEFT", x, y)
   text:SetWidth(width)
   text:SetJustifyH(justify or "LEFT")
+  text.base = _G[font]
 
   return BN.Reads(text)
 end
@@ -246,8 +247,8 @@ function UI.Button(parent, text, x, y, width, onClick, look, height)
     -- Words on gold are dark, and thin dark letters are harder to read. So they're a size larger there.
     if self.large ~= large then
       self.large = large
-      self.label.full = nil
-      self.label:SetFontObject(large and GameFontHighlight or GameFontHighlightSmall)
+      self.label.full, self.label.base = nil, large and GameFontHighlight or GameFontHighlightSmall
+      self.label:SetFontObject(self.label.base)
       self.label:SetJustifyH("CENTER")
       self.label:SetHeight(large and 14 or 12)
       Seat(self)
@@ -1104,8 +1105,12 @@ function UI.Levels(parent, x, y, low, high, title, tip, onChange)
 end
 
 -- Some things only happen when you click on a button of the game's own kind. So one of those lies on top of ours as long as the mouse is there, and it's
--- gone during a fight. macro() is what the click does, or nil when there's nothing to do.
+-- gone during a fight. macro() is what the click does, or nil when there's nothing to do. It's asked again and again while the mouse stays: after the
+-- first piece that's disenchanted the same place has the click for the next one.
 local cover
+local under                             -- our button that the mouse is on: { button, macro, clicked }
+local LOOKS_AGAIN = 0.2
+local watch, since = CreateFrame("Frame"), 0
 
 local function Uncover()
   if cover and cover:IsShown() and not InCombatLockdown() then
@@ -1114,43 +1119,76 @@ local function Uncover()
   end
 end
 
+local function Lay()
+  if InCombatLockdown() then
+    return
+  end
+
+  local text = under.macro()
+
+  if not text then
+    return Uncover()
+  elseif not cover then
+    cover = CreateFrame("Button", "BullNecessitiesCover", UIParent, "SecureActionButtonTemplate")
+    cover:RegisterForClicks("LeftButtonUp")
+    cover:SetAttribute("type1", "macro")
+    cover:SetScript("OnLeave", Uncover)
+    cover:HookScript("OnClick", function(self)
+      local after = self.clicked
+
+      Uncover()
+      since = 0
+
+      if after then
+        after()
+      end
+
+      BN.After(0.5, BN.Changed)
+    end)
+    BN.On("PLAYER_REGEN_DISABLED", Uncover)
+  end
+
+  local button = under.button
+  local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  local x, y = button:GetCenter()
+
+  cover.clicked = under.clicked
+  cover:SetAttribute("macrotext1", text)
+  cover:SetFrameStrata("TOOLTIP")
+  cover:SetWidth(button:GetWidth() * scale)
+  cover:SetHeight(button:GetHeight() * scale)
+  cover:ClearAllPoints()
+  cover:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
+  cover:Show()
+end
+
+watch:Hide()
+watch:SetScript("OnUpdate", function(self, elapsed)
+  since = since + elapsed
+
+  if since < LOOKS_AGAIN then
+    return
+  end
+
+  since = 0
+
+  if under and under.button:IsVisible() and MouseIsOver(under.button) then
+    BN.Safe(Lay)
+  else
+    under = nil
+    Uncover()
+    self:Hide()
+  end
+end)
+
 -- clicked(): what to do when that has happened.
 function UI.Cover(button, macro, clicked)
-  button:HookScript("OnEnter", function(self)
-    local text = not InCombatLockdown() and macro()
+  local one = { button = button, macro = macro, clicked = clicked }
 
-    if not text then
-      return
-    elseif not cover then
-      cover = CreateFrame("Button", "BullNecessitiesCover", UIParent, "SecureActionButtonTemplate")
-      cover:RegisterForClicks("LeftButtonUp")
-      cover:SetAttribute("type1", "macro")
-      cover:SetScript("OnLeave", Uncover)
-      cover:HookScript("OnClick", function(self)
-        local after = self.clicked
-
-        Uncover()
-
-        if after then
-          after()
-        end
-
-        BN.After(0.5, BN.Changed)
-      end)
-      BN.On("PLAYER_REGEN_DISABLED", Uncover)
-    end
-
-    local scale = self:GetEffectiveScale() / UIParent:GetEffectiveScale()
-    local x, y = self:GetCenter()
-
-    cover.clicked = clicked
-    cover:SetAttribute("macrotext1", text)
-    cover:SetFrameStrata("TOOLTIP")
-    cover:SetWidth(self:GetWidth() * scale)
-    cover:SetHeight(self:GetHeight() * scale)
-    cover:ClearAllPoints()
-    cover:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
-    cover:Show()
+  button:HookScript("OnEnter", function()
+    under, since = one, 0
+    Lay()
+    watch:Show()
   end)
   button:HookScript("OnHide", Uncover)
 end

@@ -1,0 +1,428 @@
+-- The page "Auto-sell list": what's never worth keeping, and whether it's sold or disenchanted. The three lists on it have the same rows: what you've put on it, what the bosses of the Violet Hold drop, and
+-- what's in your bags right now. What happens to all of that is in AutoList.lua. And the small window with the button for the next thing to disenchant, because the game wants a click for each one.
+
+local _, TP = ...
+
+local UI = TP.UI
+local format, lower, match = string.format, string.lower, string.match
+
+local HIGH, ROWS = 18, 14
+local REST = 600                        -- seconds without the small window after a click on its cross
+local GOOD, STAY, OFF = "|cff60e070", "|cffffd200", "|cff9a948c"
+
+local view = {}
+local tab = "violet"                    -- "mine", "bags", or the name of a list in Loot.lua
+local typed = ""
+
+-- a thing for the list
+local function Row(id, from, count)
+  local one = TP.LootOf(id)
+  local name, link, quality, level, _, _, _, _, place, _, value = GetItemInfo(id)
+
+  if not name then
+    TP.AskFor(id)
+  end
+
+  quality, level, value = quality or one and one[3] or 1, level or one and one[4] or 0, value or one and one[5] or 0
+
+  local dusts = name and TP.Dusts(quality, place) or not name and one ~= nil and quality >= 3 or false
+
+  return { id = id, name = name or one and one[2] or format("Item %d", id), link = link, quality = quality, level = level, value = value, texture = TP.Icon(id), from = from or one and one[6] or "",
+    count = count or 0, dusts = dusts, dust = dusts and TP.DustWorth(quality, level) or nil, what = TP.Auto(id), note = "Click: a vendor gets it. Right-click: it gets disenchanted. Again: neither." }
+end
+
+-- what's in the bags of it, and why some of that stays there: number -> { how many, how many of them stay, why }
+local function Inside()
+  local all = {}
+  local sell, dust, stays = TP.AutoFind()
+
+  for _, list in ipairs({ sell, dust, stays }) do
+    for _, one in ipairs(list) do
+      local now = all[one.base] or { 0, 0 }
+
+      now[1], now[2], now[3] = now[1] + one.count, now[2] + (one.why and one.count or 0), one.why or now[3]
+      all[one.base] = now
+    end
+  end
+
+  return all
+end
+
+-- the lines of the list that shows
+local function Rows()
+  local list, inside = {}, Inside()
+
+  local function Put(id, from, count)
+    local now = inside[id]
+    local row = Row(id, from, count or now and now[1])
+
+    if now and now[3] then
+      row.from = format("%s: %s", now[2] == now[1] and "stays" or format("%d stays", now[2]), TP.STAYS[now[3]])
+      row.stays = true
+    end
+
+    list[#list + 1] = row
+  end
+
+  if tab == "mine" then
+    for _, id in ipairs(TP.AutoIds()) do
+      Put(id)
+    end
+  elseif tab == "bags" then
+    local seen = {}
+
+    TP.EachItem(function(bag, slot, link, count)
+      local id = TP.AutoBase(TP.Id(TP.Key(link)))
+      local _, _, quality, _, _, _, _, _, place, _, value = GetItemInfo(link)
+      local look = TP.Look(bag, slot)
+
+      if quality and quality > 0 and not look.quest and not TP.GoodFor(link) and not TP.Tome(id) and ((value or 0) > 0 or TP.Dusts(quality, place)) then
+        if not seen[id] then
+          seen[id] = { count = 0, bound = look.bound }
+          seen[#seen + 1] = id
+        end
+
+        seen[id].count = seen[id].count + count
+      end
+    end)
+
+    for _, id in ipairs(seen) do
+      Put(id, seen[id].bound and "soulbound" or "", seen[id].count)
+    end
+  else
+    for _, one in ipairs(TP.LOOT) do
+      for _, line in ipairs(one[1] == tab and one[3] or {}) do
+        Put(line[1])
+      end
+    end
+  end
+
+  if tab ~= "violet" then
+    table.sort(list, function(a, b)
+      if a.quality ~= b.quality then
+        return a.quality > b.quality
+      elseif a.name ~= b.name then
+        return a.name < b.name
+      end
+
+      return a.id < b.id
+    end)
+  end
+
+  return list
+end
+
+-- what brings more: "sell", "dust", or nil when nobody can say
+local function Better(row)
+  if row.dusts and row.dust and TP.CanDust() then
+    return row.dust > row.value and "dust" or "sell"
+  end
+
+  return row.value > 0 and "sell" or nil
+end
+
+local function Pick(row, what)
+  if what == "dust" and not row.dusts then
+    return TP.Tell(format("%s can't be disenchanted.", row.name), true)
+  elseif what == "sell" and row.value <= 0 then
+    return TP.Tell(format("No vendor pays for %s.", row.name), true)
+  end
+
+  TP.SetAuto(row.id, TP.Auto(row.id) ~= what and what or nil)
+end
+
+-- the buttons for all lines at once. what: "sell", "dust", "better" or nil for taking them off
+local function All(what)
+  local count = 0
+
+  for _, row in ipairs(view.items or {}) do
+    local now = what
+
+    if what == "better" then
+      now = Better(row)
+    elseif what == "sell" and row.value <= 0 or what == "dust" and not row.dusts then
+      now = row.what
+    end
+
+    if now ~= row.what then
+      TP.SetAuto(row.id, now)
+      count = count + 1
+    end
+  end
+
+  TP.Tell(count == 0 and "Nothing to change." or format("%s changed.", TP.Plural(count, "line")))
+end
+
+-- something that you've typed, or an item that you've clicked with Shift or dropped here
+local function Add(text)
+  local id = tonumber(match(text or "", "item:(%d+)"))
+  local words = lower(strtrim(match(text or "", "%[(.-)%]") or text or ""))
+
+  if not id and words ~= "" then
+    TP.EachItem(function(_, _, link)
+      local name = lower(match(link, "%[(.-)%]") or "")
+
+      id = id or name == words and TP.Id(TP.Key(link)) or nil
+    end)
+
+    for _, list in ipairs(TP.LOOT) do
+      for _, one in ipairs(list[3]) do
+        id = id or lower(one[2]) == words and one[1] or nil
+      end
+    end
+
+    id = id or tonumber(match(select(2, GetItemInfo(words)) or "", "item:(%d+)"))
+  end
+
+  if not id then
+    if words ~= "" then
+      TP.Tell(format("I don't know \"%s\". Click it with Shift, or find it under My bags.", strtrim(text)), true)
+    end
+
+    return
+  end
+
+  local row = Row(TP.AutoBase(id))
+
+  if TP.GoodFor(select(2, GetItemInfo(id)) or "") then
+    return TP.Tell(format("%s is from Ebonhold's shop, so it's never sold by itself.", row.name), true)
+  elseif row.value <= 0 and not row.dusts then
+    return TP.Tell(format("No vendor pays for %s, and it can't be disenchanted.", row.name), true)
+  end
+
+  TP.SetAuto(row.id, row.what or row.value > 0 and "sell" or "dust")
+  tab, typed = "mine", ""
+  view.input:SetText("")
+  TP.Tell(format("%s is on the list: %s.", row.name, TP.Auto(row.id) == "sell" and "a vendor gets it" or "it gets disenchanted"))
+end
+
+local function Box(row, x, what)
+  local box = CreateFrame("Button", nil, row)
+
+  box:SetPoint("TOPLEFT", x, 0)
+  box:SetWidth(24)
+  box:SetHeight(HIGH)
+  UI.Mark(box, 4, -1)
+  box:SetScript("OnClick", function()
+    Pick(row.item, what)
+    TP.Changed()
+  end)
+
+  return box
+end
+
+local function Build(page)
+  view.tabs = UI.Choice(page, 0, 0, { { "mine", "My list", 96 }, { "violet", "The Violet Hold", 118 }, { "bags", "My bags", 84 } }, function() return tab end, function(value)
+    tab = value
+    TP.Changed()
+  end)
+  view.input = UI.Input(page, 326, 0, 344, 60, "Add something: type its name, or click it with Shift", function(text) typed = text end, Add)
+
+  local box = UI.Box(page, 0, -28, TP.WIDE, 22 + ROWS * HIGH + 2)
+
+  view.box = box
+
+  for _, one in ipairs({ { "Item", 26, 190 }, { "From", 222, 150 }, { "A vendor pays", 366, 84, "RIGHT" }, { "Its dust brings", 456, 84, "RIGHT" }, { "Sell", 552, 40 }, { "Disenchant", 594, 70 } }) do
+    UI.Label(box, "GameFontNormalSmall", one[2], -6, one[3], one[4]):SetText(one[1])
+  end
+
+  view.list = UI.List(box, 1, -22, TP.WIDE - 2, ROWS, HIGH, { { 25, 192 }, { 221, 144 }, { 365, 84, "RIGHT" }, { 455, 84, "RIGHT" } }, function(row, item)
+    if not row.sell then
+      row.sell, row.dust = Box(row, 552, "sell"), Box(row, 612, "dust")
+    end
+
+    local better = Better(item)
+
+    row.icon:SetTexture(item.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+    row.text[1]:SetText(TP.Colored(item.name, item.quality) .. (item.count > 0 and format("  %sx%d|r", OFF, item.count) or ""))
+    row.text[2]:SetText((item.stays and STAY or OFF) .. item.from .. "|r")
+    row.text[3]:SetText(item.value > 0 and (better == "sell" and item.dust and GOOD or "") .. TP.Money(item.value) .. "|r" or OFF .. "nothing|r")
+    row.text[4]:SetText(item.dust and (better == "dust" and GOOD or "") .. TP.Money(item.dust) .. "|r" or item.dusts and OFF .. "no price yet|r" or "")
+    UI.Show(row.sell.tick, item.what == "sell")
+    UI.Show(row.dust.tick, item.what == "dust")
+    UI.Show(row.sell, item.value > 0)
+    UI.Show(row.dust, item.dusts)
+  end, function(item, which) Pick(item, which == "RightButton" and "dust" or "sell") end)
+  view.none = UI.Label(box, "GameFontHighlightSmall", 100, -110, TP.WIDE - 200, "CENTER")
+
+  -- something from the bags can be dropped on it
+  local function Drop()
+    local kind, _, link = GetCursorInfo()
+
+    if kind == "item" then
+      ClearCursor()
+      Add(link)
+      TP.Changed()
+    end
+  end
+
+  box:EnableMouse(true)
+  box:SetScript("OnReceiveDrag", Drop)
+  box:SetScript("OnMouseUp", Drop)
+
+  view.on = UI.Tick(page, 0, -306, 70, "By itself", function(on) TP.opt.autosell = on end)
+  UI.Tip(view.on, "By itself", "What's on the list goes without a click: with the Toolbelt's vendor from anywhere, a moment after each fight, and without it at the next vendor. Never while your mail, a bank, a trade "
+    .. "or the auction house is open. The chat says what has been sold.")
+  view.affix = UI.Tick(page, 100, -306, 110, "Keep V affixes", function(on)
+    TP.opt.autoaffix = on
+    TP.Turn()
+  end)
+  UI.Tip(view.affix, "Keep V affixes", "A thing with an affix of rank V stays, also when it's on the list. The affix can be worth a lot more than the thing.")
+  view.better = UI.Tick(page, 234, -306, 150, "Keep what's better than mine", function(on)
+    TP.opt.autobetter = on
+    TP.Turn()
+  end)
+  UI.Tip(view.better, "Keep what's better than mine", "Gear that this character can wear, with a higher item level than what's worn there, stays, also when it's on the list. The copies from a higher Torment often are.")
+  view.way = UI.Label(page, "GameFontHighlightSmall", 410, -312, 262, "RIGHT")
+
+  view.all = UI.Label(page, "GameFontNormalSmall", 2, -343, 60)
+  view.all:SetText("All of these:")
+  view.allsell = UI.Quiet(UI.Push(page, "Sell", 76, -337, 50, function() All("sell") end))
+  view.alldust = UI.Quiet(UI.Push(page, "Disenchant", 130, -337, 80, function() All("dust") end))
+  view.allbest = UI.Quiet(UI.Push(page, "What brings more", 214, -337, 116, function() All("better") end))
+  UI.Tip(view.allbest, "What brings more", "For each line the better one of the two: what a vendor pays, or what the materials bring at the auction house after its fee. As long as I don't know their price it's the vendor.")
+  view.allnone = UI.Quiet(UI.Push(page, "Neither", 334, -337, 62, function() All(nil) end))
+  view.now = UI.Push(page, "", 404, -337, 132, function()
+    local ok, why = TP.AutoSell(true)
+
+    if not ok then
+      TP.Tell(why, true)
+    end
+  end)
+  view.next = UI.Push(page, "", 542, -337, 134, function() end)
+  UI.Cover(view.next, TP.DustMacro, TP.DustClicked)
+
+  if ChatEdit_InsertLink then
+    hooksecurefunc("ChatEdit_InsertLink", function(link)
+      if type(link) == "string" and view.input:HasFocus() then
+        Add(link)
+        TP.Changed()
+      end
+    end)
+  end
+end
+
+local function Refresh()
+  local sell, dust = TP.AutoFind()
+  local sum, places = 0, 0
+
+  if view.turn ~= TP.turn or view.tab ~= tab or view.again then
+    view.turn, view.tab, view.again = TP.turn, tab, nil
+    view.items = Rows()
+    view.list:Set(view.items)
+
+    -- the game hasn't told all of the names yet
+    for _, item in ipairs(view.items) do
+      view.again = view.again or not item.link or nil
+    end
+  else
+    view.list:Redraw()
+  end
+
+  for _, one in ipairs(sell) do
+    sum, places = sum + one.value, places + 1
+  end
+
+  view.tabs.buttons[1].label:SetText(#TP.AutoIds() > 0 and format("My list (%d)", #TP.AutoIds()) or "My list")
+  view.tabs:Refresh()
+
+  -- one click for everything in your bags would be one too easy
+  for _, part in ipairs({ view.all, view.allsell, view.alldust, view.allbest, view.allnone }) do
+    UI.Show(part, tab ~= "bags")
+  end
+
+  view.on:SetChecked(TP.opt.autosell)
+  view.affix:SetChecked(TP.opt.autoaffix)
+  view.better:SetChecked(TP.opt.autobetter)
+  UI.Show(view.none, #view.items == 0)
+  view.none:SetText(tab == "mine" and "Nothing yet.\n\nPut on it what you never want to keep: click something with Shift while the cursor is in the line above, drop it here, or tick it under The Violet Hold or My bags."
+    or "Nothing in your bags that a vendor would take.")
+  view.way:SetText(not TP.opt.autosell and "Only when you click." or TP.Owns("vendor") and "After each fight, from anywhere." or "At the next vendor that you talk to.")
+  view.now:SetText(places == 0 and "Nothing to sell" or format("Sell %d now", places))
+  UI.Enable(view.now, places > 0 and (TP.AtVendor() or TP.Owns("vendor")) and not TP.Selling())
+  view.next:SetText(not TP.CanDust() and "No Enchanting" or #dust == 0 and "No dust to make" or format("Disenchant (%d)", #dust))
+  UI.Enable(view.next, #dust > 0)
+  view.sum = sum
+end
+
+TP.Page({
+  name = "auto", title = "Auto-sell list",
+  about = "What you never want to keep: each thing on the list is sold or disenchanted by itself. The loot of the Violet Hold is ready for a tick. A copy from a Torment counts like the thing itself.",
+  icon = "INV_Enchant_ShardPrismaticLarge", place = 9.5,
+  build = Build,
+  refresh = Refresh,
+  show = function() view.turn = nil end,
+  hide = function() view.input:ClearFocus() end,
+  parts = function()
+    return { list = view.box, tabs = view.tabs.buttons, violet = view.tabs.buttons[2], input = view.input, ticks = { view.on, view.better }, all = { view.allsell, view.allnone }, best = view.allbest,
+      buttons = { view.now, view.next }, next = view.next }
+  end,
+})
+
+-- the second line of the door "Sell" is about other things, so this only shows on the page itself
+
+-- The small window for disenchanting. With Bull Necessities by Moophisto the pointer has a button for that.
+local small, quiet
+
+local function Suite()
+  local suite = _G.BullNecessities
+
+  return type(suite) == "table" and type(suite.Dusts) == "function" and suite.Dusts() or false
+end
+
+local function BuildSmall()
+  small = CreateFrame("Frame", "TradesmanPanelDust", UIParent)
+  small:Hide()
+  small:SetWidth(236)
+  small:SetHeight(58)
+  small:SetFrameStrata("HIGH")
+  small:SetPoint("CENTER", 0, -150)
+  UI.Drag(small, "dust")
+  UI.Edge(small, 0.8)
+
+  local back = small:CreateTexture(nil, "BACKGROUND")
+
+  back:SetTexture(0.045, 0.04, 0.05, 0.95)
+  back:SetAllPoints()
+  small.icon = UI.Icon(small, 8, -8, 20)
+  small.name = UI.Label(small, "GameFontHighlightSmall", 34, -12, 172)
+  small.name:SetHeight(12)
+  small.go = UI.Push(small, "", 8, -32, 190, function() end)
+  UI.Cover(small.go, TP.DustMacro, TP.DustClicked)
+  small.no = UI.Quiet(UI.Push(small, "x", 204, -32, 24, function()
+    quiet = GetTime() + REST
+    small:Hide()
+    TP.Say("No button for ten minutes. The list is on the page Auto-sell list, /mtp auto.")
+  end))
+  UI.Tip(small.no, "Not now", "It comes back in ten minutes.")
+end
+
+local function Small()
+  local list = {}
+
+  if TP.realm and TP.opt.autosell and not Suite() and GetTime() >= (quiet or 0) and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") and not TP.Shows("auto") then
+    list = select(2, TP.AutoFind())
+  end
+
+  if list[1] and not small then
+    BuildSmall()
+  end
+
+  if list[1] then
+    small.icon:SetTexture(list[1].texture)
+    small.name:SetText(TP.Colored(list[1].name, list[1].quality))
+    small.go:SetText(#list > 1 and format("Disenchant it, %d left", #list) or "Disenchant it")
+    UI.Show(small, true)
+  elseif small then
+    small:Hide()
+  end
+
+  TP.After(1.5, Small)
+end
+
+TP.On("PLAYER_REGEN_DISABLED", function()
+  if small then
+    small:Hide()
+  end
+end)
+TP.After(8, Small)

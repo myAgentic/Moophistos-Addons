@@ -1,4 +1,4 @@
--- Moomog: the looks of your gear. Your character at the left, the places next to it, and every look that you have for the one that you've picked. A click tries it on, and nothing costs anything before you
+-- Moomog: the looks of your gear. Your character at the left, the places next to it, and every look that you have for the one that you've picked, or whole sets. A click tries it on, and nothing costs anything before you
 -- press the big button. It opens in the place of Ebonhold's page Transmogrification, see Instead.lua and Looks.lua.
 
 local _, BN = ...
@@ -17,6 +17,8 @@ local page = { name = "moomog", label = "Moomog", moo = 16, big = { WIDE, HIGH }
 local part = {}
 local slot, words, mine, armor = 1, "", true, 0
 local kinds = {}                        -- slot -> the kind of weapon that somebody looks at
+local view = "looks"                    -- what the list has: "looks" for one place, "sets" of the game, or "mine", the sets of your own
+local fit, whole = "class", false       -- whose sets, and only those that you have all of
 local dressed                           -- what the character in the mirror wears, as one text
 local outfit                            -- the number of the outfit in the dropdown
 
@@ -120,9 +122,55 @@ local function Row(row)
   row.icon = UI.Icon(row, 6, -2, 17)
   row.name = UI.Line(row, "GameFontHighlightSmall", 29, -4, 212)
   row.state = UI.Line(row, "GameFontHighlightSmall", 246, -4, 104, "RIGHT")
+  -- on a set of your own
+  row.drop = CreateFrame("Button", nil, row)
+  row.drop:SetPoint("TOPRIGHT", -16, -2)
+  row.drop:SetWidth(17)
+  row.drop:SetHeight(17)
+  UI.Art(row.drop, "Cross", 3, -3, 11, 11, "OVERLAY"):SetVertexColor(0.8, 0.7, 0.8)
+  row.drop:SetScript("OnClick", function()
+    local set = row.item.set
+
+    UI.Ask("Delete this set?", "Your looks stay as they are, only the saved set goes.", "Delete it", function() Looks.DropSet(set.own) end, "Keep it", true)
+  end)
+  UI.Tip(row.drop, "Delete this set", "It asks first.")
+end
+
+local function PaintSet(row, set)
+  local all = set.have >= set.all
+
+  row.icon:SetTexture(set.icon or "Interface\\Icons\\INV_Chest_Cloth_17")
+  row.icon:SetAlpha(set.have > 0 and 1 or 0.45)
+  row.name:SetText((COLORS[set.quality] or "") .. Looks.SetName(set) .. "|r" .. (set.several and UI.GREY .. "  " .. set.level .. "|r" or ""))
+  row.name:SetAlpha(set.have > 0 and 1 or 0.7)
+  row.state:SetText((all and UI.GREEN or set.have > 0 and UI.GOLD or UI.GREY) .. BN.Speak("%d of %d", set.have, set.all) .. "|r")
+end
+
+local ARMOR = { "cloth", "leather", "mail", "plate" }
+
+-- its tooltip: what it is, and which pieces you have
+local function TellSet(tip, set)
+  tip:SetText((COLORS[set.quality] or "") .. Looks.SetName(set) .. "|r")
+
+  if not set.own then
+    tip:AddLine(BN.Speak("item level %d", set.level) .. (ARMOR[set.armor] and ", " .. BN.Tongue(ARMOR[set.armor]) or ""), 0.66, 0.62, 0.68)
+  end
+
+  for _, piece in ipairs(set.pieces) do
+    local name = piece[2] == "none" and UI.GREY .. BN.Tongue("shows nothing") .. "|r" or Name(piece[2])
+
+    tip:AddDoubleLine(name, piece[2] == "none" and "" or piece[4] and UI.GREEN .. BN.Tongue("you have it") .. "|r" or UI.GREY .. BN.Tongue("not yet") .. "|r")
+  end
 end
 
 local function Paint(row, item)
+  UI.Show(row.drop, item.set and item.set.own)
+  row.state:SetWidth(item.set and item.set.own and 84 or 104)
+
+  if item.set then
+    return PaintSet(row, item.set)
+  end
+
   local name, icon
 
   if item.hide then
@@ -139,6 +187,31 @@ local function Paint(row, item)
   row.name:SetAlpha(item.has and 1 or 0.6)
   row.state:SetText(item.on and UI.GREEN .. BN.Tongue("on it") .. "|r" or item.try and coins and UI.GOLD .. BN.Speak("get it: %s", BN.Plural(coins, "coin")) .. "|r" or item.try and UI.GOLD .. BN.Tongue("you try it") .. "|r" or coins and UI.EMBER .. BN.Plural(coins, "coin") .. "|r" or not item.has and UI.GREY .. BN.Tongue(
     "not yet") .. "|r" or "")
+end
+
+-- a set of your own: the name goes into a box, too
+local function SaveSet()
+  local old
+
+  for _, set in ipairs(Looks.MySets()) do
+    old = Looks.Wears(set) and set or old
+  end
+
+  UI.CodeBox("Save this set", "Everything that you see on your character now, also what you only try on, under a name. All of your characters have it, and one click puts all of it on again. The name of one "
+    .. "that you have already changes that one.", old and old.name or "", "Save", function(text)
+    local name = BN.Clean(text, 24)
+
+    if name == "" then
+      return false
+    elseif not Looks.SaveSet(name) then
+      BN.Say("There's nothing to save, or you have 60 sets already.")
+
+      return false
+    end
+
+    view = "mine"
+    BN.Say("%s is saved.", name)
+  end)
 end
 
 -- the outfit's name goes into a box, and then it's saved
@@ -212,19 +285,41 @@ function page.build(frame)
 
   local wide = INNER - at
 
-  part.title = UI.Line(frame, "GameFontNormal", at + 2, -4, 110)
-  part.mine = UI.Tick(frame, "Only those that I have", at + 118, 0, wide - 118, function(on)
-    mine = on
+  -- one place, whole sets, or your own ones
+  part.views = UI.Choice(frame, at, 0, { { "looks", "Head", 92, "All looks for the place that you've picked." }, { "sets", "Whole sets", 92, "The armor sets of the game. A click puts all of one on "
+    .. "your character here, also what you don't have yet." }, { "mine", "My sets", 78, "What you've put together yourself. As many as you like, for all of your characters." } }, function()
+      return view end, function(value)
+    view = value
+    BN.Changed()
+  end, 20, true)
+  part.mine = UI.Tick(frame, "Only mine", INNER - 100, -1, 100, function(on)
+    if view == "sets" then
+      whole = on
+    else
+      mine = on
+    end
+
     BN.Changed()
   end)
+  UI.Tip(part.mine, "Only mine", "Only looks that you have, or only sets that you have all of.")
   part.search = UI.Input(frame, at, -24, wide - 132, 40, "Search looks", function(value)
     words = lower(strtrim(value))
     BN.Changed()
   end)
-  part.kind = UI.Drop(frame, INNER - 126, -24, 126, function() return type(Looks.Place(slot)[3]) == "number" and Looks.ARMOR or Looks.Kinds(slot) end, function()
+  part.keep = UI.Button(frame, "Save what you see as a set", at, -24, wide, SaveSet, "main", 20)
+  UI.Tip(part.keep, "Save what you see as a set", "Everything on your character in the mirror, also what you only try on. Next time one click puts all of it on.")
+  part.kind = UI.Drop(frame, INNER - 126, -24, 126, function()
+    return view == "sets" and Looks.SETS or type(Looks.Place(slot)[3]) == "number" and Looks.ARMOR or Looks.Kinds(slot)
+  end, function()
+    if view == "sets" then
+      return fit
+    end
+
     return type(Looks.Place(slot)[3]) == "number" and armor or kinds[slot]
   end, function(value)
-    if type(Looks.Place(slot)[3]) == "number" then
+    if view == "sets" then
+      fit = value
+    elseif type(Looks.Place(slot)[3]) == "number" then
       armor = value
     else
       kinds[slot] = value
@@ -237,7 +332,14 @@ function page.build(frame)
 
   part.box = box
   part.list = UI.List(box, 1, -1, wide - 2, 18, LINE, Row, Paint, function(item)
-    if item.has or not Looks.Coins(item.id) then
+    if item.set then
+      -- a second click takes it off again
+      if Looks.Wears(item.set) then
+        Looks.Reset()
+      else
+        Looks.TrySet(item.set)
+      end
+    elseif item.has or not Looks.Coins(item.id) then
       Looks.Try(slot, item.hide and "none" or item.id)
     else
       -- a look that can be bought is tried on first, and the second click asks for the coins
@@ -289,7 +391,7 @@ function page.build(frame)
   part.bare = UI.Button(frame, "Take all looks off", INNER - 246, -478, 122, function()
     UI.Ask("Take all looks off?", "Your gear looks like itself again. That's free, but putting the looks back on costs gold.", "Take them off", Looks.Bare, "Keep them", true)
   end, "quiet", 22)
-  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 118, -478, 118, function() BN.Original("looks") end, "quiet", 22)
+  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 118, -478, 118, function() BN.Switch.Theirs("moomog") end, "quiet", 22)
   UI.Tip(part.theirs, "Ebonhold's window", "Its own page for looks, also with the glows for weapons.")
 end
 
@@ -302,6 +404,24 @@ function page.show()
   end
 
   dressed = nil
+  Looks.Recount()
+end
+
+-- the list of whole sets: the game's or your own ones
+local function SetRows()
+  local list = {}
+
+  part.list.selected = nil
+
+  for index, set in ipairs(view == "sets" and Looks.Sets(fit, words, whole) or Looks.MySets()) do
+    list[index] = { set = set, hover = function(tip) TellSet(tip, set) end, tip = "Click: puts all of it on your character here. The big button makes that real, for the pieces that you have." }
+
+    if Looks.Wears(set) then
+      part.list.selected = list[index]
+    end
+  end
+
+  return list
 end
 
 function page.refresh()
@@ -339,7 +459,8 @@ function page.refresh()
     kinds[slot] = row and row.category or all[1] and all[1][1] or nil
   end
 
-  local list = Looks.List(slot, kinds[slot], mine, weapon and 0 or armor, words)
+  local many = view ~= "looks"
+  local list = not many and Looks.List(slot, kinds[slot], mine, weapon and 0 or armor, words) or {}
   local now, have = Looks.Now(slot), 0
 
   part.list.selected = nil
@@ -347,7 +468,7 @@ function page.refresh()
   for _, item in ipairs(list) do
     local id = item.hide and "none" or item.id
 
-    item.on, item.try = now.on == id and not now.try and not now.back, now.try == id
+    item.on, item.try = now.onLook == id and not now.try and not now.back, now.tryLook == id
     item.hover = not item.hide and function(tip) UI.ItemTip(tip, item.id) end or nil
     have = have + (item.has and not item.hide and 1 or 0)
 
@@ -356,10 +477,26 @@ function page.refresh()
     end
   end
 
-  part.title:SetText(BN.Tongue(place[2]))
-  part.mine:Set(mine)
+  if many then
+    list = SetRows()
+  end
+
+  part.views.buttons[1]:Words(BN.Tongue(place[2]))
+  part.views:Refresh()
+
+  if view == "sets" then
+    part.mine:Set(whole)
+  else
+    part.mine:Set(mine)
+  end
+
+  UI.Show(part.mine, view ~= "mine")
+  UI.Show(part.search, view ~= "mine")
+  UI.Show(part.kind, view ~= "mine")
+  UI.Show(part.keep, view == "mine" and ready)
   part.kind:Refresh()
-  part.list:Set(list, not ready and "Ebonhold's addon hasn't told me its looks yet." or words ~= "" and "Nothing has these words. I only find names that the game knows already, and I'm asking for the others." or mine and
+  part.list:Set(list, ready and view == "mine" and "No set of your own yet.\n\nPick looks for some places, or put a whole set on, and save what you see. Then one click puts all of it on." or
+    ready and many and "Nothing fits. Take the tick out, pick another armor or other words." or not ready and "Ebonhold's addon hasn't told me its looks yet." or words ~= "" and "Nothing has these words. I only find names that the game knows already, and I'm asking for the others." or mine and
     "You have no look for this place yet.\n\nEvery item that you've had teaches its look." or "Nothing here.")
 
   local cost, count, owned = Looks.Cost()
@@ -384,7 +521,17 @@ function page.refresh()
   BN.HeadLine(#list_ > 0 and BN.Speak("%d of %d outfits", #list_, max(most, #list_)) or "")
 end
 
-page.parts = function() return setmetatable({ pays = part.apply and { part.reset, part.apply }, sets = part.outfits and { part.outfits, part.save } }, { __index = part }) end
+-- "looks", "sets" or "mine", for the walkthrough
+function BN.LooksView(name)
+  view = name
+  BN.Changed()
+end
+
+page.parts = function()
+  local buttons = part.views and part.views.buttons or {}
+
+  return setmetatable({ pays = part.apply and { part.reset, part.apply }, sets = part.outfits and { part.outfits, part.save }, whole = buttons[2], own = buttons[3] }, { __index = part })
+end
 
 BN.Page(page)
 

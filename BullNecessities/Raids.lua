@@ -218,11 +218,11 @@ local function TakeDaily()
     end
   end
 
-  for index, one in ipairs(BN.opt.raids and UnitLevel("player") >= TOP and Raids.Open() or {}) do
+  for index, one in ipairs(BN.Does("raids") and UnitLevel("player") >= TOP and Raids.Open() or {}) do
     list[#list + 1] = index <= most and one or nil
   end
 
-  for _, one in ipairs(BN.opt.dungeons and Raids.Dungeons() or {}) do
+  for _, one in ipairs(BN.Does("dungeons") and Raids.Dungeons() or {}) do
     list[#list + 1] = one
   end
 
@@ -340,7 +340,7 @@ local function Look()
     return
   elseif TakeDaily() then
     return
-  elseif BN.opt.once and not BN.UI.Asking() and not AskSingle() then
+  elseif BN.Does("once") and not BN.UI.Asking() and not AskSingle() then
     Ask()
   end
 end

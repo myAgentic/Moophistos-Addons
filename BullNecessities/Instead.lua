@@ -60,7 +60,7 @@ local function Turn()
 
   local one = TABS[Selected(journal) or 0]
 
-  if one and BN.HasPage(one.page) and BN.opt[one.opt] then
+  if one and BN.HasPage(one.page) and BN.Does(one.opt) then
     if type(_G.HideUIPanel) == "function" then
       HideUIPanel(journal)
     end
@@ -132,7 +132,7 @@ local function Friends()
   local frame = _G.FriendsFrame
   local view = type(frame) == "table" and frame:IsShown() and FOLK[Selected(frame) or 1]
 
-  if folk or not view or not BN.opt.ownfriends or not BN.HasPage("friends") then
+  if folk or not view or not BN.Does("ownfriends") or not BN.HasPage("friends") then
     return
   end
 
@@ -201,7 +201,7 @@ end
 BN.On("MERCHANT_SHOW", function()
   local frame = _G.MerchantFrame
 
-  if frame and BN.ready and not stall.theirs and BN.opt.ownvendor and BN.HasPage("vendor") then
+  if frame and BN.ready and not stall.theirs and BN.Does("ownvendor") and BN.HasPage("vendor") then
     -- the game isn't done with opening it yet, and nobody has to see that
     frame:SetAlpha(0)
     BN.After(0.01, Merchant)
@@ -287,7 +287,7 @@ BN.Start(function()
 
   if forge then
     forge:HookScript("OnShow", function(self)
-      if anvil.theirs or not BN.opt.ownanvil then
+      if anvil.theirs or not BN.Does("ownanvil") then
         return
       elseif BN.PageOpen("anvil") then
         -- the same button again

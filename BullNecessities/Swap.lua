@@ -223,6 +223,8 @@ function Swap.Roll()
   if run then
     run.used = run.used + 1
   end
+
+  BN.Dice.Roll()
 end
 
 -- Begins, or says why not. id: only this one goes, for one orb.

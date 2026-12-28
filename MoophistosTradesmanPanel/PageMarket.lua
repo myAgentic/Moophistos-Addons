@@ -500,7 +500,7 @@ local function BuildForm(page)
   form.everybody = UI.Everybody(box, 14, -178, 400, form)
   UI.Golden(UI.Push(box, "Put it on the list", 14, -218, 180, GoOnForm))
   UI.Quiet(UI.Push(box, "Cancel", 200, -218, 110, CloseForm))
-  UI.Label(box, "GameFontHighlightSmall", 324, -223, 340):SetText("It shows while you're online, and not while you're AFK.")
+  UI.Label(box, "GameFontHighlightSmall", 324, -223, 340):SetText("When you log off it stays for three days, marked as offline.")
 end
 
 local function RefreshForm()
@@ -760,7 +760,9 @@ end
 
 -- when it was posted. For yours: that it's off, or the one character that it's only offered with when that's another one.
 local function Posted(one)
-  if one.mine and not one.on then
+  if one.away then
+    return UI.GREY .. "offline|r"
+  elseif one.mine and not one.on then
     return UI.GREY .. "Off|r"
   elseif one.mine and one.only and one.only ~= TP.name then
     return format("%sWith %s|r", UI.GREY, one.only)
@@ -775,7 +777,7 @@ local TABS = {
       { "Has already", 452, 142 }, { "Posted", 602, 70 } },
     paint = function(row, one)
       UI.Picture(row.icon, "*Coin")
-      row.text[1]:SetText(one.mine and UI.GREEN .. "You|r" or one.who)
+      row.text[1]:SetText(one.mine and UI.GREEN .. "You|r" or one.away and UI.GREY .. one.who .. "|r" or one.who)
       row.text[2]:SetText(Score(one.who))
       row.text[3]:SetText(TP.Number(one.amount))
       row.text[4]:SetText(Gold(one.price))
@@ -788,7 +790,7 @@ local TABS = {
       { "Posted", 594, 76 } },
     paint = function(row, one)
       row.icon:SetTexture((Look(one.items, NOTE)))
-      row.text[1]:SetText(one.mine and UI.GREEN .. "You|r" or one.who)
+      row.text[1]:SetText(one.mine and UI.GREEN .. "You|r" or one.away and UI.GREY .. one.who .. "|r" or one.who)
       row.text[2]:SetText(Score(one.who))
       row.text[3]:SetText(TP.ShortGoods(one.items, 38))
       row.text[4]:SetText(TP.Number(one.dp))
@@ -921,7 +923,7 @@ local function Build(page)
   view.sell = UI.Push(top, "Sell DP", 463, -1, 88, OpenForm)
   UI.Quiet(view.sell)
   UI.Tip(view.sell, "Sell DP", "Say how many of your Donation Points you'd spend for others, and how much gold you want for one. Everybody with "
-    .. "this panel sees it while you're online.")
+    .. "this panel sees it, and for three days after you've logged off, too.")
   view.want = UI.Push(top, "Request items", 554, -1, 122, OpenWant)
   UI.Quiet(view.want)
   UI.Tip(view.want, "Request items", "Pick what you need from Ebonhold's shop. Players with DP see your request and can offer to get it for you, "
@@ -1022,13 +1024,22 @@ local function Standing(one)
     or string.gsub(TP.OfferedFrom(one), "^%l", string.upper) .. "."
 end
 
+-- The button for writing to somebody. When he's offline it's a message that goes out as soon as he's back, see Later.lua.
+local function Contact(one, text)
+  if one.away then
+    return { TP.ReachWords(one), function() TP.Reach(one, text) end }
+  end
+
+  return { "Whisper", function() Whisper(one.who) end }
+end
+
 local function FootSeller(one)
   local spare = TP.NameGoods(one.items, 4, true)
 
   Show()
   view.title:SetText(one.mine and "Your DP" or format("DP from %s", one.who))
   view.text:SetText(format("%s DP for %s each.%s\n%s", TP.Number(one.amount), Gold(one.price), spare ~= "" and format("\nAlready bought: %s.",
-    spare) or "", one.mine and Standing(one) or LatestReview(one.who)))
+    spare) or "", one.mine and Standing(one) or (one.away and UI.ORANGE .. TP.AwayWords(one) .. "|r\n" or "") .. LatestReview(one.who)))
 
   if one.mine then
     return SetButtons({ { "Send to /world", function() TP.Shout("dp", one) end, nil, true, "dp", one }, { "Change it", OpenForm }, { one.on and "Pause it" or "Put it on the list", function()
@@ -1044,7 +1055,7 @@ local function FootSeller(one)
       end } })
   end
 
-  SetButtons({ { "Order items", function() OpenPick("order", one.who, nil, one.price) end, nil, not one.shady }, { "Whisper", function() Whisper(one.who) end },
+  SetButtons({ { "Order items", function() OpenPick("order", one.who, nil, one.price) end, nil, not one.shady }, Contact(one, format("Hi! I'd like to buy some of your DP%s. When are you around?", one.price > 0 and format(" for %s gold each", TP.Number(one.price)) or "")),
     { "Reviews", function() ShowReviews(one.who) end }, { "Hide this player", function() TP.HidePlayer(one.who) end } })
 end
 
@@ -1052,7 +1063,8 @@ local function FootSeeker(one)
   Show(one.items)
   view.title:SetText(one.mine and "Your request" or format("%s needs", one.who))
   view.text:SetText(format("%s.\n%s DP%s.\n%s", TP.NameGoods(one.items, 6, true), TP.Number(one.dp), one.price > 0 and format(", %s for one DP. That's "
-    .. "%s", Gold(one.price), Gold(one.dp * one.price)) or ", and you say the price", one.mine and Standing(one) or LatestReview(one.who)))
+    .. "%s", Gold(one.price), Gold(one.dp * one.price)) or ", and you say the price", one.mine and Standing(one) or (one.away and UI.ORANGE .. TP.AwayWords(one) .. "|r\n" or "")
+    .. LatestReview(one.who)))
 
   if one.mine then
     return SetButtons({ { "Send to /world", function() TP.Shout("want", one) end, nil, true, "want", one }, { "Change it", function() OpenPick("want", nil, one.items, one.price) end }, { one.on and "Pause it"
@@ -1066,7 +1078,7 @@ local function FootSeeker(one)
   SetButtons({ { "I can get this", function()
     OpenPick("offer", one.who, one.items, one.price > 0 and one.price or TP.MyTrade("dp") and TP.MyTrade("dp").price or nil)
     pick.fixed = one.price > 0 and one.price or nil
-  end, nil, true }, { "Whisper", function() Whisper(one.who) end }, { "Reviews", function() ShowReviews(one.who) end },
+  end, nil, true }, Contact(one, format("Hi! I can get you %s from the shop. When are you around?", TP.NameGoods(one.items, 2))), { "Reviews", function() ShowReviews(one.who) end },
     { "Hide this player", function() TP.HidePlayer(one.who) end } })
 end
 

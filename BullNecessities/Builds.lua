@@ -158,7 +158,7 @@ end
 
 -- the build that this character follows
 function BN.Build()
-  local build = BN.me and BN.me.build and BN.BuildById(BN.me.build)
+  local build = BN.me and BN.me.build and BN.Switch.On("tomes") and BN.BuildById(BN.me.build)
 
   return build and build.class == BN.class and build or nil
 end

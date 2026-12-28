@@ -43,7 +43,7 @@ end
 function BN.Pins()
   local used = 0
 
-  if WorldMapButton and BN.opt and BN.opt.portalmap and WorldMapButton:IsVisible() then
+  if WorldMapButton and BN.opt and BN.Does("portalmap") and WorldMapButton:IsVisible() then
     local wide, high = WorldMapDetailFrame:GetWidth(), WorldMapDetailFrame:GetHeight()
     local zone = BN.ZoneOnMap()
 

@@ -91,6 +91,10 @@ local function Add(tooltip)
     Line("Vendor", TP.Money(vendor))
   end
 
+  if TP.Auto(id) then
+    Line("Auto-sell list", TP.Auto(id) == "sell" and "a vendor gets it" or "it gets disenchanted")
+  end
+
   if price and not bound then
     local where, more = TP.Where(key)
 

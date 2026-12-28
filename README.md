@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, and own windows for vendors, banks, friends, looks and affixes. Has the three addons below as modules | 1.3.4 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, and own windows for vendors, banks, friends, looks and affixes. Has the three addons below as modules | 1.3.5 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -18,7 +18,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 | Name | What it does | Version | Download |
 |---|---|---|---|
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.2 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.2 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.3 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.5 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
@@ -67,6 +67,8 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 - **Real talents and glyphs:** many level 80 players tell each other theirs through a hidden channel. This addon listens, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player. When nobody has told the glyphs of a build, it says so.
 - **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them. The whole tree is there as a map, too, with your next steps in numbers.
 - **Affix forge:** every affix with your rank, where you wear it and where it drops. Enhance and learn in the same window.
+- **Pick your modules:** each one can be switched off, and for each window you choose between Moophisto's and Ebonhold's own.
+- **Ask for affixes:** for what your build is missing, a question in the world chat or to your guild. Say how much gold you pay, or leave it empty and they tell you a price. You see the line before, and one click sends it.
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
 
 ![By the Tomes: a list of builds, and one of them with its Echoes and its ratings](docs/bull-tomes.png)
@@ -84,17 +86,17 @@ They come up by themselves. Each has a button that shows the old one, and a tick
 - **Vendor:** what he sells with a search, how many you want, your bags with what each thing is worth, one click for everything that your rules sell, buying back, and repairs, also with your guild's gold.
 - **One bag for all banks:** the game's bank, the Extended bank and Moo's Piggy Bank as one sorted bag, next to your own ones.
 - **Friends and guild:** who's online, and what each of them plays: Echoes, affixes, gear, stats, talents and glyphs. One click follows their build.
-- **Moomog:** the looks of your gear in a mirror. Try on as many as you like, then put them all on with one button, and save whole outfits.
+- **Moomog:** the looks of your gear in a mirror. Try on as many as you like, whole armor sets of the game with one click, or sets that you've saved yourself, and then put them all on with one button.
 
 ![Vendor: what he sells, how many you want, your bags, and what your rules sell](docs/bull-vendor.png)
 
 ![Friends and guild: a list with who's online, and the affixes of one of them](docs/bull-friends.png)
 
-![Moomog: Moophisto in the mirror, what you wear, and the looks for the head](docs/bull-moomog.png)
+![Moomog: Moophisto in the mirror, a whole set that he tries on, and the list with the armor sets of the game](docs/bull-moomog.png)
 
 ### 🧰 Tools
 
-- **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes and valuable things from being sold.
+- **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes and valuable things from being sold. It can sell by itself after a fight, or only when your bags are nearly full.
 - **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back. It counts the letters while you type, and what's too long for one message goes out as two, or as many as it takes.
 - **One talk with a player on all of their characters:** one asks, the other one says yes, and from then on messages find the character that's online, on both sides. Nobody hears the names of your characters without your yes.
 - **Every window as big as you like:** pull at its lower right corner. The settings have one size for all of them, too.
@@ -269,6 +271,8 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 ### 🐂 Everything else
 
 - **Sell:** every item in your bags with what it brings after the auction house's 15%, or the word "Vendor" if a vendor pays more. The price is filled in, and one click posts it. Or tick as many things as you like, or all of them, and one button puts them up for sale, one after the other. What doesn't bring at least 10% more than a vendor pays stays in your bags.
+- **Auto-sell list:** what you never want to keep is sold or disenchanted by itself, after a fight or at the next vendor. The loot of the Violet Hold is ready for a tick, and anything else can go on it. What has a V affix or is better than what you wear stays.
+- **Offers that stay:** what players want and sell on the player market, the services list and the DP market stays for three days after they've logged off. Leave them a message, and it goes out by itself as soon as they're back.
 - **Buy:** the auction house sorted the way people look for things, like all one-handed weapons together. "Scan all" takes some seconds.
 - **Affixes:** only rank V counts, and it has its own search and its own price. What your build in Bull Necessities by Moophisto wants stands out. From item level 200 on, the panel looks at both, the item and its affix, and takes the higher price.
 - **TomeSearch:** your wishlist for Echo tomes, for all your characters. It goes by the build that you follow in Bull Necessities by Moophisto. Builds in other addons come in by themselves, too, and "Import build" takes a code or a link from Ebonhold's Echo Builder.
@@ -291,6 +295,8 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 ![TomeSearch: wishlists of three characters, which tomes are missing, what they cost, and a max price and a lasso for each](docs/tradesman-panel-tomesearch.png)
 
 ![My bags: what each item brings, a tick for each one that goes up for sale, the price that is filled in, the fee, and what others want for it](docs/tradesman-panel-sell.png)
+
+![The auto-sell list with the loot of the Violet Hold: what a vendor pays, what its dust brings, and a box for selling or disenchanting each thing](docs/tradesman-panel-auto-sell.png)
 
 ![Tormented Artisan for Tailoring: six steps, what's done of them, and a button for the next one](docs/tradesman-panel-artisan.png)
 
@@ -384,8 +390,8 @@ It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those ar
 
 ![Get addons in EbonForge: categories, downloads, comments and reactions](docs/ebonforge-get.png)
 
-- **Get addons:** 41 addons for the Fresh server, each one straight from its author's GitHub page. 17 were made or updated for it, and 24 are older ones that don't use anything that has changed. For anything else, paste the link of its GitHub page.
-- **Only on Discord:** 27 more have no GitHub page, only a zip in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
+- **Get addons:** 49 addons for the Fresh server, each one straight from its author's GitHub page. 23 were made or updated for it, and 26 are older ones that don't use anything that has changed. For anything else, paste the link of its GitHub page.
+- **Only on Discord:** 40 more have no GitHub page, only a zip in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
 - **Suites and standalones:** Bull Necessities by Moophisto brings Frostveil Finder, Moophisto's Tradesman Panel and MooRanks as modules. Install it, and the standalones that you have go by themselves, with your settings kept.
 - **See what others use:** downloads, comments and reactions of each addon, and sorting by them. For Moophisto's addons also how many players are online. The comments and reactions are counted by hand, so they're from the day that the page names.
 - **👍 👎 🐞 Feedback:** a thumb or a short bug form becomes a ready message that tags whoever made the addon's post. EbonForge copies it and opens the post, and you paste it there. EbonForge itself never writes on Discord.

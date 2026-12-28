@@ -166,11 +166,25 @@ function BN.AffixView(frame, w, h, rows)
       best = best or not Gear.Worn(one[1]).affix and one[1] or nil
     end
 
-    -- where it is already it can only get better
     if not there then
       target = nil
 
+      local plan, done = BN.Build() and BN.Build().class == BN.class and Gear.Plan(BN.Build()) or {}, nil
+
+      -- the piece that your build has it on, and of several the first one where it's still missing
       for _, one in ipairs(targets) do
+        if plan[one[1]] == picked then
+          local worn = Gear.Worn(one[1])
+
+          done = done or one[1]
+          target = target or not (worn.affix == picked and worn.rank >= TOP) and one[1] or nil
+        end
+      end
+
+      target = target or done
+
+      -- where it is already it can only get better
+      for _, one in ipairs(target and {} or targets) do
         target = Gear.Worn(one[1]).affix == picked and one[1] or target
       end
 

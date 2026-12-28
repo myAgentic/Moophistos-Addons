@@ -127,9 +127,15 @@ local function BuildVendor(frame)
     vendor.rules[one[1]] = Switch(left, one[2], 12 + (index - 1) % 4 * 74, -111 - math.floor((index - 1) / 4) * 23, 70, nil, function() Belt.SetRule(one[1], not Belt.Rule(one[1])) end)
   end
 
-  vendor.sells = UI.Tick(left, "Sell by itself between fights", 12, -154, 290, function(on) Belt.SetSelling(on) end)
-  UI.Tip(vendor.sells, "Sell by itself between fights", "When eight things have come together, or when your bags are nearly full, what's on the list at the right is sold after a fight. You see it four seconds "
-    .. "before, with a No. What's on Never stays.")
+  vendor.sells = UI.Tick(left, "Sell by itself", 12, -154, 98, function(on) Belt.SetSelling(on) end)
+  UI.Tip(vendor.sells, "Sell by itself", "What's on the list at the right is sold after a fight, when eight things have come together, and whenever your bags are nearly full, also without a fight. You see "
+    .. "it four seconds before, with a No. What's on Never stays. For that you need the Vendor book from Ebonhold's shop.")
+  vendor.full = UI.Tick(left, "only when my bags are nearly full", 122, -154, 184, function(on)
+    BN.opt.sellfull = on
+    BN.Changed()
+  end)
+  UI.Tip(vendor.full, "Only when my bags are nearly full", "It waits until no more than six places are free in your bags, and sells then, after a fight or without one. Not while your mail, a bank, a trade, "
+    .. "the auction house or a merchant is open.")
   vendor.repairs = UI.Tick(left, "Repair by itself when a fight ends", 12, -170, 290, function(on) Belt.SetRule("vendorAutoRepair", on) end)
   vendor.saves = Saves(left, 12, -186, 294)
   vendor.saveboe = UI.Tick(left, "Save BoEs, blue or better", 12, -235, 186, function(on) Belt.SetSave("saveboe", on) end)
@@ -183,7 +189,9 @@ local function BuildVendor(frame)
   end)
   vendor.hint = UI.Line(right, "GameFontHighlightSmall", 12, -220, RIGHT - 24)
   vendor.hint:SetTextColor(0.72, 0.67, 0.74)
-  vendor.sum = UI.Line(right, "GameFontHighlight", 12, -243, RIGHT - 24)
+  vendor.sum = UI.Line(right, "GameFontHighlight", 12, -243, RIGHT - 134)
+  vendor.auto = UI.Button(right, "", RIGHT - 116, -239, 106, function() BN.OpenPanel("auto") end, "quiet", 20)
+  UI.Tip(vendor.auto, "Auto-sell list", "Single things that you never want to keep. Each one of them is sold or disenchanted by itself, after a fight. The loot of the Violet Hold is ready for a tick. It's a page in Moophisto's Tradesman Panel.")
   vendor.sell = UI.Button(right, "Sell now", 10, -266, 104, function()
     if shelf ~= "dust" then
       Belt.Sell()
@@ -201,7 +209,12 @@ local function BuildVendor(frame)
 end
 
 local function RefreshVendor()
-  local vendor = part.vendor
+  local vendor, panel = part.vendor, _G.MoophistosTradesmanPanel
+  local count = type(panel) == "table" and type(panel.AutoCount) == "function" and BN.Call(panel.AutoCount)
+
+  UI.Show(vendor.auto, count)
+  vendor.auto:Words((count or 0) > 0 and BN.Speak("Auto-sell list (%d)", count) or "Auto-sell list")
+
   local mine, can = Belt.Owns("vendor"), Belt.CanSell()
 
   for index, preset in ipairs(Belt.PRESETS) do
@@ -226,9 +239,11 @@ local function RefreshVendor()
   vendor.dusts:Refresh()
   vendor.most:Words(BN.Dust.Quality())
   vendor.sells:Set(mine and Belt.SellsItself())
+  vendor.full:Set(mine and BN.opt.sellfull)
   vendor.repairs:Set(mine and Belt.Rule("vendorAutoRepair"))
   -- what needs the book is gray without it
   vendor.sells:Usable(mine)
+  vendor.full:Usable(mine and Belt.SellsItself())
   vendor.repairs:Usable(mine)
   vendor.shelves:Refresh()
   vendor.shelves.buttons[2]:Words(format("Never (%d)", #Belt.Listed("never")))

@@ -109,50 +109,85 @@ function BN.AffixClass(affix)
   end
 end
 
--- what you wear: family -> { rank, slot }
+-- what you wear: family -> { rank, slot, at } for the best one of each, and slot -> family for all of them
 function BN.WornAffixes()
-  local data, worn = Data(), {}
+  local data, worn, all = Data(), {}, {}
 
   for slot = 1, 19 do
     local link = data and GetInventoryItemLink("player", slot)
     local number = link and tonumber(match(link, "item:%d+:%-?%d*:%-?%d*:%-?%d*:%-?%d*:%-?%d*:(%-?%d+)"))
     local one = number and number >= FIRST and data.byEnchant[number]
 
-    if type(one) == "table" and one.familyId and (not worn[one.familyId] or one.rank > worn[one.familyId].rank) then
-      worn[one.familyId] = { rank = one.rank, slot = SLOTS[slot], at = slot }
+    if type(one) == "table" and one.familyId then
+      all[slot] = one.familyId
+
+      if not worn[one.familyId] or one.rank > worn[one.familyId].rank then
+        worn[one.familyId] = { rank = one.rank, slot = SLOTS[slot], at = slot }
+      end
     end
   end
 
-  return worn
+  return worn, all
 end
 
--- Where on the body a build has its affixes, as far as somebody has seen that: build.spots = { [slot] = family, ... }. As a text it's one sign for each affix, in the order of
--- the list: the number of its slot, or 0 when nobody knows it.
-local SIGNS = "0123456789abcdefghi"
+-- Where on the body a build has its affixes, as far as somebody has seen that: build.spots = { [slot] = family, ... }, and the same one can be in several places. As a text it's one sign for each
+-- affix, in the order of the list: the number of its slot, or 0 when nobody knows it. Behind those come two signs for each further place: which one of the list, and the slot.
+local SIGNS = "0123456789abcdefghijklmnopqrstuvwxyz"
+local LAST = 18                         -- the highest slot, that's the ranged weapon
+
+local function Sign(number)
+  return string.sub(SIGNS, number + 1, number + 1)
+end
 
 function BN.WriteSpots(affixes, spots)
-  local at, signs, any = {}, {}, false
+  local places, signs, more, any = {}, {}, {}, false
 
-  for slot, family in pairs(type(spots) == "table" and spots or {}) do
-    at[family] = type(slot) == "number" and slot > 0 and slot < #SIGNS and slot or nil
+  for slot = 1, LAST do
+    local family = type(spots) == "table" and spots[slot]
+
+    if family then
+      places[family] = places[family] or {}
+      places[family][#places[family] + 1] = slot
+    end
   end
 
   for index, family in ipairs(affixes) do
-    signs[index], any = string.sub(SIGNS, (at[family] or 0) + 1, (at[family] or 0) + 1), any or at[family] ~= nil
+    local at = places[family] or {}
+
+    signs[index], any = Sign(at[1] or 0), any or at[1] ~= nil
+
+    for place = 2, index < #SIGNS and #at or 0 do
+      more[#more + 1] = Sign(index) .. Sign(at[place])
+    end
   end
 
-  return any and table.concat(signs) or ""
+  return any and table.concat(signs) .. table.concat(more) or ""
 end
 
 function BN.ReadSpots(affixes, text)
   local spots = {}
 
-  for index, family in ipairs(affixes) do
-    local slot = string.find(SIGNS, string.match(string.sub(tostring(text or ""), index, index), "^%w$") or "0", 1, true)
+  text = tostring(text or "")
 
-    if slot and slot > 1 then
-      spots[slot - 1] = family
+  -- the number that a sign stands for
+  local function Number(at)
+    local sign = match(string.sub(text, at, at), "^[%d%l]$")
+
+    return sign and string.find(SIGNS, sign, 1, true) - 1 or 0
+  end
+
+  local function Add(family, slot)
+    if family and slot > 0 and slot <= LAST then
+      spots[slot] = spots[slot] or family
     end
+  end
+
+  for index, family in ipairs(affixes) do
+    Add(family, Number(index))
+  end
+
+  for at = #affixes + 1, #text - 1, 2 do
+    Add(affixes[Number(at)], Number(at + 1))
   end
 
   return next(spots) and spots or nil
@@ -160,11 +195,7 @@ end
 
 -- the same for what you wear right now
 function BN.WornSpots()
-  local spots = {}
-
-  for family, one in pairs(BN.WornAffixes()) do
-    spots[one.at] = family
-  end
+  local _, spots = BN.WornAffixes()
 
   return next(spots) and spots or nil
 end

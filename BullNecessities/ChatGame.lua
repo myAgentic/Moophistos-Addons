@@ -56,7 +56,7 @@ function BN.ChatKeys()
 
   local list, sign = {}, ""
 
-  for _, one in ipairs(BN.opt.chat and BN.opt.chatenter and KEYS or {}) do
+  for _, one in ipairs(BN.Does("chat") and BN.opt.chatenter and KEYS or {}) do
     for _, key in ipairs({ GetBindingKey(one[1]) }) do
       list[#list + 1] = { key, one[2] }
       sign = sign .. key .. "=" .. one[2] .. ";"
@@ -78,7 +78,7 @@ end
 -- "Whisper" in the game's menus and lists, and whatever another addon wants to say to somebody
 
 local function Taken()
-  return BN.ready and BN.opt.chat and BN.opt.chatenter
+  return BN.ready and BN.Does("chat") and BN.opt.chatenter
 end
 
 -- closes the game's own line again
@@ -104,14 +104,24 @@ if ChatFrame_SendTell then
 end
 
 -- Ebonhold's windows write the code of an Echo or a boss into the game's own line when you click with Shift. It belongs into the line of Moo Chat then, unless you're writing something in the game's one.
-local moving = false
+local moving, movedAt = false, nil
+
+-- has one just gone over to Moo Chat? Then the click that brought it is done.
+function BN.JustMoved()
+  return movedAt == GetTime()
+end
+
+-- Is that such a code, and does it belong to Moo Chat? Everything else stays where it is: items, spells and quests, and Echoes for those who write in the game's own chat.
+local function Ours(text)
+  return not moving and Taken() and match(tostring(text or ""), "^%s*{%a+:[%d:]+}%s*$") ~= nil
+end
 
 local function Move(text)
-  if moving or not Taken() or not match(tostring(text or ""), "^{%a+:[%d:]+}$") then
+  if not Ours(text) then
     return
   end
 
-  moving = true
+  text, moving, movedAt = strtrim(text), true, GetTime()
   Quit()
 
   -- nobody is there to write to
@@ -131,12 +141,75 @@ for index = 1, NUM_CHAT_WINDOWS or 1 do
 
   if line and line.Insert then
     hooksecurefunc(line, "Insert", function(self, text)
-      if self:GetText() == text then
+      if self:GetText() == text and Ours(text) then
         self:SetText("")
         Move(text)
       end
     end)
   end
+end
+
+-- The names of players, quests and achievements the game only puts into its own line. While you're writing in Moo Chat they go there. Says whether that was so.
+local function Into(text)
+  local box = text and BN.ready and IsModifiedClick("CHATLINK") and not ChatEdit_GetActiveWindow() and BN.ChatFocus()
+
+  if box then
+    box:Insert(text)
+  end
+
+  return box and true or false
+end
+
+if SetItemRef then
+  hooksecurefunc("SetItemRef", function(link)
+    Into(match(tostring(link or ""), "^player:([^:]+)"))
+  end)
+end
+
+-- The game has taken the click on a quest or an achievement for "follow this one", so that's taken back.
+if QuestLogTitleButton_OnClick then
+  hooksecurefunc("QuestLogTitleButton_OnClick", function(self)
+    local quest = self:GetID()
+
+    if self.isHeader or not Into(GetQuestLink(quest)) or not IsModifiedClick("QUESTWATCHTOGGLE") then
+      return
+    elseif IsQuestWatched(quest) then
+      RemoveQuestWatch(quest)
+    elseif GetNumQuestWatches() < (MAX_WATCHABLE_QUESTS or 25) then
+      AddQuestWatch(quest)
+    end
+
+    WatchFrame_Update()
+    QuestLog_Update()
+  end)
+end
+
+if WatchFrameLinkButtonTemplate_OnClick then
+  hooksecurefunc("WatchFrameLinkButtonTemplate_OnClick", function(self)
+    if self.type == "QUEST" then
+      Into(GetQuestLink(GetQuestIndexForWatch(self.index)))
+    elseif self.type == "ACHIEVEMENT" then
+      Into(GetAchievementLink(self.index))
+    end
+  end)
+end
+
+local function Achievements()
+  hooksecurefunc("AchievementButton_OnClick", function(self, plain)
+    if not plain and Into(GetAchievementLink(self.id)) and IsModifiedClick("QUESTWATCHTOGGLE") then
+      AchievementButton_ToggleTracking(self.id)
+    end
+  end)
+end
+
+if _G.AchievementButton_OnClick then
+  Achievements()
+else
+  BN.On("ADDON_LOADED", function(name)
+    if name == "Blizzard_AchievementUI" then
+      Achievements()
+    end
+  end)
 end
 
 -- An Echo of this addon's own lists, with Shift. Says whether you've clicked with Shift.

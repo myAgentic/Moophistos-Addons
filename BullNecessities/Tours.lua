@@ -36,6 +36,9 @@ local function Somebody()
   end
 end
 
+-- the build doesn't miss an affix, so there's nothing to ask for
+local function Whole() return BN.MissingAffixes()[1] == nil end
+
 -- wears nothing that takes an affix
 local function Bare()
   for _, place in ipairs(BN.Gear.PLACES) do
@@ -51,7 +54,7 @@ BN.TOURS = {
   { name = "around", title = "Take the tour", page = "routes", roams = true, steps = {
     { at = { "bar", "all" }, skip = Overview, title = "The small bar", text = "Each of the heads is a module. A click opens it in a window of its own, a second click closes it. Drag the bar wherever you like by the bull at its end." },
     { at = { "menu" }, skip = Single, title = "The menu", text = "Each line is a module. A green dot says that something of it is on right now." },
-    { at = { "go" }, title = "Moo's Routes", text = "Farms the call board of your zone. One click, and it takes the contracts, Moophisto leads you to the creatures, and what's done is turned in and taken again." },
+    { page = "routes", at = { "go" }, title = "Moo's Routes", text = "Farms the call board of your zone. One click, and it takes the contracts, Moophisto leads you to the creatures, and what's done is turned in and taken again." },
     { page = "level", at = { "card" }, title = "Moovelong", text = "From level 1 to 80, one step at a time, with up to 400% more ashes at the end. There's always exactly one next thing to do, and it helps you with it." },
     { page = "tomes", at = { "list" }, start = function() BN.TomesSide("others") end, title = "By the Tomes", text = "Whole builds, the best ones first. Follow one, and it takes your Echoes for you, learns your talents, locks what counts for "
       .. "your next life, and shows which gear and affixes you still need." },
@@ -66,7 +69,7 @@ BN.TOURS = {
       .. "market, services, mail and Moo's Piggy Bank." },
     { at = { "dots" }, title = "More windows", text = "Behind the three dots: friends and guild with everybody's build, Moomog for the looks of your gear, the ash tree, the affix forge, prestige, vendors and all banks as one bag. "
       .. "They also come up by themselves, in the place of the old windows." },
-    { page = "settings", at = { "views" }, title = "Settings", text = "What it does for you, the pointer and the map, and the windows. \"Wait for my click before each step\" is for those who want to decide everything themselves." },
+    { page = "settings", at = { "views" }, title = "Settings", text = "Which modules are on, whose windows open, what it does for you, and the pointer with the map. \"Wait for my click before each step\" is for those who want to decide everything themselves." },
     { page = "settings", at = { "all" }, title = "All in one window, or one for each", text = "This switches between the two at any time." },
     { page = "settings", at = { "walk" }, title = "That's all of them", text = "This button is on every window. It takes you through that module in all its details." },
   } },
@@ -100,6 +103,8 @@ BN.TOURS = {
     { at = { "box" }, start = Tab("gear"), title = "Gear, place by place", text = "Click a place on the body. You see what the best players wear there, whether something better is in your bags, and which enchant, gems and affix go on it." },
     { at = { "box" }, start = Tab("affixes"), title = "Affixes", text = "Every line has the button for what comes next: \"Buy\" it, \"Learn\" it from a piece in your bags, or \"Enhance\" your item with it. Only rank V is offered. A click on "
       .. "the line shows where it drops." },
+    { at = { "askAll" }, start = Tab("affixes"), skip = Whole, title = "Nobody sells it?", text = "Then ask. \"Ask for them\" writes a question for the world chat or your guild: who can engrave what you're missing on a BoE of yours? Say how much gold you pay, or leave that empty and they tell you "
+      .. "a price." },
     { at = { "box" }, start = Tab("stats"), title = "Stats and armor", text = "What counts most stands first. The tooltips of items go by that, and so does the search for upgrades in your bags." },
     { at = { "box" }, start = Tab("skills"), title = "Skills", text = "What to press against one boss, and what against many enemies. It's what players with this build really use, or a guess from its talents and Echoes. It says which." },
     { at = { "tabs" }, start = Tab("echoes"), title = "Swap what doesn't fit", text = "The last tab has your Echoes that aren't in the build that you follow. Orbs of Lost Memories trade them for new choices, until the "
@@ -191,7 +196,9 @@ BN.TOURS = {
     { at = { "mirror" }, title = "Your mirror", text = "Your character with everything that you try on. Drag it to turn it around." },
     { at = { "places" }, title = "Pick a place", text = "Each place of your body with the look that one sees there. The cross takes a look off again." },
     { at = { "list", "box" }, title = "Click a look", text = "All that you have for this place. A click only tries it on. Without the tick above the list you see those that you don't have yet, too, and some of them can be had for coins." },
-    { at = { "pays" }, title = "Then put it on", text = "The button says what all changes cost together, and it asks once more. Gold in your Warband bank counts." },
+    { at = { "whole", "box" }, start = function() BN.LooksView("sets") end, title = "Whole sets", text = "The armor sets of the game. One click puts all of a set on your character here, also what you don't have yet. At the right stands how much of it you have." },
+    { at = { "own", "keep" }, start = function() BN.LooksView("mine") end, skip = function() return not BN.Looks.Ready() end, title = "Sets of your own", text = "Put something together, save it here, and one click puts all of it on again, on every character of yours. You can have 60 of them." },
+    { at = { "pays" }, start = function() BN.LooksView("looks") end, title = "Then put it on", text = "The button says what all changes cost together, and it asks once more. Gold in your Warband bank counts." },
     { at = { "sets" }, skip = function() return not BN.Looks.Ready() end, title = "Outfits", text = "Save what you see under a name, and try on or change the whole outfit with one click later." },
   } },
   { name = "prestige", title = "Prestige", page = "prestige", steps = {
@@ -205,8 +212,9 @@ BN.TOURS = {
     { at = { "pieces" }, start = function() BN.OpenPage("anvil", "gear") end, title = "Pick a piece", text = "Everything that you wear, with the affix that's on it. A green dot means that it's the one your build wants there, an orange one that it isn't. \"In my bags\" has the rest." },
     { at = { "affixes" }, skip = Bare, title = "Pick an affix", text = "What fits on this piece. The one that your build wants here is at the top. Your rank stands behind the name, and more of what it does is in the tooltip." },
     { at = { "put" }, skip = Bare, title = "Enhance", text = "Puts it on, after a question. When it's gray, the words above it say what's missing: gold, an anvil, or that you haven't learned it yet." },
-    { at = { "all", "sum" }, title = "All at once", text = "With a build that you follow, this button puts on everything that you've learned at rank V, each in its best place." },
+    { at = { "all", "sum" }, title = "All at once", text = "With a build that you follow, this button puts on everything that you've learned at rank V, each on the same piece as in the build." },
     { at = { "learn" }, start = function() BN.OpenPage("anvil", "learn") end, title = "Learn new ones", text = "Old gear in your bags teaches you its affix, and is destroyed for that. Only rank V is offered, and it always asks before." },
+    { at = { "asks" }, skip = Whole, title = "Nobody sells it?", text = "Then ask. This button writes a question for the world chat or your guild: who can engrave what you're missing on a BoE of yours? Say how much gold you pay, or leave that empty and they tell you a price." },
     { at = { "theirs" }, start = function() BN.OpenPage("anvil", "gear") end, title = "Ebonhold's own window", text = "It's still there. Which one opens at an anvil is in the settings." },
   } },
   { name = "belt", title = "Toolbelt: board, vendor, loot", page = "belt", steps = {
@@ -240,7 +248,7 @@ BN.TOURS = {
     { at = { "window" }, skip = NoFrost, title = "World bosses and groups", text = "Frostveil Finder's own window has the event's world bosses, when they come back, and groups for them." },
   } },
   { name = "chat", title = "Moo Chat: whispers, guild, world", page = "chat", steps = {
-    { at = { "tabs" }, title = "The tabs", text = "Main has all of it in one, except for the channels. World, Trade and others have a tab of their own. A number says how many lines are new." },
+    { at = { "tabs" }, title = "The tabs", text = "Main has all of it in one, the world chat, too. Trade and other channels have a tab of their own. A number says how many lines are new." },
     { at = { "side" }, title = "One talk per player", text = "The newest on top, kept for 30 days. Type a name above the list to write to somebody new." },
     { at = { "talk" }, title = "What was said", text = "A click on a name opens the talk with that player. When somebody isn't online, your message can wait until he's back." },
     { at = { "alts", "talk" }, title = "All of their characters", text = "The button with the two heads makes it one talk with all characters of that player. They're asked first. Then your messages find the one that's online, and all characters of yours have the talk." },
@@ -256,3 +264,12 @@ BN.TOURS = {
   { name = "panel", title = "Moophisto's Tradesman Panel", page = "panel", about = "It has a list of its own with a walkthrough for every job: buying and selling, affixes, tomes, DP market, services, gold and mail.", run = function()
     BN.WalkElsewhere("panel") end },
 }
+
+-- in the tour: a module that's switched off has nothing to show
+for _, step in ipairs(BN.TOURS[1].steps) do
+  local page, skip = step.page, step.skip
+
+  if page then
+    step.skip = function() return not BN.Switch.On(page) or skip ~= nil and skip() end
+  end
+end

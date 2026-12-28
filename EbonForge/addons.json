@@ -1,7 +1,7 @@
 {
  "format": 1,
- "updated": "2026-12-27",
- "counted": "2026-12-24",
+ "updated": "2026-12-28",
+ "counted": "2026-12-28",
  "launcher": {
   "version": "1.4.0"
  },
@@ -29,7 +29,8 @@
    ],
    "post": "1586636054205571314",
    "asset": "BullNecessities.zip",
-   "tag": "120362605440139264"
+   "tag": "120362605440139264",
+   "comments": 18
   },
   {
    "id": "frostveil-finder",
@@ -41,9 +42,10 @@
    "folder": "FrostveilFinder",
    "post": "1585863739888893972",
    "asset": "FrostveilFinder.zip",
-   "comments": 3,
+   "comments": 18,
    "tag": "120362605440139264",
-   "downloads": 358
+   "downloads": 358,
+   "reactions": 2
   },
   {
    "id": "moophistos-tradesman-panel",
@@ -55,7 +57,9 @@
    "folder": "MoophistosTradesmanPanel",
    "post": "1586225454434746368",
    "asset": "MoophistosTradesmanPanel.zip",
-   "tag": "120362605440139264"
+   "tag": "120362605440139264",
+   "comments": 16,
+   "reactions": 4
   },
   {
    "id": "mooranks",
@@ -67,7 +71,8 @@
    "folder": "MooRanks",
    "post": "1585922621285859471",
    "asset": "MooRanks.zip",
-   "tag": "120362605440139264"
+   "tag": "120362605440139264",
+   "comments": 7
   },
   {
    "id": "nexus",
@@ -78,7 +83,7 @@
    "repo": "Viscerals/Better-Nexus",
    "folder": "Nexus",
    "post": "1551431326656106536",
-   "comments": 1037,
+   "comments": 1013,
    "reactions": 10,
    "tag": "99697513107296256",
    "downloads": 8108
@@ -95,7 +100,7 @@
    "needs": [
     "ebonapi"
    ],
-   "comments": 33,
+   "comments": 30,
    "reactions": 1,
    "tag": "292287594539253760",
    "downloads": 384
@@ -109,7 +114,7 @@
    "repo": "StabbyMcStaber/AffixLens",
    "folder": "AffixLens",
    "post": "1572456195086884965",
-   "comments": 1,
+   "comments": 2,
    "tag": "1266807552675549207",
    "poster": "Stan Gertz",
    "downloads": 204
@@ -123,7 +128,7 @@
    "repo": "Siphelis/EbonAPI",
    "folder": "EbonAPI",
    "post": "1553580369654063146",
-   "comments": 378,
+   "comments": 426,
    "reactions": 8,
    "tag": "204871397623857152",
    "downloads": 2357
@@ -137,8 +142,8 @@
    "repo": "N0tC0ke/EchoLedger",
    "folder": "EchoLedger",
    "post": "1584736852647215124",
-   "comments": 13,
-   "reactions": 1,
+   "comments": 7,
+   "reactions": 2,
    "tag": "151385934804287488",
    "downloads": 11
   },
@@ -164,7 +169,7 @@
    "repo": "CrimsonDC143C/Ashoholic",
    "folder": "Ashoholic",
    "post": "1563657908653133904",
-   "comments": 29,
+   "comments": 28,
    "reactions": 8,
    "tag": "135891612717940736",
    "poster": "HORSE",
@@ -203,6 +208,71 @@
    "folder": "PortalHUD"
   },
   {
+   "id": "demonic-portal-atlas",
+   "name": "Demonic Portal Atlas",
+   "by": "Toxiso",
+   "about": "Open Demonic Portals of your continent on the world map and the minimap, straight from the server, so you don't have to find them first.",
+   "cat": "Quests, travel and groups",
+   "repo": "egerborn/DemonicPortalAtlas",
+   "folder": "DemonicAtlas",
+   "post": "1586207268746039336",
+   "tag": "312620338863276043",
+   "comments": 5,
+   "reactions": 2
+  },
+  {
+   "id": "trashed",
+   "name": "Trashed! Combat Analysis",
+   "by": "Trash",
+   "about": "A damage and healing meter with a second window, a recap of every death in the raid, a timeline of each fight, and your runs side by side.",
+   "cat": "Interface",
+   "repo": "Synthtrash/Trashed",
+   "folder": "Trashed",
+   "post": "1586814632356610048",
+   "tag": "1195523820086382634",
+   "comments": 2
+  },
+  {
+   "id": "ebon-grid",
+   "name": "Ebon Grid",
+   "by": "Toxiso",
+   "about": "Shows the Extended Bank and the Warband Bank as one grid each, without headings between the bags, 10 to 18 columns wide.",
+   "cat": "Bags, loot and mail",
+   "repo": "egerborn/EbonGrid",
+   "folder": "EbonGrid",
+   "post": "1586889368776347813",
+   "tag": "312620338863276043",
+   "comments": 2
+  },
+  {
+   "id": "eboncards",
+   "name": "EbonCards",
+   "by": "Williamewe",
+   "about": "For the loot cards: rates each card for your character, marks the best one, and can go through all waiting choices for you.",
+   "cat": "Bags, loot and mail",
+   "repo": "Williamewe/EbonCards",
+   "folder": "EbonCards"
+  },
+  {
+   "id": "ebonskill",
+   "name": "EbonSkill",
+   "by": "Williamewe",
+   "about": "Puts many ranks into an endless node of the skill tree at once. Nothing is spent until you click Apply Changes yourself.",
+   "cat": "Builds and automation",
+   "repo": "Williamewe/EbonSkill",
+   "folder": "EbonSkill"
+  },
+  {
+   "id": "ebonru",
+   "name": "EbonRU",
+   "by": "Locative and Seesky",
+   "about": "Ebonhold in Russian: spells, talents, glyphs, buffs, items and quests.",
+   "cat": "Interface",
+   "repo": "Seesky94/EbonRU",
+   "folder": "EbonRU",
+   "note": "A big download, 38 MB."
+  },
+  {
    "id": "ebonclearance",
    "name": "EbonClearance",
    "by": "Serv",
@@ -225,7 +295,7 @@
    "repo": "RosemyneH/ElvUI_Ebonhold",
    "folder": "ElvUI",
    "post": "1466496806161612991",
-   "comments": 312,
+   "comments": 297,
    "reactions": 18,
    "tag": "133063323141799936",
    "poster": "Qt",
@@ -258,6 +328,26 @@
    "reactions": 6,
    "tag": "108751888194732032",
    "poster": "goalie",
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
+  },
+  {
+   "id": "echometer",
+   "name": "EchoMeter",
+   "by": "myi1",
+   "about": "A damage meter that adds the damage of procs to the Echo that they come from.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "myi1/EchoMeter",
+   "folder": "EchoMeter",
+   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then. It doesn't know the Echoes that are new since then."
+  },
+  {
+   "id": "playerscope",
+   "name": "PlayerScope",
+   "by": "Noturpalguy",
+   "about": "Remembers the gear, talents and Echoes of the players that you've been in a group with, to look at later.",
+   "cat": "Interface",
+   "repo": "kwilliams312/PlayerScope",
+   "folder": "PlayerScope",
    "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
   },
   {
@@ -509,9 +599,9 @@
    "repo": "Xurkon/PE-Questie",
    "folder": "Questie-335",
    "post": "1467029594879033407",
-   "comments": 854,
+   "comments": 838,
    "reactions": 22,
-   "tag": "193442956160663552",
+   "tag": "284854183646068737",
    "downloads": 76,
    "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then. Install only one Questie."
   },
@@ -524,7 +614,7 @@
    "repo": "corang/questie",
    "folder": "Questie-335",
    "post": "1467029594879033407",
-   "comments": 854,
+   "comments": 838,
    "reactions": 22,
    "tag": "284854183646068737",
    "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then. Install only one Questie."
@@ -627,7 +717,7 @@
    "name": "EbonSellList",
    "post": "1581728244938444921",
    "by": "Yepman",
-   "comments": 15,
+   "comments": 11,
    "reactions": 2,
    "tag": "241844713815015425",
    "note": "Made or updated for the Fresh server."
@@ -636,7 +726,7 @@
    "name": "Bagster Extension",
    "post": "1576969571481690165",
    "by": "Frawmise",
-   "comments": 10,
+   "comments": 9,
    "reactions": 1,
    "tag": "262524706144518144",
    "note": "Made or updated for the Fresh server."
@@ -645,7 +735,7 @@
    "name": "EbonholdGather",
    "post": "1575567441294131200",
    "by": "kai_CATs",
-   "comments": 22,
+   "comments": 21,
    "tag": "292343762162679809",
    "note": "Made or updated for the Fresh server."
   },
@@ -691,6 +781,15 @@
    "note": "Made or updated for the Fresh server."
   },
   {
+   "name": "Auto Delete",
+   "post": "1467578986878996491",
+   "by": "JackJGX",
+   "note": "Made before the Fresh server. It deletes what you've put on its list, and nothing else.",
+   "tag": "207237081959759882",
+   "comments": 20,
+   "reactions": 10
+  },
+  {
    "name": "AutoEnableEbonholdAddon",
    "post": "1551713784244994109",
    "by": "Monolis",
@@ -700,12 +799,63 @@
    "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
   },
   {
+   "name": "Bagnon Guild Gold",
+   "post": "1541581094825107496",
+   "by": "Midas",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work. Needs Bagnon.",
+   "tag": "134835687273922562",
+   "comments": 1,
+   "reactions": 1
+  },
+  {
+   "name": "Bartender4",
+   "post": "1479179824621686826",
+   "by": "Arpaggia",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work.",
+   "tag": "381109804304695299",
+   "comments": 8
+  },
+  {
+   "name": "Checkpoint Panel",
+   "post": "1521809264220573858",
+   "by": "Chimera",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work.",
+   "tag": "150766395473264640",
+   "comments": 3,
+   "reactions": 1
+  },
+  {
    "name": "Cromulent",
    "post": "1468747753667690527",
    "by": "Warstrom",
    "comments": 3,
    "tag": "255358382137933825",
    "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "Details! Damage Meter",
+   "post": "1508212659470864594",
+   "by": "Obj",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work. It has several folders, and each of them goes into AddOns by itself.",
+   "tag": "183307992169578497",
+   "comments": 27,
+   "reactions": 3
+  },
+  {
+   "name": "DragonUI for Ebonhold",
+   "post": "1524898600780304464",
+   "by": "ObviouslyN00b",
+   "note": "Made before the Fresh server. DragonUI itself should work, its extra parts for affixes and the Void Storage may not.",
+   "tag": "161233238541598720",
+   "comments": 6,
+   "reactions": 4
+  },
+  {
+   "name": "DressMe",
+   "post": "1521914491292483654",
+   "by": "Poprs",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work.",
+   "tag": "242871203922968578"
   },
   {
    "name": "EasyQuickTravel",
@@ -752,6 +902,13 @@
    "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
   },
   {
+   "name": "HealBot Patch",
+   "post": "1521772051843649546",
+   "by": "Speeders",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work. Needs HealBot.",
+   "tag": "238716824659689472"
+  },
+  {
    "name": "ItemSearchGUI",
    "post": "1563206302514028665",
    "by": "Monolis",
@@ -761,6 +918,13 @@
    "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
   },
   {
+   "name": "LeoG-Buffs",
+   "post": "1535421111083474944",
+   "by": "LeoG",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work.",
+   "tag": "269465575560970240"
+  },
+  {
    "name": "MinimapDrawer",
    "post": "1549192613578416209",
    "by": "Midas",
@@ -768,6 +932,14 @@
    "reactions": 4,
    "tag": "134835687273922562",
    "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "MobInfo-2",
+   "post": "1521080530387603580",
+   "by": "Kaan",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work.",
+   "tag": "202128955753365504",
+   "comments": 1
   },
   {
    "name": "MoosicleBags",
@@ -792,6 +964,15 @@
    "comments": 40,
    "tag": "225340925344350208",
    "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "RaidFinder for EbonBroadcaster",
+   "post": "1566020706809020468",
+   "by": "HathorGaming",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work. Needs EbonBroadcaster.",
+   "tag": "273102742392930306",
+   "comments": 2,
+   "reactions": 1
   },
   {
    "name": "Rare Spawn Overlay",
@@ -828,6 +1009,22 @@
    "reactions": 9,
    "tag": "176089300969062401",
    "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work."
+  },
+  {
+   "name": "TrufiGCD",
+   "post": "1520264579018522654",
+   "by": "Abso𝖑𝖎𝖒",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work.",
+   "tag": "426413592313593857",
+   "comments": 2,
+   "reactions": 1
+  },
+  {
+   "name": "TSM Destroy, customized",
+   "post": "1553162637854908537",
+   "by": "HORSE",
+   "note": "Made before the Fresh server, but it doesn't touch what has changed since then, so it should work. Needs TradeSkillMaster.",
+   "tag": "135891612717940736"
   },
   {
    "name": "WarpMaster",

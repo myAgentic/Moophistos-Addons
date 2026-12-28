@@ -442,11 +442,25 @@ local function Natural(label)
   return wide
 end
 
+-- Another size for its letters. Should the game not take that, the label has no letters at all, and then it refuses every word. So it gets back the ones that it came with, and keeps them.
+local function Shape(label, font, size, flags)
+  label:SetFont(font, size, flags or "")
+
+  if label:GetFont() then
+    return true
+  end
+
+  label.stiff = true
+  label:SetFontObject(label.base or GameFontHighlightSmall)
+
+  return false
+end
+
 -- longer words in the same place: smaller letters, instead of three dots at the end
 local function Fit(label)
   local font, now, flags = label:GetFont()
 
-  if not font then
+  if not font or label.stiff then
     return
   end
 
@@ -455,8 +469,8 @@ local function Fit(label)
 
   label.full, label.shrunk = full, 1
 
-  if now ~= full then
-    label:SetFont(font, full, flags or "")
+  if now ~= full and not Shape(label, font, full, flags) then
+    return
   end
 
   if not wide or wide < 8 or not words and not label.one then
@@ -475,7 +489,10 @@ local function Fit(label)
 
   while size > full * (words and SMALLEST or SMALLER) and Natural(label) > room do
     size = size - 0.5
-    label:SetFont(font, size, flags or "")
+
+    if not Shape(label, font, size, flags) then
+      return
+    end
   end
 
   label.shrunk = size / full
@@ -486,12 +503,36 @@ function BN.FullWidth(label)
   return Natural(label) / (label.shrunk or 1)
 end
 
+-- Runs something that must not stop what comes after it. "Ideas or bugs?" gets to know about it. Returns whether it went well, and what it returns.
+local function Try(run, ...)
+  local ok, result = pcall(run, ...)
+
+  if not ok then
+    BN.Trouble(result)
+  end
+
+  return ok, result
+end
+
+-- Whatever goes wrong with the words of one label: the page around it still has to come up, at worst with the English ones.
 local function SetText(self, text)
+  local said = text
+
   labels[self], self.says = true, text or ""
-  self:Write(words and BN.Tongue(text) or text)
+
+  if words then
+    local ok, other = Try(BN.Tongue, text)
+
+    said = ok and other or text
+  end
+
+  if not Try(self.Write, self, said) then
+    self:SetFontObject(self.base or GameFontHighlightSmall)
+    Try(self.Write, self, text)
+  end
 
   if words or self.full or self.one then
-    Fit(self)
+    Try(Fit, self)
   end
 end
 
@@ -522,7 +563,7 @@ function BN.Verbatim(label, text)
     label:Write(text)
 
     if label.one or label.full then
-      Fit(label)
+      Try(Fit, label)
     end
   else
     label:SetText(text)

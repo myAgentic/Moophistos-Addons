@@ -1,0 +1,280 @@
+-- Which modules are on, and whose window opens. A module that's off has no tab and no door, does nothing by itself, and whatever leads to it asks first whether it should come back. For some
+-- windows this addon has one of its own in the place of Ebonhold's or the game's, and everybody can have the other one instead. The page with all of that is the first one in the settings.
+
+local _, BN = ...
+
+local Switch = {}
+
+BN.Switch = Switch
+
+-- what the ticks in the settings belong to: with its module off none of them does anything
+local OF = {
+  board = "routes", claim = "routes", raids = "routes", dungeons = "routes", once = "routes", again = "routes", outgrown = "routes",
+  take = "level", travel = "level", home = "level", find = "level", findlevel = "level", pause = "level", boardtoo = "level", giveup = "level", quests = "level", ward = "level",
+  outdoors = "level", grace = "tomes", keep = "tomes", tree = "tree",
+  echoes = "tomes", talents = "tomes", swap = "tomes", tomes = "tomes", locks = "tomes", banish = "tomes", special = "tomes", tips = "tomes", got = "tomes", dice = "tomes", tally = "tomes",
+  ownechoes = "tomes",
+  ownash = "tree", ownprestige = "tree",
+  autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt",
+  portaltrip = "portal", portalmap = "portal",
+  chat = "chat",
+}
+
+-- the modules that are addons of their own: the game only switches those when it loads the interface again
+local FOLDERS = { frost = "FrostveilFinder", ranks = "MooRanks", panel = "MoophistosTradesmanPanel" }
+
+-- a page of another module
+local PART = { crafts = "panel" }
+
+-- The windows that take the place of others: { its page, what it is, whose the other one is, its option, what BN.Original calls that one, panel = it's one of the Tradesman Panel, tip }
+Switch.WINDOWS = {
+  { "echoes", "Echoes", "Ebonhold's", "ownechoes", "echoes", tip = "All that you have, with their buttons, and what your build still lacks. Or Ebonhold's window for Echoes." },
+  { "ash", "Ash tree", "Ebonhold's", "ownash", "tree", tip = "The map with numbers, or Ebonhold's skill tree." },
+  { "prestige", "Prestige", "Ebonhold's", "ownprestige", "prestige", tip = "What a prestige brings and what to do before, or Ebonhold's page for it." },
+  { "moomog", "Looks of your gear", "Ebonhold's", "ownmog", "looks", tip = "Moomog, or Ebonhold's page for transmogrification." },
+  { "anvil", "Affix forge", "Ebonhold's", "ownanvil", "anvil", tip = "A piece, an affix, one click. Or Ebonhold's window for the Enchanted Anvil." },
+  { "belt", "Rules for vendor and loot", "Ebonhold's", "belt", tip = "What the Toolbelt's button at the bottom of the screen opens: the page Toolbelt, or Ebonhold's two windows." },
+  { "vendor", "Vendors", "The game's", "ownvendor", "vendor", tip = "Everything in one list with a search, or the game's window for vendors." },
+  { "friends", "Friends and guild", "The game's", "ownfriends", "friends", tip = "What each of them plays, or the game's window." },
+  { "house", "Auction house", "The game's", panel = true, tip = "What comes first at an auctioneer: Moophisto's Tradesman Panel, or the game's window. Each of them has a button that leads to the other one." },
+  { "bag", "Banks", "The game's", panel = true, tip = "One bag for all bank tabs, or the game's window and Ebonhold's two." },
+  { "mail", "Mailbox", "The game's", panel = true, tip = "The page Mail of Moophisto's Tradesman Panel, or the game's window." },
+}
+
+local function Off()
+  return BN.Under(BN.opt, "off")
+end
+
+-- the module that has the last word: a page of the panel is off with the panel
+local function Whole(name)
+  return PART[name] and not Switch.On(PART[name]) and PART[name] or name
+end
+
+function Switch.On(name)
+  local off = BN.opt and BN.opt.off
+
+  return type(off) ~= "table" or not off[name] and not (PART[name] and off[PART[name]])
+end
+
+-- does this addon do that by itself? option: one with a tick in the settings, see Core.lua
+function BN.Does(option)
+  return BN.opt[option] and (not OF[option] or Switch.On(OF[option])) and true or false
+end
+
+-- the module that an option belongs to
+function Switch.Of(option)
+  return OF[option]
+end
+
+-- the folder of a module that's an addon of its own
+function Switch.Folder(name)
+  return FOLDERS[name]
+end
+
+-- its name, as the menu has it
+function Switch.Title(name)
+  for _, page in ipairs(BN.AllPages()) do
+    if page.name == name then
+      return BN.Tongue(page.title .. (page.second and " " .. page.second or ""))
+    end
+  end
+
+  return name
+end
+
+-- is it an addon of its own that the game has to load or to leave out? Then the interface loads again.
+local function Loads(name, on)
+  local folder = FOLDERS[name]
+
+  if not folder then
+    return false
+  end
+
+  local there, _, _, _, _, reason = GetAddOnInfo(folder)
+
+  return there ~= nil and reason ~= "MISSING" and (on and true or false) ~= (IsAddOnLoaded(folder) and true or false)
+end
+
+-- the game's own switch for it. It has one for each character, so this only does the one that you play, see below.
+local function Turn(name, on)
+  if on then
+    EnableAddOn(FOLDERS[name])
+  else
+    DisableAddOn(FOLDERS[name])
+  end
+
+  BN.Under(BN.me, "disabled")[name] = not on or nil
+end
+
+function Switch.Set(name, on)
+  if on == Switch.On(name) then
+    return
+  elseif on and PART[name] then
+    Switch.Set(PART[name], true)
+  elseif not on and BN.Mode() == name then
+    BN.SetMode(nil)
+  end
+
+  Off()[name] = not on or nil
+
+  if FOLDERS[name] then
+    Turn(name, on)
+  end
+
+  if not on then
+    BN.ClosePage(name)
+  end
+
+  BN.Modules.Fill()
+  BN.LayoutDoors()
+  BN.Changed()
+end
+
+-- on or off, with everything that somebody should know before. after: what comes then, when it's on
+function Switch.Ask(name, on, after)
+  name = on and Whole(name) or name
+
+  local title, again = Switch.Title(name), Loads(name, on)
+  local note = again and "\n\n" .. BN.Tongue("It's an addon of its own, so your interface loads again for that. That takes a few seconds.") or ""
+
+  local function Run()
+    Switch.Set(name, on)
+
+    if again then
+      ReloadUI()
+    elseif after then
+      after()
+    end
+  end
+
+  if on then
+    BN.UI.Ask(BN.Speak("%s is switched off", title), BN.Tongue("You've switched this module off in the settings. Should it come back?") .. note, "Switch it on", Run, "Leave it off")
+  else
+    BN.UI.Ask(BN.Speak("Switch off %s?", title),
+      BN.Tongue("Its tab goes away, it does nothing by itself any more, and Ebonhold's own windows come back for it. What it knows stays. The settings bring it back, on their first page.") .. note,
+      "Switch it off", Run, "Keep it")
+  end
+end
+
+-- Is a module off that somebody wants something from? Then it asks whether it should come back, and run() comes after a Yes.
+function Switch.Blocks(name, run)
+  if Switch.On(name) then
+    return false
+  end
+
+  Switch.Ask(name, true, run)
+
+  return true
+end
+
+-- Whose window opens
+
+local function Panel()
+  local panel = _G.MoophistosTradesmanPanel
+
+  return type(panel) == "table" and type(panel.Own) == "function" and type(panel.SetOwn) == "function" and panel or nil
+end
+
+-- the module that a window belongs to, when that one is off
+function Switch.Missing(one)
+  local module = one.panel and "panel" or OF[one[4]]
+
+  return module and not Switch.On(module) and module or nil
+end
+
+-- is that one there to choose at all? The Tradesman Panel can be missing, or be an old one.
+function Switch.Has(one)
+  return not one.panel or not Switch.On("panel") or Panel() ~= nil
+end
+
+-- is it the one of this addon that opens?
+function Switch.Own(one)
+  if Switch.Missing(one) then
+    return false
+  elseif one.panel then
+    return Panel() ~= nil and BN.Call(Panel().Own, one[1]) and true or false
+  end
+
+  return BN.opt[one[4]] and true or false
+end
+
+function Switch.SetOwn(one, on)
+  if one.panel then
+    BN.Call(Panel() and Panel().SetOwn, one[1], on)
+  else
+    BN.opt[one[4]] = on and true or false
+  end
+
+  BN.Changed()
+end
+
+-- all of them at once. Those of a module that's off stay as they are.
+function Switch.SetAll(on)
+  for _, one in ipairs(Switch.WINDOWS) do
+    if Switch.Has(one) and not Switch.Missing(one) then
+      Switch.SetOwn(one, on)
+    end
+  end
+end
+
+-- true, false, or nil when some are and others aren't
+function Switch.All()
+  local mine, theirs = 0, 0
+
+  for _, one in ipairs(Switch.WINDOWS) do
+    if Switch.Has(one) then
+      if Switch.Own(one) then
+        mine = mine + 1
+      else
+        theirs = theirs + 1
+      end
+    end
+  end
+
+  if theirs == 0 then
+    return true
+  elseif mine == 0 then
+    return false
+  end
+end
+
+-- the button "Ebonhold's window" on one of the pages: shows that one, and asks once whether it should always open
+function Switch.Theirs(page)
+  for _, one in ipairs(Switch.WINDOWS) do
+    if one[1] == page and one[5] then
+      local asked = BN.Under(BN.db, "askedown")
+
+      BN.Original(one[5])
+
+      if BN.opt[one[4]] and not asked[page] then
+        asked[page] = true
+        BN.UI.Ask("Always this one?", one[3] == "Ebonhold's" and "Should Ebonhold's window for this open from now on, instead of Moophisto's? The first page of the settings has both, whenever you like."
+          or "Should the game's window for this open from now on, instead of Moophisto's? The first page of the settings has both, whenever you like.", "Always this one", function()
+          Switch.SetOwn(one, false)
+        end, "Only this time")
+      end
+
+      return
+    end
+  end
+end
+
+BN.Start(function()
+  local disabled = BN.Under(BN.me, "disabled")
+
+  -- The game keeps its list of addons for each character. So what you've chosen on one comes along to all others, and there it counts from the next login on.
+  for name, folder in pairs(FOLDERS) do
+    if Switch.On(name) then
+      if disabled[name] then
+        Turn(name, true)
+      end
+    elseif IsAddOnLoaded(folder) then
+      if disabled[name] then
+        -- somebody has switched it on again in the game's own list
+        Off()[name], disabled[name] = nil, nil
+      else
+        Turn(name, false)
+      end
+    end
+  end
+end)

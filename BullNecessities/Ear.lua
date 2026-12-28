@@ -13,7 +13,7 @@ local find, gsub, lower, match, sub = string.find, string.gsub, string.lower, st
 local CHANNEL, TAG, WHO = lower(BN.OTHER), "EA1:", BN.OTHER
 local JOIN_AFTER = 45                   -- seconds after login. The game and our own channels come first.
 local TRIES, LATER = 3, 600             -- after so many tries it waits longer
-local ROOM = 8                          -- with more channels than that there's no room for this one: the game allows ten
+local ROOM, CROWDED = 6, 9              -- With more channels than the first number there's no room for this one, and from the second one on it's left again. The game allows ten, and wants some for itself.
 local PARTS, PATIENCE = 16, 30          -- how many parts a line can have, and how many seconds they may take
 local LONG = 800                        -- signs of a build at most
 local KEPT, OTHERS, OLD = 150, 40, 30   -- players of your class and of each other one, and days
@@ -189,6 +189,11 @@ local function Work()
     end
   elseif inside then
     tries = 0
+
+    if Channels() >= CROWDED and now >= tryAt then
+      tryAt = now + LATER
+      LeaveChannelByName(CHANNEL)
+    end
   elseif now >= tryAt and Channels() <= ROOM then
     tries, tryAt = tries + 1, now + (tries < TRIES and 10 or LATER)
     JoinChannelByName(CHANNEL, nil, DEFAULT_CHAT_FRAME:GetID())

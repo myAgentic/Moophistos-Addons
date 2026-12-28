@@ -37,7 +37,16 @@ function Modules.Click(page)
 end
 
 local function Tab(parent, page)
-  local tab = UI.Button(parent, "", 0, 0, SIZE, function() Modules.Click(page) end, "quiet", SIZE)
+  local tab = UI.Button(parent, "", 0, 0, SIZE, function(_, which)
+    if which == "RightButton" then
+      GameTooltip:Hide()
+      BN.Switch.Ask(page.name, false)
+    else
+      Modules.Click(page)
+    end
+  end, "quiet", SIZE)
+
+  tab:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
   tab.icon = UI.Moo(tab, page.moo, 1, -1, SIZE - 2, "ARTWORK")
 
@@ -59,7 +68,7 @@ local function Tab(parent, page)
   tab.count = UI.Line(tab, "GameFontHighlightSmall", SIZE - 18, -1, 18, "CENTER")
   UI.Tip(tab, page.title .. (page.second and " " .. page.second or ""), function()
     return BN.Tongue(page.tip) .. (page.has and "\n\n" .. BN.Tongue(page.has()) or "") .. (page.running and page.running() and "\n\n" .. UI.GREEN .. BN.Tongue("It's on right now.") .. "|r" or "") .. "\n\n" .. BN.Tongue(Modules.IsOpen(page) and
-      "Click: closes it again." or "Click: opens it.")
+      "Click: closes it again." or "Click: opens it.") .. "\n" .. BN.Tongue("Right-click: switches this module off.")
   end)
 
   function tab:Draw()
@@ -145,25 +154,43 @@ function Modules.Dots(parent, x, y, size)
   return dots
 end
 
-local function Build()
-  local pages = BN.Pages()
+local all = {}                          -- the name of a page -> its tab
 
+-- the tabs of all modules that are on, and the two that are always there
+function Modules.Fill()
+  if not bar then
+    return
+  end
+
+  for _, tab in pairs(all) do
+    tab:Hide()
+  end
+
+  bar.tabs = {}
+
+  for index, page in ipairs(BN.Pages()) do
+    all[page.name] = all[page.name] or Tab(bar.body, page)
+    all[page.name]:Show()
+    bar.tabs[index] = all[page.name]
+  end
+
+  bar.tabs[#bar.tabs + 1] = bar.dots
+  bar.tabs[#bar.tabs + 1] = bar.ladder
+  bar:Arrange()
+end
+
+local function Build()
   -- at the upper edge of the screen, where neither the window nor the pointer is
-  bar = UI.Strip({ name = "BullNecessitiesModules", place = "modules", old = 48 + (#pages + 1) * (SIZE + GAP), top = 4, size = SIZE, way = "modway", fold = "modfold", art = "Icon", wide = 19,
+  bar = UI.Strip({ name = "BullNecessitiesModules", place = "modules", old = 48 + (#BN.AllPages() + 1) * (SIZE + GAP), top = 4, size = SIZE, way = "modway", fold = "modfold", art = "Icon", wide = 19,
     title = BN.TITLE, words = "A tab for every module. Drag the bar here. Click: closes all windows, and opens them again.", click = function() BN.Toggle() end, hide = function()
     Modules.Set(false)
     BN.Say("The bar with the modules is hidden. /bull modules brings it back, or the settings.")
   end, hint = "Right-click: hides the whole bar. /bull modules brings it back.", after = function() BN.FitWindow() end })
 
-  for index, page in ipairs(pages) do
-    bar.tabs[index] = Tab(bar.body, page)
-  end
-
   bar.dots = Modules.Dots(bar.body, 0, 0, SIZE)
   bar.dots.Draw = function() end
-  bar.tabs[#pages + 1] = bar.dots
-  bar.tabs[#pages + 2] = Ladder(bar.body)
-  bar:Arrange()
+  bar.ladder = Ladder(bar.body)
+  Modules.Fill()
 end
 
 function Modules.Set(on)

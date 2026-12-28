@@ -82,17 +82,17 @@ local function Send()
 
   Close()
   view.show, view.fresh = "mine", true
-  TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or "Your post is on the list as long as you're online.")
+  TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or "Your post is on the list. When you log off it stays for three days, marked as offline.")
 end
 
--- opens the chat with a whisper that is ready to go out
+-- Opens the chat with a whisper that is ready to go out. When the player is offline it's a message for later, see Later.lua.
 local function Whisper()
   local post = view.chosen
   local name = TP.PeerName(post)
   local link = select(2, GetItemInfo(TP.Link(post.key))) or "[" .. name .. "]"
   local price = post.gold > 0 and format(" for %s gold%s", TP.Number(post.gold), post.count > 1 and " each" or "") or ""
 
-  TP.Whisper(post.who, post.want and format("Hi! You're looking for %s? I have one%s. Where do we meet?", link, price ~= "" and ", yours" .. price or "") or
+  TP.Reach(post, post.want and format("Hi! You're looking for %s? I have one%s. Where do we meet?", link, price ~= "" and ", yours" .. price or "") or
     format("Hi! Is %s still for sale%s?", link, price))
 end
 
@@ -141,7 +141,7 @@ local function Build(page)
   view.choice = UI.Choice(top, 132, -2, OPTIONS, function() return view.show end, function(show) view.show, view.fresh = show, true end)
   view.want = UI.Quiet(UI.Push(top, "I want something", 488, -1, 108, function() Open(true) end))
   view.sell = UI.Quiet(UI.Push(top, "I sell", 600, -1, 76, function() Open(false) end))
-  UI.Tip(view.want, "WTB: I want something", format("Asks everybody with this panel for it: a rare tome, for example. It shows while you're online. You can have %d posts.", TP.PEER_PLACES))
+  UI.Tip(view.want, "WTB: I want something", format("Asks everybody with this panel for it: a rare tome, for example. It stays for three days after you've logged off. You can have %d posts.", TP.PEER_PLACES))
   UI.Tip(view.sell, "WTS: I sell something", "Offers something to everybody with this panel, without the auction house and its fee.")
 
   local box = UI.Box(page, 0, -30, TP.WIDE, 224)
@@ -164,8 +164,8 @@ local function Build(page)
 
     local bad = not post.mine and select(2, TP.Reviews(post.who)) or 0
 
-    row.text[5]:SetText(post.mine and UI.GREEN .. "You|r" or post.who .. (bad > 0 and format("%s %d bad|r", UI.RED, bad) or ""))
-    row.text[6]:SetText(post.mine and not post.on and UI.GREY .. "Off|r" or TP.Ago(post.since))
+    row.text[5]:SetText(post.mine and UI.GREEN .. "You|r" or (post.away and UI.GREY .. post.who .. "|r" or post.who) .. (bad > 0 and format("%s %d bad|r", UI.RED, bad) or ""))
+    row.text[6]:SetText(post.away and UI.GREY .. "offline|r" or post.mine and not post.on and UI.GREY .. "Off|r" or TP.Ago(post.since))
   end, function(post, which)
     view.chosen = post
 
@@ -246,7 +246,7 @@ local function RefreshForm()
   form.send:SetText(form.place and "Change it" or form.want and "Post the request" or "Post the offer")
   UI.Enable(form.send, form.key and (form.place or used < TP.PEER_PLACES or TP.MyPeer(form.key, form.want)))
   form.left:SetText(not form.place and used >= TP.PEER_PLACES and UI.ORANGE .. format("You have %d posts already, that's the most.|r", TP.PEER_PLACES) or
-    format("It shows while you're online, and not while you're AFK. %d of %d posts used.", used, TP.PEER_PLACES))
+    format("When you log off it stays for three days, marked as offline. %d of %d posts used.", used, TP.PEER_PLACES))
 end
 
 -- what the auction house would say to this price
@@ -272,7 +272,7 @@ local function Refresh()
     end
 
     if not post.tip then
-      post.tip = not post.mine and "Right-click: whisper" or nil
+      post.tip = not post.mine and (post.away and "Right-click: leave a message" or "Right-click: whisper") or nil
     end
   end
 
@@ -308,8 +308,8 @@ local function Refresh()
   view.square.link = TP.Link(post.key)
   view.square.icon:SetTexture(TP.Icon(post.key))
   view.text:SetText((post.want and WTB or WTS) .. "  " .. TP.Colored(name, quality) .. (post.count > 1 and "  x" .. TP.Number(post.count) or ""))
-  view.what:SetText(format("%s%s%s\n%s\n%s", post.mine and (post.on and (trouble and UI.ORANGE .. "Yours. Nobody else sees it yet. " .. trouble .. "|r" or "Yours, on the list as long as you're online.")
-    or "Yours, but it isn't on the list right now.") or format("%s %s, %s.", post.who, post.want and "wants it" or "sells it", post.gold == 0 and "ask for the price" or TP.PeerPrice(post, true)),
+  view.what:SetText(format("%s%s%s\n%s\n%s", post.mine and (post.on and (trouble and UI.ORANGE .. "Yours. Nobody else sees it yet. " .. trouble .. "|r" or "Yours, on the list.")
+    or "Yours, but it isn't on the list right now.") or format("%s %s, %s.", post.who, post.want and "wants it" or "sells it", post.gold == 0 and "ask for the price" or TP.PeerPrice(post, true)) .. (post.away and " " .. UI.ORANGE .. TP.AwayWords(post) .. "|r" or ""),
     post.text ~= "" and format(" \"%s\"", post.text) or "", fit and UI.GREEN .. (post.want and (TP.PeerOwner(post) and format(" %s has it.", TP.PeerOwner(post)) or format(" You have %s.", TP.Number(fit))) or " It's on " .. fit .. ".") .. "|r" or "", Compare(post), post.mine and ""
     or UI.GREY .. (good + bad > 0 and format("Reviews: %d good, %s. ", good, bad > 0 and format("%s%d bad|r%s", UI.RED, bad, UI.GREY) or "none bad") or "No reviews yet. ")
     .. "Trade face to face, or by mail with cash on delivery.|r"))
@@ -318,7 +318,7 @@ local function Refresh()
   TP.DressShout(view.shout, post.mine and "item", post)
   UI.Look(view.first, post.mine and "quiet" or "main")
   UI.Look(view.third, post.mine and "danger" or "quiet")
-  view.first:SetText(not post.mine and format("Whisper %s", post.who) or post.on and "Pause it" or "List it")
+  view.first:SetText(not post.mine and TP.ReachWords(post) or post.on and "Pause it" or "List it")
   view.second:SetText(post.mine and "Change it" or "At the auction house")
   UI.Enable(view.second, post.mine or TP.AtAuction())
   view.third:SetText(post.mine and "Delete it" or "Hide this player")

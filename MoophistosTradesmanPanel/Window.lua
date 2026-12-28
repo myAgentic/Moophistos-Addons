@@ -66,7 +66,7 @@ local DOORS = {
   { "INV_Misc_Map_01", "Home", { "home" } },
   { "*Coin", "DP market", { "market" } },
   { "INV_Misc_GroupLooking", "Player market", { "peers", "services" } },
-  { "INV_Misc_Coin_02", "Sell", { "sell", "mine", "clean" } },
+  { "INV_Misc_Coin_02", "Sell", { "sell", "mine", "clean", "auto" } },
   { "INV_Misc_Bag_10_Green", "Buy", { "buy", "quests", "deals" } },
   { "INV_Misc_Book_09", "Echo tomes", { "tomes", "ranks" } },
   { "Trade_BlackSmithing", "V affixes", { "affixes" }, "purple" },
@@ -152,6 +152,9 @@ local function Layout(open)
     door.button:SetPoint("TOPLEFT", 10, -top)
     top = top + door.button:GetHeight()
 
+    -- four of them only fit when they're a bit lower
+    local less = #door[3] > 3 and 1 or 0
+
     for _, name in ipairs(#door[3] > 1 and door[3] or {}) do
       local line = pages[name].button
 
@@ -159,8 +162,9 @@ local function Layout(open)
 
       if door == open then
         line:ClearAllPoints()
-        line:SetPoint("TOPLEFT", 10 + IN, -top - NEAR)
-        top = top + NEAR + LOW
+        line:SetPoint("TOPLEFT", 10 + IN, -top - NEAR + less)
+        line:SetHeight(LOW - 2 * less)
+        top = top + NEAR + LOW - 3 * less
       end
     end
 
@@ -1048,7 +1052,7 @@ function Build()
 end
 
 -- which of the three tabs at the auction house a page belongs to
-local BELONGS = { mine = "sell", clean = "sell", quests = "buy", deals = "buy", affixes = "buy", ranks = "tomes" }
+local BELONGS = { mine = "sell", clean = "sell", auto = "sell", quests = "buy", deals = "buy", affixes = "buy", ranks = "tomes" }
 
 -- shows a page
 function TP.Go(name)
@@ -1390,7 +1394,8 @@ local WORDS = { sell = "sell", buy = "buy", affix = "affixes", affixes = "affixe
   auctions = "mine", mail = "mail", gold = "gold", bank = "bank", piggy = "bank", clean = "clean", deals = "deals", deal = "deals", settings = "settings",
   options = "settings", home = "home", quests = "quests", quest = "quests", contracts = "quests",
   services = "services", service = "services", market = "market", dp = "market", requests = "market", crafts = "crafts", craft = "crafts", professions = "crafts", profession = "crafts",
-  storage = "storage", items = "storage", players = "peers", player = "peers", wtb = "peers", wts = "peers", trades = "peers" }
+  storage = "storage", items = "storage", players = "peers", player = "peers", wtb = "peers", wts = "peers", trades = "peers", auto = "auto", autosell = "auto",
+  disenchant = "auto", dust = "auto", violet = "auto" }
 
 SLASH_TRADESMAN1 = "/mtp"
 SLASH_TRADESMAN2 = "/tradesman"
@@ -1437,7 +1442,7 @@ SlashCmdList.TRADESMAN = function(text)
     TP.OpenUp(WORDS[word])
   else
     TP.Say("/mtp opens the panel, /mtp help explains the page that you're on, and /mtp walkthrough shows you everything step by step. You can add a page: sell, buy, "
-      .. "auctions, history, affixes, tomesearch, tomeranks, quests, professions, dailies, queue, cooldowns, reagents, artisan, mail, piggy, gold, storage, clean, deals, dp, orders, players, services or settings. "
+      .. "auctions, history, affixes, tomesearch, tomeranks, quests, professions, dailies, queue, cooldowns, reagents, artisan, mail, piggy, gold, storage, clean, auto, deals, dp, orders, players, services or settings. "
       .. "/mtp dalaran takes you there.")
   end
 end

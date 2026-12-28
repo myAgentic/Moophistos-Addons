@@ -57,6 +57,7 @@ local DEFAULTS = {
   dustmost = 3,                         -- green 2, blue 3 or purple 4 at most
   savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
   autosell = false,                     -- the vendor's list gets sold between fights, with a bar and a No
+  sellfull = false,                     -- only when your bags are nearly full
   winsize = 100,                        -- how big windows are that have no size of their own, in percent
   barsize = 100,                        -- the same for the two bars
   scale = 100,                          -- its size in percent
@@ -110,6 +111,7 @@ local DEFAULTS = {
   grace = 0,                            -- seconds that you have to say no before an Echo is taken. With 0 it's taken at once
   bell = true,                          -- a small note when Moophisto has a message for everybody
   got = true,                           -- a small popup for each Echo of your build that you get
+  dice = true,                          -- Moophisto rolls the dice when an orb is spent, and one sees on him how it went
   talents = false,                      -- put talent points where the build wants them, by itself
   keep = 3,                             -- rerolls that stay for later
   swap = false,                         -- at level 80: forget what isn't in the build with orbs, by itself
@@ -125,6 +127,7 @@ local DEFAULTS = {
   chatopen = true,                      -- a whisper opens the small window
   chatown = false,                      -- the normal chat does without whispers
   chatgroups = true,                    -- guild, group, raid and world chat, too
+  chatworld = true,                     -- the world chat is in the tab "Main", too, and not only in its own
   chatenter = true,                     -- Enter writes in here, in the talk that you had last
   chatonly = false,                     -- the game's own chat is hidden, this one takes its place
   -- the Toolbelt
@@ -135,11 +138,9 @@ BN.DEFAULTS = DEFAULTS
 
 local failed = {}
 
--- An error in one part must not stop the others, and the game should still show it.
-local function Safe(run, ...)
-  local ok, problem = pcall(run, ...)
-
-  if not ok and not failed[problem] then
+-- an error, for the game's own window and for "Ideas or bugs?". Each one only once.
+local function Trouble(problem)
+  if not failed[problem] then
     failed[problem] = true
 
     if MooHerd then
@@ -148,11 +149,20 @@ local function Safe(run, ...)
 
     geterrorhandler()(problem)
   end
+end
+
+-- An error in one part must not stop the others, and the game should still show it.
+local function Safe(run, ...)
+  local ok, problem = pcall(run, ...)
+
+  if not ok then
+    Trouble(problem)
+  end
 
   return ok
 end
 
-BN.Safe = Safe
+BN.Safe, BN.Trouble = Safe, Trouble
 
 function BN.Say(text, ...)
   DEFAULT_CHAT_FRAME:AddMessage("|cffffb347[" .. BN.TITLE .. "]|r " .. BN.Tongue(select("#", ...) > 0 and format(text, ...) or text))

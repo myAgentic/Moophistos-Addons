@@ -252,13 +252,13 @@ function page.build(frame)
   part.note = UI.Line(card, "GameFontHighlightSmall", 12, -53, wide - 24)
   part.note:SetTextColor(0.72, 0.66, 0.75)
   part.whisper = UI.Button(card, "Whisper", wide - 252, -8, 80, function()
-    if BN.opt.chat then
+    if BN.Does("chat") then
       BN.OpenTalk(part.player.name)
     else
       ChatFrame_SendTell(part.player.name)
     end
   end, "main", 22)
-  part.invite = UI.Button(card, "Invite", wide - 168, -8, 72, function() InviteUnit(part.player.name) end, "plain", 22)
+  part.invite = UI.Button(card, "Invite", wide - 168, -8, 72, function() BN.Invite(part.player.name) end, "plain", 22)
   part.more = UI.Drop(card, wide - 92, -8, 82, Ways, function() return "more" end, Do, 22)
 
   part.from = UI.Label(frame, "GameFontHighlightSmall", at + 4, -86, wide - 100)
@@ -284,7 +284,7 @@ function page.build(frame)
     end
   end, "main", 26)
   part.whole = UI.Button(frame, "Open it in By the Tomes", at + 176, -464, 164, function() BN.ShowBuild(part.known, part.player.name, part.real) end, "plain", 26)
-  part.theirs = UI.Button(frame, "The game's window", INNER - 126, -464, 126, function() BN.Original("friends") end, "quiet", 26)
+  part.theirs = UI.Button(frame, "The game's window", INNER - 126, -464, 126, function() BN.Switch.Theirs("friends") end, "quiet", 26)
 end
 
 -- which of the three lists it shows
