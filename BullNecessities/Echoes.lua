@@ -11,6 +11,7 @@ local BITS = { WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16, DEA
 local QUALITY = { [0] = "Common", "Uncommon", "Rare", "Epic", "Legendary" }
 -- the game's colors, a bit lighter, because blue and purple are hard to read on a dark window
 local COLOR = { [0] = "f0f0f0", "4be04b", "4d9dff", "c07cf7", "ff9a33" }
+local RAISE = { 250, 500 }              -- orbs that a stack costs on its way to green, and to blue
 local LOG = 12                          -- choices that are remembered for the page
 local LAST = 75                         -- from this level on no reroll is kept for later, because there's hardly any later
 
@@ -18,6 +19,7 @@ local Echoes = {}
 
 BN.Echoes = Echoes
 BN.QUALITY = QUALITY
+Echoes.ORBS = 100                       -- more don't go into one choice
 
 -- The catalog. An Echo comes in up to four qualities, and each of them has a number of its own. They share the number of their group.
 
@@ -199,6 +201,13 @@ function Echoes.Color(name, quality)
   return "|cff" .. (COLOR[quality or 0] or COLOR[0]) .. name .. "|r"
 end
 
+-- the same color as three numbers
+function Echoes.Tint(quality)
+  local red, green, blue = match(COLOR[quality or 0] or COLOR[0], "(%x%x)(%x%x)(%x%x)")
+
+  return tonumber(red, 16) / 255, tonumber(green, 16) / 255, tonumber(blue, 16) / 255
+end
+
 -- What you have: group -> { count = stacks, best = quality, ids = { number -> stacks }, locked }
 function Echoes.Mine()
   local mine, all = {}, 0
@@ -234,7 +243,14 @@ function Echoes.Mine()
   local locked = BN.Call(service.GetLockedPerks)
 
   for _, one in ipairs(type(locked) == "table" and locked or {}) do
+    local group = Echoes.Group(one.spellId)
+
     Add(one.spellId, one.stack or 1, one.quality, true)
+
+    if group then
+      mine[group].kept = mine[group].kept or {}
+      mine[group].kept[one.spellId] = true
+    end
   end
 
   return mine, all
@@ -1167,16 +1183,97 @@ function Echoes.OrbWords()
   return "|TInterface\\Icons\\inv_112_arcane_orb:13|t " .. BN.Plural(Echoes.Orbs(), "orb")
 end
 
-function Echoes.Forget(id)
+-- why no orb can be spent right now, or nil. count: so many of them
+local function NoOrb(count)
   if Echoes.Orbs() < 1 then
-    return false, "You have no Orb of Lost Memories. The dungeon finder gives three for every dungeon."
+    return "You have no Orb of Lost Memories. The dungeon finder gives three for every dungeon."
+  elseif Echoes.Orbs() < count then
+    return format("That takes %d orbs, and you have %d.", count, Echoes.Orbs())
   elseif OrbOffer() or Echoes.Choice() then
-    return false, "Choose the Echo that's waiting first."
+    return "Choose the Echo that's waiting first."
+  end
+end
+
+-- Forgets one stack of an Echo for a new choice of three. orbs: so many for that one choice, one when nothing's said. It stays one stack, and each orb more
+-- adds one percent to the chance for the best quality.
+function Echoes.Forget(id, orbs)
+  orbs = max(1, min(Echoes.ORBS, orbs or 1))
+
+  local why = NoOrb(orbs)
+
+  if why then
+    return false, why
   end
 
-  BN.Call(BN.Part("OrbService", "ConfirmSpend"), id, 1)
+  BN.Call(BN.Part("OrbService", "ConfirmSpend"), id, orbs)
   BN.Dice.Roll()
-  Remember(format("Forgot %s for an orb", GetSpellInfo(id) or "an Echo"))
+  Remember(format(orbs > 1 and "Forgot %s for %d orbs" or "Forgot %s for an orb", GetSpellInfo(id) or "an Echo", orbs))
+
+  return true
+end
+
+-- One stack of each of these for one orb each. The new choices come one after the other.
+function Echoes.ForgetMany(ids)
+  local service, why = BN.Part("OrbService"), NoOrb(#ids)
+
+  if why then
+    return false, why
+  end
+
+  BN.Call(service.ClearMarks)
+
+  for _, id in ipairs(ids) do
+    if not BN.Call(service.IsMarked, id) then
+      BN.Call(service.ToggleMark, id)
+    end
+  end
+
+  if BN.Call(service.GetMarkedCount) ~= #ids then
+    BN.Call(service.ClearMarks)
+
+    return false, "That didn't work."
+  end
+
+  BN.Call(service.ConfirmSpendMarked)
+  BN.Dice.Roll()
+  Remember(format("Forgot %d Echoes for %d orbs", #ids, #ids))
+
+  return true
+end
+
+-- The next quality of an Echo that you have: { id, quality, cost, why = why it doesn't go right now }, or nil when there's none. Only Echoes for stats have several.
+function Echoes.NextUp(id)
+  local quality, echo = Echoes.Quality(id), Echoes.Echo(Echoes.Group(id))
+  local better, cost = echo and echo.ids[quality + 1], RAISE[quality + 1]
+  local one = better and Source()[better]
+
+  if not one or not cost or UnitLevel("player") < (one.minLevel or 1) then
+    return nil
+  end
+
+  local mine = Echoes.Mine()[echo.group]
+  local why = NoOrb(cost)
+
+  if mine and (mine.ids[better] or 0) >= (one.maxStack or 1) then
+    why = "You have all stacks of that quality already."
+  elseif mine and mine.kept and mine.kept[better] then
+    why = "The better one is kept for your next life, and a kept one takes no more stacks."
+  end
+
+  return { id = better, quality = quality + 1, cost = cost, why = why }
+end
+
+-- One stack goes up to its next quality. There's no new choice for it, and nobody can undo it.
+function Echoes.Raise(id)
+  local up = Echoes.NextUp(id)
+
+  if not up or up.why then
+    return false, up and up.why or "There's no better quality of it."
+  end
+
+  BN.Call(BN.Part("OrbService", "ConfirmUpgrade"), id)
+  Remember(format("%s is %s now, for %d orbs", GetSpellInfo(id) or "An Echo", lower(QUALITY[up.quality]), up.cost))
+  BN.After(1, BN.Changed)
 
   return true
 end

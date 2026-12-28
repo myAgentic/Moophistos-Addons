@@ -188,9 +188,12 @@ local function OpenPick(mode, who, items, price)
     pick.items[page] = count
   end
 
-  -- the price is up to the seller, unless you ask for something
-  pick.fixed = mode ~= "want" and price and price > 0 and price or nil
-  pick.price:SetText(price and price > 0 and tostring(price) or "")
+  -- An order always goes by the price that one of you has said in public. Only for your own request you say what you pay, and what sellers want is a good start.
+  local _, middle = TP.DPPrice()
+
+  pick.fixed = mode ~= "want" and price or nil
+  price = price and price > 0 and price or middle
+  pick.price:SetText(price and tostring(price) or "")
   pick.input:SetText("")
   form.open = false
 end
@@ -225,6 +228,17 @@ end
 
 local function Refuse(why)
   TP.Tell(why, true)
+end
+
+-- What goes along with an offer or a request that isn't public yet: the text for the golden button, what to know before, and the line for the world chat. one: the way it's going to be
+local function Going(kind, one)
+  if TP.IsPublic(one) then
+    return "Put it on the list", {}
+  end
+
+  local ok, why = TP.CanShout(kind, one)
+
+  return "Say it in /world and list it", ok and {} or { why }, (TP.ShoutLine(kind, one))
 end
 
 -- What to know about an order, the worst first: the other one has bad reviews, there isn't enough, the price isn't the one you've asked for, or it takes more than one
@@ -293,15 +307,17 @@ local function GoOnPick()
 
   if pieces == 0 then
     return Refuse("Pick something first.")
-  elseif mode ~= "want" and price < 1 then
-    return Refuse("How much gold do you want for one DP?")
+  elseif price < 1 then
+    return Refuse("How much gold do you pay for one DP? The rules want an exact price.")
   end
 
-  local sum = format("%s. %s DP%s.", names, TP.Number(dp), price > 0 and format(" for %s gold, %s for one", TP.Number(dp * price),
-    TP.Number(price)) or ", sellers say their price")
+  local sum = format("%s. %s DP for %s gold, %s for one.", names, TP.Number(dp), TP.Number(dp * price), TP.Number(price))
 
   if mode == "want" then
-    TP.Terms("Your request: " .. sum, "Put it on the list", function()
+    local mine = TP.MyTrade("want")
+    local yes, worries, line = Going("want", { mine = true, items = items, dp = dp, price = price, said = mine and mine.said })
+
+    TP.Terms("Your request: " .. sum, yes, function()
       local ok, why = TP.PutWant(items, price, pick.only)
 
       if not ok then
@@ -310,8 +326,11 @@ local function GoOnPick()
 
       ClosePick()
       view.show, view.fresh = "seekers", true
-      TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or format("Your request is %s.", TP.OfferedFrom(TP.MyTrade("want"))))
-    end)
+
+      if TP.GoPublic("want") then
+        TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or format("Your request is %s.", TP.OfferedFrom(TP.MyTrade("want"))))
+      end
+    end, worries, line)
   else
     TP.Terms(format(mode == "order" and "Your order from %s: %s" or "Your offer to %s: %s", who, sum), mode == "order" and "Send the order"
       or "Send the offer", function()
@@ -402,7 +421,7 @@ local function RefreshPick()
     end
   end
 
-  pick.title:SetText(pick.mode == "want" and "What do you need from the shop?" or pick.mode == "order" and format("Order from %s", pick.who)
+  pick.title:SetText(pick.mode == "want" and "What do you need?" or pick.mode == "order" and format("Order from %s", pick.who)
     or format("What can you get for %s?", pick.who))
   -- an order is between two characters, only a request can be one of all of yours
   UI.Show(pick.everybody, pick.mode == "want")
@@ -419,8 +438,7 @@ local function RefreshPick()
 
   local each = pick.fixed and format("%s for one DP. ", Gold(price)) or ""
   local text = each .. (dp > 0 and price > 0 and format("%s DP, that's %s.", TP.Number(dp), Gold(dp * price))
-    or dp > 0 and format("%s DP.", TP.Number(dp)) or "") .. (pick.mode == "want" and price == 0 and " Leave the price empty, and sellers tell "
-    .. "you theirs." or "")
+    or dp > 0 and format("%s DP.", TP.Number(dp)) or "") .. (price == 0 and " What do you pay? The rules want an exact price." or "")
 
   local fine, why = TP.CanTrade(pick.items, price)
   local worries = dp > 0 and price > 0 and fine and Worries({ role = pick.mode == "offer" and "sell" or "buy", items = pick.items, got = {}, dp = dp,
@@ -432,10 +450,11 @@ local function RefreshPick()
     text = UI.ORANGE .. why .. "|r"
   end
 
-  pick.note:SetText(worries[1] and UI.ORANGE .. worries[1] .. "|r" or format("DP prices from the shop for Fresh I on %s.", TP.SHOP_DATE))
+  pick.note:SetText(worries[1] and UI.ORANGE .. worries[1] .. "|r" or format("DP prices from the shop for Fresh I on %s.%s", TP.SHOP_DATE, pick.mode == "want"
+    and " Your request goes into the world chat, too." or ""))
   pick.sum:SetText(text)
   UI.Look(pick.go, pick.who and TP.Shady(pick.who) and "quiet" or "golden")
-  UI.Enable(pick.go, pieces > 0 and fine)
+  UI.Enable(pick.go, pieces > 0 and price > 0 and fine)
   pick.go:SetText(pick.mode == "want" and "Put it on the list" or (pick.mode == "order" and "Order it" or "Offer it") .. (dp * price > 0
     and format(" for %s", TP.Coins(dp * price * 10000)) or ""))
 end
@@ -466,8 +485,11 @@ local function GoOnForm()
     return Refuse(amount < 1 and "How many DP do you sell?" or "How much gold do you want for one DP?")
   end
 
+  local mine = TP.MyTrade("dp")
+  local yes, worries, line = Going("dp", { mine = true, amount = amount, price = price, said = mine and mine.said })
+
   TP.Terms(format("Your offer: %s DP for %s gold each. That's %s gold for all of them.", TP.Number(amount), TP.Number(price),
-    TP.Number(amount * price)), "Put it on the list", function()
+    TP.Number(amount * price)), yes, function()
       local ok, why = TP.PutDP(amount, price, show, form.only)
 
       if not ok then
@@ -476,8 +498,11 @@ local function GoOnForm()
 
       CloseForm()
       view.show, view.fresh = "sellers", true
-      TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or format("Your DP are %s.", TP.OfferedFrom(TP.MyTrade("dp"))))
-    end)
+
+      if TP.GoPublic("dp") then
+        TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or format("Your DP are %s.", TP.OfferedFrom(TP.MyTrade("dp"))))
+      end
+    end, worries, line)
 end
 
 local function BuildForm(page)
@@ -500,7 +525,9 @@ local function BuildForm(page)
   form.everybody = UI.Everybody(box, 14, -178, 400, form)
   UI.Golden(UI.Push(box, "Put it on the list", 14, -218, 180, GoOnForm))
   UI.Quiet(UI.Push(box, "Cancel", 200, -218, 110, CloseForm))
-  UI.Label(box, "GameFontHighlightSmall", 324, -223, 340):SetText("When you log off it stays for three days, marked as offline.")
+  form.about = UI.Label(box, "GameFontHighlightSmall", 324, -216, 340)
+  form.about:SetHeight(26)
+  form.about:SetText("It goes into the world chat, too: the rules want an exact public price. It stays for three days after you log off.")
 end
 
 local function RefreshForm()
@@ -581,6 +608,8 @@ local function Story(order)
       Add("Your panels have different shop prices. The older one needs an update first.", UI.ORANGE)
     elseif not TP.CanTrade(order.items, order.price) then
       Add(select(2, TP.CanTrade(order.items, order.price)), UI.ORANGE)
+    elseif not TP.MayAgree(order) then
+      Add(select(2, TP.MayAgree(order)), UI.ORANGE)
     else
       for _, worry in ipairs(worries) do
         Add(worry, UI.ORANGE)
@@ -673,7 +702,7 @@ local function OrderButtons(order)
   end
 
   if state == "offered" then
-    Add("Say yes", function() Agree(order) end, order.strange or not TP.CanTrade(order.items, order.price), true)
+    Add("Say yes", function() Agree(order) end, order.strange or not TP.CanTrade(order.items, order.price) or not TP.MayAgree(order), true)
     Add("Say no", function() TP.AnswerOrder(order, false) end)
   elseif state == "asked" or state == "wait" then
     Add(state == "asked" and "Take it back" or "Take my yes back", function() TP.Withdraw(order) end)
@@ -766,6 +795,8 @@ local function Posted(one)
     return UI.GREY .. "Off|r"
   elseif one.mine and one.only and one.only ~= TP.name then
     return format("%sWith %s|r", UI.GREY, one.only)
+  elseif not TP.IsPublic(one) then
+    return UI.ORANGE .. "not public|r"
   end
 
   return TP.Ago(one.since)
@@ -794,7 +825,7 @@ local TABS = {
       row.text[2]:SetText(Score(one.who))
       row.text[3]:SetText(TP.ShortGoods(one.items, 38))
       row.text[4]:SetText(TP.Number(one.dp))
-      row.text[5]:SetText(one.price > 0 and Gold(one.dp * one.price) or "Your price?")
+      row.text[5]:SetText(one.price > 0 and Gold(one.dp * one.price) or UI.ORANGE .. "no price|r")
       row.text[6]:SetText(Posted(one))
     end,
   },
@@ -1020,8 +1051,17 @@ end
 local function Standing(one)
   local trouble = TP.Channel.Trouble()
 
-  return not one.on and "It isn't on the list right now." or trouble and TP.Offered(one) and UI.ORANGE .. "Nobody else sees it yet. " .. trouble .. "|r"
+  return not one.on and "It isn't on the list right now." or not TP.IsPublic(one) and UI.ORANGE .. "Not on the list yet: the rules want it in the world chat with its exact price first.|r" or trouble and TP.Offered(one) and UI.ORANGE .. "Nobody else sees it yet. " .. trouble .. "|r"
     or string.gsub(TP.OfferedFrom(one), "^%l", string.upper) .. "."
+end
+
+-- Somebody with an older version, and this panel hasn't heard his price in public. An order isn't possible before that, but one can ask him for it.
+local QUIET = "The price wasn't in the world chat yet, as far as this panel knows. The rules want that first."
+
+local function AskPublic(one)
+  return { "Ask for it in /world", function()
+    TP.Reach(one, "Hi! Ebonhold's rules want DP trades in /world with the exact price before we can agree on anything. Could you click \"Send to /world\" under yours? Then I can answer it.")
+  end, nil, not one.shady }
 end
 
 -- The button for writing to somebody. When he's offline it's a message that goes out as soon as he's back, see Later.lua.
@@ -1039,7 +1079,7 @@ local function FootSeller(one)
   Show()
   view.title:SetText(one.mine and "Your DP" or format("DP from %s", one.who))
   view.text:SetText(format("%s DP for %s each.%s\n%s", TP.Number(one.amount), Gold(one.price), spare ~= "" and format("\nAlready bought: %s.",
-    spare) or "", one.mine and Standing(one) or (one.away and UI.ORANGE .. TP.AwayWords(one) .. "|r\n" or "") .. LatestReview(one.who)))
+    spare) or "", one.mine and Standing(one) or not TP.IsPublic(one) and UI.ORANGE .. QUIET .. "|r" or (one.away and UI.ORANGE .. TP.AwayWords(one) .. "|r\n" or "") .. LatestReview(one.who)))
 
   if one.mine then
     return SetButtons({ { "Send to /world", function() TP.Shout("dp", one) end, nil, true, "dp", one }, { "Change it", OpenForm }, { one.on and "Pause it" or "Put it on the list", function()
@@ -1047,6 +1087,10 @@ local function FootSeller(one)
         OpenForm()
       else
         TP.SwitchTrade("dp", not one.on)
+
+        if not one.on then
+          TP.GoPublic("dp")
+        end
       end
     end }, { "Delete it", function() TP.DropTrade("dp") end }, { "My reviews", function() ShowReviews(TP.name) end }, { "Copy for Discord",
       function()
@@ -1055,7 +1099,7 @@ local function FootSeller(one)
       end } })
   end
 
-  SetButtons({ { "Order items", function() OpenPick("order", one.who, nil, one.price) end, nil, not one.shady }, Contact(one, format("Hi! I'd like to buy some of your DP%s. When are you around?", one.price > 0 and format(" for %s gold each", TP.Number(one.price)) or "")),
+  SetButtons({ TP.IsPublic(one) and { "Order items", function() OpenPick("order", one.who, nil, one.price) end, nil, not one.shady } or AskPublic(one), Contact(one, format("Hi! I'd like to buy some of your DP%s. When are you around?", one.price > 0 and format(" for %s gold each", TP.Number(one.price)) or "")),
     { "Reviews", function() ShowReviews(one.who) end }, { "Hide this player", function() TP.HidePlayer(one.who) end } })
 end
 
@@ -1063,22 +1107,26 @@ local function FootSeeker(one)
   Show(one.items)
   view.title:SetText(one.mine and "Your request" or format("%s needs", one.who))
   view.text:SetText(format("%s.\n%s DP%s.\n%s", TP.NameGoods(one.items, 6, true), TP.Number(one.dp), one.price > 0 and format(", %s for one DP. That's "
-    .. "%s", Gold(one.price), Gold(one.dp * one.price)) or ", and you say the price", one.mine and Standing(one) or (one.away and UI.ORANGE .. TP.AwayWords(one) .. "|r\n" or "")
+    .. "%s", Gold(one.price), Gold(one.dp * one.price)) or ", without a price", one.mine and (one.price > 0 and Standing(one) or UI.ORANGE .. "The rules want an exact price for things "
+    .. "from the shop. Click Change it, and put one in.|r") or not TP.IsPublic(one) and UI.ORANGE .. QUIET .. "|r" or (one.away and UI.ORANGE .. TP.AwayWords(one) .. "|r\n" or "")
     .. LatestReview(one.who)))
 
   if one.mine then
     return SetButtons({ { "Send to /world", function() TP.Shout("want", one) end, nil, true, "want", one }, { "Change it", function() OpenPick("want", nil, one.items, one.price) end }, { one.on and "Pause it"
-      or "Put it on the list", function() TP.SwitchTrade("want", not one.on) end }, { "Delete it", function() TP.DropTrade("want") end },
+      or "Put it on the list", function()
+        TP.SwitchTrade("want", not one.on)
+
+        if not one.on then
+          TP.GoPublic("want")
+        end
+      end }, { "Delete it", function() TP.DropTrade("want") end },
       { "My reviews", function() ShowReviews(TP.name) end }, { "Copy for Discord", function()
         TP.Copy(format("Looking for %s (%s DP)%s. Whisper %s in the game. (Moophisto's Tradesman Panel, %s)", TP.NameGoods(one.items, 8),
           TP.Number(one.dp), one.price > 0 and format(" for %s gold", TP.Number(one.dp * one.price)) or "", TP.name, LINK), "Your request for Discord")
       end } })
   end
 
-  SetButtons({ { "I can get this", function()
-    OpenPick("offer", one.who, one.items, one.price > 0 and one.price or TP.MyTrade("dp") and TP.MyTrade("dp").price or nil)
-    pick.fixed = one.price > 0 and one.price or nil
-  end, nil, true }, Contact(one, format("Hi! I can get you %s from the shop. When are you around?", TP.NameGoods(one.items, 2))), { "Reviews", function() ShowReviews(one.who) end },
+  SetButtons({ TP.IsPublic(one) and { "I can get this", function() OpenPick("offer", one.who, one.items, one.price) end, nil, true } or AskPublic(one), Contact(one, format("Hi! I can get you %s from the shop. When are you around?", TP.NameGoods(one.items, 2))), { "Reviews", function() ShowReviews(one.who) end },
     { "Hide this player", function() TP.HidePlayer(one.who) end } })
 end
 

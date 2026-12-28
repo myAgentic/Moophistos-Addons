@@ -134,6 +134,8 @@ end
 
 local WAYS = { { "foes", "from creatures" }, { "often", "from dungeon bosses" }, { "rarely", "rare in dungeons" }, { "raid", "from raid bosses" }, { "cache", "only from call board caches or the auction house" } }
 
+Know.WAYS = WAYS
+
 -- that in words: "5 of 10, 12 tomes missing: 7 from creatures, 5 from raid bosses. About 3,400g at the auction house for 9 of them."
 function Know.CostWords(cost)
   local parts = {}

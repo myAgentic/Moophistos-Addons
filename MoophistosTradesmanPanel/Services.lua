@@ -1,8 +1,10 @@
--- The services list: players offer runs, Torment unlocks, crafting and other things for gold, and everybody with this panel sees it.
+-- The services list: players offer runs, Torment unlocks, crafting and other things for gold or for things from Ebonhold's shop, and everybody with this panel sees it.
 --
 -- The posts travel through the hidden channel, see Channel.lua:
---   offer;<1-3>;<category>;<gold>;<1: a slot, 0: in all>;<minutes since it was posted>;<text>;?
+--   offer;<1-3>;<category>;<gold>;<1: a slot, 0: in all>;<minutes since it was posted>;<text>;?p<DP>
 --   gone;<1-3>;?               taken off the list
+-- The p only stands there when it's about things from the shop, and it says that this was said in the world chat with its exact price, see Public.lua. The number after it: it's paid with
+-- things from the shop that cost so many DP.
 -- Every player has three places, and everybody else only listens to those three, so nobody can fill the list. The three are for all of your characters together: the one
 -- that you play says them, and a post can also be for one character alone.
 
@@ -17,6 +19,8 @@ local LETTERS, BYTES = 70, 210          -- how long the text of a post can be. A
 local MOST = 214748                     -- gold that a character can carry
 local LIST = 400                        -- posts that are kept, far more than anybody reads
 local RETURN = 3 * 86400                -- seconds after a logout in which your posts come back by themselves
+local MOST_DP = 99999
+local IN_ITEMS = " (for shop items worth %d DP)"  -- older versions only know gold, so the text says it to them, too
 
 TP.SERVICES = {
   { "Torment", "Spell_Shadow_SoulLeech_3" },
@@ -28,7 +32,8 @@ TP.SERVICES = {
 }
 TP.POST_PLACES, TP.POST_LETTERS = PLACES, LETTERS
 
-local posts = {}                        -- of others, by "name/place": { who, place, category, gold, each, since, heard, text, away = since when he's offline }
+-- of others, by "name/place": { who, place, category, gold, dp, each, since, heard, text, public, away = since when he's offline }
+local posts = {}
 local hidden = {}                       -- players whose posts you don't want to see, until you log out
 
 -- one line without anything that the game or this list reads as a sign of its own
@@ -50,11 +55,11 @@ local function Clean(text)
 end
 
 function TP.PostPrice(post)
-  return post.gold == 0 and "Ask" or format("%s|cffffd700g|r%s", TP.Number(post.gold), post.each and " a slot" or "")
+  return post.dp and format("%s DP%s", TP.Number(post.dp), post.each and " a slot" or "") or post.gold == 0 and "Ask" or format("%s|cffffd700g|r%s", TP.Number(post.gold), post.each and " a slot" or "")
 end
 
--- Your own posts: place -> { category, gold, each, text, since, on, only }. on: it's on the list, otherwise it only waits here. only: the one character that offers it, or nil
--- for all of yours.
+-- Your own posts: place -> { category, gold, dp, each, text, since, on, only, said }. on: it's on the list, otherwise it only waits here. only: the one character that offers it, or nil
+-- for all of yours. said: what the world chat has heard about it.
 
 local function Mine()
   return TP.realm.market.services
@@ -78,20 +83,44 @@ for place = 1, PLACES do
   Channel.Post("offer" .. place, function()
     local post = Mine()[place]
 
-    return TP.Offered(post) and format("offer;%d;%d;%d;%d;%d;%s;?", place, post.category, post.gold, post.each and 1 or 0,
-      max(0, floor((time() - post.since) / 60)), Channel.Sober(post.text)) or nil
+    if not TP.Offered(post) then
+      return nil
+    end
+
+    local items = post.dp and format(IN_ITEMS, post.dp) or ""
+
+    return format("offer;%d;%d;%d;%d;%d;%s;?%s", place, post.category, post.gold, post.each and 1 or 0, max(0, floor((time() - post.since) / 60)),
+      Channel.Sober(post.text .. (#post.text + #items <= BYTES and items or "")), TP.AboutShop(post) and "p" .. (post.dp or "") or "")
   end)
 end
 
--- Puts a post on the list, a new one or in the place of an old one. only: the one character that offers it. Returns true, or false and why not.
-function TP.PutPost(place, category, gold, each, text, only)
+-- it's on the list with this character now, or it isn't any more
+local function Say(place)
+  if TP.Offered(Mine()[place]) then
+    Channel.Want()
+    Channel.Soon("offer" .. place)
+  else
+    Channel.Stop("offer" .. place, format("gone;%d;?", place))
+  end
+end
+
+-- Puts a post on the list, a new one or in the place of an old one. only: the one character that offers it. dp: it's paid with things from the shop that cost so many DP, instead of
+-- gold. Returns true and its place, or false and why not.
+function TP.PutPost(place, category, gold, each, text, only, dp)
   text = Clean(text)
-  gold = tonumber(gold) or 0
+  gold, dp = floor(tonumber(gold) or 0), floor(tonumber(dp) or 0)
+
+  local post = { category = TP.SERVICES[category] and category or #TP.SERVICES, gold = dp > 0 and 0 or gold, dp = dp > 0 and dp or nil, each = each and true or false, text = text, since = time(),
+    on = true, only = only }
 
   if #text < 4 then
     return false, "Say what you offer, for example: Torment 10 unlock."
   elseif gold > MOST then
     return false, format("Nobody can carry more than %s gold.", TP.Number(MOST))
+  elseif dp > MOST_DP then
+    return false, format("%s DP is the most for one service.", TP.Number(MOST_DP))
+  elseif TP.AboutShop(post) and not TP.IsExact(post) then
+    return false, "That's about things from Ebonhold's shop, and for those the rules want an exact price. Put in how many DP or how much gold you want."
   end
 
   for number = 1, PLACES do
@@ -102,19 +131,12 @@ function TP.PutPost(place, category, gold, each, text, only)
     return false, format("You have %d posts already, that's the most. Delete one first.", PLACES)
   end
 
-  Mine()[place] = { category = TP.SERVICES[category] and category or #TP.SERVICES, gold = floor(gold), each = each and true or false,
-    text = text, since = time(), on = true, only = only }
-  Channel.Want()
-
-  if TP.Offered(Mine()[place]) then
-    Channel.Soon("offer" .. place)
-  else
-    Channel.Stop("offer" .. place, format("gone;%d;?", place))
-  end
-
+  post.said = Mine()[place] and Mine()[place].said
+  Mine()[place] = post
+  Say(place)
   TP.Changed()
 
-  return true
+  return true, place
 end
 
 -- takes one off the list, or puts it up again
@@ -130,12 +152,9 @@ function TP.SwitchPost(place, on)
   if on then
     -- whoever puts it up with another character wants it there, too
     post.since, post.only = time(), post.only and TP.name or nil
-    Channel.Want()
-    Channel.Soon("offer" .. place)
-  else
-    Channel.Stop("offer" .. place, format("gone;%d;?", place))
   end
 
+  Say(place)
   TP.Changed()
 end
 
@@ -168,8 +187,8 @@ function TP.Posts(category, words)
   for place, post in pairs(Mine()) do
     -- one that isn't on the list only shows among your own
     if TP.Offered(post) or category == "mine" then
-      Add({ who = TP.name, place = place, category = post.category, gold = post.gold, each = post.each, since = post.since,
-        text = post.text, on = post.on, only = post.only, mine = true })
+      Add({ who = TP.name, place = place, category = post.category, gold = post.gold, dp = post.dp, each = post.each, since = post.since,
+        text = post.text, on = post.on, only = post.only, said = post.said, mine = true })
     end
   end
 
@@ -201,25 +220,34 @@ end
 -- What others say
 
 Channel.On("offer", function(rest, sender)
-  local place, category, gold, each, minutes, text = match(rest, "^([1-9]);(%d+);(%d+);([01]);(%d+);([^;]*);%?")
+  local place, category, gold, each, minutes, text, more = match(rest, "^([1-9]);(%d+);(%d+);([01]);(%d+);([^;]*);%?(%w*)")
+  local dp = tonumber(match(more or "", "^p(%d+)"))
 
   place, category, gold, minutes = tonumber(place), tonumber(category), tonumber(gold), tonumber(minutes)
-  text = text and Clean(Channel.Unsober(text)) or ""
+  text = text and Channel.Unsober(text) or ""
+  text = Clean(dp and gsub(text, " %(for shop items worth %d+ DP%)$", "") or text)
 
-  if not place or place > PLACES or gold > MOST or text == "" then
+  if not place or place > PLACES or gold > MOST or text == "" or dp and (dp < 1 or dp > MOST_DP) then
     return
   end
 
   local key = sender .. "/" .. place
 
   if posts[key] or Count() < LIST then
-    posts[key] = { who = sender, place = place, category = TP.SERVICES[category] and category or #TP.SERVICES, gold = gold,
-      each = each == "1", since = Channel.Time() - min(minutes, 100000) * 60, heard = GetTime(), text = text, away = Channel.Away() }
+    local one = { who = sender, place = place, category = TP.SERVICES[category] and category or #TP.SERVICES, gold = gold, dp = dp, each = each == "1",
+      since = Channel.Time() - min(minutes, 100000) * 60, heard = GetTime(), text = text, public = match(more, "^p") ~= nil, away = Channel.Away() }
+
+    -- older versions could ask for things from the shop without an exact price. The rules don't allow that, so it isn't shown.
+    posts[key] = (not TP.AboutShop(one) or TP.IsExact(one)) and one or nil
     TP.Changed()
+
+    if not posts[key] then
+      return
+    end
 
     -- The same one of somebody who's offline: that's another character of this player.
     for other, post in pairs(Channel.Away() and {} or posts) do
-      if post.away and post.text == text and post.gold == gold and post.who ~= sender then
+      if post.away and post.text == text and post.gold == gold and post.dp == dp and post.who ~= sender then
         posts[other] = nil
         TP.DropHeld(post.who, "offer" .. post.place)
       end
@@ -292,7 +320,7 @@ TP.OnStart(function()
 
   for place, post in pairs(Mine()) do
     if type(place) ~= "number" or place < 1 or place > PLACES or type(post) ~= "table" or type(post.text) ~= "string"
-      or type(post.gold) ~= "number" or type(post.category) ~= "number" or type(post.since) ~= "number" then
+      or type(post.gold) ~= "number" or type(post.category) ~= "number" or type(post.since) ~= "number" or post.dp ~= nil and type(post.dp) ~= "number" then
       Mine()[place] = nil
     elseif TP.Offered(post) then
       local away = post.only and time() - (TP.me.left or 0) or TP.Away()

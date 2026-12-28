@@ -259,7 +259,7 @@ function page.refresh()
     for _, step in ipairs(plan.steps) do
       local name, icon, spell = Tree.Node(step[1], step[2])
 
-      list[#list + 1] = { name = name, icon = icon, spell = spell, rank = step[2], cost = BN.Number(step[3]) .. " " .. Tree.Currency(step[4]), ready = mine }
+      list[#list + 1] = { name = name, icon = icon, spell = spell, rank = step[2], cost = BN.Number(step[3]) .. " " .. Tree.Currency(step[4], step[3]), ready = mine }
     end
 
     for _, step in ipairs(plan.later) do
@@ -267,8 +267,8 @@ function page.refresh()
       local short = plan.next and plan.next[1] == step[1] and plan.next[2] == step[2] and plan.next.short or 0
 
       list[#list + 1] = { name = name, icon = icon, spell = spell, rank = step[2], cost = step.locked and "locked, see your skill tree" or step.stuck and "needs a step before it" or
-        BN.Number(step[3]) .. " " .. Tree.Currency(step[4]), tip = step.stuck and "The step that leads to it isn't in this saved tree. Buy that one in Ebonhold's skill tree first." or
-        short > 0 and format("%s more %s needed", BN.Number(short), Tree.Currency(step[4])) or nil }
+        BN.Number(step[3]) .. " " .. Tree.Currency(step[4], step[3]), tip = step.stuck and "The step that leads to it isn't in this saved tree. Buy that one in Ebonhold's skill tree first." or
+        short > 0 and format("%s more %s needed", BN.Number(short), Tree.Currency(step[4], short)) or nil }
     end
 
     -- and what's there already, so that you see what you get back after a prestige
@@ -314,7 +314,7 @@ function page.refresh()
   part.buy:Look("main")
   part.buy:Usable(count > 0 and not Tree.Buying())
   part.buy:Words(Tree.Buying() and "Buying..." or count > 0 and "Buy for " .. cost or plan and plan.next and plan.next.short > 0 and format("%s more %s needed", BN.Short(
-    plan.next.short), Tree.Currency(plan.next[4])) or plan and not plan.next and #plan.later > 0 and plan.later[1].stuck and "A step before it is missing" or "Nothing to buy yet")
+    plan.next.short), Tree.Currency(plan.next[4], plan.next.short)) or plan and not plan.next and #plan.later > 0 and plan.later[1].stuck and "A step before it is missing" or "Nothing to buy yet")
   part.rival:SetText(Tree.Buys() and BN.Rival("tree") and UI.EMBER ..
     "Another addon adds nodes by itself, too. The pointer asks which one stays.|r" or "")
   BN.HeadLine("I remember every step")

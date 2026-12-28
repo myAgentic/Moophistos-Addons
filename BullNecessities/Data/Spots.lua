@@ -1,4 +1,4 @@
--- The best places for killing 50 creatures: x, y, how many stand there, lowest and highest level, seconds until they're back, who they are, and for the places that Moophisto himself farms the waystone that he takes (0: the nearest). Made by a script from AzerothCore's database (https://github.com/azerothcore/azerothcore-wotlk, GPL-2.0).
+-- The best places for killing 50 creatures: x, y, how many stand there, lowest and highest level, seconds until they're back, who they are, and for the places that Moophisto himself farms the waystone that he takes (0: the nearest) and the way in when it's a mine. Made by a script from AzerothCore's database (https://github.com/azerothcore/azerothcore-wotlk, GPL-2.0).
 
 local _, BN = ...
 
@@ -341,9 +341,9 @@ BN.SPOTS = {
     { -4308, -12129, 39, 5, 6, 300, "Root Trapper and Moongraze Stag" },
   },
   [465] = { -- Hellfire Peninsula
+    { 418, 2790, 25, 59, 62, 300, "Gan'arg, in the mine northwest of Thrallmar", 99, 385, 2867 },
     { -503, 2061, 69, 57, 59, 300, "Heckling Fel Sprite and Infernal Warbringer" },
     { 84, 3511, 64, 61, 62, 300, "Blistering Oozeling and Blistering Rot" },
-    { 478, 2789, 62, 59, 62, 300, "Gan'arg Sapper and Gan'arg Servant" },
     { -234, 2472, 54, 58, 63, 300, "Bonechewer Scavenger and Bonechewer Evoker" },
     { -962, 2063, 51, 58, 61, 300, "Bleeding Hollow Grunt and Bleeding Hollow Peon" },
     { 351, 3470, 51, 61, 62, 300, "Blistering Oozeling and Blistering Rot" },

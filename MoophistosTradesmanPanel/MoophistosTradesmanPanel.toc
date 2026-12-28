@@ -1,9 +1,9 @@
 ## Interface: 30300
-## Title: Moophisto's Tradesman Panel 1.5.3
+## Title: Moophisto's Tradesman Panel 1.5.4
 ## Notes: Buying, selling, Echo tomes, V affixes, quest items, mail, gold, DP trades and services in one simple window, made for Project Ebonhold. Type /mtp.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.5.3
+## Version: 1.5.4
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
 ## OptionalDeps: ProjectEbonhold, TradeSkillMaster, Auctionator
 ## SavedVariables: TradesmanPanelDB
@@ -43,6 +43,7 @@ Peers.lua
 Shop.lua
 Market.lua
 Shout.lua
+Public.lua
 Orders.lua
 Kin.lua
 Held.lua

@@ -753,14 +753,14 @@ free	libre	frei	libre
 in your log	dans ton journal	im Questlog	en tu registro
 turn in	à rendre	abgeben	entregar
 %s ashes each time%s%s.	%s cendres à chaque fois%s%s.	%s Asche jedes Mal%s%s.	%s cenizas cada vez%s%s.
- shards	 Shards	 Shards	 Shards
+ shards	 éclats	 Splitter	 fragmentos
 You're past its level, so it pays %d%%.	Tu as dépassé son niveau, il paie donc %d%%.	Du bist über seiner Stufe, also zahlt er %d%%.	Has pasado su nivel, así que paga el %d%%.
 Not for you now: %s.	Pas pour toi en ce moment : %s.	Gerade nichts für dich: %s.	No es para ti ahora: %s.
 turn in|r	à rendre|r	abgeben|r	entregar|r
 full|r	plein|r	voll|r	lleno|r
 Search all contracts	Rechercher tous les contrats	Alle Verträge durchsuchen	Buscar en todos los contratos
 The zones with the most ashes left first.	Les zones où il reste le plus de cendres d'abord.	Zuerst die Zonen mit der meisten übrigen Asche.	Primero las zonas con más cenizas pendientes.
-The zones with the most shards left first.	Les zones où il reste le plus de Shards d'abord.	Zuerst die Zonen mit den meisten übrigen Shards.	Primero las zonas con más Shards pendientes.
+The zones with the most shards left first.	Les zones où il reste le plus d'éclats d'abord.	Zuerst die Zonen mit den meisten übrigen Splittern.	Primero las zonas con más fragmentos pendientes.
 The zones with the most turn-ins left first. Every fifth one brings a cache.	Les zones où il reste le plus de rendus d'abord. Un sur cinq apporte une cache.	Zuerst die Zonen mit den meisten übrigen Abgaben. Jede fünfte bringt eine Cache.	Primero las zonas con más entregas pendientes. Cada quinta trae una cache.
 %s, %s left.\n%s ashes%s altogether.\n\nClick to see them.	%s, encore %s.\n%s cendres%s en tout.\n\nClique pour les voir.	%s, noch %s.\nInsgesamt %s Asche%s.\n\nKlick, um sie zu sehen.	%s, quedan %s.\n%s cenizas%s en total.\n\nPulsa para verlos.
 turn-in	rendu	Abgabe	entrega
@@ -1469,8 +1469,8 @@ Traveling to %s. Stand still until the cast is done.	En route vers %s. Ne bouge 
 %d turn-ins	%d rendus	%d Abgaben	%d entregas
 %d cache	%d cache	%d Cache	%d cache
 %d caches	%d caches	%d Caches	%d caches
-%d shard	%d Shard	%d Shard	%d Shard
-%d shards	%d Shards	%d Shards	%d Shards
+%d shard	%d éclat	%d Splitter	%d fragmento
+%d shards	%d éclats	%d Splitter	%d fragmentos
 %d stat	%d stat	%d Wert	%d atributo
 %d stats	%d stats	%d Werte	%d atributos
 %d place	%d endroit	%d Ort	%d sitio
@@ -1845,7 +1845,7 @@ Moophisto's herd	Le troupeau de Moophisto	Moophistos Herde	El rebaño de Moophis
 %s players so far	%s joueurs jusqu'ici	bisher %s Spieler	%s jugadores hasta ahora
 about %s players so far	environ %s joueurs jusqu'ici	bisher ungefähr %s Spieler	unos %s jugadores hasta ahora
 %s ashes	%s cendres	%s Asche	%s cenizas
-%s shards	%s Shards	%s Shards	%s Shards
+%s shards	%s éclats	%s Splitter	%s fragmentos
 %s essence	%s essence	%s Essenz	%s esencia
 %s artisan soul	%s Artisan Soul	%s Artisan Soul	%s Artisan Soul
 %d, takes more	%d, en prend plus	%d, nimmt mehr	%d, toma más
@@ -2106,7 +2106,7 @@ Next cache: %d of %d turn-ins	Prochaine cache : %d rendus sur %d	Nächste Cache:
 Nothing on the board for level %d right now.%s	Rien sur le tableau pour le niveau %d en ce moment.%s	Gerade nichts am Brett für Stufe %d.%s	Nada en el tablón para el nivel %d ahora mismo.%s
  New ones in 	 Des nouveaux dans 	 Neue in 	 Nuevos en 
 Best zones: turn-ins and caches left	Meilleures zones : rendus et caches restants	Beste Zonen: übrige Abgaben und Caches	Mejores zonas: entregas y caches pendientes
-Best zones: turn-ins and shards left	Meilleures zones : rendus et Shards restants	Beste Zonen: übrige Abgaben und Shards	Mejores zonas: entregas y Shards pendientes
+Best zones: turn-ins and shards left	Meilleures zones : rendus et éclats restants	Beste Zonen: übrige Abgaben und Splitter	Mejores zonas: entregas y fragmentos pendientes
 Best zones: turn-ins and ashes left	Meilleures zones : rendus et cendres restants	Beste Zonen: übrige Abgaben und Asche	Mejores zonas: entregas y cenizas pendientes
 Nothing left for your level.	Plus rien pour ton niveau.	Für deine Stufe ist nichts mehr übrig.	Ya no queda nada para tu nivel.
 At level 80, as soon as a call board is close, or anywhere with the Toolbelt's. A bar says which one a few seconds before, and a No counts for good.	Au niveau 80, dès qu'un Call Board est proche, ou n'importe où avec celui du Toolbelt. Une barre dit lequel quelques secondes avant, et un Non compte pour de bon.	Mit Stufe 80, sobald ein Call Board in der Nähe ist, oder überall mit dem aus dem Toolbelt. Eine Leiste sagt ein paar Sekunden vorher, welcher, und ein Nein gilt für immer.	A nivel 80, en cuanto hay un Call Board cerca, o en cualquier parte con el del Toolbelt. Una barra dice cuál unos segundos antes, y un No vale para siempre.
@@ -2232,7 +2232,7 @@ And the next ones by itself, 5 seconds before with a No	Et les suivantes toutes 
 Buy the next steps of your tree	Acheter les prochaines étapes de ton arbre	Kauf die nächsten Schritte deines Baums	Compra los siguientes pasos de tu árbol
 Buys them in the order of your saved tree.	Les achète dans l'ordre de ton arbre enregistré.	Kauft sie in der Reihenfolge deines gespeicherten Baums.	Los compra en el orden de tu árbol guardado.
 Buying your skill tree hasn't worked twice in a row. It's a cast, so stand still for it. I try again in ten minutes, or click "Buy" on the page Skill tree.	L'achat de ton arbre de compétences n'a pas marché deux fois de suite. C'est une incantation, alors reste immobile. Je réessaie dans dix minutes, ou clique sur « Acheter » sur la page Arbre de compétences.	Das Kaufen deines Fertigkeitsbaums hat zweimal hintereinander nicht geklappt. Es ist ein Zauber, also bleib dafür stehen. Ich versuche es in zehn Minuten wieder, oder klick auf "Kaufen" auf der Seite Fertigkeitsbaum.	Comprar tu árbol de habilidades ha fallado dos veces seguidas. Es un lanzamiento, así que quédate quieto. Lo intento de nuevo en diez minutos, o haz clic en "Comprar" en la página Árbol de habilidades.
-Whenever your ashes, shards, essence or artisan souls are enough for the next steps, I buy them in your order. You see it five seconds before, with a No.\n\nWhat has been bought in the skill tree can never be taken back. That's Ebonhold's rule, not mine.	Dès que tes cendres, Shards, essence ou artisan souls suffisent pour les prochaines étapes, je les achète dans ton ordre. Tu le vois cinq secondes avant, avec un Non.\n\nCe qui a été acheté dans l'arbre de compétences ne peut jamais être repris. C'est la règle d'Ebonhold, pas la mienne.	Sobald deine Asche, Shards, Essenz oder Artisan Souls für die nächsten Schritte reichen, kaufe ich sie in deiner Reihenfolge. Du siehst es fünf Sekunden vorher, mit einem Nein.\n\nWas im Fertigkeitsbaum gekauft ist, kann nie zurückgenommen werden. Das ist Ebonholds Regel, nicht meine.	En cuanto tus cenizas, Shards, esencia o artisan souls alcanzan para los siguientes pasos, los compro en tu orden. Lo ves cinco segundos antes, con un No.\n\nLo que se compra en el árbol de habilidades nunca se puede deshacer. Es la regla de Ebonhold, no la mía.
+Whenever your ashes, shards, essence or artisan souls are enough for the next steps, I buy them in your order. You see it five seconds before, with a No.\n\nWhat has been bought in the skill tree can never be taken back. That's Ebonhold's rule, not mine.	Dès que tes cendres, éclats, essence ou artisan souls suffisent pour les prochaines étapes, je les achète dans ton ordre. Tu le vois cinq secondes avant, avec un Non.\n\nCe qui a été acheté dans l'arbre de compétences ne peut jamais être repris. C'est la règle d'Ebonhold, pas la mienne.	Sobald deine Asche, Splitter, Essenz oder Artisan Souls für die nächsten Schritte reichen, kaufe ich sie in deiner Reihenfolge. Du siehst es fünf Sekunden vorher, mit einem Nein.\n\nWas im Fertigkeitsbaum gekauft ist, kann nie zurückgenommen werden. Das ist Ebonholds Regel, nicht meine.	En cuanto tus cenizas, fragmentos, esencia o artisan souls alcanzan para los siguientes pasos, los compro en tu orden. Lo ves cinco segundos antes, con un No.\n\nLo que se compra en el árbol de habilidades nunca se puede deshacer. Es la regla de Ebonhold, no la mía.
 toward %s, for %s, that's final	vers %s, pour %s, c'est définitif	auf %s hin, für %s, das ist endgültig	hacia %s, por %s, es definitivo
 of "%s", for %s, that's final	de « %s », pour %s, c'est définitif	aus "%s", für %s, das ist endgültig	de "%s", por %s, es definitivo
 You know rank %s: %s.	Tu connais le rang %s : %s.	Du kennst Rang %s: %s.	Conoces el rango %s: %s.
@@ -3905,4 +3905,263 @@ Moo's	De Moo	Von Moo	De Moo
 World in Main	Avec Monde	Mit Welt	Con Mundo
 V on: %s	V sur : %s	V auf: %s	V en: %s
 Modules	Modules	Module	Módulos
+That takes %d orbs, and you have %d.	Il faut %d orbes, et tu en as %d.	Das braucht %d Kugeln, und du hast %d.	Hacen falta %d orbes, y tienes %d.
+Forgot %s for %d orbs	%s oublié pour %d orbes	%s für %d Kugeln vergessen	%s olvidado por %d orbes
+Forgot %d Echoes for %d orbs	%d Échos oubliés pour %d orbes	%d Echos für %d Kugeln vergessen	%d Ecos olvidados por %d orbes
+You have all stacks of that quality already.	Tu as déjà toutes les charges de cette qualité.	Du hast schon alle Stapel dieser Qualität.	Ya tienes todas las acumulaciones de esa calidad.
+The better one is kept for your next life, and a kept one takes no more stacks.	Le meilleur est gardé pour ta prochaine vie, et un Écho gardé ne prend plus de charges.	Das bessere ist für dein nächstes Leben gesperrt, und ein gesperrtes nimmt keine Stapel mehr an.	El mejor está guardado para tu próxima vida, y uno guardado ya no admite más acumulaciones.
+There's no better quality of it.	Il n'existe pas en meilleure qualité.	Eine bessere Qualität gibt es davon nicht.	No existe en mejor calidad.
+%s is %s now, for %d orbs	%s est maintenant %s, pour %d orbes	%s ist jetzt %s, für %d Kugeln	%s ahora es %s, por %d orbes
+Ashes and shards	Cendres et éclats	Asche und Splitter	Cenizas y fragmentos
+As much as you can pay right now, first what you've picked and then always the cheapest one, for %s:	Autant que tu peux payer maintenant, d'abord ce que tu as choisi puis toujours la moins chère, pour %s :	So viel, wie du gerade bezahlen kannst, erst was du gewählt hast und dann immer das Günstigste, für %s:	Todo lo que puedes pagar ahora, primero lo que has elegido y luego siempre lo más barato, por %s:
+As much as you can pay right now, always the cheapest one first, for %s:	Autant que tu peux payer maintenant, toujours la moins chère d'abord, pour %s :	So viel, wie du gerade bezahlen kannst, immer das Günstigste zuerst, für %s:	Todo lo que puedes pagar ahora, siempre lo más barato primero, por %s:
+What's bought in the skill tree can never be taken back.	Ce qui est acheté dans l'arbre de compétences ne peut jamais être repris.	Was im Fertigkeitsbaum gekauft ist, lässt sich nie zurücknehmen.	Lo que se compra en el árbol de habilidades no se puede devolver nunca.
+Ebonhold's Echoes aren't there yet.	Les Échos d'Ebonhold ne sont pas encore là.	Ebonholds Echos sind noch nicht da.	Los Ecos de Ebonhold aún no están.
+The server is still busy with the last one. Try again in a moment.	Le serveur est encore occupé avec le dernier. Réessaie dans un instant.	Der Server ist noch mit dem letzten beschäftigt. Versuch es gleich noch mal.	El servidor aún está ocupado con lo último. Inténtalo otra vez en un momento.
+You need %s gold for it, and you have %s with you.	Il te faut %s pièces d'or, et tu as %s sur toi.	Du brauchst dafür %s Gold und hast %s dabei.	Necesitas %s de oro, y llevas %s contigo.
+This build has no Echoes yet.	Ce build n'a pas encore d'Échos.	Dieser Build hat noch keine Echos.	Este build aún no tiene Ecos.
+Everything for Soul Ashes and Soul Shards. A click on the end of a branch picks all that's missing on it.	Tout ce qui s'achète avec des Cendres d'âme et des Éclats d'âme. Un clic sur le bout d'une branche choisit tout ce qui y manque.	Alles für Seelenasche und Seelensplitter. Ein Klick auf das Ende eines Asts wählt alles, was darauf noch fehlt.	Todo lo que se compra con Cenizas de alma y Fragmentos de alma. Un clic en la punta de una rama elige todo lo que le falta.
+Everything for Soul Essence. That comes from a prestige, and it's kept apart from your ashes.	Tout ce qui s'achète avec de l'Essence d'âme. Elle vient d'un prestige et reste séparée de tes cendres.	Alles für Seelenessenz. Die kommt von einem Prestige und bleibt von deiner Asche getrennt.	Todo lo que se compra con Esencia de alma. Viene de un prestigio y se mantiene aparte de tus cenizas.
+Everything for Artisan Souls: gathering and crafting.	Tout ce qui s'achète avec des Artisan Souls : récolte et artisanat.	Alles für Artisan Souls: Sammeln und Herstellen.	Todo lo que se compra con Artisan Souls: recolección y fabricación.
+The ones that never end, for whatever is left over.	Celles qui n'ont pas de fin, pour tout ce qui reste.	Die, die nie aufhören, für alles, was übrig ist.	Los que nunca acaban, para todo lo que sobre.
+The whole web	Toute la toile	Das ganze Netz	Toda la red
+Every step by itself on one big map, with numbers for the order. When this is the one that you like, the page opens with it from now on.	Chaque étape à part sur une grande carte, avec des numéros pour l'ordre. Si c'est celle que tu préfères, la page s'ouvre avec elle désormais.	Jeder Schritt einzeln auf einer großen Karte, mit Nummern für die Reihenfolge. Wenn dir die besser gefällt, öffnet sich die Seite ab jetzt damit.	Cada paso por separado en un gran mapa, con números para el orden. Si es el que prefieres, la página se abre con él desde ahora.
+In the order in which you've picked them, as far as your money goes. It asks before, because what's bought can never be taken back. The rest waits.	Dans l'ordre où tu les as choisies, tant que tu peux payer. Ça demande avant, car ce qui est acheté ne peut jamais être repris. Le reste attend.	In der Reihenfolge, in der du sie gewählt hast, so weit es reicht. Es fragt vorher, weil sich Gekauftes nie zurücknehmen lässt. Der Rest wartet.	En el orden en que los has elegido, hasta donde te alcance. Pregunta antes, porque lo comprado no se puede devolver nunca. El resto espera.
+Max all	Tout au max	Alles auf Max	Todo al máximo
+Buys as much as you can pay right now: first what you've picked, then always the cheapest one. It shows what that is and asks before.	Achète autant que tu peux payer maintenant : d'abord ce que tu as choisi, puis toujours la moins chère. Ça montre ce que c'est et demande avant.	Kauft so viel, wie du gerade bezahlen kannst: erst was du gewählt hast, dann immer das Günstigste. Es zeigt vorher, was das ist, und fragt.	Compra todo lo que puedes pagar ahora: primero lo que has elegido, luego siempre lo más barato. Muestra qué es y pregunta antes.
+Takes everything off that you've picked. What you've bought stays.	Retire tout ce que tu as choisi. Ce que tu as acheté reste.	Nimmt alles weg, was du gewählt hast. Was du gekauft hast, bleibt.	Quita todo lo que has elegido. Lo que has comprado se queda.
+Click how many ranks you want, then buy them. These never end, so they're for whatever is left over.	Clique le nombre de rangs que tu veux, puis achète-les. Ils n'ont pas de fin, donc c'est pour tout ce qui reste.	Klick an, wie viele Ränge du willst, dann kauf sie. Die hören nie auf, also sind sie für alles, was übrig ist.	Haz clic en cuántos rangos quieres y cómpralos. Nunca acaban, así que son para todo lo que sobre.
+You have all of it. What's left over can go into the Endless ones.	Tu as tout. Ce qui reste peut aller dans « Sans fin ».	Du hast alles davon. Was übrig ist, kann in „Endlos“ gehen.	Lo tienes todo. Lo que sobre puede ir a "Sin fin".
+%d of the %s that you don't have yet can be paid right now, for %s.	%d des %s qui te manquent encore peuvent être payées maintenant, pour %s.	Dir fehlen noch %2$s. %1$d davon kannst du jetzt bezahlen, für %3$s.	%d de los %s que aún te faltan se pueden pagar ahora, por %s.
+%s to go. The next one costs %s.	Encore %s. La prochaine coûte %s.	Noch %s. Der nächste kostet %s.	Quedan %s. El siguiente cuesta %s.
+%s to go, behind steps that cost something else. Click the end of a branch, and those are picked, too.	Encore %s, derrière des étapes qui coûtent autre chose. Clique le bout d'une branche, et celles-là sont choisies aussi.	Noch %s, hinter Schritten, die etwas anderes kosten. Klick auf das Ende eines Asts, dann werden die auch gewählt.	Quedan %s, detrás de pasos que cuestan otra cosa. Haz clic en la punta de una rama, y esos también se eligen.
+The ones for your class open with level 90 in its class tree, and all of them after the last milestone of Soul Ashes.	Celles de ta classe s'ouvrent au niveau 90 de son arbre de classe, et toutes après le dernier palier de Cendres d'âme.	Die für deine Klasse öffnen sich mit Stufe 90 in ihrem Klassenbaum, und alle nach dem letzten Meilenstein der Seelenasche.	Los de tu clase se abren con el nivel 90 en su árbol de clase, y todos tras el último hito de Cenizas de alma.
+Click the end of a branch: that picks everything that's missing on it	Clique le bout d'une branche : ça choisit tout ce qui y manque	Klick auf das Ende eines Asts: Das wählt alles, was darauf fehlt	Haz clic en la punta de una rama: eso elige todo lo que le falta
+This life	Cette vie	Dieses Leben	Esta vida
+The Echoes that you have right now.	Les Échos que tu as en ce moment.	Die Echos, die du gerade hast.	Los Ecos que tienes ahora.
+Every Echo of the build that you follow, and which ones are still missing.	Chaque Écho du build que tu suis, et ceux qui manquent encore.	Jedes Echo des Builds, dem du folgst, und welche noch fehlen.	Cada Eco del build que sigues, y cuáles faltan aún.
+Every Echo of your class, also those that need a tome.	Chaque Écho de ta classe, aussi ceux qui demandent un tome.	Jedes Echo deiner Klasse, auch die, die einen Tome brauchen.	Cada Eco de tu clase, también los que necesitan un tomo.
+Ebonhold keeps several sets of Echoes for you. Here you play another one, or open one more.	Ebonhold garde plusieurs ensembles d'Échos pour toi. Ici tu en joues un autre, ou tu en ouvres un de plus.	Ebonhold hält mehrere Sätze Echos für dich bereit. Hier spielst du einen anderen oder schaltest noch einen frei.	Ebonhold guarda varios conjuntos de Ecos para ti. Aquí juegas otro, o abres uno más.
+Not in my build	Pas dans mon build	Nicht in meinem Build	No está en mi build
+Kept for my next life	Gardé pour ma prochaine vie	Für mein nächstes Leben	Para mi próxima vida
+Needs a tome	Demande un tome	Braucht einen Tome	Necesita un tomo
+I have it	Je l'ai	Habe ich	Lo tengo
+I don't have it	Je ne l'ai pas	Habe ich nicht	No lo tengo
+Tome learned	Tome appris	Tome gelernt	Tomo aprendido
+Tome switched off	Tome désactivé	Tome ausgeschaltet	Tomo desactivado
+Best quality first	Meilleure qualité d'abord	Beste Qualität zuerst	Mejor calidad primero
+Most stacks first	Le plus de charges d'abord	Meiste Stapel zuerst	Más acumulaciones primero
+In my build's order	Dans l'ordre de mon build	Reihenfolge meines Builds	En el orden de mi build
+tome switched off	tome désactivé	Tome ausgeschaltet	tomo desactivado
+some are missing	il en manque	einige fehlen	faltan algunos
+still missing	manque encore	fehlt noch	falta aún
+That one is kept for your next life. Unlock it first.	Celui-là est gardé pour ta prochaine vie. Déverrouille-le d'abord.	Das ist für dein nächstes Leben gesperrt. Entsperr es zuerst.	Ese está guardado para tu próxima vida. Desbloquéalo primero.
+You have %s, and every one that you pick takes one.	Tu as %s, et chaque Écho que tu choisis en prend un.	Du hast %s, und jedes gewählte Echo kostet eine.	Tienes %s, y cada Eco que eliges gasta uno.
+%d Orbs of Lost Memories take one stack of %s away and bring one new choice of three. Each orb after the first one adds 1%% to the chance for the best quality.	%d Orbs of Lost Memories retirent une charge de %s et apportent un nouveau choix parmi trois. Chaque orbe après le premier ajoute 1%% à la chance d'avoir la meilleure qualité.	%d Orbs of Lost Memories nehmen einen Stapel von %s weg und bringen eine neue Wahl aus drei. Jede Kugel nach der ersten erhöht die Chance auf die beste Qualität um 1%%.	%d Orbs of Lost Memories quitan una acumulación de %s y traen una nueva elección entre tres. Cada orbe después del primero suma un 1%% a la probabilidad de la mejor calidad.
+Swap it for %d orbs	L'échanger contre %d orbes	Für %d Kugeln tauschen	Cambiarlo por %d orbes
+Upgrade one stack?	Améliorer une charge ?	Einen Stapel aufwerten?	¿Mejorar una acumulación?
+One stack of %s becomes %s for %d orbs. There's no new choice for it, and nobody can take it back.	Une charge de %s devient %s pour %d orbes. Il n'y a pas de nouveau choix pour ça, et personne ne peut l'annuler.	Ein Stapel von %s wird zu %s, für %d Kugeln. Eine neue Wahl gibt es dafür nicht, und niemand kann es zurücknehmen.	Una acumulación de %s pasa a ser %s por %d orbes. No hay nueva elección por ello, y nadie puede deshacerlo.
+Upgrade it for %d orbs	L'améliorer pour %d orbes	Für %d Kugeln aufwerten	Mejorarlo por %d orbes
+One stack of each of them goes away for one orb each, and as many new choices of three come one after the other: %s.	Une charge de chacun part contre un orbe, et autant de nouveaux choix parmi trois arrivent l'un après l'autre : %s.	Von jedem geht ein Stapel für eine Kugel weg, und ebenso viele neue Wahlen aus drei kommen nacheinander: %s.	Una acumulación de cada uno se va por un orbe, y llegan otras tantas elecciones entre tres, una tras otra: %s.
+Your build wants %d of them.	Ton build en veut %d.	Dein Build will %d davon.	Tu build quiere %d de ellos.
+Swap them for %s	Les échanger contre %s	Für %s tauschen	Cambiarlos por %s
+Everything that you have is in your build.	Tout ce que tu as est dans ton build.	Alles, was du hast, ist in deinem Build.	Todo lo que tienes está en tu build.
+%s at the auction house	%s à l'hôtel des ventes	%s im Auktionshaus	%s en la casa de subastas
+%s in this quality	%s dans cette qualité	%s in dieser Qualität	%s en esta calidad
+Every quality is an Echo of its own, with its own stacks. A click shows what this one does.	Chaque qualité est un Écho à part, avec ses propres charges. Un clic montre ce que fait celle-ci.	Jede Qualität ist ein eigenes Echo mit eigenen Stapeln. Ein Klick zeigt, was diese kann.	Cada calidad es un Eco propio, con sus acumulaciones. Un clic muestra lo que hace esta.
+Swap it	L'échanger	Tauschen	Cambiarlo
+It's still one stack and one new choice. Each orb after the first one adds 1% to the chance for the best quality.	Ça reste une charge et un nouveau choix. Chaque orbe après le premier ajoute 1% à la chance d'avoir la meilleure qualité.	Es bleibt ein Stapel und eine neue Wahl. Jede Kugel nach der ersten erhöht die Chance auf die beste Qualität um 1%.	Sigue siendo una acumulación y una nueva elección. Cada orbe después del primero suma un 1% a la probabilidad de la mejor calidad.
+Upgrade one stack	Améliorer une charge	Einen Stapel aufwerten	Mejorar una acumulación
+One stack becomes %s. It asks before.	Une charge devient %s. Ça demande avant.	Ein Stapel wird zu %s. Es fragt vorher.	Una acumulación pasa a ser %s. Pregunta antes.
+You don't have it.	Tu ne l'as pas.	Das hast du nicht.	No lo tienes.
+Its tome	Son tome	Sein Tome	Su tomo
+An Echo whose tome is switched off doesn't come any more.	Un Écho dont le tome est désactivé ne vient plus.	Ein Echo, dessen Tome ausgeschaltet ist, kommt nicht mehr.	Un Eco con el tomo desactivado ya no sale.
+At level 1 a tome that you've learned can be switched off, and then its Echo doesn't come any more.	Au niveau 1, un tome que tu as appris peut être désactivé, et son Écho ne vient plus.	Auf Stufe 1 lässt sich ein gelernter Tome ausschalten, dann kommt sein Echo nicht mehr.	Al nivel 1 se puede desactivar un tomo que has aprendido, y entonces su Eco ya no sale.
+Every quality	Toutes les qualités	Jede Qualität	Todas las calidades
+Tiles with their names.	Des cases avec leurs noms.	Kacheln mit ihren Namen.	Casillas con sus nombres.
+Only the pictures, so that more of them fit.	Seulement les images, pour en voir plus à la fois.	Nur die Bilder, damit mehr davon passen.	Solo las imágenes, para que quepan más.
+Swap several for orbs	En échanger plusieurs	Mehrere tauschen	Cambiar varios
+Click as many Echoes as you like, and they all go for one orb each. It asks before.	Clique autant d'Échos que tu veux, et ils partent tous pour un orbe chacun. Ça demande avant.	Klick so viele Echos an, wie du willst, und alle gehen für je eine Kugel. Es fragt vorher.	Haz clic en tantos Ecos como quieras, y todos se van por un orbe cada uno. Pregunta antes.
+Mark what my build doesn't want	Marquer ce que mon build refuse	Markieren, was nicht passt	Marcar lo que mi build no quiere
+Swap what isn't in my build	Échanger ce qui est hors build	Tauschen, was nicht passt	Cambiar lo que no es del build
+By the Tomes does it one after the other and takes what your build wants. It asks before.	By the Tomes le fait l'un après l'autre et prend ce que ton build veut. Ça demande avant.	By the Tomes macht das nacheinander und nimmt, was dein Build will. Es fragt vorher.	By the Tomes lo hace uno tras otro y toma lo que quiere tu build. Pregunta antes.
+Its own window for Echoes.	Sa propre fenêtre pour les Échos.	Sein eigenes Fenster für Echos.	Su propia ventana de Ecos.
+Its tome is switched off, so it can't come.	Son tome est désactivé, donc il ne peut pas venir.	Sein Tome ist ausgeschaltet, also kann es nicht kommen.	Su tomo está desactivado, así que no puede salir.
+You know its tome.	Tu connais son tome.	Du kennst seinen Tome.	Conoces su tomo.
+Upgrade it: %d orbs	L'améliorer : %d orbes	Aufwerten: %d Kugeln	Mejorarlo: %d orbes
+Upgrade it	L'améliorer	Aufwerten	Mejorarlo
+The next milestone of Soul Ashes opens it.	Le prochain palier de Cendres d'âme l'ouvre.	Der nächste Meilenstein der Seelenasche öffnet ihn.	El próximo hito de Cenizas de alma lo abre.
+%s: %d of %d stacks, %s.	%s : %d charges sur %d, %s.	%s: %d von %d Stapeln, %s.	%s: %d de %d acumulaciones, %s.
+it's complete	il est complet	er ist fertig	está completo
+%s still missing	il manque encore %s	noch %s offen	aún faltan %s
+%s in this life.	%s dans cette vie.	%s in diesem Leben.	%s en esta vida.
+Nothing fits. Take the search or a filter away.	Rien ne correspond. Retire la recherche ou un filtre.	Nichts passt. Nimm die Suche oder einen Filter weg.	Nada encaja. Quita la búsqueda o un filtro.
+Follow a build first, on the page By the Tomes. Then this shows how far it is.	Suis d'abord un build, sur la page By the Tomes. Ensuite, ceci montre où il en est.	Folge erst einem Build, auf der Seite By the Tomes. Dann siehst du hier, wie weit er ist.	Sigue primero un build, en la página By the Tomes. Entonces esto muestra cómo va.
+%s picked.	%s choisis.	%s gewählt.	%s elegidos.
+Click the Echoes that shall go. A second click takes one off again.	Clique les Échos qui doivent partir. Un second clic en retire un.	Klick die Echos an, die gehen sollen. Ein zweiter Klick nimmt eins wieder raus.	Haz clic en los Ecos que deben irse. Un segundo clic quita uno.
+Swap them	Les échanger	Tauschen	Cambiarlos
+Size of the small bars	Taille des petites barres	Größe der kleinen Leisten	Tamaño de las barras pequeñas
+The one with the modules, the Toolbelt's, and the one with your ashes and shards.	Celle des modules, celle du Toolbelt, et celle avec tes cendres et éclats.	Die mit den Modulen, die vom Toolbelt und die mit deiner Asche und deinen Splittern.	La de los módulos, la del Toolbelt y la de tus cenizas y fragmentos.
+Bar with ashes, shards, orbs and essence	Barre avec cendres, éclats, orbes et essence	Leiste mit Asche, Splittern, Kugeln und Essenz	Barra con cenizas, fragmentos, orbes y esencia
+What you can spend, always in sight. Drag it anywhere, and right-click it for more: upright, Artisan Souls, or without what this life has brought. /bull purse does the same.	Ce que tu peux dépenser, toujours en vue. Fais-la glisser où tu veux, et clic droit pour plus : debout, Artisan Souls, ou sans ce que cette vie a apporté. /bull purse fait pareil.	Was du ausgeben kannst, immer im Blick. Zieh sie, wohin du willst, und ein Rechtsklick hat mehr: hochkant, Artisan Souls, oder ohne das, was dieses Leben gebracht hat. /bull purse macht dasselbe.	Lo que puedes gastar, siempre a la vista. Arrástrala a cualquier sitio, y con clic derecho hay más: vertical, Artisan Souls, o sin lo que ha traído esta vida. /bull purse hace lo mismo.
+Tabs of the bars	Onglets des barres	Reiter der Leisten	Pestañas de las barras
+How the bars look	Apparence des barres	Aussehen der Leisten	Aspecto de las barras
+The one with the modules, and the Toolbelt's: Moophisto's pictures, simple icons, or words. A right-click on the bull at the end of a bar shows the same list.	Celle des modules et celle du Toolbelt : les images de Moophisto, des icônes simples ou des mots. Un clic droit sur le taureau au bout d'une barre montre la même liste.	Die mit den Modulen und die vom Toolbelt: Moophistos Bilder, einfache Symbole oder Worte. Ein Rechtsklick auf den Bullen am Ende einer Leiste zeigt dieselbe Liste.	La de los módulos y la del Toolbelt: las imágenes de Moophisto, iconos simples o palabras. Un clic derecho en el toro al final de una barra muestra la misma lista.
+Where its tabs unfold: right, down, left or up. Click for the next one. A right-click on the end of the bar has all of them, too.	De quel côté ses onglets se déplient : droite, bas, gauche ou haut. Clique pour le suivant. Un clic droit au bout de la barre les montre tous aussi.	Wohin sich ihre Reiter aufklappen: rechts, unten, links oder oben. Klick für das Nächste. Ein Rechtsklick auf das Ende der Leiste zeigt auch alle.	Hacia dónde se despliegan sus pestañas: derecha, abajo, izquierda o arriba. Haz clic para la siguiente. Un clic derecho al final de la barra también las muestra todas.
+They buy the steps of the ash tree. Everything that you kill brings some.	Elles achètent les étapes de l'arbre de cendres. Tout ce que tu tues en rapporte.	Damit kaufst du die Schritte des Asche-Baums. Alles, was du tötest, bringt welche.	Compran los pasos del árbol de cenizas. Todo lo que matas da algunas.
+They buy steps of the ash tree, too. They come when all bosses of a dungeon or a raid are dead.	Ils achètent aussi des étapes de l'arbre de cendres. Ils viennent quand tous les boss d'un donjon ou d'un raid sont morts.	Damit kaufst du auch Schritte des Asche-Baums. Sie kommen, wenn alle Bosse eines Dungeons oder Schlachtzugs tot sind.	También compran pasos del árbol de cenizas. Llegan cuando todos los jefes de una mazmorra o banda han muerto.
+One orb forgets a stack of an Echo and brings a new choice of three. The dungeon finder gives three for every dungeon.	Un orbe oublie une charge d'un Écho et apporte un nouveau choix parmi trois. Le chercheur de donjons en donne trois par donjon.	Eine Kugel vergisst einen Stapel eines Echos und bringt eine neue Wahl aus drei. Der Dungeonbrowser gibt drei für jeden Dungeon.	Un orbe olvida una acumulación de un Eco y trae una nueva elección entre tres. El buscador de mazmorras da tres por cada mazmorra.
+It buys its own steps in the ash tree. It comes from a prestige, and you never lose it.	Elle achète ses propres étapes dans l'arbre de cendres. Elle vient d'un prestige, et tu ne la perds jamais.	Damit kaufst du eigene Schritte im Asche-Baum. Sie kommt von einem Prestige, und du verlierst sie nie.	Compra sus propios pasos en el árbol de cenizas. Viene de un prestigio, y nunca la pierdes.
+They buy the steps for gathering and crafting. They come from the call board's crafting contracts.	Elles achètent les étapes de récolte et d'artisanat. Elles viennent des contrats d'artisanat du Call Board.	Damit kaufst du die Schritte für Sammeln und Herstellen. Sie kommen von den Handwerksverträgen des Call Boards.	Compran los pasos de recolección y fabricación. Vienen de los contratos de artesanía del Call Board.
+To spend	À dépenser	Zum Ausgeben	Para gastar
+From this life	De cette vie	Aus diesem Leben	De esta vida
+What this life has brought can be spent after an offering to a Spirit Healer, or when the life is over.	Ce que cette vie a apporté peut être dépensé après une offrande à un Spirit Healer, ou quand la vie est finie.	Was dieses Leben gebracht hat, kannst du nach einem Opfer bei einem Spirit Healer ausgeben, oder wenn das Leben vorbei ist.	Lo que ha traído esta vida se puede gastar tras una ofrenda a un Spirit Healer, o cuando la vida termina.
+Click: the ash tree. Drag: moves the bar. Right-click: more.	Clic : l'arbre de cendres. Glisser : déplace la barre. Clic droit : plus.	Klick: der Asche-Baum. Ziehen: bewegt die Leiste. Rechtsklick: mehr.	Clic: el árbol de cenizas. Arrastrar: mueve la barra. Clic derecho: más.
+Click: My Echoes. Drag: moves the bar. Right-click: more.	Clic : Mes Échos. Glisser : déplace la barre. Clic droit : plus.	Klick: Meine Echos. Ziehen: bewegt die Leiste. Rechtsklick: mehr.	Clic: Mis Ecos. Arrastrar: mueve la barra. Clic derecho: más.
+Lay it down	La coucher	Querlegen	Ponerla en horizontal
+Stand it upright	La mettre debout	Hochkant stellen	Ponerla en vertical
+The numbers next to each other, or one below the other.	Les nombres côte à côte, ou l'un sous l'autre.	Die Zahlen nebeneinander oder untereinander.	Los números uno al lado del otro, o uno debajo del otro.
+Hide what this life has brought	Masquer ce que cette vie a apporté	Verbergen, was dieses Leben gebracht hat	Ocultar lo que ha traído esta vida
+Show what this life has brought	Afficher ce que cette vie a apporté	Zeigen, was dieses Leben gebracht hat	Mostrar lo que ha traído esta vida
+The paler numbers with a plus. They can be spent after an offering, or when the life is over.	Les nombres plus pâles avec un plus. Ils peuvent être dépensés après une offrande, ou quand la vie est finie.	Die blasseren Zahlen mit einem Plus. Ausgeben kannst du das nach einem Opfer, oder wenn das Leben vorbei ist.	Los números más pálidos con un más. Se pueden gastar tras una ofrenda, o cuando la vida termina.
+Show Artisan Souls, too	Afficher aussi les Artisan Souls	Auch Artisan Souls zeigen	Mostrar también Artisan Souls
+They come from the call board's crafting contracts.	Elles viennent des contrats d'artisanat du Call Board.	Sie kommen von den Handwerksverträgen des Call Boards.	Vienen de los contratos de artesanía del Call Board.
+Hide the bar	Masquer la barre	Leiste verbergen	Ocultar la barra
+/bull purse brings it back, or the settings.	/bull purse la ramène, ou les réglages.	/bull purse holt sie zurück, oder die Einstellungen.	/bull purse la trae de vuelta, o los ajustes.
+The bar with your ashes, shards, orbs and essence is hidden. /bull purse brings it back, or the settings.	La barre avec tes cendres, éclats, orbes et essence est masquée. /bull purse la ramène, ou les réglages.	Die Leiste mit deiner Asche, deinen Splittern, Kugeln und deiner Essenz ist verborgen. /bull purse holt sie zurück, oder die Einstellungen.	La barra con tus cenizas, fragmentos, orbes y esencia está oculta. /bull purse la trae de vuelta, o los ajustes.
+New: a small bar with your ashes, shards, orbs and essence. Drag it anywhere, and right-click it for more.	Nouveau : une petite barre avec tes cendres, éclats, orbes et essence. Fais-la glisser où tu veux, et clic droit pour plus.	Neu: eine kleine Leiste mit deiner Asche, deinen Splittern, Kugeln und deiner Essenz. Zieh sie, wohin du willst, und ein Rechtsklick hat mehr.	Nuevo: una barra pequeña con tus cenizas, fragmentos, orbes y esencia. Arrástrala a cualquier sitio, y con clic derecho hay más.
+Moophisto's pictures	Les images de Moophisto	Moophistos Bilder	Las imágenes de Moophisto
+The bull with another hat for each of them.	Le taureau avec un autre chapeau pour chacun.	Der Bulle mit einem anderen Hut für jeden.	El toro con otro sombrero para cada una.
+Simple icons	Icônes simples	Einfache Symbole	Iconos simples
+Flat and small, each in a color of its own.	Plates et petites, chacune avec sa couleur.	Flach und klein, jedes in eigener Farbe.	Planos y pequeños, cada uno con su color.
+A short word for each of them.	Un mot court pour chacun.	Ein kurzes Wort für jeden.	Una palabra corta para cada una.
+Hide this bar	Masquer cette barre	Diese Leiste verbergen	Ocultar esta barra
+Right-click: simple icons or words instead of the pictures, and where the tabs unfold.	Clic droit : icônes simples ou mots à la place des images, et de quel côté les onglets se déplient.	Rechtsklick: einfache Symbole oder Worte statt der Bilder, und wohin sich die Reiter aufklappen.	Clic derecho: iconos simples o palabras en lugar de las imágenes, y hacia dónde se despliegan las pestañas.
+Each tab is a module. A click opens it in a window of its own, a second click closes it. Drag the bar wherever you like by its end. A right-click there has three looks: Moophisto's pictures, simple icons or just words.	Chaque onglet est un module. Un clic l'ouvre dans sa propre fenêtre, un second clic la ferme. Fais glisser la barre où tu veux par son bout. Un clic droit dessus a trois apparences : les images de Moophisto, des icônes simples ou juste des mots.	Jeder Reiter ist ein Modul. Ein Klick öffnet es in einem eigenen Fenster, ein zweiter schließt es. Zieh die Leiste an ihrem Ende, wohin du willst. Ein Rechtsklick dort hat drei Looks: Moophistos Bilder, einfache Symbole oder nur Worte.	Cada pestaña es un módulo. Un clic lo abre en su propia ventana, un segundo clic la cierra. Arrastra la barra por su extremo adonde quieras. Un clic derecho ahí tiene tres aspectos: las imágenes de Moophisto, iconos simples o solo palabras.
+Ashes, shards, orbs and essence	Cendres, éclats, orbes et essence	Asche, Splitter, Kugeln und Essenz	Cenizas, fragmentos, orbes y esencia
+What you can spend right now. Drag it wherever you like, and click one to spend it. A right-click has more: upright, what this life has brought, or hide it.	Ce que tu peux dépenser maintenant. Fais-la glisser où tu veux, et clique sur un nombre pour le dépenser. Un clic droit en a plus : debout, ce que cette vie a apporté, ou la masquer.	Was du gerade ausgeben kannst. Zieh sie, wohin du willst, und klick auf eine Zahl, um sie auszugeben. Ein Rechtsklick hat mehr: hochkant, was dieses Leben gebracht hat, oder verbergen.	Lo que puedes gastar ahora. Arrástrala adonde quieras, y haz clic en un número para gastarlo. Un clic derecho tiene más: vertical, lo que ha traído esta vida, u ocultarla.
+One map for each kind	Une carte par monnaie	Eine Karte für jede Sorte	Un mapa para cada tipo
+Ashes and shards, Soul Essence, and Artisan Souls: each has a map of its own and its own money, so nothing hides behind something else. The page comes in the place of Ebonhold's own window.	Cendres et éclats, Essence d'âme et Artisan Souls : chacune a sa propre carte et sa propre monnaie, donc rien ne se cache derrière autre chose. La page remplace la fenêtre d'Ebonhold.	Asche und Splitter, Seelenessenz und Artisan Souls: Jede Sorte hat ihre eigene Karte und ihre eigene Währung, also versteckt sich nichts hinter etwas anderem. Die Seite kommt an die Stelle von Ebonholds eigenem Fenster.	Cenizas y fragmentos, Esencia de alma y Artisan Souls: cada tipo tiene su propio mapa y su propia moneda, así nada se esconde detrás de otra cosa. La página aparece en lugar de la ventana de Ebonhold.
+Click the end of a branch	Clique le bout d'une branche	Klick auf das Ende eines Asts	Haz clic en la punta de una rama
+The round pictures are the ends. One click picks everything that's still missing up to there, so you never have to look for a spot that you've missed. Click it again, and it's off. Nothing is bought by picking.	Les images rondes sont les bouts. Un clic choisit tout ce qui manque encore jusque-là, donc tu n'as jamais à chercher un point oublié. Reclique, et c'est retiré. Choisir n'achète rien.	Die runden Bilder sind die Enden. Ein Klick wählt alles, was bis dorthin noch fehlt, also musst du nie nach einer vergessenen Stelle suchen. Klick noch mal, und es ist wieder weg. Wählen kauft nichts.	Las imágenes redondas son las puntas. Un clic elige todo lo que falta hasta allí, así nunca tienes que buscar un punto olvidado. Otro clic lo quita. Elegir no compra nada.
+What its rim says	Ce que dit son bord	Was ihr Rand sagt	Lo que dice su borde
+Gold: something on it can be paid right now. White: it's picked. Green with a check: you have all of it. The numbers say how many of its steps you have. Zoom with the wheel, and drag the map.	Doré : quelque chose dessus peut être payé maintenant. Blanc : c'est choisi. Vert avec une coche : tu as tout. Les nombres disent combien de ses étapes tu as. Zoome avec la molette, et fais glisser la carte.	Gold: Etwas darauf kannst du jetzt bezahlen. Weiß: Es ist gewählt. Grün mit Haken: Du hast alles davon. Die Zahlen sagen, wie viele Schritte du hast. Zoomen geht mit dem Mausrad, und die Karte lässt sich ziehen.	Dorado: algo en ella se puede pagar ahora. Blanco: está elegida. Verde con una marca: la tienes entera. Los números dicen cuántos de sus pasos tienes. Acerca con la rueda, y arrastra el mapa.
+The same as a list	La même chose en liste	Dasselbe als Liste	Lo mismo en forma de lista
+The cheapest branch comes first. Point at one, and it lights up on the map. A click picks it.	La branche la moins chère vient d'abord. Pointe-en une, et elle s'illumine sur la carte. Un clic la choisit.	Der günstigste Ast kommt zuerst. Zeig auf einen, und er leuchtet auf der Karte auf. Ein Klick wählt ihn.	La rama más barata va primero. Apunta a una, y se ilumina en el mapa. Un clic la elige.
+Only a part of it	Seulement une partie	Nur ein Teil davon	Solo una parte
+What there is on the branch that you clicked last. A click here picks only that, or takes it off.	Ce qu'il y a sur la branche que tu as cliquée en dernier. Un clic ici ne choisit que ça, ou le retire.	Was es auf dem Ast gibt, den du zuletzt angeklickt hast. Ein Klick hier wählt nur das, oder nimmt es weg.	Lo que hay en la rama en la que hiciste clic por última vez. Un clic aquí elige solo eso, o lo quita.
+Buys as much as you can pay right now, the cheapest one first. It shows what that is and asks before, because what's bought can never be taken back. Soul Essence has a button of its own on its own map, so it's never spent along with your ashes.	Achète autant que tu peux payer maintenant, la moins chère d'abord. Ça montre ce que c'est et demande avant, car ce qui est acheté ne peut jamais être repris. L'Essence d'âme a son propre bouton sur sa propre carte, donc elle n'est jamais dépensée avec tes cendres.	Kauft so viel, wie du gerade bezahlen kannst, das Günstigste zuerst. Es zeigt vorher, was das ist, und fragt, weil sich Gekauftes nie zurücknehmen lässt. Seelenessenz hat einen eigenen Knopf auf ihrer eigenen Karte, also wird sie nie zusammen mit deiner Asche ausgegeben.	Compra todo lo que puedes pagar ahora, lo más barato primero. Muestra qué es y pregunta antes, porque lo comprado no se puede devolver nunca. La Esencia de alma tiene su propio botón en su propio mapa, así nunca se gasta junto con tus cenizas.
+With this tick everything that you've picked is bought as soon as you can pay, after a prestige your saved tree first.	Avec cette coche, tout ce que tu as choisi est acheté dès que tu peux payer, après un prestige d'abord ton arbre enregistré.	Mit diesem Haken wird alles, was du gewählt hast, gekauft, sobald du es bezahlen kannst, nach einem Prestige zuerst dein gespeicherter Baum.	Con esta marca, todo lo que has elegido se compra en cuanto puedes pagarlo; tras un prestigio, primero tu árbol guardado.
+By the name or by what it does: "rested", "speed" or "gold". Only the branches that have it stay, and the spot lights up.	Par le nom ou par ce que ça fait : « rested », « speed » ou « gold ». Seules les branches qui l'ont restent, et le point s'illumine.	Nach dem Namen oder nach dem, was es tut: „rested“, „speed“ oder „gold“. Nur die Äste, die es haben, bleiben, und die Stelle leuchtet auf.	Por el nombre o por lo que hace: "rested", "speed" o "gold". Solo quedan las ramas que lo tienen, y el punto se ilumina.
+They never end, so they're for whatever is left over. Pick ranks with +1, +10 or Max, and buy them below.	Elles n'ont pas de fin, donc c'est pour tout ce qui reste. Choisis des rangs avec +1, +10 ou Max, et achète-les en dessous.	Sie hören nie auf, also sind sie für alles, was übrig ist. Wähl Ränge mit +1, +10 oder Max, und kauf sie unten.	Nunca acaban, así que son para todo lo que sobre. Elige rangos con +1, +10 o Max, y cómpralos abajo.
+Every step by itself on one big map, with a number for the order in which it's bought. If you like this one better, click its tab, and the page opens with it from then on.	Chaque étape à part sur une grande carte, avec un numéro pour l'ordre d'achat. Si tu préfères celle-ci, clique son onglet, et la page s'ouvre avec elle désormais.	Jeder Schritt einzeln auf einer großen Karte, mit einer Nummer für die Reihenfolge beim Kaufen. Wenn dir die besser gefällt, klick auf ihren Reiter, und die Seite öffnet sich ab dann damit.	Cada paso por separado en un gran mapa, con un número para el orden de compra. Si te gusta más este, haz clic en su pestaña, y la página se abre con él desde entonces.
+Four tabs	Quatre onglets	Vier Reiter	Cuatro pestañas
+What you have in this life, how far your build is, every Echo of your class, and your loadouts.	Ce que tu as dans cette vie, où en est ton build, chaque Écho de ta classe, et tes configurations.	Was du in diesem Leben hast, wie weit dein Build ist, jedes Echo deiner Klasse und deine Loadouts.	Lo que tienes en esta vida, cómo va tu build, cada Eco de tu clase y tus configuraciones.
+The color of the rim is its quality. A green check: your build has it. A padlock: it comes along into your next life. "Pictures" shows more of them at once.	La couleur du bord est sa qualité. Une coche verte : ton build l'a. Un cadenas : il vient avec toi dans ta prochaine vie. « Images » en montre plus à la fois.	Die Farbe des Rands ist die Qualität. Ein grüner Haken: Dein Build hat es. Ein Schloss: Es kommt in dein nächstes Leben mit. „Bilder“ zeigt mehr davon auf einmal.	El color del borde es su calidad. Una marca verde: tu build lo tiene. Un candado: viene contigo a tu próxima vida. "Imágenes" muestra más a la vez.
+Find what you need	Trouve ce qu'il te faut	Finde, was du brauchst	Encuentra lo que necesitas
+Search by the name or by what an Echo does, and pick a quality, a role, or only those that need a tome. The last list is the order.	Cherche par le nom ou par ce que fait un Écho, et choisis une qualité, un rôle, ou seulement ceux qui demandent un tome. La dernière liste est l'ordre.	Such nach dem Namen oder nach dem, was ein Echo tut, und wähl eine Qualität, eine Rolle oder nur die, die einen Tome brauchen. Die letzte Liste ist die Reihenfolge.	Busca por el nombre o por lo que hace un Eco, y elige una calidad, un rol, o solo los que necesitan un tomo. La última lista es el orden.
+Click a quality, and you read what that one does. Below it stands whether your build wants it, and where its tome comes from.	Clique une qualité, et tu lis ce que fait celle-là. En dessous, tu vois si ton build le veut, et d'où vient son tome.	Klick auf eine Qualität, und du liest, was die kann. Darunter steht, ob dein Build es will und woher sein Tome kommt.	Haz clic en una calidad, y lees lo que hace esa. Debajo pone si tu build lo quiere, y de dónde sale su tomo.
+Keep it for your next life, put it on your build, swap a stack for a new choice of three, or upgrade a stack to its next quality with 250 or 500 orbs. Whatever costs something asks before.	Garde-le pour ta prochaine vie, mets-le dans ton build, échange une charge contre un nouveau choix parmi trois, ou améliore une charge à la qualité suivante avec 250 ou 500 orbes. Tout ce qui coûte demande avant.	Behalt es für dein nächstes Leben, nimm es in deinen Build auf, tausch einen Stapel gegen eine neue Wahl aus drei, oder werte einen Stapel mit 250 oder 500 Kugeln zur nächsten Qualität auf. Was etwas kostet, fragt vorher.	Guárdalo para tu próxima vida, ponlo en tu build, cambia una acumulación por una nueva elección entre tres, o mejora una acumulación a la siguiente calidad con 250 o 500 orbes. Todo lo que cuesta algo pregunta antes.
+Several at once	Plusieurs à la fois	Mehrere auf einmal	Varios a la vez
+"Swap several for orbs": click all that shall go, one orb for each of them. One more button marks what your build doesn't want.	« En échanger plusieurs » : clique tous ceux qui doivent partir, un orbe pour chacun. Un autre bouton marque ce que ton build ne veut pas.	„Mehrere tauschen“: Klick alle an, die gehen sollen, eine Kugel für jedes. Ein weiterer Knopf markiert, was dein Build nicht will.	"Cambiar varios": haz clic en todos los que deben irse, un orbe por cada uno. Otro botón marca lo que tu build no quiere.
+Each one is a set of Echoes of its own. "Play this one" switches to it, and the others wait for you. One more costs gold, and then all of your characters have it.	Chacune est un ensemble d'Échos à part. « Jouer celle-ci » passe à elle, et les autres t'attendent. Une de plus coûte de l'or, et ensuite tous tes personnages l'ont.	Jedes ist ein eigener Satz Echos. „Dieses spielen“ wechselt dorthin, und die anderen warten auf dich. Eins mehr kostet Gold, und dann haben es alle deine Charaktere.	Cada una es un conjunto de Ecos propio. "Jugar esta" cambia a ella, y las otras te esperan. Una más cuesta oro, y luego la tienen todos tus personajes.
+Keeps the tools on your screen while this window is shut. A right-click on its end changes its look and the side to which it unfolds.	Garde les outils à l'écran quand cette fenêtre est fermée. Un clic droit sur son bout change son apparence et le côté où elle se déplie.	Behält die Werkzeuge auf dem Bildschirm, wenn dieses Fenster zu ist. Ein Rechtsklick auf ihr Ende ändert ihr Aussehen und die Seite, zu der sie sich aufklappt.	Mantiene las herramientas en tu pantalla cuando esta ventana está cerrada. Un clic derecho en su extremo cambia su aspecto y el lado hacia el que se despliega.
+artisan souls	Artisan Souls	Artisan Souls	Artisan Souls
+Everything that's missing up to its end: %s for %s.	Tout ce qui manque jusqu'au bout : %s pour %s.	Alles, was bis zum Ende fehlt: %s für %s.	Todo lo que falta hasta la punta: %s por %s.
+It's picked. Click: take it off again.	C'est choisi. Clic : le retirer.	Es ist gewählt. Klick: wieder wegnehmen.	Está elegida. Clic: quitarla.
+Click: pick all of it. Nothing is bought by that.	Clic : tout choisir. Ça n'achète rien.	Klick: alles davon wählen. Dadurch wird nichts gekauft.	Clic: elegirlo todo. Con eso no se compra nada.
+%d of %d picked	%d sur %d choisies	%d von %d gewählt	%d de %d elegidos
+The branches, the cheapest one first	Les branches, la moins chère d'abord	Die Äste, der günstigste zuerst	Las ramas, la más barata primero
+There's nothing here.	Il n'y a rien ici.	Hier ist nichts.	Aquí no hay nada.
+Click: pick only this, with everything in front of it.	Clic : ne choisir que ça, avec tout ce qui est devant.	Klick: nur das wählen, mit allem, was davor liegt.	Clic: elegir solo esto, con todo lo que va delante.
+On this branch: %s	Sur cette branche : %s	Auf diesem Ast: %s	En esta rama: %s
+One rank less	Un rang de moins	Ein Rang weniger	Un rango menos
+Takes one off that's only picked. With Shift all of them. What you've bought stays.	En retire un qui est seulement choisi. Avec Maj, tous. Ce que tu as acheté reste.	Nimmt einen weg, der nur gewählt ist. Mit Umschalt alle. Was du gekauft hast, bleibt.	Quita uno que solo está elegido. Con Mayús, todos. Lo que has comprado se queda.
+As many as you can pay after what's picked already: %d.	Autant que tu peux payer après ce qui est déjà choisi : %d.	So viele, wie du nach dem schon Gewählten bezahlen kannst: %d.	Tantos como puedes pagar después de lo ya elegido: %d.
+You can't pay for the next rank yet.	Tu ne peux pas encore payer le prochain rang.	Den nächsten Rang kannst du noch nicht bezahlen.	Aún no puedes pagar el siguiente rango.
+Each rank: %s	Chaque rang : %s	Jeder Rang: %s	Cada rango: %s
+The next one: %s	Le suivant : %s	Der nächste: %s	El siguiente: %s
+It never ends. Click +1, +10 or Max, and buy them below.	Ça n'a pas de fin. Clique +1, +10 ou Max, et achète-les en dessous.	Das hört nie auf. Klick +1, +10 oder Max, und kauf sie unten.	Nunca acaba. Haz clic en +1, +10 o Max, y cómpralos abajo.
+There are none for you yet.	Il n'y en a pas encore pour toi.	Für dich gibt es noch keine.	Aún no hay ninguno para ti.
+Every loadout is a set of Echoes of its own, with its own kept places, rerolls and choices that are still open. You can switch at any level. It takes a moment, and not during a fight. What you had stays there and waits for you.	Chaque configuration est un ensemble d'Échos à part, avec ses propres places gardées, relances et choix encore ouverts. Tu peux changer à n'importe quel niveau. Ça prend un instant, et pas pendant un combat. Ce que tu avais y reste et t'attend.	Jedes Loadout ist ein eigener Satz Echos, mit eigenen gesperrten Plätzen, Neuwürfen und noch offenen Wahlen. Du kannst auf jeder Stufe wechseln. Es dauert einen Moment und geht nicht im Kampf. Was du hattest, bleibt dort und wartet auf dich.	Cada configuración es un conjunto de Ecos propio, con sus huecos guardados, tiradas y elecciones pendientes. Puedes cambiar a cualquier nivel. Tarda un momento, y no en combate. Lo que tenías se queda allí y te espera.
+A wishlist is only a list. Ebonhold's own window marks what's on the one that you've picked. By the Tomes does more for you: it takes the Echoes of the build that you follow.	Une liste de souhaits n'est qu'une liste. La fenêtre d'Ebonhold marque ce qui est sur celle que tu as choisie. By the Tomes en fait plus : il prend les Échos du build que tu suis.	Eine Wunschliste ist nur eine Liste. Ebonholds eigenes Fenster markiert, was auf der steht, die du gewählt hast. By the Tomes macht mehr für dich: Es nimmt die Echos des Builds, dem du folgst.	Una lista de deseos es solo una lista. La ventana de Ebonhold marca lo que hay en la que has elegido. By the Tomes hace más por ti: toma los Ecos del build que sigues.
+%d of them kept	dont %d gardés	%d davon gesperrt	%d de ellos guardados
+%d choice waits	%d choix attend	%d Wahl wartet	%d elección espera
+%d choices wait	%d choix attendent	%d Wahlen warten	%d elecciones esperan
+%d of %d souvenirs left	encore %d souvenirs sur %d	noch %d von %d Souvenirs	quedan %d de %d recuerdos
+One more loadout	Une configuration de plus	Noch ein Loadout	Una configuración más
+Only lists: Ebonhold's own window marks what's on the one that you've picked.	Seulement des listes : la fenêtre d'Ebonhold marque ce qui est sur celle que tu as choisie.	Nur Listen: Ebonholds eigenes Fenster markiert, was auf der gewählten steht.	Solo listas: la ventana de Ebonhold marca lo que hay en la que has elegido.
+For all of your characters. It's a set of Echoes of its own.	Pour tous tes personnages. C'est un ensemble d'Échos à part.	Für alle deine Charaktere. Es ist ein eigener Satz Echos.	Para todos tus personajes. Es un conjunto de Ecos propio.
+%s gold	%s or	%s Gold	%s de oro
+marked in Ebonhold's window	marquée dans la fenêtre d'Ebonhold	in Ebonholds Fenster markiert	marcada en la ventana de Ebonhold
+You're playing this one	Tu joues celle-ci	Das spielst du gerade	Estás jugando esta
+Another name	Un autre nom	Anderer Name	Otro nombre
+Rename it	La renommer	Umbenennen	Cambiar el nombre
+Make it a build of mine	En faire un build à moi	Zu einem Build von mir	Hacerla un build mío
+%s is one of your builds now, on the page By the Tomes.	%s est maintenant un de tes builds, sur la page By the Tomes.	%s ist jetzt einer deiner Builds, auf der Seite By the Tomes.	%s ahora es uno de tus builds, en la página By the Tomes.
+It goes on the page By the Tomes, and there you can follow it: then its Echoes are taken for you.	Il va sur la page By the Tomes, et là tu peux le suivre : ses Échos sont alors pris pour toi.	Er kommt auf die Seite By the Tomes, und dort kannst du ihm folgen: Dann werden seine Echos für dich genommen.	Va a la página By the Tomes, y allí puedes seguirlo: entonces sus Ecos se toman por ti.
+Delete this wishlist?	Supprimer cette liste de souhaits ?	Diese Wunschliste löschen?	¿Borrar esta lista de deseos?
+"%s" is gone for good then. Your Echoes and your builds stay.	« %s » disparaît alors pour de bon. Tes Échos et tes builds restent.	„%s“ ist dann endgültig weg. Deine Echos und deine Builds bleiben.	"%s" desaparece entonces para siempre. Tus Ecos y tus builds se quedan.
+My build as a wishlist	Mon build en liste de souhaits	Mein Build als Wunschliste	Mi build como lista de deseos
+Ebonhold's own window marks its Echoes then, too. You don't need that as long as By the Tomes takes them for you.	La fenêtre d'Ebonhold marque alors aussi ses Échos. Tu n'en as pas besoin tant que By the Tomes les prend pour toi.	Dann markiert auch Ebonholds eigenes Fenster seine Echos. Das brauchst du nicht, solange By the Tomes sie für dich nimmt.	Entonces la ventana de Ebonhold también marca sus Ecos. No lo necesitas mientras By the Tomes los tome por ti.
+Click it, and the button at the right opens it.	Clique-la, et le bouton à droite l'ouvre.	Klick es an, und der Knopf rechts schaltet es frei.	Haz clic en ella, y el botón de la derecha la abre.
+Your Echoes of right now.	Tes Échos en ce moment.	Deine Echos von jetzt.	Tus Ecos de ahora.
+Click it to see what's in it.	Clique pour voir ce qu'il y a dedans.	Klick es an, um zu sehen, was drin ist.	Haz clic para ver lo que hay dentro.
+The server hasn't said yet which loadouts you have. This takes a moment.	Le serveur n'a pas encore dit quelles configurations tu as. Ça prend un instant.	Der Server hat noch nicht gesagt, welche Loadouts du hast. Das dauert einen Moment.	El servidor aún no ha dicho qué configuraciones tienes. Esto tarda un momento.
+There's no Echo in it yet.	Il n'y a pas encore d'Écho dedans.	Da ist noch kein Echo drin.	Aún no hay ningún Eco dentro.
+Open it for %s gold	L'ouvrir pour %s or	Für %s Gold freischalten	Abrirla por %s de oro
+Open one more loadout?	Ouvrir une configuration de plus ?	Noch ein Loadout freischalten?	¿Abrir una configuración más?
+It costs %s gold, and all of your characters have it then.	Ça coûte %s pièces d'or, et ensuite tous tes personnages l'ont.	Es kostet %s Gold, und dann haben es alle deine Charaktere.	Cuesta %s de oro, y luego la tienen todos tus personajes.
+Ebonhold's own window marks what's on it.	La fenêtre d'Ebonhold marque ce qui est dessus.	Ebonholds eigenes Fenster markiert, was darauf steht.	La ventana de Ebonhold marca lo que hay en ella.
+It's only a list.	Ce n'est qu'une liste.	Es ist nur eine Liste.	Es solo una lista.
+Don't mark it any more	Ne plus la marquer	Nicht mehr markieren	No marcarla más
+Mark it in Ebonhold's window	La marquer dans la fenêtre d'Ebonhold	In Ebonholds Fenster markieren	Marcarla en la ventana de Ebonhold
+The choices that wait come when you switch to it.	Les choix qui attendent viennent quand tu passes à elle.	Die wartenden Wahlen kommen, wenn du dorthin wechselst.	Las elecciones que esperan llegan cuando cambias a ella.
+Play this one	Jouer celle-ci	Dieses spielen	Jugar esta
+Your Echoes of right now stay in their loadout and wait for you there. Stand still, it takes a moment.	Tes Échos actuels restent dans leur configuration et t'y attendent. Ne bouge pas, ça prend un instant.	Deine jetzigen Echos bleiben in ihrem Loadout und warten dort auf dich. Bleib stehen, es dauert einen Moment.	Tus Ecos de ahora se quedan en su configuración y te esperan allí. Quédate quieto, tarda un momento.
+shows or hides the bar with your ashes, shards, orbs and essence	affiche ou masque la barre avec tes cendres, éclats, orbes et essence	zeigt oder verbirgt die Leiste mit deiner Asche, deinen Splittern, Kugeln und deiner Essenz	muestra u oculta la barra con tus cenizas, fragmentos, orbes y esencia
+changes how the bars look: Moophisto's pictures, simple icons, or words	change l'apparence des barres : les images de Moophisto, des icônes simples ou des mots	ändert das Aussehen der Leisten: Moophistos Bilder, einfache Symbole oder Worte	cambia el aspecto de las barras: las imágenes de Moophisto, iconos simples o palabras
+Pictures	Images	Bilder	Imágenes
+Names	Noms	Namen	Nombres
+Endless	Sans fin	Endlos	Sin fin
+Loadouts	Configurations	Loadouts	Configuraciones
+Loadout %d	Configuration %d	Loadout %d	Configuración %d
+Wishlists	Listes de souhaits	Wunschlisten	Listas de deseos
+All Echoes	Tous les Échos	Alle Echos	Todos los Ecos
+Complete	Complets	Vollständig	Completos
+Forget %d Echoes?	Oublier %d Échos ?	%d Echos vergessen?	¿Olvidar %d Ecos?
+Switch to %s?	Passer à %s ?	Zu %s wechseln?	¿Cambiar a %s?
+Never: %s	Jamais : %s	Nie: %s	Nunca: %s
+Hide Artisan Souls	Masquer les Artisan Souls	Artisan Souls verbergen	Ocultar Artisan Souls
+Soul Ashes	Cendres d'âme	Seelenasche	Cenizas de alma
+Soul Shards	Éclats d'âme	Seelensplitter	Fragmentos de alma
+Soul Essence	Essence d'âme	Seelenessenz	Esencia de alma
+Unfold to the right	Déplier vers la droite	Nach rechts aufklappen	Desplegar a la derecha
+Unfold to the left	Déplier vers la gauche	Nach links aufklappen	Desplegar a la izquierda
+Unfold down	Déplier vers le bas	Nach unten aufklappen	Desplegar hacia abajo
+Unfold up	Déplier vers le haut	Nach oben aufklappen	Desplegar hacia arriba
+Routes	Routes	Routen	Rutas
+Builds	Builds	Builds	Builds
+Web	Toile	Netz	Red
+Tree	Arbre	Baum	Árbol
+Tools	Outils	Tools	Útiles
+Farm	Farm	Farmen	Farmeo
+Portals	Portails	Portale	Portales
+Gifts	Cadeaux	Gifts	Regalos
+Chat	Chat	Chat	Chat
+Ranks	Rangs	Ränge	Rangos
+Crafts	Métiers	Berufe	Oficios
+Trade	Commerce	Handel	Comercio
+Board	Board	Board	Board
+Letters	Courrier	Post	Correo
+Loot	Butin	Beute	Botín
+wishlist	liste de souhaits	Wunschliste	lista de deseos
+ash	cendre	Asche	ceniza
+ashes	cendres	Asche	cenizas
+shard	éclat	Splitter	fragmento
+shards	éclats	Splitter	fragmentos
+essence	essence	Essenz	esencia
+Picked	Choisi	Gewählt	Elegido
+%d of %d in this quality, %d in all	%d sur %d dans cette qualité, %d en tout	%d von %d in dieser Qualität, %d insgesamt	%d de %d en esta calidad, %d en total
+Gan'arg, in the mine northwest of Thrallmar	Gan'arg, dans la mine au nord-ouest de Thrallmar	Gan'arg, in der Mine nordwestlich von Thrallmar	Gan'arg, en la mina al noroeste de Thrallmar
 ]]

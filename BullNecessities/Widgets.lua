@@ -576,6 +576,50 @@ function UI.ItemTip(tooltip, link)
   tooltip:SetHyperlink(string.match(link, "item:[%-%d:]+") or "item:" .. link)
 end
 
+-- What the mouse does on a row of a list, or on a tile of a grid. What it shows is in row.item: a click hands that on, and with the mouse on it there's a tooltip for item.spell,
+-- item.hover(tooltip) or item.tip.
+function UI.Mouse(row, onClick)
+  row:SetScript("OnClick", function(self, which)
+    local item = self.item
+
+    if item and item.echoid and BN.LinkEcho(item.echoid, item.quality) then
+      return
+    end
+
+    if item and onClick and not (item.link and IsModifiedClick() and HandleModifiedItemClick(item.link)) then
+      onClick(item, which, self)
+      BN.Changed()
+    end
+  end)
+  row:SetScript("OnEnter", function(self)
+    local item = self.item
+
+    if item and item.spell then
+      UI.SpellTip(self, item.spell, item.tip)
+    elseif item and item.hover then
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      item.hover(GameTooltip)
+
+      if item.tip then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(BN.Tongue(item.tip), 1, 0.82, 0.5, 1)
+      end
+
+      GameTooltip:Show()
+    elseif item and item.tip then
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(BN.Tongue(item.tipTitle or item.tip), 1, 0.82, 0.4, 1, 1)
+
+      if item.tipTitle then
+        GameTooltip:AddLine(BN.Tongue(item.tip), 1, 1, 1, 1)
+      end
+
+      GameTooltip:Show()
+    end
+  end)
+  row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 -- A list. build(row): makes the parts of a row once. paint(row, item): fills them. onClick(item, which, row). A row shows item.tip, or the spell
 -- item.spell, when the mouse is on it. item.hover(tooltip) fills the tooltip with something of the game, and item.tip comes below that. item.link: shift-click puts it into the chat, and
 -- control-click tries it on. item.echoid: the number of an Echo, with item.quality. Shift-click puts that into the chat.
@@ -641,45 +685,8 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
     lit:SetTexture(0.91, 0.6, 0.29, 0.13)
     lit:SetAllPoints()
     build(row)
-    row:SetScript("OnClick", function(self, which)
-      local item = self.item
-
-      if item and item.echoid and BN.LinkEcho(item.echoid, item.quality) then
-        return
-      end
-
-      if item and onClick and not (item.link and IsModifiedClick() and HandleModifiedItemClick(item.link)) then
-        onClick(item, which, self)
-        BN.Changed()
-      end
-    end)
-    row:SetScript("OnEnter", function(self)
-      local item = self.item
-
-      if item and item.spell then
-        UI.SpellTip(self, item.spell, item.tip)
-      elseif item and item.hover then
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        item.hover(GameTooltip)
-
-        if item.tip then
-          GameTooltip:AddLine(" ")
-          GameTooltip:AddLine(BN.Tongue(item.tip), 1, 0.82, 0.5, 1)
-        end
-
-        GameTooltip:Show()
-      elseif item and item.tip then
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(BN.Tongue(item.tipTitle or item.tip), 1, 0.82, 0.4, 1, 1)
-
-        if item.tipTitle then
-          GameTooltip:AddLine(BN.Tongue(item.tip), 1, 1, 1, 1)
-        end
-
-        GameTooltip:Show()
-      end
-    end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    UI.Mouse(row, onClick)
+    row:Hide()                          -- until there's something to put into it
     list.rows[index] = row
   end
 
@@ -874,13 +881,14 @@ local function BuildMenu()
 
       if option then
         row.words:SetText(option[2])
-        UI.Show(row.dot, option[1] == self.value)
+        UI.Show(row.dot, option[4] or option[1] == self.value)
       end
     end
   end
 end
 
--- Shows a list below a button, or closes it again. value: what's chosen now, if there's such a thing. owner.set(value) gets what's clicked.
+-- Shows a list below a button, or closes it again: { { value, words, tip, on }, ... }. value: what's chosen now, if there's such a thing, and with "on" it can be several.
+-- owner.set(value) gets what's clicked.
 function UI.Menu(owner, list, value, width)
   if not menu then
     BuildMenu()

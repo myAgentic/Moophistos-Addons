@@ -14,7 +14,8 @@ local SEND = 1500                       -- steps that are bought at once
 local version = 0                       -- goes up with every change, so that others know when to look again
 local later, laterOf                    -- node -> the nodes behind it
 
--- { { node, from, to }, ... }: the ranks of a node in a row are one entry, and so one number on the map. It belongs to the account like the tree itself.
+-- { { node, from, to, only }, ... }: the ranks of a node in a row are one entry, and so one number on the map. only: it's just there because something behind it was picked, see Limbs.lua.
+-- The list belongs to the account like the tree itself.
 local function List()
   local book = Tree.Book()
 
@@ -24,6 +25,8 @@ local function List()
 
   return book.chosen
 end
+
+Tree.ChosenList = List
 
 local function Changed()
   version = version + 1
@@ -126,6 +129,8 @@ local function Left()
   return left
 end
 
+Tree.ChosenLeft = Left
+
 -- Picks a node: its next rank, with everything that's missing in front of it. count: so many ranks of an endless one, "all": as many as your ashes pay. Returns false and why not.
 function Tree.Choose(id, count)
   local bridge = Tree.Bridge()
@@ -172,7 +177,7 @@ function Tree.Choose(id, count)
     if not one or one.classId or one.isMultipleChoice or not Tree.Allowed(bridge, node, have) then
       why = "Something in front of it can only be bought in Ebonhold's own window."
     elseif locked then
-      why = type(reason) == "string" and reason or "This one is still locked."
+      why = Tree.WhyLocked(reason, node, have)
     else
       Put(node, (have[node] or 0) + 1, rank)
       have[node], added = rank, added + 1
@@ -232,6 +237,20 @@ function Tree.Unchoose(id, all)
       if not all then
         break
       end
+    end
+  end
+
+  Mend()
+  Changed()
+end
+
+-- takes all picks of these nodes off, and what needs them. set: node -> true
+function Tree.UnchooseIf(set)
+  local list = List()
+
+  for index = #list, 1, -1 do
+    if set[list[index][1]] then
+      remove(list, index)
     end
   end
 
@@ -326,8 +345,8 @@ function Tree.ChosenState()
 end
 
 -- Picks everything that's still missing, always the cheapest one that can come next, so it grows from the middle to the outside. Without the classes, choices between several, and the endless ones.
--- all: also what costs shards, essence and artisan souls, otherwise only what costs ashes
-function Tree.ChooseAll(all)
+-- all: also what costs shards, essence and artisan souls, otherwise only what costs ashes. only: nothing but these nodes, node -> true
+function Tree.ChooseAll(all, only)
   local bridge = Tree.Bridge()
 
   if not Tree.Ready() then
@@ -362,7 +381,7 @@ function Tree.ChooseAll(all)
       if (have[id] or 0) < top then
         local cost, currency = Price(bridge, id, (have[id] or 0) + 1)
 
-        if all or currency == "ash" then
+        if (all or currency == "ash") and (not only or only[id]) then
           open[#open + 1] = { id = id, top = top, cost = cost }
         end
       else

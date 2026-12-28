@@ -27,7 +27,7 @@ local function Pick(one)
   local gold, why = TP.PeerAdvice(one.key)
 
   form.key, form.name, form.quality = one.key, one.name, one.quality
-  form.advice = gold and format("About %s gold is fair, %s.", TP.Number(gold), why) or "I don't know what it usually costs. Without a number, people ask you."
+  form.advice = TP.InShop(one.key) and "It's from Ebonhold's shop: the rules want an exact price in public, so your post goes into the world chat, too." or gold and format("About %s gold is fair, %s.", TP.Number(gold), why) or "I don't know what it usually costs. Without a number, people ask you."
   form.item:SetText(one.name)
   form.item:ClearFocus()
 
@@ -82,6 +82,11 @@ local function Send()
 
   Close()
   view.show, view.fresh = "mine", true
+
+  if not TP.GoPublic("item", place) then
+    return
+  end
+
   TP.Tell(TP.Channel.Trouble() and "Saved, but nobody else sees it yet." or "Your post is on the list. When you log off it stays for three days, marked as offline.")
 end
 
@@ -89,6 +94,11 @@ end
 local function Whisper()
   local post = view.chosen
   local name = TP.PeerName(post)
+
+  if not TP.IsPublic(post) then
+    return TP.Reach(post, format("Hi! %s is from Ebonhold's shop, and the rules want the exact price for that in /world first. Could you say it there? Then I can answer it.", name))
+  end
+
   local link = select(2, GetItemInfo(TP.Link(post.key))) or "[" .. name .. "]"
   local price = post.gold > 0 and format(" for %s gold%s", TP.Number(post.gold), post.count > 1 and " each" or "") or ""
 
@@ -165,7 +175,7 @@ local function Build(page)
     local bad = not post.mine and select(2, TP.Reviews(post.who)) or 0
 
     row.text[5]:SetText(post.mine and UI.GREEN .. "You|r" or (post.away and UI.GREY .. post.who .. "|r" or post.who) .. (bad > 0 and format("%s %d bad|r", UI.RED, bad) or ""))
-    row.text[6]:SetText(post.away and UI.GREY .. "offline|r" or post.mine and not post.on and UI.GREY .. "Off|r" or TP.Ago(post.since))
+    row.text[6]:SetText(post.away and UI.GREY .. "offline|r" or post.mine and not post.on and UI.GREY .. "Off|r" or not TP.IsPublic(post) and UI.ORANGE .. "not public|r" or TP.Ago(post.since))
   end, function(post, which)
     view.chosen = post
 
@@ -183,8 +193,14 @@ local function Build(page)
   view.text:SetHeight(14)
   view.what = UI.Label(foot, "GameFontHighlightSmall", 62, -27, 440)
   view.first = UI.Push(foot, "", 520, -8, 146, function()
-    if view.chosen.mine then
-      TP.SwitchPeer(view.chosen.place, not view.chosen.on)
+    local post = view.chosen
+
+    if post.mine then
+      TP.SwitchPeer(post.place, not post.on)
+
+      if not post.on then
+        TP.GoPublic("item", post.place)
+      end
     else
       Whisper()
     end
@@ -308,8 +324,11 @@ local function Refresh()
   view.square.link = TP.Link(post.key)
   view.square.icon:SetTexture(TP.Icon(post.key))
   view.text:SetText((post.want and WTB or WTS) .. "  " .. TP.Colored(name, quality) .. (post.count > 1 and "  x" .. TP.Number(post.count) or ""))
-  view.what:SetText(format("%s%s%s\n%s\n%s", post.mine and (post.on and (trouble and UI.ORANGE .. "Yours. Nobody else sees it yet. " .. trouble .. "|r" or "Yours, on the list.")
-    or "Yours, but it isn't on the list right now.") or format("%s %s, %s.", post.who, post.want and "wants it" or "sells it", post.gold == 0 and "ask for the price" or TP.PeerPrice(post, true)) .. (post.away and " " .. UI.ORANGE .. TP.AwayWords(post) .. "|r" or ""),
+  view.what:SetText(format("%s%s%s\n%s\n%s", post.mine and (post.on and (not TP.IsPublic(post) and UI.ORANGE .. (TP.IsExact(post)
+    and "Not on the list yet: the rules want it in the world chat with its exact price first.|r" or "Not on the list: it's from the shop, and the rules want an exact price. Click Change it.|r")
+    or trouble and UI.ORANGE .. "Yours. Nobody else sees it yet. " .. trouble .. "|r" or "Yours, on the list.")
+    or "Yours, but it isn't on the list right now.") or format("%s %s, %s.", post.who, post.want and "wants it" or "sells it", post.gold == 0 and "ask for the price" or TP.PeerPrice(post, true)) .. (post.away and " " .. UI.ORANGE .. TP.AwayWords(post) .. "|r" or not TP.IsPublic(post)
+    and " " .. UI.ORANGE .. "Its price wasn't in the world chat yet.|r" or ""),
     post.text ~= "" and format(" \"%s\"", post.text) or "", fit and UI.GREEN .. (post.want and (TP.PeerOwner(post) and format(" %s has it.", TP.PeerOwner(post)) or format(" You have %s.", TP.Number(fit))) or " It's on " .. fit .. ".") .. "|r" or "", Compare(post), post.mine and ""
     or UI.GREY .. (good + bad > 0 and format("Reviews: %d good, %s. ", good, bad > 0 and format("%s%d bad|r%s", UI.RED, bad, UI.GREY) or "none bad") or "No reviews yet. ")
     .. "Trade face to face, or by mail with cash on delivery.|r"))
@@ -318,7 +337,7 @@ local function Refresh()
   TP.DressShout(view.shout, post.mine and "item", post)
   UI.Look(view.first, post.mine and "quiet" or "main")
   UI.Look(view.third, post.mine and "danger" or "quiet")
-  view.first:SetText(not post.mine and TP.ReachWords(post) or post.on and "Pause it" or "List it")
+  view.first:SetText(not post.mine and (TP.IsPublic(post) and TP.ReachWords(post) or "Ask for it in /world") or post.on and "Pause it" or "List it")
   view.second:SetText(post.mine and "Change it" or "At the auction house")
   UI.Enable(view.second, post.mine or TP.AtAuction())
   view.third:SetText(post.mine and "Delete it" or "Hide this player")

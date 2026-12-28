@@ -263,8 +263,17 @@ function Tools.Tab(parent, tool, x, y, wide, high, icon, here)
 
     self:Look(open and "tabon" or "quiet")
     self:Usable(Tools.Works(tool))
-    self.icon:SetAlpha(Belt.Owns(tool[4]) and 1 or Tools.Works(tool) and 0.65 or 0.3)
+    local alpha = Belt.Owns(tool[4]) and 1 or Tools.Works(tool) and 0.65 or 0.3
+
+    self.icon:SetAlpha(alpha)
     UI.Show(self.under, open)
+
+    -- the tabs of the bar have simple looks, too
+    if self.sign then
+      self.tile:SetAlpha(alpha)
+      self.glyph:SetAlpha(alpha)
+      self:Say("", open and 1 or alpha * 0.9, open and 0.83 or alpha * 0.86, open and 0.45 or alpha * 0.92)
+    end
   end
 
   return tab
@@ -298,7 +307,7 @@ function Tools.SetBar(on)
 end
 
 local function BuildBar()
-  bar = UI.Strip({ name = "BullNecessitiesTools", place = "bar", old = 336, y = -250, size = ICON, way = "barway", fold = "barfold", art = "Head", wide = 17, title = "Toolbelt", words =
+  bar = UI.Strip({ name = "BullNecessitiesTools", place = "bar", old = 336, y = -250, size = ICON, way = "barway", fold = "barfold", art = "Head", wide = 17, short = "TB", title = "Toolbelt", words =
     "A tab for every tool, and several can be open at once. Drag the bar here. Click: opens the page with all rules.", click = function() BN.OpenPage("belt") end, hide = function()
     Tools.SetBar(false)
     BN.Say("The bar with the tools is hidden. The page Toolbelt brings it back, or /bull tools.")
@@ -306,6 +315,7 @@ local function BuildBar()
 
   for index, tool in ipairs(LIST) do
     bar.tabs[index] = Tools.Tab(bar.body, tool, 0, 0, ICON, ICON, ICON - 6)
+    UI.Signs(bar.tabs[index], tool[1], { bar.tabs[index].icon })
   end
 
   bar:Arrange()
@@ -323,6 +333,10 @@ local function Draw()
 
     for _, tab in ipairs(on and not bar.folded and bar.tabs or {}) do
       tab:Draw()
+    end
+
+    if on then
+      bar:Settle()
     end
   end
 

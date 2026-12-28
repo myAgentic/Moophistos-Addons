@@ -50,6 +50,7 @@ local away = {}                         -- name -> when the game said that they 
 --   role: what you do, "buy" or "sell". first: you have asked. mine, theirs: { yes, sees, have, stop, fine }
 --   n: number of your last message, acked: the last one that the other panel has got, heard: the number of theirs
 --   deal: when it was agreed on. over: why it's over. paid, got: what has changed hands. log: { { time, text }, ... }
+--   public: who has said the price in public, and when, see Public.lua: { who, line, at, where }
 local function Orders()
   return TP.me.orders
 end
@@ -58,8 +59,9 @@ local function Note(order, text)
   order.log[#order.log + 1] = { time(), text }
   order.last = time()
 
+  -- how it began stays: the public price, and who has asked for what
   if #order.log > 40 then
-    table.remove(order.log, 2)
+    table.remove(order.log, 3)
   end
 end
 
@@ -536,6 +538,12 @@ function TP.NewOrder(with, role, items, price)
     return false, select(2, TP.CanTrade(list, price))
   elseif lower(with) == lower(TP.name) then
     return false, "That's you."
+  end
+
+  local public, secret = TP.PublicPrice(with, role, price, list)
+
+  if not public then
+    return false, secret
   elseif GetTime() - lastAt < PAUSE then
     return false, "One moment, not so fast."
   end
@@ -567,8 +575,9 @@ function TP.NewOrder(with, role, items, price)
   until not Orders()[id]
 
   local order = { id = id, with = with, role = role, first = true, items = list, dp = dp, price = price, gold = dp * price, at = time(),
-    mine = { yes = true }, theirs = {}, n = 0, acked = 0, heard = 0, paid = 0, got = {}, log = {}, last = time() }
+    mine = { yes = true }, theirs = {}, n = 0, acked = 0, heard = 0, paid = 0, got = {}, log = {}, last = time(), public = public }
 
+  Note(order, TP.PublicWords(public))
   order.cash = role == "buy" and TP.GoldFor(order.gold) or false
   Orders()[id] = order
   Note(order, format("%s has accepted the terms and asked %s: %s%s", TP.name, with, TP.NameGoods(list), Sum(order)))
@@ -587,6 +596,8 @@ function TP.AnswerOrder(order, yes, why)
     return false, "Your panels have different shop prices. The older one needs an update first."
   elseif yes and not TP.CanTrade(order.items, order.price) then
     return false, select(2, TP.CanTrade(order.items, order.price))
+  elseif yes and not TP.MayAgree(order) then
+    return false, select(2, TP.MayAgree(order))
   elseif yes and GetTime() - lastAt < PAUSE then
     return false, "One moment, not so fast."
   end
@@ -596,6 +607,13 @@ function TP.AnswerOrder(order, yes, why)
 
   if yes then
     order.why = nil
+
+    -- it wasn't when they asked, but it is now
+    if not order.public and TP.OrderPublic(order) then
+      order.public = TP.OrderPublic(order)
+      Note(order, TP.PublicWords(order.public))
+    end
+
     Note(order, format("%s has accepted the terms and said yes to %s: %s%s", TP.name, order.with, TP.NameGoods(order.items), Sum(order)))
     Whisper(order, "Agreed: ", format("%s (Moophisto's Tradesman Panel, order %s)", Sum(order), order.id))
   else
@@ -806,6 +824,11 @@ function got.ask(sender, id, rest)
     last = time(), known = true, cash = cash == "1", strange = strange or ours ~= dp or dp * price ~= gold, again = again == "1" }
 
   Orders()[id] = order
+  order.public = TP.PublicPrice(sender, order.role, price, items)
+
+  if order.public then
+    Note(order, TP.PublicWords(order.public))
+  end
 
   -- the one who asks has to hear about it, too, or they wait for nothing
   if order.strange then

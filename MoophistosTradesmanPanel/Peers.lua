@@ -2,9 +2,10 @@
 -- auction house, because that takes a fee and because most of them never get there.
 --
 -- The posts travel through the hidden channel, see Channel.lua:
---   item;<1-5>;<1: wants it, 2: sells it>;<item, with its affix after a ":">;<how many>;<gold for each, 0: ask>;<minutes since it was posted>;<note>;?
+--   item;<1-5>;<1: wants it, 2: sells it>;<item, with its affix after a ":">;<how many>;<gold for each, 0: ask>;<minutes since it was posted>;<note>;?p
 --   itemgone;<1-5>;?           taken off the list
--- Every player has five places, and everybody else only listens to those five.
+-- Every player has five places, and everybody else only listens to those five. The p at the end is for things from Ebonhold's shop: it was said in the world chat with its exact price, see
+-- Public.lua.
 
 local _, TP = ...
 
@@ -21,7 +22,8 @@ local SEEN = 86400                      -- the chat tells you about the same pos
 
 TP.PEER_PLACES, TP.PEER_LETTERS = PLACES, LETTERS
 
-local posts = {}                        -- of others, by "name/place": { who, place, want, key, count, gold, since, heard, text, away = since when he's offline }
+-- of others, by "name/place": { who, place, want, key, count, gold, since, heard, text, public, away = since when he's offline }
+local posts = {}
 local told = {}                         -- "name/place/item" -> when the chat has said it
 
 -- one line without anything that the game or this list reads as a sign of its own
@@ -61,9 +63,19 @@ for place = 1, PLACES do
   Channel.Post("item" .. place, function()
     local post = Mine()[place]
 
-    return post and post.on and format("item;%d;%d;%s;%d;%d;%d;%s;?", place, post.want and 1 or 2, post.key, post.count, post.gold, max(0, floor((time() - post.since) / 60)),
-      Channel.Sober(post.text or "")) or nil
+    return TP.Offered(post) and format("item;%d;%d;%s;%d;%d;%d;%s;?%s", place, post.want and 1 or 2, post.key, post.count, post.gold, max(0, floor((time() - post.since) / 60)),
+      Channel.Sober(post.text or ""), TP.AboutShop(post) and "p" or "") or nil
   end)
+end
+
+-- it's on the list now, or it isn't any more
+local function Update(place)
+  if TP.Offered(Mine()[place]) then
+    Channel.Want()
+    Channel.Soon("item" .. place)
+  else
+    Channel.Stop("item" .. place, format("itemgone;%d;?", place))
+  end
 end
 
 -- the name of an item, as far as somebody knows it, and its quality
@@ -98,6 +110,8 @@ function TP.PutPeer(place, want, key, count, gold, text, name, lasso)
     return nil, format("Between 1 and %s pieces, please.", TP.Number(MANY))
   elseif gold > MOST then
     return nil, format("Nobody can carry more than %s gold.", TP.Number(MOST))
+  elseif gold < 1 and TP.InShop(key) then
+    return nil, "That's from Ebonhold's shop, and for those things the rules want an exact price. Put in how much gold for each."
   end
 
   -- the same thing once more changes the post that's there
@@ -115,9 +129,9 @@ function TP.PutPeer(place, want, key, count, gold, text, name, lasso)
     return nil, format("You have %d posts already, that's the most. Delete one first.", PLACES)
   end
 
-  Mine()[place] = { want = want and true or false, key = key, name = name or (TP.Thing(key)), count = count, gold = gold, text = Clean(text), since = time(), on = true, lasso = lasso or nil }
-  Channel.Want()
-  Channel.Soon("item" .. place)
+  Mine()[place] = { want = want and true or false, key = key, name = name or (TP.Thing(key)), count = count, gold = gold, text = Clean(text), since = time(), on = true, lasso = lasso or nil,
+    said = Mine()[place] and Mine()[place].said }
+  Update(place)
   TP.Changed()
 
   return place
@@ -135,12 +149,9 @@ function TP.SwitchPeer(place, on)
 
   if on then
     post.since = time()
-    Channel.Want()
-    Channel.Soon("item" .. place)
-  else
-    Channel.Stop("item" .. place, format("itemgone;%d;?", place))
   end
 
+  Update(place)
   TP.Changed()
 end
 
@@ -170,7 +181,7 @@ function TP.LassoPeer(item, copper)
       post.gold = gold
 
       if post.on then
-        Channel.Soon("item" .. place)
+        Update(place)
       end
 
       TP.Changed()
@@ -299,8 +310,8 @@ function TP.Peers(what, words)
 
   for place, post in pairs(Mine()) do
     -- one that isn't on the list only shows among your own
-    if post.on or what == "mine" then
-      Add({ who = TP.name, place = place, want = post.want, key = post.key, name = post.name, count = post.count, gold = post.gold, since = post.since, text = post.text or "", on = post.on, mine = true })
+    if TP.Offered(post) or what == "mine" then
+      Add({ who = TP.name, place = place, want = post.want, key = post.key, name = post.name, count = post.count, gold = post.gold, since = post.since, text = post.text or "", said = post.said, on = post.on, mine = true })
     end
   end
 
@@ -338,7 +349,7 @@ local function Tell(post)
 
   if not fit or not TP.opt.peernews or TP.IsHidden(post.who) or told[mark] and GetTime() - told[mark] < SEEN then
     return
-  elseif post.want and post.gold > 0 and post.gold * post.count < WORTH then
+  elseif not TP.IsPublic(post) or post.want and post.gold > 0 and post.gold * post.count < WORTH then
     -- the market is for things that are worth a trip
     return
   end
@@ -364,7 +375,7 @@ local function Tell(post)
 end
 
 Channel.On("item", function(rest, sender)
-  local place, kind, key, count, gold, minutes, text = match(rest, "^([1-9]);([12]);(%d+:?%-?%d*);(%d+);(%d+);(%d+);([^;]*);%?")
+  local place, kind, key, count, gold, minutes, text, more = match(rest, "^([1-9]);([12]);(%d+:?%-?%d*);(%d+);(%d+);(%d+);([^;]*);%?(%w*)")
 
   place, count, gold, minutes = tonumber(place), tonumber(count), tonumber(gold), tonumber(minutes)
 
@@ -375,9 +386,16 @@ Channel.On("item", function(rest, sender)
   local name = sender .. "/" .. place
   local old = posts[name]
 
+  -- older versions could leave the price open for things from the shop, too. The rules don't allow that, so it isn't shown.
+  if gold < 1 and TP.InShop(key) then
+    posts[name] = nil
+    TP.Changed()
+    return
+  end
+
   if old or Count() < LIST then
     posts[name] = { who = sender, place = place, want = kind == "1", key = gsub(key, ":$", ""), count = count, gold = gold, since = Channel.Time() - min(minutes, 100000) * 60, away = Channel.Away(), heard = GetTime(),
-      text = Clean(Channel.Unsober(text)) }
+      text = Clean(Channel.Unsober(text)), public = match(more, "^p") ~= nil }
     TP.Changed()
 
     if not Channel.Away() and (not old or old.key ~= posts[name].key or old.want ~= posts[name].want) then

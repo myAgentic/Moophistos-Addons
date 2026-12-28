@@ -15,6 +15,18 @@ local function Tool(name)
   return function() BN.OpenPage("belt", name) end
 end
 
+-- opens one of the ash tree's maps. The one that the page opens with stays the same.
+local function Ash(name)
+  return function() BN.OpenPage("ash", name) end
+end
+
+-- opens one of the tabs of My Echoes. "some": what you have, or all of them as long as you have none, because then there's nothing to look at.
+local function Mine(name)
+  return function()
+    BN.OpenPage("echoes", name ~= "some" and name or next((BN.Echoes.Mine())) and "mine" or "all")
+  end
+end
+
 -- somebody has clicked another build, or the same one again
 local function Clicked(_, before)
   before.looked = before.looked or { BN.TomesLooking() }
@@ -23,6 +35,7 @@ local function Clicked(_, before)
 end
 
 local function Overview() return BN.opt.overview end
+local function NoPurse() return not BN.opt.purse end
 local function Single() return not BN.opt.overview end
 local function Follows() return BN.Build() ~= nil end
 local function Frost() return BN.FrostState() == "on" end
@@ -52,8 +65,9 @@ end
 
 BN.TOURS = {
   { name = "around", title = "Take the tour", page = "routes", roams = true, steps = {
-    { at = { "bar", "all" }, skip = Overview, title = "The small bar", text = "Each of the heads is a module. A click opens it in a window of its own, a second click closes it. Drag the bar wherever you like by the bull at its end." },
+    { at = { "bar", "all" }, skip = Overview, title = "The small bar", text = "Each tab is a module. A click opens it in a window of its own, a second click closes it. Drag the bar wherever you like by its end. A right-click there has three looks: Moophisto's pictures, simple icons or just words." },
     { at = { "menu" }, skip = Single, title = "The menu", text = "Each line is a module. A green dot says that something of it is on right now." },
+    { at = { "purse" }, skip = NoPurse, title = "Ashes, shards, orbs and essence", text = "What you can spend right now. Drag it wherever you like, and click one to spend it. A right-click has more: upright, what this life has brought, or hide it." },
     { page = "routes", at = { "go" }, title = "Moo's Routes", text = "Farms the call board of your zone. One click, and it takes the contracts, Moophisto leads you to the creatures, and what's done is turned in and taken again." },
     { page = "level", at = { "card" }, title = "Moovelong", text = "From level 1 to 80, one step at a time, with up to 400% more ashes at the end. There's always exactly one next thing to do, and it helps you with it." },
     { page = "tomes", at = { "list" }, start = function() BN.TomesSide("others") end, title = "By the Tomes", text = "Whole builds, the best ones first. Follow one, and it takes your Echoes for you, learns your talents, locks what counts for "
@@ -151,29 +165,30 @@ BN.TOURS = {
     { at = { "import" }, title = "Trees of others", text = "A code of this addon, or a link of the Skill Tree Builder on project-ebonhold.com." },
   } },
   { name = "ash", title = "Ash tree: pick and buy", page = "ash", steps = {
-    { at = { "map" }, title = "Your whole ash tree", text = "It comes in the place of Ebonhold's own window. Drag it, and zoom with the wheel. Bright with a gold line is what you have. A bright edge can come next, and dark ones still need something in "
-      .. "front of them." },
-    { at = { "costs" }, title = "What it costs", text = "The color of an edge says what a step costs: ashes, shards, essence or artisan souls, like up here. Point at one to see what it does and what it costs, with everything in front of it." },
-    { at = { "map" }, title = "Pick what you want", text = "Click one after the other. Each gets a number, and that's the order in which they're bought. Click one far out, and everything in front of it is picked, too. A right-click takes it off "
-      .. "again. Nothing is bought by picking." },
-    { at = { "pays" }, title = "Buy them in that order", text = "One click for all that you can pay now. The rest keeps its numbers and waits for the next ashes. It asks before, because what's bought can never be taken back." },
-    { at = { "auto" }, title = "Or by themselves", text = "With this tick they're bought as soon as you can pay, after a prestige your saved tree first." },
-    { at = { "picks" }, title = "Everything at once", text = "It picks all that's missing, always the cheapest one next. Good for somebody who only wants to spend his ashes well." },
-    { at = { "search" }, title = "Look for something", text = "By the name or by what it does: \"rested\", \"speed\" or \"gold\". What fits lights up." },
-    { at = { "map" }, title = "The endless ones", text = "They're in the middle. Click: one rank. With Shift ten, and with Ctrl as many as your ashes pay." },
-    { at = { "theirs" }, title = "Ebonhold's own window", text = "For the stars of your class, and for choices between several. The settings have a tick if you'd rather always have that one." },
+    { at = { "tabs" }, start = Ash("soul"), title = "One map for each kind", text = "Ashes and shards, Soul Essence, and Artisan Souls: each has a map of its own and its own money, so nothing hides behind something else. The page comes in the place of Ebonhold's "
+      .. "own window." },
+    { at = { "map" }, start = Ash("soul"), title = "Click the end of a branch", text = "The round pictures are the ends. One click picks everything that's still missing up to there, so you never have to look for a spot that you've missed. Click it again, and it's off. "
+      .. "Nothing is bought by picking." },
+    { at = { "map" }, start = Ash("soul"), title = "What its rim says", text = "Gold: something on it can be paid right now. White: it's picked. Green with a check: you have all of it. The numbers say how many of its steps you have. Zoom with the wheel, and drag the map." },
+    { at = { "limbs" }, start = Ash("soul"), title = "The same as a list", text = "The cheapest branch comes first. Point at one, and it lights up on the map. A click picks it." },
+    { at = { "pieces" }, start = Ash("soul"), title = "Only a part of it", text = "What there is on the branch that you clicked last. A click here picks only that, or takes it off." },
+    { at = { "max" }, start = Ash("soul"), title = "Max all", text = "Buys as much as you can pay right now, the cheapest one first. It shows what that is and asks before, because what's bought can never be taken back. Soul Essence has a button of its own on its own "
+      .. "map, so it's never spent along with your ashes." },
+    { at = { "auto" }, start = Ash("soul"), title = "Or by itself", text = "With this tick everything that you've picked is bought as soon as you can pay, after a prestige your saved tree first." },
+    { at = { "search" }, start = Ash("soul"), title = "Look for something", text = "By the name or by what it does: \"rested\", \"speed\" or \"gold\". Only the branches that have it stay, and the spot lights up." },
+    { at = { "endless" }, start = Ash("endless"), title = "The endless ones", text = "They never end, so they're for whatever is left over. Pick ranks with +1, +10 or Max, and buy them below." },
+    { at = { "map" }, start = Ash("web"), title = "The whole web", text = "Every step by itself on one big map, with a number for the order in which it's bought. If you like this one better, click its tab, and the page opens with it from then on." },
+    { at = { "theirs" }, start = Ash("soul"), title = "Ebonhold's own window", text = "For the stars of your class, and for choices between several. The settings have a tick if you'd rather always have that one." },
   } },
   { name = "echoes", title = "My Echoes", page = "echoes", steps = {
-    { at = { "views" }, title = "Three lists", text = "What you have, what your build still misses, and every Echo that there is for your class." },
-    { at = { "list" }, title = "Pick one", text = "The words at the right say whether your build wants it, and at which place. A padlock means that it comes along into your next life." },
-    { at = { "card" }, start = function()
-      -- somebody without Echoes has nothing to look at yet
-      if not BN.Parts("echoes").item then
-        BN.OpenPage("echoes", "all")
-      end
-    end, title = "What it does", text = "Its description, how many of it you have, and whether it needs a tome." },
-    { at = { "acts" }, title = "And what you can do", text = "Lock it for your next life, swap one stack for an orb, put it into your build, or see where its tome drops. At level 1 its tome can be switched off here." },
-    { at = { "shelf" }, title = "For your next life", text = "Up to six places, one more with each milestone of Soul Ashes. With the tick the important ones of your build are locked by themselves." },
+    { at = { "views" }, start = Mine("mine"), title = "Four tabs", text = "What you have in this life, how far your build is, every Echo of your class, and your loadouts." },
+    { at = { "hall" }, start = Mine("mine"), title = "Pick one", text = "The color of the rim is its quality. A green check: your build has it. A padlock: it comes along into your next life. \"Pictures\" shows more of them at once." },
+    { at = { "filters" }, start = Mine("mine"), title = "Find what you need", text = "Search by the name or by what an Echo does, and pick a quality, a role, or only those that need a tome. The last list is the order." },
+    { at = { "card" }, start = Mine("some"), title = "What it does", text = "Click a quality, and you read what that one does. Below it stands whether your build wants it, and where its tome comes from." },
+    { at = { "acts" }, start = Mine("some"), title = "And what you can do", text = "Keep it for your next life, put it on your build, swap a stack for a new choice of three, or upgrade a stack to its next quality with 250 or 500 orbs. Whatever costs something asks before." },
+    { at = { "several", "sum" }, start = Mine("mine"), title = "Several at once", text = "\"Swap several for orbs\": click all that shall go, one orb for each of them. One more button marks what your build doesn't want." },
+    { at = { "shelf" }, start = Mine("mine"), title = "For your next life", text = "Up to six places, one more with each milestone of Soul Ashes. With the tick the important ones of your build are locked by themselves." },
+    { at = { "loads" }, start = Mine("loads"), title = "Loadouts", text = "Each one is a set of Echoes of its own. \"Play this one\" switches to it, and the others wait for you. One more costs gold, and then all of your characters have it." },
   } },
   { name = "friends", title = "Friends and guild", page = "friends", steps = {
     { at = { "views" }, title = "Three lists", text = "Your friends, your guild, and players that you look for. The keys for the game's own window open this one now." },
@@ -219,7 +234,7 @@ BN.TOURS = {
   } },
   { name = "belt", title = "Toolbelt: board, vendor, loot", page = "belt", steps = {
     { at = { "tools" }, title = "What you own", text = "The tools from Ebonhold's shop. The bright ones are yours and open from anywhere, a gray one is a book that you don't have. Without the book you can still look at the page." },
-    { at = { "bar" }, title = "The small bar", text = "Keeps the tools on your screen while this window is shut. The settings say to which side it unfolds." },
+    { at = { "bar" }, title = "The small bar", text = "Keeps the tools on your screen while this window is shut. A right-click on its end changes its look and the side to which it unfolds." },
     { at = { "view" }, start = Tool("board"), title = "Call board", text = "All contracts in one list, with a button on each: take it, turn it in, give it up. A click on a contract for a profession shows where to get what it wants." },
     { at = { "view" }, start = Tool("vendor"), title = "Vendor: what gets sold", text = "At the left you say how much of your gear goes. At the right you see what would go right now and what it brings. A click keeps something for good, a right-click always sells it." },
     { at = { "saves" }, start = Tool("vendor"), title = "What's never sold", text = "Ebonhold's own items, materials for contracts, good gear, and BoEs in the range of item levels that you set. With Enchanting, gear can also be disenchanted instead of sold, in a range of its own." },

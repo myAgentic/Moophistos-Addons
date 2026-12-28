@@ -1,6 +1,6 @@
 -- "Send to /world": an ad in the server's world chat for what you offer or look for. One click, one line, and the button's tooltip shows it before. Between two of them there's a pause, because
--- nobody wants to read the same thing every minute, and Ebonhold doesn't allow spam. In the world chat everybody has to write in English, and an offer for things from the shop needs its exact
--- price.
+-- nobody wants to read the same thing every minute, and Ebonhold doesn't allow spam. In the world chat everybody has to write in English. For things from the shop this line is what makes an
+-- offer public, with its exact price, see Public.lua.
 
 local _, TP = ...
 
@@ -11,8 +11,9 @@ local BYTES = 255                       -- so long can a line in the chat be
 local PAUSE, SAME = 30, 180             -- seconds until your next ad, and until the same one again
 local END = " (via Moophisto's Tradesman Panel)"
 
-local said = {}                         -- kind and place of an offer -> when it was said
+local said = {}                         -- kind and place of an offer -> { at, line }: when it was said last, and how
 local last = -999
+local newest                            -- kind and place of the last one
 local buttons = {}                      -- those that count down: button -> true
 
 -- the number of the world chat that you're in, or nil
@@ -33,6 +34,25 @@ local function World()
   return number
 end
 
+-- where an offer for things from the shop becomes public: the world chat, or without that the trade chat. The number and the name of it, or nil.
+local function Public()
+  local number = World()
+
+  if number then
+    return number, "world chat"
+  end
+
+  local list = { GetChannelList() }
+
+  for index = 1, #list - 1 do
+    local name = type(list[index]) == "number" and type(list[index + 1]) == "string" and lower(list[index + 1])
+
+    if name and (match(name, "^trade") or match(name, "^handel") or match(name, "^commerce") or match(name, "^comercio")) then
+      return list[index], "trade chat"
+    end
+  end
+end
+
 local function Gold(number)
   return TP.Number(number) .. "g"
 end
@@ -44,37 +64,28 @@ local function Thing(key)
   return type(link) == "string" and link or format("[%s]", (TP.PeerName({ key = key })))
 end
 
-local function InShop(key)
-  for _, good in ipairs(TP.Goods()) do
-    if good.item == TP.Id(key) then
-      return true
-    end
-  end
-
-  return false
-end
-
 -- The line for one of your posts. kind: "service", "dp", "want" or "item". Nil and why not when it can't go out like that.
 function TP.ShoutLine(kind, one)
   local text, more
 
-  if kind == "service" then
-    text, more = (match(lower(one.text), "^wt[sb]%A") and "" or "WTS ") .. one.text, one.gold > 0 and Gold(one.gold) .. (one.each and " a slot" or "") or "ask me for the price"
+  if TP.AboutShop(one) and not TP.IsExact(one) then
+    return nil, "That's about things from the shop, and for those Ebonhold's rules want the exact price in public. Put one in first."
+  elseif kind == "service" then
+    text = (match(lower(one.text), "^wt[sb]%A") and "" or "WTS ") .. one.text
+    more = one.dp and format("paid with things from Ebonhold's shop worth exactly %s DP%s", TP.Number(one.dp), one.each and " a slot" or "") or one.gold > 0 and Gold(one.gold) ..
+      (one.each and " a slot" or "") or "ask me for the price"
   elseif kind == "dp" then
     if one.amount < 1 then
       return nil, "There are no DP left in this offer. Change it first."
     end
 
-    text, more = format("WTS %s DP", TP.Number(one.amount)), format("%s for each, %s for all of them. You pick from Ebonhold's shop, and you pay when we trade", Gold(one.price),
-      Gold(one.amount * one.price))
+    -- the exact price for whatever somebody picks, also as two examples
+    text = format("WTS items from Ebonhold's shop, you pick, up to %s DP", TP.Number(one.amount))
+    more = format("%s for each DP%s, %s for all %s. You pay when we trade", Gold(one.price), one.amount > 10 and format(", so %s for a 10 DP item", Gold(10 * one.price)) or "",
+      Gold(one.amount * one.price), TP.Number(one.amount))
   elseif kind == "want" then
-    text, more = format("WTB from the DP shop: %s (%s DP)", TP.NameGoods(one.items, 4), TP.Number(one.dp)), one.price > 0 and format("I pay %s", Gold(one.dp * one.price)) or
-      "tell me your price"
+    text, more = format("WTB from Ebonhold's shop: %s (%s DP)", TP.NameGoods(one.items, 4), TP.Number(one.dp)), format("I pay %s, that's %s for each DP", Gold(one.dp * one.price), Gold(one.price))
   else
-    if not one.want and one.gold == 0 and InShop(one.key) then
-      return nil, "That's from the shop, and for those Ebonhold wants to see the exact price in public. Put one into your post first."
-    end
-
     text = format("%s %s%s", one.want and "WTB" or "WTS", one.count > 1 and TP.Number(one.count) .. "x " or "", Thing(one.key))
     more = (one.gold > 0 and (one.want and "I pay " or "") .. Gold(one.gold) .. (one.count > 1 and " each" or "") or one.want and "tell me your price" or "make me an offer") ..
       ((one.text or "") ~= "" and ", " .. one.text or "")
@@ -95,36 +106,61 @@ local function Key(kind, one)
   return kind .. (one.place or "")
 end
 
--- seconds until this one can be said, 0 when it's now
-function TP.ShoutWait(kind, one)
-  return max(0, last + PAUSE - GetTime(), (said[Key(kind, one)] or -999) + SAME - GetTime())
-end
-
--- says it. Returns whether that has worked.
-function TP.Shout(kind, one)
+-- can a post like this one be said right now? Returns that, or false and why not.
+function TP.CanShout(kind, one)
   local line, why = TP.ShoutLine(kind, one)
-  local number = World()
 
-  if TP.ShoutWait(kind, one) > 0 then
-    return false
-  elseif not line then
-    TP.Tell(why, true)
-    return false
-  elseif not number then
-    TP.Tell("You aren't in the world chat. Type /join World, and try again.", true)
-    return false
+  if not line then
+    return false, why
+  elseif not World() and not (TP.AboutShop(one) and Public()) then
+    return false, "You aren't in the world chat. Type /join World, and try again."
   end
-
-  SendChatMessage(line, "CHANNEL", nil, number)
-  last, said[Key(kind, one)] = GetTime(), GetTime()
-  TP.Tell("Sent to the world chat. So that nobody takes it for spam, the same one can go out again in three minutes.")
 
   return true
 end
 
--- what's written on the button
-local function Label(wait)
-  return wait <= 0 and "Send to /world" or format("Again in %d:%02d", floor(ceil(wait) / 60), ceil(wait) % 60)
+-- seconds until this one can be said, 0 when it's now. The same words once more take longer than new ones.
+function TP.ShoutWait(kind, one)
+  local before = said[Key(kind, one)]
+
+  return max(0, last + PAUSE - GetTime(), before and before.line == TP.ShoutLine(kind, one) and before.at + SAME - GetTime() or 0)
+end
+
+-- says it. Returns whether that has worked.
+function TP.Shout(kind, one)
+  local line = TP.ShoutLine(kind, one)
+  local ok, why = TP.CanShout(kind, one)
+  local number, where = World(), "world chat"
+
+  if not number and TP.AboutShop(one) then
+    number, where = Public()
+  end
+
+  if TP.ShoutWait(kind, one) > 0 then
+    return false
+  elseif not ok then
+    TP.Tell(why, true)
+    return false
+  end
+
+  SendChatMessage(line, "CHANNEL", nil, number)
+  last, newest = GetTime(), Key(kind, one)
+  said[newest] = { at = last, line = line }
+  TP.Await(kind, one, line, where)
+
+  return true
+end
+
+-- the server hasn't taken the last one, so that can go out again as soon as anything can
+function TP.ShoutAgain()
+  if newest then
+    said[newest] = nil
+  end
+end
+
+-- What's written on the button. As long as a post about the shop hasn't been said, that's what puts it on the list.
+local function Label(wait, one)
+  return wait > 0 and format("Again in %d:%02d", floor(ceil(wait) / 60), ceil(wait) % 60) or one and not TP.IsPublic(one) and "Say it in /world" or "Send to /world"
 end
 
 local clock = CreateFrame("Frame")
@@ -147,7 +183,7 @@ clock:SetScript("OnUpdate", function(self, elapsed)
     local wait = shout and TP.ShoutWait(shout[1], shout[2]) or 0
 
     if shout and button:IsVisible() then
-      button:SetText(Label(wait))
+      button:SetText(Label(wait, shout[2]))
       TP.UI.Enable(button, wait <= 0)
     end
 
@@ -177,9 +213,12 @@ function TP.DressShout(button, kind, one)
         local line, why = TP.ShoutLine(self.shout[1], self.shout[2])
 
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText("Send to /world")
+        local public = TP.IsPublic(self.shout[2])
+
+        GameTooltip:SetText(public and "Send to /world" or "Say it in /world")
         GameTooltip:AddLine(line or why, 1, 1, 1, 1)
-        GameTooltip:AddLine("One click sends this line to the world chat, once. The same one can go out again after three minutes, because Ebonhold doesn't allow spam.", 0.75, 0.72, 0.7, 1)
+        GameTooltip:AddLine(public and "One click sends this line to the world chat, once. The same one can go out again after three minutes, because Ebonhold doesn't allow spam." or
+          "One click sends this line to the world chat, and then your post is on the list. Ebonhold's rules want things from the shop to be offered in public, with their exact price.", 0.75, 0.72, 0.7, 1)
         GameTooltip:Show()
       end
     end)
@@ -189,7 +228,7 @@ function TP.DressShout(button, kind, one)
   if button.shout then
     local wait = TP.ShoutWait(kind, one)
 
-    button:SetText(Label(wait))
+    button:SetText(Label(wait, one))
     TP.UI.Enable(button, wait <= 0)
 
     if wait > 0 then

@@ -665,14 +665,15 @@ function BN.SpawnsLike(map, name)
   return list
 end
 
--- The best place in a zone for killing many creatures at your level: { map, x, y, count, low, high, back, who, own }, or nil. It wants many of
--- them close together, not above your level, and those that are back soon count more. Moophisto's own places come first.
+-- The best place in a zone for killing many creatures at your level: { map, x, y, count, low, high, back, who, own, door }, or nil. It wants many of
+-- them close together, not above your level, and those that are back soon count more. Moophisto's own places come first. door: the way into a mine.
 function BN.Crowd(zone, level, choice, plain)
   local list = zone and BN.SPOTS[zone.id]
   local ranked = {}
 
   for index, spot in ipairs(list or {}) do
-    local x, y, count, low, high, back, who, own = unpack(spot)
+    local x, y, count, low, high, back, who, own, doorX, doorY = unpack(spot)
+    local stone = own ~= 0 and own or nil
     local score = count * (back <= 120 and 1.8 or 1)
 
     if own and (not plain or low <= level + 3) then
@@ -685,7 +686,7 @@ function BN.Crowd(zone, level, choice, plain)
     end
 
     ranked[#ranked + 1] = { map = zone.map, x = x, y = y, count = count, low = low, high = high, back = back, who = who, own = own and true,
-      stone = own ~= 0 and own or nil, zone = zone, score = score }
+      stone = stone, zone = zone, score = score, door = doorX and { map = zone.map, x = doorX, y = doorY, zone = zone, stone = stone, who = who, reach = 10 } or nil }
   end
 
   table.sort(ranked, function(a, b)

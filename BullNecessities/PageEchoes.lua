@@ -1,22 +1,67 @@
--- My Echoes: everything that you have, what your build still wants, and all that there is, in one list. Pick one, and the buttons next to it lock it for your next life, swap it for an orb, put it into
--- your build or say where its tome comes from. It opens in the place of Ebonhold's own window for Echoes, see Instead.lua.
+-- My Echoes: what you have in this life, how far your build is, all that there is for your class, and your loadouts. Tiles with names or only pictures, filters, a search and an order.
+-- Pick one, and the card at the right says what it does in each quality, where its tome comes from, and what one can do with it: keep it for the next life, swap it for one orb or for
+-- several, upgrade it to its next quality, or put it on your build. It opens in the place of Ebonhold's own window for Echoes, see Instead.lua.
 
 local _, BN = ...
 
-local UI, Echoes = BN.UI, BN.Echoes
+local UI, Echoes, Know = BN.UI, BN.Echoes, BN.Know
 local format, find, lower = string.format, string.find, string.lower
+local max, min = math.max, math.min
 
-local WIDE, HIGH = 780, 528
-local INNER, LEFT = WIDE - 28, 440
-local ROWS, LINE = 17, 22
-local PLACES = 6
+local WIDE, HIGH = 900, 620
+local INNER = WIDE - 28
+local TOP, HALL = 56, 426               -- where the tiles begin, and how much room there is for them
+local SIDE = 304                        -- the card at the right
+local LEFT = INNER - SIDE - 8
+local PLACES = 6                        -- for the next life
+local MANY = { 1, 2, 5, 10, 25, 50, 100 }       -- orbs for one choice
 
 local page = { name = "echoes", label = "My Echoes", moo = 3, big = { WIDE, HIGH } }
 local part = {}
-local view, words, role = "mine", "", ""
-local chosen                            -- the group of the one that you're looking at
+local view, words, role, quality = "mine", "", "", -1
+local states, orders = { mine = "", build = "", all = "" }, { mine = "best", build = "build", all = "name" }
+local chosen, grade                     -- the group of the one that you're looking at, and one of its qualities
+local orbs = 1                          -- so many for one choice
+local marks                             -- while you pick several for orbs: { the number of a spell, ... }, otherwise nil
 
-local VIEWS = { { "mine", "What I have", 104 }, { "build", "Still missing", 104, "What the build that you follow still wants." }, { "all", "All there are", 104, "Every Echo of your class, also those whose tome you don't have." } }
+local VIEWS = {
+  { "mine", "This life", 80, "The Echoes that you have right now." },
+  { "build", "My build", 80, "Every Echo of the build that you follow, and which ones are still missing." },
+  { "all", "All Echoes", 84, "Every Echo of your class, also those that need a tome." },
+  { "loads", "Loadouts", 80, "Ebonhold keeps several sets of Echoes for you. Here you play another one, or open one more." },
+}
+
+-- what the third dropdown lets through on each of them: { key, words, does an item fit }
+local STATES = {
+  mine = {
+    { "", "Everything" },
+    { "in", "In my build", function(item) return item.wish end },
+    { "out", "Not in my build", function(item) return not item.wish end },
+    { "kept", "Kept for my next life", function(item) return item.kept end },
+  },
+  build = {
+    { "", "Everything" },
+    { "missing", "Still missing", function(item) return not item.done end },
+    { "done", "Complete", function(item) return item.done end },
+    { "tome", "Needs a tome", function(item) return not item.open end },
+  },
+  all = {
+    { "", "Everything" },
+    { "have", "I have it", function(item) return item.count > 0 end },
+    { "not", "I don't have it", function(item) return item.count == 0 end },
+    { "in", "In my build", function(item) return item.wish end },
+    { "tome", "Needs a tome", function(item) return not item.open and not item.off end },
+    { "known", "Tome learned", function(item) return item.echo.tome and (item.open or item.off) end },
+    { "off", "Tome switched off", function(item) return item.off end },
+  },
+}
+
+local ORDERS = {
+  { "best", "Best quality first" },
+  { "name", "By name" },
+  { "count", "Most stacks first" },
+  { "build", "In my build's order" },
+}
 
 -- the number of an Echo's spell that you have, or its best one. And how many you have, and in which quality.
 local function Best(echo, mine)
@@ -33,90 +78,255 @@ local function Best(echo, mine)
   return echo.ids[echo.best], 0, echo.best
 end
 
-local function Fits(echo)
-  return (words == "" or find(Echoes.Words(echo), words, 1, true)) and (role == "" or Echoes.InFamily(echo, role))
+-- all that the page says about an Echo
+local function Item(echo, mine, locked, wish, place, class)
+  local id, count, best = Best(echo, mine)
+  local open, sure = Echoes.Unlocked(echo)
+  local item = { echo = echo, id = id, spell = id, echoid = id, count = count, quality = best, wish = wish, place = place, kept = locked[echo.group] ~= nil, open = open }
+
+  if echo.tome then
+    item.off = BN.Call(BN.Part("PerkService", "IsTomeEchoDisabled"), Echoes.TomeOf(echo)) and true or false
+    item.known = open and sure or item.off
+  end
+
+  if wish then
+    item.have, item.asked = Echoes.Have(mine, wish), Echoes.Asked(wish, class)
+    item.done = item.have >= ((wish.n or 0) > 0 and item.asked or 1)
+  end
+
+  return item
 end
 
+local function Passes(item)
+  local echo = item.echo
+
+  if words ~= "" and not find(Echoes.Words(echo), words, 1, true) or role ~= "" and not Echoes.InFamily(echo, role) then
+    return false
+  elseif quality >= 0 and not (view == "all" and echo.ids[quality] or view ~= "all" and item.quality == quality) then
+    return false
+  end
+
+  for _, state in ipairs(STATES[view]) do
+    if state[1] == states[view] and state[3] and not state[3](item) then
+      return false
+    end
+  end
+
+  return true
+end
+
+local COMPARE = {
+  best = function(a, b) return a.quality, b.quality end,
+  count = function(a, b) return a.count, b.count end,
+  build = function(a, b) return -(a.place or 9999), -(b.place or 9999) end,
+}
+
+-- what shows on this page, in its order. Without the filters it's everything, that's for the numbers below.
 local function Items(build, mine, locked)
-  local list = {}
-
-  local function Add(echo, wish, place)
-    local id, count, quality = Best(echo, mine)
-
-    if Fits(echo) then
-      list[#list + 1] = { echo = echo, id = id, spell = id, echoid = id, count = count, quality = quality, wish = wish, place = place, kept = locked[echo.group] ~= nil, open = Echoes.Unlocked(echo) }
-    end
-  end
-
-  if view == "build" then
-    for place, wish in ipairs(build and build.echoes or {}) do
-      local echo = Echoes.Echo(wish.g, build.class)
-
-      if echo and Echoes.Have(mine, wish) < ((wish.n or 0) > 0 and Echoes.Asked(wish, build.class) or 1) then
-        Add(echo, wish, place)
-      end
-    end
-
-    return list
-  end
-
-  local wishes = {}
+  local list, wishes = {}, {}
+  local class = build and build.class or BN.class
 
   for place, wish in ipairs(build and build.echoes or {}) do
     wishes[wish.g] = { wish, place }
   end
 
-  for _, echo in ipairs(Echoes.All().list) do
-    if view == "all" or mine[echo.group] then
-      Add(echo, unpack(wishes[echo.group] or {}))
+  local function Add(echo)
+    local wish = wishes[echo.group] or {}
+    local item = Item(echo, mine, locked, wish[1], wish[2], class)
+
+    if Passes(item) then
+      list[#list + 1] = item
     end
   end
 
+  if view == "build" then
+    for _, wish in ipairs(build and build.echoes or {}) do
+      local echo = Echoes.Echo(wish.g, class)
+
+      if echo then
+        Add(echo)
+      end
+    end
+  else
+    for _, echo in ipairs(Echoes.All().list) do
+      if view == "all" or mine[echo.group] then
+        Add(echo)
+      end
+    end
+  end
+
+  local Compare = COMPARE[orders[view]]
+
   table.sort(list, function(a, b)
-    if a.quality ~= b.quality then
-      return a.quality > b.quality
+    local one, two = 0, 0
+
+    if Compare then
+      one, two = Compare(a, b)
     end
 
-    return a.echo.name < b.echo.name
+    if one ~= two then
+      return one > two
+    elseif a.echo.name ~= b.echo.name then
+      return a.echo.name < b.echo.name
+    end
+
+    return a.echo.group < b.echo.group
   end)
 
   return list
 end
 
-local function Row(row)
-  row.icon = UI.Icon(row, 6, -3, 16)
-  row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 196)
-  row.lock = UI.Art(row, "Lock", 226, -5, 12, 12, "OVERLAY")
-  row.lock:SetVertexColor(1, 0.8, 0.32)
-  row.count = UI.Line(row, "GameFontHighlightSmall", 242, -5, 44, "RIGHT")
-  row.what = UI.Line(row, "GameFontHighlightSmall", 296, -5, 128, "RIGHT")
+-- The tiles
+
+local function Marked(id)
+  for place, one in ipairs(marks or {}) do
+    if one == id then
+      return place
+    end
+  end
 end
 
-local function Paint(row, item)
-  row.icon:SetTexture(item.echo.icon)
-  row.name:SetText(Echoes.Color(item.echo.name, item.quality))
-  row.name:SetAlpha(item.count == 0 and not item.open and 0.5 or 1)
-  UI.Show(row.lock, item.kept)
-  row.count:SetText(item.count > 0 and item.count .. (item.echo.stacks > 1 and "/" .. item.echo.stacks or "") or "")
-  row.what:SetText(item.wish and UI.GREEN .. BN.Speak("your build, %d", item.place) .. "|r" or item.count == 0 and not item.open and UI.GREY .. BN.Tongue("needs a tome") .. "|r" or item.count > 0 and BN.Build() and UI.EMBER ..
-    BN.Tongue("not in your build") .. "|r" or "")
+-- the picture with a rim in the color of its quality, and small signs in its corners
+local function Picture(tile, x, y, size)
+  local top = CreateFrame("Frame", nil, tile)
+
+  tile.rim = UI.Fill(tile, 1, 1, 1, 1, "BORDER")
+  tile.rim:ClearAllPoints()
+  tile.rim:SetPoint("TOPLEFT", x, y)
+  tile.rim:SetWidth(size)
+  tile.rim:SetHeight(size)
+  tile.icon = UI.Icon(tile, x + 2, y - 2, size - 4)
+  top:SetAllPoints()
+  tile.lock = UI.Art(top, "Lock", x - 3, y + 3, 13, 13, "ARTWORK")
+  tile.lock:SetVertexColor(1, 0.8, 0.32)
+  tile.done = UI.Art(top, "Done", x + size - 11, y - size + 12, 15, 15, "ARTWORK")
+  tile.mark = UI.Art(top, "Dot", x + size / 2 - 9, y - size / 2 + 9, 18, 18, "ARTWORK")
+  tile.mark:SetVertexColor(0.42, 0.44, 0.95)
+  tile.number = UI.Line(top, "GameFontHighlightSmall", x + size / 2 - 12, y - size / 2 + 6, 24, "CENTER")
 end
 
--- One orb takes one stack of it away, and brings a new choice of three.
+local function PaintPicture(tile, item)
+  local red, green, blue = Echoes.Tint(item.quality)
+  local pale = item.count == 0
+  local mark = Marked(item.id)
+
+  tile.rim:SetTexture(red, green, blue, pale and 0.35 or 0.9)
+  tile.icon:SetTexture(item.echo.icon)
+  tile.icon:SetVertexColor(pale and 0.55 or 1, pale and 0.5 or 1, pale and 0.55 or 1)
+  tile.icon:SetAlpha(pale and not item.open and 0.45 or 1)
+  UI.Show(tile.lock, item.kept)
+  UI.Show(tile.done, item.done)
+  UI.Show(tile.mark, mark)
+  tile.number:SetText(mark or "")
+end
+
+local function BuildTile(tile)
+  Picture(tile, 4, -4, 28)
+  tile.name = UI.Line(tile, "GameFontHighlightSmall", 37, -5, tile:GetWidth() - 37 - 4)
+  tile.what = UI.Line(tile, "GameFontHighlightSmall", 37, -19, tile:GetWidth() - 37 - 4 - 30)
+  tile.count = UI.Line(tile, "GameFontHighlightSmall", tile:GetWidth() - 38, -19, 34, "RIGHT")
+end
+
+-- what a tile says below the name
+local function State(item)
+  if view == "build" then
+    if item.done then
+      return UI.GREEN .. BN.Tongue("you have it") .. "|r"
+    elseif item.off then
+      return UI.EMBER .. BN.Tongue("tome switched off") .. "|r"
+    elseif not item.open then
+      return UI.EMBER .. BN.Tongue("needs a tome") .. "|r"
+    end
+
+    return item.have > 0 and UI.GOLD .. BN.Tongue("some are missing") .. "|r" or UI.GREY .. BN.Tongue("still missing") .. "|r"
+  elseif item.wish then
+    return UI.GREEN .. BN.Speak("your build, %d", item.place) .. "|r"
+  elseif item.off then
+    return UI.EMBER .. BN.Tongue("tome switched off") .. "|r"
+  elseif item.count == 0 and not item.open then
+    return UI.GREY .. BN.Tongue("needs a tome") .. "|r"
+  elseif item.count > 0 and BN.Build() then
+    return UI.GREY .. BN.Tongue("not in your build") .. "|r"
+  end
+
+  return ""
+end
+
+-- How many you have, and how many there can be. That's a number for each quality by itself, so with several of them there can be more in all.
+local function Number(item)
+  local count = view == "build" and item.have or item.count
+  local most = view == "build" and (item.wish.n or 0) > 0 and item.asked or item.echo.stacks
+
+  return count, most > 1 and count <= most and "/" .. most or ""
+end
+
+local function PaintTile(tile, item)
+  local count, most = Number(item)
+
+  PaintPicture(tile, item)
+  BN.Verbatim(tile.name, Echoes.Color(item.echo.name, item.quality))
+  tile.name:SetAlpha(item.count == 0 and view ~= "build" and 0.6 or 1)
+  tile.what:SetText(State(item))
+
+  tile.count:SetText((count > 0 or view == "build") and count .. most or "")
+end
+
+local function BuildSmall(tile)
+  local wide = tile:GetWidth()
+
+  Picture(tile, (wide - 38) / 2, -3, 38)
+  tile.count = UI.Line(tile, "GameFontHighlightSmall", 0, -42, wide, "CENTER")
+end
+
+local function PaintSmall(tile, item)
+  local count, most = Number(item)
+
+  PaintPicture(tile, item)
+  tile.count:SetText(count > 0 and count .. most or "")
+end
+
+-- a click on a tile: look at it, or pick it for an orb
+local function Click(item)
+  if not marks then
+    if chosen ~= item.echo.group then
+      grade = nil
+    end
+
+    chosen = item.echo.group
+    return
+  end
+
+  local place = Marked(item.id)
+
+  if place then
+    table.remove(marks, place)
+  elseif item.kept and item.count <= 1 then
+    BN.Say("That one is kept for your next life. Unlock it first.")
+  elseif #marks >= Echoes.Orbs() then
+    BN.Say(format("You have %s, and every one that you pick takes one.", BN.Plural(Echoes.Orbs(), "orb")))
+  else
+    marks[#marks + 1] = item.id
+  end
+end
+
+-- What one can do
+
+-- One stack goes away, and a new choice of three comes. More orbs make a better quality more likely.
 local function Forget()
-  local item = part.item
+  local item, count = part.item, min(orbs, max(1, Echoes.Orbs()))
   local spare = false
 
   for _, one in ipairs(BN.Build() and BN.Swap.Others(BN.Build()) or {}) do
     spare = spare or one.id == item.id
   end
 
-  UI.Ask("Forget one stack?", BN.Speak("One Orb of Lost Memories takes one stack of %s away and brings a new choice of three.", item.echo.name) .. (item.wish and "\n\n" .. UI.EMBER .. BN.Tongue(
-    "Your build wants this one.") .. "|r" or ""), "Swap it for an orb", function()
-    if spare then
+  UI.Ask("Forget one stack?", (count > 1 and BN.Speak("%d Orbs of Lost Memories take one stack of %s away and bring one new choice of three. Each orb after the first one adds 1%% to the chance for the best quality.",
+    count, item.echo.name) or BN.Speak("One Orb of Lost Memories takes one stack of %s away and brings a new choice of three.", item.echo.name)) .. (item.wish and "\n\n" .. UI.EMBER ..
+    BN.Tongue("Your build wants this one.") .. "|r" or ""), count > 1 and format("Swap it for %d orbs", count) or "Swap it for an orb", function()
+    if spare and count == 1 then
       BN.Swap.Start(item.id)
     else
-      local ok, why = Echoes.Forget(item.id)
+      local ok, why = Echoes.Forget(item.id, count)
 
       if not ok then
         BN.Say(why or "That didn't work.")
@@ -125,90 +335,172 @@ local function Forget()
   end, "Keep it", item.wish ~= nil)
 end
 
-local function Tome()
-  local id = Echoes.TomeOf(part.item.echo)
-  local name = part.item.echo.name
+local function Raise()
+  local item = part.item
+  local up = Echoes.NextUp(item.id)
 
-  if UnitLevel("player") == 1 and part.item.open ~= nil and BN.Call(BN.Part("PerkService", "IsTomeEchoDisabled"), id) ~= nil and part.item.known then
-    BN.Call(BN.Part("PerkService", "ToggleTomeEcho"), id)
-    BN.After(0.6, BN.Changed)
-  else
-    BN.OpenPage("farm", name)
+  if up then
+    UI.Ask("Upgrade one stack?", BN.Speak("One stack of %s becomes %s for %d orbs. There's no new choice for it, and nobody can take it back.", item.echo.name,
+      Echoes.Color(BN.Tongue(BN.QUALITY[up.quality]), up.quality), up.cost), format("Upgrade it for %d orbs", up.cost), function()
+      local ok, why = Echoes.Raise(item.id)
+
+      if not ok then
+        BN.Say(why)
+      end
+    end, "Not now", true)
   end
 end
 
-function page.build(frame)
-  part.views = UI.Choice(frame, 0, 0, VIEWS, function() return view end, function(value) view, chosen = value, nil BN.Changed() end, 22, true)
-  part.search = UI.Input(frame, 0, -28, 270, 40, "Search: a name, or what it does", function(value)
-    words = lower(strtrim(value))
-    BN.Changed()
-  end)
+local function Several()
+  local names, wanted = {}, 0
 
-  local roles = { { "", "For every role" } }
+  for index, id in ipairs(marks) do
+    names[index] = GetSpellInfo(id) or "?"
 
-  for index, one in ipairs(BN.ROLES) do
-    roles[index + 1] = { one[1], one[2] }
+    for _, wish in ipairs(BN.Build() and BN.Build().echoes or {}) do
+      wanted = wanted + (wish.g == Echoes.Group(id) and 1 or 0)
+    end
   end
 
-  part.role = UI.Drop(frame, 276, -28, LEFT - 276, roles, function() return role end, function(value) role = value BN.Changed() end)
+  UI.Ask(format("Forget %d Echoes?", #marks), BN.Speak("One stack of each of them goes away for one orb each, and as many new choices of three come one after the other: %s.", table.concat(names, ", ")) ..
+    (wanted > 0 and "\n\n" .. UI.EMBER .. BN.Speak("Your build wants %d of them.", wanted) .. "|r" or ""), format("Swap them for %s", BN.Plural(#marks, "orb")), function()
+    local ok, why = Echoes.ForgetMany(marks or {})
 
-  local box = UI.Box(frame, 0, -54, LEFT, ROWS * LINE + 2)
+    if ok then
+      marks = nil
+    else
+      BN.Say(why or "That didn't work.")
+    end
+  end, "Keep them", wanted > 0)
+end
 
-  part.list = UI.List(box, 1, -1, LEFT - 2, ROWS, LINE, Row, Paint, function(item)
-    chosen = item.echo.group
-    BN.Changed()
-  end)
+-- marks what the build doesn't want, the poorest first, as far as the orbs go
+local function MarkOthers()
+  marks = {}
 
-  -- the one that you've picked
-  local at = LEFT + 10
-  local wide = INNER - at
-  local card = UI.Box(frame, at, 0, wide, 300, 0.85, 0.55)
+  for _, one in ipairs(BN.Build() and BN.Swap.Others(BN.Build()) or {}) do
+    if #marks < Echoes.Orbs() and not one.kept then
+      marks[#marks + 1] = one.id
+    end
+  end
+
+  if not marks[1] then
+    BN.Say(BN.Build() and "Everything that you have is in your build." or "Follow a build first.")
+  end
+end
+
+-- at level 1 a tome that's learned can be switched on and off
+local function Turns(item)
+  return item.echo.tome and item.known and UnitLevel("player") == 1
+end
+
+local function Tome()
+  BN.Call(BN.Part("PerkService", "ToggleTomeEcho"), Echoes.TomeOf(part.item.echo))
+  BN.After(0.6, BN.Changed)
+end
+
+local function Want()
+  local build, group = BN.Build(), part.item.echo.group
+  local place = build and BN.HasEcho(build, group)
+
+  if place then
+    table.remove(build.echoes, place)
+    BN.Touch(build)
+  elseif build then
+    BN.WantEcho(build, group)
+  else
+    BN.Say("Follow a build first.")
+    BN.OpenPage("tomes")
+  end
+end
+
+-- where its tome comes from, and what the auction house asks for it: "from dungeon bosses, 240g at the auction house"
+local function Source(echo)
+  local way, words_, price = Know.Way(echo), "", nil
+
+  for _, one in ipairs(Know.WAYS) do
+    words_ = one[1] == way and one[2] or words_
+  end
+
+  for _, id in pairs(echo.ids) do
+    local worth = BN.Worth("item:" .. id + 100000)
+
+    price = worth and worth > 0 and min(price or worth, worth) or price
+  end
+
+  return BN.Tongue(words_) .. (price and ", " .. BN.Speak("%s at the auction house", BN.Money(price)) or "")
+end
+
+-- Building
+
+local function BuildCard(frame, at)
+  local card = UI.Box(frame, at, -TOP, SIDE, 306, 0.85, 0.55)
+  local wide = SIDE - 24
+  local half = (wide - 6) / 2
 
   part.card = card
-  part.icon = UI.Icon(card, 12, -12, 40)
-  part.name = UI.Line(card, "GameFontNormalLarge", 62, -12, wide - 74)
-  part.how = UI.Line(card, "GameFontHighlightSmall", 62, -33, wide - 74)
-  part.families = UI.Line(card, "GameFontHighlightSmall", 12, -60, wide - 24)
+  part.rim = UI.Fill(card, 1, 1, 1, 1, "BORDER")
+  part.rim:ClearAllPoints()
+  part.rim:SetPoint("TOPLEFT", 12, -12)
+  part.rim:SetWidth(42)
+  part.rim:SetHeight(42)
+  part.icon = UI.Icon(card, 14, -14, 38)
+  part.name = UI.Line(card, "GameFontNormalLarge", 62, -12, wide - 50)
+  part.how = UI.Line(card, "GameFontHighlightSmall", 62, -32, wide - 50)
+  part.families = UI.Line(card, "GameFontHighlightSmall", 62, -46, wide - 50)
   part.families:SetTextColor(0.72, 0.66, 0.75)
-  part.text = UI.Label(card, "GameFontHighlightSmall", 12, -78, wide - 24)
-  part.text:SetHeight(118)
+  part.grades = {}
+
+  for index = 0, 4 do
+    part.grades[index] = UI.Button(card, "", 12, -62, 60, function() grade = index end, "quiet", 18)
+    UI.Tip(part.grades[index], function() return BN.Speak("%s in this quality", part.item and part.item.echo.name or "") end, "Every quality is an Echo of its own, with its own stacks. A click shows what this one does.")
+  end
+
+  part.text = UI.Label(card, "GameFontHighlightSmall", 12, -86, wide)
+  part.text:SetHeight(100)
   part.text:SetJustifyV("TOP")
-  part.state = UI.Label(card, "GameFontHighlightSmall", 12, -200, wide - 24)
+  part.state = UI.Label(card, "GameFontHighlightSmall", 12, -190, wide)
   part.state:SetHeight(26)
 
-  local half = (wide - 30) / 2
-
-  part.lock = UI.Button(card, "", 12, -232, half, function() BN.Locks.Set(part.item.echo.group, not part.item.kept) end, "plain", 26)
+  part.lock = UI.Button(card, "", 12, -220, half, function() BN.Locks.Set(part.item.echo.group, not part.item.kept) end, "plain", 24)
   UI.Tip(part.lock, "For your next life", "Ebonhold has up to six places that keep an Echo when a life ends.")
-  part.swap = UI.Button(card, "Swap it for an orb", 18 + half, -232, half, Forget, "plain", 26)
+  part.want = UI.Button(card, "", 18 + half, -220, half, Want, "quiet", 24)
+
+  part.swap = UI.Button(card, "Swap it", 12, -247, half - 66, Forget, "plain", 24)
   UI.Tip(part.swap, "Swap it for an orb", "One Orb of Lost Memories takes one stack away and brings a new choice of three. It asks before.")
-  part.want = UI.Button(card, "", 12, -264, half, function()
-    local build, group = BN.Build(), part.item.echo.group
-    local place = build and BN.HasEcho(build, group)
+  part.orbs = UI.Drop(card, 12 + half - 62, -247, 62, function()
+    local list = {}
 
-    if place then
-      table.remove(build.echoes, place)
-      BN.Touch(build)
-    elseif build then
-      BN.WantEcho(build, group)
-    else
-      BN.Say("Follow a build first.")
-      BN.OpenPage("tomes")
+    for _, count in ipairs(MANY) do
+      if count == 1 or count <= Echoes.Orbs() then
+        list[#list + 1] = { count, BN.Plural(count, "orb"), count > 1 and "It's still one stack and one new choice. Each orb after the first one adds 1% to the chance for the best quality." or nil }
+      end
     end
-  end, "quiet", 24)
-  part.tome = UI.Button(card, "", 18 + half, -264, half, Tome, "quiet", 24)
 
-  -- the places for the next life
-  local shelf = UI.Box(frame, at, -308, wide, 122, 0.85, 0.4)
+    return list
+  end, function() return min(orbs, max(1, Echoes.Orbs())) end, function(count) orbs = count end, 24)
+  part.raise = UI.Button(card, "", 18 + half, -247, half, Raise, "plain", 24)
+  UI.Tip(part.raise, "Upgrade one stack", function()
+    local up = part.item and part.item.count > 0 and Echoes.NextUp(part.item.id)
+
+    return up and (up.why or BN.Speak("One stack becomes %s. It asks before.", BN.Tongue(BN.QUALITY[up.quality]))) or part.item and part.item.count > 0 and "There's no better quality of it." or "You don't have it."
+  end)
+  part.tome = UI.Button(card, "Where its tome drops", 12, -274, half, function() BN.OpenPage("farm", part.item.echo.name) end, "quiet", 24)
+  part.turn = UI.Button(card, "", 18 + half, -274, half, Tome, "quiet", 24)
+  UI.Tip(part.turn, "Its tome", function() return part.item and Turns(part.item) and "An Echo whose tome is switched off doesn't come any more." or "At level 1 a tome that you've learned can be switched off, and then its Echo doesn't come any more." end)
+end
+
+local function BuildShelf(frame, at)
+  local shelf = UI.Box(frame, at, -TOP - 312, SIDE, HALL - 312, 0.85, 0.4)
 
   part.shelf = shelf
-  UI.Line(shelf, "GameFontNormal", 12, -9, wide - 24):SetText("For your next life")
+  UI.Line(shelf, "GameFontNormal", 12, -7, SIDE - 24):SetText("For your next life")
   part.places = {}
 
   for index = 1, PLACES do
     local seat = CreateFrame("Button", nil, shelf)
 
-    seat:SetPoint("TOPLEFT", 12 + (index - 1) * 46, -30)
+    seat:SetPoint("TOPLEFT", 12 + (index - 1) * 47, -25)
     seat:SetWidth(40)
     seat:SetHeight(40)
     UI.Fill(seat, 0, 0, 0, 0.5)
@@ -218,7 +510,7 @@ function page.build(frame)
     seat.lock:SetVertexColor(0.45, 0.4, 0.5)
     seat:SetScript("OnClick", function(self)
       if self.group then
-        chosen = self.group
+        chosen, grade = self.group, nil
         BN.Changed()
       end
     end)
@@ -226,88 +518,171 @@ function page.build(frame)
     part.places[index] = seat
   end
 
-  part.auto = UI.Tick(shelf, "Lock the important ones for me", 12, -80, wide - 24, function(on)
+  part.auto = UI.Tick(shelf, "Lock the important ones for me", 12, -73, SIDE - 24, function(on)
     BN.opt.locks = on
     BN.Changed()
   end)
-  part.kept = UI.Line(shelf, "GameFontHighlightSmall", 12, -102, wide - 24)
-
-  -- below
-  part.sum = UI.Label(frame, "GameFontHighlightSmall", 2, -442, LEFT - 4)
-  part.sum:SetHeight(26)
-  part.builds = UI.Button(frame, "By the Tomes", at, -440, 92, function() BN.OpenPage("tomes") end, "quiet", 24)
-  part.web = UI.Button(frame, "Moo's Web", at + 98, -440, 80, function() BN.OpenPage("web") end, "quiet", 24)
-  part.theirs = UI.Button(frame, "Ebonhold's window", at + 184, -440, wide - 184, function() BN.Switch.Theirs("echoes") end, "quiet", 24)
-  UI.Tip(part.theirs, "Ebonhold's window", "Its own window for Echoes, with the loadouts.")
+  part.kept = UI.Line(shelf, "GameFontHighlightSmall", 12, -95, SIDE - 24)
 end
 
+function page.build(frame)
+  part.views = UI.Choice(frame, 0, 0, VIEWS, function() return view end, function(value)
+    view, chosen, grade, marks = value, nil, nil, nil
+
+    if value == "loads" then
+      BN.Loads.Ask()
+    end
+
+    BN.Changed()
+  end, 22, true)
+  part.tools = UI.Line(frame, "GameFontHighlightSmall", 350, -6, INNER - 350, "RIGHT")
+
+  -- what shows, and in which order
+  part.filters = CreateFrame("Frame", nil, frame)
+  part.filters:SetPoint("TOPLEFT", 0, -28)
+  part.filters:SetWidth(INNER)
+  part.filters:SetHeight(22)
+  part.search = UI.Input(part.filters, 0, 0, 190, 40, "Search: a name, or what it does", function(value)
+    words = lower(strtrim(value))
+    BN.Changed()
+  end)
+
+  local grades, roles = { { -1, "Every quality" } }, { { "", "For every role" } }
+
+  for index = 0, 3 do
+    grades[index + 2] = { index, Echoes.Color(BN.QUALITY[index], index) }
+  end
+
+  for index, one in ipairs(BN.ROLES) do
+    roles[index + 1] = { one[1], one[2] }
+  end
+
+  part.quality = UI.Drop(part.filters, 196, 0, 104, grades, function() return quality end, function(value) quality = value end, 22)
+  part.role = UI.Drop(part.filters, 304, 0, 110, roles, function() return role end, function(value) role = value end, 22)
+  part.which = UI.Drop(part.filters, 418, 0, 146, function() return STATES[view] or STATES.all end, function() return states[view] or "" end, function(value) states[view] = value end, 22)
+  part.order = UI.Drop(part.filters, 568, 0, 146, ORDERS, function() return orders[view] or "name" end, function(value) orders[view] = value end, 22)
+  part.looks = UI.Choice(part.filters, INNER - 146, 0, { { "names", "Names", 66, "Tiles with their names." }, { "pictures", "Pictures", 74, "Only the pictures, so that more of them fit." } }, function() return BN.opt.echolook end,
+    function(value) BN.opt.echolook = value BN.Changed() end, 22)
+
+  local box = UI.Box(frame, 0, -TOP, LEFT, HALL, 0.9, 0.5)
+
+  part.hall = box
+  part.list = UI.Grid(box, 1, -2, LEFT - 2, 3, 11, 38, BuildTile, PaintTile, Click)
+  part.small = UI.Grid(box, 1, -2, LEFT - 2, 11, 7, 58, BuildSmall, PaintSmall, Click)
+  BuildCard(frame, LEFT + 8)
+  BuildShelf(frame, LEFT + 8)
+  part.loads = UI.Loads(frame, 0, -28, INNER, HALL + 60)
+
+  -- below: how far it is, and picking several at once
+  local low = -TOP - HALL - 8
+
+  part.sum = UI.Label(frame, "GameFontHighlightSmall", 2, low - 2, 360)
+  part.sum:SetHeight(25)
+  part.far = UI.Bar(frame, 0, low - 27, LEFT, 7, 0.36, 0.72, 0.42)
+  part.several = UI.Button(frame, "Swap several for orbs", LEFT - 170, low, 170, function() marks = {} end, "quiet", 26)
+  UI.Tip(part.several, "Swap several for orbs", "Click as many Echoes as you like, and they all go for one orb each. It asks before.")
+  part.others = UI.Button(frame, "Mark what my build doesn't want", INNER - 520, low, 220, MarkOthers, "quiet", 26)
+  part.go = UI.Button(frame, "", INNER - 294, low, 220, Several, "main", 26)
+  part.stop = UI.Button(frame, "Cancel", INNER - 68, low, 68, function() marks = nil end, "quiet", 26)
+
+  local last = low - 38
+
+  part.spare = UI.Button(frame, "Swap what isn't in my build", 0, last, 200, function() BN.OpenPage("tomes", "swap") end, "quiet", 24)
+  UI.Tip(part.spare, "Swap what isn't in my build", "By the Tomes does it one after the other and takes what your build wants. It asks before.")
+  part.builds = UI.Button(frame, "By the Tomes", INNER - 340, last, 104, function() BN.OpenPage("tomes") end, "quiet", 24)
+  part.web = UI.Button(frame, "Moo's Web", INNER - 230, last, 92, function() BN.OpenPage("web") end, "quiet", 24)
+  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 132, last, 132, function() BN.Switch.Theirs("echoes") end, "quiet", 24)
+  UI.Tip(part.theirs, "Ebonhold's window", "Its own window for Echoes.")
+end
+
+-- more: which of the lists
 function page.show(more)
-  if more == "build" or more == "all" or more == "mine" then
-    view = more
+  for _, one in ipairs(VIEWS) do
+    if more == one[1] then
+      view, marks = more, nil
+    end
   end
 
   Echoes.Learn()
+  BN.Loads.Ask()
 end
 
-function page.refresh()
-  local build, mine, all = BN.Build(), Echoes.Mine()
-  local count, places, locked = BN.Locks.State()
-  local list = Items(build, mine, locked)
-  local item
+-- Filling
 
-  part.views:Refresh()
-  part.role:Refresh()
-  part.list.selected = nil
+local function FillCard(item, places)
+  local echo = item.echo
+  local mine = Echoes.Mine()[echo.group]
+  local shown = grade and echo.ids[grade] and grade or item.quality
+  local red, green, blue = Echoes.Tint(shown)
+  local at, count = 12, 0
 
-  for _, one in ipairs(list) do
-    if one.echo.group == chosen then
-      item = one
+  part.rim:SetTexture(red, green, blue, 0.9)
+  part.icon:SetTexture(echo.icon)
+  BN.Verbatim(part.name, Echoes.Color(echo.name, shown))
+
+  local here = mine and mine.byQuality[shown] or 0
+
+  part.how:SetText(item.count == 0 and "You don't have it" or here == item.count and BN.Speak("You have %d of %d", item.count, echo.stacks) or
+    BN.Speak("%d of %d in this quality, %d in all", here, echo.stacks, item.count))
+  part.families:SetText(table.concat(echo.families, ", "))
+
+  for index = 0, 4 do
+    count = count + (echo.ids[index] and 1 or 0)
+  end
+
+  local wide = min(92, (SIDE - 24 - (count - 1) * 4) / max(1, count))
+
+  for index = 0, 4 do
+    local button, stacks = part.grades[index], mine and mine.byQuality[index] or 0
+
+    UI.Show(button, echo.ids[index])
+
+    if echo.ids[index] then
+      button:ClearAllPoints()
+      button:SetPoint("TOPLEFT", at, -62)
+      button:Wide(wide, 18)
+      button:Look(index == shown and "on" or "quiet")
+      button:Words(Echoes.Color(BN.Tongue(BN.QUALITY[index]), index) .. (stacks > 0 and " " .. stacks or ""))
+      at = at + wide + 4
     end
   end
 
-  -- it may be on another view now, for example after it was swapped
-  if not item and chosen and Echoes.Echo(chosen) then
-    local id, have, quality = Best(Echoes.Echo(chosen), mine)
+  part.text:SetText(BN.SpellText(echo.ids[shown]) or "")
 
-    item = { echo = Echoes.Echo(chosen), id = id, spell = id, count = have, quality = quality, kept = locked[chosen] ~= nil, open = Echoes.Unlocked(Echoes.Echo(chosen)) }
+  local about = item.wish and UI.GREEN .. BN.Speak("Number %d on the list of your build.", item.place) .. "|r" or BN.Build() and UI.GREY .. BN.Tongue("Your build doesn't want it.") .. "|r" or
+    UI.GREY .. BN.Tongue("You don't follow a build yet.") .. "|r"
+  local tome = ""
 
-    for place, wish in ipairs(build and build.echoes or {}) do
-      if wish.g == chosen then
-        item.wish, item.place = wish, place
-      end
+  if echo.tome then
+    tome = item.off and UI.EMBER .. BN.Tongue("Its tome is switched off, so it can't come.") .. "|r" or item.known and BN.Tongue("You know its tome.") or
+      UI.EMBER .. BN.Tongue("It needs a tome that this character hasn't learned.") .. "|r"
+
+    if not item.known and not item.off then
+      tome = UI.EMBER .. BN.Tongue("Needs a tome") .. "|r: " .. Source(echo)
     end
   end
 
-  item = item or list[1]
-  part.list.selected = item
-  part.list:Set(list, view == "build" and (build and "Your build has all of its Echoes." or "Follow a build first, on the page By the Tomes. Then this shows what it still wants.") or view == "mine" and words == "" and role == "" and
-    "You have no Echoes yet.\n\nThey come when you level up." or "Nothing has these words.")
-  part.item = item
-  UI.Show(part.card, item)
+  part.state:SetText(about .. (tome ~= "" and "\n" .. tome or ""))
+  part.lock:Words(item.kept and "Unlock it" or "Lock it")
+  part.lock:Look(item.kept and "on" or "plain")
+  part.lock:Usable((item.kept or item.count > 0) and places > 0 and not BN.Locks.Busy())
+  part.want:Words(item.wish and "Take it off my build" or "Add it to my build")
 
-  if item then
-    local echo = item.echo
-    local tome = echo.tome and Echoes.TomeOf(echo)
-    local found = tome and BN.Call(BN.Part("PerkService", "GetDiscoveredEchoes"))
-    local off = tome and BN.Call(BN.Part("PerkService", "IsTomeEchoDisabled"), tome) and true or false
+  local held = item.count > 0 and not item.kept
+  local up = held and Echoes.NextUp(item.id)
 
-    item.known = type(found) == "table" and found[tome] and true or false
-    part.icon:SetTexture(echo.icon)
-    part.name:SetText(Echoes.Color(echo.name, item.quality))
-    part.how:SetText((item.count > 0 and BN.Speak("You have %d of %d", item.count, echo.stacks) or BN.Tongue("You don't have it")) .. ", " .. lower(BN.Tongue(BN.QUALITY[item.quality] or "?")))
-    part.families:SetText(table.concat(echo.families, ", "))
-    part.text:SetText(BN.SpellText(item.id) or "")
-    part.state:SetText(item.wish and UI.GREEN .. BN.Speak("Number %d on the list of your build.", item.place) .. "|r" or tome and off and UI.EMBER .. BN.Tongue("Its tome is switched off, so it doesn't come in this life.") .. "|r" or tome and
-      not item.known and UI.EMBER .. BN.Tongue("It needs a tome that this character hasn't learned.") .. "|r" or build and UI.GREY .. BN.Tongue("Your build doesn't want it.") .. "|r" or "")
-    part.lock:Words(item.kept and "Unlock it" or "Lock it")
-    part.lock:Look(item.kept and "on" or "plain")
-    part.lock:Usable((item.kept or item.count > 0) and places > 0 and not BN.Locks.Busy())
-    part.swap:Usable(item.count > 0 and not item.kept and Echoes.Orbs() > 0 and not BN.Swap.On())
-    part.want:Words(item.wish and "Take it off my build" or "Add it to my build")
-    UI.Show(part.tome, tome)
-    part.tome:Words(UnitLevel("player") == 1 and item.known and (off and "Switch its tome on" or "Switch its tome off") or "Where its tome drops")
-  end
+  part.swap:Usable(held and Echoes.Orbs() > 0 and not BN.Swap.On())
+  part.orbs:Usable(held and Echoes.Orbs() > 1)
+  part.orbs:Refresh()
+  part.raise:Words(up and BN.Speak("Upgrade it: %d orbs", up.cost) or "Upgrade it")
+  part.raise:Usable(up and not up.why)
+  UI.Show(part.tome, echo.tome)
+  UI.Show(part.turn, echo.tome)
+  part.turn:Words(item.off and "Switch its tome on" or "Switch its tome off")
+  part.turn:Usable(Turns(item))
+end
 
+local function FillShelf(locked, count, places)
   local at = 0
 
   for group, id in pairs(locked) do
@@ -330,18 +705,123 @@ function page.refresh()
     seat.group = nil
     seat.icon:Hide()
     UI.Show(seat.lock, not open)
-    seat.title, seat.tip = open and "A free place" or "Not open yet", open and "Pick an Echo that you have, and click \"Lock it\"." or "The next milestone of Soul Ashes opens one more place."
+    seat.title, seat.tip = open and "A free place" or "Not open yet", open and "Pick an Echo that you have, and click \"Lock it\"." or "The next milestone of Soul Ashes opens it."
   end
-
-  local rerolls, banishes, freezes = Echoes.Tools()
 
   part.auto:Set(BN.opt.locks)
   part.kept:SetText(places > 0 and BN.Speak("%d of %d places are taken.", count, places) or UI.GREY .. BN.Tongue("The server hasn't said how many places you have.") .. "|r")
-  part.sum:SetText(format("%s, %s, %s, %s, %s.", BN.Plural(all or 0, "Echo", "Echoes"), Echoes.OrbWords(), BN.Plural(rerolls, "reroll"), BN.Plural(banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")) .. "\n" .. (build and
-    BN.Speak("You follow %s.", build.name) or BN.Tongue("You don't follow a build yet.")))
+end
+
+-- the line below the tiles, and how full the bar next to it is
+local function Sum(build, all)
+  if view == "build" and build then
+    local far = Echoes.Progress(build)
+
+    return BN.Speak("%s: %d of %d stacks, %s.", build.name, far.have, far.want, BN.Tongue(#far.missing == 0 and "it's complete" or format("%s still missing", BN.Plural(#far.missing, "Echo", "Echoes")))),
+      far.want > 0 and far.have / far.want or 0
+  end
+
+  return BN.Tongue(format("%s in this life.", BN.Plural(all or 0, "Echo", "Echoes"))) .. " " .. (build and BN.Speak("You follow %s.", build.name) or BN.Tongue("You don't follow a build yet."))
+end
+
+function page.refresh()
+  local build, loads = BN.Build(), view == "loads"
+  local rerolls, banishes, freezes = Echoes.Tools()
+
+  part.views:Refresh()
+  part.tools:SetText(Echoes.OrbWords() .. ", " .. BN.Tongue(BN.Plural(rerolls, "reroll")) .. ", " .. BN.Tongue(BN.Plural(banishes, "banish", "banishes")) .. ", " .. BN.Tongue(BN.Plural(freezes, "freeze")))
+  UI.Show(part.loads, loads)
+
+  for _, one in ipairs({ part.filters, part.hall, part.shelf, part.sum, part.spare }) do
+    UI.Show(one, not loads)
+  end
+
+  if loads then
+    for _, one in ipairs({ part.card, part.far, part.several, part.others, part.go, part.stop }) do
+      one:Hide()
+    end
+
+    part.loads:Refresh()
+    BN.HeadLine("")
+
+    return
+  end
+
+  local mine, all = Echoes.Mine()
+  local count, places, locked = BN.Locks.State()
+
+  -- what's picked for an orb may be gone by now
+  for index = #(marks or {}), 1, -1 do
+    local group = Echoes.Group(marks[index])
+
+    if not mine[group] or not mine[group].ids[marks[index]] then
+      table.remove(marks, index)
+    end
+  end
+
+  local list = Items(build, mine, locked)
+  local grid = BN.opt.echolook == "pictures" and part.small or part.list
+  local item
+
+  part.quality:Refresh()
+  part.role:Refresh()
+  part.which:Refresh()
+  part.order:Refresh()
+  part.looks:Refresh()
+
+  for _, one in ipairs(list) do
+    if one.echo.group == chosen then
+      item = one
+    end
+  end
+
+  -- it may be on another list now, for example after it was swapped
+  if not item and chosen and Echoes.Echo(chosen) then
+    local wish, place
+
+    for index, one in ipairs(build and build.echoes or {}) do
+      if one.g == chosen then
+        wish, place = one, index
+      end
+    end
+
+    item = Item(Echoes.Echo(chosen), mine, locked, wish, place, build and build.class)
+  end
+
+  item = item or list[1]
+  UI.Show(part.list, grid == part.list)
+  UI.Show(part.small, grid == part.small)
+  grid.selected = not marks and item or nil
+  grid:Set(list, (words ~= "" or role ~= "" or quality >= 0 or states[view] ~= "") and "Nothing fits. Take the search or a filter away." or view == "build" and (build and "This build has no Echoes yet." or
+    "Follow a build first, on the page By the Tomes. Then this shows how far it is.") or view == "mine" and "You have no Echoes yet.\n\nThey come when you level up." or "", part.shown ~= view)
+  part.shown, part.item = view, item
+  UI.Show(part.card, item)
+
+  if item then
+    FillCard(item, places)
+  end
+
+  FillShelf(locked, count, places)
+
+  local text, far = Sum(build, all)
+
+  part.sum:SetText(marks and (#marks > 0 and BN.Speak("%s picked.", BN.Tongue(BN.Plural(#marks, "Echo", "Echoes"))) or BN.Tongue("Click the Echoes that shall go. A second click takes one off again.")) or text)
+  UI.Show(part.far, far and not marks)
+  part.far:Set(far or 0)
+  UI.Show(part.several, view == "mine" and not marks and list[1] and Echoes.Orbs() > 0)
+  UI.Show(part.others, marks and build)
+
+  for _, one in ipairs({ part.go, part.stop }) do
+    UI.Show(one, marks)
+  end
+
+  part.go:Words(marks and #marks > 0 and BN.Speak("Swap them for %s", BN.Tongue(BN.Plural(#marks, "orb"))) or "Swap them")
+  part.go:Usable(marks and #marks > 0)
   BN.HeadLine("")
 end
 
-page.parts = function() return setmetatable({ seats = part.places, acts = { part.lock, part.swap, part.want, part.tome } }, { __index = part }) end
+page.parts = function()
+  return setmetatable({ seats = part.places, acts = { part.lock, part.want, part.swap, part.raise, part.tome }, list = part.small and part.small:IsShown() and part.small or part.list }, { __index = part })
+end
 
 BN.Page(page)

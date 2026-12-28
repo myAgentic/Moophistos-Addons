@@ -9,6 +9,7 @@ local abs, floor, max, min, sqrt = math.abs, math.floor, math.max, math.min, mat
 local CLOSE, FAR = 2.2, 0.12            -- how far one can zoom in and out
 local STEP = 1.18                       -- one notch of the wheel
 local FIRM = 5                          -- a click that moves less than this is no drag
+local CAP, ASIDE = 34, 26               -- how large the end of a branch is on the screen, and how far it may move aside for another one
 local WORDS, BIG = 10, 24               -- how high the words are on the screen, whatever the zoom, and the highest letters that the game gets for that
 
 -- Puts a texture between two points, turned like the line between them. Its picture is a line from the left to the right with nothing at its rim, so
@@ -41,8 +42,9 @@ UI.Stretch = Stretch
 
 -- tip(node): shows the tooltip of something on it. click(node): a click on it.
 -- canvas:Clear(), canvas:Line(x1, y1, x2, y2, wide, red, green, blue, alpha), canvas:Dot(x, y, size, red, green, blue, alpha),
--- canvas:Picture(x, y, size, texture, alpha), canvas:Text(x, y, words), canvas:Node(x, y, size, icon, red, green, blue, item) and
--- canvas:Fit(left, bottom, right, top): shows all of that part
+-- canvas:Picture(x, y, size, texture, alpha), canvas:Text(x, y, words), canvas:Node(x, y, size, icon, red, green, blue, item),
+-- canvas:Cap(x, y, icon, red, green, blue, item, words): the end of a branch, as large on the screen as it is, canvas:Glow(x1, y1, x2, y2, ...) and
+-- canvas:Unglow(): lines that come and go with the mouse, canvas:Wide(width), and canvas:Fit(left, bottom, right, top): shows all of that part
 function UI.Canvas(parent, x, y, width, height, tip, click)
   local canvas = CreateFrame("ScrollFrame", nil, parent)
   local child, board = CreateFrame("Frame", nil, canvas)
@@ -99,6 +101,10 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
 
     for index = 1, pools.badge and pools.badge.used or 0 do
       pools.badge[index]:Seat()
+    end
+
+    for index = 1, pools.cap and pools.cap.used or 0 do
+      pools.cap[index]:Seat()
     end
 
     -- a frame that gets thinner than a pixel would lose some of its sides
@@ -194,6 +200,29 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     Stretch(line, board, x1, y1, x2, y2, wide * 4)
   end
 
+  function canvas:Glow(x1, y1, x2, y2, wide, red, green, blue, alpha)
+    local line = Next("glow", function()
+      local one = board:CreateTexture(nil, "BORDER")
+
+      one:SetTexture(BN.ART .. "Thread")
+
+      return one
+    end)
+
+    line:SetVertexColor(red, green, blue, alpha or 1)
+    Stretch(line, board, x1, y1, x2, y2, wide * 4)
+  end
+
+  function canvas:Unglow()
+    for index = 1, pools.glow and pools.glow.used or 0 do
+      pools.glow[index]:Hide()
+    end
+
+    if pools.glow then
+      pools.glow.used = 0
+    end
+  end
+
   function canvas:Dot(px, py, size, red, green, blue, alpha)
     local dot = Next("dot", function()
       local one = board:CreateTexture(nil, "BORDER")
@@ -238,6 +267,24 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     text:SetPoint("CENTER", board, "CENTER", px, py)
   end
 
+  -- a button on the map. One can also drag the map by it.
+  local function Handle(one)
+    one:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    one:SetScript("OnMouseDown", Grab)
+    one:SetScript("OnMouseUp", LetGo)
+    one:SetScript("OnClick", function(self, which)
+      if not moved and click and self.item then
+        click(self, which)
+      end
+    end)
+    one:SetScript("OnEnter", function(self)
+      if self.item and tip then
+        tip(self)
+      end
+    end)
+    one:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  end
+
   -- something with an icon that the mouse can point at. The color is its edge.
   function canvas:Node(px, py, size, icon, red, green, blue, item, pale)
     local node = Next("node", function()
@@ -251,20 +298,7 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
 
       lit:SetTexture(1, 0.9, 0.7, 0.35)
       lit:SetAllPoints()
-      one:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-      one:SetScript("OnMouseDown", Grab)
-      one:SetScript("OnMouseUp", LetGo)
-      one:SetScript("OnClick", function(self, which)
-        if not moved and click and self.item then
-          click(self, which)
-        end
-      end)
-      one:SetScript("OnEnter", function(self)
-        if self.item and tip then
-          tip(self)
-        end
-      end)
-      one:SetScript("OnLeave", function() GameTooltip:Hide() end)
+      Handle(one)
 
       return one
     end)
@@ -317,10 +351,116 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     badge:Seat()
   end
 
+  -- The end of a whole branch: a round button with words below it. done: a green check instead of the words
+  function canvas:Cap(px, py, icon, red, green, blue, item, words, done)
+    local cap = Next("cap", function()
+      local one = CreateFrame("Button", nil, board)
+
+      one:SetFrameLevel(board:GetFrameLevel() + 5)
+      one:SetWidth(CAP)
+      one:SetHeight(CAP)
+      one.rim = one:CreateTexture(nil, "BACKGROUND")
+      one.rim:SetTexture(BN.ART .. "Dot")
+      one.rim:SetAllPoints()
+      one.back = one:CreateTexture(nil, "BORDER")
+      one.back:SetTexture(BN.ART .. "Dot")
+      one.back:SetPoint("TOPLEFT", 3, -3)
+      one.back:SetPoint("BOTTOMRIGHT", -3, 3)
+      one.back:SetVertexColor(0.09, 0.07, 0.12)
+      one.icon = one:CreateTexture(nil, "ARTWORK")
+      one.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+      one.icon:SetPoint("CENTER")
+      one.icon:SetWidth(CAP * 0.58)
+      one.icon:SetHeight(CAP * 0.58)
+      one.check = UI.Art(one, "Done", CAP * 0.52, -CAP * 0.5, CAP * 0.62, CAP * 0.62, "OVERLAY")
+      one.words = one:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      one.words:SetPoint("TOP", one, "BOTTOM", 0, 1)
+      one.shade = one:CreateTexture(nil, "BORDER")
+      one.shade:SetTexture(0.05, 0.04, 0.07, 0.72)
+      one.shade:SetPoint("TOPLEFT", one.words, "TOPLEFT", -3, 0)
+      one.shade:SetPoint("BOTTOMRIGHT", one.words, "BOTTOMRIGHT", 3, 0)
+
+      local lit = one:CreateTexture(nil, "HIGHLIGHT")
+
+      lit:SetTexture(BN.ART .. "Dot")
+      lit:SetVertexColor(1, 0.9, 0.7, 0.35)
+      lit:SetAllPoints()
+      Handle(one)
+
+      function one:Seat()
+        local k = max(0.9, 1 / zoom)
+
+        self:SetScale(k)
+        self:ClearAllPoints()
+        self:SetPoint("CENTER", board, "CENTER", self.x / k + self.aside, self.y / k + self.above)
+      end
+
+      return one
+    end)
+
+    cap.x, cap.y, cap.item = px, py, item
+    cap.aside, cap.above = 0, 0
+    cap.rim:SetVertexColor(red, green, blue)
+    cap.icon:SetTexture(icon)
+    cap.icon:SetVertexColor(done and 0.75 or 1, done and 0.75 or 1, done and 0.75 or 1)
+    cap.words:SetText(words or "")
+    UI.Show(cap.shade, words ~= nil)
+    UI.Show(cap.check, done)
+    cap:Seat()
+
+    return cap
+  end
+
+  -- Ends that lie on top of each other move apart a little, as far as it's needed when the map is zoomed that far out.
+  function canvas:Spread(far)
+    local caps = pools.cap or {}
+
+    for _ = 1, 12 do
+      for one = 1, caps.used or 0 do
+        for other = one + 1, caps.used do
+          local a, b = caps[one], caps[other]
+          local dx = (b.x - a.x) * far + b.aside - a.aside
+          local dy = (b.y - a.y) * far + b.above - a.above
+          local near = sqrt((dx / (CAP + 6)) ^ 2 + (dy / (CAP + 13)) ^ 2)
+
+          if near < 1 then
+            if near < 0.05 then
+              dx, near = CAP * 0.1, 0.1
+            end
+
+            local push = (1 / near - 1) / 2
+
+            a.aside, a.above = max(-ASIDE, min(ASIDE, a.aside - dx * push)), max(-ASIDE, min(ASIDE, a.above - dy * push))
+            b.aside, b.above = max(-ASIDE, min(ASIDE, b.aside + dx * push)), max(-ASIDE, min(ASIDE, b.above + dy * push))
+          end
+        end
+      end
+    end
+
+    for index = 1, caps.used or 0 do
+      caps[index]:Seat()
+    end
+  end
+
+  -- how far the map has to be zoomed out to show all of that
+  function canvas:Far(left, bottom, right, top)
+    return min(1.3, min(width / max(1, right - left), height / max(1, top - bottom)))
+  end
+
+  -- another width, what's in the middle stays there
+  function canvas:Wide(wide)
+    if wide ~= width then
+      width = wide
+      self:SetWidth(wide)
+      child:SetWidth(wide)
+      Place()
+    end
+  end
+
   -- least: never further away than that, then only the middle of it shows
   function canvas:Fit(left, bottom, right, top, least)
-    zoom = max(least or FAR, min(1.3, min(width / max(1, right - left), height / max(1, top - bottom))))
-    self.far = least and FAR * 0.9 or min(zoom * 0.8, 1)
+    zoom = max(least or FAR, self:Far(left, bottom, right, top))
+    self.far = least and min(FAR, zoom) * 0.9 or min(zoom * 0.8, 1)
     atX, atY = -(left + right) / 2 * zoom, -(bottom + top) / 2 * zoom
     Place()
   end

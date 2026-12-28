@@ -939,22 +939,24 @@ function Tree.Purse()
   return bridge and Tree.Ready() and tonumber((BN.Call(bridge.Pool, "ash"))) or nil
 end
 
-local WORDS = { ash = "ashes", shard = "shards", essence = "essence", artisan = "artisan soul" }
+local WORDS = { ash = "ashes", shard = "shards", essence = "essence", artisan = "artisan souls" }
+local ONE = { ash = "ash", shard = "shard", artisan = "artisan soul" }
+
+-- "ashes", or "ash" when it's one
+function Tree.Currency(currency, count)
+  return count == 1 and ONE[currency] or WORDS[currency] or currency
+end
 
 function Tree.CostText(cost, short)
   local parts = {}
 
   for _, currency in ipairs({ "ash", "shard", "essence", "artisan" }) do
     if (cost[currency] or 0) > 0 then
-      parts[#parts + 1] = (short and BN.Short or BN.Number)(cost[currency]) .. " " .. WORDS[currency]
+      parts[#parts + 1] = (short and BN.Short or BN.Number)(cost[currency]) .. " " .. Tree.Currency(currency, cost[currency])
     end
   end
 
   return parts[1] and table.concat(parts, ", ") or "nothing"
-end
-
-function Tree.Currency(currency)
-  return WORDS[currency] or currency
 end
 
 -- how many steps can be bought now, what they cost in words, and which goal they lead to, or false when they're your own steps

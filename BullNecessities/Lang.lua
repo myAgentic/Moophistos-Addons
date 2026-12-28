@@ -195,6 +195,8 @@ local function Learn(english, other)
 end
 
 local function Load(column)
+  local own = {}                        -- texts that are a whole one by themselves
+
   words, gaps, forms = {}, {}, {}
 
   for line in gmatch(BN.WORDS, "[^\n]+") do
@@ -208,8 +210,16 @@ local function Load(column)
       local before, after = match(english, "^%s") and "%s" or "", match(english, "%s$") and "%s" or ""
 
       if before ~= "" or after ~= "" then
-        Learn(match(english, "^%s*(.-)%s*$"), match(other, "^%s*(.-)%s*$"))
+        local piece = match(english, "^%s*(.-)%s*$")
+
+        -- "Clear" on a button isn't the "Clear " in front of a dungeon
+        if not own[piece] then
+          Learn(piece, match(other, "^%s*(.-)%s*$"))
+        end
+
         english, other = before .. english .. after, before .. other .. after
+      else
+        own[english] = true
       end
 
       Learn(english, other)

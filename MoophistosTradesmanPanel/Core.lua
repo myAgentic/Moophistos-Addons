@@ -68,7 +68,7 @@ local DEFAULTS = {
 
 -- What you offer belongs to your whole account. post.only: the name of the one character that offers it, or nil for all of them. Is it on the list while you play this one?
 function TP.Offered(post)
-  return post ~= nil and post.on and (not post.only or post.only == TP.name) and true or false
+  return post ~= nil and post.on and (not post.only or post.only == TP.name) and TP.IsPublic(post) and true or false
 end
 
 -- where it's offered from, in words

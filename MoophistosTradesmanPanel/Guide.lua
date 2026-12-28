@@ -54,7 +54,7 @@ local CARDS = {
     .. "wheel next to it the settings, also for me and for the picture behind all this.\n\nThe |cffffd100Toolbelt|r opens what you own from anywhere. "
     .. "A plus means that you can get it for gold.", "home", "around" },
   { "DP market", "*Coin", "Donation Points for gold: say how many you'd spend for others and what one costs, or request what you "
-    .. "need from Ebonhold's shop.\n\nWhen both have said yes, the seller buys it on the website, with the help of the |cffffd100shopping "
+    .. "need from Ebonhold's shop. The same click says it in the world chat, because the rules want exact prices in public.\n\nWhen both have said yes, the seller buys it on the website, with the help of the |cffffd100shopping "
     .. "list|r. Then you meet. |cffffd100TP to Dalaran|r on that page takes you there.\n\nThe panel writes down what you've agreed on. The GMs "
     .. "punish whoever breaks a deal. |cffffd100Report|r prepares the ticket, and reviews show who can be trusted.",
     "market", "dpbuy" },

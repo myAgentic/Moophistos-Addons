@@ -1,0 +1,312 @@
+-- The small bar with what you can spend: Soul Ashes, Soul Shards, Orbs of Lost Memories and Soul Essence, and Artisan Souls for whoever wants them, too.
+-- Behind ashes and shards stands, a little paler, what this life has brought so far. That can be spent after an offering to a Spirit Healer, or when the
+-- life is over. Drag the bar anywhere. A click on a number opens the page for it, and a right-click shows what else the bar can do.
+
+local _, BN = ...
+
+local UI, Tree, Echoes = BN.UI, BN.Tree, BN.Echoes
+local format, gmatch, match = string.format, string.gmatch, string.match
+local ceil, max = math.ceil, math.max
+
+local HIGH, ICON = 24, 16
+local EDGE, SPACE, UP = 7, 11, 19       -- from the rim, between two numbers, and from one line to the next when it stands upright
+local ICONS = "Interface\\Icons\\"
+
+-- run: the name that Ebonhold has for what this life has brought. page: what a click opens.
+local CELLS = {
+  { "ash", "Soul Ashes", "inv_soulash", run = "soulPoints", page = { "ash", "soul" }, tip = "They buy the steps of the ash tree. Everything that you kill brings some." },
+  { "shard", "Soul Shards", "inv_10_jewelcrafting3_soulcage_frost", run = "soulShards", page = { "ash", "soul" },
+    tip = "They buy steps of the ash tree, too. They come when all bosses of a dungeon or a raid are dead." },
+  { "orb", "Orbs of Lost Memories", "inv_112_arcane_orb", page = { "echoes", "mine" },
+    tip = "One orb forgets a stack of an Echo and brings a new choice of three. The dungeon finder gives three for every dungeon." },
+  { "essence", "Soul Essence", "inv_misc_supersoulash", page = { "ash", "essence" }, tip = "It buys its own steps in the ash tree. It comes from a prestige, and you never lose it." },
+  { "artisan", "Artisan Souls", "ability_argus_soulbombdebufflarge", page = { "ash", "artisan" }, opt = "purseartisan",
+    tip = "They buy the steps for gathering and crafting. They come from the call board's crafting contracts." },
+}
+
+local COLORS = { orb = { 0.72, 0.72, 1 } }
+
+for currency, color in pairs(Tree.MONEY) do
+  COLORS[currency] = color
+end
+
+local Purse = {}
+
+BN.Purse = Purse
+
+local bar
+local told = {}                         -- what the server has said, currency -> how much can be spent
+local asked                             -- when it was asked
+
+-- The server says it with every change: "selected,ashes to spend,ashes in all,places" and then two numbers for each of the others
+local function Read(text, first)
+  local list = {}
+
+  for number in gmatch(match(text, "^[^_]*") or "", "%d+") do
+    list[#list + 1] = tonumber(number)
+  end
+
+  told.ash = list[first] or told.ash
+
+  for index, currency in ipairs({ "shard", "essence", "artisan" }) do
+    told[currency] = list[first + (first == 2 and 1 or 0) + index * 2] or told[currency]
+  end
+
+  BN.Changed()
+end
+
+BN.Hear("3", function(text) Read(text, 2) end)
+BN.Hear("15", function(text) Read(text, 1) end)
+
+-- How much there is, or nil as long as the server hasn't said it
+function Purse.Amount(name)
+  if name == "orb" then
+    return Echoes.Orbs()
+  elseif Tree.Ready() then
+    return tonumber((BN.Call(Tree.Bridge().Pool, name))) or 0
+  end
+
+  return told[name]
+end
+
+-- what this life has brought so far
+function Purse.Life(name)
+  for _, cell in ipairs(CELLS) do
+    if cell[1] == name and cell.run then
+      return tonumber(BN.Run()[cell.run]) or 0
+    end
+  end
+
+  return 0
+end
+
+function Purse.Frame()
+  return bar
+end
+
+local function Color(name, dark)
+  local color = COLORS[name]
+
+  return format("|cff%02x%02x%02x", color[1] * 255 * dark, color[2] * 255 * dark, color[3] * 255 * dark)
+end
+
+local function Open(cell)
+  local page, more = cell.page[1], cell.page[2]
+
+  if BN.PageOpen(page) then
+    BN.ClosePage(page)
+  elseif not BN.opt[page == "ash" and "ownash" or "ownechoes"] then
+    BN.Switch.Theirs(page)
+  else
+    PlaySound("igCharacterInfoTab")
+    BN.OpenPage(page, more)
+  end
+end
+
+local function Tip(self)
+  local cell = self.cell
+  local have, life = Purse.Amount(cell[1]), Purse.Life(cell[1])
+
+  GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+  GameTooltip:AddLine(BN.Tongue(cell[2]), COLORS[cell[1]][1], COLORS[cell[1]][2], COLORS[cell[1]][3])
+  GameTooltip:AddDoubleLine(BN.Tongue("To spend"), have and BN.Number(have) or "?", 0.85, 0.8, 0.88, 1, 1, 1)
+
+  if cell.run then
+    GameTooltip:AddDoubleLine(BN.Tongue("From this life"), "+" .. BN.Number(life), 0.85, 0.8, 0.88, 1, 1, 1)
+  end
+
+  GameTooltip:AddLine(BN.Tongue(cell.tip), 1, 1, 1, 1)
+
+  if life > 0 then
+    GameTooltip:AddLine(BN.Tongue("What this life has brought can be spent after an offering to a Spirit Healer, or when the life is over."), 0.85, 0.8, 0.88, 1)
+  end
+
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(BN.Tongue(cell.page[1] == "ash" and "Click: the ash tree. Drag: moves the bar. Right-click: more." or "Click: My Echoes. Drag: moves the bar. Right-click: more."), 0.5, 0.84, 1, 1)
+  GameTooltip:Show()
+end
+
+-- Where its upper left corner is, on the screen. It begins below the bar with the modules, at the right of Moophisto's horn.
+local function Seat()
+  local at, k = BN.Place("purse"), MooSize.K(bar)
+  local x = type(at) == "table" and tonumber(at[1]) or UIParent:GetWidth() / 2 - 120
+  local y = type(at) == "table" and tonumber(at[2]) or UIParent:GetHeight() - 47
+
+  bar:ClearAllPoints()
+  bar:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / k, y / k)
+end
+
+local function Draw()
+  local up, at, wide, count = BN.opt.purseup, 0, 0, 0
+  local changed = bar.up ~= up or bar.scale ~= BN.opt.barsize
+
+  for _, cell in ipairs(bar.cells) do
+    local name = cell.cell[1]
+    local on = not cell.cell.opt or BN.opt[cell.cell.opt]
+    local have, life = Purse.Amount(name), BN.opt.purselife and Purse.Life(name) or 0
+    local text = (have and Color(name, 1) .. BN.Short(have) .. "|r" or UI.GREY .. "...|r") .. (life > 0 and Color(name, 0.68) .. " +" .. BN.Short(life) .. "|r" or "")
+
+    if cell.text ~= text or cell.on ~= on then
+      cell.text, cell.on, changed = text, on, true
+      cell.words:SetText(text)
+      cell.wide = ICON + 4 + ceil(cell.words:GetStringWidth()) + 2
+    end
+  end
+
+  if not changed then
+    return
+  end
+
+  bar.up, bar.scale = up, BN.opt.barsize
+  bar:SetScale(BN.opt.barsize / 100)
+
+  for _, cell in ipairs(bar.cells) do
+    UI.Show(cell, cell.on)
+
+    if cell.on then
+      cell:SetWidth(cell.wide)
+      cell:ClearAllPoints()
+      cell:SetPoint("TOPLEFT", up and EDGE or EDGE + at, up and -4 - count * UP or -4)
+      at, wide, count = at + cell.wide + SPACE, max(wide, cell.wide), count + 1
+    end
+  end
+
+  bar:SetWidth(2 * EDGE + (up and wide or max(1, at - SPACE)))
+  bar:SetHeight(up and 8 + count * UP - UP + ICON or HIGH)
+  Seat()
+end
+
+-- what a right-click offers
+local function Menu(owner)
+  UI.Menu(owner, {
+    { "purseup", BN.opt.purseup and "Lay it down" or "Stand it upright", "The numbers next to each other, or one below the other." },
+    { "purselife", BN.opt.purselife and "Hide what this life has brought" or "Show what this life has brought", "The paler numbers with a plus. They can be spent after an offering, or when the life is over." },
+    { "purseartisan", BN.opt.purseartisan and "Hide Artisan Souls" or "Show Artisan Souls, too", "They come from the call board's crafting contracts." },
+    { "purse", "Hide the bar", "/bull purse brings it back, or the settings." },
+  }, nil, 170)
+end
+
+local function Build()
+  bar = CreateFrame("Frame", "BullNecessitiesPurse", UIParent)
+  bar:SetFrameStrata("MEDIUM")
+  bar:SetWidth(200)
+  bar:SetHeight(HIGH)
+  bar:SetMovable(true)
+  bar:SetClampedToScreen(true)
+  bar:EnableMouse(true)
+  bar:RegisterForDrag("LeftButton")
+  UI.Fill(bar, 0.075, 0.057, 0.1, 0.88)
+  UI.Edge(bar, 0.55)
+  bar.cells = {}
+
+  local function Grab()
+    GameTooltip:Hide()
+    bar:StartMoving()
+  end
+
+  local function LetGo()
+    bar:StopMovingOrSizing()
+
+    local left, _, _, top = MooSize.Rect(bar)
+
+    if left then
+      BN.SetPlace("purse", { BN.Round(left), BN.Round(top) })
+    end
+
+    Seat()
+  end
+
+  bar:SetScript("OnDragStart", Grab)
+  bar:SetScript("OnDragStop", LetGo)
+  bar:SetScript("OnMouseUp", function(self, which)
+    if which == "RightButton" then
+      Menu(self)
+    end
+  end)
+
+  -- the list under it asks for this
+  function bar.set(name)
+    if name == "purse" then
+      Purse.Set(false)
+      BN.Say("The bar with your ashes, shards, orbs and essence is hidden. /bull purse brings it back, or the settings.")
+    else
+      BN.opt[name] = not BN.opt[name]
+    end
+
+    BN.Changed()
+  end
+
+  for index, one in ipairs(CELLS) do
+    local cell = CreateFrame("Button", nil, bar)
+
+    cell.cell = one
+    cell:SetHeight(ICON)
+    cell:SetWidth(60)
+    cell.icon = UI.Icon(cell, 0, 0, ICON)
+    cell.icon:SetTexture(ICONS .. one[3])
+    cell.words = UI.Line(cell, "GameFontHighlightSmall", ICON + 4, -2, 0)
+    cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    cell:RegisterForDrag("LeftButton")
+    cell:SetScript("OnDragStart", Grab)
+    cell:SetScript("OnDragStop", LetGo)
+    cell:SetScript("OnClick", function(self, which)
+      GameTooltip:Hide()
+
+      if which == "RightButton" then
+        Menu(bar)
+      else
+        Open(self.cell)
+      end
+    end)
+    cell:SetScript("OnEnter", Tip)
+    cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    bar.cells[index] = cell
+  end
+end
+
+function Purse.Set(on)
+  BN.opt.purse = on and true or false
+  BN.Changed()
+end
+
+local function Refresh()
+  if BN.opt.purse and not bar then
+    Build()
+  end
+
+  if bar then
+    UI.Show(bar, BN.opt.purse)
+
+    if BN.opt.purse then
+      Draw()
+    end
+  end
+end
+
+BN.Start(function()
+  local born = GetTime()
+
+  BN.View(Refresh)
+  BN.Every(2, function()
+    if not BN.opt.purse then
+      return
+    end
+
+    -- Ebonhold only asks the server for it when its tree opens for the first time
+    if not asked and not told.ash and not Tree.Ready() and GetTime() - born > 8 then
+      asked = true
+      BN.Call(type(_G.ProjectEbonhold) == "table" and _G.ProjectEbonhold.RequestLoadoutFromServer)
+    end
+
+    Refresh()
+  end)
+
+  -- whoever knows the addon already hears once that this is new
+  if not BN.db.knowsPurse then
+    BN.db.knowsPurse = true
+
+    if not BN.opt.first and BN.opt.purse then
+      BN.Say("New: a small bar with your ashes, shards, orbs and essence. Drag it anywhere, and right-click it for more.")
+    end
+  end
+end)

@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.3.5 Beta
+Bull Necessities by Moophisto 1.3.6 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,37 @@ Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, M
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.3.6 BETA
+
+- The ash tree is easy to pick now: it's drawn as whole branches, and each branch has one round end. A click on that end picks everything
+  that's still missing on it, so you never go around the web for a spot that you've missed. A gold rim says that something on it can be paid
+  right now, a green one with a check that you have all of it. Next to the map the same branches are a list, the cheapest one first, and a
+  click there picks only a part of one.
+- "Max all" buys as much as your Soul Ashes and Soul Shards pay: first what you've picked, then always the cheapest step. It shows what that
+  is and asks before, because what's bought can never be taken back. Soul Essence and Artisan Souls each have a map and a button of their own,
+  so they're never spent along with your ashes. The endless ones are a list with +1, +10 and Max. You liked the old map better? It's still
+  there: "The whole web". Click that tab once, and the page opens with it from then on.
+- My Echoes is new, with four tabs: what you have in this life, how far your build is, every Echo of your class, and your loadouts. Search by
+  the name or by what an Echo does, pick a quality, a role, or only those that need a tome, and look at them with their names or as pictures
+  only. A click on one shows what each of its qualities does and where its tome drops. There you also lock it for your next life, put it on
+  your build, or switch its tome off.
+- Orbs of Lost Memories, on the same page: swap one stack with as many orbs as you like, swap several Echoes in one go, or upgrade a stack to
+  its next quality for 250 or 500 orbs. One button marks everything that your build doesn't want. No orb is spent without a question before.
+- Loadouts: Ebonhold keeps several sets of Echoes for you. Play another one, give it a name, open one more, or make a build out of it. Your
+  wishlists are there, too.
+- A small bar with your ashes, shards, orbs and essence, always in sight. Drag it anywhere. The paler number behind each one is what this life
+  has brought so far. A click opens the page where you spend it, and a right-click stands it upright, shows Artisan Souls, too, or hides it.
+  /bull purse does the same.
+- Three looks for the small bars: Moophisto's pictures, simple icons that are easy to tell apart, or just words. A right-click on the bull at
+  the end of a bar has them, together with the side to which it unfolds. So do the settings, under Windows, and /bull icons.
+- Moovelong: with a contract for Hellfire Peninsula it teleports you to Thrallmar, and then leads you into the mine right northwest of it.
+- Offers for things from Ebonhold's shop follow the server's rules now, in Moophisto's Tradesman Panel. The GMs want the exact price in public
+  before anybody agrees on anything, so the same click that puts your offer on the list also says it in the world chat. An offer that you've
+  put up before this version waits for that click: open the DP market and press "Say it in /world". Its own README has the details.
+- French, German and Spanish: names of Echoes, loadouts and steps of the ash tree stay the way the game has them, and a few buttons there have
+  the right word now.
 
 
 NEW IN 1.3.5 BETA
@@ -99,87 +130,7 @@ NEW IN 1.3.3 BETA
 - French, German and Spanish: some short words were still English.
 
 
-NEW IN 1.3.2 BETA
-
-- Vendor: everything that he sells is on the list at once, also things that your game has never seen before. In a new game, or one in another
-  language, that was everything, and the list stayed empty until it had the names.
-- When something goes wrong in a window of this addon that stands in the place of an old one, the old one comes back by itself.
-- Glyphs: a build only shows those that its player really has in. The standard lists that filled the gaps are gone, also out of the builds
-  that you've saved. When a build's glyphs aren't known it says so, and shows what others of the same class and role have in.
-- Ebonhold's choice of an Echo specialization doesn't come up every ten levels any more. When a souvenir from your last build lies on top of
-  it, that one is decided first, and then the specialization that your build plays is taken.
-- The call board's contracts for a dungeon are only taken once you're inside that dungeon, not somewhere out in the world and not in another
-  one. What was taken too early and isn't begun goes back once, with a No, and comes again in its dungeon. Without a call board in your
-  Toolbelt it stays like it was: at a board, before you go in.
-- What the board wanted from a dungeon and didn't get goes back to it before the addon takes you out, and the next dungeon waits for that.
-- Stratholme: it knows the service entrance by the door that you come in by. When it isn't sure in which part of a dungeon you are, it asks,
-  and doesn't leave by itself.
-- Echoes are taken at once now, without a countdown before each one. The chat says which one it was, why, and what else there was. Whoever
-  wants a few seconds for a No sets them in the settings under By the Tomes.
-- A small popup shows each Echo of your build that you get, how many of it you have, and how far the build is. It goes away by itself, and
-  you can drag it where you want to have it. The settings have a tick for it under Windows.
-- By the Tomes says at the bottom how many orbs you have, and so does the tooltip of its icon on the small bar.
-- Moo Chat shows everybody's prestige icon and the Torment that he's on, next to his name.
-- The emotes next to Moo Chat can be folded up to one small button.
-
-
-NEW IN 1.3.1 BETA
-
-- Moo Chat counts the letters while you type: "26/250" at the end of the line. A longer text goes out as two messages, or as many as it takes,
-  and the line above says how many. No word, link or Echo is cut in two. The same for what you yell and for /me.
-- A very long one goes out a little slower, so that the server doesn't take it for spam. When somebody isn't online, all of it waits.
-- Frostveil Finder: boxes that you looted before you had the addon don't come back every day any more. Where nothing opens for you, it stays
-  off your list, and "My finds" can show all of those again.
-
-
-NEW IN 1.3 BETA
-
-Windows of its own in the place of the old ones. They come up by themselves, each has a button that shows the old one, and a tick in the
-settings brings that back for good:
-- Vendor: everything he sells in one list with a search, how many you want, your bags with what each thing is worth, everything that your
-  rules sell with one click, buying back, and repairs, also with your guild's gold.
-- One bag for all banks: the game's bank, the Extended bank and Moo's Piggy Bank as one sorted bag, next to your own ones.
-- Friends and guild: who's online, and what each of them plays: Echoes, affixes, gear, stats, talents and glyphs.
-- Moomog: the looks of your gear in a mirror. Try on as many as you like, then put them all on with one button.
-- My Echoes, the ash tree as a map with numbers, the affix forge and the prestige page.
-
-A simpler start:
-- All that you see at first is the small bar. Every module has a window of its own, and "All modules" shows everything in one, like before.
-- "Take the tour" after you log in, and a walkthrough for every module. "How builds work" is the long one.
-- The three dots on the bar have the windows that aren't modules.
-
-Builds:
-- A tab with glyphs. A build only shows those that its player really has in, and otherwise it says that they aren't known.
-- Important Echoes are locked for your next life by themselves.
-- At level 1 it switches off the tomes that your build doesn't want, so the right Echoes come more often. It asks first.
-- Echoes that you don't want are banished before it rolls again.
-- A small list with the Echoes of your build, for the side of your screen: /bull list.
-- Your own builds can be deleted, and /bull undo brings the last one back.
-- It takes codes of EchoPicker, too.
-
-Moo Chat:
-- Quick emotes at its side, typos that fix themselves, and messages that wait until somebody is back online.
-- Commands stay in its own line, so you see what you type.
-- Echoes and bosses that somebody links show their name in color, and a tooltip when the mouse is on them. Click on an Echo in a list with
-  Shift, here or in Ebonhold's own windows, and it goes into the line that you're writing.
-
-And:
-- Moovelong asks: the full bonus on the way to 80, or only fast.
-- Daily and weekly contracts for dungeons are taken by themselves, like those for raids. What works only once per account asks first.
-- Moo's Farm knows where affixes drop, how often on which Torment, and leads you there.
-- Item levels for the BoEs that are saved, and for gear that becomes dust instead of being sold.
-- The list of all Torments wherever you switch it, instead of click by click.
-- Two seconds for joining and leaving a dungeon, contracts that are taken at once, and unfinished dungeon contracts always go.
-- The addon asks before it spends an orb.
-- Players with an older version hear that there's a new one.
-
-Fixed:
-- It stopped taking Echoes now and then, when an answer of the server got lost.
-- Ebonhold's windows "Select an Echo" and "Choose Echo Spec" came back while a build was followed.
-- Two teleports to Kharanos after the Deadmines.
-- Typing "/" in Moo Chat hid what one types.
-- Moo Chat showed codes like {echo:12345:2} instead of the Echo that somebody has linked.
-- Words that ran out of tooltips, and smeared letters on golden buttons.
+Everything that was new before that: https://github.com/myAgentic/Moophistos-Addons/releases
 
 
 INSTALL
@@ -247,7 +198,7 @@ THE WINDOWS
 
 - All that's on your screen at the start is the small bar with Moophisto's heads, a tab for each module. A click opens that one in a simple
   window of its own, a second click closes it, and several can be open at once. The bar can be dragged by the bull at its end, folded up, or
-  turned so that it unfolds to another side.
+  turned so that it unfolds to another side. A right-click on that end has three looks: Moophisto's pictures, simple icons, or words.
 - "All modules" at the top of each window brings the overview: one window with a menu at its left that has everything. "One module at a time"
   at the end of that menu leads back. It's remembered which of the two you like, and the settings have a tick for it, too.
 - /bull closes all windows, and opens the same ones again.
@@ -295,10 +246,12 @@ that shows the game's or Ebonhold's own window, and the first page of the settin
 - Moomog. Pick a place, click a look to try it on, drag the character to turn it around. The button says what all changes cost together.
   "Whole sets" has the armor sets of the game, and a click puts all of one on. "Save what you see as a set" keeps your own ones under a name,
   up to 60, for all of your characters. /bull moomog.
-- My Echoes: what you have, what your build still lacks, and all that there are, with buttons to lock, to swap for an orb and to add one to
-  your build. /bull mine.
-- Ash tree: every skill with its price, your own steps in their order, and what you want next. A click picks it, nothing is bought without a
-  question. /bull ash.
+- My Echoes: what you have in this life, how far your build is, every Echo of your class, and your loadouts. Click one to see each of its
+  qualities, to lock it for your next life, to put it on your build, or to swap or upgrade it with orbs. /bull mine.
+- Ash tree: whole branches with one round end each. A click on the end picks everything that's missing on it, a click in the list next to the
+  map only a part of it. Nothing is bought by picking. "Buy" takes what you've picked, in your order, and "Max all" as much as you can pay,
+  the cheapest first. Both ask before. Soul Essence, Artisan Souls and the endless ones have tabs of their own, and "The whole web" is every
+  step on one map. /bull ash.
 - Affix forge: your gear, the affixes that fit, and "Enhance". It also learns affixes from old gear and makes legendary ones stronger with
   Marks of Torment. "Ask for affixes" writes to the world chat or your guild for the ones that your build wants and you don't know. Somebody
   who knows one can engrave it on a BoE of yours for 200g, you take it out again for 1,000g, and then you know it, too. /bull anvil.
@@ -361,7 +314,8 @@ At level 80 both go on the same way.
              "Near me" does the same.
   15 to 64   From level 15 on Spirit Healers have contracts. The first one is the Deadmines, from the healer at Sentinel Hill. After that
              it's always the one with the highest bonus. For Stranglethorn Vale Moophisto goes to Kurzen's men, in their camp east of the
-             Rebel Camp and in the cave behind it. For a dungeon it joins the random dungeon finder by itself, and leaves and joins again
+             Rebel Camp and in the cave behind it. For Hellfire Peninsula he teleports to Thrallmar, and goes to the Gan'arg in the mine
+             right northwest of it: first to its entrance, then into it. For a dungeon it joins the random dungeon finder by itself, and leaves and joins again
              until it's the right one, with 2 seconds each time for a No. Why: the finder pays Orbs of Lost Memories for a dungeon, 3 on
              Normal and more on every Torment up to X, and walking in pays none. It joins on the Torment that you're on. Your only click
              is the game's own Enter Dungeon. After ten tries it waits for you, and after a No it doesn't look again until you press "Use finder". "Walk in" goes to the entrance instead.
@@ -669,7 +623,8 @@ COMMANDS
 /bull echoes on    takes Echoes for you,  /bull echoes off  leaves them to you
 /bull torment 30   Torment XXX,  /bull torment normal  Normal
 /bull map          the map over the screen,  /bull map reset  puts it back into the middle
-/bull modules      the bar with the modules,  /bull tools  the one with the tools
+/bull modules      the bar with the modules,  /bull tools  the one with the tools,  /bull purse  the one with ashes, shards, orbs and essence
+/bull icons        how the bars look: Moophisto's pictures, simple icons, or words
 /bull ranks        MooRanks,  /bull artisan  the way to a Tormented Artisan,  /bull cooldowns  what can be made again
 /bull show         the pointer, or not.  /bull arrow  an arrow instead of Moophisto,  /bull reset  puts it into the middle
 /bull where        where you are and where Moophisto points. If he ever points the wrong way, send Moophisto that line.

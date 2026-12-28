@@ -13,6 +13,7 @@ local DEADMINES = 36
 local HILL, HILL_TIL = 4, 25            -- the waystone of Sentinel Hill with a Spirit Healer next to it, and up to which level the guide goes there
 local CLOSE = 150                       -- yards that you walk rather than take a waystone
 local BESIDE = 350                      -- yards around a waystone in which nobody is brought to it
+local INSIDE = 90                       -- so many yards around the middle of a mine you're in it
 local AGAIN = 25                        -- seconds until it tries a trip again that didn't happen
 local HALF_DAY = 43200
 local NEARBY = 400                      -- yards that are worth it for a call board
@@ -607,8 +608,10 @@ local function Crowd(zone, title, line, key)
   spot.how = "crowd"
 
   local button, stone = Trip(spot)
+  local far = spot.door and BN.Far(spot)
 
-  return { title = title, line = line, target = spot, button = button, stone = key and stone or nil, more = count > 1 and function() Elsewhere(count) end or nil, who = BN.Both(spot.who),
+  -- a mine lies behind rock, so the way leads to its entrance first
+  return { title = title, line = line, target = spot.door and (not far or far > INSIDE) and spot.door or spot, button = button, stone = key and stone or nil, more = count > 1 and function() Elsewhere(count) end or nil, who = BN.Both(spot.who),
     note = key and held.idle >= IDLE and "Nothing counts here. Try another place?" or nil, other = count > 1 and { "Another place", function()
       Elsewhere(count)
       BN.Level.Look()

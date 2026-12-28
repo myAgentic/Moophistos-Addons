@@ -3,8 +3,9 @@
 -- comes out of it is between those two, see Orders.lua.
 --
 -- Both lists travel through the hidden channel, see Channel.lua. Everybody has one place on each of them:
---   dp;<how many>;<gold for one>;<minutes since it was posted>;<shop things in the bags, like 31x1,29x2>;?       and dpgone;?
---   want;<gold for one DP, 0: ask>;<minutes since it was posted>;<what is needed, like 31x1,29x2>;?              and wantgone;?
+--   dp;<how many>;<gold for one>;<minutes since it was posted>;<shop things in the bags, like 31x1,29x2>;?p      and dpgone;?
+--   want;<gold for one DP>;<minutes since it was posted>;<what is needed, like 31x1,29x2>;?p                     and wantgone;?
+-- The p at the end says that it was said in the world chat with this price. The rules want that, see Public.lua, and without it nothing goes on the lists.
 
 local _, TP = ...
 
@@ -76,14 +77,14 @@ end
 Channel.Post("dp", function()
   local mine = Mine().dp
 
-  return TP.Offered(mine) and format("dp;%d;%d;%d;%s;?", mine.amount, mine.price, max(0, floor((time() - mine.since) / 60)),
+  return TP.Offered(mine) and format("dp;%d;%d;%d;%s;?p", mine.amount, mine.price, max(0, floor((time() - mine.since) / 60)),
     mine.show and TP.WriteGoods((TP.SpareGoods())) or "") or nil
 end)
 
 Channel.Post("want", function()
   local mine = Mine().want
 
-  return TP.Offered(mine) and format("want;%d;%d;%s;?", mine.price, max(0, floor((time() - mine.since) / 60)), mine.items) or nil
+  return TP.Offered(mine) and format("want;%d;%d;%s;?p", mine.price, max(0, floor((time() - mine.since) / 60)), mine.items) or nil
 end)
 
 -- it's on the list with this character now, or it isn't any more
@@ -108,24 +109,28 @@ function TP.PutDP(amount, price, show, only)
     return false, "How much gold do you want for one DP?"
   end
 
-  Mine().dp = { amount = amount, price = min(price, MOST_GOLD), show = show and true or false, since = time(), on = true, only = only }
+  Mine().dp = { amount = amount, price = min(price, MOST_GOLD), show = show and true or false, since = time(), on = true, only = only, said = Mine().dp and Mine().dp.said }
   Say("dp")
   TP.Changed()
 
   return true
 end
 
--- Puts your request on the list. items: page in the shop -> how many. price: gold for one DP, or 0 when sellers should say theirs. only: like above
+-- Puts your request on the list. items: page in the shop -> how many. price: gold for one DP, and the rules want an exact one. only: like above
 function TP.PutWant(items, price, only)
   local text = TP.WriteGoods(items)
+
+  price = max(0, min(floor(tonumber(price) or 0), MOST_GOLD))
 
   if text == "" then
     return false, "Pick what you need first."
   elseif Size(items) > THINGS then
     return false, format("%d different items is the most for one request.", THINGS)
+  elseif price < 1 then
+    return false, "How much gold do you pay for one DP? Ebonhold's rules want an exact price."
   end
 
-  Mine().want = { items = text, price = max(0, min(floor(tonumber(price) or 0), MOST_GOLD)), since = time(), on = true, only = only }
+  Mine().want = { items = text, price = price, since = time(), on = true, only = only, said = Mine().want and Mine().want.said }
   Say("want")
   TP.Changed()
 
@@ -220,7 +225,7 @@ function TP.Sellers(words)
   local list, mine = {}, Mine().dp
 
   if mine then
-    list[1] = { who = TP.name, mine = true, on = mine.on, only = mine.only, amount = mine.amount, price = mine.price, since = mine.since, show = mine.show,
+    list[1] = { who = TP.name, mine = true, on = mine.on, only = mine.only, amount = mine.amount, price = mine.price, since = mine.since, show = mine.show, said = mine.said,
       items = mine.show and (TP.SpareGoods()) or {} }
   end
 
@@ -256,7 +261,7 @@ function TP.Seekers(words)
   if mine then
     local items, dp = TP.ReadGoods(mine.items)
 
-    list[1] = { who = TP.name, mine = true, on = mine.on, only = mine.only, items = items, dp = dp, price = mine.price, since = mine.since }
+    list[1] = { who = TP.name, mine = true, on = mine.on, only = mine.only, items = items, dp = dp, price = mine.price, since = mine.since, said = mine.said }
   end
 
   for name, one in pairs(seekers) do
@@ -285,6 +290,10 @@ end
 
 function TP.Seller(name)
   return sellers[name]
+end
+
+function TP.Seeker(name)
+  return seekers[name]
 end
 
 -- who else asks for one of these things right now, for a seller who is left with them
@@ -329,7 +338,7 @@ Channel.On("dp", function(rest, sender)
 
   if amount and amount > 0 and amount <= MOST_DP and price > 0 and price <= MOST_GOLD and (sellers[sender] or Size(sellers) < LIST) then
     sellers[sender] = { who = sender, amount = amount, price = price, items = (TP.ReadGoods(goods)), since = Channel.Time() - min(minutes, 100000)
-      * 60, heard = GetTime(), away = Channel.Away() }
+      * 60, heard = GetTime(), away = Channel.Away(), public = match(rest, ";%?p") ~= nil }
     TP.Changed()
 
     return true
@@ -342,8 +351,10 @@ Channel.On("want", function(rest, sender)
 
   price, minutes = tonumber(price), tonumber(minutes)
 
-  if price and pieces > 0 and price <= MOST_GOLD and Size(items) <= THINGS and (seekers[sender] or Size(seekers) < LIST) then
-    seekers[sender] = { who = sender, items = items, dp = dp, price = price, since = Channel.Time() - min(minutes, 100000) * 60, heard = GetTime(), away = Channel.Away() }
+  -- older versions could leave the price out. The rules don't allow that, so such a request isn't shown any more.
+  if price and price > 0 and pieces > 0 and price <= MOST_GOLD and Size(items) <= THINGS and (seekers[sender] or Size(seekers) < LIST) then
+    seekers[sender] = { who = sender, items = items, dp = dp, price = price, since = Channel.Time() - min(minutes, 100000) * 60, heard = GetTime(), away = Channel.Away(),
+      public = match(rest, ";%?p") ~= nil }
     TP.Changed()
 
     return true

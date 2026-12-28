@@ -4,9 +4,10 @@
 local _, BN = ...
 
 local UI = BN.UI
-local format = string.format
+local format, gsub = string.format, string.gsub
 
 local SIZE, GAP = 32, 4                 -- the tabs of the bar
+local FLAME = 15                        -- the simple icon for the Torment
 
 local Modules = {}
 
@@ -49,6 +50,7 @@ local function Tab(parent, page)
   tab:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
   tab.icon = UI.Moo(tab, page.moo, 1, -1, SIZE - 2, "ARTWORK")
+  UI.Signs(tab, page.name, { tab.icon })
 
   -- open: a golden line below it, like at the bar of the Toolbelt
   tab.under = tab:CreateTexture(nil, "OVERLAY")
@@ -60,12 +62,20 @@ local function Tab(parent, page)
   -- running: a green dot. Something new: how much.
   tab.on = UI.Art(tab, "Dot", SIZE - 10, -2, 8, 8, "OVERLAY")
   tab.on:SetVertexColor(0.5, 0.85, 0.58)
-  tab.badge = UI.Fill(tab, 0.85, 0.42, 0.16, 1, "ARTWORK")
+  UI.Corner(tab.on, -2, -2)
+
+  -- what lies on top of the picture
+  local top = CreateFrame("Frame", nil, tab)
+
+  top:SetAllPoints()
+  tab.badge = UI.Fill(top, 0.85, 0.42, 0.16, 1, "ARTWORK")
   tab.badge:ClearAllPoints()
   tab.badge:SetPoint("TOPRIGHT")
   tab.badge:SetWidth(17)
   tab.badge:SetHeight(12)
-  tab.count = UI.Line(tab, "GameFontHighlightSmall", SIZE - 18, -1, 18, "CENTER")
+  tab.count = UI.Line(top, "GameFontHighlightSmall", SIZE - 18, -1, 18, "CENTER")
+  tab.count:ClearAllPoints()
+  tab.count:SetPoint("CENTER", tab.badge)
   UI.Tip(tab, page.title .. (page.second and " " .. page.second or ""), function()
     return BN.Tongue(page.tip) .. (page.has and "\n\n" .. BN.Tongue(page.has()) or "") .. (page.running and page.running() and "\n\n" .. UI.GREEN .. BN.Tongue("It's on right now.") .. "|r" or "") .. "\n\n" .. BN.Tongue(Modules.IsOpen(page) and
       "Click: closes it again." or "Click: opens it.") .. "\n" .. BN.Tongue("Right-click: switches this module off.")
@@ -73,12 +83,28 @@ local function Tab(parent, page)
 
   function tab:Draw()
     local open, count = Modules.IsOpen(page), page.badge and page.badge() or 0
+    local words, runs = BN.BarLook() == "text", page.running and page.running() and true or false
 
+    count = count > 99 and 99 or count
     self:Look(open and "tabon" or "quiet")
     UI.Show(self.under, open)
-    UI.Show(self.on, count == 0 and page.running and page.running())
-    UI.Show(self.badge, count > 0)
-    self.count:SetText(count > 0 and (count > 99 and "99" or count) or "")
+    UI.Show(self.on, count == 0 and runs and not words)
+    UI.Show(self.badge, count > 0 and not words)
+    self.badge:SetWidth(count > 9 and 17 or 11)
+    self.count:SetText(count > 0 and not words and count or "")
+
+    -- a word says the same with its color, and with a number behind it
+    if words then
+      local r, g, b = 0.9, 0.86, 0.92
+
+      if open then
+        r, g, b = 1, 0.83, 0.45
+      elseif runs then
+        r, g, b = 0.5, 0.88, 0.6
+      end
+
+      self:Say(count > 0 and " |cffff9a4c" .. count .. "|r" or "", r, g, b)
+    end
   end
 
   return tab
@@ -88,20 +114,44 @@ end
 local function Ladder(parent)
   local tab = UI.Button(parent, "", 0, 0, SIZE, function(self) BN.Torment.OpenList(self) end, "quiet", SIZE)
 
-  UI.Moo(tab, 15, 1, -1, SIZE - 2, "ARTWORK")
+  tab.short = function()
+    local short = BN.Torment.Short()
 
-  local back = UI.Fill(tab, 0.05, 0.03, 0.06, 0.82, "ARTWORK")
+    return short == "N" and "Normal" or short
+  end
+  UI.Signs(tab, "torment", { UI.Moo(tab, 15, 1, -1, SIZE - 2, "ARTWORK") })
+  -- a small flame, and the level below it
+  tab.glyph:SetVertexColor(1, 0.62, 0.22)
+  tab.glyph:SetWidth(FLAME)
+  tab.glyph:SetHeight(FLAME)
+  tab.glyph:ClearAllPoints()
+  tab.glyph:SetPoint("TOP", 0, -1)
 
-  back:ClearAllPoints()
-  back:SetPoint("BOTTOMLEFT", 1, 1)
-  back:SetPoint("BOTTOMRIGHT", -1, 1)
-  back:SetHeight(12)
-  tab.count = UI.Line(tab, "GameFontHighlightSmall", 0, -SIZE + 13, SIZE, "CENTER")
+  local top = CreateFrame("Frame", nil, tab)
+
+  top:SetAllPoints()
+  tab.back = UI.Fill(top, 0.05, 0.03, 0.06, 0.82, "ARTWORK")
+  tab.back:ClearAllPoints()
+  tab.back:SetPoint("BOTTOMLEFT", 1, 1)
+  tab.back:SetPoint("BOTTOMRIGHT", -1, 1)
+  tab.back:SetHeight(12)
+  tab.count = UI.Line(top, "GameFontHighlightSmall", 0, 0, SIZE, "CENTER")
+  tab.count:ClearAllPoints()
+  tab.count:SetPoint("BOTTOM", 0, 1)
   UI.Tip(tab, "Your Torment", function() return BN.Torment.Words() .. "\n\n" .. BN.Torment.Tip() end)
 
   function tab:Draw()
+    local look, waits = BN.BarLook(), BN.Torment.Waits()
+    local short = BN.Torment.Short()
+
     self:Look(MooLadder.IsOpen(self) and "tabon" or "quiet")
-    self.count:SetText((BN.Torment.Waits() and UI.EMBER or UI.GOLD) .. BN.Torment.Short() .. "|r")
+    UI.Show(self.back, look == "moo")
+    -- the small one only has room for the number
+    self.count:SetText(look ~= "text" and (waits and UI.EMBER or UI.GOLD) .. (look == "plain" and gsub(short, "^T(%d)", "%1") or short) .. "|r" or "")
+
+    if look == "text" then
+      self:Say("", 1, waits and 0.6 or 0.83, waits and 0.3 or 0.45)
+    end
   end
 
   return tab
@@ -145,8 +195,13 @@ function Modules.Dots(parent, x, y, size)
     end
   end
 
+  dots.points = {}
+
   for index = -1, 1 do
-    UI.Art(dots, "Dot", size / 2 - 2.5 + index * size / 4.4, 2.5 - size / 2, 5, 5, "OVERLAY"):SetVertexColor(1, 0.82, 0.45)
+    local point = UI.Art(dots, "Dot", size / 2 - 2.5 + index * size / 4.4, 2.5 - size / 2, 5, 5, "OVERLAY")
+
+    point:SetVertexColor(1, 0.82, 0.45)
+    dots.points[index + 2] = point
   end
 
   UI.Tip(dots, "More windows", "Friends and guild, Moomog, My Echoes, the ash tree, the affix forge, prestige, vendor and banks.")
@@ -182,12 +237,14 @@ end
 local function Build()
   -- at the upper edge of the screen, where neither the window nor the pointer is
   bar = UI.Strip({ name = "BullNecessitiesModules", place = "modules", old = 48 + (#BN.AllPages() + 1) * (SIZE + GAP), top = 4, size = SIZE, way = "modway", fold = "modfold", art = "Icon", wide = 19,
-    title = BN.TITLE, words = "A tab for every module. Drag the bar here. Click: closes all windows, and opens them again.", click = function() BN.Toggle() end, hide = function()
+    short = "BN", title = BN.TITLE, words = "A tab for every module. Drag the bar here. Click: closes all windows, and opens them again.", click = function() BN.Toggle() end, hide = function()
     Modules.Set(false)
     BN.Say("The bar with the modules is hidden. /bull modules brings it back, or the settings.")
   end, hint = "Right-click: hides the whole bar. /bull modules brings it back.", after = function() BN.FitWindow() end })
 
   bar.dots = Modules.Dots(bar.body, 0, 0, SIZE)
+  UI.Signs(bar.dots, "more", bar.dots.points)
+  bar.dots.glyph:SetVertexColor(1, 0.82, 0.45)
   bar.dots.Draw = function() end
   bar.ladder = Ladder(bar.body)
   Modules.Fill()
@@ -242,8 +299,12 @@ function Modules.Above(window)
 end
 
 local function Tabs()
-  for _, tab in ipairs(bar and bar:IsShown() and not bar.folded and bar.tabs or {}) do
-    tab:Draw()
+  if bar and bar:IsShown() and not bar.folded then
+    for _, tab in ipairs(bar.tabs) do
+      tab:Draw()
+    end
+
+    bar:Settle()
   end
 end
 

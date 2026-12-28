@@ -82,10 +82,12 @@ local ROOMS = { {
   "The windows",
   { "winsize", "Size of all windows", "For all of them that you haven't given a size of their own. Every window has a corner at its lower right: pull at it, and that one gets bigger or smaller. A right-click on the corner brings this size back.", low = 50,
     high = 200, step = 10, look = "%d%%" },
-  { "barsize", "Size of the two small bars", "The one with the modules, and the Toolbelt's.", low = 50, high = 200, step = 10, look = "%d%%" },
+  { "barsize", "Size of the small bars", "The one with the modules, the Toolbelt's, and the one with your ashes and shards.", low = 50, high = 200, step = 10, look = "%d%%" },
   { "overview", "All modules in one window", "With the menu at its left. Without the tick every module has a simple window of its own, and several can be open at once. The button \"All modules\" in each window does the same.",
     function(on) BN.SetOverview(on) end, function() return BN.opt.overview end },
   { "modules", "Bar with all modules", "A tab for every module, right on the screen. It folds up and can be dragged anywhere. /bull modules does the same." },
+  { "purse", "Bar with ashes, shards, orbs and essence", "What you can spend, always in sight. Drag it anywhere, and right-click it for more: upright, Artisan Souls, or without what this life has brought. /bull purse does the same." },
+  { "looks" },
   { "ways" },
   { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
   { "bell", "Messages from Moophisto", "When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself. "
@@ -191,13 +193,18 @@ local function Column(frame, list, x, y, width)
       UI.Tip(parts.home, "Spirit Healer for the teleport", "Where it brings you for the next contract. Kharanos has an inn right next to him, and in an inn you can change your Torment. Click for another "
         .. "one. When you don't have that waystone it's the next one of them that you have.")
       y = y - 20
+    elseif one[1] == "looks" then
+      UI.Line(frame, "GameFontHighlightSmall", x + IN, y - 4, width - IN - 164):SetText("Tabs of the bars")
+      parts.looks = UI.Drop(frame, x + width - 162, y, 162, BN.BARLOOKS, BN.BarLook, BN.SetBarLook, 18)
+      UI.Tip(parts.looks, "How the bars look", "The one with the modules, and the Toolbelt's: Moophisto's pictures, simple icons, or words. A right-click on the bull at the end of a bar shows the same list.")
+      y = y - 20
     elseif one[1] == "ways" then
       UI.Line(frame, "GameFontHighlightSmall", x + IN, y - 4, width - IN - 220):SetText("Unfold")
 
       for index, way in ipairs({ "modway", "barway" }) do
         parts[way] = UI.Button(frame, "", x + width - 222 + (index - 1) * 112, y, 110, function() BN.TurnStrip(way) end, "quiet", 18)
         UI.Tip(parts[way], way == "modway" and "Bar with all modules" or "Bar with the tools of the Toolbelt",
-          "Where its tabs unfold: right, down, left or up. Click for the next one. A right-click on the picture at the bar does the same.")
+          "Where its tabs unfold: right, down, left or up. Click for the next one. A right-click on the end of the bar has all of them, too.")
       end
 
       y = y - 20
@@ -446,6 +453,7 @@ function page.refresh()
   end
 
   parts.home:Words(HomeWord())
+  parts.looks:Refresh()
   parts.modway:Words(BN.Speak("Modules: %s", BN.WayWord("modway")))
   parts.barway:Words(BN.Speak("Tools: %s", BN.WayWord("barway")))
 

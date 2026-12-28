@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.3
+Moophisto's Tradesman Panel 1.5.4
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,27 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.5.4
+
+- The DP market follows Ebonhold's rules by itself. The GMs want the exact price for things from the shop in a public channel before anybody
+  agrees on anything in whispers. So one click does both now: it says your offer or your request in the world chat, with its exact price, and
+  as soon as the server has shown that line, it's on the list. You see the line before you click. When you aren't in the world chat, the trade
+  chat of a city counts, too.
+- A request needs a price now: what you pay for one DP. What sellers want is filled in as a start. "Sellers say their price" is gone, because
+  naming one in private is what the rules forbid.
+- An order always goes by a price that one of you has said in public. The agreement that both panels write down begins with it: who has said
+  it, when, and in which words. It's in the ticket for the GMs, too, if you ever need one.
+- Another price, or more than you've said, has to be said again. Less doesn't. After three days it has to be said again in any case.
+- "not public" in a list: that player has an older version, and his price wasn't in the world chat yet, as far as your panel has heard. It
+  can't be ordered before that. "Ask for it in /world" writes him a friendly whisper about it.
+- The same goes for things from the shop on the player market, and for services that are about DP. A service can also be paid with things from
+  the shop now: choose "DP in shop items" next to the gold, and say how many.
+- Offers from before this version are off the lists until you've said them once. The chat tells you which ones: open the post, and press "Say
+  it in /world".
+- "Send to /world": a line with something new in it can go out after 30 seconds. The same words still wait for three minutes. And the panel
+  says so when the server hasn't taken a line.
 
 
 NEW IN 1.5.3
@@ -106,7 +127,8 @@ Home           What's worth doing right now, the most gold at the top: collect m
 DP market      Donation Points for gold, see below. It's the golden line. "TP to Dalaran" on that page takes you to the meeting.
                "Send to /world" under your own offers, here, on the player market and on the services list, writes an ad for you and sends it
                to the world chat: what it is, how much, and the price. Its tooltip shows the line before. The same one can go out again after
-               three minutes, because Ebonhold doesn't allow spam.
+               three minutes, because Ebonhold doesn't allow spam. For things from the shop that line isn't an ad but what the rules
+               want, see below.
 Player market
   WTB and WTS  What players want from each other and what they sell, straight from player to player. "For you" shows requests for things
                that you have on any of your characters, and offers from your wishlist. A right-click on a line prepares the whisper. "I want
@@ -225,11 +247,13 @@ price goes by the same number, and so do the Max price of a lasso and Clean up.
 THE DP MARKET
 
 - Your offer of DP and your request count for all of your characters, or for the single one that you choose in the form.
-- DP sellers say how many Donation Points they'd spend for others, and how much gold they want for one. Buyers put up a request: they pick
-  the items from Ebonhold's shop, how many of each, and what they pay for one DP if they like. Then one orders from the other, or offers to
-  get it.
-- Before every offer, request, order and yes the terms come up, with a link to the GMs' post: a deal is a deal, and whoever backs out of an
-  agreed trade, doesn't pay or doesn't deliver gets punished like a thief, up to a ban.
+- DP sellers say how many Donation Points they'd spend for others, and how much gold they want for one. Buyers put up a request: they pick the
+  items from Ebonhold's shop, how many of each, and what they pay for one DP. Then one orders from the other, or offers to get it, for exactly
+  that price.
+- Prices are public, because Ebonhold's rules want that. What you put up is said in the world chat with the same click, and only then it's on
+  the list. The rule itself is one click away in the terms: "The rule about prices".
+- Before every offer, request, order and yes the terms come up, with links to both posts of the GMs: prices are public, a deal is a deal, and
+  whoever backs out of an agreed trade, doesn't pay or doesn't deliver gets punished like a thief, up to a ban.
 - An order is agreed when both have said yes and both panels have confirmed it. The seller shouldn't buy anything before that, because the
   shop takes nothing back. An agreed order is only off when both say so. As long as the other panel hasn't confirmed your yes, you can take
   it back.

@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, and own windows for vendors, banks, friends, looks and affixes. Has the three addons below as modules | 1.3.5 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, and own windows for Echoes, the ash tree, vendors, banks, friends, looks and affixes. Has the three addons below as modules | 1.3.6 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -18,7 +18,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 | Name | What it does | Version | Download |
 |---|---|---|---|
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.2 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.3 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.4 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.5 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
@@ -63,9 +63,11 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 - **By the Tomes:** whole builds with Echoes, talents, skills, gear, affixes and stats, and the glyphs of those who have told theirs, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up, banishes what you don't want, and locks the important ones for your next life. Share yours with a code, or ask a player nearby what they play.
 - **Affixes with a button on every line:** "Enhance" puts one that you know on your item in the same slot that the build shows, "Learn" takes it from a piece in your bags, and "Buy" opens the auction house and shows everything that has it at rank V. "Enhance all" does it for everything that you know. It always asks first, with the item and the price.
 - **Builds of real players:** 507 of them come along, for all ten classes, with a list of the ten best of each class. Newer ones come in while you play.
-- **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it does that by itself at level 80.
+- **My Echoes:** what you have in this life, how far your build is, and every Echo of your class, with a search that also knows what an Echo does. A click on one shows each of its qualities and where its tome drops. There you lock it for your next life, put it on your build, or switch its tome off. Ebonhold's loadouts are there, too: play another one, rename it, or open one more.
+- **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it does that by itself at level 80. By hand you swap one with as many orbs as you like, several in one go, or upgrade a stack for 250 or 500.
 - **Real talents and glyphs:** many level 80 players tell each other theirs through a hidden channel. This addon listens, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player. When nobody has told the glyphs of a build, it says so.
-- **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them. The whole tree is there as a map, too, with your next steps in numbers.
+- **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them.
+- **Ash tree, one click per branch:** each branch has one round end, and a click on it picks everything that's still missing on the way there. "Max all" buys as much as you can pay, the cheapest step first, after a question. Soul Essence and Artisan Souls have a map of their own, and the endless ones a list. The whole web is still there for those who like it.
 - **Affix forge:** every affix with your rank, where you wear it and where it drops. Enhance and learn in the same window.
 - **Pick your modules:** each one can be switched off, and for each window you choose between Moophisto's and Ebonhold's own.
 - **Ask for affixes:** for what your build is missing, a question in the world chat or to your guild. Say how much gold you pay, or leave it empty and they tell you a price. You see the line before, and one click sends it.
@@ -77,7 +79,9 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 
 ![Moo's Web: every Echo from level 2 to 80 as a knot on a spider web, and past lives in a list](docs/bull-web.png)
 
-![The ash tree as a map: what you have in gold, and the next nine steps with numbers](docs/bull-ash.png)
+![My Echoes: what this life has, which of it the build wants, and what one Echo does in each of its qualities](docs/bull-echoes.png)
+
+![The ash tree as whole branches: a round end for each one, how many of its steps you have, and the same branches as a list with the cheapest one first](docs/bull-ash.png)
 
 ### 🪟 Windows in the place of the old ones
 
@@ -100,7 +104,11 @@ They come up by themselves. Each has a button that shows the old one, and a tick
 - **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back. It counts the letters while you type, and what's too long for one message goes out as two, or as many as it takes.
 - **One talk with a player on all of their characters:** one asks, the other one says yes, and from then on messages find the character that's online, on both sides. Nobody hears the names of your characters without your yes.
 - **Every window as big as you like:** pull at its lower right corner. The settings have one size for all of them, too.
+- **The small bars in three looks:** Moophisto's pictures, simple icons, or just words. A right-click on the bull at the end of one switches between them.
+- **What you can spend, always in sight:** a small bar with your ashes, shards, orbs and essence. Drag it anywhere, and click a number to spend it.
 - **Modules:** [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
+
+![The small bars with Moophisto's pictures, with simple icons and with words, and the one with ashes, shards, orbs and essence](docs/bull-bars.png)
 
 ### Good to know
 
@@ -262,10 +270,11 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 
 ![The DP market: sellers with their reviews, how many DP they have, and how much gold they want for one](docs/tradesman-panel-dp-market.png)
 
-- **You want something from the shop?** Pick the items and how many of each. Order them from a DP seller, or put up a request and let sellers come to you.
+- **Prices are public, the way the server's rules want it.** One click says your offer or your request in the world chat with its exact price, and then it's on the list. An order always goes by a price that was said in public, and the panel writes down who said it and when.
+- **You want something from the shop?** Pick the items, how many of each, and what you pay for one DP. Order them from a DP seller, or put up a request and let sellers come to you.
 - **You have Donation Points?** Say how many you'd spend for others and how much gold you want for one. A shopping list shows what to buy for whom, with a button that opens each item's page in your browser.
 - **Nobody pays in advance.** The seller buys the items, you meet, and gold and items change hands in the trade window. The panel puts your side in and says if theirs is right. It never accepts for you. "TP to Dalaran" takes you to the meeting.
-- **A deal is a deal.** Before every offer, order and yes the terms come up, with a link to the GMs' post: whoever backs out of an agreed trade gets punished like a thief, up to a ban. Both panels write down what was agreed on and what has changed hands. If something goes wrong, "Report" turns that into a ticket for the GMs.
+- **A deal is a deal.** Before every offer, order and yes the terms come up, with links to the GMs' posts: whoever backs out of an agreed trade gets punished like a thief, up to a ban. Both panels write down what was agreed on and what has changed hands. If something goes wrong, "Report" turns that into a ticket for the GMs.
 - **Reviews:** after an order both can review each other, and everybody with the panel sees that.
 
 ### 🐂 Everything else
@@ -288,7 +297,7 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **Find it yourself:** who drops a tome, how often, and about how many runs that is. It stays in view and counts your tries.
 - **Mail and gold:** one click takes everything out of all mails, more than 50 as well, or only one kind, like sales.
 - **Direct deals:** ask a seller if they'd skip the auction house. You split the 15% that it would keep.
-- **Services:** players offer runs, Torment unlocks and crafting for gold, up to three posts each. "Send to /world" writes the ad for the world chat, for DP and things that you sell, too.
+- **Services:** players offer runs, Torment unlocks and crafting, for gold or for things from the shop, up to three posts each. "Send to /world" writes the ad for the world chat, for things that you sell, too.
 - **Clean up:** gray items, tomes you know, quest items from below level 80, and everything that a vendor pays more for.
 - **Walkthrough:** 20 short tours that point at the real buttons.
 

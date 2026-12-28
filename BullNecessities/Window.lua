@@ -640,7 +640,7 @@ function BN.Parts(name)
     others[#others + 1] = one.go and one.tab or nil
   end
 
-  return setmetatable({ page = page and page.frame, line = window and window.key == "all" and page.tab or nil, menu = menu, others = BN.opt.overview and others or BN.Modules.Others(), bar = BN.Modules.Frame(), dots = window and window.dots or BN.Modules.Frame() and BN.Modules.Frame().dots, torment = window and window.torment, wheel = window and
+  return setmetatable({ page = page and page.frame, line = window and window.key == "all" and page.tab or nil, menu = menu, others = BN.opt.overview and others or BN.Modules.Others(), bar = BN.Modules.Frame(), purse = BN.Purse.Frame(), dots = window and window.dots or BN.Modules.Frame() and BN.Modules.Frame().dots, torment = window and window.torment, wheel = window and
     window.wheel, foot = window and window.footer, walk = window and window.walk, all = window and (window.more or window.less) }, { __index = page and page.parts and page.parts() or nil })
 end
 
@@ -787,6 +787,8 @@ local HELP = {
   { "cooldowns", "shows what can only be made once a day, for all of your characters, and what can be taken apart" },
   { "tools", "shows or hides the bar with all tools of the Toolbelt" },
   { "modules", "shows or hides the bar with all modules" },
+  { "purse", "shows or hides the bar with your ashes, shards, orbs and essence" },
+  { "icons", "changes how the bars look: Moophisto's pictures, simple icons, or words" },
   { "echoes on", "takes the Echoes of your build for you, /bull echoes off leaves them to you" },
   { "prestige", "shows how far you are, and what's worth doing before a prestige" },
   { "anvil", "opens the affix forge: put affixes on your gear, or learn them" },
@@ -938,6 +940,8 @@ local COMMANDS = {
   torment = function(rest) BN.Torment.Command(rest) end,
   tool = function() BN.Tools.SetBar(not BN.Tools.BarIsOn()) end,
   module = function() BN.Modules.Set(not BN.opt.modules) end,
+  purse = function() BN.Purse.Set(not BN.opt.purse) end,
+  icon = function() BN.NextBarLook() end,
   web = function() BN.OpenPage("web", "web") end,
   live = function() BN.OpenPage("web", "web") end,
   farm = function(rest) BN.OpenPage("farm", rest ~= "" and rest or nil) end,

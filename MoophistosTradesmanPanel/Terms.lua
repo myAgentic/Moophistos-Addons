@@ -64,15 +64,17 @@ end
 -- The terms
 
 local terms
+local HIGH = 432                        -- without a warning
 
-local TEXT = "|cffffd1001.|r A deal is a deal. Whoever backs out of an agreed trade, doesn't pay or doesn't deliver gets punished by the GMs "
-  .. "like a thief, up to a ban.\n\n|cffffd1002.|r The shop doesn't take anything back. The seller only buys after both have said yes, and then "
-  .. "it's final.\n\n|cffffd1003.|r The GMs ask you to document what you agree on. This panel writes it down for both of you, and it goes out "
-  .. "as a whisper, so it's in the server's log, too.\n\n|cffffd1004.|r If somebody breaks the deal, the button Report makes a ticket for the "
+local TEXT = "|cffffd1001.|r Prices are public. The rules want the exact price for things from the shop in the world chat first, and nobody may "
+  .. "haggle about it in whispers. So this panel says it there for you, and an order always goes by a price that was public.\n\n|cffffd1002.|r A deal is a deal. Whoever backs out of an agreed trade, doesn't pay or doesn't deliver gets punished by the GMs "
+  .. "like a thief, up to a ban.\n\n|cffffd1003.|r The shop doesn't take anything back. The seller only buys after both have said yes, and then "
+  .. "it's final.\n\n|cffffd1004.|r The GMs ask you to document what you agree on. This panel writes it down for both of you, and it goes out "
+  .. "as a whisper, so it's in the server's log, too.\n\n|cffffd1005.|r If somebody breaks the deal, the button Report makes a ticket for the "
   .. "GMs out of it. Afterwards you can review each other. Reviews count for all characters of a player, so others see which ones are yours."
 
 local function BuildTerms()
-  terms = UI.Popup("TradesmanPanelTerms", 540, 382, "")
+  terms = UI.Popup("TradesmanPanelTerms", 540, HIGH, "")
   UI.Rim(terms)                         -- all small windows of the DP market have the golden frame
   terms.icon = UI.Icon(terms, 24, -52, 44)
   terms.icon:SetTexture("Interface\\Icons\\INV_Scroll_06")
@@ -81,9 +83,13 @@ local function BuildTerms()
   terms.what:SetHeight(28)
   terms.what:SetJustifyV("TOP")
   UI.Label(terms, "GameFontHighlightSmall", 24, -114, 492):SetText(TEXT)
-  UI.Quiet(UI.Push(terms, "Read the GMs' post", 24, -276, 170, function() TP.OpenLink(TP.RULES, "The GMs' post about trades") end))
-  UI.Label(terms, "GameFontDisableSmall", 206, -281, 310):SetText("On the Ebonhold Discord, September 17, 2026")
-  terms.warn = UI.Label(terms, "GameFontHighlightSmall", 24, -306, 492)
+  UI.Quiet(UI.Push(terms, "The rule about prices", 24, -326, 158, function() TP.OpenLink(TP.PUBLIC, "The GMs' rule about prices") end))
+  UI.Quiet(UI.Push(terms, "The GMs' post about theft", 188, -326, 176, function() TP.OpenLink(TP.RULES, "The GMs' post about trades") end))
+  UI.Label(terms, "GameFontDisableSmall", 376, -331, 150):SetText("On the Ebonhold Discord")
+  terms.line = UI.Label(terms, "GameFontHighlightSmall", 24, -356, 492)
+  terms.line:SetHeight(40)
+  terms.line:SetJustifyV("TOP")
+  terms.warn = UI.Label(terms, "GameFontHighlightSmall", 24, -356, 492)
 
   -- the lower part goes along with the lower edge, because a warning takes some room above it
   local low = CreateFrame("Frame", nil, terms)
@@ -103,8 +109,8 @@ local function BuildTerms()
   terms:SetScript("OnHide", function() TP.FaceIsOn(terms, false) end)
 end
 
--- what: what you're about to do. yes: the text on the button. run: does it. worries: what to know before that, a list of sentences
-function TP.Terms(what, yes, run, worries)
+-- what: what you're about to do. yes: the text on the button. run: does it. worries: what to know before that, a list of sentences. line: what goes into the world chat with that click
+function TP.Terms(what, yes, run, worries, line)
   if not terms then
     BuildTerms()
   end
@@ -113,7 +119,13 @@ function TP.Terms(what, yes, run, worries)
   terms.what:SetText(what)
   terms.go:SetText(yes)
   terms.warn:SetText(worries and #worries > 0 and UI.ORANGE .. table.concat(worries, "\n") .. "|r" or "")
-  terms:SetHeight(382 + (worries and #worries > 0 and #worries * 14 + 6 or 0))
+  terms.line:SetText(line and format("%sThis goes into the world chat:|r %s", UI.GOLD, line) or "")
+
+  local more = line and 46 or 0
+
+  terms.warn:ClearAllPoints()
+  terms.warn:SetPoint("TOPLEFT", 24, -356 - more)
+  terms:SetHeight(HIGH + more + (worries and #worries > 0 and #worries * 14 + 6 or 0))
   terms.agree:SetChecked(false)
   UI.Enable(terms.go, false)
   terms:Show()
