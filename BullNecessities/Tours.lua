@@ -139,7 +139,7 @@ BN.TOURS = {
     { at = { "travel" }, title = "Get there", text = "The nearest waystone that you have for the zone that you look at." },
     { at = { "search" }, title = "Look for one", text = "By its name, by a creature or by a zone." },
     { at = { "week" }, title = "What the week brings", text = "Every five turn-ins are a cache, and every twenty an elixir. Hold the mouse on the bars." },
-    { at = { "wheel" }, title = "Dungeons and raids", text = "A dungeon's daily and weekly contracts are taken once you're inside, and those for raids at level 80. What works once per account always asks first. The settings have a tick for each." },
+    { at = { "wheel" }, title = "Dungeons and raids", text = "The daily and weekly contracts for a dungeon or a raid are taken once you're inside it. What works once per account always asks first. The settings have a tick for each." },
   } },
   { name = "level", title = "Moovelong: level 1 to 80", page = "level", steps = {
     { at = { "way" }, title = "Your way to level 80", text = "\"Full bonus\" takes contracts from the Spirit Healer on the way, for up to +400% on the ashes that you offer at the end. \"Only fast\" is one dungeon after the other, without contracts." },

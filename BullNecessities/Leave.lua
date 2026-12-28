@@ -1,6 +1,8 @@
 -- When you leave a dungeon, what the call board wanted from it and didn't get is given up, however far it was. Otherwise it sits in your quest log for good. When this addon takes you out it goes back
 -- before that, because behind the loading screen the next dungeon may be on already. When you've left by yourself the bar says it first, with a No that counts for good, and gives way to whatever is more
 -- urgent. The finder waits for it before it joins again. What's done isn't touched, it gets turned in (Board.lua).
+--
+-- A raid is left and entered again in one evening, and some of its contracts take several bosses. So there only what you haven't begun with goes back, half a minute after you've left, and it comes again in there.
 
 local _, BN = ...
 
@@ -16,6 +18,8 @@ local FIGHT = 30                        -- and so long it waits for the end of a
 local LATER = 1.5                       -- seconds until it looks whether one is really gone
 local TRIES = 5                         -- how often it tries, because in a loading screen that can get lost
 local SETTLED, FOUND = 8, 40            -- seconds after a loading screen: things have settled, and nothing more comes to light
+local OUTSIDE = 30                      -- so many seconds outside of a raid, because you may only be on your way back in
+local DUNGEON, RAID = 1, 2              -- the board's kinds
 
 local since = 0                         -- when the last loading screen was over
 local first                             -- since when something waits to be given up
@@ -23,10 +27,10 @@ local busy = 0                          -- until when some of them are on their 
 local going = {}                        -- number of a contract -> until when it's one of those
 
 -- BN.me.visit is the dungeon that you're in, BN.me.visited are those that you've left with something open: { id = its map, wing, name, bosses = { name = true }, back = it's not the first
--- time }. BN.me.kept[number of a contract] = you've said that it stays.
+-- time }. BN.me.raid is the raid that you're in or that you've left, see Raids.Now. BN.me.kept[number of a contract] = you've said that it stays.
 
--- the board's contracts for dungeons that are in your quest log and not done
-local function Open()
+-- the board's contracts for dungeons, or for raids, that are in your quest log and not done
+local function Open(kind)
   local list, quests, kept = {}, BN.Quests(), BN.Under(BN.me, "kept")
 
   -- right after the login the game can say that you have none
@@ -37,7 +41,7 @@ local function Open()
   for id, quest in pairs(quests) do
     local one = BN.Contract(id)
 
-    if one and one.category == 1 and not quest.done and not kept[id] and (going[id] or 0) < GetTime() and BN.State(one) == BN.TAKEN then
+    if one and one.category == (kind or DUNGEON) and not quest.done and not kept[id] and (going[id] or 0) < GetTime() and BN.State(one) == BN.TAKEN then
       list[#list + 1] = one
     end
   end
@@ -309,17 +313,11 @@ local function Offer()
   end })
 end
 
--- Until 1.3.1 this addon took every contract that the board had for a dungeon, wherever you were. As long as you haven't begun with one of those it goes back, once, and comes again by itself when you're in its
--- dungeon.
-local function Early()
-  local waited, list = GetTime() - since, {}
+-- Those that you haven't begun with. Only somebody with a call board in the Toolbelt gets them again in there.
+local function Untouched(kind)
+  local list = {}
 
-  if BN.me.early or IsInInstance() or waited < SETTLED or not BN.Does("dungeons") then
-    BN.StopSoon("early")
-    return
-  end
-
-  for _, one in ipairs(BN.Owns("callboard") and Open() or {}) do
+  for _, one in ipairs(BN.Owns("callboard") and Open(kind) or {}) do
     local begun = BN.OnlyOnce(one)
 
     for _, part in ipairs(BN.Quest(one.questId).parts) do
@@ -329,27 +327,100 @@ local function Early()
     list[#list + 1] = not begun and one or nil
   end
 
+  return list
+end
+
+-- Until 1.3.1 this addon took every contract that the board had for a dungeon, wherever you were, and until 1.3.6 those for raids. As long as you haven't begun with one of those it goes back, once, and
+-- comes again by itself when you're in there.
+local EARLY = {
+  { key = "early", tick = "dungeons", kind = DUNGEON, what = "dungeon contract", say = "Given back to the call board: %s. From now on a dungeon's contracts only come once you're in that dungeon." },
+  { key = "earlyRaids", tick = "raids", kind = RAID, what = "raid contract", say = "Given back to the call board: %s. From now on a raid's contracts only come once you're in that raid." },
+}
+
+local function Early(it)
+  local waited = GetTime() - since
+
+  if BN.me[it.key] or IsInInstance() or waited < SETTLED or not BN.Does(it.tick) then
+    BN.StopSoon(it.key)
+    return
+  end
+
+  local list = Untouched(it.kind)
+
   if #list == 0 then
-    BN.StopSoon("early")
-    BN.me.early = waited > FOUND or nil
+    BN.StopSoon(it.key)
+    BN.me[it.key] = waited > FOUND or nil
     return
   end
 
-  local text = "Giving back " .. BN.Plural(#list, "dungeon contract")
+  local text = "Giving back " .. BN.Plural(#list, it.what)
 
-  if BN.HasSoon("early") then
-    BN.SoonText("early", text, "you get them again in there")
+  if BN.HasSoon(it.key) then
+    BN.SoonText(it.key, text, "you get them again in there")
     return
   end
 
-  BN.Soon({ key = "early", lazy = 0, text = text, why = "you get them again in there", more = BN.Titles(list) .. ".", seconds = 2 * CALM, can = function()
+  BN.Soon({ key = it.key, lazy = 0, text = text, why = "you get them again in there", more = BN.Titles(list) .. ".", seconds = 2 * CALM, can = function()
     return not UnitAffectingCombat("player"), "Not during a fight"
   end, run = function()
-    BN.me.early = true
-    BN.Say("Given back to the call board: %s. From now on a dungeon's contracts only come once you're in that dungeon.", BN.Titles(list))
+    BN.me[it.key] = true
+    BN.Say(it.say, BN.Titles(list))
     Drop(list, 1)
   end, stop = function()
-    BN.me.early = true
+    BN.me[it.key] = true
+    BN.Say("They stay in your quest log.")
+  end })
+end
+
+-- What's still open for the raid that you've left, as far as you haven't begun with it
+local function OfRaid(raid)
+  local list = {}
+
+  for _, one in ipairs(Untouched(RAID)) do
+    list[#list + 1] = BN.Raids.About(one, raid) and one or nil
+  end
+
+  return list
+end
+
+local function AfterRaid()
+  local raid, waited = BN.me.raid, GetTime() - since
+
+  if not raid or IsInInstance() or waited < OUTSIDE or not BN.me.earlyRaids then
+    BN.StopSoon("raid")
+    return
+  end
+
+  local list = OfRaid(raid)
+
+  if #list == 0 then
+    BN.StopSoon("raid")
+    BN.me.raid = waited < OUTSIDE + FOUND and raid or nil
+    return
+  end
+
+  local text, why = "Giving back " .. BN.Plural(#list, "raid contract"), format("you've left %s", raid.name)
+
+  if BN.HasSoon("raid") then
+    BN.SoonText("raid", text, why)
+    return
+  end
+
+  BN.Soon({ key = "raid", lazy = 0, text = text, why = why, more = BN.Titles(list) .. ".", seconds = CALM, can = function()
+    return not UnitAffectingCombat("player"), "Not during a fight"
+  end, run = function()
+    list, BN.me.raid = OfRaid(raid), nil
+
+    if list[1] then
+      BN.Say("Given back, because you've left %s: %s. You get them again in there.", raid.name, BN.Titles(list))
+      Drop(list, 1)
+    end
+  end, stop = function()
+    for _, one in ipairs(OfRaid(raid)) do
+      BN.Under(BN.me, "kept")[one.questId] = true
+    end
+
+    BN.me.raid = nil
     BN.Say("They stay in your quest log.")
   end })
 end
@@ -368,16 +439,23 @@ local function Look()
     Inside(here)
   end
 
+  BN.me.raid = BN.Raids.Now(BN.me.raid) or BN.me.raid
+
   if not Gives() then
     BN.StopSoon("leave")
-    BN.me.visited = nil
+    BN.StopSoon("raid")
+    BN.me.visited, BN.me.raid = nil, nil
     return
   elseif not here then
     Outside()
   end
 
   Offer()
-  Early()
+  AfterRaid()
+
+  for _, it in ipairs(EARLY) do
+    Early(it)
+  end
 end
 
 -- Is something of the last dungeon still on its way back to the board, or about to be? The finder waits for that.

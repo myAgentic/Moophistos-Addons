@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.3.6 Beta
+Bull Necessities by Moophisto 1.3.7 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,17 @@ Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, M
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.3.7 BETA
+
+- The call board's contracts for raids are only taken once you're inside that raid, and only those for that very one. Until now it took up to
+  eight of them as soon as you were level 80, wherever you were.
+- The ones that it has taken out in the world go back to the board by themselves, once, as far as you haven't begun with them. The bar says it
+  first, and a No keeps them.
+- When you've left a raid, what you haven't begun with there goes back, too. It comes again when you're in there the next time.
+- With a call board in your Toolbelt, the question about Torment contracts that work once per account comes in the raid or the dungeon that
+  they're for, and not in the middle of the world any more.
 
 
 NEW IN 1.3.6 BETA
@@ -163,7 +174,7 @@ Want to decide each time? Tick "Wait for my click before each step", on the firs
 Yes. In the game's key bindings you can set a key for Yes and one for No.
 
   On from the start     the Echoes of the build that you follow, turning in whatever is done at the call board, taking contracts there while
-                        a route is on, daily and weekly contracts for the dungeon that you're in and for raids, the contract at the Spirit
+                        a route is on, daily and weekly contracts for the dungeon or the raid that you're in, the contract at the Spirit
                         Healer and the teleport to the next one, joining the dungeon finder for a dungeon contract, giving up a dungeon's
                         unfinished board contracts when you leave it, and the guide's quests
   Off until you say so  buying the skill tree, because that can't be taken back, swapping Echoes with orbs, learning talents, and selling
@@ -293,9 +304,10 @@ MOO'S ROUTES
   The bar says "Call board" then. "Spirit Healer" is about the other kind of contract, and of those you can only have one at a time.
 - Take the tick out of a contract that you don't like. Those that want materials or pay very little at your level have none from the start,
   and their tooltip says why. The search finds contracts by name, creature or zone.
-- Daily and weekly contracts for dungeons and raids are taken by themselves: a dungeon's once you're inside it, the raid ones at level 80.
-  Without a call board in your Toolbelt both are taken at a board. Ten places in your quest log stay free for everything else. The settings
-  have a tick for each of the two.
+- Daily and weekly contracts for dungeons and raids are taken by themselves once you're inside, and only those for that very place. Ten places
+  in your quest log stay free for everything else, three in a raid. When you've left a raid, what you haven't begun with goes back to the
+  board, and it comes again in there. Without a call board in your Toolbelt a dungeon's are taken at a board, and those for raids only by
+  hand. The settings have a tick for each of the two.
 
 
 MOOVELONG

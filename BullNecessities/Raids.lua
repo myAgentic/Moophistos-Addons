@@ -3,7 +3,8 @@
 -- tomorrow.
 --
 -- When: whoever has a call board in the Toolbelt gets a dungeon's contracts once he's in that dungeon, and not a moment before. Everybody else has to take them at a board, before he goes in, and there it's
--- all that fit his level. Those for raids come at level 80, anywhere with the Toolbelt's. In a dungeon or a raid only those for this very place are taken, all others wait until you're out.
+-- all that fit his level. A raid's contracts only come in that raid, whatever he has: out in the world his quest log would be full of raids that he may never see. What he hasn't begun with goes back when
+-- he has left the raid (Leave.lua). Without a call board in the Toolbelt they're only taken by hand.
 --
 -- What works once for your whole account is another matter, whichever character does it. So that's never taken without a question. The one for the Torment contracts only names those that
 -- you can finish where you are, on the Torment that you play.
@@ -20,13 +21,19 @@ local LOOK = 2                          -- seconds between two looks
 local NAMES = 8                         -- so many names fit into the question
 local AGAIN = 20 * 3600                 -- so long a No counts for the same place and the same Torment
 local ROOM = 10                         -- places in your quest log that stay free for everything else
-local MOST = 8                          -- so many of them can be raids, the others are for dungeons
+local SPARE = 3                         -- in a raid so few, because one doesn't need any others there
+-- a contract with such words counts in every raid, whatever language the game has
+local EVERY = { "raid boss", "raid night", "boss de raid", "schlachtzugsboss", "jefe de banda", "jefes de banda" }
 local LEFT = 20 * 3600                  -- so long one that you've left a dungeon with isn't taken again just like that
 local WORTH = 40                        -- a contract with fewer points than this isn't worth a question here
 
 local Raids = {}
 
 BN.Raids = Raids
+
+local function Text(one)
+  return format("%s %s", one.title or "", one.objectives or "")
+end
 
 local asking                            -- what the question that's open is about
 local dismiss                           -- and what a No to it does, when it's more than usual
@@ -45,7 +52,7 @@ end
 
 -- which Torment a contract asks for: "The Nexus in Torment III" is 3
 function BN.TormentOf(one)
-  local text = format("%s %s", one.title or "", one.objectives or "")
+  local text = Text(one)
 
   return MooLadder.FromRoman(match(text, "Torment ([IVXLC]+)")) or tonumber(match(text, "Torment (%d+)"))
 end
@@ -62,6 +69,47 @@ function BN.InRaid()
   return inside and kind == "raid" and (GetInstanceInfo()) or nil
 end
 
+-- The raid that you're in: { name, bosses = { name = true } }, or nil. The server says who its bosses are, some of them a little later. old: what's known of it already.
+function Raids.Now(old)
+  local name = BN.InRaid()
+
+  if not name then
+    return nil
+  end
+
+  local raid = old and old.name == name and old or { name = name, bosses = {} }
+  local _, bosses = BN.BossList()
+
+  for _, boss in ipairs(bosses or {}) do
+    raid.bosses[boss.name] = true
+  end
+
+  return raid
+end
+
+-- Is a contract about this raid? By its name, by one of its bosses, "Wanted: Patchwerk", or because every raid counts.
+function Raids.About(one, raid)
+  local text = Text(one)
+
+  if BN.Mentions(text, raid.name) then
+    return true
+  end
+
+  for _, words in ipairs(EVERY) do
+    if find(lower(text), words, 1, true) then
+      return true
+    end
+  end
+
+  for name in pairs(raid.bosses) do
+    if BN.Names(text, name) then
+      return true
+    end
+  end
+
+  return false
+end
+
 local function ByPay(a, b)
   if (a.ashes or 0) ~= (b.ashes or 0) then
     return (a.ashes or 0) > (b.ashes or 0)
@@ -70,15 +118,21 @@ local function ByPay(a, b)
   return a.questId < b.questId
 end
 
--- Is now the time for a contract? In a dungeon or a raid only for those of this very place. Outside not for those of dungeons, as long as the Toolbelt has a board that one can use in there.
-local function Here(one)
+-- Is now the time for a contract? In a dungeon or a raid only for those of this very place. Outside not for those of dungeons and raids, as long as the Toolbelt has a board that one can use in there.
+-- asks: it's for a question. Without that nothing for a raid is taken outside in any case.
+local function Here(one, asks)
   if not IsInInstance() then
-    return one.category ~= DUNGEON or not BN.Owns("callboard")
+    return one.category ~= DUNGEON and one.category ~= RAID or not BN.Owns("callboard") and (one.category == DUNGEON or asks or false)
   end
 
-  local raid, dungeon = BN.InRaid(), BN.InDungeon()
+  local raid, dungeon = Raids.Now(), BN.InDungeon()
 
-  return raid and BN.Mentions(format("%s %s", one.title or "", one.objectives or ""), raid) or dungeon and BN.Level.About(one, dungeon) or BN.WantsBoss(one)
+  if raid then
+    -- "Tempest Keep" is a raid, and "Tempest Keep: The Mechanar" isn't
+    return one.category ~= DUNGEON and Raids.About(one, raid)
+  end
+
+  return dungeon and BN.Level.About(one, dungeon) or BN.WantsBoss(one)
 end
 
 -- not given up lately, by you or because you've left the dungeon
@@ -86,12 +140,12 @@ local function Fresh(one)
   return (BN.Under(BN.me, "left")[one.questId] or 0) + LEFT < time()
 end
 
--- the daily and weekly ones for raids that could be taken right now, the ones that pay most first
+-- the daily and weekly ones for the raid that you're in, those that pay most first. Outside of it there are none.
 function Raids.Open()
-  local board, list = BN.Board(), {}
+  local board, raid, list = BN.Board(), Raids.Now(), {}
 
-  for _, one in ipairs(board and board.quests or {}) do
-    if one.category == RAID and not BN.OnlyOnce(one) and Open(one) and Fresh(one) and Here(one) then
+  for _, one in ipairs(raid and board and board.quests or {}) do
+    if one.category == RAID and not BN.OnlyOnce(one) and Open(one) and Raids.About(one, raid) then
       list[#list + 1] = one
     end
   end
@@ -107,7 +161,7 @@ function Raids.Dungeons()
   local any = here or not BN.Owns("callboard")
 
   for _, one in ipairs(board and board.quests or {}) do
-    local text = one.category == OTHER and lower(format("%s %s", one.title or "", one.objectives or "")) or ""
+    local text = one.category == OTHER and lower(Text(one)) or ""
     local fits = one.category == DUNGEON or find(text, "dungeon finder", 1, true) or find(text, "random dungeon", 1, true)
 
     if fits and not BN.OnlyOnce(one) and (one.payPct or 100) >= BN.opt.outgrown and Open(one) and (Fresh(one) or here and Here(one)) and (one.category == OTHER and any or one.category ~= OTHER and Here(one)) then
@@ -125,7 +179,7 @@ function Raids.Single()
   local board, list = BN.Board(), {}
 
   for _, one in ipairs(board and board.quests or {}) do
-    if one.category ~= TORMENT and BN.OnlyOnce(one) and Open(one) and Here(one) then
+    if one.category ~= TORMENT and BN.OnlyOnce(one) and Open(one) and Here(one, true) then
       list[#list + 1] = one
     end
   end
@@ -149,15 +203,15 @@ local function Place()
   return dungeon and { name = dungeon.name, names = dungeon.names, north = dungeon.age == 2, inside = here ~= nil } or nil
 end
 
--- How well a Torment contract fits here: 100 for this very place, less for those that count anywhere, 0 for other places
+-- How well a Torment contract fits here: 100 for this very place, less for those that count in more than one, 0 for other places. Whoever has a call board in the Toolbelt is asked in there, everybody else at a board.
 local function Points(one, place)
-  local text = lower(format("%s %s", one.title or "", one.objectives or ""))
+  local text = lower(Text(one))
   local count = tonumber(match(one.title or "", "^(%d+) ")) or find(text, "trio", 1, true) and 3 or find(text, "raid night", 1, true) and 5 or 1
   local anyRaid = find(text, "raid boss", 1, true) or find(text, "raid night", 1, true)
   local anyNorth = find(text, "northrend dungeon", 1, true) or find(text, "northrend trio", 1, true)
 
   if anyRaid or anyNorth then
-    if place and (anyRaid and not place.raid or anyNorth and not place.north) then
+    if place and (anyRaid and not place.raid or anyNorth and not place.north) or not place and BN.Owns("callboard") then
       return 0
     end
 
@@ -208,25 +262,13 @@ function Raids.Once()
 end
 
 local function TakeDaily()
-  local list, most = {}, MOST
-  local log, board = BN.Quests(), BN.Board()
-
-  -- those that are on their way count, too, or a quick look in between takes one too many
-  for _, one in ipairs(board and board.quests or {}) do
-    if one.category == RAID and (log[one.questId] or BN.State(one) == BN.TAKEN or BN.Queued(one.questId) == "accept") then
-      most = most - 1
-    end
-  end
-
-  for index, one in ipairs(BN.Does("raids") and UnitLevel("player") >= TOP and Raids.Open() or {}) do
-    list[#list + 1] = index <= most and one or nil
-  end
+  local list = BN.Does("raids") and Raids.Open() or {}
 
   for _, one in ipairs(BN.Does("dungeons") and Raids.Dungeons() or {}) do
     list[#list + 1] = one
   end
 
-  local free, some = BN.MAX_QUESTS - BN.QuestCount() - ROOM, false
+  local free, some = BN.MAX_QUESTS - BN.QuestCount() - (BN.InRaid() and SPARE or ROOM), false
 
   for _, one in ipairs(list) do
     if free <= 0 then

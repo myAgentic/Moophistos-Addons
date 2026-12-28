@@ -20,7 +20,8 @@ local SELF = { {
   { "outgrown", "Not those that pay less than", "The call board's contracts for lower levels than yours pay only a part of their ashes. This leaves out those that pay less than so much.", low = 0, high = 100, step = 10, look = "%d%%" },
   { "dungeons", "Take daily and weekly dungeon contracts", "With a call board in your Toolbelt: once you're inside the dungeon that they're for. Without one: as soon as a call board is close. Those for the dungeon "
     .. "finder, too. Ten places in your quest log stay free. One that you've left a dungeon with is only taken again when you go there once more, or tomorrow." },
-  { "raids", "Take daily and weekly raid contracts", "At level 80, as soon as a call board is close, or anywhere with the Toolbelt's, eight at most. A No counts for good." },
+  { "raids", "Take daily and weekly raid contracts", "Only once you're inside that raid, and never out in the world. This takes the Toolbelt's call board, without it you take them by hand at a board. "
+    .. "What you haven't begun with goes back when you've left the raid, and comes again in there." },
   { "once", "Ask me about those that work once per account", "Torment contracts and others can be done once for your whole account, whichever character does it. So they're never taken by themselves. It asks when "
     .. "you're where they can be done." },
   "By the Tomes",
