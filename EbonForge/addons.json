@@ -3,7 +3,7 @@
  "updated": "2026-12-27",
  "counted": "2026-12-24",
  "launcher": {
-  "version": "1.3.0"
+  "version": "1.4.0"
  },
  "forum": "1429854156444794884",
  "categories": [
@@ -18,7 +18,7 @@
    "id": "bull-necessities",
    "name": "Bull Necessities by Moophisto",
    "by": "Moophisto",
-   "about": "Beta. All-in-one: leveling with the 400% bonus, call board routes, builds that pick their Echoes, a skill tree that's bought back, Demonic Portals, farming.",
+   "about": "Beta. All-in-one: leveling with the 400% bonus, call board routes, builds that pick their Echoes, own windows for vendors, banks, friends and looks, farming.",
    "cat": "Builds and automation",
    "repo": "myAgentic/Moophistos-Addons",
    "folder": "BullNecessities",
