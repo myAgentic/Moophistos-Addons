@@ -120,6 +120,13 @@ function People.Where(name)
   return person and on[person] or nil
 end
 
+-- "playing as Milkshake", for somebody who's one talk with all characters, while he's online. "" for everybody else.
+function People.As(name)
+  local where = People.Where(name)
+
+  return where and BN.Speak("playing as %s", where) or ""
+end
+
 -- all characters of a person: { name, class, on, sure }, the one that's online first
 function People.All(name)
   local person, list = People.Of(name), {}

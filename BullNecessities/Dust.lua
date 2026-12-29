@@ -153,14 +153,24 @@ function Dust.Clicked()
   end
 end
 
+local LATER = { "Ask later", "It comes back in ten minutes. What waits to be disenchanted is on the page Toolbelt, under Vendor." }
+
 function Dust.No()
   quiet = GetTime() + REST
-  BN.Say("No button for ten minutes. The list is on the page Toolbelt, under Vendor.")
+  BN.Say("I ask again in ten minutes. The list is on the page Toolbelt, under Vendor.")
 end
 
--- the button at the pointer: "Disenchant 3 things?"
+-- the popup never comes again, until somebody ticks it on the page Toolbelt or in the settings
+function Dust.Never()
+  BN.opt.dustask = false
+  BN.StopSoon("dust")
+  BN.Say("That popup won't come any more. What waits to be disenchanted is on the page Toolbelt under Vendor, and there you can switch the popup on again.")
+  BN.Changed()
+end
+
+-- the popup at the pointer: "Disenchant 3 things?"
 local function Offer()
-  local list = quiet <= GetTime() and BN.opt.strip and not UnitAffectingCombat("player") and Dust.List() or {}
+  local list = quiet <= GetTime() and BN.opt.dustask and BN.opt.strip and not UnitAffectingCombat("player") and Dust.List() or {}
 
   if not list[1] then
     BN.StopSoon("dust")
@@ -173,7 +183,7 @@ local function Offer()
   if BN.HasSoon("dust") then
     BN.SoonText("dust", text, why)
   else
-    BN.Soon({ key = "dust", click = true, lazy = LAZY, text = text, why = why, macro = Dust.Macro, clicked = Dust.Clicked, run = function() end, stop = Dust.No })
+    BN.Soon({ key = "dust", click = true, lazy = LAZY, text = text, why = why, macro = Dust.Macro, clicked = Dust.Clicked, run = function() end, stop = Dust.No, later = LATER, never = Dust.Never })
   end
 end
 

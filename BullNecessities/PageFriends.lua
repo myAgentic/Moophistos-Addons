@@ -29,15 +29,22 @@ local function List()
   for _, player in ipairs(view == "guild" and Folk.Guild() or view == "find" and (Folk.Found()) or Folk.Friends()) do
     local text = lower(table.concat({ player.name, player.zone or "", player.note, player.rank or "", BN.CLASSES[player.class or ""] or "", player.guild or "", tostring(player.level) }, " "))
 
-    if (player.on or not online or view == "find") and (view == "find" or words == "" or find(text, words, 1, true)) then
+    local as = view ~= "find" and not player.on and BN.People.Where(player.name)
+
+    -- somebody who's one talk with all characters can be online with another one than the one on your list
+    player.as = as and lower(as) ~= lower(player.name) and as or nil
+
+    if (player.on or player.as or not online or view == "find") and (view == "find" or words == "" or find(text, words, 1, true)) then
       player.has = player.on and Folk.Has(player.name)
       list[#list + 1] = player
     end
   end
 
   table.sort(list, function(a, b)
-    if a.on ~= b.on then
-      return a.on
+    local left, right = (a.on or a.as) and true or false, (b.on or b.as) and true or false
+
+    if left ~= right then
+      return left
     elseif order == "level" and a.level ~= b.level then
       return a.level > b.level
     elseif order == "zone" and (a.zone or "") ~= (b.zone or "") then
@@ -67,10 +74,10 @@ local function Paint(row, player)
 
   BN.Verbatim(row.name, player.name)
   row.name:SetTextColor(color.r, color.g, color.b)
-  row.name:SetAlpha(player.on and 1 or 0.55)
+  row.name:SetAlpha((player.on or player.as) and 1 or 0.55)
   row.level:SetText(player.level > 0 and player.level or "")
-  row.where:SetText((player.status ~= "" and UI.EMBER .. player.status .. "|r " or "") .. (player.zone or Folk.Away(player) or ""))
-  row.dot:SetVertexColor(player.on and 0.5 or 0.45, player.on and 0.85 or 0.42, player.on and 0.58 or 0.48)
+  row.where:SetText(player.as and UI.GREEN .. BN.Speak("playing as %s", player.as) .. "|r" or (player.status ~= "" and UI.EMBER .. player.status .. "|r " or "") .. (player.zone or Folk.Away(player) or ""))
+  row.dot:SetVertexColor((player.on or player.as) and 0.5 or 0.45, (player.on or player.as) and 0.85 or 0.42, (player.on or player.as) and 0.58 or 0.48)
   UI.Show(row.bull, player.has)
 end
 
@@ -255,10 +262,10 @@ function page.build(frame)
     if BN.Does("chat") then
       BN.OpenTalk(part.player.name)
     else
-      ChatFrame_SendTell(part.player.name)
+      ChatFrame_SendTell(part.player.as or part.player.name)
     end
   end, "main", 22)
-  part.invite = UI.Button(card, "Invite", wide - 168, -8, 72, function() BN.Invite(part.player.name) end, "plain", 22)
+  part.invite = UI.Button(card, "Invite", wide - 168, -8, 72, function() BN.Invite(part.player.as or part.player.name) end, "plain", 22)
   part.more = UI.Drop(card, wide - 92, -8, 82, Ways, function() return "more" end, Do, 22)
 
   part.from = UI.Label(frame, "GameFontHighlightSmall", at + 4, -86, wide - 100)
@@ -349,13 +356,13 @@ function page.refresh()
     build, setup, from, real = Known(player)
     BN.Verbatim(part.name, player.name)
     part.name:SetTextColor(color.r, color.g, color.b)
-    part.who:SetText(BN.Speak("Level %d", player.level) .. " " .. BN.Tongue(BN.CLASSES[player.class or ""] or "") .. (player.on and UI.GREEN .. ", " .. BN.Tongue("online") .. "|r" or ", " .. (Folk.Away(player) and BN.Speak(
+    part.who:SetText(BN.Speak("Level %d", player.level) .. " " .. BN.Tongue(BN.CLASSES[player.class or ""] or "") .. (player.on and UI.GREEN .. ", " .. BN.Tongue("online") .. "|r" or player.as and UI.GREEN .. ", " .. BN.Speak("playing as %s", player.as) .. "|r" or ", " .. (Folk.Away(player) and BN.Speak(
       "last seen %s ago", Folk.Away(player)) or BN.Tongue("not online"))) .. (player.zone and player.zone ~= "" and ", " .. player.zone or "") .. (setup and ", " .. BN.Speak("gear level %d, Torment %s", setup.level or 0, (setup.torment or
       0) > 0 and MooLadder.Roman(setup.torment) or "0") or ""))
     part.note:SetText((player.rank and UI.GOLD .. player.rank .. "|r  " or "") .. (player.guild and "<" .. player.guild .. ">  " or "") .. player.note .. ((player.officer or "") ~= "" and UI.GREY .. "  (" .. player.officer .. ")|r" or
       ""))
-    part.whisper:Usable(player.on and player.name ~= BN.name)
-    part.invite:Usable(player.on and player.name ~= BN.name)
+    part.whisper:Usable((player.on or player.as) and player.name ~= BN.name)
+    part.invite:Usable((player.on or player.as) and player.name ~= BN.name)
     part.more:Refresh()
     part.from:SetText(from or "")
     part.peek:Draw(build, setup)

@@ -61,6 +61,7 @@ local DEFAULTS = {
   dust = false,                         -- gear is disenchanted instead of sold
   dustlow = 0,                          -- the same for that
   dusthigh = 0,
+  dustask = true,                       -- after a fight the pointer asks for a click for the next piece
   dustmost = 3,                         -- green 2, blue 3 or purple 4 at most
   savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
   autosell = false,                     -- the vendor's list gets sold by itself, with a bar and a No

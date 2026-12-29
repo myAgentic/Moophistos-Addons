@@ -207,6 +207,15 @@ local function InLog(step)
   end
 end
 
+-- the same for Gem.lua, whose quest isn't on the road
+function Level.QuestDone(step)
+  return QuestDone(step)
+end
+
+function Level.InLog(step)
+  return InLog(step)
+end
+
 -- where a chain is: the step, its number and the quest in your log. nil when it's done.
 local function ChainAt(name)
   for index, step in ipairs(BN.CHAINS[name]) do
@@ -283,6 +292,12 @@ local CHAINS = { { "arena", 65, 71 }, { "north", 71, 78 }, { "dalaran", 74, 80 }
 local function Ours(title)
   if not on or not BN.opt.quests or not title then
     return false
+  end
+
+  local gem = BN.Gem.Is(title)
+
+  if gem then
+    return gem
   end
 
   for _, chain in ipairs(CHAINS) do
@@ -1272,6 +1287,13 @@ local function Now()
 
   if UnitIsDeadOrGhost("player") then
     return BN.DeadView()
+  end
+
+  -- the one quest that's worth a stop in a dungeon
+  local gem = BN.Gem.View()
+
+  if gem then
+    return gem
   end
 
   local search = BN.Finder.Show()
