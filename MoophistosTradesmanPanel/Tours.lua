@@ -131,6 +131,14 @@ TP.TOURS = {
     { page = "affixes", at = { "buy" }, title = "Buy it and go to the anvil",
       text = "Taking a V out of an item costs 1,000g at the anvil, and putting it on another one 200g." },
   } },
+  { name = "vees", title = "Sell my V affixes", icon = "Trade_Engraving", page = "peers", steps = {
+    { page = "peers", at = { "vees" }, title = "Press My V affixes", done = Now("veeing"),
+      text = "All affixes that you know at rank V are in there. You put one onto somebody's gear, as often as you like, and he takes it out again and knows it, too." },
+    { page = "peers", at = { "veegold", "vees" }, title = "Say what you want for each one",
+      text = "Leave it empty if people should ask you. At the left a click on a name takes that affix out of the offer." },
+    { page = "peers", at = { "veesend", "vees" }, title = "Press the golden button",
+      text = "Everybody with this panel sees your offer, and with the tick it goes into the world chat, too. An affix that you learn later gets added by itself." },
+  } },
   { name = "tome", title = "Get an Echo tome", icon = "INV_Misc_Book_09", page = "tomes", steps = {
     { page = "tomes", at = { "side", "ways" }, title = "Pick a character or a build", start = function() TP.ShowWishes() end,
       text = "The build that you follow in Bull Necessities by Moophisto comes first. Others come in by themselves from other addons and the Echo journal. "
@@ -295,7 +303,7 @@ TP.TOURS = {
       text = "WTB is what somebody wants, WTS is what somebody sells. For you shows requests for things that you have, and offers from your wishlist." },
     { page = "peers", at = { "foot", "list" }, title = "Whisper a player",
       text = "Click a post, then the button with the whisper. The words are ready in your chat, just press Enter." },
-    { page = "peers", at = { "want" }, title = "Press I want something", done = Now("forming"),
+    { page = "peers", at = { "want" }, title = "Press I want", done = Now("forming"),
       text = "Rare tomes often never get to the auction house. A request shows everybody with this panel what you'd pay." },
     { page = "peers", at = { "form", "want" }, title = "Pick the item and say what you pay",
       text = "Type a part of its name and click the right line. Then the gold, and Post the request. Whoever has one gets told." },

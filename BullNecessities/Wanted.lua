@@ -202,8 +202,11 @@ local function Items()
     local affix = BN.Affix(family)
 
     if affix and not there[family] then
+      local price, sellers = Price(family), BN.AffixSellers(family)
+
       there[family] = true
-      list[#list + 1] = { family = family, affix = affix, place = goes[family] and BN.Gear.PlaceName(goes[family]) or nil, price = Price(family), tipTitle = affix.name, tip = affix.what }
+      list[#list + 1] = { family = family, affix = affix, place = goes[family] and BN.Gear.PlaceName(goes[family]) or nil, price = price, sellers = sellers, tipTitle = affix.name,
+        tip = affix.what .. (price and sellers[1] and "\n\n" .. BN.Speak("At the auction house from %s.", BN.Money(price)) or "") }
     end
   end
 
@@ -243,6 +246,27 @@ local function Refresh()
   window.note:SetText(why and UI.EMBER .. BN.Tongue(why) .. "|r" or told and wait > 0 and UI.GREEN .. BN.Tongue(told) .. "|r" or "")
 end
 
+-- what a player takes for it
+local function Asks(one)
+  return one.gold > 0 and BN.Money(one.gold * 10000) or BN.Tongue("ask")
+end
+
+-- the tooltip of the button with a player who has it
+local function About(item)
+  local one = item.sellers[1]
+  local text = one.gold > 0 and BN.Speak("Puts it onto your gear for %s and what the anvil takes.", Asks(one)) or BN.Tongue("Puts it onto your gear. You ask for the price.")
+
+  text = text .. " " .. BN.Tongue(one.away and "Offline right now: your message goes out by itself when both of you are there." or "The whisper is ready in your chat, just press Enter.")
+
+  for index = 2, math.min(#item.sellers, 6) do
+    local other = item.sellers[index]
+
+    text = text .. (index == 2 and "\n\n" .. BN.Tongue("Others who have it:") or "") .. "\n" .. other.who .. ": " .. Asks(other) .. (other.away and " " .. UI.GREY .. BN.Tongue("offline") .. "|r" or "")
+  end
+
+  return text
+end
+
 local function Build()
   window = UI.Popup("BullNecessitiesWanted", WIDE, HIGH)
   UI.Line(window, "GameFontNormalLarge", 20, -16, 300):SetText("Ask for affixes")
@@ -271,11 +295,26 @@ local function Build()
     row.name = UI.Line(row, "GameFontHighlightSmall", 28, -4, 150)
     row.place = UI.Line(row, "GameFontHighlightSmall", 182, -4, 80)
     row.price = UI.Line(row, "GameFontHighlightSmall", 264, -4, 112, "RIGHT")
+    row.who = UI.Button(row, "", 252, -2, 134, function()
+      local one = row.item and row.item.sellers[1]
+
+      if one then
+        BN.AskSeller(one.who, row.item.family)
+      end
+    end, "plain", 16)
+    UI.Tip(row.who, function() return row.item and row.item.sellers[1] and BN.Speak("Whisper %s", row.item.sellers[1].who) end, function() return About(row.item) end)
   end, function(row, item)
+    local one = item.sellers[1]
     UI.Show(row.mark, not off[item.family])
     row.name:SetText(BN.Kind(item.affix.sort, item.affix.name .. " V"))
     row.place:SetText(UI.GREY .. BN.Tongue(item.place or "") .. "|r")
-    row.price:SetText(item.price and UI.GREY .. BN.Speak("from %s", "|r" .. BN.Money(item.price)) or "")
+    row.price:SetText(not one and item.price and UI.GREY .. BN.Speak("from %s", "|r" .. BN.Money(item.price)) or "")
+    row.item = item
+    UI.Show(row.who, one)
+
+    if one then
+      row.who:Words((one.away and UI.GREY or "") .. one.who .. ", " .. Asks(one) .. (one.away and "|r" or ""))
+    end
   end, function(item)
     off[item.family] = not off[item.family] or nil
     PlaySound("igMainMenuOptionCheckBoxOn")

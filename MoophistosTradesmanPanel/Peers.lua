@@ -43,6 +43,8 @@ local function Clean(text)
   return text
 end
 
+TP.CleanPeer = Clean
+
 local function Mine()
   return TP.me.goods
 end
@@ -80,6 +82,10 @@ end
 
 -- the name of an item, as far as somebody knows it, and its quality
 function TP.PeerName(post)
+  if post.vees then
+    return TP.Plural(post.count, "V affix", "V affixes"), 4
+  end
+
   local name, quality = TP.Thing(post.key)
 
   if not name then
@@ -276,6 +282,10 @@ end
 function TP.PeerFits(post)
   if post.mine then
     return nil
+  elseif post.vees then
+    local count = TP.VeesFit(post)
+
+    return count > 0 and count or nil
   elseif fitsAt ~= TP.turn then
     fits, fitsAt = {}, TP.turn
   end
@@ -303,7 +313,7 @@ function TP.Peers(what, words)
 
   local function Add(post)
     if (not what or what == "want" and post.want or what == "sell" and not post.want or what == "mine" and post.mine or what == "you" and TP.PeerFits(post)) and (TP.HasWord((TP.PeerName(post)), words)
-      or TP.HasWord(post.text, words) or TP.HasWord(post.who, words)) then
+      or TP.HasWord(post.text, words) or TP.HasWord(post.who, words) or post.vees and TP.HasVee(post, words)) then
       list[#list + 1] = post
     end
   end
@@ -315,9 +325,17 @@ function TP.Peers(what, words)
     end
   end
 
-  for _, post in pairs(posts) do
-    if not TP.IsHidden(post.who) and (not post.away or TP.opt.offline) then
-      Add(post)
+  local vees = TP.VeesPost()
+
+  if vees and (vees.on or what == "mine") then
+    Add(vees)
+  end
+
+  for _, kind in ipairs({ posts, TP.VeesOffers() }) do
+    for _, post in pairs(kind) do
+      if not TP.IsHidden(post.who) and (not post.away or TP.opt.offline) then
+        Add(post)
+      end
     end
   end
 

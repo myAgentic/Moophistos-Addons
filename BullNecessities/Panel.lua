@@ -108,6 +108,67 @@ function BN.BuyTomes()
   Shopping("BuyTomes")
 end
 
+-- The other way round: all affixes that this character knows at rank V go up for sale, with one click in the panel. This is how many there are, or nil without a panel that can do that.
+function BN.AffixesToSell()
+  local panel, count = There(), 0
+
+  if not panel or type(panel.SellVees) ~= "function" then
+    return nil
+  end
+
+  for _, affix in ipairs(BN.Affixes()) do
+    count = count + ((BN.LearnedAffix(affix.family) or 0) >= 5 and 1 or 0)
+  end
+
+  return count
+end
+
+function BN.SellAffixes()
+  Shopping("SellVees")
+end
+
+-- Players who put this one onto the gear of others, as far as the panel has heard: { { who, gold = for each one, 0: ask for it, away = true when he's offline }, ... }
+function BN.AffixSellers(family)
+  local panel, ok, list = There(), nil, nil
+
+  if panel and type(panel.VeeSellers) == "function" then
+    ok, list = pcall(panel.VeeSellers, family)
+  end
+
+  return ok and type(list) == "table" and list or {}
+end
+
+-- a whisper to one of them, ready to go out
+function BN.AskSeller(who, family)
+  local panel = There()
+
+  if panel and type(panel.AskVee) == "function" then
+    BN.Safe(panel.AskVee, who, family)
+  end
+end
+
+-- how many of the affixes that your build is missing there are somebody for
+function BN.AffixesFromPlayers()
+  local count = 0
+
+  for _, family in ipairs(BN.MissingAffixes()) do
+    count = count + (BN.AffixSellers(family)[1] and 1 or 0)
+  end
+
+  return count
+end
+
+-- one more line for a tooltip about buying this affix, or nothing
+function BN.SellerLine(family)
+  local one = BN.AffixSellers(family)[1]
+
+  if not one then
+    return ""
+  end
+
+  return "\n\n" .. (one.gold > 0 and BN.Speak("%s puts it onto your gear for %s.", one.who, BN.Money(one.gold * 10000)) or BN.Speak("%s puts it onto your gear. You ask for the price.", one.who))
+end
+
 -- what its window shows right now, or with last what it would show
 local function Shows(last)
   local panel = There()

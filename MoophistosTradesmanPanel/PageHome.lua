@@ -211,6 +211,7 @@ local HINTS = {
   { "sell", "INV_Misc_Coin_02", "Sell something", "You see what each thing brings, and one click puts it up.", "sell" },
   { "tome", "INV_Misc_Book_09", "Get an Echo tome for less", "A lasso waits for your price and rings. One click, and it's yours.", "tomes" },
   { "affix", "Trade_BlackSmithing", "Find a V affix", "What each one does, and the cheapest thing that has it on it.", "affixes" },
+  { "vees", "Trade_Engraving", "Sell your V affixes", "One click offers all that you know to everybody with this panel." },
   { "quest", "INV_Misc_Note_02", "Get items for your contracts", "One lasso for everything that the call board wants.", "quests" },
   { "dpbuy", "*Coin", "Get things from the shop for gold", "Somebody with Donation Points buys them for you." },
   { "peers", "INV_Misc_GroupLooking", "Get a rare tome from a player", "Ask everybody with this panel for it, without the auction house." },

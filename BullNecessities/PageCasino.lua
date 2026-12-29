@@ -184,7 +184,7 @@ local function Refresh()
   Head()
 end
 
-BN.Page({ name = "casino", title = "Cowsino For Moogenerates", plain = "kills time until the next dungeon", moo = 17, hat = "casino", big = { WIDE + 28, HIGH + 58 },
+BN.Page({ name = "casino", title = "Cowsino For Moogenerates", short = "Cowsino", rest = "For Moogenerates", plain = "kills time until the next dungeon", moo = 17, hat = "casino", big = { WIDE + 28, HIGH + 58 },
   tip = "The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, slots and poker, for cowpies that nobody can buy or trade.",
   build = Build, refresh = Refresh,
   show = function(more)

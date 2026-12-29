@@ -1837,6 +1837,13 @@ function BN.WriteTo(name, text, letters)
   end
 
   Write(letters)
+
+  -- the first time after a login the window has only just been made, and its line is still empty
+  for _, view in ipairs(text and text ~= "" and views or {}) do
+    if view.box:GetText() == "" then
+      view.box:Write(text)
+    end
+  end
 end
 
 -- the key that answers: opens it with the one who has written last

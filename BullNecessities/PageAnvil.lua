@@ -258,7 +258,7 @@ local function BuildGear(frame)
 
   part.farm = UI.Button(card, "Where it drops", 12, -400, 104, function() BN.OpenPage("farm", picked and "affix:" .. picked or nil) end, "quiet", 26)
   part.buy = UI.Button(card, "Buy V", 122, -400, 64, function() BN.BuyAffix(picked) end, "quiet", 26)
-  UI.Tip(part.buy, "Buy", "Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first.")
+  UI.Tip(part.buy, "Buy", function() return BN.Tongue("Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first.") .. (picked and BN.SellerLine(picked) or "") end)
   part.ask = UI.Button(card, "Ask", 192, -400, 50, function() BN.AskAffixes(picked) end, "quiet", 26)
   UI.Tip(part.ask, "Ask for it", "A question in the world chat or to your guild: who can engrave this affix on a BoE of yours? You say how much gold you pay, or you ask for a price.")
   part.put = UI.Button(card, "Enhance", wide - 142, -400, 132, function()
@@ -283,9 +283,11 @@ end
 function page.build(frame)
   part.views = UI.Choice(frame, 0, 0, { { "gear", "Enhance my gear", 140 }, { "learn", "Learn from old gear", 150, "Gear in your bags with affixes of rank V that you can learn." }, { "all", "All affixes", 110,
     "Every affix that your class can have, what it does, and how good you know it." } }, function() return view end, function(value) view = value BN.Changed() end, 22, true)
-  part.asks = UI.Button(frame, "", INNER - 134 - 156, 0, 152, function() BN.AskAffixes() end, "plain", 22)
-  UI.Tip(part.asks, "Ask for affixes", "A question in the world chat or to your guild for what your build still needs. You say how much gold you pay, or you ask for a price. You see the line before it goes out.")
-  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 134, 0, 134, function() BN.Switch.Theirs("anvil") end, "quiet", 22)
+  part.sell = UI.Button(frame, "", INNER - 342, 0, 104, BN.SellAffixes, "plain", 22)
+  UI.Tip(part.sell, "Sell your V affixes", "All affixes that you know at rank V go up for sale on the player market, with one click. You put one onto the gear of somebody else, as often as you like. You see everything before it goes out.")
+  part.asks = UI.Button(frame, "", INNER - 234, 0, 118, function() BN.AskAffixes() end, "plain", 22)
+  UI.Tip(part.asks, "Ask for affixes", "Shows who puts them onto your gear. Or you ask for them: a question in the world chat or to your guild for what your build still needs. You say how much gold you pay, or you ask for a price. You see the line before it goes out.")
+  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 112, 0, 112, function() BN.Switch.Theirs("anvil") end, "quiet", 22)
   BuildGear(frame)
 
   local box = UI.Box(frame, 0, DOWN, INNER, TALL)
@@ -393,6 +395,7 @@ local function RefreshGear()
   UI.Show(part.farm, here)
   UI.Show(part.buy, here and (here.rank or 0) < TOP)
   UI.Show(part.ask, here and (here.rank or 0) < TOP)
+  part.ask:Look(here and BN.AffixSellers(here.affix.family)[1] and "main" or "quiet")
 
   local key = piece.link .. item.key
 
@@ -419,11 +422,15 @@ local function RefreshGear()
 end
 
 function page.refresh()
-  local missing = #BN.MissingAffixes()
+  local missing, mine = #BN.MissingAffixes(), BN.AffixesToSell() or 0
+  local has = BN.AffixesFromPlayers()
 
   part.views:Refresh()
+  UI.Show(part.sell, mine > 0)
+  part.sell:Words(BN.Speak("Sell mine (%d)", mine))
   UI.Show(part.asks, missing > 0)
-  part.asks:Words(BN.Speak("Ask for affixes (%d)", missing))
+  part.asks:Words(has > 0 and BN.Speak("Players have %d", has) or BN.Speak("Ask for affixes (%d)", missing))
+  part.asks:Look(has > 0 and "main" or "plain")
   UI.Show(part.gear, view == "gear")
   UI.Show(part.box, view ~= "gear")
   UI.Show(part.learn, view == "learn")

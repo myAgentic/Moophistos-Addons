@@ -40,6 +40,31 @@ function api.AffixPrice(family)
   return one and one.low or nil
 end
 
+-- opens the offer for all V affixes that this character knows
+function api.SellVees()
+  TP.OpenVees()
+end
+
+-- Who puts this one onto gear for others, by Ebonhold's number for its family: { { who, gold = for each, 0: ask, away = true when he's offline }, ... }
+function api.VeeSellers(family)
+  local list = {}
+
+  for _, post in ipairs(TP.realm and tonumber(family) and TP.WhoOffers(tonumber(family)) or {}) do
+    list[#list + 1] = { who = post.who, gold = post.gold, away = post.away ~= nil }
+  end
+
+  return list
+end
+
+-- asks one of them for it: a whisper that's ready to go out
+function api.AskVee(who, family)
+  for _, post in pairs(TP.realm and TP.VeesOffers() or {}) do
+    if post.who == who then
+      TP.WhisperVees(post, tonumber(family))
+    end
+  end
+end
+
 -- the tomes that the build is missing that you follow
 function api.BuyTomes()
   TP.BuyTomes()

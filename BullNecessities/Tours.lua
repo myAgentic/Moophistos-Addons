@@ -230,6 +230,7 @@ BN.TOURS = {
     { at = { "all", "sum" }, title = "All at once", text = "With a build that you follow, this button puts on everything that you've learned at rank V, each on the same piece as in the build." },
     { at = { "learn" }, start = function() BN.OpenPage("anvil", "learn") end, title = "Learn new ones", text = "Old gear in your bags teaches you its affix, and is destroyed for that. Only rank V is offered, and it always asks before." },
     { at = { "asks" }, skip = Whole, title = "Nobody sells it?", text = "Then ask. This button writes a question for the world chat or your guild: who can engrave what you're missing on a BoE of yours? Say how much gold you pay, or leave that empty and they tell you a price." },
+    { at = { "sell" }, skip = function() return (BN.AffixesToSell() or 0) < 1 end, title = "Sell what you know", text = "All affixes that you know at rank V go up for sale with one click, in Moophisto's Tradesman Panel. You put one onto the gear of somebody else, as often as you like." },
     { at = { "theirs" }, start = function() BN.OpenPage("anvil", "gear") end, title = "Ebonhold's own window", text = "It's still there. Which one opens at an anvil is in the settings." },
   } },
   { name = "belt", title = "Toolbelt: board, vendor, loot", page = "belt", steps = {

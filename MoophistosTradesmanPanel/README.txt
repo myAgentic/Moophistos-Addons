@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.7
+Moophisto's Tradesman Panel 1.5.8
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,16 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.5.8
+
+- "My V affixes" on the player market: all affixes that you've learned at rank V go up for sale with one click. Say what you want for each
+  one, or leave that empty and people ask you. A click on a name takes it out, and one that you learn later is added by itself. Everybody
+  with this panel sees the offer, how many of them their build wants, and has a whisper ready for you.
+- The same click says it in the world chat, too, as long as the tick for that is there. You see the line first. There isn't room for all of
+  the names, so the next line goes on with the ones after that.
+- The search on the player market finds the names of affixes, and the chat says when somebody offers one that your build wants.
 
 
 NEW IN 1.5.7
@@ -161,9 +171,10 @@ DP market      Donation Points for gold, see below. It's the golden line. "TP to
                want, see below.
 Player market
   WTB and WTS  What players want from each other and what they sell, straight from player to player. "For you" shows requests for things
-               that you have on any of your characters, and offers from your wishlist. A right-click on a line prepares the whisper. "I want
-               something" and "I sell" put up a post of your own: pick the item, say how many and how much gold, and add a note if you like.
-               Settings has a tick for the lines in the chat.
+               that you have on any of your characters, and offers from your wishlist. A right-click on a line prepares the whisper. "I want"
+               and "I sell" put up a post of your own: pick the item, say how many and how much gold, and add a note if you like. "My V
+               affixes" offers all affixes that you know at rank V at once: you put one onto the gear of somebody else, as often as you
+               like. Settings has a tick for the lines in the chat.
   Services     A list on which players offer runs, Torment unlocks, crafting and other things for gold, by category. One click prepares a
                whisper. "Post yours" puts up to three posts of your own on it. Everybody who has this panel sees them, whichever of your
                characters you play. Or offer one only with a single character: that's a tick in the form.

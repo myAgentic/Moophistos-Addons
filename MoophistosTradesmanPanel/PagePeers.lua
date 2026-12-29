@@ -8,6 +8,7 @@ local format, gsub = string.format, string.gsub
 local view = { show = "all", words = "" }
 local form = { want = true, ideas = {} }
 
+local VEES = "Interface\\Icons\\Trade_Engraving"
 local WTB, WTS = "|cff7fd6ffWTB|r", "|cffffc04aWTS|r"
 
 -- in a list the book in front says that it's a tome
@@ -95,7 +96,9 @@ local function Whisper()
   local post = view.chosen
   local name = TP.PeerName(post)
 
-  if not TP.IsPublic(post) then
+  if post.vees then
+    return TP.WhisperVees(post)
+  elseif not TP.IsPublic(post) then
     return TP.Reach(post, format("Hi! %s is from Ebonhold's shop, and the rules want the exact price for that in /world first. Could you say it there? Then I can answer it.", name))
   end
 
@@ -147,11 +150,13 @@ local function Build(page)
   top:SetWidth(TP.WIDE)
   top:SetHeight(24)
   view.top = top
-  view.input = UI.Input(top, 8, -2, 116, 30, "Search", function(text) view.words = text end)
-  view.choice = UI.Choice(top, 132, -2, OPTIONS, function() return view.show end, function(show) view.show, view.fresh = show, true end)
-  view.want = UI.Quiet(UI.Push(top, "I want something", 488, -1, 108, function() Open(true) end))
-  view.sell = UI.Quiet(UI.Push(top, "I sell", 600, -1, 76, function() Open(false) end))
+  view.input = UI.Input(top, 8, -2, 102, 30, "Search", function(text) view.words = text end)
+  view.choice = UI.Choice(top, 117, -2, OPTIONS, function() return view.show end, function(show) view.show, view.fresh = show, true end)
+  view.want = UI.Quiet(UI.Push(top, "I want", 480, -1, 54, function() Open(true) end))
+  view.sell = UI.Quiet(UI.Push(top, "I sell", 537, -1, 48, function() Open(false) end))
+  view.vees = UI.Push(top, "My V affixes", 588, -1, 88, function() TP.OpenVees() end)
   UI.Tip(view.want, "WTB: I want something", format("Asks everybody with this panel for it: a rare tome, for example. It stays for three days after you've logged off. You can have %d posts.", TP.PEER_PLACES))
+  UI.Tip(view.vees, "WTS: all V affixes that I know", "Puts all of them up for sale at once: you put one onto the gear of somebody else, as often as you like, and he takes it out again and knows it, too. One more click says it in the world chat.")
   UI.Tip(view.sell, "WTS: I sell something", "Offers something to everybody with this panel, without the auction house and its fee.")
 
   local box = UI.Box(page, 0, -30, TP.WIDE, 224)
@@ -166,9 +171,9 @@ local function Build(page)
     local name, quality = TP.PeerName(post)
     local fit = TP.PeerFits(post)
 
-    row.icon:SetTexture(TP.Icon(post.key))
+    row.icon:SetTexture(post.vees and VEES or TP.Icon(post.key))
     row.text[1]:SetText(post.want and WTB or WTS)
-    row.text[2]:SetText(TP.Colored(Short(name), quality) .. (fit and (post.want and UI.GREEN .. "  you have it|r" or UI.GREEN .. "  on " .. fit .. "|r") or ""))
+    row.text[2]:SetText(TP.Colored(Short(name), quality) .. (fit and (post.vees and UI.GREEN .. format("  %d for your build|r", fit) or post.want and UI.GREEN .. "  you have it|r" or UI.GREEN .. "  on " .. fit .. "|r") or ""))
     row.text[3]:SetText(TP.Number(post.count))
     row.text[4]:SetText(TP.PeerPrice(post))
 
@@ -195,7 +200,9 @@ local function Build(page)
   view.first = UI.Push(foot, "", 520, -8, 146, function()
     local post = view.chosen
 
-    if post.mine then
+    if post.mine and post.vees then
+      TP.SwitchVees(not post.on)
+    elseif post.mine then
       TP.SwitchPeer(post.place, not post.on)
 
       if not post.on then
@@ -208,22 +215,29 @@ local function Build(page)
   view.second = UI.Quiet(UI.Push(foot, "", 520, -36, 146, function()
     local post = view.chosen
 
-    if post.mine then
+    if post.vees and post.mine then
+      TP.OpenVees()
+    elseif post.vees then
+      TP.ShowVees(post)
+    elseif post.mine then
       Open(nil, post.place)
     else
       TP.BuyThis((TP.PeerName(post)))
     end
   end))
   view.third = UI.Quiet(UI.Push(foot, "", 520, -64, 146, function()
-    if view.chosen.mine then
+    if view.chosen.mine and view.chosen.vees then
+      TP.DropVees()
+    elseif view.chosen.mine then
       TP.DropPeer(view.chosen.place)
     else
       TP.HidePlayer(view.chosen.who)
       TP.Tell(format("You don't see posts from %s any more, until you log out.", view.chosen.who))
     end
   end))
-  view.shout = UI.Push(foot, "Send to /world", 520, -8, 146, function() TP.Shout("item", view.chosen) end)
+  view.shout = UI.Push(foot, "Send to /world", 520, -8, 146, function() TP.Shout(view.chosen.vees and "vees" or "item", view.chosen) end)
   BuildForm(page)
+  TP.BuildVees(page)
 
   -- an item that's clicked with Shift while the cursor is in the line for it
   if ChatEdit_InsertLink then
@@ -240,9 +254,11 @@ local function Build(page)
 end
 
 local function RefreshForm()
-  UI.Show(form.box, form.open)
-  UI.Show(view.top, not form.open)
-  UI.Show(view.box, not form.open)
+  local vees = TP.RefreshVees()
+
+  UI.Show(form.box, form.open and not vees)
+  UI.Show(view.top, not form.open and not vees)
+  UI.Show(view.box, not form.open and not vees)
 
   if not form.open then
     return
@@ -277,6 +293,23 @@ local function Compare(post)
   return format("At the auction house it usually costs %s%s.", TP.Coins(fair), sale and sale.low and sale.count and sale.count > 0 and format(", the lowest was %s", TP.Coins(sale.low)) or "")
 end
 
+-- the first of the affixes that somebody offers, as many as fit into a line
+local function Names(post)
+  local list, names = post.mine and TP.MyVees() or TP.VeesOf(post), ""
+
+  for index, affix in ipairs(list or {}) do
+    local text = names .. (index > 1 and ", " or "") .. gsub(affix.name, " V$", "")
+
+    if #text > 62 then
+      return names .. format(" and %d more", #list - index + 1)
+    end
+
+    names = text
+  end
+
+  return names
+end
+
 local function Refresh()
   TP.Channel.Want()
 
@@ -300,7 +333,7 @@ local function Refresh()
 
   local state, trouble = TP.Channel.State(), TP.Channel.Trouble()
 
-  view.none:SetText(#posts > 0 and "" or view.words ~= "" and "Nobody has posted anything like that." or view.show == "mine" and "You have no posts yet. Press I want something, or I sell." or view.show
+  view.none:SetText(#posts > 0 and "" or view.words ~= "" and "Nobody has posted anything like that." or view.show == "mine" and "You have no posts yet. Press I want, I sell, or My V affixes." or view.show
     == "you" and "Nothing for you right now. Requests for things that you have show up here, and offers from your wishlist." or trouble or state == "wait"
     and "Getting the list. Right after you log in this can take half a minute." or state == "asked" and "Asking everybody who has this panel. That takes a few seconds."
     or "Nobody has posted anything yet. Be the first one!")
@@ -308,9 +341,9 @@ local function Refresh()
 
   local post = view.chosen
 
-  UI.Show(view.foot, post and not form.open)
+  UI.Show(view.foot, post and not form.open and not TP.VeesOpen())
 
-  if not post or form.open then
+  if not post or form.open or TP.VeesOpen() then
     return
   end
 
@@ -321,25 +354,25 @@ local function Refresh()
     good, bad = TP.Reviews(post.who)
   end
 
-  view.square.link = TP.Link(post.key)
-  view.square.icon:SetTexture(TP.Icon(post.key))
-  view.text:SetText((post.want and WTB or WTS) .. "  " .. TP.Colored(name, quality) .. (post.count > 1 and "  x" .. TP.Number(post.count) or ""))
+  view.square.link = not post.vees and TP.Link(post.key) or nil
+  view.square.icon:SetTexture(post.vees and VEES or TP.Icon(post.key))
+  view.text:SetText((post.want and WTB or WTS) .. "  " .. TP.Colored(name, quality) .. (not post.vees and post.count > 1 and "  x" .. TP.Number(post.count) or ""))
   view.what:SetText(format("%s%s%s\n%s\n%s", post.mine and (post.on and (not TP.IsPublic(post) and UI.ORANGE .. (TP.IsExact(post)
     and "Not on the list yet: the rules want it in the world chat with its exact price first.|r" or "Not on the list: it's from the shop, and the rules want an exact price. Click Change it.|r")
     or trouble and UI.ORANGE .. "Yours. Nobody else sees it yet. " .. trouble .. "|r" or "Yours, on the list.")
-    or "Yours, but it isn't on the list right now.") or format("%s %s, %s.", post.who, post.want and "wants it" or "sells it", post.gold == 0 and "ask for the price" or TP.PeerPrice(post, true)) .. (post.away and " " .. UI.ORANGE .. TP.AwayWords(post) .. "|r" or not TP.IsPublic(post)
+    or "Yours, but it isn't on the list right now.") or format("%s %s, %s.", post.who, post.want and "wants it" or post.vees and "puts them onto your gear" or "sells it", post.gold == 0 and "ask for the price" or TP.PeerPrice(post, true)) .. (post.away and " " .. UI.ORANGE .. TP.AwayWords(post) .. "|r" or not TP.IsPublic(post)
     and " " .. UI.ORANGE .. "Its price wasn't in the world chat yet.|r" or ""),
-    post.text ~= "" and format(" \"%s\"", post.text) or "", fit and UI.GREEN .. (post.want and (TP.PeerOwner(post) and format(" %s has it.", TP.PeerOwner(post)) or format(" You have %s.", TP.Number(fit))) or " It's on " .. fit .. ".") .. "|r" or "", Compare(post), post.mine and ""
+    post.text ~= "" and format(" \"%s\"", post.text) or "", fit and UI.GREEN .. (post.vees and (fit == 1 and " One is for your build." or format(" %d are for your build.", fit)) or post.want and (TP.PeerOwner(post) and format(" %s has it.", TP.PeerOwner(post)) or format(" You have %s.", TP.Number(fit))) or " It's on " .. fit .. ".") .. "|r" or "", post.vees and Names(post) or Compare(post), post.mine and ""
     or UI.GREY .. (good + bad > 0 and format("Reviews: %d good, %s. ", good, bad > 0 and format("%s%d bad|r%s", UI.RED, bad, UI.GREY) or "none bad") or "No reviews yet. ")
     .. "Trade face to face, or by mail with cash on delivery.|r"))
   UI.Show(view.shout, post.mine)
   UI.Halves(view.first, view.second, post.mine and -36, 520, -8, -36, 146)
-  TP.DressShout(view.shout, post.mine and "item", post)
+  TP.DressShout(view.shout, post.mine and (post.vees and "vees" or "item"), post)
   UI.Look(view.first, post.mine and "quiet" or "main")
   UI.Look(view.third, post.mine and "danger" or "quiet")
   view.first:SetText(not post.mine and (TP.IsPublic(post) and TP.ReachWords(post) or "Ask for it in /world") or post.on and "Pause it" or "List it")
-  view.second:SetText(post.mine and "Change it" or "At the auction house")
-  UI.Enable(view.second, post.mine or TP.AtAuction())
+  view.second:SetText(post.mine and "Change it" or post.vees and "Show all of them" or "At the auction house")
+  UI.Enable(view.second, post.mine or post.vees or TP.AtAuction())
   view.third:SetText(post.mine and "Delete it" or "Hide this player")
 end
 
@@ -353,12 +386,16 @@ TP.Page({
     if form.open then
       Close()
     end
+
+    if TP.VeesOpen() then
+      TP.CloseVees()
+    end
   end,
   parts = function()
     local kinds = view.choice.buttons
 
-    return { kinds = { kinds[1], kinds[#kinds] }, list = view.box, foot = view.foot, first = view.first, want = view.want, sell = view.sell, form = form.box, item = form.item, send = form.send,
-      forming = form.open and true or false }
+    return TP.VeesParts({ kinds = { kinds[1], kinds[#kinds] }, list = view.box, foot = view.foot, first = view.first, want = view.want, sell = view.sell, vees = view.vees, form = form.box, item = form.item,
+      send = form.send, forming = form.open and true or false })
   end,
   news = function()
     local count = #TP.Peers("you", "")

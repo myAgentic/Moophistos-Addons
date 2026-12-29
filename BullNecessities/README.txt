@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.0 Beta
+Bull Necessities by Moophisto 1.5.1 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -26,6 +26,16 @@ Moo's Stable   your mounts and companions, where the missing ones come from, and
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.1 BETA
+
+- V affixes from player to player. "Sell mine" in the affix forge puts all affixes that you know at rank V up for sale with one click, in
+  Moophisto's Tradesman Panel. You say what you want for each one, or leave that empty and people ask you. Everybody with the panel sees it,
+  and with the tick it goes into the world chat, too.
+- And the other way round: when somebody offers what your build is missing, the button "Ask for affixes" turns golden and says how many
+  there are. The window has the name and the price next to each affix, and a click on it has the whisper ready.
+- Moo Chat: the first whisper after a login that another window had written for you came up without its words. Now they're there.
 
 
 NEW IN 1.5.0 BETA
@@ -352,7 +362,8 @@ that shows the game's or Ebonhold's own window, and the first page of the settin
   step on one map. /bull ash.
 - Affix forge: your gear, the affixes that fit, and "Enhance". It also learns affixes from old gear and makes legendary ones stronger with
   Marks of Torment. "Ask for affixes" writes to the world chat or your guild for the ones that your build wants and you don't know. Somebody
-  who knows one can engrave it on a BoE of yours for 200g, you take it out again for 1,000g, and then you know it, too. /bull anvil.
+  who knows one can engrave it on a BoE of yours for 200g, you take it out again for 1,000g, and then you know it, too. When a player
+  offers one already, his name and price stand next to it. "Sell mine" offers all of your own to the others. /bull anvil.
 - Prestige: your rank, what the next one brings, what to do before, and what stays. A tick buys your skill tree back afterwards. It's a tab of
   Moo's Stable, next to your mounts and companions. /bull prestige.
 

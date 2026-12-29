@@ -60,6 +60,10 @@ end
 
 -- is it about things from the shop? Then it needs an exact price, and it has to be public.
 function TP.AboutShop(one)
+  if one.vees then
+    return false                        -- what somebody does with his own affixes isn't from the shop
+  end
+
   local kind = Kind(one)
 
   if kind == "item" then
@@ -85,6 +89,10 @@ end
 -- What was said in public
 
 local function Terms(one)
+  if one.vees then
+    return { kind = "vees" }
+  end
+
   local kind = Kind(one)
 
   return { kind = kind, price = one.price, amount = one.amount, items = kind == "want" and TP.WriteGoods(Goods(one)) or nil, key = one.key, want = one.want and true or false, gold = one.gold,

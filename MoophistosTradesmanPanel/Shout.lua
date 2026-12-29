@@ -64,11 +64,19 @@ local function Thing(key)
   return type(link) == "string" and link or format("[%s]", (TP.PeerName({ key = key })))
 end
 
--- The line for one of your posts. kind: "service", "dp", "want" or "item". Nil and why not when it can't go out like that.
+-- The line for one of your posts. kind: "service", "dp", "want", "item" or "vees". Nil and why not when it can't go out like that.
 function TP.ShoutLine(kind, one)
   local text, more
 
-  if TP.AboutShop(one) and not TP.IsExact(one) then
+  if kind == "vees" then
+    local line = TP.VeesLine(one, BYTES)
+
+    if not line then
+      return nil, "You don't offer any affixes. Tick at least one of them first."
+    end
+
+    return #line + #END <= BYTES and line .. END or line
+  elseif TP.AboutShop(one) and not TP.IsExact(one) then
     return nil, "That's about things from the shop, and for those Ebonhold's rules want the exact price in public. Put one in first."
   elseif kind == "service" then
     text = (match(lower(one.text), "^wt[sb]%A") and "" or "WTS ") .. one.text
@@ -123,7 +131,8 @@ end
 function TP.ShoutWait(kind, one)
   local before = said[Key(kind, one)]
 
-  return max(0, last + PAUSE - GetTime(), before and before.line == TP.ShoutLine(kind, one) and before.at + SAME - GetTime() or 0)
+  -- the one with the affixes has other names in it each time, and it's the same offer all the same
+  return max(0, last + PAUSE - GetTime(), before and (kind == "vees" or before.line == TP.ShoutLine(kind, one)) and before.at + SAME - GetTime() or 0)
 end
 
 -- says it. Returns whether that has worked.
@@ -146,6 +155,11 @@ function TP.Shout(kind, one)
   SendChatMessage(line, "CHANNEL", nil, number)
   last, newest = GetTime(), Key(kind, one)
   said[newest] = { at = last, line = line }
+
+  if kind == "vees" then
+    TP.VeesSaid((select(2, TP.VeesLine(one, BYTES))))
+  end
+
   TP.Await(kind, one, line, where)
 
   return true

@@ -391,6 +391,17 @@ function Bell.CanRing()
   return BN.db ~= nil and type(BN.db.bellkey) == "string" and Seal.Key(BN.db.bellkey) ~= nil
 end
 
+-- Is this his own computer? There's only one character with this name, and everybody who has played here is on that list. It only decides who gets asked for the key. What counts is the key.
+function Bell.Home()
+  for name in pairs(BN.db and BN.db.characters or {}) do
+    if match(name, "^Moophisto%-") then
+      return true
+    end
+  end
+
+  return BN.name == "Moophisto"
+end
+
 -- Is this his key? It has to make a seal that fits. done(true) when it does.
 function Bell.TakeKey(text, done)
   local key = Seal.Key(text)

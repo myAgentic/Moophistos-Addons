@@ -1,7 +1,7 @@
 -- Offers and requests of players who have logged off. They stay on the lists for three days, and that's also how long they come back by themselves when their owner does. Everybody keeps what they've
 -- heard, and whoever comes in later gets from the others what they've missed. These lines go through the hidden channel, see Channel.lua:
 --   missed;<minutes>;?                          what have those had on the lists who have gone in that time?
---   held;<player>;<minutes>;<word>;<line>       this player had that on a list, so many minutes ago. The line is one of his own, see Services.lua, Peers.lua and Market.lua.
+--   held;<player>;<minutes>;<word>;<line>       this player had that on a list, so many minutes ago. The line is one of his own, see Services.lua, Peers.lua, Vees.lua and Market.lua.
 --   held;<player>;<minutes>;none;?              and he had nothing
 -- What you've heard from a player himself counts more than what others tell about him, and nobody can tell you about a time when you were there yourself.
 
@@ -19,8 +19,8 @@ local LINES, VOICES = 20, 6             -- for one question: lines that one play
 local LONG = 240                        -- bytes in one line
 local BACK = 45                         -- seconds after which somebody who's back has said again whatever he still has
 -- the words that put something on a list, what tells two of them apart, and the place of the minutes in them
-local WORDS = { offer = { "^([1-9]);", 5 }, item = { "^([1-9]);", 6 }, dp = { "", 3 }, want = { "", 2 } }
-local GONE = { gone = "offer", itemgone = "item", dpgone = "dp", wantgone = "want" }
+local WORDS = { offer = { "^([1-9]);", 5 }, item = { "^([1-9]);", 6 }, dp = { "", 3 }, want = { "", 2 }, affix = { "", 2 } }
+local GONE = { gone = "offer", itemgone = "item", dpgone = "dp", wantgone = "want", affixgone = "affix" }
 
 local since                             -- when this session has begun to listen
 local before                            -- and when the last one has stopped

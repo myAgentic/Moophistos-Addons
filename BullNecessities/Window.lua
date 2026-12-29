@@ -22,7 +22,7 @@ local last = "routes"                   -- the page that was opened last
 local drawing                           -- the window whose page is being refreshed
 local again                             -- the pages whose windows were closed together
 
--- A page: { name, title, plain = what that is, second = the title goes on in the second line, moo = the place of its picture in Moos.tga, hat = what
+-- A page: { name, title, plain = what that is, second = the title goes on in the second line, short and rest = how a long title is split up in the menu, moo = the place of its picture in Moos.tga, hat = what
 -- Moophisto wears there, build(frame), refresh(), show(), running() = is something of it on right now, go() = its door leads
 -- big = { width, height }: it has no door in the menu, and always a window of its own that's as large as that, label = its title then, go() = its door leads
 -- out of this window, and it returns false when it can't, open() = does the window that it leads to show it right now, shut() closes that one, parts() = what a walkthrough can point at }
@@ -444,13 +444,13 @@ local function MakeDoors(body)
     tab.icon = UI.Moo(tab, page.moo, 5, -1, 25)
     tab.label = UI.Line(tab, "GameFontNormal", 37, -2, MENU - 39)
     tab.plain = UI.Line(tab, page.second and "GameFontNormalSmall" or "GameFontHighlightSmall", 37, -14, MENU - 39)
-    tab.plain:SetText(page.second or page.plain or "")
+    tab.plain:SetText(page.second or page.rest or page.plain or "")
 
     if not page.second then
       tab.plain:SetTextColor(0.7, 0.64, 0.72)
     end
 
-    tab.label:SetText(page.title)
+    tab.label:SetText(page.short or page.title)
     -- the door that's open: a golden line at its left
     tab.line = tab:CreateTexture(nil, "OVERLAY")
     tab.line:SetTexture(0.93, 0.68, 0.24, 1)
