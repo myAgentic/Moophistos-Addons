@@ -23,7 +23,9 @@ local function Yours(frame)
   part.yours = box
   part.moo = UI.Doll(box, LEFT - 62, -146, 76)
   part.moo:Letters(BN.Wardrobe.Write(BN.Wardrobe.Named({ race = "Tauren", skin = 4, top = "Cow tabard", hat = "Crown" })))
-  UI.Line(box, "GameFontNormalLarge", 16, -14, 260):SetText("Your tab with Moophisto")
+  UI.Line(box, "GameFontNormalLarge", 16, -14, 250):SetText("Your tab with Moophisto")
+  -- only he gets to see this one, until his key is in
+  part.me = UI.Button(box, "I'm Moophisto", LEFT - 122, -12, 112, function() BN.Bell.Open("key") end, "main", 22)
   part.debt = UI.Line(box, "GameFontNormalLarge", 16, -40, 270)
   part.debt:SetTextColor(1, 0.6, 0.5)
   part.level = UI.Line(box, "GameFontNormal", 16, -66, 270)
@@ -170,6 +172,7 @@ local function Refresh()
     local debt, level = Tokens.Debt(), Tokens.Level()
     local waits, chips = Tokens.Waiting(), Casino.Chips()
 
+    UI.Show(part.me, BN.Bell.Open and BN.Bell.Home())
     part.debt:SetText(debt > 0 and BN.Speak("You owe him %s", BN.Tongue(BN.Plural(debt, "cowpie"))) or "You owe him nothing")
     part.debt:SetTextColor(debt > 0 and 1 or 0.56, debt > 0 and 0.6 or 0.86, debt > 0 and 0.5 or 0.6)
     part.level:SetText(level > 0 and BN.Speak("Moogenerate level %d: %s", level, BN.Tongue(Tokens.Title(level))) or "No Moogenerate yet")

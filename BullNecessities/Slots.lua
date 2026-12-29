@@ -90,7 +90,7 @@ function Slots.Pull(each)
   local wins, pay = Slots.Wins(stops)
   local back = pay * each
 
-  BN.Casino.Owe("slots", back)
+  BN.Casino.Owe("slots", back, sum)
 
   return { stops = stops, wins = wins, back = back, sum = sum, pay = function()
     BN.Casino.Back(back, "slots")

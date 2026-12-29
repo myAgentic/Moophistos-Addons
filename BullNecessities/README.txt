@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.3 Beta
+Bull Necessities by Moophisto 1.5.4 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -26,6 +26,16 @@ Moo's Stable   your mounts and companions, where the missing ones come from, and
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.4 BETA
+
+- The Cowsino's leaderboard was missing most of the biggest wins. A new one is on everybody's list within a minute now, also for those who
+  aren't in the Cowsino at that moment. Before that it could take 20 minutes.
+- Whoever owed Moophisto less than 15,000 cowpies was only on the lists of those who were in the Cowsino at the same time. Now they're all
+  there, also those who still play with an older version.
+- Cowpies that lie in front of you on a poker table are yours, so they count for the list now. You used to drop down when you sat down.
+- Logging out in the middle of a round: what it had brought came back at the next login, but it didn't count as a win. Now it does.
 
 
 NEW IN 1.5.3 BETA

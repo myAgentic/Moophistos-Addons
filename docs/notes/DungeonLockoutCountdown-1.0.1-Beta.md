@@ -1,0 +1,47 @@
+![Dungeon Lockout Countdown, with the Cowsino For Moogenerates](https://raw.githubusercontent.com/myAgentic/Moophistos-Addons/main/docs/dungeon-lockout-countdown.png)
+
+At level 80, ten dungeons an hour are all that your account can do on Ebonhold. Then the server locks you out, and you wait. This small addon counts them for you, shows on your screen how long it is until the next one lets you in, and says when it does.
+
+And to kill the time until then, there's the **Cowsino For Moogenerates**.
+
+### Which file do I need?
+
+| File | What it is |
+|---|---|
+| **`DungeonLockoutCountdown.zip`** | **The addon, 1.0.1 Beta** |
+| `DungeonLockoutCountdown-1.0.1-Beta.zip` | The same file, with the version in its name |
+
+You have [Bull Necessities by Moophisto](https://github.com/myAgentic/Moophistos-Addons/releases/latest)? Then you have all of this already, and don't need this one. "Source code" isn't for the game.
+
+---
+
+**New in 1.0.1: the leaderboard hears of every big win**
+
+- **Biggest win:** most of them were missing. A new one is on everybody's list within a minute now, also for those who aren't in the Cowsino at that moment. Before that it could take 20 minutes.
+- **Borrowed a little?** Whoever owed Moophisto less than 15,000 cowpies was only on the lists of those who were in the Cowsino at the same time. Now they're all there, also those who still play with an older version.
+- **Poker:** cowpies that lie in front of you on the table are yours, so they count for the list now. You used to drop down when you sat down.
+- **Logged out in the middle of a round?** What it had brought came back at the next login, but it didn't count as a win. Now it does.
+
+**The timer**
+
+- Ten marks show how many dungeons you've done in the last hour. When all ten are taken, big numbers count down until the next one lets you in, and then a small note says so.
+- Drag it anywhere. Hold your mouse over it to see each of your runs and when it counts no longer, and right-click it for more.
+- `/lockout` shows or hides it.
+
+**The Cowsino For Moogenerates**
+
+- **A whole floor that you walk around on,** together with everybody else who has this addon or Bull Necessities by Moophisto. Click somewhere, and you walk there. Click a table, and its game opens. The mouse wheel zooms.
+- **Roulette, blackjack, slots and poker,** alone, with cows, or with real players. Some of the cows are quite mad: one goes all in without a look at her cards, one asks his die, and one never folds.
+- **Your own figure:** 40 races, also those that nobody can play, and 102 things to wear, from a party hat to a rocket for the back. It's happy about a good hand and falls to pieces when everything is gone, and all eyes follow your mouse.
+- **You play for cowpies, never for gold.** Everybody begins with 3,000. Dungeons, raids and a full hour of ten bring more. Nobody can buy, sell or trade them.
+- **Broke?** Ask Moophisto for more. It goes on your tab, and the more you owe him, the higher your level as a Moogenerate. Everybody can see that.
+- **A leaderboard** with the richest, the biggest wins, and the biggest Moogenerates.
+- **You only want the timer?** One tick in the settings, or a right-click on the timer, and the Cowsino is gone completely.
+
+In English, French, German and Spanish. `/cowsino` opens the Cowsino, and `/lockout settings` has the settings.
+
+---
+
+**New here?** Download `DungeonLockoutCountdown.zip`, close WoW, unzip, put the folder `DungeonLockoutCountdown` into `Interface\AddOns`, and start the game. [EbonForge](https://github.com/myAgentic/Moophistos-Addons/releases/tag/EbonForge-v1.4.0), the launcher for Ebonhold's addons, can do that for you and keeps it up to date.
+
+This is a beta: it's being actively updated, and some info might be wrong. Ideas or bugs? Moophisto on Discord: `ibryguy`.

@@ -466,6 +466,7 @@ end
 
 local function Key()
   UI.CodeBox("Your key", "Paste the key for your messages here. It stays on this computer. Whoever has it can send messages to everybody, so keep it to yourself.", nil, "That's it", function(text)
+    UI.CodeWarn("One moment, I'm looking at it...")
     Bell.TakeKey(text, function(ok)
       if not ok then
         UI.CodeWarn("That isn't the key.")
@@ -473,8 +474,11 @@ local function Key()
       end
 
       _G.DungeonLockoutCountdownCode:Hide()
-      BN.Say("That's the key. /lockout bell opens your window for messages.")
-      Bell.Open("write")
+      BN.Say("That's the key. /lockout bell opens your window for messages, and in the Cowsino \"Moophisto's tab\" has everybody who asks you for cowpies.")
+
+      if not BN.PageOpen("casino") then
+        Bell.Open("write")
+      end
     end)
 
     return false
@@ -483,7 +487,7 @@ end
 
 -- "/lockout bell": what there is to read. For whoever has the key it's the window to write.
 function Bell.Open(word)
-  if word == "key" then
+  if word == "key" or word == "" and Bell.Home() and not Bell.CanRing() then
     Key()
   elseif not Bell.CanRing() or word == "read" then
     Away()

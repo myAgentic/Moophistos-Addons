@@ -132,7 +132,7 @@ function Roulette.Spin()
 
   last = bets
   Roulette.bets = {}
-  BN.Casino.Owe("roulette", back)
+  BN.Casino.Owe("roulette", back, sum)
 
   return number, back, sum, function()
     BN.Casino.Back(back, "roulette")

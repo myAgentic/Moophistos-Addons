@@ -6,7 +6,7 @@
 --   cowask;<number>;<how many>;<cowpies>;<debt>;<what one says>;?     somebody asks. Everybody hears it, and only his addon listens.
 --   cowpay;<letters>;?                                                his answer: "T", the number, how many (0: no), and the seal
 --   cowmoo;?                                                          he's here, so whoever still waits asks again
--- What somebody owes also stands behind his greeting ("c45000"), for the list of those who owe the most.
+-- What somebody owes also stands behind his greeting ("c45000"), for the leaderboard.
 
 local _, BN = ...
 
@@ -40,8 +40,9 @@ local function Store()
   return BN.Under(BN.db, "casino")
 end
 
+-- (He doesn't owe himself anything.)
 function Tokens.Debt()
-  return BN.db and Store().debt or 0
+  return BN.db and not BN.Bell.Boss() and Store().debt or 0
 end
 
 function Tokens.Level(debt)
@@ -363,7 +364,7 @@ BN.Start(function()
       dueAt = max(GetTime() + random() * 20, saidAt + SOON)
     end
   end)
-  MooHerd:Greet(function() return BN.Switch.On("casino") and Tokens.Debt() >= STEP and "c" .. Tokens.Debt() or nil end, function(sender, _, more)
+  MooHerd:Greet(function() return BN.Switch.On("casino") and Tokens.Debt() > 0 and "c" .. Tokens.Debt() or nil end, function(sender, _, more)
     local debt = match(";" .. more, ";c(%d+);")
 
     Tokens.Heard(sender, tonumber(debt) or 0)

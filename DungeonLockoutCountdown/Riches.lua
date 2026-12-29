@@ -3,12 +3,15 @@
 --
 -- What's borrowed from Moophisto doesn't count, and neither does what he has taken for himself as the bank. Otherwise the shortest way to the top would be to ask.
 --
+-- The greeting only comes every ten or twenty minutes. So those who are in the Cowsino hear of a round right after it, and of a new biggest win everybody does:
+--   cowbig;<the same words as behind the greeting>;<debt>;?
+--
 -- Nobody can look into the purse of somebody else, so the others have to believe what an addon says. Four letters behind the numbers keep lines out that somebody types by hand. Whoever has changed the addon
 -- itself can still say what he likes, and for him there's Moophisto: he takes an account off the lists, and everybody's addon hears of it with his seal under it, see Bell.lua.
 
 local _, BN = ...
 
-local Casino, Tokens, Wardrobe = BN.Casino, BN.Tokens, BN.Wardrobe
+local Casino, Channel, Tokens, Wardrobe = BN.Casino, BN.Channel, BN.Tokens, BN.Wardrobe
 local floor, max, min, random = math.floor, math.max, math.min, math.random
 local byte, gmatch, match, sub = string.byte, string.gmatch, string.match, string.sub
 
@@ -19,6 +22,9 @@ local MOST = 2000000000
 local SALT = "Not a single cowpie more. "
 local THROWN = 150                      -- so many accounts at most are off the lists
 local CALM, AGAIN = 20, 5 * 86400       -- seconds until Moophisto's addon tells the others, all of his clicks at once, and when it says the same list once more for those who are new
+local ROOM = 45                         -- seconds until those in the Cowsino hear of your purse again while you play. A new biggest win they hear at once.
+local NEWS, LATER, MORE = 60, 300, 1.1  -- and everybody else: at most so often when it's at least so many times the last one, and a bit later when it isn't
+local SEARCH = 30                       -- seconds between two searches for the debt of the same player, see Small
 
 local Riches = {}
 
@@ -28,6 +34,8 @@ BN.Riches = Riches
 Riches.LISTS = { { "own", "Most cowpies" }, { "best", "Biggest win" }, { "debt", "Biggest Moogenerates" } }
 
 local first                             -- whose account is at the top right now, so that it can be said when somebody else is
+local room, news = { best = 0, at = -999 }, { best = 0, at = -999 }     -- the biggest win that those in the Cowsino know of, and the one that everybody else does
+local tried = {}                        -- name -> { words, the debt that fits to them or false, when }
 
 local function Store()
   return BN.Under(BN.db, "casino")
@@ -53,20 +61,28 @@ local function Long(text)
   return min(tonumber(text, 36) or 0, MOST)
 end
 
--- Four letters that only fit to these words from this name
-function Riches.Sign(name, text)
+-- one more letter goes into the two sums, and what becomes of them in the end
+local function Stir(one, two, index, letter)
+  return (one * 131 + letter) % 1679611, (two * 137 + letter * index) % 1679609
+end
+
+local function Done(one, two)
+  return (one * 3 + two) % 1679616
+end
+
+local function Stirred(text)
   local one, two = 7, 11
 
-  text = SALT .. name .. ";" .. text
-
   for index = 1, #text do
-    local letter = byte(text, index)
-
-    one = (one * 131 + letter) % 1679611
-    two = (two * 137 + letter * index) % 1679609
+    one, two = Stir(one, two, index, byte(text, index))
   end
 
-  local sum, word = (one * 3 + two) % 1679616, ""
+  return one, two
+end
+
+-- Four letters that only fit to these words from this name
+function Riches.Sign(name, text)
+  local sum, word = Done(Stirred(SALT .. name .. ";" .. text)), ""
 
   for _ = 1, 4 do
     local digit = sum % 36
@@ -76,6 +92,48 @@ function Riches.Sign(name, text)
   end
 
   return word
+end
+
+-- Up to version 1.5.3 nobody said in his greeting that he owes less than the first level, but it was in his four letters. So such a line didn't seem to fit, and those who had borrowed a little were on nobody's
+-- list. Here all debts below that level are tried, digit by digit. Gives back the one that fits, or nil.
+local function Small(name, words, sign)
+  local last, now = tried[name], GetTime()
+
+  if last and last[1] == words .. sign then
+    return last[2] or nil
+  elseif last and now - last[3] < SEARCH then
+    return nil
+  end
+
+  local text, goal = SALT .. name .. ";" .. words .. ".", 0
+
+  for place = 4, 1, -1 do
+    goal = goal * 36 + tonumber(sub(sign, place, place), 36)
+  end
+
+  local function Try(one, two, index, debt)
+    for digit = debt == 0 and 1 or 0, 9 do
+      local more = debt * 10 + digit
+
+      if more >= Tokens.STEP then
+        return nil
+      end
+
+      local a, b = Stir(one, two, index, 48 + digit)
+      local found = Done(a, b) == goal and more or more * 10 < Tokens.STEP and Try(a, b, index + 1, more) or nil
+
+      if found then
+        return found
+      end
+    end
+  end
+
+  local one, two = Stirred(text)
+  local found = Try(one, two, #text + 1, 0)
+
+  tried[name] = { words .. sign, found or false, now }
+
+  return found
 end
 
 -- the mark of this account
@@ -97,9 +155,11 @@ function Riches.Mark()
   return store.mark
 end
 
--- so many are really yours
+-- So many are really yours. What lies in front of you on a poker table is yours, too.
 function Riches.Own()
-  return max(0, Casino.Chips() - Tokens.Debt() - (Store().minted or 0))
+  local chips = Casino.Chips()
+
+  return max(0, chips + (tonumber(BN.Under(Store(), "owed").poker) or 0) - Tokens.Debt() - (Store().minted or 0))
 end
 
 -- the most that one round has ever brought you
@@ -115,9 +175,32 @@ end
 
 -- "mark.own.best.sign", for the lines of the Cowsino, and with your looks for the greeting
 function Riches.Words(looks)
-  local words = Riches.Mark() .. "." .. Short(Riches.Own()) .. "." .. Short(Riches.Best())
+  local boss = BN.Bell.Boss()
+  local words = Riches.Mark() .. "." .. Short(boss and 0 or Riches.Own()) .. "." .. Short(boss and 0 or Riches.Best())
 
   return words .. "." .. Riches.Sign(BN.name, words .. "." .. Tokens.Debt()) .. (looks and "." .. Wardrobe.Of(BN.name) or "")
+end
+
+-- A round is over. Those who are in the Cowsino with you hear of a new biggest win right away, and of what you have now and then.
+function Riches.Round()
+  local best, now = Riches.Best(), GetTime()
+
+  if not BN.Bell.Boss() and (best > room.best or now - room.at > ROOM) then
+    room.best, room.at = best, now
+    BN.Guests.Look()
+  end
+end
+
+-- and everybody else, but not with every little step
+local function News()
+  local best, now = Riches.Best(), GetTime()
+
+  if best > news.best and now - news.at > (best >= news.best * MORE and NEWS or LATER) and not BN.Bell.Boss() and Casino.Ever() and BN.Switch.On("casino") and MooHerd:Inside() and not UnitIsAFK("player") then
+    news.best, news.at = best, now
+    MooHerd:Tell(function()
+      return "cowbig;" .. Channel.Sober(Riches.Words(true)) .. ";" .. Tokens.Debt() .. ";?"
+    end)
+  end
 end
 
 -- Off the lists
@@ -186,7 +269,7 @@ local function Ring()
   local store, now = Store(), GetTime()
   local thrown = Riches.Thrown()
 
-  if not ringAt and thrown[1] and time() - (tonumber(store.rung) or 0) > AGAIN then
+  if not ringAt and time() - (tonumber(store.rung) or 0) > AGAIN then
     ringAt = now + CALM
   end
 
@@ -194,10 +277,10 @@ local function Ring()
     return
   end
 
-  local marks = {}
+  local marks = { Riches.Mark() }
 
-  for index = 1, min(THROWN, #thrown) do
-    marks[index] = thrown[index][1]
+  for index = 1, min(THROWN - 1, #thrown) do
+    marks[index + 1] = thrown[index][1]
   end
 
   ringAt = nil
@@ -208,19 +291,29 @@ local function Ring()
   end)
 end
 
--- somebody says how much he has: the same words, and what he owes
+-- somebody says how much he has: the same words, and what he owes, or nil when he has said nothing about that
 function Riches.Heard(name, text, debt)
   local mark, own, best, sign, looks = match(text or "", "^(%w%w%w%w%w)%.(%w+)%.(%w+)%.(%w%w%w%w)%.?(%w*)$")
 
-  if not mark or mark == Riches.Mark() or #own > 7 or #best > 7 or sign ~= Riches.Sign(name, mark .. "." .. own .. "." .. best .. "." .. (debt or 0)) then
+  if not mark or mark == Riches.Mark() or #own > 7 or #best > 7 then
     return
+  end
+
+  local words = mark .. "." .. own .. "." .. best
+
+  if sign ~= Riches.Sign(name, words .. "." .. (debt or 0)) then
+    debt = not debt and Small(name, words, sign)
+
+    if not debt then
+      return
+    end
   end
 
   local list = BN.Under(Store(), "rich")
   local one = list[mark] or {}
 
   one.name, one.own, one.best, one.at = name, Long(own), Long(best), time()
-  one.debt = debt or one.debt or 0
+  one.debt = debt or 0
 
   if looks and Wardrobe.Read(looks) then
     one.looks = looks
@@ -235,7 +328,7 @@ function Riches.List(by)
   local list, mine = {}, nil
   local out = Out()
 
-  if not Riches.IsOut() then
+  if not Riches.IsOut() and not BN.Bell.Boss() then
     list[1] = { name = BN.name, own = Riches.Own(), best = Riches.Best(), debt = Tokens.Debt(), looks = Wardrobe.Of(BN.name), me = true, mark = Riches.Mark() }
   end
 
@@ -315,16 +408,28 @@ BN.Start(function()
   Trim()
   MooHerd:Greet(function()
     -- only whoever has been in here
-    return Casino.Ever() and BN.Switch.On("casino") and "k" .. Riches.Words(true) or nil
+    if Casino.Ever() and BN.Switch.On("casino") then
+      news.best, news.at = Riches.Best(), GetTime()
+
+      return "k" .. Riches.Words(true)
+    end
   end, function(sender, _, more)
-    local text = match(";" .. more, ";k([%w%.]+);")
+    local text, debt = match(";" .. more, ";k([%w%.]+);"), match(";" .. more, ";c(%d+);")
 
     if text then
-      Riches.Heard(sender, text, tonumber(match(";" .. more, ";c(%d+);") or 0))
+      Riches.Heard(sender, text, debt and tonumber(debt))
+    end
+  end)
+  MooHerd:Listen("cowbig", function(rest, sender)
+    local text, debt = match(rest, "^([^;]+);(%d+);")
+
+    if text then
+      Riches.Heard(sender, Channel.Unsober(text), tonumber(debt))
     end
   end)
   BN.Every(5, function()
     BN.Safe(Ring)
+    BN.Safe(News)
   end)
   BN.Every(15, function()
     if BN.PageOpen("casino") then

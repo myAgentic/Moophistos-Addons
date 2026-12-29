@@ -1,7 +1,17 @@
-Dungeon Lockout Countdown 1.0.0 Beta
+Dungeon Lockout Countdown 1.0.1 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, with a casino to kill the time until the next one lets you in.
+
+
+NEW IN 1.0.1 BETA
+
+- The leaderboard was missing most of the biggest wins. A new one is on everybody's list within a minute now, also for those who aren't in
+  the Cowsino at that moment. Before that it could take 20 minutes.
+- Whoever owed Moophisto less than 15,000 cowpies was only on the lists of those who were in the Cowsino at the same time. Now they're all
+  there, also those who still play with an older version.
+- Cowpies that lie in front of you on a poker table are yours, so they count for the list now. You used to drop down when you sat down.
+- Logging out in the middle of a round: what it had brought came back at the next login, but it didn't count as a win. Now it does.
 
 
 THE TIMER

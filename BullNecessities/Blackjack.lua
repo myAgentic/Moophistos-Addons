@@ -64,7 +64,7 @@ local function Finish()
   end
 
   Blackjack.phase, Blackjack.at, Blackjack.back = "over", nil, back
-  BN.Casino.Owe("blackjack", back)
+  BN.Casino.Owe("blackjack", back, Blackjack.Sum())
 end
 
 -- the next hand that still wants something, or the end
