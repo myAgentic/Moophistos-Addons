@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.1 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.2 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
