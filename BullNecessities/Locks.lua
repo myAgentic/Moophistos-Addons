@@ -213,7 +213,7 @@ end
 
 -- is this a good moment? Never while a choice lies on the table, while orbs are being spent, in a fight, or on the way.
 local function Calm()
-  return not (UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") or BN.Traveling() or Echoes.Choice() or BN.Swap.On() or BN.Call(BN.Part("OrbService", "IsOfferPending")) or BN.UI.Asking())
+  return not (UnitAffectingCombat("player") or UnitIsDeadOrGhost("player") or BN.Traveling() or Echoes.Choice() or BN.Swap.On() or BN.Grades.On() or BN.Call(BN.Part("OrbService", "IsOfferPending")) or BN.UI.Asking())
 end
 
 local function Trade(step)

@@ -70,14 +70,16 @@ local function Words(one)
   local orbs = Echoes.Orbs()
 
   if one.good == nil or not one.fell then
-    window.title:SetText(UI.GOLD .. BN.Tongue("Rolling for your build") .. "|r")
+    window.title:SetText(UI.GOLD .. BN.Tongue(BN.Swap.Hunted() and "Drawing for a better one" or "Rolling for your build") .. "|r")
     window.line:SetText("one orb for three new Echoes")
   elseif one.good then
     window.title:SetText(one.name)
     window.line:SetText(UI.GREEN .. BN.Tongue("That's one for your build!") .. "|r")
   else
-    window.title:SetText("Nothing for your build")
-    window.line:SetText(BN.Swap.On() and orbs > 0 and "The next one will be better." or "Better luck next time.")
+    local draws = BN.Swap.Hunted() ~= nil
+
+    window.title:SetText(draws and "Not this time" or "Nothing for your build")
+    window.line:SetText(BN.Swap.On() and orbs > 0 and (not draws or BN.Swap.Again()) and "The next one will be better." or "Better luck next time.")
   end
 
   window.left:SetText(format("%s left", BN.Plural(orbs, "orb")))

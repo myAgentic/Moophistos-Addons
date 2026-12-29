@@ -3,6 +3,8 @@
 -- something: when its best card is better than the poorest one that you have, it's taken, and that one goes next.
 --
 -- It begins with your click. With the tick it asks by itself at level 80 when you have orbs. No orb is ever spent without a Yes of yours. Every step has a No, too, and that ends it.
+--
+-- The same orbs can draw for a better one of an Echo that is in your build: see Swap.Hunt, and Grades.lua for what it costs and how likely it is.
 
 local _, BN = ...
 
@@ -30,7 +32,7 @@ local function Names(list, most)
 end
 
 -- { build, only = the number of the single Echo that goes, or nil for all of them, used = orbs, got = { names }, total = stacks at the start,
--- asked = when an Echo was forgotten and no choice has come yet, last = that one, calm = when the last choice was made }
+-- asked = when an Echo was forgotten and no choice has come yet, last = that one, calm = when the last choice was made, hunt = while it draws for better ones, see Swap.Hunt, took = the last card }
 local run
 local last                              -- how the last one ended: { used, got, why }
 local declined = false                  -- you've said no, so it doesn't ask again until the next login
@@ -88,8 +90,27 @@ function Swap.Others(build)
   return list
 end
 
+-- While it draws for better ones: the stack that's next. One that has gone away in the meantime, or is locked for your next life by now, is left out.
+local function Prey(hunt)
+  local mine = Echoes.Mine()
+
+  while hunt.list[hunt.at] do
+    local one = hunt.list[hunt.at]
+
+    if Echoes.Free(mine[one.group], one.id) > 0 and not stuck[one.id] then
+      return one
+    end
+
+    hunt.at = hunt.at + 1
+  end
+end
+
 -- the one that goes next
 local function Next(build)
+  if run and run.hunt then
+    return Prey(run.hunt)
+  end
+
   for _, one in ipairs(Swap.Others(build)) do
     if run and run.only then
       if one.id == run.only then
@@ -140,6 +161,8 @@ end
 function Swap.Again(best)
   if not run or run.only or Swap.Left() < 1 then
     return false
+  elseif run.hunt then
+    return run.used < run.hunt.most
   end
 
   local one = Next(run.build)
@@ -162,6 +185,29 @@ function Swap.Idle(build)
   end
 end
 
+-- what the chat says after drawing for better ones
+local function Told(hunt, orbs)
+  local lines = {}
+
+  if hunt.better[1] then
+    lines[1] = BN.Speak("%s spent, and it worked: %s.", BN.Tongue(BN.Plural(orbs, "orb")), Names(hunt.better, 6))
+  end
+
+  if hunt.other[1] then
+    lines[#lines + 1] = BN.Speak("Something else for your build came first: %s.", Names(hunt.other, 6))
+  end
+
+  if hunt.back[1] then
+    lines[#lines + 1] = BN.Speak("No better one came, but you got this one back: %s.", Names(hunt.back, 6))
+  end
+
+  if hunt.gone[1] then
+    lines[#lines + 1] = BN.Speak("No luck, and it's gone: %s. You have this for it: %s.", Names(hunt.gone, 6), Names(hunt.instead, 6))
+  end
+
+  return lines
+end
+
 -- why: the last sentence of what the chat says, or nil when a single one went and everything has been said
 local function Finish(why)
   local one = run
@@ -174,7 +220,24 @@ local function Finish(why)
   BN.StopSoon("swap")
   BN.StopSoon("echo")
 
-  if one.used > 0 then
+  if one.hunt then
+    local lines = Told(one.hunt, one.used)
+
+    lines[#lines + 1] = why or not lines[1] and "There's nothing left that could be better." or nil
+
+    for _, line in ipairs(lines) do
+      BN.Say(line)
+    end
+
+    BN.Grades.Last(table.concat(lines, " "), one.hunt.better[1] ~= nil)
+
+    if one.hunt.better[1] then
+      BN.Cheer()
+    end
+
+    BN.Changed()
+    return
+  elseif one.used > 0 then
     BN.Say("%s spent, %s for your build.", BN.Plural(one.used, "orb"), one.got[1] and Names(one.got, 6) or "nothing")
 
     if one.got[1] then
@@ -186,19 +249,34 @@ local function Finish(why)
     BN.Say(why)
   end
 
+  -- what's left of the orbs is still good for something
+  if Swap.Left() > 0 and not one.only and Swap.Missing(one.build) == 0 and BN.Grades.Count(BN.Grades.Rows(one.build)) > 0 then
+    BN.Say("Orbs can still make its Echoes better: /bull upgrade shows how.")
+  end
+
   BN.Changed()
 end
 
 -- why: what the chat says, false when it says something else already
 function Swap.Stop(why)
   if run then
-    declined = true
-    Finish(why == nil and "I've stopped." or why)
+    declined = declined or not run.hunt
+    Finish(why == nil and "I've stopped." or why or nil)
+
+    -- why: then it says that itself
+    if Echoes.HandOver() and why == nil then
+      BN.Say("This choice is yours. I look after the next one again.")
+    end
   end
 end
 
 -- Echoes.lua has taken one, or has rolled again with an orb
 function Swap.Took(card, wanted)
+  if run then
+    -- with the tick for it another Echo of the build is what you wanted, too
+    run.took, run.good = card, run.hunt and run.hunt.any and wanted or false
+  end
+
   if run and wanted then
     run.got[#run.got + 1] = GetSpellInfo(card.spellId) or "?"
   end
@@ -232,6 +310,7 @@ function Swap.Start(id)
   local build = BN.Build()
   local why = not build and "Follow a build first." or BN.Rival("echoes") and "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
     or not id and Swap.Idle(build) or Echoes.Orbs() < 1 and "You have no orbs left." or Echoes.Choice() and id and "First make the choice that's on the table."
+    or BN.Grades.On() and "Something else is still going on with your orbs."
 
   if why or run then
     BN.Say(why or "I'm still swapping.")
@@ -246,15 +325,82 @@ function Swap.Start(id)
   return true
 end
 
+-- Draws for better ones: each of these stacks goes away for an orb, one after the other and never two at once. Then every orb more brings three new cards, until a better one of the same Echo is among
+-- them, or so many orbs are spent. So at most one stack is lost when there's no luck.
+-- list: { { id, group, name, quality }, ... }, most = orbs for all of them together, any: another Echo of the build is fine, too, when it's better than what has gone away for it
+function Swap.Hunt(list, most, any)
+  local build = BN.Build()
+  local why = not build and "Follow a build first." or BN.Rival("echoes") and "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
+    or Swap.Left() < 1 and "You have no orbs left." or Echoes.Choice() and "First make the choice that's on the table." or not list[1] and "There's nothing left that could be better."
+
+  if why or run or BN.Grades.On() then
+    BN.Say(why or "Something else is still going on with your orbs.")
+    return false
+  end
+
+  last = nil
+  run = { build = build, used = 0, got = {}, total = select(2, Echoes.Mine()), calm = 0, hunt = { list = list, at = 1, most = most, any = any, better = {}, other = {}, back = {}, gone = {}, instead = {} } }
+  BN.Changed()
+
+  return true
+end
+
+-- What the cards on the table are for while it draws for a better one: { id, group, name, quality = what has gone away, any, used, most }, or nil
+function Swap.Hunted()
+  local hunt = run and run.hunt
+  local one = hunt and run.last
+
+  return one and { id = one.id, group = one.group, name = one.name, quality = one.quality, any = hunt.any, used = run.used, most = hunt.most } or nil
+end
+
+-- how many stacks of an Echo you have in each of its qualities: the number of a spell -> stacks
+local function Stacks(group)
+  local have = Echoes.Mine()[group]
+
+  return have and BN.Copy(have.ids) or {}
+end
+
+-- The choice for one of them has been made: what has become of it? It goes by what you have, whoever has picked.
+local function Drawn()
+  local hunt, one, before = run.hunt, run.last, run.before
+  local now, better = Stacks(one.group), nil
+
+  for id, count in pairs(now) do
+    if Echoes.Quality(id) > one.quality and count > (before[id] or 0) then
+      better = id
+    end
+  end
+
+  if better then
+    hunt.better[#hunt.better + 1] = Echoes.Color(one.name, Echoes.Quality(better))
+  elseif (now[one.id] or 0) >= (before[one.id] or 1) then
+    hunt.back[#hunt.back + 1] = Echoes.Color(one.name, one.quality)
+  else
+    local card = run.took
+    local name = card and Echoes.Color(GetSpellInfo(card.spellId) or "?", card.quality or 0) or "?"
+
+    if run.good then
+      hunt.other[#hunt.other + 1] = name
+    else
+      hunt.gone[#hunt.gone + 1], hunt.instead[#hunt.instead + 1] = Echoes.Color(one.name, one.quality), name
+    end
+  end
+
+  run.last, run.took, run.good, run.chosen = nil, nil, nil, nil
+  hunt.at = hunt.at + 1
+end
+
 local function Forget(one)
   if not run then
     return
   end
 
+  run.last, run.before = one, run.hunt and Stacks(one.group)
+
   local ok, why = Echoes.Forget(one.id)
 
   if ok then
-    run.used, run.asked, run.last = run.used + 1, GetTime(), one
+    run.used, run.asked = run.used + 1, GetTime()
   else
     Finish(why)
   end
@@ -262,16 +408,21 @@ local function Forget(one)
   BN.Changed()
 end
 
--- it doesn't take an Echo away from you in the middle of a fight
+-- it doesn't take an Echo away from you in the middle of a fight, or while there's something else to choose
 local function Quiet()
   if UnitIsDeadOrGhost("player") then
     return false, "goes on when you're alive again"
   elseif UnitAffectingCombat("player") then
     return false, "goes on after the fight"
+  elseif Echoes.Choice() then
+    -- a new level has brought one in the meantime
+    return false, "goes on after the choice on the table"
   end
 
   return true
 end
+
+Swap.Quiet = Quiet
 
 local function Work()
   local build = BN.Build()
@@ -297,15 +448,29 @@ local function Work()
     return
   end
 
-  local why = not run.only and Swap.Idle(build)
+  if run.hunt and run.chosen then
+    -- between two draws there may be nothing on the table for a moment, but the choice is still owed
+    if BN.Call(BN.Part("OrbService", "IsOfferPending")) and GetTime() - run.calm < ANSWER then
+      return
+    end
+
+    Drawn()
+  end
+
+  if run.hunt and (run.used >= run.hunt.most or Swap.Left() < 1) then
+    return Finish()
+  end
+
+  local why = not run.only and not run.hunt and Swap.Idle(build)
   local one = Next(build)
 
   if why or not one then
-    return Finish(why or "It isn't there any more.")
+    return Finish(why or not run.hunt and "It isn't there any more." or nil)
   end
 
-  BN.Soon({ key = "swap", text = format("Forgetting %s", Echoes.Color(one.name, one.quality)), why = format(one.room and "makes room for a better one, %s left" or "not in your build, %s left",
-    BN.Plural(Swap.Left(), "orb")), spell = one.id, seconds = QUICK, can = Quiet, run = function() Forget(one) end, stop = function() Swap.Stop() end })
+  BN.Soon({ key = "swap", text = format("Forgetting %s", Echoes.Color(one.name, one.quality)), why = run.hunt and BN.Speak("to draw a better one, %d of %d orbs", run.used + 1, run.hunt.most) or
+    format(one.room and "makes room for a better one, %s left" or "not in your build, %s left", BN.Plural(Swap.Left(), "orb")), spell = one.id, seconds = QUICK, can = Quiet, run = function() Forget(one) end,
+    stop = function() Swap.Stop() end })
 end
 
 -- the tick: ask me at level 80
@@ -344,7 +509,7 @@ end
 local function Offer()
   local build = BN.Build()
 
-  if declined or asking or not (BN.opt.swap or not BN.db.askedSwap) or IsInInstance() or not Ready(build) or Swap.Left() < SOME then
+  if declined or asking or BN.Grades.On() or not (BN.opt.swap or not BN.db.askedSwap) or IsInInstance() or not Ready(build) or Swap.Left() < SOME then
     BN.StopSoon("swap")
     return
   end
@@ -375,7 +540,12 @@ end
 -- What the pointer says meanwhile
 function Swap.Show()
   if not run then
-    return nil
+    return BN.Grades.Show()
+  elseif run.hunt then
+    local one = run.last or run.hunt.list[run.hunt.at] or run.hunt.list[#run.hunt.list]
+
+    return { title = BN.Speak("Drawing for a better %s", one.name), line = BN.Speak("%d of %d orbs spent", run.used, run.hunt.most), sign = "Head", button = { "Stop", function() Swap.Stop() end,
+      "The choice that's on the table is yours then." } }
   end
 
   return { title = "Swapping Echoes", line = format("%s for your build, %s left", BN.Number(#run.got), BN.Plural(Swap.Left(), "orb")), sign = "Head",

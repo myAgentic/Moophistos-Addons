@@ -3,7 +3,7 @@
 
 local _, BN = ...
 
-local UI, Echoes, Share, Talents = BN.UI, BN.Echoes, BN.Share, BN.Talents
+local UI, Echoes, Grades, Share, Talents = BN.UI, BN.Echoes, BN.Grades, BN.Share, BN.Talents
 local floor = math.floor
 local format, find, lower, gsub, match = string.format, string.find, string.lower, string.gsub, string.match
 
@@ -573,12 +573,45 @@ local function Padlock(row, x)
   row.lock = lock
 end
 
+-- The arrow on a line: what you have of this Echo can get better. It has the color of the next quality, and opens the two ways to it.
+local function Riser(row, x)
+  local rise = CreateFrame("Button", nil, row)
+
+  rise:SetPoint("TOPLEFT", x, -4)
+  rise:SetWidth(15)
+  rise:SetHeight(15)
+  rise.art = UI.Art(rise, "Up", 2, -2, 11, 11, "OVERLAY")
+
+  local lit = rise:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(1, 0.9, 0.7, 0.2)
+  lit:SetAllPoints()
+  rise:SetScript("OnClick", function()
+    if row.item and row.item.wish then
+      BN.ShowGrades(row.item.wish.g)
+    end
+  end)
+  UI.Tip(rise, "Upgrade it", function()
+    local item, words = row.item or {}, {}
+
+    for quality = 0, 4 do
+      local count = item.grades and item.grades[quality]
+
+      words[#words + 1] = count and count .. " " .. Echoes.Color(BN.Tongue(BN.QUALITY[quality]), quality) or nil
+    end
+
+    return BN.Speak("You have %s.", table.concat(words, ", ")) .. "\n\n" .. BN.Tongue("Orbs of Lost Memories make it better: a draw costs little and can go wrong, an upgrade costs more and is certain. Click: shows both. It asks before an orb is spent.")
+  end)
+  row.rise = rise
+end
+
 local function EchoRow(row)
   row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
   row.place:SetTextColor(0.6, 0.55, 0.62)
   row.icon = UI.Icon(row, 27, -3, 16)
   row.name = UI.Line(row, "GameFontHighlightSmall", 49, -5, 166)
   Padlock(row, 217)
+  Riser(row, 235)
   -- while you read it, and while you change it
   row.want = UI.Line(row, "GameFontHighlightSmall", 300, -5, 126, "RIGHT")
   row.have = UI.Line(row, "GameFontHighlightSmall", 234, -5, 64, "RIGHT")
@@ -601,6 +634,22 @@ local function EchoRow(row)
   Movers(row, 16, function(build, item) return item.never and build.never or build.echoes end)
 end
 
+-- how many you have of an Echo that comes in several qualities: "3 + 1", each number in the color of its quality. nil for any other.
+local function Split(item)
+  local words, sum = {}, 0
+
+  for quality = 0, 4 do
+    local count = item.grades and item.grades[quality]
+
+    if count then
+      words[#words + 1], sum = Echoes.Color(count, quality), sum + count
+    end
+  end
+
+  -- a build that only takes the better ones doesn't count the others
+  return sum > 0 and sum == item.have and table.concat(words, UI.GREY .. " + |r") or nil
+end
+
 -- how it stands with a wish: "1 of 1", "6, takes more", "missing"
 local function State(item)
   local asked = item.wish.n or 0
@@ -612,6 +661,12 @@ local function State(item)
   elseif item.have == 0 then
     -- what's missing is why one looks at this page
     return item.locked and UI.GREY .. "no tome yet|r" or UI.EMBER .. "missing|r"
+  end
+
+  local split = Split(item)
+
+  if split then
+    return asked > 0 and BN.Speak("%s of %d", split, asked) or item.full and split or BN.Speak("%s, takes more", split)
   end
 
   return (item.full and UI.GREEN or UI.WHITE) .. (asked > 0 and format("%d of %d", item.have, asked) or item.have .. (item.full and "" or ", takes more")) .. "|r"
@@ -647,6 +702,7 @@ local function DrawEcho(row, item)
     row.icon:SetTexture(nil)
     UI.Show(row.count, false)
     UI.Show(row.lock, false)
+    UI.Show(row.rise, false)
 
     for _, mover in ipairs(row.movers) do
       UI.Show(mover, false)
@@ -672,7 +728,7 @@ local function DrawEcho(row, item)
     row.want:SetText(UI.GREY .. item.lost .. "|r")
     UI.Show(row.want, true)
 
-    for _, part_ in ipairs({ row.have, row.count, row.lock, row.movers[1], row.movers[2], row.movers[3] }) do
+    for _, part_ in ipairs({ row.have, row.count, row.lock, row.rise, row.movers[1], row.movers[2], row.movers[3] }) do
       UI.Show(part_, false)
     end
 
@@ -685,6 +741,11 @@ local function DrawEcho(row, item)
   UI.Show(row.lock, change or not editing and (item.kept or item.main))
   row.lock.art:SetVertexColor(gold and 1 or 0.55, gold and 0.8 or 0.5, gold and 0.32 or 0.58)
   row.lock.art:SetAlpha((gold or not editing) and 1 or 0.45)
+  UI.Show(row.rise, not editing and item.rise)
+
+  if item.rise then
+    row.rise.art:SetVertexColor(Echoes.Tint(item.rise))
+  end
 
   row.place:SetText(item.never and "" or item.place)
   row.icon:SetTexture(item.icon)
@@ -741,6 +802,12 @@ local function EchoItems(build)
   local counts = not preview and build.class == BN.class
   local _, _, locked, loose = BN.Locks.State()
   local _, order = BN.Locks.Order(build)
+  local rise = {}
+
+  -- what orbs can make better, for the build that you follow: the next quality of the lowest that you have
+  for _, row in ipairs(counts and build == BN.Build() and Grades.Rows(build) or {}) do
+    rise[row.group] = rise[row.group] or not row.kept and row.quality + 1 or nil
+  end
 
   list[1] = build.from and build.from.echoes and { remark = build.from.echoes } or nil
 
@@ -755,7 +822,8 @@ local function EchoItems(build)
       local have = counts and Echoes.Have(mine, wish) or nil
 
       list[#list + 1] = { place = place, wish = wish, banned = banned[wish.g], name = echo.name, icon = echo.icon, quality = echo.best, have = have, full = have and have >= Echoes.Asked(wish, build.class),
-        spell = echo.ids[echo.best], echoid = echo.ids[echo.best], kept = counts and locked[wish.g] ~= nil, loose = counts and loose[wish.g], main = order[wish.g] and order[wish.g].main, locked = counts and not (Echoes.Unlocked(echo)), tip = echo.tome and "It only comes when this character has learned its tome." or nil }
+        spell = echo.ids[echo.best], echoid = echo.ids[echo.best], kept = counts and locked[wish.g] ~= nil, loose = counts and loose[wish.g], main = order[wish.g] and order[wish.g].main, locked = counts and not (Echoes.Unlocked(echo)),
+        rise = rise[wish.g], grades = counts and echo.least < echo.best and mine[wish.g] and mine[wish.g].byQuality or nil, tip = echo.tome and "It only comes when this character has learned its tome." or nil }
     end
   end
 
@@ -1098,11 +1166,18 @@ local function FollowIt()
   end
 end
 
+-- nothing is left to swap, but something could be better
+local function Better(build)
+  return not BN.Swap.On() and build == BN.Build() and BN.Swap.Idle(build) and Echoes.Orbs() > 0 and Grades.Count(Grades.Rows(build)) > 0
+end
+
 local function SwapAll()
   local why = not BN.Swap.On() and BN.Swap.Idle(Shown())
 
   if BN.Swap.On() then
     BN.Swap.Stop()
+  elseif Better(Shown()) then
+    BN.ShowGrades()
   elseif why then
     BN.Say(why)
   else
@@ -1130,8 +1205,8 @@ local function SwapPart(box)
   part.swap = frame
   frame.words = UI.Line(frame, "GameFontHighlightSmall", 12, -12, 272)
   frame.all = UI.Button(frame, "", 292, -7, 150, SwapAll, "main", 22)
-  UI.Tip(frame.all, function() return BN.Swap.On() and "Stop" or "Swap them all for me" end, function()
-    return BN.Swap.On() and "The choice that's on the table is yours then." or "Forgets one after the other and takes what your build wants, until it's complete or your orbs are spent. Each "
+  UI.Tip(frame.all, function() return BN.Swap.On() and "Stop" or Better(Shown()) and "Upgrade Echoes" or "Swap them all for me" end, function()
+    return BN.Swap.On() and "The choice that's on the table is yours then." or Better(Shown()) and "There's nothing left to swap, but orbs can bring what you have to a better quality." or "Forgets one after the other and takes what your build wants, until it's complete or your orbs are spent. Each "
       .. "step has a No."
   end)
   frame.auto = UI.Tick(frame, "Ask me at level 80", 12, -36, 170, function(on) BN.Swap.Switch(on) end)
@@ -1397,6 +1472,9 @@ local function BuildLists(frame)
   part.tomes = UI.Button(frame, "", LEFT + MAIN - 200, -318, 200, function() Away(BN.BuyTomes) end, "plain", 22)
   part.tally = UI.Button(frame, "Small list", LEFT, -318, 96, function() BN.Little.Show(not BN.opt.tally) end, "quiet", 22)
   UI.Tip(part.tally, "Small list", "The Echoes of the build that you follow on your screen while you level, the missing ones first. Drag it wherever you like. /bull list does the same.")
+  part.grades = UI.Button(frame, "", LEFT + 102, -318, 146, function() BN.ShowGrades() end, "plain", 22)
+  UI.Tip(part.grades, "Upgrade Echoes", "Orbs of Lost Memories bring what you have of this build to a better quality, from white to green to blue. A draw costs little and can go wrong, an upgrade costs a lot and is certain. "
+    .. "You see both side by side, and it asks before an orb is spent.")
   part.shelf = UI.Button(frame, "", LEFT + 102, -318, 182, function() BN.Little.Switch(BN.Build()) end, "main", 22)
   UI.Tip(part.shelf, "Tomes for this life", "At level 1 Ebonhold lets you switch learned tomes on and off. This switches off what your build doesn't want, so that the right Echoes come up more often. Nothing gets lost: a tome "
     .. "that's off stays learned.")
@@ -1494,9 +1572,9 @@ local function DrawSwap(build, others)
 
   part.swap.words:SetText(run and format("%s spent, %d for your build, %s left", BN.Plural(run.used, "orb"), #run.got, BN.Plural(BN.Swap.Left(), "orb")) or own and last and last.why
     or count > 0 and format("%s not in this build, you have %s", BN.Plural(count, "Echo", "Echoes"), Echoes.OrbWords()) or format("Nothing to swap, you have %s", Echoes.OrbWords()))
-  part.swap.all:Words(run and "Stop" or "Swap them all for me")
+  part.swap.all:Words(run and "Stop" or Better(build) and "Upgrade Echoes" or "Swap them all for me")
   part.swap.all:Look(run and "quiet" or "main")
-  part.swap.all:Usable(run or not BN.Swap.Idle(build))
+  part.swap.all:Usable(run or Better(build) or not BN.Swap.Idle(build))
   part.swap.auto:Set(BN.opt.swap)
 
   if not part.swap.stay:HasFocus() then
@@ -1666,6 +1744,12 @@ local function Below(build)
   UI.Show(part.tally, follows)
   part.tally:Look(BN.opt.tally and "on" or "quiet")
   UI.Show(part.shelf, shelf > 0)
+
+  -- at level 1, when there are tomes to switch, nobody has an Echo that could be better
+  local better = follows and shelf == 0 and Grades.Count(Grades.Rows(build)) or 0
+
+  UI.Show(part.grades, better > 0)
+  part.grades:Words(format("Upgrade Echoes (%d)", better))
   part.shelf:Words(format("Switch %s", BN.Plural(shelf, "tome")))
   UI.Show(part.tomes, tomes > 0)
   part.tomes:Words(format("Buy the missing tomes (%d)", tomes))
@@ -1891,6 +1975,13 @@ end
 
 function BN.TomesLooking()
   return preview
+end
+
+-- how many stacks of the build that you follow could be better, 0 while you look at another one
+function BN.TomesRises()
+  local build, shows = BN.Build(), Shown()
+
+  return build and (not shows or shows == build) and Grades.Count(Grades.Rows(build)) or 0
 end
 
 BN.Start(function()

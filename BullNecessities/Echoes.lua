@@ -11,7 +11,7 @@ local BITS = { WARRIOR = 1, PALADIN = 2, HUNTER = 4, ROGUE = 8, PRIEST = 16, DEA
 local QUALITY = { [0] = "Common", "Uncommon", "Rare", "Epic", "Legendary" }
 -- the game's colors, a bit lighter, because blue and purple are hard to read on a dark window
 local COLOR = { [0] = "f0f0f0", "4be04b", "4d9dff", "c07cf7", "ff9a33" }
-local RAISE = { 250, 500 }              -- orbs that a stack costs on its way to green, and to blue
+local RAISE = { 250, 500 }              -- Orbs that a stack costs on its way to green, and to blue. When Ebonhold has another price it's remembered, see Echoes.Raise.
 local LOG = 12                          -- choices that are remembered for the page
 local LAST = 75                         -- from this level on no reroll is kept for later, because there's hardly any later
 
@@ -208,7 +208,7 @@ function Echoes.Tint(quality)
   return tonumber(red, 16) / 255, tonumber(green, 16) / 255, tonumber(blue, 16) / 255
 end
 
--- What you have: group -> { count = stacks, best = quality, ids = { number -> stacks }, locked }
+-- What you have: group -> { count = stacks, best = quality, ids = { number -> stacks }, locked, kept = { number -> stacks that are locked for your next life } }
 function Echoes.Mine()
   local mine, all = {}, 0
   local service = BN.Part("PerkService")
@@ -249,11 +249,16 @@ function Echoes.Mine()
 
     if group then
       mine[group].kept = mine[group].kept or {}
-      mine[group].kept[one.spellId] = true
+      mine[group].kept[one.spellId] = (mine[group].kept[one.spellId] or 0) + (one.stack or 1)
     end
   end
 
   return mine, all
+end
+
+-- How many stacks of one you have that aren't locked for your next life: only those can be forgotten or upgraded. have: an entry of Echoes.Mine(), or nil.
+function Echoes.Free(have, id)
+  return have and (have.ids[id] or 0) - (have.kept and have.kept[id] or 0) or 0
 end
 
 -- how many stacks of a wish you have, only those that are good enough
@@ -430,9 +435,52 @@ local function Judge(card, build, mine)
   return points, why, false
 end
 
--- the best card on the table that your build wants, or nil
+-- What you have done against a card: whatever the server says no to twice isn't tried again as long as they lie there, see below
+local No
+
+-- While orbs draw for a better one of your Echoes (hunt, see Swap.Hunt): the best card on the table that will do. That's the same Echo in a better quality, or with any also another one of the build
+-- that's better than what has gone away for it, or that you don't have at all.
+local function Prey(judged, mine, hunt, any)
+  local best, most
+
+  for _, one in ipairs(judged) do
+    local group, quality = Echoes.Group(one.card.spellId), one.card.quality or Echoes.Quality(one.card.spellId)
+    local points
+
+    if No("take", one.card) then
+      points = nil
+    elseif group == hunt.group then
+      points = quality > hunt.quality and 1000000 + quality or nil
+    elseif any and one.wanted and (quality > hunt.quality or not mine[group]) then
+      points = one.points
+    end
+
+    if points and (not most or points > most) then
+      best, most = one, points
+    end
+  end
+
+  return best
+end
+
+-- the best card on the table that your build wants, or nil. While orbs draw for a better one it's that one.
 function Echoes.Lucky(cards, build)
   local mine, best, most = Echoes.Mine(), nil, nil
+  local hunt = BN.Swap.Hunted()
+
+  if hunt then
+    local judged = {}
+
+    for index, card in ipairs(cards) do
+      local points, _, wanted = Judge(card, build, mine)
+
+      judged[index] = { card = card, points = points, wanted = wanted }
+    end
+
+    best = Prey(judged, mine, hunt, hunt.any)
+
+    return best and best.card
+  end
 
   for _, card in ipairs(cards) do
     local points, _, wanted = Judge(card, build, mine)
@@ -536,7 +584,7 @@ local function Key(act, card)
   return act .. (card and card.spellId or "")
 end
 
-local function No(act, card)
+No = function(act, card)
   return (noes[Key(act, card)] or 0) >= ENOUGH
 end
 
@@ -677,6 +725,29 @@ function Echoes.Decide(cards, build)
 
   local orb = OrbOffer()
   local rerolls, banishes, freezes = Echoes.Tools()
+  local hunt = orb and BN.Swap.Hunted()
+
+  -- Orbs draw for a better one of your Echoes, and as long as they last nothing else is taken
+  if hunt then
+    local prey = Prey(judged, mine, hunt, hunt.any)
+
+    if not prey and BN.Swap.Again() and not No("orb") and BN.Call(BN.Part("OrbService", "CanRerollOffer")) then
+      return { act = "orb", why = BN.Speak("no better %s yet, %d of %d orbs", hunt.name, hunt.used, hunt.most), all = judged }
+    end
+
+    -- That was the last one. Then it's something better for the build, or the same one once more, or else what any other choice would take.
+    prey = prey or Prey(judged, mine, hunt, true)
+
+    if prey then
+      return { act = "take", index = prey.index, card = prey.card, why = Echoes.Group(prey.card.spellId) == hunt.group and "that's a better one" or prey.why, wanted = true, all = judged }
+    end
+
+    for _, one in ipairs(judged) do
+      if Echoes.Group(one.card.spellId) == hunt.group and not No("take", one.card) then
+        return { act = "take", index = one.index, card = one.card, why = "no better one came, but you get it back", wanted = true, all = judged }
+      end
+    end
+  end
 
   if best.wanted then
     if second and second.wanted and freezes > 0 and not Kept(second.card) and not orb and not No("freeze", second.card) then
@@ -741,6 +812,7 @@ local refused                           -- the ones that you want to choose from
 local told                              -- the ones that the chat has said something about
 local free                              -- the ones whose window stays, whatever happens
 local away                              -- the ones whose window is put away
+local handed                            -- when orbs were stopped in the middle, so that what they bring next is yours, too
 local again = 0                         -- when to look again at the same ones
 local did                               -- the step whose answer isn't there yet: a plan, and key = the same as a text
 local tried                             -- the key of the last step that nothing came of
@@ -914,7 +986,11 @@ local function Do(plan, quick)
     Remember(format("Froze %s", CardName(plan.card)))
   elseif plan.act == "orb" then
     BN.Swap.Roll()
-    Remember("Rolled again with an orb")
+
+    -- a long draw isn't worth a line for every orb
+    if not BN.Swap.Hunted() then
+      Remember("Rolled again with an orb")
+    end
   elseif plan.act == "draw" then
     BN.Call(BN.Part("sendToServer"), BN.Part("CS", "REQUEST_PERK_MEMORY_DRAW"), "")
     Remember(format("Three others instead of %s", CardName(plan.card)))
@@ -1010,6 +1086,24 @@ local function Yours()
   BringBack()
 end
 
+-- Orbs were stopped while their cards lie on the table, or are still on their way: then this choice is yours, also when all others are made for you. Returns whether there is one.
+function Echoes.HandOver()
+  local cards = Echoes.Choice()
+
+  if picked or not OrbOffer() or BN.Part("Perks", "pendingSelectSpellId") then
+    return false
+  end
+
+  handed = GetTime()
+
+  if cards then
+    face = Face(cards)
+    Yours()
+  end
+
+  return true
+end
+
 -- What the pointer says while the cards are on the screen and nothing is done for you: which one to pick, with a button for it
 function Echoes.Show()
   local cards, build = Echoes.Choice(), BN.Build()
@@ -1057,11 +1151,22 @@ local function Work()
     BN.Changed()
   end
 
+  -- the choice that you were handed has been made
+  if handed and not cards and not OrbOffer() and GetTime() - handed > SETTLE then
+    handed = nil
+  end
+
   if now ~= face or picked and cards ~= handled then
     -- the next choice: whatever was tried has worked, or somebody else has picked
     BN.StopSoon("echo")
     picked, drawn, came = false, nil, GetTime()
     face, again, did, tried, missed, fails, refused, free = now, 0, nil, nil, nil, 0, nil, nil
+
+    -- the last orb was on its way already when you've stopped, or you roll on yourself now
+    if cards and handed then
+      refused = OrbOffer() and now or nil
+      handed = refused and handed
+    end
 
     for key in pairs(noes) do
       noes[key] = nil
@@ -1241,10 +1346,15 @@ function Echoes.ForgetMany(ids)
   return true
 end
 
+-- orbs that a stack costs on its way to this quality, or nil when Ebonhold doesn't sell that
+function Echoes.Price(quality)
+  return BN.Under(BN.db, "raise")[quality] or RAISE[quality]
+end
+
 -- The next quality of an Echo that you have: { id, quality, cost, why = why it doesn't go right now }, or nil when there's none. Only Echoes for stats have several.
 function Echoes.NextUp(id)
   local quality, echo = Echoes.Quality(id), Echoes.Echo(Echoes.Group(id))
-  local better, cost = echo and echo.ids[quality + 1], RAISE[quality + 1]
+  local better, cost = echo and echo.ids[quality + 1], Echoes.Price(quality + 1)
   local one = better and Source()[better]
 
   if not one or not cost or UnitLevel("player") < (one.minLevel or 1) then
@@ -1263,7 +1373,7 @@ function Echoes.NextUp(id)
   return { id = better, quality = quality + 1, cost = cost, why = why }
 end
 
--- One stack goes up to its next quality. There's no new choice for it, and nobody can undo it.
+-- One stack goes up to its next quality. There's no new choice for it, and nobody can undo it. Returns whether that has begun, and the orbs for it or why it hasn't.
 function Echoes.Raise(id)
   local up = Echoes.NextUp(id)
 
@@ -1271,11 +1381,23 @@ function Echoes.Raise(id)
     return false, up and up.why or "There's no better quality of it."
   end
 
+  local before = Echoes.Orbs()
+
   BN.Call(BN.Part("OrbService", "ConfirmUpgrade"), id)
-  Remember(format("%s is %s now, for %d orbs", GetSpellInfo(id) or "An Echo", lower(QUALITY[up.quality]), up.cost))
+
+  -- Ebonhold's own addon takes its price off the number of orbs right away. If that's another one than here, it's the right one from now on.
+  local paid = before - Echoes.Orbs()
+
+  paid = paid > 0 and paid or up.cost
+
+  if paid ~= up.cost then
+    BN.Under(BN.db, "raise")[up.quality] = paid
+  end
+
+  Remember(format("%s is %s now, for %d orbs", GetSpellInfo(id) or "An Echo", lower(QUALITY[up.quality]), paid))
   BN.After(1, BN.Changed)
 
-  return true
+  return true, paid
 end
 
 -- does something else take Echoes by itself right now, and what does that mean?

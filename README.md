@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.2 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.3 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -65,7 +65,8 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 - **Affixes with a button on every line:** "Enhance" puts one that you know on your item in the same slot that the build shows, "Learn" takes it from a piece in your bags, and "Buy" opens the auction house and shows everything that has it at rank V. "Enhance all" does it for everything that you know. It always asks first, with the item and the price.
 - **Builds of real players:** 507 of them come along, for all ten classes, with a list of the ten best of each class. Newer ones come in while you play.
 - **My Echoes:** what you have in this life, how far your build is, and every Echo of your class, with a search that also knows what an Echo does. A click on one shows each of its qualities and where its tome drops. There you lock it for your next life, put it on your build, or switch its tome off. Ebonhold's loadouts are there, too: play another one, rename it, or open one more.
-- **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it does that by itself at level 80. By hand you swap one with as many orbs as you like, several in one go, or upgrade a stack for 250 or 500.
+- **Orbs of Lost Memories:** one click forgets every Echo that isn't in your build, one after the other, and takes what your build wants out of the new choices. With a tick it asks you at level 80 whether it shall do that. By hand you swap one with as many orbs as you like, or several in one go.
+- **Upgrade Echoes:** white, green and blue are the same Echo, one better than the other. Your build shows what you have in which quality, and you choose between two ways up: a random draw that takes a few orbs and can lose the Echo, with the chance that it works, or 250 and 500 orbs, and it's certain. It always asks first, with both prices, the difference and the risk.
 - **Real talents and glyphs:** many level 80 players tell each other theirs through a hidden channel. This addon listens, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player. When nobody has told the glyphs of a build, it says so.
 - **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them.
 - **Ash tree, one click per branch:** each branch has one round end, and a click on it picks everything that's still missing on the way there. "Max all" buys as much as you can pay, the cheapest step first, after a question. Soul Essence and Artisan Souls have a map of their own, and the endless ones a list. The whole web is still there for those who like it.
@@ -76,6 +77,8 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
 
 ![By the Tomes: a list of builds, and one of them with its Echoes and its ratings](docs/bull-tomes.png)
+
+![Upgrade Echoes: the Echoes of a build that are still white or green, and below them a random draw and a certain upgrade side by side, each with its price](docs/bull-upgrade.png)
 
 ![The affixes of a build: which slot each one goes on, whether you know it, and the buttons Enhance, Learn and Buy](docs/bull-affixes.png)
 

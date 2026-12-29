@@ -30,7 +30,7 @@ local function Paint(one)
   end
 
   popup.icon:SetTexture(select(3, GetSpellInfo(one.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
-  popup.what:SetText(format("For your build, %s", one.place))
+  popup.what:SetText(one.what or format("For your build, %s", one.place))
   popup.name:SetText(Echoes.Color(one.name, one.quality))
   popup.count:SetText(one.most > 1 and format("%d of %d", min(one.have, one.most), one.most) or "")
   popup.bar:Set(one.done / max(1, one.want))
@@ -112,6 +112,15 @@ function Got.Show(one)
 
   if not popup:IsShown() then
     Next()
+  end
+end
+
+-- a stack has gone up to a better quality for so many orbs, see Grades.lua
+function Got.Better(id, name, quality, orbs)
+  local run = BN.Grades.State()
+
+  if BN.opt.got then
+    Got.Show({ id = id, name = name, quality = quality, what = BN.Speak("Better now, for %d orbs", orbs), have = 1, most = 1, done = run and run.at or 1, want = run and #run.list or 1 })
   end
 end
 

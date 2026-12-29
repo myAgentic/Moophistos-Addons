@@ -12,6 +12,7 @@ local LEAST = 5                         -- a life that ended before this level a
 local AWAY = 255                        -- "forgotten at" for an Echo that has gone with another loadout, so it can come back
 local MANY = 3                          -- when more than this many Echoes vanish at once it's no orb
 local CALM = 6                          -- seconds until such a change is believed
+local CARDS = 90                        -- so many cards that were rolled away are written down for one pick
 local YOUNG, FULL = 3, 12               -- nobody has more Echoes than that at such a low level, so they're still those of the old life
 
 local Lives = {}
@@ -213,7 +214,10 @@ local function Table()
     local ids = Ids(cards)
 
     for _, id in ipairs(Without(round.ids, ids)) do
-      insert(round.rolled, id)
+      -- a long draw for a better one, see Swap.Hunt, would fill the file with cards
+      if #round.rolled < CARDS then
+        insert(round.rolled, id)
+      end
     end
 
     round.cards, round.ids = cards, ids

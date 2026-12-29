@@ -817,6 +817,7 @@ local HELP = {
   { "undo", "brings back the build that you've deleted last" },
   { "list", "shows or hides the small list with the Echoes of your build" },
   { "swap", "forgets Echoes that aren't in your build with orbs, and takes what it wants instead" },
+  { "upgrade", "makes the Echoes of your build better with orbs: a cheap draw, or a sure upgrade" },
   { "torment", "switches your Torment. /bull torment 30 is Torment XXX, /bull torment normal is Normal" },
   { "ask", "asks your target what it plays: Echoes, talents, gear. /bull ask Moobert asks Moobert" },
   { "web", "shows all Echoes of this life, and your past lives" },
@@ -897,6 +898,11 @@ local COMMANDS = {
       BN.Swap.Stop(false)
     end
 
+    if BN.Grades.On() then
+      off[#off + 1] = "upgrading Echoes"
+      BN.Grades.Stop()
+    end
+
     if BN.opt.swap and BN.Build() then
       off[#off + 1], lasting = "swapping by itself at level 80", true
       BN.Swap.Switch(false)
@@ -957,6 +963,7 @@ local COMMANDS = {
   arrow = function() BN.SwapGuide() end,
   reset = function() BN.ResetPointer() end,
   tomes = function() BN.OpenPage("tomes") end,
+  upgrade = function() BN.ShowGrades() end,
   swap = function()
     BN.OpenPage("tomes", "swap")
 

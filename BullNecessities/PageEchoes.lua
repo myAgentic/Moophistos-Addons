@@ -1,6 +1,6 @@
 -- My Echoes: what you have in this life, how far your build is, all that there is for your class, and your loadouts. Tiles with names or only pictures, filters, a search and an order.
 -- Pick one, and the card at the right says what it does in each quality, where its tome comes from, and what one can do with it: keep it for the next life, swap it for one orb or for
--- several, upgrade it to its next quality, or put it on your build. It opens in the place of Ebonhold's own window for Echoes, see Instead.lua.
+-- several, bring it to a better quality, or put it on your build. It opens in the place of Ebonhold's own window for Echoes, see Instead.lua.
 
 local _, BN = ...
 
@@ -335,20 +335,12 @@ local function Forget()
   end, "Keep it", item.wish ~= nil)
 end
 
+-- The two ways to a better quality, side by side: see ViewGrades.lua. With the quality that you're looking at, when you have that one.
 local function Raise()
-  local item = part.item
-  local up = Echoes.NextUp(item.id)
+  local echo, id = part.item.echo, grade and part.item.echo.ids[grade]
+  local mine = Echoes.Mine()[echo.group]
 
-  if up then
-    UI.Ask("Upgrade one stack?", BN.Speak("One stack of %s becomes %s for %d orbs. There's no new choice for it, and nobody can take it back.", item.echo.name,
-      Echoes.Color(BN.Tongue(BN.QUALITY[up.quality]), up.quality), up.cost), format("Upgrade it for %d orbs", up.cost), function()
-      local ok, why = Echoes.Raise(item.id)
-
-      if not ok then
-        BN.Say(why)
-      end
-    end, "Not now", true)
-  end
+  BN.ShowGrades(echo.group, id and mine and mine.ids[id] and id ~= echo.ids[echo.best] and id or nil)
 end
 
 local function Several()
@@ -480,10 +472,9 @@ local function BuildCard(frame, at)
     return list
   end, function() return min(orbs, max(1, Echoes.Orbs())) end, function(count) orbs = count end, 24)
   part.raise = UI.Button(card, "", 18 + half, -247, half, Raise, "plain", 24)
-  UI.Tip(part.raise, "Upgrade one stack", function()
-    local up = part.item and part.item.count > 0 and Echoes.NextUp(part.item.id)
-
-    return up and (up.why or BN.Speak("One stack becomes %s. It asks before.", BN.Tongue(BN.QUALITY[up.quality]))) or part.item and part.item.count > 0 and "There's no better quality of it." or "You don't have it."
+  UI.Tip(part.raise, "Upgrade it", function()
+    return part.item and part.item.count > 0 and (part.rises and "Orbs of Lost Memories make it better: a draw costs little and can go wrong, an upgrade costs more and is certain. Click: shows both. It asks before an orb is spent."
+      or part.item.kept and "It's locked for your next life, and the server doesn't change those." or "There's no better quality of it.") or "You don't have it."
   end)
   part.tome = UI.Button(card, "Where its tome drops", 12, -274, half, function() BN.OpenPage("farm", part.item.echo.name) end, "quiet", 24)
   part.turn = UI.Button(card, "", 18 + half, -274, half, Tome, "quiet", 24)
@@ -669,13 +660,19 @@ local function FillCard(item, places)
   part.want:Words(item.wish and "Take it off my build" or "Add it to my build")
 
   local held = item.count > 0 and not item.kept
-  local up = held and Echoes.NextUp(item.id)
+
+  -- can one of the stacks that you have get better?
+  part.rises = false
+
+  for id in pairs(mine and mine.ids or {}) do
+    part.rises = part.rises or Echoes.Quality(id) < echo.best and Echoes.Free(mine, id) > 0
+  end
 
   part.swap:Usable(held and Echoes.Orbs() > 0 and not BN.Swap.On())
   part.orbs:Usable(held and Echoes.Orbs() > 1)
   part.orbs:Refresh()
-  part.raise:Words(up and BN.Speak("Upgrade it: %d orbs", up.cost) or "Upgrade it")
-  part.raise:Usable(up and not up.why)
+  part.raise:Words("Upgrade it")
+  part.raise:Usable(part.rises)
   UI.Show(part.tome, echo.tome)
   UI.Show(part.turn, echo.tome)
   part.turn:Words(item.off and "Switch its tome on" or "Switch its tome off")

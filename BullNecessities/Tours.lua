@@ -54,6 +54,9 @@ local function Somebody()
   end
 end
 
+-- nothing that you have of your build could be better
+local function NoGrades() return BN.TomesRises() == 0 end
+
 -- the build doesn't miss an affix, so there's nothing to ask for
 local function Whole() return BN.MissingAffixes()[1] == nil end
 
@@ -130,6 +133,8 @@ BN.TOURS = {
     { at = { "box" }, start = Tab("skills"), title = "Skills", text = "What to press against one boss, and what against many enemies. It's what players with this build really use, or a guess from its talents and Echoes. It says which." },
     { at = { "tabs" }, start = Tab("echoes"), title = "Swap what doesn't fit", text = "The last tab has your Echoes that aren't in the build that you follow. Orbs of Lost Memories trade them for new choices, until the "
       .. "build is complete. No orb is ever spent without your Yes, and what's forgotten is gone for good." },
+    { at = { "grades" }, start = Tab("echoes"), skip = NoGrades, title = "Upgrade Echoes", text = "White, green and blue are the same Echo, one better than the other. This shows what you have in a lower quality, and two ways up side by side: "
+      .. "a draw that costs little and can lose the Echo, or 250 and 500 orbs, and it's certain. You see both prices and the risk, and it asks before an orb is spent. The arrows on the list lead there, too." },
     { at = { "edit", "card" }, start = Tab("echoes"), title = "Make it your own", text = "Edit changes everything: the order of the Echoes, how many of each, those that you never want, talents, affixes and stats. \"Copy\" keeps the old one next to it, "
       .. "for example one for bosses and one for farming." },
     { at = { "new", "now" }, start = function() BN.TomesSide("mine") end, title = "Or begin with what you have", text = "\"What I have\" makes a build out of your character: Echoes, talents, glyphs, gear and affixes. \"New build\" is an empty "
@@ -192,7 +197,7 @@ BN.TOURS = {
     { at = { "hall" }, start = Mine("mine"), title = "Pick one", text = "The color of the rim is its quality. A green check: your build has it. A padlock: it comes along into your next life. \"Pictures\" shows more of them at once." },
     { at = { "filters" }, start = Mine("mine"), title = "Find what you need", text = "Search by the name or by what an Echo does, and pick a quality, a role, or only those that need a tome. The last list is the order." },
     { at = { "card" }, start = Mine("some"), title = "What it does", text = "Click a quality, and you read what that one does. Below it stands whether your build wants it, and where its tome comes from." },
-    { at = { "acts" }, start = Mine("some"), title = "And what you can do", text = "Keep it for your next life, put it on your build, swap a stack for a new choice of three, or upgrade a stack to its next quality with 250 or 500 orbs. Whatever costs something asks before." },
+    { at = { "acts" }, start = Mine("some"), title = "And what you can do", text = "Keep it for your next life, put it on your build, swap a stack for a new choice of three, or upgrade it: with a cheap draw that can go wrong, or for certain with 250 or 500 orbs. Whatever costs something asks before." },
     { at = { "several", "sum" }, start = Mine("mine"), title = "Several at once", text = "\"Swap several for orbs\": click all that shall go, one orb for each of them. One more button marks what your build doesn't want." },
     { at = { "shelf" }, start = Mine("mine"), title = "For your next life", text = "Up to six places, one more with each milestone of Soul Ashes. With the tick the important ones of your build are locked by themselves." },
     { at = { "loads" }, start = Mine("loads"), title = "Loadouts", text = "Each one is a set of Echoes of its own. \"Play this one\" switches to it, and the others wait for you. One more costs gold, and then all of your characters have it." },

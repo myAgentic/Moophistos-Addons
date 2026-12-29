@@ -42,7 +42,7 @@ local function Now()
 
   for _, one in pairs((Echoes.Mine())) do
     for id, stacks in pairs(one.ids) do
-      list[#list + 1] = { spellId = id, quality = Echoes.Quality(id), stacks = stacks, locked = one.kept and one.kept[id] or false }
+      list[#list + 1] = { spellId = id, quality = Echoes.Quality(id), stacks = stacks, locked = one.kept ~= nil and one.kept[id] ~= nil }
     end
   end
 

@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.2 Beta
+Bull Necessities by Moophisto 1.5.3 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -26,6 +26,20 @@ Moo's Stable   your mounts and companions, where the missing ones come from, and
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.3 BETA
+
+- Upgrade Echoes: white, green and blue are the same Echo, one better than the other. By the Tomes now shows what you have in which quality,
+  with an arrow on every line that can get better, and a window with the two ways up side by side. You pick:
+  - Random draw: your stack goes away, and then each Orb of Lost Memories draws three new Echoes until a better one of it comes. You say how
+    many orbs at most, and it shows how likely that is. Without luck the Echo is lost for good. With a tick another better Echo of your build
+    ends the draw, too.
+  - Certain upgrade: 250 orbs from white to green, 500 from green to blue. No luck needed, and nothing can be lost.
+  One stack, several, or all of them. Before the first orb it always asks, with the price of both ways, the difference, and what you can lose.
+  "Ask me when orbs are enough" is a tick for those who save up: at level 80 it asks by itself as soon as your orbs pay for the next one.
+  /bull upgrade opens it. There's no purple version of a blue Echo: purple ones are Echoes of their own.
+- Stop means stop: when you stop swapping or drawing in the middle, the cards on the table are yours, also with "Take Echoes for me" on.
 
 
 NEW IN 1.5.2 BETA
@@ -516,6 +530,16 @@ BY THE TOMES
   at level 80" it asks whether to use your orbs when you have three or more, after a fight and outside of dungeons. No orb is ever spent
   without your Yes, and Moophisto rolls the dice for each one. What's forgotten is gone for good. The orbs are a number like your ashes,
   nothing that you'd find in your bags.
+- "Upgrade Echoes" below the list, and the arrows on its lines: the numbers have the color of the quality in which you have an Echo, "3 + 1" is
+  three white ones and a green one. The window has two ways to a better quality. The random draw takes a stack away for one orb, and then
+  each orb draws three new Echoes until a better one of it comes, or as many are spent as you've allowed. At level 80 it says how likely that
+  is. That's an estimate: it goes by 1,371 cards that orbs have really brought, and by how many Echoes can come for you right now. When no
+  better one comes the Echo is lost, and you get the best of the last three. "Another of my build is fine, too" also takes another Echo of
+  your build when that's better than what has gone away, or when you don't have it at all yet. The certain upgrade costs 250 orbs to green and
+  500 to blue, and nothing can be lost. With the tick "Ask me when orbs are enough" it asks by itself at level 80 as soon as you can pay the
+  next one, after fights and outside of dungeons. You choose how many stacks, or all of them, the white ones first. Both ways ask before, with what each
+  of them costs, the difference and the risk. "Stop" ends it at any time, and orbs that shall stay are never touched. Echoes that are locked
+  for your next life stay as they are, because the server doesn't change those.
 - Echoes for your next life: Ebonhold has up to six places that keep an Echo when a life ends, one more for each milestone of Soul Ashes. This
   fills them for you. First come the important ones: those that the player of your build keeps, or the ones that you've marked with the
   padlock while you change a build, or without any marks those that most players of your class keep. When you have none of them it locks the
@@ -776,7 +800,8 @@ COMMANDS
 /bull web, farm, chat, gifts, board, vendor, loot, salvage, professions, settings, panel     open those pages
 /bull farm silk    looks for silk,  /bull chat Moobert  writes to Moobert,  /bull ask Moobert  asks Moobert what he plays
 /bull merchant, friends, guild, moomog, mine, ash, anvil, prestige                           the windows in the place of the old ones
-/bull swap         Echoes that aren't in your build.  /bull list  the small list of your build,  /bull undo  the last deleted build
+/bull swap         Echoes that aren't in your build.  /bull upgrade  makes the Echoes of your build better, by luck or for certain
+/bull list         the small list of your build,  /bull undo  the last deleted build
 /bull echoes on    takes Echoes for you,  /bull echoes off  leaves them to you
 /bull torment 30   Torment XXX,  /bull torment normal  Normal
 /bull map          the map over the screen,  /bull map reset  puts it back into the middle
