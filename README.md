@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.0 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.1 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -19,7 +19,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 |---|---|---|---|
 | **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. Until then there's the Cowsino For Moogenerates | 1.0.0 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.3 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.7 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.8 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.6 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
@@ -71,7 +71,8 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 - **Ash tree, one click per branch:** each branch has one round end, and a click on it picks everything that's still missing on the way there. "Max all" buys as much as you can pay, the cheapest step first, after a question. Soul Essence and Artisan Souls have a map of their own, and the endless ones a list. The whole web is still there for those who like it.
 - **Affix forge:** every affix with your rank, where you wear it and where it drops. Enhance and learn in the same window.
 - **Pick your modules:** each one can be switched off, and for each window you choose between Moophisto's and Ebonhold's own.
-- **Ask for affixes:** for what your build is missing, a question in the world chat or to your guild. Say how much gold you pay, or leave it empty and they tell you a price. You see the line before, and one click sends it.
+- **Ask for affixes:** for what your build is missing, a question in the world chat or to your guild. Say how much gold you pay, or leave it empty and they tell you a price. You see the line before, and one click sends it. When a player offers one already, his name and price stand next to it.
+- **Sell your V affixes:** "Sell mine" in the affix forge offers all that you know at rank V, with one click, on the player market and in the world chat. Say what you want for each one, or let people ask.
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
 
 ![By the Tomes: a list of builds, and one of them with its Echoes and its ratings](docs/bull-tomes.png)
@@ -132,7 +133,7 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 - It needs Ebonhold's own addon, which comes with the game. Your other addons can stay. If one of them wants to take Echoes or buy the skill tree, too, it asks which one stays.
 - Places of creatures and drop chances are from the original game's database. Ebonhold has changed some, so they can be wrong.
 - Now and then Moophisto has a message for everybody who plays with it. Then a small note comes up, never during a fight, and it goes away by itself. Only he can send one, and the settings have a tick for it.
-- Players share builds and call boards through a hidden chat channel called `BullHerd`: the name of your character, class, level, Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree, and what it presses in fights. Everybody who uses the addon shares that, there's no switch for it. Players are counted through `MooHerd`, and the messages come through that one, too. The Cowsino uses `MooCowsino` while its window is open. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
+- Players share builds and call boards through a hidden chat channel called `MooHerd`: the name of your character, class, level, Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree, and what it presses in fights. Everybody who uses the addon shares that, there's no switch for it. Players are counted through `MooHerd`, and the messages come through that one, too. The Cowsino uses `MooCowsino` while its window is open. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
 - `/bull help` lists all commands, and the README in the folder explains every page.
 - The names in these pictures are made up. In the game every item has its own picture, and Moomog's mirror shows your own character.
 
@@ -350,6 +351,7 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **Cooldowns:** transmutes, Icy Prisms and everything else that can only be made once a day or less often, for all of your characters. Prospecting, milling and opening with a click each, and the queue makes one material out of another.
 - **Moo's Piggy Bank:** all of your banks as one sorted bag, next to your own ones, and everything about the Warband bank. Gold goes in and out with a click, tomes and materials that your other characters need go in by themselves if you want that, and a search finds everything you have, on all of your characters.
 - **Player market:** WTB and WTS without the chat, for rare tomes and other valuable things. Whoever has what you want gets told, and one click prepares the whisper.
+- **V affixes for sale:** "My V affixes" on the player market offers everything that you've learned at rank V at once. You put one onto the gear of somebody else, as often as you like, and he takes it out again and knows it, too. Everybody with the panel sees how many of yours their build wants.
 - **Find it yourself:** who drops a tome, how often, and about how many runs that is. It stays in view and counts your tries.
 - **Mail and gold:** one click takes everything out of all mails, more than 50 as well, or only one kind, like sales. When you write a letter, Ctrl-click puts all stacks of a thing into it.
 - **Direct deals:** ask a seller if they'd skip the auction house. You split the 15% that it would keep.
@@ -372,7 +374,7 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 ### Good to know
 
 - It never buys, posts, whispers or throws away anything without a click from you. A lasso can't buy alone either, the game doesn't allow that.
-- The DP market, the player market and Services only show players who have this addon and are online. So the more people have it, the better it gets.
+- The DP market, the player market and Services only show players who have this addon. Those who are offline stay there for three days, in gray. So the more people have it, the better it gets.
 - Nobody checks reviews, or whether a player keeps their word. A friend can write a good review, too.
 - The DP prices are from the shop for Fresh I on December 25, 2026. If the shop shows another price, talk to the buyer first.
 - One trade window moves 214,748 gold at the most. A bigger order goes through in several trades, but a single item that costs more than that can't be ordered.
