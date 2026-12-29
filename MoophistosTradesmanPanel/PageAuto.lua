@@ -373,7 +373,7 @@ end
 local function BuildSmall()
   small = CreateFrame("Frame", "TradesmanPanelDust", UIParent)
   small:Hide()
-  small:SetWidth(270)
+  small:SetWidth(236)
   small:SetHeight(58)
   small:SetFrameStrata("HIGH")
   small:SetPoint("CENTER", 0, -150)
@@ -385,29 +385,22 @@ local function BuildSmall()
   back:SetTexture(0.045, 0.04, 0.05, 0.95)
   back:SetAllPoints()
   small.icon = UI.Icon(small, 8, -8, 20)
-  small.name = UI.Label(small, "GameFontHighlightSmall", 34, -12, 226)
+  small.name = UI.Label(small, "GameFontHighlightSmall", 34, -12, 172)
   small.name:SetHeight(12)
-  small.go = UI.Push(small, "", 8, -32, 138, function() end)
+  small.go = UI.Push(small, "", 8, -32, 190, function() end)
   UI.Cover(small.go, TP.DustMacro, TP.DustClicked)
-  small.no = UI.Quiet(UI.Push(small, "Ask later", 150, -32, 60, function()
+  small.no = UI.Quiet(UI.Push(small, "x", 204, -32, 24, function()
     quiet = GetTime() + REST
     small:Hide()
-    TP.Say("I ask again in ten minutes. The list is on the page Auto-sell list, /mtp auto.")
+    TP.Say("No button for ten minutes. The list is on the page Auto-sell list, /mtp auto.")
   end))
-  UI.Tip(small.no, "Ask later", "It comes back in ten minutes.")
-  small.never = UI.Quiet(UI.Push(small, "Never", 214, -32, 48, function()
-    TP.opt.dustask = false
-    small:Hide()
-    TP.Say("That window won't come any more. What waits to be disenchanted is on the page Auto-sell list, /mtp auto, and the settings switch the window on again.")
-    TP.Changed()
-  end))
-  UI.Tip(small.never, "Never", "This window doesn't come again. What waits is on the page Auto-sell list, and in the settings you can switch it on again.")
+  UI.Tip(small.no, "Not now", "It comes back in ten minutes.")
 end
 
 local function Small()
   local list = {}
 
-  if TP.realm and TP.opt.autosell and TP.opt.dustask and not Suite() and GetTime() >= (quiet or 0) and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") and not TP.Shows("auto") then
+  if TP.realm and TP.opt.autosell and not Suite() and GetTime() >= (quiet or 0) and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") and not TP.Shows("auto") then
     list = select(2, TP.AutoFind())
   end
 

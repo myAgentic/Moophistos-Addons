@@ -65,7 +65,6 @@ local LOOK = { {
   { "small", "Small: Moophisto, task and one button", nil, function() BN.LayoutPointer() end },
   { "cheer", "Thumbs up when something is done", "When a quest is complete, when a stretch of the way is done, when the bonus of your contracts grows, or with a new level. With an arrow it's a green tick." },
   { "sound", "A sound when he goes on to the next place" },
-  { "dustask", "Popup when there's gear to disenchant", "After a fight a small popup at the pointer asks for a click that disenchants the next piece. Without the tick it never comes, and the gear waits in the Toolbelt under Vendor, on the list \"Disenchant\"." },
   { "scale", "Size", low = 60, high = 160, step = 10, look = "%d%%" },
 }, {
   "Map over the screen (beta)",

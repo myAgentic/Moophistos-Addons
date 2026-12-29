@@ -496,32 +496,6 @@ local function Tabs(view, list)
   return view.lines > 0 and view.lines * (TAB + 2) + 3 or 0
 end
 
--- "(playing as Milkshake)" behind the name of somebody who's one talk with all characters, or on a line of its own under it when there's no room for that
-local function Playing(view, text)
-  local wide, down = view.title:GetStringWidth(), view.talk:AtBottom()
-
-  view.as:SetText(text ~= "" and "(" .. text .. ")" or "")
-
-  local under = text ~= "" and wide + 6 + view.as:GetStringWidth() > view.title:GetWidth()
-
-  if under ~= (view.under or false) then
-    view.under = under
-    view:Fit(view.wide, view.high)
-
-    if down then
-      view.talk:ScrollToBottom()
-    end
-  end
-
-  view.as:ClearAllPoints()
-
-  if under then
-    view.as:SetPoint("TOPLEFT", view.title, "BOTTOMLEFT", 0, -1)
-  else
-    view.as:SetPoint("LEFT", view.title, "LEFT", wide + 6, -1)
-  end
-end
-
 local function Refresh(view)
   if not Look(view) then
     return
@@ -603,11 +577,17 @@ local function Refresh(view)
 
   local where = player and BN.People.Where(current)
 
+  view.where = where and where ~= current and "  " .. UI.GREY .. BN.Speak("on %s", where) .. "|r" or ""
   local name = current and (group and Chat.Title(current) or Chat.Rank(current) .. Hex(Chat.Class(current)) .. current .. "|r" .. (Chat.Away(current) and UI.GREY .. (Chat.Away(current) == "AFK" and "  away" or
     "  busy") .. "|r" or "")) or "Moo Chat"
 
-  view.title:SetText(name)
-  Playing(view, player and BN.People.As(current) or "")
+  view.title:SetText(name .. view.where)
+
+  -- in the small window there's only room for the name, and the line to write in says the rest
+  if view.where ~= "" and view.title:GetStringWidth() > view.title:GetWidth() then
+    view.title:SetText(name)
+  end
+
   Aim(view, target)
   view.mark:Put(player and target and (where or current) or nil)
   Ends(view)
@@ -954,11 +934,7 @@ function BN.ChatView(frame, w, h, most)
     row.count:SetPoint("CENTER", row.spot, "CENTER")
   end, function(row, one)
     BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Chat.Rank(one.key) .. Hex(one.class) .. one.title .. "|r" .. (BN.opt.meet and BN.Meet.Has(one.key) and " |T" .. BN.ART .. "Icon:12|t" or ""))
-
-    -- who somebody is on right now, as long as he hasn't written anything new
-    local as = one.unread == 0 and not one.group and BN.People.As(one.key) or ""
-
-    BN.Verbatim(row.last, as ~= "" and UI.GREEN .. Short(as, 24) .. "|r" or Short(Links(one.last or ""), 22))
+    BN.Verbatim(row.last, Short(Links(one.last or ""), 22))
     row.count:SetText(one.unread > 0 and (one.unread > 99 and "99" or one.unread) or "")
     UI.Show(row.spot, one.unread > 0)
     -- what's said in a group isn't said to you
@@ -973,8 +949,6 @@ function BN.ChatView(frame, w, h, most)
     Pick(one.key)
   end)
   view.title = UI.Line(frame, "GameFontNormalLarge", 0, 0, 40)
-  view.as = UI.Line(frame, "GameFontHighlightSmall", 0, 0, 260)
-  view.as:SetTextColor(0.56, 0.86, 0.6)
   view.alts = UI.Button(frame, "", 0, 0, 22, function() Alts(current) end, "quiet", 20)
   UI.Art(view.alts, "Alts", 2, -1, 18, 18, "OVERLAY")
   UI.Tip(view.alts, "All characters", function()
@@ -984,7 +958,7 @@ function BN.ChatView(frame, w, h, most)
 
     local where = BN.People.Where(current)
 
-    return (where and BN.Speak("%s is playing as %s right now, and that's where your messages go.", current, where) or BN.Tongue("Your messages go to the character that's online.")) .. "\n\n" .. BN.Tongue(
+    return (where and BN.Speak("%s is online with %s, and that's where your messages go.", current, where) or BN.Tongue("Your messages go to the character that's online.")) .. "\n\n" .. BN.Tongue(
       "Click: which ones there are.")
   end)
   view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() BN.Invite(BN.People.Where(current) or current, current) end, "quiet", 20)
@@ -1115,8 +1089,8 @@ function BN.ChatView(frame, w, h, most)
 
     local top, x = self.top, SIDE + 8
     local rest = wide - x
-    -- room for the line that says how many messages it takes, and for the one that says who somebody is on
-    local low, as = self.many and 14 or 0, self.under and 13 or 0
+    -- room for the line that says how many messages it takes
+    local low = self.many and 14 or 0
 
     local function At(what, left, down)
       what:ClearAllPoints()
@@ -1133,13 +1107,13 @@ function BN.ChatView(frame, w, h, most)
     At(self.invite, x + rest - 182, -top)
     At(self.build, x + rest - 127, -top)
     At(self.forget, x + rest - 50, -top)
-    At(back, x, -top - 24 - as)
+    At(back, x, -top - 24)
     back:SetWidth(rest)
-    back:SetHeight(high - top - 50 - low - as)
+    back:SetHeight(high - top - 50 - low)
     self.none:SetWidth(rest - 48)
     talk:SetWidth(rest - 14)
-    talk:SetHeight(high - top - 62 - low - as)
-    At(self.down, rest - 24, 28 - (high - top - 50 - low - as))
+    talk:SetHeight(high - top - 62 - low)
+    At(self.down, rest - 24, 28 - (high - top - 50 - low))
     At(self.goes, x + 2, 37 - high)
     self.goes:SetWidth(max(1, rest - 66))
     At(self.box, x, 22 - high)

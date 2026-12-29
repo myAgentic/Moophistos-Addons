@@ -2,8 +2,6 @@
 -- Cathedral. A contract is about one of them, "Kill every boss of Scarlet Monastery - Cathedral", and the dungeon finder brings you into any of
 -- them. Which one you're in is told by the server's number of it, by the door that you've come in, by the name of the place that you stand in, or by its bosses. The server can have one number and one list
 -- of bosses for the whole map. Then both say the first part, wherever you are. So that alone is only a guess, and nobody is taken out of a dungeon because of it.
---
--- Stratholme has two halves as well, but its contract, "Stratholme - Service Entrance", is done at the main gate on Ebonhold. So here it's one dungeon, and nobody has to leave either half.
 
 local _, BN = ...
 
@@ -33,11 +31,17 @@ local KNOWN = {
   -- Dire Maul
   [34] = { { "east" }, { "Pusillin", "Zevrim Thornhoof", "Hydrospawn", "Lethtendris", "Alzzin the Wildshaper", "Isalien" } },
   [36] = { { "west" }, { "Tendris Warpwood", "Illyanna Ravenoak", "Magister Kalendris", "Tsu'zee", "Immol'thar", "Prince Tortheldrin" } },
-  [38] = { { "north" }, { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok" } } }
+  [38] = { { "north" }, { "Guard Mol'dar", "Stomper Kreeg", "Guard Fengus", "Guard Slip'kik", "Captain Kromcrush", "Cho'Rush the Observer", "King Gordok" } },
+  -- Stratholme
+  [40] = { { "main gate" }, { "The Unforgiven", "Hearthsinger Forresten", "Timmy the Cruel", "Malor the Zealous", "Cannon Master Willey", "Archivist Galford",
+    "Balnazzar", "Grand Crusader Dathrohan", "Risen Hammersmith", "Skul", "Postmaster Malown" }, { "King's Square", "Market Row", "Festival Lane", "Crusaders' Square", "The Scarlet Bastion",
+    "The Crimson Throne", "The Hall of Lights", "The Hoard" }, "Stratholme Main" },
+  [274] = { { "service" }, { "Baroness Anastari", "Nerub'enkan", "Maleki the Pallid", "Magistrate Barthilas", "Ramstein the Gorger", "Baron Rivendare",
+    "Lord Aurius Rivendare", "Stonespine" }, { "Elders' Square", "Elder's Square", "Alonsus Chapel", "The Gauntlet", "Slaughter Square", "The Slaughter House" }, "Stratholme Service" } }
 
 -- Where each part begins, for its first door and any others: north, west, in yards. Parts that begin at the same place aren't in here.
 local DOORS = { [18] = { 1689, 1053 }, [163] = { 1611, -323 }, [164] = { 856, 1322 }, [165] = { 255, -209 }, [26] = { 1020, -458 }, [272] = { 753, -617 }, [273] = { 496, 17 },
-  [34] = { 44, -155, -201, -329, 9, -837 }, [36] = { -63, 160, 32, 159 }, [38] = { 255, -16 } }
+  [34] = { 44, -155, -201, -329, 9, -837 }, [36] = { -63, 160, 32, 159 }, [38] = { 255, -16 }, [40] = { 3395, -3380 }, [274] = { 3593, -3647 } }
 local NEAR = 70                         -- so many yards from a door you've come in there
 
 local made = {}

@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.4.1 Beta
+Bull Necessities by Moophisto 1.4.0 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -25,22 +25,6 @@ Moo's Stable   your mounts and companions, where the missing ones come from, and
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
-
-
-NEW IN 1.4.1 BETA
-
-- The popup "Disenchant 18 things?" has three buttons now: Yes, "Ask later" for ten minutes of quiet, and "Never", which switches it off for
-  good. The settings have a tick for it under "The pointer". What waits to be disenchanted stays in the Toolbelt under Vendor, on the list
-  "Disenchant", with a button and a tick for the popup.
-- Moovelong recommends the contract for the Sunken Temple above all others from level 48 on, because of the green gem that the Shade of
-  Eranikus drops. The pointer goes through it with you: loot the gem, use it, and put it into the brazier behind him. Its quest is taken and
-  turned in for you and brings a lot of experience. Nobody is teleported out before that's done, or before you press "Skip it".
-- Stratholme: on Ebonhold the contract "Stratholme - Service Entrance" is done through the main gate. The addon thought that you were in the
-  wrong part and took you out. Now it's one dungeon for it, both doors are right, and all of its bosses count.
-- Moo Chat: when a talk goes on with all characters of somebody, it says who they're on right now: "Hoofington (playing as Milkshake)".
-- The bottom of the window: who has an old version is a small yellow sign with a number now, and hovering over it shows the names. The long
-  line that was there before could cover other messages.
-- Moophisto's Tradesman Panel 1.5.6 is in it, with the same three buttons on its own small window.
 
 
 NEW IN 1.4.0 BETA

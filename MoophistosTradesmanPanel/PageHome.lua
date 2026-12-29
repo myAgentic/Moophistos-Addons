@@ -423,7 +423,6 @@ local TICKS = {
   { "where", "And where you have more of it, on all characters" },
   { "Vendor" },
   { "grey", "Sell gray items whenever a vendor opens" },
-  { "dustask", "Small window when there's something to disenchant" },
   { "junk", "Tomes that I know, when an auction isn't worth it" },
   { "spare", "But keep those that another character could learn" },
   { "Player market" },
@@ -434,8 +433,6 @@ local TICKS = {
   { "pending", "Throw away the auction house's notes about pending sales" },
   { "post", "The page Mail in place of the game's mail window" },
 }
-
-local STEP = 19
 
 local function BuildSettings(page)
   local left = UI.Box(page, 0, 0, 372, TP.HIGH)
@@ -456,7 +453,7 @@ local function BuildSettings(page)
 
         TP.Turn()
       end)
-      y = y - STEP
+      y = y - 20
     else
       y = y - (y < -8 and 5 or 0)
       UI.Label(left, "GameFontNormalSmall", 14, y - 2, 320):SetText(one[1])
@@ -466,7 +463,6 @@ local function BuildSettings(page)
 
   UI.Tip(set.ticks.offline, "Players who are offline", "Their offers and requests stay on the lists for three days after they've gone. They're gray, and you can leave them a message that "
     .. "goes out by itself as soon as they're back.")
-  UI.Tip(set.ticks.dustask, "Something to disenchant", "After a fight a small window asks for a click that disenchants the next thing of your auto-sell list. Without the tick it never comes, and what waits is on the page Auto-sell list.")
   UI.Tip(set.ticks.house, "The auction house comes along", "With the Toolbelt's auction house from Ebonhold's shop. Who doesn't have that one gets the panel by itself.")
 
   local right = UI.Box(page, 382, 0, 294, TP.HIGH)

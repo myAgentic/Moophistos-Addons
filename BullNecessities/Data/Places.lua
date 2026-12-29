@@ -23,7 +23,7 @@ BN.DUNGEONS = {
   [229] = { "Blackrock Spire", "Lower Blackrock Spire|Upper Blackrock Spire", 0, -7518, -1239, 53, 0 },
   [429] = { "Dire Maul", "", 1, -3730, 934, 54, 0 },
   [289] = { "Scholomance", "", 0, 1282, -2549, 55, 0 },
-  [329] = { "Stratholme", "", 0, 3392, -3397, 55, 0, "On Ebonhold the Service Entrance is the main gate" },
+  [329] = { "Stratholme", "", 0, 3237, -4061, 55, 0 },
   [543] = { "Hellfire Ramparts", "Hellfire Citadel: Ramparts", 530, -366, 3088, 59, 1 },
   [542] = { "The Blood Furnace", "Hellfire Citadel: The Blood Furnace", 530, -307, 3171, 60, 1 },
   [547] = { "The Slave Pens", "Coilfang: The Slave Pens", 530, 746, 7015, 61, 1 },
@@ -108,6 +108,10 @@ BN.WINGS = {
     { 34, "Dire Maul East", -3730, 934 },
     { 36, "Dire Maul West", -3838, 1250 },
     { 38, "Dire Maul North", -3521, 1069 },
+  },
+  [329] = {
+    { 40, "Stratholme Main Gate", 3392, -3397 },
+    { 274, "Stratholme Service Entrance", 3237, -4061 },
   },
 }
 
