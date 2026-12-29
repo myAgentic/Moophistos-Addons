@@ -825,7 +825,7 @@ func TestList(t *testing.T) {
 	if len(c.Addons) != len(raw.Addons) || len(c.Posts) != len(raw.Posts) || len(c.Addons) < 30 {
 		t.Errorf("%d of %d addons and %d of %d posts are well formed", len(c.Addons), len(raw.Addons), len(c.Posts), len(raw.Posts))
 	}
-	if bull := c.find("bull-necessities"); bull == nil || len(bull.Modules) != 3 {
+	if bull := c.find("bull-necessities"); bull == nil || len(bull.Modules) != 4 {
 		t.Errorf("the suite has lost its modules: %+v", bull)
 	}
 	for _, e := range c.Addons {

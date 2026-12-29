@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "counted": "2026-12-28",
  "launcher": {
   "version": "1.4.0"
@@ -18,11 +18,12 @@
    "id": "bull-necessities",
    "name": "Bull Necessities by Moophisto",
    "by": "Moophisto",
-   "about": "Beta. All-in-one: leveling with the 400% bonus, call board routes, builds that pick their Echoes, own windows for vendors, banks, friends and looks, farming.",
+   "about": "Beta. All-in-one: leveling with the 400% bonus, call board routes, builds that pick their Echoes, own windows for vendors, banks and looks, a lockout timer with a Cowsino.",
    "cat": "Builds and automation",
    "repo": "myAgentic/Moophistos-Addons",
    "folder": "BullNecessities",
    "modules": [
+    "dungeon-lockout-countdown",
     "frostveil-finder",
     "moophistos-tradesman-panel",
     "mooranks"
@@ -31,6 +32,19 @@
    "asset": "BullNecessities.zip",
    "tag": "120362605440139264",
    "comments": 18
+  },
+  {
+   "id": "dungeon-lockout-countdown",
+   "name": "Dungeon Lockout Countdown",
+   "by": "Moophisto",
+   "about": "Beta. Counts your ten dungeons an hour and says when the next one lets you in. Until then: the Cowsino, with roulette, blackjack, slots and poker for cowpies.",
+   "cat": "Quests, travel and groups",
+   "repo": "myAgentic/Moophistos-Addons",
+   "folder": "DungeonLockoutCountdown",
+   "asset": "DungeonLockoutCountdown.zip",
+   "tag": "120362605440139264",
+   "comments": 0,
+   "post": "1587350861519126630"
   },
   {
    "id": "frostveil-finder",
@@ -106,20 +120,6 @@
    "downloads": 384
   },
   {
-   "id": "affixlens",
-   "name": "AffixLens",
-   "by": "Stan",
-   "about": "Browse all affixes, what you own and what you have equipped.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "StabbyMcStaber/AffixLens",
-   "folder": "AffixLens",
-   "post": "1572456195086884965",
-   "comments": 2,
-   "tag": "1266807552675549207",
-   "poster": "Stan Gertz",
-   "downloads": 204
-  },
-  {
    "id": "ebonapi",
    "name": "EbonAPI",
    "by": "Siphelis",
@@ -132,6 +132,20 @@
    "reactions": 8,
    "tag": "204871397623857152",
    "downloads": 2357
+  },
+  {
+   "id": "affixlens",
+   "name": "AffixLens",
+   "by": "Stan",
+   "about": "Browse all affixes, what you own and what you have equipped.",
+   "cat": "Echoes, tomes and affixes",
+   "repo": "StabbyMcStaber/AffixLens",
+   "folder": "AffixLens",
+   "post": "1572456195086884965",
+   "comments": 2,
+   "tag": "1266807552675549207",
+   "poster": "Stan Gertz",
+   "downloads": 204
   },
   {
    "id": "echoledger",
