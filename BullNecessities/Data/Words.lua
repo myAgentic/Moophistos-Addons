@@ -4187,17 +4187,14 @@ Three of a kind	Brelan	Drilling	Trío
 Full house	Full	Full House	Full
 Four of a kind	Carré	Vierling	Póker
 Straight flush	Quinte flush	Straight Flush	Escalera de color
-%d chips for your first visit today	%d jetons pour ta première visite du jour	%d Chips für deinen ersten Besuch heute	%d fichas por tu primera visita de hoy
-%d chips from the house. Better luck this time!	%d jetons offerts par la maison. Plus de chance cette fois !	%d Chips vom Haus. Diesmal mit mehr Glück!	%d fichas de la casa. ¡Más suerte esta vez!
 The next one is free in %s	Le prochain est libre dans %s	Der nächste ist in %s frei	La próxima queda libre en %s
 The next one is free now	Le prochain est libre maintenant	Der nächste ist jetzt frei	La próxima ya está libre
 A dungeon is free again	Un donjon est de nouveau libre	Ein Dungeon ist wieder frei	Vuelve a haber una mazmorra libre
 Your %s wait for you here	Tes %s t'attendent ici	Deine %s warten hier auf dich	Tus %s te esperan aquí
 To the dungeons	Aux donjons	Zu den Dungeons	A las mazmorras
 %d dungeons done, that's all for this hour	%d donjons faits, c'est tout pour cette heure	%d Dungeons geschafft, mehr geht in dieser Stunde nicht	%d mazmorras hechas, no hay más en esta hora
-Chips worth %s	Jetons de %s	Chips im Wert von %s	Fichas de %s
+Tokens worth %s	Jetons de %s	Token im Wert von %s	Fichas de %s
 They're worth more when you have many.	Ils valent plus quand tu en as beaucoup.	Sie sind mehr wert, wenn du viele hast.	Valen más cuando tienes muchas.
-Roulette, blackjack, slots or poker for free chips, until the next dungeon is free.	Roulette, blackjack, machine à sous ou poker avec des jetons gratuits, jusqu'à ce que le prochain donjon soit libre.	Roulette, Blackjack, Spielautomat oder Poker um kostenlose Chips, bis der nächste Dungeon frei ist.	Ruleta, blackjack, tragaperras o póker con fichas gratis, hasta que la próxima mazmorra quede libre.
 Poker: your turn	Poker : à toi	Poker: du bist dran	Póker: te toca
 Poker: you sit	Poker : tu es assis	Poker: du sitzt da	Póker: estás sentado
 At level 80 there are ten dungeons an hour. When you've done them, this counts down to the next one.	Au niveau 80 il y a dix donjons par heure. Quand tu les as faits, le temps jusqu'au prochain s'affiche ici.	Auf Stufe 80 gibt es zehn Dungeons pro Stunde. Hast du sie geschafft, zählt das hier bis zum nächsten herunter.	Al nivel 80 hay diez mazmorras por hora. Cuando las hayas hecho, aquí corre la cuenta atrás hasta la próxima.
@@ -4206,14 +4203,10 @@ The next dungeon is free in %s	Le prochain donjon est libre dans %s	Der nächste
 Dungeons this hour: %d of %d. The next one is free now.	Donjons de cette heure : %d sur %d. Le prochain est libre maintenant.	Dungeons in dieser Stunde: %d von %d. Der nächste ist jetzt frei.	Mazmorras de esta hora: %d de %d. La próxima ya está libre.
 The most that you ever had: %s. You get more for every dungeon and every raid that you finish, and each day for your first visit. They're only for this page: nobody can buy, sell or trade them, and they have nothing to do with gold.	Le plus que tu aies jamais eu : %s. Tu en reçois pour chaque donjon et chaque raid que tu finis, et chaque jour pour ta première visite. Ils ne servent que sur cette page : personne ne peut les acheter, les vendre ou les échanger, et ils n'ont rien à voir avec l'or.	So viele hattest du höchstens: %s. Du bekommst mehr für jeden Dungeon und jeden Schlachtzug, den du schaffst, und jeden Tag für deinen ersten Besuch. Sie sind nur für diese Seite: Niemand kann sie kaufen, verkaufen oder tauschen, und mit Gold haben sie nichts zu tun.	Lo máximo que has tenido: %s. Recibes más por cada mazmorra y cada banda que terminas, y cada día por tu primera visita. Solo sirven en esta página: nadie puede comprarlas, venderlas ni cambiarlas, y no tienen nada que ver con el oro.
 Closes this page. Moovelong goes on by itself, and without it the dungeon finder opens.	Ferme cette page. Moovelong continue tout seul, et sans lui le chercheur de donjons s'ouvre.	Schließt diese Seite. Moovelong macht von selbst weiter, und ohne ihn öffnet sich der Dungeonbrowser.	Cierra esta página. Moovelong sigue solo, y sin él se abre el buscador de mazmorras.
-Chips from the house	Jetons de la maison	Chips vom Haus	Fichas de la casa
+Tokens from the house	Jetons de la maison	Token vom Haus	Fichas de la casa
 Whoever has lost everything gets some new ones, every ten minutes.	Qui a tout perdu en reçoit de nouveaux, toutes les dix minutes.	Wer alles verloren hat, bekommt neue, alle zehn Minuten.	Quien lo ha perdido todo recibe algunas nuevas, cada diez minutos.
-Chips from the house in %s	Jetons de la maison dans %s	Chips vom Haus in %s	Fichas de la casa en %s
-free chips, no gold	jetons gratuits, pas d'or	kostenlose Chips, kein Gold	fichas gratis, sin oro
-Roulette, blackjack, slots and poker for the time in which no dungeon lets you in. You play for free chips that nobody can buy or trade.	Roulette, blackjack, machine à sous et poker pour le temps où aucun donjon ne te laisse entrer. Tu joues avec des jetons gratuits que personne ne peut acheter ou échanger.	Roulette, Blackjack, Spielautomat und Poker für die Zeit, in der dich kein Dungeon hineinlässt. Du spielst um kostenlose Chips, die niemand kaufen oder tauschen kann.	Ruleta, blackjack, tragaperras y póker para el rato en que ninguna mazmorra te deja entrar. Juegas con fichas gratis que nadie puede comprar ni cambiar.
+Tokens from the house in %s	Jetons de la maison dans %s	Token vom Haus in %s	Fichas de la casa en %s
 Offer it when no dungeon is left this hour	Le proposer quand il ne reste plus de donjon cette heure	Anbieten, wenn in dieser Stunde kein Dungeon mehr geht	Ofrecerlo cuando no quedan mazmorras en esta hora
-After the last of ten dungeons a small note offers roulette, blackjack, slots and poker for free chips, and another one says when a dungeon is free again. Never in a dungeon or a fight.	Après le dernier des dix donjons, une petite note propose roulette, blackjack, machine à sous et poker avec des jetons gratuits, et une autre dit quand un donjon est de nouveau libre. Jamais dans un donjon ou en combat.	Nach dem letzten von zehn Dungeons bietet eine kleine Notiz Roulette, Blackjack, Spielautomat und Poker um kostenlose Chips an, und eine zweite sagt, wann ein Dungeon wieder frei ist. Nie in einem Dungeon oder im Kampf.	Tras la última de diez mazmorras, una pequeña nota ofrece ruleta, blackjack, tragaperras y póker con fichas gratis, y otra dice cuándo vuelve a haber una mazmorra libre. Nunca en una mazmorra ni en combate.
-Its sounds: chips, cards and the wheel	Ses sons : jetons, cartes et la roue	Seine Geräusche: Chips, Karten und das Rad	Sus sonidos: fichas, cartas y la rueda
 All mounts	Toutes les montures	Alle Reittiere	Todas las monturas
 They fly	Elles volent	Sie fliegen	Vuelan
 They run	Elles courent	Sie laufen	Corren
@@ -4259,10 +4252,6 @@ To the table	À la table	Zum Tisch	A la mesa
 That table is closed.	Cette table est fermée.	Dieser Tisch ist geschlossen.	Esa mesa está cerrada.
 That table is full.	Cette table est pleine.	Dieser Tisch ist voll.	Esa mesa está llena.
 One of you has an older version of Bull Necessities by Moophisto. Update it, and you can play together.	L'un de vous a une version plus ancienne de Bull Necessities by Moophisto. Mettez-la à jour, et vous pourrez jouer ensemble.	Einer von euch hat eine ältere Version von Bull Necessities by Moophisto. Aktualisiert sie, dann könnt ihr zusammen spielen.	Uno de vosotros tiene una versión más antigua de Bull Necessities by Moophisto. Actualizadla y podréis jugar juntos.
-That table wants a different number of chips.	Cette table veut un autre nombre de jetons.	Dieser Tisch will eine andere Zahl von Chips.	Esa mesa quiere otra cantidad de fichas.
-You've left the table without chips.	Tu as quitté la table sans jetons.	Du bist ohne Chips vom Tisch aufgestanden.	Has dejado la mesa sin fichas.
-You didn't answer three times in a row, so your seat went to somebody else. Your chips are back.	Tu n'as pas répondu trois fois de suite, alors ta place est allée à quelqu'un d'autre. Tes jetons sont revenus.	Du hast dreimal hintereinander nicht geantwortet, also hat jemand anderes deinen Platz. Deine Chips sind wieder bei dir.	No has respondido tres veces seguidas, así que tu sitio es de otro. Tus fichas han vuelto.
-Whoever dealt is gone. You have the chips back that you had when this hand began.	Celui qui distribuait est parti. Tu as de nouveau les jetons que tu avais au début de cette main.	Wer gegeben hat, ist weg. Du hast die Chips wieder, die du zu Beginn dieser Hand hattest.	Quien repartía se ha ido. Recuperas las fichas que tenías al empezar esta mano.
 Nobody answers at that table. It may be closed already.	Personne ne répond à cette table. Elle est peut-être déjà fermée.	An diesem Tisch antwortet niemand. Vielleicht ist er schon geschlossen.	Nadie responde en esa mesa. Puede que ya esté cerrada.
 The croupier	Le croupier	Der Croupier	El crupier
 The guild leader	Le chef de guilde	Der Gildenleiter	El líder de la hermandad
@@ -4276,18 +4265,12 @@ Not in a fight.	Pas en combat.	Nicht im Kampf.	En combate no.
 There's no room for another macro. Delete one with /macro, and try again.	Il n'y a plus de place pour une macro. Supprimes-en une avec /macro, et réessaie.	Für noch ein Makro ist kein Platz. Lösch eins mit /macro und versuch es noch einmal.	No queda sitio para otra macro. Borra una con /macro e inténtalo de nuevo.
 Mounts and companions	Montures et compagnons	Reittiere und Begleiter	Monturas y mascotas
 Moo's Stable, with a picture of each and one button for those that you like, or Ebonhold's two pages for them.	Moo's Stable, avec une image de chacun et un bouton pour ceux qui te plaisent, ou les deux pages d'Ebonhold.	Moo's Stable, mit einem Bild von jedem und einem Knopf für die, die du magst, oder Ebonholds zwei Seiten dafür.	Moo's Stable, con una imagen de cada uno y un botón para los que te gustan, o las dos páginas de Ebonhold.
-Roulette, blackjack, slots and poker for free chips, for the time in which no dungeon lets you in. It has nothing to do with gold.	Roulette, blackjack, machine à sous et poker avec des jetons gratuits, pour le temps où aucun donjon ne te laisse entrer. Rien à voir avec l'or.	Roulette, Blackjack, Spielautomat und Poker um kostenlose Chips, für die Zeit, in der dich kein Dungeon hineinlässt. Mit Gold hat das nichts zu tun.	Ruleta, blackjack, tragaperras y póker con fichas gratis, para el rato en que ninguna mazmorra te deja entrar. No tiene nada que ver con el oro.
 Your mounts and companions, where the missing ones come from, and your prestige.	Tes montures et compagnons, d'où viennent ceux qui manquent, et ton prestige.	Deine Reittiere und Begleiter, woher die fehlenden kommen, und dein Prestige.	Tus monturas y mascotas, de dónde salen las que faltan, y tu prestigio.
 The order is the point: what stands at the top is taken first. The number says how many of it the build wants. Some only come from a tome that you have to learn before, and the build is only complete with those. What you've banished or forgotten in this life stands at the end, and a line at the top leads there.	L'ordre est l'essentiel : ce qui est en haut est pris en premier. Le nombre dit combien le build en veut. Certains ne viennent que d'un tome que tu dois apprendre avant, et le build n'est complet qu'avec eux. Ce que tu as banni ou oublié dans cette vie est à la fin, et une ligne en haut y mène.	Auf die Reihenfolge kommt es an: Was oben steht, wird zuerst genommen. Die Zahl sagt, wie viele der Build davon will. Manche kommen nur aus einem Tome, das du vorher lernen musst, und erst damit ist der Build komplett. Was du in diesem Leben verbannt oder vergessen hast, steht am Ende, und eine Zeile ganz oben führt hin.	El orden es lo importante: lo que está arriba se toma primero. El número dice cuántos quiere el build. Algunos solo salen de un tomo que tienes que aprender antes, y el build solo está completo con ellos. Lo que has desterrado u olvidado en esta vida está al final, y una línea arriba lleva allí.
-Cowsino: free chips while you wait	Cowsino : des jetons gratuits en attendant	Cowsino: kostenlose Chips, während du wartest	Cowsino: fichas gratis mientras esperas
-Your chips	Tes jetons	Deine Chips	Tus fichas
 Everybody begins with 1,000. You get 100 for each dungeon, 1,000 for a raid, 500 when an hour is full, and 500 with the first visit of a day. One purse for all of your characters. They're only for this page: nobody can buy, sell or trade them, and they have nothing to do with gold.	Tout le monde commence avec 1.000. Tu en reçois 100 par donjon, 1.000 par raid, 500 quand une heure est pleine, et 500 à la première visite du jour. Une bourse pour tous tes personnages. Ils ne servent que sur cette page : personne ne peut les acheter, les vendre ou les échanger, et ils n'ont rien à voir avec l'or.	Jeder beginnt mit 1.000. Du bekommst 100 für jeden Dungeon, 1.000 für einen Schlachtzug, 500 wenn eine Stunde voll ist, und 500 beim ersten Besuch am Tag. Eine Kasse für alle deine Charaktere. Sie sind nur für diese Seite: Niemand kann sie kaufen, verkaufen oder tauschen, und mit Gold haben sie nichts zu tun.	Todos empiezan con 1.000. Recibes 100 por cada mazmorra, 1.000 por una banda, 500 cuando una hora está llena y 500 con la primera visita del día. Una bolsa para todos tus personajes. Solo sirven en esta página: nadie puede comprarlas, venderlas ni cambiarlas, y no tienen nada que ver con el oro.
 The clock of the dungeons	L'horloge des donjons	Die Uhr der Dungeons	El reloj de las mazmorras
 At level 80 ten dungeons an hour are all that's possible. When you've done them, a small note offers this page, this line counts down, and another note says when the next one is free.	Au niveau 80, dix donjons par heure, c'est tout ce qui est possible. Quand tu les as faits, une petite note propose cette page, cette ligne compte le temps, et une autre note dit quand le prochain est libre.	Auf Stufe 80 sind zehn Dungeons pro Stunde alles, was geht. Hast du sie geschafft, bietet eine kleine Notiz diese Seite an, diese Zeile zählt herunter, und eine zweite Notiz sagt, wann der nächste frei ist.	Al nivel 80, diez mazmorras por hora es todo lo posible. Cuando las has hecho, una pequeña nota ofrece esta página, esta línea hace la cuenta atrás, y otra nota dice cuándo queda libre la próxima.
-Pick a chip below, then click a number, a color or a dozen. A right-click takes a chip back. A number pays 35 to 1, everything in the lowest row 1 to 1.	Choisis un jeton en bas, puis clique sur un numéro, une couleur ou une douzaine. Un clic droit reprend un jeton. Un numéro paie 35 contre 1, tout ce qui est dans la rangée du bas 1 contre 1.	Such dir unten einen Chip aus und klick dann auf eine Zahl, eine Farbe oder ein Dutzend. Ein Rechtsklick nimmt einen Chip zurück. Eine Zahl zahlt 35 zu 1, alles in der untersten Reihe 1 zu 1.	Elige una ficha abajo y haz clic en un número, un color o una docena. Un clic derecho retira una ficha. Un número paga 35 a 1, y todo lo de la fila de abajo 1 a 1.
-The wheel turns, and the ball says who's right. "Same again" puts the same chips down once more and spins right away.	La roue tourne, et la bille dit qui a raison. "Encore pareil" remet les mêmes jetons et lance tout de suite.	Das Rad dreht sich, und die Kugel sagt, wer recht hat. "Noch mal so" legt dieselben Chips noch einmal hin und dreht sofort.	La rueda gira y la bola dice quién tiene razón. "Otra igual" pone las mismas fichas y gira enseguida.
 Come closer to 21 than Moophisto, but not above it. Kings, queens and jacks count 10, an ace 1 or 11. He has to take cards until he has 17.	Approche-toi de 21 plus que Moophisto, mais sans dépasser. Rois, dames et valets comptent 10, un as 1 ou 11. Il doit tirer des cartes jusqu'à 17.	Komm näher an 21 heran als Moophisto, aber nicht darüber. Könige, Damen und Buben zählen 10, ein Ass 1 oder 11. Er muss Karten nehmen, bis er 17 hat.	Acércate a 21 más que Moophisto, pero sin pasarte. Reyes, reinas y jotas valen 10, un as 1 u 11. Él tiene que pedir cartas hasta llegar a 17.
-Three reels and five lines. The same hat three times in a line pays what stands beside it, for each chip on that line. "By itself" pulls until you stop it.	Trois rouleaux et cinq lignes. Le même chapeau trois fois sur une ligne paie ce qui est écrit à côté, pour chaque jeton sur cette ligne. "Tout seul" tire jusqu'à ce que tu l'arrêtes.	Drei Walzen und fünf Linien. Derselbe Hut dreimal in einer Linie zahlt, was daneben steht, für jeden Chip auf dieser Linie. "Von selbst" zieht, bis du es anhältst.	Tres rodillos y cinco líneas. El mismo sombrero tres veces en una línea paga lo que pone al lado, por cada ficha en esa línea. "Solo" tira hasta que lo pares.
 Pick how high you play, and press Play. Four cows sit down with you, and alone with them you have all the time in the world.	Choisis à quelle hauteur tu joues, et appuie sur Jouer. Quatre vaches s'assoient avec toi, et seul avec elles tu as tout ton temps.	Such dir aus, wie hoch du spielst, und klick auf Spielen. Vier Kühe setzen sich zu dir, und allein mit ihnen hast du alle Zeit der Welt.	Elige lo alto que juegas y pulsa Jugar. Cuatro vacas se sientan contigo, y a solas con ellas tienes todo el tiempo del mundo.
 With other players	Avec d'autres joueurs	Mit anderen Spielern	Con otros jugadores
 Everybody with this addon can open a table, and the open ones are listed here. Who sits down gets the seat of a cow. With others at the table each of you has 25 seconds for a move.	Tous ceux qui ont cet addon peuvent ouvrir une table, et les tables ouvertes sont dans cette liste. Qui s'assoit prend la place d'une vache. Avec d'autres à la table, chacun a 25 secondes par coup.	Jeder mit diesem Addon kann einen Tisch aufmachen, und die offenen stehen in dieser Liste. Wer sich hinsetzt, bekommt den Platz einer Kuh. Sitzen andere mit am Tisch, hat jeder 25 Sekunden für einen Zug.	Todos los que tienen este addon pueden abrir una mesa, y las abiertas están en esta lista. Quien se sienta ocupa el sitio de una vaca. Con otros en la mesa, cada uno tiene 25 segundos por jugada.
@@ -4314,7 +4297,6 @@ Blackjack! Three to two for you.	Blackjack ! Trois contre deux pour toi.	Blackja
 You win. Don't tell the boss.	Tu gagnes. Ne le dis pas au patron.	Du gewinnst. Sag es nicht dem Chef.	Ganas. No se lo digas al jefe.
 Well played.	Bien joué.	Gut gespielt.	Bien jugado.
 Fine, take them.	Bon, prends-les.	Na gut, nimm sie.	Vale, llévatelas.
-As much as I have. Keep your chips.	Autant que moi. Garde tes jetons.	So viel wie ich. Behalt deine Chips.	Lo mismo que yo. Quédate tus fichas.
 The house says moo.	La maison dit meuh.	Das Haus sagt muh.	La casa dice muu.
 That one's mine.	Celle-là est à moi.	Die gehört mir.	Esa es mía.
 Too many. That's how it goes.	Trop. C'est la vie.	Zu viele. So ist das Leben.	Demasiadas. Así es la vida.
@@ -4329,7 +4311,6 @@ You have %d or %d	Tu as %d ou %d	Du hast %d oder %d	Tienes %d o %d
 You have %d	Tu as %d	Du hast %d	Tienes %d
 your turn	à toi	du bist dran	te toca
 Your bet: %s	Ta mise : %s	Dein Einsatz: %s	Tu apuesta: %s
-Click a chip	Clique sur un jeton	Klick auf einen Chip	Haz clic en una ficha
 Deal again	Redistribuer	Noch mal geben	Repartir otra vez
 Two cards for everybody, five in the middle, and the best five of the seven win. Four cows play with you, and other players can take their seats.	Deux cartes pour chacun, cinq au milieu, et les cinq meilleures des sept gagnent. Quatre vaches jouent avec toi, et d'autres joueurs peuvent prendre leurs places.	Zwei Karten für jeden, fünf in der Mitte, und die besten fünf von den sieben gewinnen. Vier Kühe spielen mit dir, und andere Spieler können ihre Plätze nehmen.	Dos cartas para cada uno, cinco en el centro, y ganan las cinco mejores de las siete. Cuatro vacas juegan contigo, y otros jugadores pueden ocupar sus sitios.
 How high do you play?	À quelle hauteur joues-tu ?	Wie hoch spielst du?	¿Cómo de alto juegas?
@@ -4368,7 +4349,6 @@ As much on top as is on the table.	Autant en plus qu'il y a sur la table.	So vie
 Everything that you have.	Tout ce que tu as.	Alles, was du hast.	Todo lo que tienes.
 Next hand	Main suivante	Nächste Hand	Siguiente mano
 Get up	Se lever	Aufstehen	Levantarse
-You leave the table with your chips. What you have in this hand stays there.	Tu quittes la table avec tes jetons. Ce que tu as dans cette main y reste.	Du verlässt den Tisch mit deinen Chips. Was du in dieser Hand gesetzt hast, bleibt dort.	Dejas la mesa con tus fichas. Lo que tienes en esta mano se queda allí.
 Tell the guild	Le dire à la guilde	Der Gilde sagen	Decirlo a la hermandad
 One line for your guild: there's a table with free seats.	Une ligne pour ta guilde : il y a une table avec des places libres.	Eine Zeile für deine Gilde: Es gibt einen Tisch mit freien Plätzen.	Una línea para tu hermandad: hay una mesa con sitios libres.
 Say it in /world	Le dire dans /world	In /world sagen	Decirlo en /world
@@ -4381,7 +4361,6 @@ Alone with the cows you have all the time in the world.	Seul avec les vaches, tu
 It begins as soon as somebody sits down.	Ça commence dès que quelqu'un s'assoit.	Es geht los, sobald sich jemand hinsetzt.	Empieza en cuanto alguien se siente.
 Asking around...	Je demande autour de moi...	Ich frage herum...	Preguntando por ahí...
 Nobody has a table open right now. Open one yourself, and tell your guild about it.	Personne n'a de table ouverte en ce moment. Ouvres-en une, et dis-le à ta guilde.	Gerade hat niemand einen Tisch offen. Mach selbst einen auf und sag es deiner Gilde.	Ahora mismo nadie tiene una mesa abierta. Abre una tú y díselo a tu hermandad.
-No chips	Pas de jetons	Keine Chips	Sin fichas
 Free seat	Place libre	Freier Platz	Sitio libre
 Your turn	À toi	Du bist dran	Te toca
 In the pot: %s	Dans le pot : %s	Im Pot: %s	En el bote: %s
@@ -4396,41 +4375,26 @@ You have: %s	Tu as : %s	Du hast: %s	Tienes: %s
 The cards were dealt fairly	Les cartes ont été distribuées honnêtement	Die Karten wurden ehrlich gegeben	Las cartas se han repartido limpiamente
 The cards of this hand don't fit together. Better leave this table.	Les cartes de cette main ne vont pas ensemble. Mieux vaut quitter cette table.	Die Karten dieser Hand passen nicht zusammen. Verlass diesen Tisch lieber.	Las cartas de esta mano no encajan. Mejor deja esta mesa.
 Take %s more	Prendre encore %s	Noch %s nehmen	Tomar %s más
-Your chips are gone.	Tes jetons sont partis.	Deine Chips sind weg.	Te has quedado sin fichas.
 You get a seat after this hand.	Tu as une place après cette main.	Nach dieser Hand bekommst du einen Platz.	Tendrás un sitio después de esta mano.
 You've given up this hand.	Tu as abandonné cette main.	Du hast diese Hand aufgegeben.	Te has retirado de esta mano.
 You're all in.	Tu as tout misé.	Du hast alles gesetzt.	Lo has puesto todo.
 %s thinks...	%s réfléchit...	%s überlegt...	%s está pensando...
 %s's table, blinds %s	Table de %s, blindes %s	Tisch von %s, Blinds %s	Mesa de %s, ciegas %s
-You don't have that many chips.	Tu n'as pas autant de jetons.	So viele Chips hast du nicht.	No tienes tantas fichas.
 pays %d to 1	paie %d contre 1	zahlt %d zu 1	paga %d a 1
-Click: puts the chip there that you've picked. Right-click: takes one back.	Clic : y pose le jeton que tu as choisi. Clic droit : en reprend un.	Klick: legt den Chip hin, den du ausgesucht hast. Rechtsklick: nimmt einen zurück.	Clic: pone ahí la ficha que has elegido. Clic derecho: retira una.
-Pick a chip, and click on the table	Choisis un jeton, et clique sur la table	Such dir einen Chip aus und klick auf den Tisch	Elige una ficha y haz clic en la mesa
 Same again	Encore pareil	Noch mal so	Otra igual
-The chips of the last spin once more, and the wheel turns right away.	Les jetons du dernier tour encore une fois, et la roue tourne tout de suite.	Die Chips vom letzten Mal noch einmal, und das Rad dreht sich sofort.	Las fichas de la última vez otra vez, y la rueda gira enseguida.
-Twice as much on each field that has chips.	Le double sur chaque case qui a des jetons.	Doppelt so viel auf jedem Feld mit Chips.	El doble en cada casilla que tiene fichas.
 A number pays 35 to 1, a dozen or a column 2 to 1, and everything in the lowest row 1 to 1. When it's the zero, only the zero wins.	Un numéro paie 35 contre 1, une douzaine ou une colonne 2 contre 1, et tout ce qui est dans la rangée du bas 1 contre 1. Si c'est le zéro, seul le zéro gagne.	Eine Zahl zahlt 35 zu 1, ein Dutzend oder eine Kolonne 2 zu 1, und alles in der untersten Reihe 1 zu 1. Kommt die Null, gewinnt nur die Null.	Un número paga 35 a 1, una docena o una columna 2 a 1, y todo lo de la fila de abajo 1 a 1. Si sale el cero, solo gana el cero.
 Nothing goes any more	Rien ne va plus	Nichts geht mehr	No va más
 Zero: the house wins	Zéro : la maison gagne	Null: Das Haus gewinnt	Cero: gana la casa
 The ball lies on %d	La bille est sur le %d	Die Kugel liegt auf der %d	La bola está en el %d
 Place your bets	Faites vos jeux	Mach dein Spiel	Hagan juego
-%s chips come back, %s	%s jetons reviennent, %s	%s Chips kommen zurück, %s	Vuelven %s fichas, %s
-%s chips	%s jetons	%s Chips	%s fichas
 On the table: %s	Sur la table : %s	Auf dem Tisch: %s	En la mesa: %s
-Three in a line pay, for each chip on it	Trois sur une ligne paient, pour chaque jeton dessus	Drei in einer Linie zahlen, für jeden Chip darauf	Tres en una línea pagan, por cada ficha en ella
-The croupier stands for every other hat. Two explorers from the left give one chip back. There are five lines: the three rows, and both ways across.	Le croupier remplace tous les autres chapeaux. Deux explorateurs depuis la gauche rendent un jeton. Il y a cinq lignes : les trois rangées, et les deux diagonales.	Der Croupier steht für jeden anderen Hut. Zwei Entdecker von links geben einen Chip zurück. Es gibt fünf Linien: die drei Reihen und die beiden Diagonalen.	El crupier vale por cualquier otro sombrero. Dos exploradores desde la izquierda devuelven una ficha. Hay cinco líneas: las tres filas y las dos diagonales.
 On each of the five lines	Sur chacune des cinq lignes	Auf jede der fünf Linien	En cada una de las cinco líneas
 By itself	Tout seul	Von selbst	Solo
-It pulls again and again until you stop it, until you run out of chips, or until this window is closed.	Il tire encore et encore jusqu'à ce que tu l'arrêtes, que tu n'aies plus de jetons ou que cette fenêtre se ferme.	Es zieht immer wieder, bis du es anhältst, bis dir die Chips ausgehen oder bis dieses Fenster zugeht.	Tira una y otra vez hasta que lo pares, hasta que te quedes sin fichas o hasta que se cierre esta ventana.
-%s chips!	%s jetons !	%s Chips!	¡%s fichas!
 Nothing this time	Rien cette fois	Diesmal nichts	Nada esta vez
 %s, and you've put in %s	%s, et tu as mis %s	%s, und du hast %s gesetzt	%s, y has puesto %s
 opens your mounts and companions	ouvre tes montures et compagnons	öffnet deine Reittiere und Begleiter	abre tus monturas y mascotas
 takes one of the mounts that you like, or gets you down again. For a macro, too	prend une des montures qui te plaisent, ou te fait descendre. Pour une macro aussi	nimmt eins der Reittiere, die du magst, oder lässt dich absteigen. Auch für ein Makro	toma una de las monturas que te gustan, o te baja de ella. También para una macro
 calls one of the companions that you like	appelle un des compagnons qui te plaisent	ruft einen der Begleiter, die du magst	llama a una de las mascotas que te gustan
-opens the Cowsino: roulette, blackjack, slots and poker for free chips	ouvre le Cowsino : roulette, blackjack, machine à sous et poker avec des jetons gratuits	öffnet das Cowsino: Roulette, Blackjack, Spielautomat und Poker um kostenlose Chips	abre el Cowsino: ruleta, blackjack, tragaperras y póker con fichas gratis
-%d chip	%d jeton	%d Chip	%d ficha
-%d chips	%d jetons	%d Chips	%d fichas
 %d dungeon	%d donjon	%d Dungeon	%d mazmorra
 %d dungeons	%d donjons	%d Dungeons	%d mazmorras
 Red	Rouge	Rot	Rojo
@@ -4532,4 +4496,593 @@ Enter brings you here, in the tab that you were in last. The number at the end c
 %d winning lines	%d lignes gagnantes	%d Gewinnlinien	%d líneas ganadoras
 What's on the list at the right is sold while you fight or right after it, when eight things have come together, and whenever your bags are nearly full, also without a fight. You see it four seconds before, with a No. What's on Never stays. For that you need the Vendor book from Ebonhold's shop.	Ce qui est sur la liste à droite est vendu pendant un combat ou juste après, dès que huit choses se sont accumulées, et chaque fois que tes sacs sont presque pleins, même sans combat. Tu le vois quatre secondes avant, avec un Non. Ce qui est sur Jamais reste. Il te faut pour ça le livre du vendeur de la boutique d'Ebonhold.	Was rechts auf der Liste steht, wird während eines Kampfes oder gleich danach verkauft, sobald acht Dinge zusammengekommen sind, und immer, wenn deine Taschen fast voll sind, auch ohne Kampf. Du siehst es vier Sekunden vorher, mit einem Nein. Was auf Nie steht, bleibt. Dafür brauchst du das Händler-Buch aus Ebonholds Shop.	Lo que está en la lista de la derecha se vende durante un combate o justo después, cuando se han juntado ocho cosas, y siempre que tus bolsas estén casi llenas, también sin combate. Lo ves cuatro segundos antes, con un No. Lo que está en Nunca se queda. Para eso necesitas el libro del vendedor de la tienda de Ebonhold.
 Single things that you never want to keep. Each one of them is sold as soon as you've picked it up, also during a fight. What's for disenchanting waits for a click of yours. The loot of the Violet Hold is ready for a tick. It's a page in Moophisto's Tradesman Panel.	Des choses précises que tu ne veux jamais garder. Chacune est vendue dès que tu l'as ramassée, même pendant un combat. Ce qui doit être désenchanté attend un clic de ta part. Le butin du Violet Hold est prêt à être coché. C'est une page de Moophisto's Tradesman Panel.	Einzelne Dinge, die du nie behalten willst. Jedes davon wird verkauft, sobald du es aufgehoben hast, auch mitten im Kampf. Was entzaubert werden soll, wartet auf einen Klick von dir. Die Beute aus dem Violet Hold steht schon da, du musst sie nur anhaken. Es ist eine Seite in Moophisto's Tradesman Panel.	Cosas concretas que nunca quieres guardar. Cada una se vende en cuanto la recoges, también durante un combate. Lo que hay que desencantar espera a un clic tuyo. El botín del Violet Hold está listo para marcarlo. Es una página de Moophisto's Tradesman Panel.
+That popup won't come any more. What waits to be disenchanted is on the page Toolbelt under Vendor, and there you can switch the popup on again.	Cette fenêtre ne viendra plus. Ce qui attend d'être désenchanté est sur la page Toolbelt, sous Vendeur, et tu peux y réactiver la fenêtre.	Dieses Fenster kommt nicht mehr. Was aufs Entzaubern wartet, ist auf der Seite Toolbelt unter Händler, und dort kannst du das Fenster wieder einschalten.	Esa ventana ya no aparecerá. Lo que espera a ser desencantado está en la página Toolbelt, en Vendedor, y ahí puedes volver a activar la ventana.
+Popup after fights	Fenêtre après les combats	Fenster nach Kämpfen	Ventana tras los combates
+After a fight a small popup at the pointer asks for a click that disenchants the next piece. Without the tick it never comes, and the gear waits on this list.	Après un combat, une petite fenêtre près du pointeur demande un clic qui désenchante la pièce suivante. Sans la coche, elle ne vient jamais, et l'équipement attend sur cette liste.	Nach einem Kampf bittet ein kleines Fenster am Zeiger um einen Klick, der das nächste Teil entzaubert. Ohne den Haken kommt es nie, und die Ausrüstung wartet auf dieser Liste.	Tras un combate, una ventanita junto al puntero pide un clic que desencanta la siguiente pieza. Sin la marca nunca aparece, y el equipo espera en esta lista.
+%s is playing as %s right now, and that's where your messages go.	%s joue en ce moment avec %s, et c'est là que vont tes messages.	%s spielt gerade mit %s, und dorthin gehen deine Nachrichten.	%s juega ahora mismo con %s, y ahí llegan tus mensajes.
+playing as %s	joue avec %s	spielt gerade mit %s	juega con %s
+Popup when there's gear to disenchant	Fenêtre quand il y a de l'équipement à désenchanter	Fenster, wenn es Ausrüstung zu entzaubern gibt	Ventana cuando hay equipo que desencantar
+After a fight a small popup at the pointer asks for a click that disenchants the next piece. Without the tick it never comes, and the gear waits in the Toolbelt under Vendor, on the list "Disenchant".	Après un combat, une petite fenêtre près du pointeur demande un clic qui désenchante la pièce suivante. Sans la coche, elle ne vient jamais, et l'équipement attend dans la Toolbelt sous Vendeur, sur la liste « Désenchanter ».	Nach einem Kampf bittet ein kleines Fenster am Zeiger um einen Klick, der das nächste Teil entzaubert. Ohne den Haken kommt es nie, und die Ausrüstung wartet im Toolbelt unter Händler, auf der Liste "Entzaubern".	Tras un combate, una ventanita junto al puntero pide un clic que desencanta la siguiente pieza. Sin la marca nunca aparece, y el equipo espera en la Toolbelt, en Vendedor, en la lista "Desencantar".
+This popup doesn't come again. What it was for stays on the page Toolbelt under Vendor, and there you can switch the popup on again.	Cette fenêtre ne revient plus. Ce qu'elle proposait reste sur la page Toolbelt, sous Vendeur, et tu peux y réactiver la fenêtre.	Dieses Fenster kommt nicht wieder. Worum es ging, bleibt auf der Seite Toolbelt unter Händler, und dort kannst du das Fenster wieder einschalten.	Esta ventana no vuelve a aparecer. Lo que ofrecía sigue en la página Toolbelt, en Vendedor, y ahí puedes volver a activarla.
+Ask later	Plus tard	Später fragen	Más tarde
+It comes back in ten minutes. What waits to be disenchanted is on the page Toolbelt, under Vendor.	Elle revient dans dix minutes. Ce qui attend d'être désenchanté est sur la page Toolbelt, sous Vendeur.	Es kommt in zehn Minuten wieder. Was aufs Entzaubern wartet, ist auf der Seite Toolbelt, unter Händler.	Vuelve en diez minutos. Lo que espera a ser desencantado está en la página Toolbelt, en Vendedor.
+I ask again in ten minutes. The list is on the page Toolbelt, under Vendor.	Je redemande dans dix minutes. La liste est sur la page Toolbelt, sous Vendeur.	Ich frage in zehn Minuten wieder. Die Liste ist auf der Seite Toolbelt, unter Händler.	Vuelvo a preguntar en diez minutos. La lista está en la página Toolbelt, en Vendedor.
+Its quest brings a lot of experience.	Sa quête rapporte beaucoup d'expérience.	Seine Quest bringt viel Erfahrung.	Su misión da mucha experiencia.
+Put the gem into the brazier	Mets la gemme dans le brasero	Leg das Juwel in die Feuerschale	Pon la gema en el brasero
+behind the Shade of Eranikus	derrière l'Ombre d'Eranikus	hinter Eranikus' Schemen	detrás de la Sombra de Eranikus
+It's called Essence Font.	Il s'appelle Essence Font.	Sie heißt Essence Font.	Se llama Essence Font.
+Use the green gem in your bags	Utilise la gemme verte dans tes sacs	Benutze das grüne Juwel in deinen Taschen	Usa la gema verde de tus bolsas
+the Essence of Eranikus begins a quest	l'Essence d'Eranikus commence une quête	die Essenz des Eranikus beginnt eine Quest	la Esencia de Eranikus empieza una misión
+it begins a quest	elle commence une quête	es beginnt eine Quest	empieza una misión
+Loot the green gem	Ramasse la gemme verte	Plündere das grüne Juwel	Coge la gema verde
+Goes on without this quest.	Continue sans cette quête.	Geht ohne diese Quest weiter.	Sigue sin esta misión.
+The quest of the green gem needs a higher level. Keep the gem: the brazier in the Sunken Temple takes it later, too.	La quête de la gemme verte demande un niveau plus élevé. Garde la gemme : le brasero du Sunken Temple la prend aussi plus tard.	Die Quest des grünen Juwels braucht eine höhere Stufe. Behalte das Juwel: Die Feuerschale im Sunken Temple nimmt es auch später.	La misión de la gema verde pide un nivel más alto. Guarda la gema: el brasero del Sunken Temple también la acepta más tarde.
+Do this one for the green gem in there!	Fais celui-ci pour la gemme verte !	Mach den hier, wegen des grünen Juwels!	¡Haz este por la gema verde!
+At level 48 its green gem is worth a lot.	Au niveau 48, sa gemme verte vaut beaucoup.	Auf Stufe 48 ist sein grünes Juwel viel wert.	A nivel 48 su gema verde vale mucho.
+Click to tell them about the new one.	Clique pour leur parler de la nouvelle.	Klick, um ihnen von der neuen zu erzählen.	Haz clic para avisarles de la nueva.
+from the Shade of Eranikus	sur l'Ombre d'Eranikus	von Eranikus' Schemen	de la Sombra de Eranikus
+Cowsino For Moogenerates is open!	Le Cowsino For Moogenerates est ouvert !	Das Cowsino For Moogenerates ist offen!	¡El Cowsino For Moogenerates está abierto!
+%s for you, on the house	%s pour toi, c'est offert	%s für dich, aufs Haus	%s para ti, invita la casa
+At level 80 there are ten dungeons an hour for your whole account, and this counts them.	Au niveau 80, il y a dix donjons par heure pour tout ton compte, et ceci les compte.	Auf Stufe 80 gibt es zehn Dungeons pro Stunde für deinen ganzen Account, und das hier zählt sie.	A nivel 80 hay diez mazmorras por hora para toda tu cuenta, y esto las cuenta.
+All %d are done. The next one is free in %s.	Les %d sont faits. Le prochain est libre dans %s.	Alle %d sind gemacht. Der nächste ist in %s frei.	Las %d están hechas. La próxima queda libre en %s.
+%d of %d done in the last hour, for your whole account.	%d sur %d faits dans la dernière heure, pour tout ton compte.	%d von %d in der letzten Stunde gemacht, für deinen ganzen Account.	%d de %d hechas en la última hora, para toda tu cuenta.
+Right-click: what it can do. Drag it anywhere.	Clic droit : ce qu'il sait faire. Tire-le où tu veux.	Rechtsklick: was er alles kann. Zieh ihn, wohin du willst.	Clic derecho: lo que sabe hacer. Arrástralo donde quieras.
+Show it without a dungeon, too	Le montrer aussi sans donjon	Auch ohne Dungeon zeigen	Mostrarlo también sin mazmorra
+Otherwise it's only there when you've done one in the last hour.	Sinon il n'est là que si tu en as fait un dans la dernière heure.	Sonst ist er nur da, wenn du in der letzten Stunde einen gemacht hast.	Si no, solo aparece cuando has hecho una en la última hora.
+Say when the next one is free	Dire quand le prochain est libre	Sagen, wann der nächste frei ist	Avisar cuando la próxima quede libre
+With a small note, never in a fight.	Avec une petite note, jamais en combat.	Mit einer kleinen Notiz, nie im Kampf.	Con una pequeña nota, nunca en combate.
+Lock it where it is	Le verrouiller là où il est	Feststellen, wo er ist	Bloquearlo donde está
+The time killer until the next dungeon. Without the tick it's completely gone, and only the timer stays.	Le passe-temps jusqu'au prochain donjon. Sans la coche, il disparaît complètement, et il ne reste que le minuteur.	Der Zeitvertreib bis zum nächsten Dungeon. Ohne den Haken ist es ganz weg, und nur der Timer bleibt.	El pasatiempo hasta la próxima mazmorra. Sin la marca desaparece del todo y solo queda el temporizador.
+Hide the timer	Cacher le minuteur	Timer verstecken	Ocultar el temporizador
+The settings bring it back, and so does /bull timer.	Les réglages le font revenir, et /bull timer aussi.	Die Einstellungen holen ihn zurück, und /bull timer auch.	Los ajustes lo traen de vuelta, y /bull timer también.
+The timer is gone. /bull timer brings it back.	Le minuteur est parti. /bull timer le fait revenir.	Der Timer ist weg. /bull timer holt ihn zurück.	El temporizador ya no está. /bull timer lo trae de vuelta.
+Your lockout is over	Ton verrouillage est terminé	Deine Sperre ist vorbei	Tu bloqueo ha terminado
+All right	D'accord	In Ordnung	De acuerdo
+Cowpies worth %s	Des bouses d'une valeur de %s	Kuhfladen im Wert von %s	Boñigas por valor de %s
+You're in 10 chat channels, and the game doesn't allow more. So you can't see the others here. /chatlist shows yours, and /leave 7 leaves number 7.	Tu es dans 10 canaux de discussion, et le jeu n'en permet pas plus. Tu ne peux donc pas voir les autres ici. /chatlist montre les tiens, et /leave 7 quitte le numéro 7.	Du bist in 10 Chatkanälen, und mehr erlaubt das Spiel nicht. Deshalb siehst du die anderen hier nicht. /chatlist zeigt deine, und /leave 7 verlässt Nummer 7.	Estás en 10 canales de chat y el juego no permite más. Por eso no puedes ver a los demás aquí. /chatlist muestra los tuyos y /leave 7 sale del número 7.
+Gear level	Niveau d'équipement	Ausrüstungsstufe	Nivel de equipo
+Roulette, blackjack, slots or poker for free cowpies, until the next dungeon is free.	Roulette, blackjack, machine à sous ou poker avec des bouses gratuites, jusqu'à ce que le prochain donjon soit libre.	Roulette, Blackjack, Spielautomat oder Poker um kostenlose Kuhfladen, bis der nächste Dungeon frei ist.	Ruleta, blackjack, tragaperras o póker con boñigas gratis, hasta que la próxima mazmorra quede libre.
+There's nothing to show yet: this character has no Echoes.	Il n'y a encore rien à montrer : ce personnage n'a pas d'Échos.	Es gibt noch nichts zu zeigen: Dieser Charakter hat keine Echos.	Todavía no hay nada que mostrar: este personaje no tiene Ecos.
+Nobody who has this build is online right now. Try it again later.	Personne qui a ce build n'est en ligne. Réessaie plus tard.	Niemand mit diesem Build ist gerade online. Versuch es später noch mal.	Nadie que tenga esta build está conectado. Prueba más tarde.
+Getting the build%s...	Je récupère le build%s...	Hole den Build%s...	Trayendo la build%s...
+The floor	La salle	Der Saal	La sala
+Moophisto's tab	L'ardoise	Moophistos Deckel	La cuenta
+The owner of this place	Le patron des lieux	Dem gehört der Laden	El dueño del local
+You owe him %s	Tu lui dois %s	Du schuldest ihm %s	Le debes %s
+No debts at all	Aucune dette	Keine Schulden	Sin deudas
+%d of %d dungeons done	%d donjons faits sur %d	%d von %d Dungeons gemacht	%d de %d mazmorras hechas
+Until the next dungeon lets you in	Jusqu'à ce que le prochain donjon te laisse entrer	Bis dich der nächste Dungeon hineinlässt	Hasta que la próxima mazmorra te deje entrar
+Counts from level 80 on	Compte à partir du niveau 80	Zählt ab Stufe 80	Cuenta desde el nivel 80
+%d of %d done, the next one is free	%d faits sur %d, le prochain est libre	%d von %d gemacht, der nächste ist frei	%d de %d hechas, la próxima está libre
+The most that you ever had: %s. Finished dungeons and raids bring you more, and for everything else there's Moophisto. They're only for this page: nobody can buy, sell or trade them, and they have nothing to do with gold.	Le plus que tu aies jamais eu : %s. Les donjons et raids terminés t'en rapportent, et pour tout le reste il y a Moophisto. Elles ne servent que sur cette page : personne ne peut les acheter, les vendre ou les échanger, et elles n'ont rien à voir avec l'or.	So viele hattest du höchstens: %s. Geschaffte Dungeons und Schlachtzüge bringen dir mehr, und für alles andere gibt es Moophisto. Sie gelten nur auf dieser Seite: Niemand kann sie kaufen, verkaufen oder tauschen, und mit Gold haben sie nichts zu tun.	Lo máximo que has tenido: %s. Las mazmorras y bandas terminadas te traen más, y para todo lo demás está Moophisto. Solo valen en esta página: nadie puede comprarlas, venderlas ni cambiarlas, y no tienen nada que ver con el oro.
+At level 80 there are ten dungeons an hour for your whole account. When they're done, this counts down until the next one lets you in, and a small note tells you. A click puts it on your screen, too, and another one takes it away again.	Au niveau 80, il y a dix donjons par heure pour tout ton compte. Quand ils sont faits, ceci compte à rebours jusqu'à ce que le prochain te laisse entrer, et une petite note te le dit. Un clic le met aussi sur ton écran, et un autre l'enlève.	Auf Stufe 80 gibt es zehn Dungeons pro Stunde für deinen ganzen Account. Sind sie gemacht, zählt das hier herunter, bis dich der nächste hineinlässt, und eine kleine Notiz sagt es dir. Ein Klick legt die Uhr auch auf deinen Bildschirm, ein zweiter nimmt sie wieder weg.	A nivel 80 hay diez mazmorras por hora para toda tu cuenta. Cuando están hechas, esto cuenta atrás hasta que la próxima te deje entrar, y una pequeña nota te avisa. Un clic lo pone también en tu pantalla, y otro lo quita.
+Only he can give you more cowpies. It goes on your tab with him, and that's how one becomes a Moogenerate.	Lui seul peut te donner plus de bouses. Ça va sur ton ardoise chez lui, et c'est ainsi qu'on devient un Moogenerate.	Nur er kann dir mehr Kuhfladen geben. Das kommt auf deinen Deckel bei ihm, und so wird man ein Moogenerate.	Solo él puede darte más boñigas. Va a tu cuenta con él, y así se convierte uno en un Moogenerate.
+kills time until the next dungeon	tue le temps jusqu'au prochain donjon	vertreibt die Zeit bis zum nächsten Dungeon	mata el tiempo hasta la próxima mazmorra
+The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, slots and poker, for cowpies that nobody can buy or trade.	Le passe-temps jusqu'à ce que le prochain donjon te laisse entrer : promène-toi avec tous les autres et joue à la roulette, au blackjack, aux machines à sous et au poker, pour des bouses que personne ne peut acheter ou échanger.	Der Zeitvertreib, bis dich der nächste Dungeon hineinlässt: Lauf mit allen anderen herum und spiel Roulette, Blackjack, Spielautomat und Poker, um Kuhfladen, die niemand kaufen oder tauschen kann.	El pasatiempo hasta que la próxima mazmorra te deje entrar: pasea con todos los demás y juega a la ruleta, al blackjack, a las tragaperras y al póker, por boñigas que nadie puede comprar ni cambiar.
+A build	Un build	Ein Build	Una build
+Click: opens it, with Echoes, talents, affixes and gear.\nShift-click: into the line that you're writing.	Clic : l'ouvre, avec Échos, talents, affixes et équipement.\nMaj-clic : le met dans la ligne que tu écris.	Klick: öffnet ihn, mit Echos, Talenten, Affixen und Ausrüstung.\nUmschalt-Klick: in die Zeile, die du gerade schreibst.	Clic: la abre, con Ecos, talentos, afijos y equipo.\nMayús-clic: en la línea que estás escribiendo.
+What everybody plays who has this addon: search it, sort it, and look at each of them.	Ce que jouent tous ceux qui ont cet addon : cherche, trie, et regarde chacun d'eux.	Was alle spielen, die dieses Addon haben: such darin, sortier es und schau dir jeden Build an.	Lo que juegan todos los que tienen este addon: busca, ordena y mira cada una.
+Show my build	Montrer mon build	Meinen Build zeigen	Mostrar mi build
+Puts a short link to what you play into the line. Whoever has this addon clicks on it and sees all of it: Echoes, talents, affixes and gear.	Met un court lien vers ce que tu joues dans la ligne. Ceux qui ont cet addon cliquent dessus et voient tout : Échos, talents, affixes et équipement.	Setzt einen kurzen Link zu dem, was du spielst, in die Zeile. Wer dieses Addon hat, klickt darauf und sieht alles: Echos, Talente, Affixe und Ausrüstung.	Pone en la línea un enlace corto a lo que juegas. Quien tenga este addon hace clic y lo ve todo: Ecos, talentos, afijos y equipo.
+Friends, guild and builds	Amis, guilde et builds	Freunde, Gilde und Builds	Amigos, hermandad y builds
+Level %d %s, gear level %d, Torment %s, prestige %d	Niveau %d %s, niveau d'équipement %d, Tourment %s, prestige %d	Stufe %d %s, Ausrüstungsstufe %d, Qual %s, Prestige %d	Nivel %d %s, nivel de equipo %d, Tormento %s, prestigio %d
+Link the build in chat	Lien du build dans la discussion	Build im Chat verlinken	Enlazar la build en el chat
+Link in chat	Lien dans la discussion	Im Chat verlinken	Enlazar en el chat
+Puts a short link to this build into the line that you're writing, for any chat. Whoever has this addon clicks on it and gets the whole build.	Met un court lien vers ce build dans la ligne que tu écris, pour n'importe quelle discussion. Ceux qui ont cet addon cliquent dessus et reçoivent tout le build.	Setzt einen kurzen Link zu diesem Build in die Zeile, die du gerade schreibst, für jeden Chat. Wer dieses Addon hat, klickt darauf und bekommt den ganzen Build.	Pone un enlace corto a esta build en la línea que estás escribiendo, para cualquier chat. Quien tenga este addon hace clic y recibe la build entera.
+Name, class, Echo, affix	Nom, classe, Écho, affixe	Name, Klasse, Echo, Affix	Nombre, clase, Eco, afijo
+Nobody's build has these words.	Aucun build ne contient ces mots.	Kein Build enthält diese Wörter.	Ninguna build tiene esas palabras.
+Nobody of them is online right now.	Aucun d'eux n'est en ligne.	Von ihnen ist gerade niemand online.	Ninguno de ellos está conectado.
+The builds of others come in while you play.	Les builds des autres arrivent pendant que tu joues.	Die Builds der anderen kommen herein, während du spielst.	Las builds de los demás van llegando mientras juegas.
+%s, %d online	%s, %d en ligne	%s, %d online	%s, %d en línea
+Everybody with this addon shares what they play, and sees what all the others play.	Tous ceux qui ont cet addon partagent ce qu'ils jouent, et voient ce que jouent tous les autres.	Alle mit diesem Addon teilen, was sie spielen, und sehen, was alle anderen spielen.	Todos los que tienen este addon comparten lo que juegan y ven lo que juegan todos los demás.
+What goes out: the name of your character, its class and level, Echoes, talents, glyphs, affixes, gear with enchants and gems, stats, Torment, prestige and skill tree, and what it presses in fights. Nothing else about you, and nobody sees a message. That's where the list of everybody's builds comes from, and what the builds here learn from.	Ce qui est envoyé : le nom de ton personnage, sa classe et son niveau, Échos, talents, glyphes, affixes, équipement avec enchantements et gemmes, statistiques, Tourment, prestige et arbre de compétences, et ce qu'il utilise en combat. Rien d'autre sur toi, et personne ne voit de message. C'est de là que vient la liste des builds de tous, et c'est de ça que les builds d'ici apprennent.	Was hinausgeht: der Name deines Charakters, seine Klasse und Stufe, Echos, Talente, Glyphen, Affixe, Ausrüstung mit Verzauberungen und Edelsteinen, Werte, Qual, Prestige und Fertigkeitsbaum, und was er in Kämpfen drückt. Sonst nichts über dich, und niemand sieht eine Nachricht. Daher kommt die Liste mit den Builds von allen, und daraus lernen die Builds hier.	Lo que sale: el nombre de tu personaje, su clase y nivel, Ecos, talentos, glifos, afijos, equipo con encantamientos y gemas, estadísticas, Tormento, prestigio y árbol de habilidades, y lo que pulsa en combate. Nada más sobre ti, y nadie ve ningún mensaje. De ahí sale la lista de las builds de todos, y de eso aprenden las builds de aquí.
+Timer on the screen	Minuteur à l'écran	Timer auf dem Bildschirm	Temporizador en la pantalla
+Ten marks for the ten dungeons an hour of your account, and when all of them are taken it counts down until the next one lets you in. Drag it anywhere, and right-click it for more. /bull timer does the same.	Dix marques pour les dix donjons par heure de ton compte, et quand toutes sont prises, il compte à rebours jusqu'à ce que le prochain te laisse entrer. Tire-le où tu veux, et clic droit pour plus. /bull timer fait pareil.	Zehn Marken für die zehn Dungeons pro Stunde deines Accounts, und wenn alle vergeben sind, zählt er herunter, bis dich der nächste hineinlässt. Zieh ihn, wohin du willst, und mehr gibt es per Rechtsklick. /bull timer macht dasselbe.	Diez marcas para las diez mazmorras por hora de tu cuenta, y cuando todas están ocupadas cuenta atrás hasta que la próxima te deje entrar. Arrástralo donde quieras, y clic derecho para más. /bull timer hace lo mismo.
+Also when there was no dungeon in the last hour	Aussi sans donjon dans la dernière heure	Auch wenn in der letzten Stunde kein Dungeon war	También si no hubo mazmorra en la última hora
+Say when the next dungeon is free	Dire quand le prochain donjon est libre	Sagen, wann der nächste Dungeon frei ist	Avisar cuando la próxima mazmorra quede libre
+With a small note and a sound, never in a fight.	Avec une petite note et un son, jamais en combat.	Mit einer kleinen Notiz und einem Ton, nie im Kampf.	Con una pequeña nota y un sonido, nunca en combate.
+The Cowsino (off: only the timer stays)	Le Cowsino (décoché : seul le minuteur reste)	Das Cowsino (aus: nur der Timer bleibt)	El Cowsino (apagado: solo queda el temporizador)
+Roulette, blackjack, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.	Roulette, blackjack, machine à sous et poker avec des bouses gratuites, dans une salle avec tous les autres. Sans la coche, il disparaît complètement, avec ses notes et son canal caché, et il ne reste que le minuteur.	Roulette, Blackjack, Spielautomat und Poker um kostenlose Kuhfladen, in einem Saal mit allen anderen. Ohne den Haken ist es ganz weg, mit seinen Notizen und seinem versteckten Chatkanal, und nur der Timer bleibt.	Ruleta, blackjack, tragaperras y póker con boñigas gratis, en una sala con todos los demás. Sin la marca desaparece del todo, con sus notas y su canal oculto, y solo queda el temporizador.
+After the last of ten dungeons a small note asks whether you want to go there. Never in a dungeon or a fight.	Après le dernier des dix donjons, une petite note demande si tu veux y aller. Jamais dans un donjon ou en combat.	Nach dem letzten von zehn Dungeons fragt eine kleine Notiz, ob du dorthin willst. Nie in einem Dungeon oder im Kampf.	Tras la última de diez mazmorras, una pequeña nota pregunta si quieres ir. Nunca en una mazmorra ni en combate.
+Its sounds: cowpies, cards and the wheel	Ses sons : bouses, cartes et la roue	Seine Geräusche: Kuhfladen, Karten und das Rad	Sus sonidos: boñigas, cartas y la rueda
+What everybody shares	Ce que tout le monde partage	Was alle teilen	Lo que todos comparten
+A short code like #K7F3QM out of the chat, a code of this addon (BULL1), an in-game code of Ebonhold (EBH1, also on project-ebonhold.com/builds), a code of EchoPicker (EP1, EP2), or a link of Ebonhold's Echo Builder or Talent Calculator.	Un code court comme #K7F3QM vu dans la discussion, un code de cet addon (BULL1), un code en jeu d'Ebonhold (EBH1, aussi sur project-ebonhold.com/builds), un code d'EchoPicker (EP1, EP2), ou un lien de l'Echo Builder ou du calculateur de talents d'Ebonhold.	Ein kurzer Code wie #K7F3QM aus dem Chat, ein Code dieses Addons (BULL1), ein Code aus dem Spiel von Ebonhold (EBH1, auch auf project-ebonhold.com/builds), ein Code von EchoPicker (EP1, EP2) oder ein Link von Ebonholds Echo Builder oder Talentrechner.	Un código corto como #K7F3QM del chat, un código de este addon (BULL1), un código del juego de Ebonhold (EBH1, también en project-ebonhold.com/builds), un código de EchoPicker (EP1, EP2) o un enlace del Echo Builder o de la calculadora de talentos de Ebonhold.
+Name, Echo, affix, talent	Nom, Écho, affixe, talent	Name, Echo, Affix, Talent	Nombre, Eco, afijo, talento
+None of these builds has that. Look at another class, or for something else.	Aucun de ces builds n'a ça. Regarde une autre classe, ou cherche autre chose.	Keiner dieser Builds hat das. Schau bei einer anderen Klasse oder such nach etwas anderem.	Ninguna de estas builds tiene eso. Mira otra clase o busca otra cosa.
+Puts a short link to this build into the line that you're writing, for any chat. Whoever has this addon clicks on it and gets the whole build. The six letters at its end alone are enough, too: under "Paste a build".	Met un court lien vers ce build dans la ligne que tu écris, pour n'importe quelle discussion. Ceux qui ont cet addon cliquent dessus et reçoivent tout le build. Les six lettres à sa fin suffisent aussi : sous "Coller un build".	Setzt einen kurzen Link zu diesem Build in die Zeile, die du gerade schreibst, für jeden Chat. Wer dieses Addon hat, klickt darauf und bekommt den ganzen Build. Auch die sechs Zeichen am Ende reichen allein: unter "Build einfügen".	Pone un enlace corto a esta build en la línea que estás escribiendo, para cualquier chat. Quien tenga este addon hace clic y recibe la build entera. Las seis letras del final también bastan solas: en "Pegar una build".
+One of you has an older version. Update it, and you can play together.	L'un de vous a une version plus ancienne. Mettez-la à jour, et vous pourrez jouer ensemble.	Einer von euch hat eine ältere Version. Aktualisiert sie, dann könnt ihr zusammen spielen.	Uno de vosotros tiene una versión más antigua. Actualizadla y podréis jugar juntos.
+That table wants a different number of cowpies.	Cette table veut un autre nombre de bouses.	Dieser Tisch will eine andere Zahl von Kuhfladen.	Esa mesa quiere otra cantidad de boñigas.
+You've left the table without cowpies.	Tu as quitté la table sans bouses.	Du bist ohne Kuhfladen vom Tisch aufgestanden.	Has dejado la mesa sin boñigas.
+You didn't answer three times in a row, so your seat went to somebody else. Your cowpies are back.	Tu n'as pas répondu trois fois de suite, alors ta place est allée à quelqu'un d'autre. Tes bouses sont revenues.	Du hast dreimal hintereinander nicht geantwortet, also hat jemand anderes deinen Platz. Deine Kuhfladen sind wieder bei dir.	No has respondido tres veces seguidas, así que tu sitio es de otro. Tus boñigas han vuelto.
+Whoever dealt is gone. You have the cowpies back that you had when this hand began.	Celui qui distribuait est parti. Tu as de nouveau les bouses que tu avais au début de cette main.	Wer gegeben hat, ist weg. Du hast die Kuhfladen wieder, die du zu Beginn dieser Hand hattest.	Quien repartía se ha ido. Recuperas las boñigas que tenías al empezar esta mano.
+Most cowpies	Le plus de bouses	Die meisten Kuhfladen	Más boñigas
+Biggest win	Plus gros gain	Größter Gewinn	Mayor premio
+%s has the most cowpies now: %s	%s a maintenant le plus de bouses : %s	%s hat jetzt die meisten Kuhfladen: %s	%s es quien tiene más boñigas ahora: %s
+You're out of it! Moophisto is almost a little sad.	Tu en es sorti ! Moophisto est presque un peu triste.	Du bist raus! Moophisto ist fast ein bisschen traurig.	¡Ya estás fuera! Moophisto casi se pone un poco triste.
+Moogenerate level %d. You're getting better!	Moogenerate de niveau %d. Tu vas mieux !	Moogenerate Stufe %d. Es geht aufwärts mit dir!	Moogenerate de nivel %d. ¡Vas mejorando!
+%s less on your tab	%s de moins sur ton ardoise	%s weniger auf deinem Deckel	%s menos en tu cuenta
+Moophisto says no	Moophisto dit non	Moophisto sagt nein	Moophisto dice que no
+Not this time. You can ask him again.	Pas cette fois. Tu peux lui redemander.	Diesmal nicht. Du kannst ihn noch mal fragen.	Esta vez no. Puedes volver a pedírselo.
+Moogenerate level %d: %s	Moogenerate de niveau %d : %s	Moogenerate Stufe %d: %s	Moogenerate de nivel %d: %s
+Your tab: %s	Ton ardoise : %s	Dein Deckel: %s	Tu cuenta: %s
+Moophisto gives you %s. It's on your tab.	Moophisto te donne %s. C'est sur ton ardoise.	Moophisto gibt dir %s. Es steht auf deinem Deckel.	Moophisto te da %s. Va a tu cuenta.
+Moophisto gives you %s	Moophisto te donne %s	Moophisto gibt dir %s	Moophisto te da %s
+%s from Moophisto, on the house!	%s de la part de Moophisto, c'est offert !	%s von Moophisto, aufs Haus!	¡%s de parte de Moophisto, invita la casa!
+He's in a good mood today.	Il est de bonne humeur aujourd'hui.	Er hat heute gute Laune.	Hoy está de buen humor.
+%s asks you for %s	%s te demande %s	%s will von dir %s	%s te pide %s
+%d players ask you for cowpies	%d joueurs te demandent des bouses	%d Spieler wollen Kuhfladen von dir	%d jugadores te piden boñigas
+Give them some, or don't.	Donne-leur-en, ou pas.	Gib ihnen welche, oder auch nicht.	Dales unas cuantas, o no.
+Cowsino For Moogenerates, and the timer	Cowsino For Moogenerates, et le minuteur	Cowsino For Moogenerates, und der Timer	Cowsino For Moogenerates, y el temporizador
+At level 80 ten dungeons an hour are all that's possible, for your whole account. When you've done them, this counts down until the next one lets you in, and a small note tells you.	Au niveau 80, dix donjons par heure, c'est tout ce qui est possible, pour tout ton compte. Quand tu les as faits, ceci compte à rebours jusqu'à ce que le prochain te laisse entrer, et une petite note te le dit.	Auf Stufe 80 sind zehn Dungeons pro Stunde alles, was geht, für deinen ganzen Account. Hast du sie gemacht, zählt das hier herunter, bis dich der nächste hineinlässt, und eine kleine Notiz sagt es dir.	A nivel 80, diez mazmorras por hora es todo lo que se puede, para toda tu cuenta. Cuando las has hecho, esto cuenta atrás hasta que la próxima te deje entrar, y una pequeña nota te avisa.
+The timer on your screen	Le minuteur sur ton écran	Der Timer auf deinem Bildschirm	El temporizador en tu pantalla
+The same without this window: ten marks for ten dungeons, and the big numbers when all of them are taken. A click on the clock up here shows it or puts it away. Right-click the timer for more: that's also where the Cowsino can be switched off, when you only want the timer.	La même chose sans cette fenêtre : dix marques pour dix donjons, et les grands chiffres quand toutes sont prises. Un clic sur l'horloge ici en haut le montre ou le range. Clic droit sur le minuteur pour plus : c'est aussi là qu'on éteint le Cowsino, si tu ne veux que le minuteur.	Dasselbe ohne dieses Fenster: zehn Marken für zehn Dungeons, und die großen Zahlen, wenn alle vergeben sind. Ein Klick auf die Uhr hier oben zeigt ihn oder räumt ihn weg. Mehr gibt es per Rechtsklick auf den Timer: Dort schaltest du auch das Cowsino ab, wenn du nur den Timer willst.	Lo mismo sin esta ventana: diez marcas para diez mazmorras, y los números grandes cuando todas están ocupadas. Un clic en el reloj de aquí arriba lo muestra o lo guarda. Clic derecho en el temporizador para más: ahí también se apaga el Cowsino, si solo quieres el temporizador.
+Your cowpies	Tes bouses	Deine Kuhfladen	Tus boñigas
+Everybody begins with 1,000 and gets 2,000 for the opening. Each dungeon brings 100, a raid 1,000, and a full hour 500. One purse for all of your characters. Nobody can buy, sell or trade them, and they have nothing to do with gold.	Tout le monde commence avec 1 000 et en reçoit 2 000 pour l'ouverture. Chaque donjon en rapporte 100, un raid 1 000, et une heure pleine 500. Une bourse pour tous tes personnages. Personne ne peut les acheter, les vendre ou les échanger, et elles n'ont rien à voir avec l'or.	Alle fangen mit 1.000 an und bekommen 2.000 zur Eröffnung. Jeder Dungeon bringt 100, ein Schlachtzug 1.000 und eine volle Stunde 500. Eine Kasse für alle deine Charaktere. Niemand kann sie kaufen, verkaufen oder tauschen, und mit Gold haben sie nichts zu tun.	Todos empiezan con 1.000 y reciben 2.000 por la inauguración. Cada mazmorra trae 100, una banda 1.000 y una hora completa 500. Una bolsa para todos tus personajes. Nadie puede comprarlas, venderlas ni cambiarlas, y no tienen nada que ver con el oro.
+Click somewhere, and you walk there. A click on a table walks you to it and opens the game. All the others with a white name are players who are in here right now.	Clique quelque part, et tu y vas. Un clic sur une table t'y amène et ouvre le jeu. Tous les autres avec un nom blanc sont des joueurs qui sont ici en ce moment.	Klick irgendwohin, und du gehst dorthin. Ein Klick auf einen Tisch bringt dich hin und öffnet das Spiel. Alle anderen mit weißem Namen sind Spieler, die gerade hier sind.	Haz clic en algún sitio y caminas hasta allí. Un clic en una mesa te lleva a ella y abre el juego. Todos los demás con el nombre en blanco son jugadores que están aquí ahora.
+Closer, or the whole floor	Plus près, ou toute la salle	Näher heran, oder der ganze Saal	Más cerca, o toda la sala
+The mouse wheel does it, too. Hold the right mouse button and pull to look around.	La molette le fait aussi. Maintiens le bouton droit et tire pour regarder autour.	Das Mausrad macht es auch. Halt die rechte Maustaste und zieh, um dich umzusehen.	La rueda del ratón también lo hace. Mantén el botón derecho y arrastra para mirar alrededor.
+Everybody sees what your figure does. In the chat /dance, /moo and the others work, too.	Tout le monde voit ce que fait ta figurine. Dans la discussion, /dance, /moo et les autres marchent aussi.	Alle sehen, was deine Figur macht. Im Chat gehen auch /dance, /moo und die anderen.	Todos ven lo que hace tu figura. En el chat también funcionan /dance, /moo y los demás.
+What's said in here is only seen in here. Each game has a chat of its own, and "Everybody" is for the whole Cowsino.	Ce qui se dit ici ne se voit qu'ici. Chaque jeu a sa propre discussion, et "Tout le monde" est pour tout le Cowsino.	Was hier gesagt wird, sieht man nur hier. Jedes Spiel hat seinen eigenen Chat, und "Alle" ist für das ganze Cowsino.	Lo que se dice aquí solo se ve aquí. Cada juego tiene su propio chat, y "Todos" es para todo el Cowsino.
+Pick one of the five below, then click a number, a color or a dozen. A right-click takes it back. A number pays 35 to 1, everything in the lowest row 1 to 1.	Choisis l'une des cinq en bas, puis clique sur un numéro, une couleur ou une douzaine. Un clic droit la reprend. Un numéro paie 35 contre 1, tout ce qui est dans la rangée du bas 1 contre 1.	Such dir unten einen der fünf aus und klick dann auf eine Zahl, eine Farbe oder ein Dutzend. Ein Rechtsklick nimmt ihn zurück. Eine Zahl zahlt 35 zu 1, alles in der untersten Reihe 1 zu 1.	Elige una de las cinco de abajo y haz clic en un número, un color o una docena. Un clic derecho la retira. Un número paga 35 a 1, y todo lo de la fila de abajo 1 a 1.
+The wheel turns, and the ball says who's right. "Same again" puts the same down once more and spins right away.	La roue tourne, et la bille dit qui a raison. "Encore pareil" remet la même mise et lance tout de suite.	Das Rad dreht sich, und die Kugel sagt, wer recht hat. "Noch mal so" legt dasselbe noch einmal hin und dreht sofort.	La rueda gira y la bola dice quién tiene razón. "Otra igual" pone lo mismo otra vez y gira enseguida.
+Three reels and five lines. The same hat three times in a line pays what stands beside it, for each cowpie on that line. "By itself" pulls until you stop it.	Trois rouleaux et cinq lignes. Le même chapeau trois fois sur une ligne paie ce qui est écrit à côté, pour chaque bouse sur cette ligne. "Tout seul" tire jusqu'à ce que tu l'arrêtes.	Drei Walzen und fünf Linien. Derselbe Hut dreimal in einer Linie zahlt, was daneben steht, für jeden Kuhfladen auf dieser Linie. "Von selbst" zieht, bis du es anhältst.	Tres rodillos y cinco líneas. El mismo sombrero tres veces en una línea paga lo que pone al lado, por cada boñiga en esa línea. "Solo" tira hasta que lo pares.
+Moodiste's shop	La boutique de Moodiste	Moodistes Laden	La tienda de Moodiste
+Hats, necklaces, capes, little pets and more. A click tries something on, and it only costs cowpies when you buy it. Three things cost less every day.	Chapeaux, colliers, capes, petits animaux et plus encore. Un clic essaie, et ça ne coûte des bouses que si tu achètes. Trois choses coûtent moins cher chaque jour.	Hüte, Halsketten, Umhänge, kleine Haustiere und mehr. Ein Klick probiert etwas an, und Kuhfladen kostet es erst, wenn du es kaufst. Drei Dinge sind jeden Tag billiger.	Sombreros, collares, capas, mascotas pequeñas y más. Un clic te lo prueba, y solo cuesta boñigas cuando lo compras. Tres cosas cuestan menos cada día.
+Your figure	Ta figurine	Deine Figur	Tu figura
+One of 40 races, with hair, beard, and everything that you've bought. Pull it with the mouse to turn it around. Everybody sees you like this.	L'une de 40 races, avec cheveux, barbe et tout ce que tu as acheté. Tire-la avec la souris pour la tourner. Tout le monde te voit comme ça.	Eines von 40 Völkern, mit Haaren, Bart und allem, was du gekauft hast. Zieh sie mit der Maus, um sie zu drehen. So sehen dich alle.	Una de 40 razas, con pelo, barba y todo lo que has comprado. Arrástrala con el ratón para girarla. Todos te ven así.
+Who has the most cowpies, who had the biggest win, and who owes Moophisto the most. What's borrowed from him doesn't count.	Qui a le plus de bouses, qui a eu le plus gros gain, et qui doit le plus à Moophisto. Ce qui lui est emprunté ne compte pas.	Wer die meisten Kuhfladen hat, wer den größten Gewinn hatte und wer Moophisto am meisten schuldet. Was von ihm geliehen ist, zählt nicht.	Quién tiene más boñigas, quién tuvo el mayor premio y quién le debe más a Moophisto. Lo que es prestado de él no cuenta.
+Out of cowpies?	Plus de bouses ?	Keine Kuhfladen mehr?	¿Sin boñigas?
+Only Moophisto hands out more. He sees who asks him, and it goes on your tab. Every 15,000 that you owe him make you a level more of a Moogenerate.	Seul Moophisto en donne plus. Il voit qui lui en demande, et ça va sur ton ardoise. Tous les 15 000 que tu lui dois, tu montes d'un niveau de Moogenerate.	Nur Moophisto gibt noch welche her. Er sieht, wer ihn fragt, und es kommt auf deinen Deckel. Je 15.000, die du ihm schuldest, bist du eine Stufe mehr Moogenerate.	Solo Moophisto reparte más. Ve quién se las pide, y va a tu cuenta. Cada 15.000 que le debes te hacen un nivel más Moogenerate.
+Getting out of it	S'en sortir	Wieder rauskommen	Salir de ahí
+What you pay back makes your debt smaller, and your level, too, until you're out of it.	Ce que tu rembourses fait baisser ta dette, et ton niveau aussi, jusqu'à ce que tu en sois sorti.	Was du zurückzahlst, macht deine Schulden kleiner und deine Stufe auch, bis du raus bist.	Lo que devuelves reduce tu deuda, y también tu nivel, hasta que estés fuera.
+Roulette, blackjack, slots and poker for free cowpies, for the time in which no dungeon lets you in. It has nothing to do with gold.	Roulette, blackjack, machine à sous et poker avec des bouses gratuites, pour le temps où aucun donjon ne te laisse entrer. Rien à voir avec l'or.	Roulette, Blackjack, Spielautomat und Poker um kostenlose Kuhfladen, für die Zeit, in der dich kein Dungeon hineinlässt. Mit Gold hat das nichts zu tun.	Ruleta, blackjack, tragaperras y póker con boñigas gratis, para el rato en que ninguna mazmorra te deja entrar. No tiene nada que ver con el oro.
+everybody who plays with Bull Necessities by Moophisto, and with the timer alone	tous ceux qui jouent avec Bull Necessities by Moophisto, et avec le minuteur seul	alle, die mit Bull Necessities by Moophisto spielen, und mit dem Timer allein	todos los que juegan con Bull Necessities by Moophisto, y con el temporizador solo
+As much as I have. Keep your cowpies.	Autant que moi. Garde tes bouses.	So viel wie ich. Behalt deine Kuhfladen.	Lo mismo que yo. Quédate tus boñigas.
+Click a cowpie	Clique sur une bouse	Klick auf einen Kuhfladen	Haz clic en una boñiga
+A click walks you to the table and opens it.	Un clic t'amène à la table et l'ouvre.	Ein Klick bringt dich zum Tisch und öffnet ihn.	Un clic te lleva a la mesa y la abre.
+A click walks you to this one and opens it.	Un clic t'amène à celle-ci et l'ouvre.	Ein Klick bringt dich zu diesem hier und öffnet ihn.	Un clic te lleva a esta y la abre.
+Milk, fresh from the owner. On the house.	Du lait, frais du patron. C'est offert.	Milch, frisch vom Chef. Aufs Haus.	Leche, recién salida del dueño. Invita la casa.
+Hats, capes, necklaces and little pets for cowpies. Trying on costs nothing.	Chapeaux, capes, colliers et petits animaux pour des bouses. Essayer ne coûte rien.	Hüte, Umhänge, Halsketten und kleine Haustiere für Kuhfladen. Anprobieren kostet nichts.	Sombreros, capas, collares y mascotas pequeñas por boñigas. Probarse cosas no cuesta nada.
+Who do you want to be, and what do you wear?	Qui veux-tu être, et que portes-tu ?	Wer willst du sein, und was ziehst du an?	¿Quién quieres ser y qué te pones?
+The richest three	Les trois plus riches	Die drei Reichsten	Los tres más ricos
+Who has the most cowpies. A click shows the whole list.	Qui a le plus de bouses. Un clic montre toute la liste.	Wer die meisten Kuhfladen hat. Ein Klick zeigt die ganze Liste.	Quién tiene más boñigas. Un clic muestra la lista entera.
+Moophisto's desk	Le bureau de Moophisto	Moophistos Schalter	El mostrador de Moophisto
+Ask him for cowpies, pay back what you owe, and see who owes the most.	Demande-lui des bouses, rembourse ce que tu dois, et vois qui doit le plus.	Bitte ihn um Kuhfladen, zahl zurück, was du schuldest, und sieh, wer am meisten schuldet.	Pídele boñigas, devuelve lo que debes y mira quién debe más.
+Music on, or off again.	Musique, ou silence.	Musik an, oder wieder aus.	Música, o silencio otra vez.
+Closes the Cowsino. Moovelong goes on by itself, and without it the dungeon finder opens.	Ferme le Cowsino. Moovelong continue tout seul, et sans lui la recherche de donjon s'ouvre.	Schließt das Cowsino. Moovelong macht von selbst weiter, und ohne ihn geht der Dungeonbrowser auf.	Cierra el Cowsino. Moovelong sigue solo, y sin él se abre el buscador de mazmorras.
+Place your bets!	Faites vos jeux !	Das Spiel beginnt, bitte setzen!	¡Hagan sus apuestas!
+The wheel is hungry.	La roue a faim.	Das Rad hat Hunger.	La rueda tiene hambre.
+Twenty-one or bust!	Vingt et un ou rien !	Einundzwanzig oder raus!	¡Veintiuno o nada!
+The house always stands at 17.	La maison s'arrête toujours à 17.	Das Haus bleibt immer bei 17 stehen.	La casa siempre se planta en 17.
+Shuffle up and deal!	On mélange et on distribue !	Mischen und geben!	¡A barajar y a repartir!
+Take a seat, if you dare.	Assieds-toi, si tu oses.	Setz dich, wenn du dich traust.	Siéntate, si te atreves.
+Fresh milk!	Du lait frais !	Frische Milch!	¡Leche fresca!
+Shaken, not churned.	Au shaker, pas à la baratte.	Geschüttelt, nicht gebuttert.	Agitada, no mazada.
+Darling, that hide needs a hat!	Très cher, ce cuir réclame un chapeau !	Schätzchen, dieses Fell braucht einen Hut!	¡Cariño, ese pellejo pide un sombrero!
+Horns are in this year.	Les cornes sont à la mode cette année.	Hörner trägt man dieses Jahr.	Este año se llevan los cuernos.
+Moophisto never forgets a debt.	Moophisto n'oublie jamais une dette.	Moophisto vergisst keine Schulden.	Moophisto nunca olvida una deuda.
+Out of cowpies? Fill in this form.	Plus de bouses ? Remplis ce formulaire.	Keine Kuhfladen mehr? Füll dieses Formular aus.	¿Sin boñigas? Rellena este formulario.
+One milk, coming up!	Un lait, ça marche !	Eine Milch, kommt sofort!	¡Marchando una leche!
+A click shows the whole list.	Un clic montre toute la liste.	Ein Klick zeigt die ganze Liste.	Un clic muestra la lista entera.
+Click: walk there. Right-click: whisper.	Clic : y aller. Clic droit : chuchoter.	Klick: hingehen. Rechtsklick: anflüstern.	Clic: ir hasta allí. Clic derecho: susurrar.
+Belongs to the house.	Fait partie de la maison.	Gehört zum Haus.	Es de la casa.
+Farther away	Plus loin	Weiter weg	Más lejos
+The mouse wheel does it, too.	La molette le fait aussi.	Das Mausrad macht es auch.	La rueda del ratón también lo hace.
+Nobody else is here right now	Personne d'autre n'est là	Gerade ist sonst niemand hier	No hay nadie más ahora mismo
+One other player is here	Un autre joueur est là	Ein anderer Spieler ist hier	Hay otro jugador aquí
+%d other players are here	%d autres joueurs sont là	%d andere Spieler sind hier	Hay otros %d jugadores aquí
+%s comes in	%s entre	%s kommt herein	Entra %s
+%s is a Moogenerate of level %d now: %s	%s est maintenant un Moogenerate de niveau %d : %s	%s ist jetzt ein Moogenerate der Stufe %d: %s	%s es ahora un Moogenerate de nivel %d: %s
+You leave the table with your cowpies. What you have in this hand stays there.	Tu quittes la table avec tes bouses. Ce que tu as dans cette main y reste.	Du verlässt den Tisch mit deinen Kuhfladen. Was du in dieser Hand gesetzt hast, bleibt dort.	Dejas la mesa con tus boñigas. Lo que tienes en esta mano se queda allí.
+No cowpies	Pas de bouses	Keine Kuhfladen	Sin boñigas
+Your cowpies are gone.	Tes bouses sont parties.	Deine Kuhfladen sind weg.	Te has quedado sin boñigas.
+Everybody that you've heard of in the last three weeks.	Tous ceux dont tu as entendu parler ces trois dernières semaines.	Alle, von denen du in den letzten drei Wochen gehört hast.	Todos de los que has sabido en las últimas tres semanas.
+Nothing of what you have is really yours	Rien de ce que tu as n'est vraiment à toi	Nichts von dem, was du hast, gehört wirklich dir	Nada de lo que tienes es realmente tuyo
+You haven't won anything yet	Tu n'as encore rien gagné	Du hast noch nichts gewonnen	Todavía no has ganado nada
+You owe him nothing	Tu ne lui dois rien	Du schuldest ihm nichts	No le debes nada
+Nobody owes him more than you	Personne ne lui doit plus que toi	Niemand schuldet ihm mehr als du	Nadie le debe más que tú
+You're at the top!	Tu es tout en haut !	Du bist ganz oben!	¡Estás en lo más alto!
+You're number %d. %s more, and you pass the next one.	Tu es numéro %d. Encore %s, et tu dépasses le suivant.	Du bist Nummer %d. Noch %s, und du überholst den Nächsten.	Eres el número %d. %s más y adelantas al siguiente.
+What's borrowed from Moophisto doesn't count, and neither does what you've spent.	Ce qui est emprunté à Moophisto ne compte pas, et ce que tu as dépensé non plus.	Was von Moophisto geliehen ist, zählt nicht, und was du ausgegeben hast, auch nicht.	Lo prestado por Moophisto no cuenta, y lo que has gastado tampoco.
+The most that one single round has brought.	Le plus qu'une seule partie ait rapporté.	Das meiste, was eine einzige Runde gebracht hat.	Lo máximo que ha dado una sola ronda.
+What one owes to Moophisto. Only a number, no gold.	Ce que l'on doit à Moophisto. Juste un nombre, pas d'or.	Was man Moophisto schuldet. Nur eine Zahl, kein Gold.	Lo que se le debe a Moophisto. Solo un número, nada de oro.
+Nobody owes him anything. That can't stay like this.	Personne ne lui doit rien. Ça ne peut pas rester comme ça.	Niemand schuldet ihm etwas. Das kann so nicht bleiben.	Nadie le debe nada. Esto no puede seguir así.
+Nobody yet	Personne encore	Noch niemand	Nadie todavía
+You don't have that many cowpies.	Tu n'as pas autant de bouses.	So viele Kuhfladen hast du nicht.	No tienes tantas boñigas.
+Click: puts the cowpie there that you've picked. Right-click: takes one back.	Clic : y pose la bouse que tu as choisie. Clic droit : en reprend une.	Klick: legt den Kuhfladen hin, den du ausgesucht hast. Rechtsklick: nimmt einen zurück.	Clic: pone ahí la boñiga que has elegido. Clic derecho: retira una.
+Pick a cowpie, and click on the table	Choisis une bouse, et clique sur la table	Such dir einen Kuhfladen aus und klick auf den Tisch	Elige una boñiga y haz clic en la mesa
+The cowpies of the last spin once more, and the wheel turns right away.	Les bouses du dernier tour encore une fois, et la roue tourne tout de suite.	Die Kuhfladen vom letzten Mal noch einmal, und das Rad dreht sich sofort.	Las boñigas de la última vez otra vez, y la rueda gira enseguida.
+Twice as much on each field that has cowpies.	Le double sur chaque case qui a des bouses.	Doppelt so viel auf jedem Feld mit Kuhfladen.	El doble en cada casilla que tiene boñigas.
+%s cowpies come back, %s	%s bouses reviennent, %s	%s Kuhfladen kommen zurück, %s	Vuelven %s boñigas, %s
+%s cowpies	%s bouses	%s Kuhfladen	%s boñigas
+Three in a line pay, for each cowpie on it	Trois sur une ligne paient, pour chaque bouse dessus	Drei in einer Linie zahlen, für jeden Kuhfladen darauf	Tres en una línea pagan, por cada boñiga en ella
+The croupier stands for every other hat. Two explorers from the left give one cowpie back. There are five lines: the three rows, and both ways across.	Le croupier remplace tous les autres chapeaux. Deux explorateurs depuis la gauche rendent une bouse. Il y a cinq lignes : les trois rangées, et les deux diagonales.	Der Croupier steht für jeden anderen Hut. Zwei Entdecker von links geben einen Kuhfladen zurück. Es gibt fünf Linien: die drei Reihen und die beiden Diagonalen.	El crupier vale por cualquier otro sombrero. Dos exploradores desde la izquierda devuelven una boñiga. Hay cinco líneas: las tres filas y las dos diagonales.
+It pulls again and again until you stop it, until you run out of cowpies, or until this window is closed.	Il tire encore et encore jusqu'à ce que tu l'arrêtes, que tu n'aies plus de bouses ou que cette fenêtre se ferme.	Es zieht immer wieder, bis du es anhältst, bis dir die Kuhfladen ausgehen oder bis dieses Fenster zugeht.	Tira una y otra vez hasta que lo pares, hasta que te quedes sin boñigas o hasta que se cierre esta ventana.
+%s cowpies!	%s bouses !	%s Kuhfladen!	¡%s boñigas!
+%d min ago	il y a %d min	vor %d Min.	hace %d min
+%d h ago	il y a %d h	vor %d Std.	hace %d h
+Your tab with Moophisto	Ton ardoise chez Moophisto	Dein Deckel bei Moophisto	Tu cuenta con Moophisto
+It's only a number and has nothing to do with gold. Every 15,000 make you a level more of a Moogenerate, and everybody here sees that.	Ce n'est qu'un nombre et ça n'a rien à voir avec l'or. Tous les 15 000, tu montes d'un niveau de Moogenerate, et tout le monde ici le voit.	Das ist nur eine Zahl und hat nichts mit Gold zu tun. Je 15.000 bist du eine Stufe mehr Moogenerate, und das sehen hier alle.	Es solo un número y no tiene nada que ver con el oro. Cada 15.000 te hacen un nivel más Moogenerate, y aquí todos lo ven.
+Ask him for cowpies	Lui demander des bouses	Ihn um Kuhfladen bitten	Pedirle boñigas
+Something nice for Moophisto	Un mot gentil pour Moophisto	Etwas Nettes für Moophisto	Algo bonito para Moophisto
+Never mind	Laisse tomber	Doch nicht	Déjalo
+Pay some of it back	En rembourser une partie	Etwas davon zurückzahlen	Devolver una parte
+More cowpies come only from Moophisto himself, and from the dungeons and raids that you finish. When you've paid everything back, you're no Moogenerate any more.	D'autres bouses ne viennent que de Moophisto lui-même, et des donjons et raids que tu termines. Quand tu as tout remboursé, tu n'es plus un Moogenerate.	Mehr Kuhfladen gibt es nur von Moophisto selbst und für die Dungeons und Schlachtzüge, die du schaffst. Hast du alles zurückgezahlt, bist du kein Moogenerate mehr.	Más boñigas solo vienen del propio Moophisto, y de las mazmorras y bandas que terminas. Cuando lo has devuelto todo, ya no eres un Moogenerate.
+Who wants cowpies?	Qui veut des bouses ?	Wer will Kuhfladen?	¿Quién quiere boñigas?
+Has %s, owes %s	A %s, doit %s	Hat %s, schuldet %s	Tiene %s, debe %s
+Nobody asks for anything right now. Whoever does shows up here, and you get a small note.	Personne ne demande rien en ce moment. Ceux qui le font apparaissent ici, et tu reçois une petite note.	Gerade will niemand etwas. Wer fragt, steht hier, und du bekommst eine kleine Notiz.	Nadie pide nada ahora mismo. Quien lo haga aparece aquí, y recibes una pequeña nota.
+Grant all of them	Tout accorder	Allen geben	Dárselo a todos
+On the house, for everybody	Tournée générale, pour tout le monde	Eine Runde aufs Haus, für alle	Invita la casa, para todos
+A few words to it	Quelques mots avec	Ein paar Worte dazu	Unas palabras con ello
+Cowpies for everybody?	Des bouses pour tout le monde ?	Kuhfladen für alle?	¿Boñigas para todos?
+Everybody with this addon gets %s, also those who come online in the next seven days. This one doesn't go on their tab.	Tous ceux qui ont cet addon reçoivent %s, aussi ceux qui se connectent dans les sept prochains jours. Celles-ci ne vont pas sur leur ardoise.	Alle mit diesem Addon bekommen %s, auch die, die in den nächsten sieben Tagen online kommen. Das kommt nicht auf ihren Deckel.	Todos los que tienen este addon reciben %s, también quienes se conecten en los próximos siete días. Esto no va a su cuenta.
+Give them	Les donner	Verteilen	Dárselas
+Some for myself	Un peu pour moi	Ein paar für mich	Unas cuantas para mí
+You're the bank. As many as you've picked above.	Tu es la banque. Autant que tu as choisi au-dessus.	Du bist die Bank. So viele, wie du oben ausgesucht hast.	Tú eres la banca. Tantas como has elegido arriba.
+The biggest Moogenerates	Les plus grands Moogenerates	Die größten Moogenerates	Los mayores Moogenerates
+Not yet one of them	Pas encore des leurs	Noch keiner von ihnen	Todavía no es uno de ellos
+All players that you've heard of in the last 30 days.	Tous les joueurs dont tu as entendu parler ces 30 derniers jours.	Alle Spieler, von denen du in den letzten 30 Tagen gehört hast.	Todos los jugadores de los que has sabido en los últimos 30 días.
+Putting your seal on %d	Je mets ton sceau sur %d	Setze dein Siegel auf %d	Poniendo tu sello en %d
+No Moogenerate yet	Pas encore un Moogenerate	Noch kein Moogenerate	Todavía no eres un Moogenerate
+%s more until level %d: %s	Encore %s jusqu'au niveau %d : %s	Noch %s bis Stufe %d: %s	%s más hasta el nivel %d: %s
+You've asked for %s. When Moophisto is online, he sees it and decides.	Tu as demandé %s. Quand Moophisto est en ligne, il le voit et décide.	Du hast um %s gebeten. Ist Moophisto online, sieht er es und entscheidet.	Has pedido %s. Cuando Moophisto esté conectado, lo ve y decide.
+He sees who asks, what you write to it, and how deep you're in already.	Il voit qui demande, ce que tu écris avec, et combien tu dois déjà.	Er sieht, wer fragt, was du dazu schreibst und wie tief du schon drinsteckst.	Ve quién pide, lo que escribes y cuánto debes ya.
+All I can: %s	Tout ce que je peux : %s	Alles, was geht: %s	Todo lo que puedo: %s
+All I can	Tout ce que je peux	Alles, was geht	Todo lo que puedo
+In here only emotes work: /wave, /dance, /laugh, /cry, /sit and so on.	Ici, seules les emotes marchent : /wave, /dance, /laugh, /cry, /sit et ainsi de suite.	Hier gehen nur Emotes: /wave, /dance, /laugh, /cry, /sit und so weiter.	Aquí solo funcionan los gestos: /wave, /dance, /laugh, /cry, /sit y demás.
+Today's offers	Offres du jour	Angebote von heute	Ofertas de hoy
+More in the shop	Plus en boutique	Mehr im Laden	Más en la tienda
+This is you	C'est toi	Das bist du	Este eres tú
+Pull it to turn it around, but not too fast. Others see you like this on the floor and at the tables.	Tire-la pour la tourner, mais pas trop vite. Les autres te voient comme ça dans la salle et aux tables.	Zieh sie, um sie zu drehen, aber nicht zu schnell. So sehen dich die anderen im Saal und an den Tischen.	Arrástrala para girarla, pero no demasiado rápido. Así te ven los demás en la sala y en las mesas.
+Pull a face	Faire une tête	Gesicht ziehen	Poner una cara
+How it looks after a win, a loss, all in, a comeback, and when everything is gone.	La tête qu'elle fait après un gain, une perte, un tapis, un retour, et quand tout est perdu.	Wie sie nach einem Gewinn schaut, nach einem Verlust, bei All-in, nach einem Comeback und wenn alles weg ist.	La cara que pone tras un premio, una pérdida, un todo o nada, una remontada y cuando lo ha perdido todo.
+Everything of this kind that you don't have yet.	Tout ce que tu n'as pas encore dans ce genre.	Alles in dieser Art, was du noch nicht hast.	Todo lo de este tipo que aún no tienes.
+All of your characters have it. A click puts it on.	Tous tes personnages l'ont. Un clic le met.	Alle deine Charaktere haben es. Ein Klick zieht es an.	Lo tienen todos tus personajes. Un clic te lo pone.
+This one costs nothing.	Celui-ci ne coûte rien.	Das hier kostet nichts.	Esto no cuesta nada.
+%s. A click tries it on, and it only costs something when you buy it.	%s. Un clic l'essaie, et ça ne coûte que si tu l'achètes.	%s. Ein Klick probiert es an, und es kostet erst etwas, wenn du es kaufst.	%s. Un clic te lo prueba, y solo cuesta algo cuando lo compras.
+Tomorrow it costs %s again.	Demain ça coûte de nouveau %s.	Morgen kostet es wieder %s.	Mañana cuesta otra vez %s.
+%d%% off	-%d%%	%d%% billiger	-%d%%
+To the wardrobe	Vers la garde-robe	Zur Garderobe	Al vestuario
+To the shop	Vers la boutique	Zum Laden	A la tienda
+Surprise me	Surprends-moi	Überrasch mich	Sorpréndeme
+Somebody else by chance, out of all races and everything that you have.	Quelqu'un d'autre au hasard, parmi toutes les races et tout ce que tu as.	Jemand anderes per Zufall, aus allen Völkern und allem, was du hast.	Otro al azar, de entre todas las razas y todo lo que tienes.
+This one has no hair to do.	Celui-ci n'a pas de cheveux à coiffer.	Hier gibt es keine Haare zu frisieren.	Este no tiene pelo que peinar.
+This one has no legs for trousers.	Celui-ci n'a pas de jambes pour un pantalon.	Hier gibt es keine Beine für eine Hose.	Este no tiene piernas para un pantalón.
+Three things cost less today, others in %s. The rest is what you can pay right now.	Trois choses coûtent moins cher aujourd'hui, d'autres dans %s. Le reste, tu peux le payer maintenant.	Drei Dinge sind heute billiger, andere in %s. Den Rest kannst du jetzt gleich bezahlen.	Tres cosas cuestan menos hoy, otras en %s. El resto es lo que puedes pagar ahora mismo.
+You have %d of %d things from the shop, for all of your characters.	Tu as %d des %d choses de la boutique, pour tous tes personnages.	Du hast %d von %d Sachen aus dem Laden, für alle deine Charaktere.	Tienes %d de %d cosas de la tienda, para todos tus personajes.
+"It was made for you, darling. And for all of your characters."	"C'est fait pour toi, très cher. Et pour tous tes personnages."	"Wie für dich gemacht, Schätzchen. Und für alle deine Charaktere."	"Está hecho para ti, cariño. Y para todos tus personajes."
+"You need %s more. Moophisto lends them, darling."	"Il te manque %s. Moophisto les prête, très cher."	"Dir fehlen noch %s. Moophisto verleiht sie, Schätzchen."	"Te faltan %s. Moophisto las presta, cariño."
+Buy it for %s	L'acheter pour %s	Kaufen für %s	Comprar por %s
+"Fabulous! Nobody will recognize you."	"Fabuleux ! Personne ne te reconnaîtra."	"Fabelhaft! Niemand wird dich erkennen."	"¡Fabuloso! Nadie te va a reconocer."
+"You've bought everything, darling. I can retire."	"Tu as tout acheté, très cher. Je peux prendre ma retraite."	"Du hast alles gekauft, Schätzchen. Ich kann in Rente gehen."	"Lo has comprado todo, cariño. Ya puedo jubilarme."
+"Look around, darling. Trying on costs nothing."	"Regarde partout, très cher. Essayer ne coûte rien."	"Sieh dich um, Schätzchen. Anprobieren kostet nichts."	"Mira, mira, cariño. Probarse cosas no cuesta nada."
+shows or hides the timer for your ten dungeons an hour	montre ou cache le minuteur pour tes dix donjons par heure	zeigt oder versteckt den Timer für deine zehn Dungeons pro Stunde	muestra u oculta el temporizador de tus diez mazmorras por hora
+opens the Cowsino: roulette, blackjack, slots and poker for free cowpies	ouvre le Cowsino : roulette, blackjack, machine à sous et poker avec des bouses gratuites	öffnet das Cowsino: Roulette, Blackjack, Spielautomat und Poker um kostenlose Kuhfladen	abre el Cowsino: ruleta, blackjack, tragaperras y póker con boñigas gratis
+%d cowpie	%d bouse	%d Kuhfladen	%d boñiga
+%d cowpies	%d bouses	%d Kuhfladen	%d boñigas
+Say something	Dis quelque chose	Sag etwas	Di algo
+Human	Humain	Mensch	Humano
+Orc	Orc	Orc	Orco
+Tauren	Tauren	Tauren	Tauren
+Murloc	Murloc	Murloc	Múrloc
+Dwarf	Nain	Zwerg	Enano
+Night Elf	Elfe de la nuit	Nachtelf	Elfo de la noche
+Gnome	Gnome	Gnom	Gnomo
+Draenei	Draeneï	Draenei	Draenei
+Undead	Mort-vivant	Untoter	No-muerto
+Troll	Troll	Troll	Trol
+Blood Elf	Elfe de sang	Blutelf	Elfo de sangre
+Goblin	Gobelin	Goblin	Goblin
+Ogre	Ogre	Oger	Ogro
+Naga	Naga	Naga	Naga
+Kobold	Kobold	Kobold	Kóbold
+Gnoll	Gnoll	Gnoll	Gnoll
+Furbolg	Furbolg	Furbolg	Fúrbolg
+Centaur	Centaure	Zentaur	Centauro
+Harpy	Harpie	Harpyie	Arpía
+Quilboar	Huran	Stacheleber	Jabaespín
+Satyr	Satyre	Satyr	Sátiro
+Worgen	Worgen	Worgen	Huargen
+Pandaren	Pandaren	Pandaren	Pandaren
+Vrykul	Vrykul	Vrykul	Vrykul
+Tuskarr	Rohart	Tuskarr	Colmillarr
+Arakkoa	Arakkoa	Arakkoa	Arakkoa
+Ethereal	Éthérien	Astraler	Etéreo
+Nerubian	Nérubien	Neruber	Nerubiano
+Broken	Roué	Zerschlagener	Tábido
+Wolvar	Wolvar	Wolvar	Wolvar
+Sporeling	Sporelin	Sporling	Esporino
+Skeleton	Squelette	Skelett	Esqueleto
+Trogg	Trogg	Trogg	Trogg
+Dryad	Dryade	Dryade	Dríade
+Imp	Diablotin	Wichtel	Diablillo
+Dragonkin	Draconide	Drachkin	Dragonante
+Taunka	Taunka	Taunka	Taunka
+Makrura	Makrura	Makrura	Makrura
+Ghoul	Goule	Ghul	Necrófago
+Treant	Tréant	Treant	Antárbol
+Party hat	Chapeau de fête	Partyhut	Gorro de fiesta
+Straw hat	Chapeau de paille	Strohhut	Sombrero de paja
+Cowboy hat	Chapeau de cow-boy	Cowboyhut	Sombrero vaquero
+Top hat	Haut-de-forme	Zylinder	Chistera
+Wizard hat	Chapeau de sorcier	Zauberhut	Sombrero de mago
+Pirate hat	Chapeau de pirate	Piratenhut	Sombrero pirata
+Chef hat	Toque de chef	Kochmütze	Gorro de chef
+Winter hat	Bonnet d'hiver	Wintermütze	Gorro de invierno
+Horned helmet	Casque à cornes	Hörnerhelm	Casco con cuernos
+Crown	Couronne	Krone	Corona
+Flowers	Fleurs	Blumen	Flores
+Halo	Auréole	Heiligenschein	Aureola
+Dealer's visor	Visière de croupier	Croupier-Schirm	Visera de crupier
+Jester's hat	Bonnet de bouffon	Narrenkappe	Gorro de bufón
+Propeller cap	Casquette à hélice	Propellermütze	Gorra con hélice
+Cow ears	Oreilles de vache	Kuhohren	Orejas de vaca
+Cheese	Fromage	Käse	Queso
+Santa hat	Bonnet de Noël	Weihnachtsmütze	Gorro navideño
+Round glasses	Lunettes rondes	Runde Brille	Gafas redondas
+Sunglasses	Lunettes de soleil	Sonnenbrille	Gafas de sol
+Star glasses	Lunettes étoiles	Sternenbrille	Gafas de estrellas
+Monocle	Monocle	Monokel	Monóculo
+Eye patch	Cache-œil	Augenklappe	Parche
+Thief's mask	Masque de voleur	Diebesmaske	Antifaz de ladrón
+Clown nose	Nez de clown	Clownsnase	Nariz de payaso
+Goggles	Lunettes de travail	Schutzbrille	Gafas protectoras
+3D glasses	Lunettes 3D	3D-Brille	Gafas 3D
+Bandit's scarf	Foulard de bandit	Banditentuch	Pañuelo de bandido
+Stick moustache	Moustache à tige	Stielschnurrbart	Bigote de palo
+Plain shirt	Chemise simple	Schlichtes Hemd	Camisa sencilla
+Hoodie	Sweat à capuche	Kapuzenpulli	Sudadera
+Sailor shirt	Marinière	Matrosenhemd	Camisa marinera
+Barrel	Tonneau	Fass	Barril
+Dungarees	Salopette	Latzhose	Peto
+Hawaiian shirt	Chemise hawaïenne	Hawaiihemd	Camisa hawaiana
+Winter sweater	Pull d'hiver	Winterpulli	Jersey de invierno
+Fur and straps	Fourrure et sangles	Fell und Riemen	Pieles y correas
+Waistcoat	Gilet	Weste	Chaleco
+Tuxedo	Smoking	Smoking	Esmoquin
+Robe	Robe	Robe	Toga
+Chain mail	Cotte de mailles	Kettenhemd	Cota de malla
+Plate armor	Armure de plaques	Plattenrüstung	Armadura de placas
+Jester's outfit	Costume de bouffon	Narrenkostüm	Traje de bufón
+Cow tabard	Tabard de vache	Kuh-Wappenrock	Tabardo de vaca
+Plain trousers	Pantalon simple	Schlichte Hose	Pantalón sencillo
+Shorts	Short	Kurze Hose	Pantalón corto
+Leather boots	Bottes de cuir	Lederstiefel	Botas de cuero
+Rubber boots	Bottes en caoutchouc	Gummistiefel	Botas de goma
+Striped trousers	Pantalon rayé	Gestreifte Hose	Pantalón a rayas
+Kilt	Kilt	Kilt	Falda escocesa
+Suit trousers	Pantalon de costume	Anzughose	Pantalón de traje
+Cow slippers	Chaussons vache	Kuhpantoffeln	Zapatillas de vaca
+Plate legs	Jambières de plaques	Plattenbeine	Quijotes de placas
+Roller skates	Patins à roulettes	Rollschuhe	Patines
+Cape	Cape	Umhang	Capa
+King's cape	Cape de roi	Königsmantel	Capa de rey
+Backpack	Sac à dos	Rucksack	Mochila
+Fairy wings	Ailes de fée	Feenflügel	Alas de hada
+Dragon wings	Ailes de dragon	Drachenflügel	Alas de dragón
+Angel wings	Ailes d'ange	Engelsflügel	Alas de ángel
+Keg	Tonnelet	Bierfass	Barrilete
+Two swords	Deux épées	Zwei Schwerter	Dos espadas
+Rocket	Fusée	Rakete	Cohete
+Mug of ale	Chope de bière	Krug Bier	Jarra de cerveza
+Lollipop	Sucette	Lutscher	Piruleta
+Flower	Fleur	Blume	Flor
+Balloon	Ballon	Luftballon	Globo
+Pitchfork	Fourche	Heugabel	Horca
+Torch	Torche	Fackel	Antorcha
+Milk bottle	Bouteille de lait	Milchflasche	Botella de leche
+Fishing rod	Canne à pêche	Angel	Caña de pescar
+Fan of cards	Éventail de cartes	Kartenfächer	Abanico de cartas
+Stack of chips	Pile de jetons	Chipstapel	Montón de fichas
+Sword	Épée	Schwert	Espada
+Axe	Hache	Axt	Hacha
+Wizard's staff	Bâton de sorcier	Zauberstab	Bastón de mago
+Rubber chicken	Poulet en caoutchouc	Gummihuhn	Pollo de goma
+Star wand	Baguette étoilée	Sternenstab	Varita de estrella
+Umbrella	Parapluie	Regenschirm	Paraguas
+Cow bell	Cloche de vache	Kuhglocke	Cencerro
+Bow tie	Nœud papillon	Fliege	Pajarita
+Flower garland	Collier de fleurs	Blumenkette	Collar de flores
+Gold chain	Chaîne en or	Goldkette	Cadena de oro
+Pearls	Perles	Perlen	Perlas
+Spiked collar	Collier à pointes	Stachelhalsband	Collar de pinchos
+Medal	Médaille	Medaille	Medalla
+Feather boa	Boa à plumes	Federboa	Boa de plumas
+Baby murloc	Bébé murloc	Murlocbaby	Bebé múrloc
+Pocket kobold	Kobold de poche	Taschenkobold	Kóbold de bolsillo
+Little sporeling	Petit sporelin	Kleiner Sporling	Pequeño esporino
+Tiny imp	Mini-diablotin	Winziger Wichtel	Diablillo enano
+Crab to go	Crabe à emporter	Krabbe zum Mitnehmen	Cangrejo para llevar
+Bone buddy	Copain d'os	Knochenkumpel	Colega de huesos
+Sapling	Jeune pousse	Setzling	Retoño
+Baby panda	Bébé panda	Pandababy	Bebé panda
+Pocket cow	Vache de poche	Taschenkuh	Vaca de bolsillo
+Whelp	Dragonnet	Welpe	Cría de dragón
+Angry gnome	Gnome en colère	Wütender Gnom	Gnomo enfadado
+Mini Moophisto	Mini Moophisto	Mini-Moophisto	Mini Moophisto
+Rain cloud	Nuage de pluie	Regenwolke	Nube de lluvia
+Sparkles	Étincelles	Funkeln	Destellos
+Little stars	Petites étoiles	Sternchen	Estrellitas
+Flames	Flammes	Flammen	Llamas
+Short hair	Cheveux courts	Kurze Haare	Pelo corto
+Tousled hair	Cheveux ébouriffés	Zerzauste Haare	Pelo alborotado
+Mohawk	Crête	Irokese	Cresta
+Long hair	Cheveux longs	Lange Haare	Pelo largo
+Spikes	Piques	Stacheln	Púas
+Pigtails	Couettes	Zöpfchen	Coletas
+Bun	Chignon	Dutt	Moño
+Topknot	Toupet noué	Haarknoten	Copete
+Curls	Boucles	Locken	Rizos
+Braid	Tresse	Zopf	Trenza
+Mane	Crinière	Mähne	Melena
+Wild mane	Crinière sauvage	Wilde Mähne	Melena salvaje
+Long topknot	Longue queue haute	Langer Haarknoten	Copete largo
+Wild and long	Long et sauvage	Wild und lang	Salvaje y largo
+Stubble	Barbe de trois jours	Stoppeln	Barba de tres días
+Moustache	Moustache	Schnurrbart	Bigote
+Goatee	Bouc	Spitzbart	Perilla
+Full beard	Barbe complète	Vollbart	Barba completa
+Braided beard	Barbe tressée	Geflochtener Bart	Barba trenzada
+Casual Calf	Veau du dimanche	Gelegenheitskalb	Ternero ocasional
+Cow Tipper	Renverseur de vaches	Kuhschubser	Tumbavacas
+Hay Roller	Flambeur de foin	Heu-Zocker	Apostador de heno
+Milk Money Maniac	Maniaque du lait	Milchgeld-Zocker	Maníaco de la leche
+Barn Burner	Brûleur de grange	Scheunenbrenner	Quemagraneros
+Credit Cow	Vache à crédit	Kreditkuh	Vaca a crédito
+Reckless Rancher	Fermier téméraire	Tollkühner Rancher	Ranchero temerario
+Udder Disaster	Désastre du pis	Euter-Desaster	Desastre de ubres
+Bankrupt Bull	Taureau en faillite	Pleitebulle	Toro en quiebra
+Grand Moogenerate	Grand Moogenerate	Groß-Moogenerate	Gran Moogenerate
+Race	Race	Volk	Raza
+Hair	Cheveux	Haare	Pelo
+Beard	Barbe	Bart	Barba
+Hat	Chapeau	Hut	Sombrero
+Face	Visage	Gesicht	Cara
+Clothes	Vêtements	Kleidung	Ropa
+Trousers	Pantalon	Hose	Pantalón
+Hand	Main	Hand	Mano
+Pet	Animal	Haustier	Mascota
+Aura	Aura	Aura	Aura
+Hats	Chapeaux	Hüte	Sombreros
+Faces	Visages	Gesichter	Caras
+Necks	Cous	Hälse	Cuellos
+Backs	Dos	Rücken	Espaldas
+Pets	Animaux	Haustiere	Mascotas
+Auras	Auras	Auren	Auras
+Shop	Boutique	Laden	Tienda
+Leaderboard	Classement	Rangliste	Clasificación
+Wardrobe	Garde-robe	Garderobe	Vestuario
+Bigger	Plus grand	Größer	Más grande
+Smaller	Plus petit	Kleiner	Más pequeño
+Everybody	Tout le monde	Alle	Todos
+Wave	Salut	Winken	Saludar
+Cheer	Hourra	Jubeln	Animar
+Dance	Danse	Tanzen	Bailar
+Laugh	Rire	Lachen	Reír
+Clap	Bravo	Klatschen	Aplaudir
+Flex	Muscles	Angeben	Músculos
+Love	Amour	Liebe	Amor
+Cry	Pleurs	Weinen	Llorar
+Rage	Rage	Toben	Rabia
+Sit	Assis	Sitzen	Sentarse
+Sleep	Dodo	Schlafen	Dormir
+Moo!	Meuh !	Muh!	¡Muu!
+Ask Moophisto	Demander à Moophisto	Moophisto fragen	Pedir a Moophisto
+Biggest Moogenerates	Plus grands Moogenerates	Größte Moogenerates	Mayores Moogenerates
+Nothing	Rien	Nichts	Nada
+Bald	Chauve	Glatze	Calvo
+Closer	Plus près	Näher heran	Más cerca
+Jukebox	Juke-box	Jukebox	Gramola
+Emotes	Emotes	Emotes	Gestos
+A short code like #K7F3QM out of the chat, a code of this addon, Ebonhold's in-game code from project-ebonhold.com/builds, or a link of the Echo Builder or the Talent Calculator.	Un code court comme #K7F3QM vu dans le chat, un code de cet addon, le code de jeu d'Ebonhold pris sur project-ebonhold.com/builds, ou un lien de l'Echo Builder ou du Talent Calculator.	Ein kurzer Code wie #K7F3QM aus dem Chat, ein Code dieses Addons, Ebonholds Code fürs Spiel von project-ebonhold.com/builds oder ein Link vom Echo Builder oder Talent Calculator.	Un código corto como #K7F3QM del chat, un código de este addon, el código de juego de Ebonhold de project-ebonhold.com/builds, o un enlace del Echo Builder o del Talent Calculator.
+When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself.	Quand il a quelque chose à dire à tous ceux qui jouent avec cet addon, une petite note apparaît en haut de l'écran, jamais pendant un combat, et elle disparaît toute seule.	Wenn er allen etwas zu sagen hat, die mit diesem Addon spielen, kommt oben am Bildschirm eine kleine Notiz, nie im Kampf, und sie verschwindet von selbst.	Cuando tiene algo que decir a todos los que juegan con este addon, aparece una pequeña nota arriba en la pantalla, nunca durante un combate, y desaparece sola.
+This is a part of Bull Necessities by Moophisto. The whole suite has routes for the call board, leveling 1 to 80, builds with Echoes and affixes, Moo Chat, and a lot more. It has this timer and the Cowsino, too, so with it you don't need this one any more. Get both with EbonForge, or from github.com/myAgentic/Moophistos-Addons.	Ceci est une partie de Bull Necessities by Moophisto. La suite complète a des routes pour le Call Board, la montée du niveau 1 à 80, des builds avec Échos et affixes, Moo Chat et bien plus. Elle a aussi ce minuteur et le Cowsino, donc avec elle tu n'as plus besoin de celui-ci. Les deux sont dans EbonForge et sur github.com/myAgentic/Moophistos-Addons.	Das ist ein Teil von Bull Necessities by Moophisto. Die ganze Suite hat Routen für das Call Board, das Leveln von 1 bis 80, Builds mit Echos und Affixen, Moo Chat und vieles mehr. Diesen Timer und das Cowsino hat sie auch, mit ihr brauchst du das hier also nicht mehr. Beide gibt es mit EbonForge oder auf github.com/myAgentic/Moophistos-Addons.	Esto es una parte de Bull Necessities by Moophisto. La suite completa tiene rutas para el Call Board, subir del nivel 1 al 80, builds con Ecos y afijos, Moo Chat y mucho más. También tiene este temporizador y el Cowsino, así que con ella ya no necesitas este. Los dos están en EbonForge y en github.com/myAgentic/Moophistos-Addons.
+The Cowsino is switched off	Le Cowsino est désactivé	Das Cowsino ist ausgeschaltet	El Cowsino está apagado
+Only the timer is on. Should the Cowsino For Moogenerates come back?	Seul le minuteur est actif. Est-ce que le Cowsino For Moogenerates doit revenir ?	Nur der Timer ist an. Soll das Cowsino For Moogenerates zurückkommen?	Solo el temporizador está activo. ¿Quieres que vuelva el Cowsino For Moogenerates?
+/lockout shows or hides the timer, /cowsino opens the Cowsino, and /lockout settings the settings.	/lockout affiche ou cache le minuteur, /cowsino ouvre le Cowsino, et /lockout settings les options.	/lockout zeigt oder versteckt den Timer, /cowsino öffnet das Cowsino und /lockout settings die Einstellungen.	/lockout muestra u oculta el temporizador, /cowsino abre el Cowsino, y /lockout settings los ajustes.
+Somebody has changed this purse by hand, so it begins again.	Quelqu'un a modifié cette bourse à la main, alors elle recommence à zéro.	Jemand hat diesen Beutel von Hand geändert, also fängt er neu an.	Alguien ha cambiado esta bolsa a mano, así que empieza de nuevo.
+Mama raised me. Now I raise you.	Maman m'a élevée. Moi, je relance.	Mama hat mich erhöht. Jetzt erhöhe ich.	Mamá me crió. Ahora yo subo.
+Not with these, dear.	Pas avec celles-là, mon chou.	Nicht mit denen, Schatz.	Con estas no, cariño.
+Oh my, all for me?	Oh là là, tout pour moi ?	Ach du meine Güte, alles für mich?	Ay, ¿todo para mí?
+Easy come, easy go.	Vite gagné, vite perdu.	Wie gewonnen, so zerronnen.	Lo que fácil viene, fácil se va.
+I've read a book about this.	J'ai lu un livre là-dessus.	Ich habe ein Buch darüber gelesen.	He leído un libro sobre esto.
+The odds are acceptable.	Les chances sont acceptables.	Die Chancen sind annehmbar.	Las probabilidades son aceptables.
+Statistically unwise.	Statistiquement imprudent.	Statistisch unklug.	Estadísticamente imprudente.
+Highly improbable.	Hautement improbable.	Höchst unwahrscheinlich.	Altamente improbable.
+Arr! More on the pile!	Arr ! Encore sur le tas !	Arr! Mehr auf den Haufen!	¡Arr! ¡Más al montón!
+All hands on deck!	Tout le monde sur le pont !	Alle Mann an Deck!	¡Todos a cubierta!
+Abandon ship!	Abandonnez le navire !	Alle Mann von Bord!	¡Abandonen el barco!
+I like the pictures on them.	J'aime bien les images dessus.	Ich mag die Bilder darauf.	Me gustan los dibujitos.
+Is it my turn again?	C'est encore à moi ?	Bin ich schon wieder dran?	¿Me toca otra vez?
+Did I do that?	C'est moi qui ai fait ça ?	War ich das?	¿Eso lo he hecho yo?
+I didn't even look!	J'ai même pas regardé !	Ich hab nicht mal geguckt!	¡Ni siquiera he mirado!
+ALL IN, baby!	TAPIS, mon chou !	ALL IN, Baby!	¡TODO, nena!
+Cards? What cards?	Des cartes ? Quelles cartes ?	Karten? Welche Karten?	¿Cartas? ¿Qué cartas?
+Hold my milk!	Tiens-moi mon lait !	Halt mal meine Milch!	¡Sujétame la leche!
+Too quiet in here.	C'est trop calme ici.	Zu ruhig hier.	Hay demasiado silencio.
+Show me something!	Montre-moi quelque chose !	Zeig mir was!	¡Enséñame algo!
+I'm saving my rage.	Je garde ma rage.	Ich spare meine Wut.	Me guardo la rabia.
+The voices were right!	Les voix avaient raison !	Die Stimmen hatten recht!	¡Las voces tenían razón!
+Worth it!	Ça valait le coup !	Das war's wert!	¡Valió la pena!
+All of it? Sure. *hic*	Tout ? Bien sûr. *hips*	Alles? Klar. *hicks*	¿Todo? Claro. *hip*
+I raise you a goat. *hic*	Je relance d'une chèvre. *hips*	Ich erhöhe um eine Ziege. *hicks*	Subo una cabra. *hip*
+Is this the bar?	C'est ici, le bar ?	Ist das hier die Bar?	¿Esto es la barra?
+*hic*	*hips*	*hicks*	*hip*
+Are those hearts or bees?	Ce sont des cœurs ou des abeilles ?	Sind das Herzen oder Bienen?	¿Son corazones o abejas?
+Which game is this?	C'est quel jeu, déjà ?	Welches Spiel ist das?	¿Qué juego es este?
+Whose turn is it?	C'est à qui ?	Wer ist dran?	¿A quién le toca?
+Wait, was that free?	Attends, c'était gratuit ?	Moment, war das umsonst?	Espera, ¿era gratis?
+The table is spinning.	La table tourne.	Der Tisch dreht sich.	La mesa da vueltas.
+Did I win a drink?	J'ai gagné un verre ?	Hab ich was zu trinken gewonnen?	¿He ganado una copa?
+That was my rent.	C'était mon loyer.	Das war meine Miete.	Eso era mi alquiler.
+You leave me no choice, sir!	Vous ne me laissez pas le choix !	Ihr lasst mir keine Wahl, mein Herr!	¡No me deja elección, señor!
+How DARE you.	Comment OSEZ-vous.	Wie könnt Ihr es WAGEN.	¿Cómo SE ATREVE?
+Nobody raises me!	Personne ne me relance !	Mich erhöht niemand!	¡A mí nadie me sube!
+Know your place.	Restez à votre place.	Kennt Euren Platz.	Sepa cuál es su sitio.
+Pocket change.	De la petite monnaie.	Kleingeld.	Calderilla.
+Beneath me.	Indigne de moi.	Unter meiner Würde.	Indigno de mí.
+As expected of a Brisket.	Digne d'un Brisket.	Eines Briskets würdig.	Digno de un Brisket.
+This table is rigged!	Cette table est truquée !	Dieser Tisch ist manipuliert!	¡Esta mesa está amañada!
+I demand a recount!	J'exige un recomptage !	Ich verlange eine Nachzählung!	¡Exijo un recuento!
+The die says six. ALL IN!	Le dé dit six. TAPIS !	Der Würfel sagt sechs. ALL IN!	El dado dice seis. ¡TODO!
+It's a five. I raise!	Un cinq. Je relance !	Eine Fünf. Ich erhöhe!	Un cinco. ¡Subo!
+The die has spoken.	Le dé a parlé.	Der Würfel hat gesprochen.	El dado ha hablado.
+A three. I stay.	Un trois. Je reste.	Eine Drei. Ich bleibe.	Un tres. Me quedo.
+Never doubt the die.	Ne doute jamais du dé.	Zweifle nie am Würfel.	Nunca dudes del dado.
+A two. Next.	Un deux. Au suivant.	Eine Zwei. Weiter.	Un dos. Siguiente.
+A one. Ugh.	Un un. Beurk.	Eine Eins. Bäh.	Un uno. Puaj.
+I love this die!	J'adore ce dé !	Ich liebe diesen Würfel!	¡Me encanta este dado!
+Stupid die.	Dé stupide.	Blöder Würfel.	Dado estúpido.
+I need a new die.	Il me faut un nouveau dé.	Ich brauche einen neuen Würfel.	Necesito un dado nuevo.
+What could happen? I'm dead.	Que peut-il arriver ? Je suis mort.	Was soll passieren? Ich bin tot.	¿Qué puede pasar? Estoy muerto.
+I feel it in my bones.	Je le sens dans mes os.	Ich spür's in den Knochen.	Lo siento en los huesos.
+I never fold.	Je ne me couche jamais.	Ich steige nie aus.	Nunca me retiro.
+No guts, no glory.	Pas de tripes, pas de gloire.	Ohne Mumm kein Ruhm.	Sin agallas no hay gloria.
+Nobody scares me.	Personne ne me fait peur.	Mir macht keiner Angst.	Nadie me da miedo.
+I have time.	J'ai le temps.	Ich habe Zeit.	Tengo tiempo.
+Rattle me bones!	Que mes os s'entrechoquent !	Da klappern die Knochen!	¡Cómo suenan mis huesos!
+Killed again.	Encore mort.	Schon wieder gestorben.	Muerto otra vez.
+It hurts. No, it doesn't.	Ça fait mal. Non, en fait.	Das tut weh. Nein, doch nicht.	Duele. No, qué va.
+Two cards for everybody, five in the middle, and the best five of the seven win. Four cows play with you, some of them quite mad, and other players can take their seats.	Deux cartes pour chacun, cinq au milieu, et les cinq meilleures des sept gagnent. Quatre vaches jouent avec toi, certaines complètement folles, et d'autres joueurs peuvent prendre leur place.	Zwei Karten für jeden, fünf in der Mitte, und die besten fünf von sieben gewinnen. Vier Kühe spielen mit dir, manche davon ziemlich verrückt, und andere Spieler können ihre Plätze einnehmen.	Dos cartas para cada uno, cinco en el centro, y ganan las mejores cinco de siete. Cuatro vacas juegan contigo, algunas bastante locas, y otros jugadores pueden ocupar sus asientos.
+Everybody has shuffled, and the cards were dealt fairly	Tout le monde a mélangé, et les cartes ont été données honnêtement	Alle haben gemischt, und die Karten wurden ehrlich ausgeteilt	Todos han barajado, y las cartas se repartieron limpiamente
+Your number came too late this time, so nobody can tell about these cards	Ton nombre est arrivé trop tard cette fois, alors personne ne peut garantir ces cartes	Deine Zahl kam diesmal zu spät, also kann niemand etwas zu diesen Karten sagen	Tu número llegó tarde esta vez, así que nadie puede garantizar estas cartas
+Take somebody off the leaderboard	Retirer quelqu'un du classement	Jemanden von der Rangliste nehmen	Quitar a alguien de la clasificación
+%s isn't on any of the three lists any more, on nobody's screen. The cowpies stay. You can let them back in at any time.	%s n'est plus sur aucune des trois listes, sur aucun écran. Les bouses restent. Tu peux l'y remettre à tout moment.	%s steht dann auf keiner der drei Listen mehr, auf niemandes Bildschirm. Die Kuhfladen bleiben. Du kannst das jederzeit rückgängig machen.	%s ya no estará en ninguna de las tres listas, en ninguna pantalla. Las boñigas se quedan. Puedes volver a ponerlo cuando quieras.
+Back on the leaderboard	De retour dans le classement	Zurück auf die Rangliste	De vuelta en la clasificación
+%s is on the lists again, as soon as the others have heard of it.	%s sera de nouveau sur les listes dès que les autres l'auront appris.	%s steht wieder auf den Listen, sobald die anderen davon gehört haben.	%s volverá a las listas en cuanto los demás se enteren.
+Let back in	Remettre	Wieder zulassen	Volver a poner
+Take off the leaderboard	Retirer du classement	Von der Rangliste nehmen	Quitar de la clasificación
+Taken off the leaderboard	Retirés du classement	Von der Rangliste genommen	Quitados de la clasificación
+Only you see this button. A click shows who it is, and a click on a name lets them back in.	Toi seul vois ce bouton. Un clic montre qui c'est, et un clic sur un nom le remet.	Nur du siehst diesen Knopf. Ein Klick zeigt, wer es ist, und ein Klick auf einen Namen lässt ihn wieder zu.	Solo tú ves este botón. Un clic muestra quiénes son, y un clic en un nombre lo vuelve a poner.
+Moophisto has taken you off this list	Moophisto t'a retiré de cette liste	Moophisto hat dich von dieser Liste genommen	Moophisto te ha quitado de esta lista
+A right-click takes somebody off all of these lists.	Un clic droit retire quelqu'un de toutes ces listes.	Ein Rechtsklick nimmt jemanden von allen diesen Listen.	Un clic derecho quita a alguien de todas estas listas.
+Taken off: %d	Retirés : %d	Heruntergenommen: %d	Quitados: %d
+Boring.	Ennuyeux.	Langweilig.	Qué aburrido.
+More! MORE!	Encore ! ENCORE !	Mehr! MEHR!	¡Más! ¡MÁS!
+HAHAHA!	HAHAHA !	HAHAHA!	¡JAJAJA!
+Again! Again!	Encore ! Encore !	Noch mal! Noch mal!	¡Otra vez! ¡Otra vez!
+Plunder!	Du butin !	Beute!	¡Botín!
+Mutiny!	Mutinerie !	Meuterei!	¡Motín!
+Proceed.	Poursuivez.	Fahrt fort.	Prosiga.
+Naturally.	Naturellement.	Natürlich.	Naturalmente.
+Moo.	Meuh.	Muh.	Muu.
+Click: Cowsino For Moogenerates	Clic : Cowsino For Moogenerates	Klick: Cowsino For Moogenerates	Clic: Cowsino For Moogenerates
+in %s	en %s	in %s	en %s
+complete	complet	vollständig	completo
+dungeon	donjon	Dungeon	mazmorra
+Moogenerate %d: %s	Moogenerate %d : %s	Moogenerate %d: %s	Moogenerate %d: %s
+Blinds %s, %s	Blinds %s, %s	Blinds %s, %s	Ciegas %s, %s
+Pull for %s	Tirer pour %s	Ziehen für %s	Tirar por %s
+Grant %s	Accorder %s	%s geben	Conceder %s
+%s, the %s	%s, race : %s	%s, Volk: %s	%s, raza: %s
+Again in %s	À nouveau dans %s	Wieder in %s	Otra vez en %s
+Whisper	Chuchoter	Flüstern	Susurrar
+Copied	Copié	Kopiert	Copiado
+Now Ctrl+C	Maintenant Ctrl+C	Jetzt Strg+C	Ahora Ctrl+C
+You haven't found Dalaran's waystone yet. Walk onto it once.	Tu n'as pas encore trouvé la Waystone de Dalaran. Marche dessus une fois.	Du hast die Waystone von Dalaran noch nicht gefunden. Lauf einmal darauf.	Aún no has encontrado la Waystone de Dalaran. Písala una vez.
+Ctrl-T could take you to Dalaran, but you use that key for something else: %s. The settings have a tick for it.	Ctrl-T pourrait t'amener à Dalaran, mais tu utilises cette touche pour autre chose : %s. Il y a une case pour ça dans les réglages.	Strg-T könnte dich nach Dalaran bringen, aber du benutzt diese Taste für etwas anderes: %s. In den Einstellungen gibt es einen Haken dafür.	Ctrl-T podría llevarte a Dalaran, pero usas esa tecla para otra cosa: %s. En los ajustes hay una casilla para eso.
+Ctrl-T takes you to Dalaran	Ctrl-T t'amène à Dalaran	Strg-T bringt dich nach Dalaran	Ctrl-T te lleva a Dalaran
+With its waystone, as soon as you've found that one. Stand still until the cast is done. When the key does something else for you, that goes on as long as there's no tick in here. For any other key: press Escape, then Key Bindings. /bull dalaran does the same.	Avec sa Waystone, dès que tu l'as trouvée. Ne bouge pas jusqu'à la fin de l'incantation. Si la touche fait autre chose pour toi, elle le garde tant qu'il n'y a pas de coche ici. Pour une autre touche : appuie sur Échap, puis Raccourcis. /bull dalaran fait la même chose.	Mit seiner Waystone, sobald du die gefunden hast. Bleib stehen, bis der Zauber fertig ist. Wenn die Taste für dich etwas anderes tut, bleibt das so, solange hier kein Haken ist. Für jede andere Taste: drück Escape, dann Tastaturbelegung. /bull dalaran tut dasselbe.	Con su Waystone, en cuanto la hayas encontrado. No te muevas hasta que termine el hechizo. Si la tecla hace otra cosa para ti, sigue así mientras no haya una marca aquí. Para otra tecla: pulsa Escape y luego Teclas. /bull dalaran hace lo mismo.
+takes you to Dalaran with its waystone, like Ctrl-T	t'amène à Dalaran avec sa Waystone, comme Ctrl-T	bringt dich mit der Waystone nach Dalaran, wie Strg-T	te lleva a Dalaran con su Waystone, como Ctrl-T
+Teleport to Dalaran	Téléportation à Dalaran	Teleport nach Dalaran	Teletransporte a Dalaran
 ]]

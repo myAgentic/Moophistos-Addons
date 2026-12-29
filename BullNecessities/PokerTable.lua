@@ -1,21 +1,22 @@
 -- The poker tables of the Cowsino. Whoever opens one deals: his addon shuffles, asks everybody in turn, and tells them how it stands. Cows fill the empty seats, and other players with this addon can take
 -- their places. All of that travels as whispers that nobody sees, and only the question who has a table open goes through the hidden channel.
 --
--- Whoever deals could look at the cards, and nothing that an addon does can change that. What can be ruled out is that he swaps some: before a hand everybody gets a fingerprint of the shuffled deck, and
--- after it the deck itself, and each addon looks whether both belong together and whether these were the cards that it has seen.
+-- Whoever deals could look at the cards, and nothing that an addon does can change that. What can be ruled out is that he chooses them or swaps some. Before a hand the dealer thinks of a number and tells everybody
+-- its fingerprint. Then everybody else throws in a number, too, and all of them together shuffle the deck. After the hand the dealer says all numbers, and each addon looks whether the fingerprint belongs to
+-- his, whether its own number is in there, and whether these were the cards that it has seen.
 --
--- From a guest:   sit;<version>;<chips>    a;<hand>;<f, c or r>;<amount>    more;<chips>    n?    hi    bye
--- From the host:  ok;<seat, or 0 when there's one after this hand>    no;<why>    n;<number>;<six names>    t;<how it stands, see Pack>    c;<hand>;<two cards>;<fingerprint>    d;<hand>;<salt>;<deck>
---                 l;<blind>;<free seats>;<players>    x;<why>;<chips>
+-- From a guest:   sit;<version>;<chips>    a;<hand>;<f, c or r>;<amount>    more;<chips>    n?    hi    bye    f;<what his figure looks like>    r;<hand>;<his number>
+-- From the host:  ok;<seat, or 0 when there's one after this hand>    no;<why>    n;<number>;<six names>    t;<how it stands, see Pack>    m;<hand>;<fingerprint>    c;<hand>;<two cards>    d;<hand>;<number>;<name>,<number>/...
+--                 l;<blind>;<free seats>;<players>    x;<why>;<chips>    f;<name>,<what the figure looks like>/<name>,...
 -- In the hidden channel:   pkq;?    who has a table?     pk;<blind>;<free seats>;<players>;?    I have one, or none any more when the blind is 0
 
 local _, BN = ...
 
-local Cards, Casino, Channel, Poker, Seal = BN.Cards, BN.Casino, BN.Channel, BN.Poker, BN.Seal
+local Cards, Casino, Channel, Poker, Seal, Wardrobe = BN.Cards, BN.Casino, BN.Channel, BN.Poker, BN.Seal, BN.Wardrobe
 local floor, max, min, random = math.floor, math.max, math.min, math.random
 local concat, format, gmatch, gsub, lower, match, sub = table.concat, string.format, string.gmatch, string.gsub, string.lower, string.match, string.sub
 
-local PREFIX, VERSION = "BNCowsino", "1"
+local PREFIX, VERSION = "BNCowsino", "2"
 local SEATS = Poker.SEATS
 local STACK, LEAST = 50, 10             -- so many big blinds does one bring along, and at least so many
 local TURN, LAG, MISSED = 25, 2, 3      -- seconds for a move, a bit more for those who are far away, and after so many that nobody has made one is out
@@ -27,6 +28,7 @@ local ANSWER = 7                        -- seconds until a table has to say some
 local ASK, WAIT, OLD = 40, 8, 240       -- seconds between two questions for tables, for the answers, and until a table is taken off the list
 local PACE, BURST = 0.1, 3              -- so often do lines go out, and so many at once
 local FAIR = 40                         -- lines that a table takes from one player in ten seconds
+local MIX = 3                           -- seconds for everybody's number before a hand begins without it
 local COWS = 4                          -- so many of them at most
 local AD = { world = 180, guild = 60 }  -- seconds until the same chat gets the next line
 
@@ -168,37 +170,61 @@ local function Unpack(text, names)
   return view
 end
 
--- The fingerprint of a deck
+-- The fingerprint of the dealer's number
 
-local function Print(salt, deck)
-  return sub(Seal.Pack(Seal.Hash(salt .. ":" .. deck)), 1, 20)
+local function Print(hand, number)
+  return sub(Seal.Pack(Seal.Hash(hand .. ":" .. number)), 1, 20)
 end
 
-local function Salt()
+local function Number()
   local text = ""
 
-  for _ = 1, 12 do
+  for _ = 1, 16 do
     text = text .. format("%x", random(0, 15))
   end
 
   return text
 end
 
--- Do these belong together, and were it the cards that one has seen? view: the end of that hand, mine: your two cards
-local function Honest(view, me, mine, sign, salt, whole)
-  local deck, there = Cards.ReadAll(whole), {}
+-- The deck that these numbers make. numbers: small name -> number. The order of the names is always the same, so there's nothing to choose either.
+local function Shuffled(hand, number, numbers)
+  local names = {}
 
-  if Print(salt, whole) ~= sign or #deck ~= 52 then
-    return false
+  for name in pairs(numbers) do
+    names[#names + 1] = name
   end
 
-  for _, card in ipairs(deck) do
-    if there[card] then
-      return false
-    end
+  table.sort(names)
 
-    there[card] = true
+  for index, name in ipairs(names) do
+    names[index] = name .. "," .. numbers[name]
   end
+
+  return Cards.From(hand .. ":" .. number .. ":" .. concat(names, "/"))
+end
+
+-- Do these belong together, and were it the cards that one has seen? view: the end of that hand, mine: { cards, sign, number }, what you had, the fingerprint and your own number, number: the dealer's. Returns
+-- "yes", "no", or "late" when your number wasn't there in time, so that nothing is sure.
+local function Honest(view, me, mine, number, list)
+  local numbers = {}
+
+  for name, one in gmatch(list, "([^,/]+),(%x+)") do
+    numbers[lower(name)] = one
+  end
+
+  if not mine.sign then
+    return "late"
+  elseif Print(view.hand, number) ~= mine.sign then
+    return "no"
+  end
+
+  local own = numbers[lower(BN.name)]
+
+  if own and own ~= mine.number then
+    return "no"
+  end
+
+  local deck = Shuffled(view.hand, number, numbers)
 
   -- they're taken from the end: one for each, another one for each, and then the board
   local count = view:Count(function(seat) return seat.cards end)
@@ -209,20 +235,20 @@ local function Honest(view, me, mine, sign, salt, whole)
 
     index, seat = view:After(index, function(one) return one.cards end)
 
-    local cards = index == me and mine or seat.cards
+    local cards = index == me and mine.cards or seat.cards
 
     if #cards == 2 and (cards[1] ~= deck[53 - place] or cards[2] ~= deck[53 - place - count]) then
-      return false
+      return "no"
     end
   end
 
   for place, card in ipairs(view.board) do
     if card ~= deck[53 - 2 * count - place] then
-      return false
+      return "no"
     end
   end
 
-  return true
+  return own and "yes" or "late"
 end
 
 -- Your own table
@@ -261,11 +287,33 @@ local function Left()
   return host.game.turn and Company() and max(0, floor(host.turnAt + TURN - GetTime() + 0.5)) or 0
 end
 
--- how it stands, for one of them. The names only when somebody has come or gone since.
+-- what everybody at the table looks like, without the cows: every addon knows those
+local function Figures()
+  local list = {}
+
+  for index = 1, SEATS do
+    local seat = host.game.seats[index]
+
+    if seat and seat.kind ~= "cow" then
+      list[#list + 1] = seat.name .. "," .. Wardrobe.Of(seat.name)
+    end
+  end
+
+  return "f;" .. concat(list, "/")
+end
+
+-- how it stands, for one of them. The names and the figures only when somebody has come or gone since, or has changed his clothes.
 local function Inform(one)
   if one.serial ~= host.serial then
     one.serial = host.serial
     Whisper(one.name, format("n;%d;%s", host.serial, Names(host.game)), "n")
+  end
+
+  local figures = Figures()
+
+  if one.figures ~= figures then
+    one.figures = figures
+    Whisper(one.name, figures, "f")
   end
 
   Whisper(one.name, Pack(host.game, host.serial, Left()), "t")
@@ -364,15 +412,21 @@ function Changed()
 
   Report()
 
-  -- and when it's over, everybody gets the deck to look it through
-  if game.phase == 5 and host.salt then
+  -- and when it's over, everybody gets the numbers that have made the deck
+  if game.phase == 5 and host.mixed then
+    local list = {}
+
+    for name, number in pairs(host.mixed.numbers) do
+      list[#list + 1] = name .. "," .. number
+    end
+
     for _, seat in pairs(game.seats) do
       if seat.kind == "player" then
-        Whisper(seat.name, format("d;%d;%s;%s", game.hand, host.salt, game.whole))
+        Whisper(seat.name, format("d;%d;%s;%s", game.hand, host.mixed.number, concat(list, "/")))
       end
     end
 
-    host.salt = nil
+    host.mixed = nil
   end
 
   Look()
@@ -381,16 +435,51 @@ function Changed()
   BN.Changed()
 end
 
+-- The next hand: the dealer's number first, and then everybody throws in one. true as soon as all numbers are there, or when it has taken too long.
+local function Mix()
+  local hand, now = host.game.hand + 1, GetTime()
+  local mix = host.mix
+
+  if not mix or mix.hand ~= hand then
+    mix = { hand = hand, number = Number(), asked = {}, numbers = {} }
+    host.mix = mix
+  end
+
+  local waits
+
+  for _, seat in pairs(host.game.seats) do
+    if seat.kind == "player" and seat.chips > 0 then
+      local name = lower(seat.name)
+
+      if not mix.asked[name] then
+        mix.asked[name], mix.deck = now, nil
+        Whisper(seat.name, format("m;%d;%s", hand, Print(hand, mix.number)))
+      end
+
+      waits = waits or not mix.numbers[name] and now - mix.asked[name] < MIX
+    end
+  end
+
+  return not waits
+end
+
+-- the cards of the next hand
+local function Deck()
+  local mix = host.mix
+
+  mix.deck = mix.deck or Shuffled(mix.hand, mix.number, mix.numbers)
+
+  return mix.deck
+end
+
 local function Began()
   local _, own = Mine()
 
-  host.salt, host.start = Salt(), own.chips + own.bet
-
-  local sign = Print(host.salt, host.game.whole)
+  host.mixed, host.mix, host.start = host.mix, nil, own.chips + own.bet
 
   for _, seat in pairs(host.game.seats) do
     if seat.kind == "player" and seat.cards then
-      Whisper(seat.name, format("c;%d;%s;%s", host.game.hand, Cards.Codes(seat.cards), sign))
+      Whisper(seat.name, format("c;%d;%s", host.game.hand, Cards.Codes(seat.cards)))
     end
   end
 end
@@ -407,18 +496,28 @@ local function Announce()
   end
 end
 
+-- Which cow sits down next, by chance. Each table has room for one to three wild cards, and that's always used.
 local function Cow()
-  local there = {}
+  local there, wild = {}, 0
 
   for _, seat in pairs(host.game.seats) do
+    local cow = seat.kind == "cow" and Poker.Cow(seat.name)
+
     there[seat.name] = true
+    wild = wild + (cow and cow.mad and 1 or 0)
   end
 
-  for _, cow in ipairs(Poker.COWS) do
+  host.wild = host.wild or ({ 1, 2, 2, 2, 3 })[random(5)]
+
+  local free = {}
+
+  for _, cow in ipairs(wild < host.wild and Poker.WILD or Poker.COWS) do
     if not there[cow.name] then
-      return cow.name
+      free[#free + 1] = cow.name
     end
   end
+
+  return free[random(#free)]
 end
 
 -- the seat of a cow for somebody real, or nil
@@ -449,7 +548,15 @@ local function Seats()
 
   for index, seat in pairs(game.seats) do
     if seat.kind == "cow" and seat.chips < game.blind * LEAST then
-      seat.chips = game.blind * STACK
+      local cow = Poker.Cow(seat.name)
+
+      -- a wild card that has gambled everything away makes room for another one
+      if cow and cow.mad then
+        game.seats[index] = nil
+      else
+        seat.chips = game.blind * STACK
+      end
+
       news = true
     elseif seat.kind == "player" and seat.chips == 0 then
       seat.broke = seat.broke or now
@@ -578,11 +685,16 @@ local function Run()
   if game.phase == 0 then
     Seats()
 
-    if now >= host.nextAt and game:Start() then
+    if now >= host.nextAt and Mix() and game:Start(Deck()) then
       Began()
       Changed()
     end
   elseif game.phase == 5 then
+    -- there's time for it while everybody looks at the cards
+    if Players() > 0 then
+      Mix()
+    end
+
     if now >= host.nextAt then
       game:Over()
       Changed()
@@ -685,6 +797,14 @@ function ASKS.a(who, hand, what, amount)
   end
 end
 
+function ASKS.r(who, hand, number)
+  local mix, name = host and host.mix, lower(who)
+
+  if mix and Whole(hand) == mix.hand and mix.asked[name] and not mix.numbers[name] and match(number or "", "^%x+$") and #number <= 16 then
+    mix.numbers[name], mix.deck = number, nil
+  end
+end
+
 function ASKS.more(who, chips)
   local _, seat = Seat(who)
 
@@ -722,16 +842,23 @@ end
 
 function ASKS.hi() end
 
+function ASKS.f(who, letters)
+  if host and Wardrobe.Hear(who, letters) then
+    Report()
+    BN.Changed()
+  end
+end
+
 -- At somebody else's table
 
 local WHY = {
   closed = "That table is closed.",
   full = "That table is full.",
-  old = "One of you has an older version of Bull Necessities by Moophisto. Update it, and you can play together.",
-  chips = "That table wants a different number of chips.",
-  broke = "You've left the table without chips.",
-  away = "You didn't answer three times in a row, so your seat went to somebody else. Your chips are back.",
-  gone = "Whoever dealt is gone. You have the chips back that you had when this hand began.",
+  old = "One of you has an older version. Update it, and you can play together.",
+  chips = "That table wants a different number of cowpies.",
+  broke = "You've left the table without cowpies.",
+  away = "You didn't answer three times in a row, so your seat went to somebody else. Your cowpies are back.",
+  gone = "Whoever dealt is gone. You have the cowpies back that you had when this hand began.",
   silent = "Nobody answers at that table. It may be closed already.",
 }
 
@@ -776,6 +903,7 @@ local TELLS = {}
 
 function TELLS.ok(seat)
   guest.waits, guest.sits = nil, Whole(seat) ~= 0
+  Whisper(guest.who, "f;" .. Wardrobe.Of(BN.name), "f")
   BN.Changed()
 end
 
@@ -807,11 +935,33 @@ function TELLS.n(serial, names)
   end
 end
 
-function TELLS.c(hand, cards, sign)
-  cards = Cards.ReadAll(cards)
+function TELLS.f(list)
+  for name, letters in gmatch(list or "", "([^,/]+),(%w+)") do
+    if name ~= BN.name then
+      Wardrobe.Hear(name, letters)
+    end
+  end
+
+  BN.Changed()
+end
+
+-- the next hand gets shuffled. Only the first fingerprint of a hand counts, and only then comes your number.
+function TELLS.m(hand, sign)
+  hand = Whole(hand)
+
+  if hand and (not guest.mix or guest.mix.hand ~= hand) then
+    guest.mix = { hand = hand, sign = sign, number = Number() }
+    Whisper(guest.who, format("r;%d;%s", hand, guest.mix.number))
+  end
+end
+
+function TELLS.c(hand, cards)
+  cards, hand = Cards.ReadAll(cards), Whole(hand)
 
   if #cards == 2 then
-    guest.cards = { hand = Whole(hand), cards = cards, sign = sign }
+    local mix = guest.mix and guest.mix.hand == hand and guest.mix or {}
+
+    guest.cards = { hand = hand, cards = cards, sign = mix.sign, number = mix.number }
   end
 end
 
@@ -861,13 +1011,13 @@ function TELLS.t(_, text)
   BN.Changed()
 end
 
-function TELLS.d(hand, salt, whole)
+function TELLS.d(hand, number, list)
   local view, mine = guest.view, guest.cards
 
   hand = Whole(hand)
 
   if view and view.me and hand == view.hand and mine.hand == hand and view.phase == 5 then
-    view.fair = Honest(view, view.me, mine.cards, mine.sign, salt or "", whole or "") and "yes" or "no"
+    view.fair = Honest(view, view.me, mine, number or "", list or "")
     BN.Changed()
   end
 end
@@ -912,7 +1062,7 @@ end
 
 -- For both
 
--- What there is to see: a game with me = your own seat, til = until when it waits, fair = "yes" or "no" once the cards of this hand are checked. nil when you don't sit anywhere.
+-- What there is to see: a game with me = your own seat, til = until when it waits, fair = "yes", "no" or "late" once the cards of this hand are checked. nil when you don't sit anywhere.
 function Poker.View()
   return host and host.view or guest and guest.view or nil
 end
@@ -1070,8 +1220,8 @@ function Poker.Ad(chat)
   end
 
   -- the world chat is English only, and only 244 letters of a line come through
-  local line = format("No dungeons left this hour? Poker at my table in the Cowsino, blinds %d/%d, free chips, just for fun. Get Bull Necessities by Moophisto, type /bull, open the Cowsino and sit down at %s's "
-    .. "table.", host.game.blind / 2, host.game.blind, BN.name)
+  local line = format("No dungeons left this hour? Poker at my table in the Cowsino, blinds %d/%d, free cowpies, just for fun. Get %s, type %s and sit down at %s's table.", host.game.blind / 2, host.game.blind, BN.TITLE,
+    BN.LETTER == "C" and "/cowsino" or "/bull cowsino", BN.name)
 
   if chat == "guild" then
     SendChatMessage(line, "GUILD")
@@ -1125,6 +1275,15 @@ BN.Start(function()
 
     if name and GetTime() - (wrote[lower(name)] or -99) < 15 then
       Lost(name)
+    end
+  end)
+
+  -- somebody else's clothes, or your own ones
+  Wardrobe.OnNew(function()
+    if host then
+      Report()
+    elseif guest and not guest.waits then
+      Whisper(guest.who, "f;" .. Wardrobe.Of(BN.name), "f")
     end
   end)
 

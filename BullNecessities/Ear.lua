@@ -35,7 +35,7 @@ end
 
 -- is it needed? Only without that addon, and only for those who want to see what others play.
 function Ear.On()
-  return _G[BN.OTHER] == nil and BN.opt.setup and BN.opt.ear and true or false
+  return _G[BN.OTHER] == nil and BN.opt.ear and true or false
 end
 
 local function Today()

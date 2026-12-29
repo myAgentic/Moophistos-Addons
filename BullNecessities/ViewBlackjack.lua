@@ -16,7 +16,7 @@ local LINES = {
   play = { "One more card? Think about it.", "Your turn.", "I don't look at your cards. Mostly." },
   blackjack = { "Blackjack! Three to two for you." },
   win = { "You win. Don't tell the boss.", "Well played.", "Fine, take them." },
-  push = { "As much as I have. Keep your chips." },
+  push = { "As much as I have. Keep your cowpies." },
   lose = { "The house says moo.", "Better luck next time.", "That one's mine." },
   bust = { "Too many. That's how it goes.", "That was one card too many." },
 }
@@ -50,6 +50,7 @@ local function Watch()
     if shown >= #Blackjack.dealer then
       Blackjack.Pay()
       said = nil
+      Casino.Joy(Blackjack.won, Blackjack.Sum())
       Casino.Sound(Blackjack.won > 0 and "LOOTWINDOWCOINSOUND" or "igBackPackCoinCancel")
     end
 
@@ -242,7 +243,7 @@ local function Refresh()
 
   UI.Show(part.deal, not playing)
   UI.Show(part.clear, not playing)
-  part.sum:SetText(playing and "" or bet > 0 and BN.Speak("Your bet: %s", BN.Number(bet)) or "Click a chip")
+  part.sum:SetText(playing and "" or bet > 0 and BN.Speak("Your bet: %s", BN.Number(bet)) or "Click a cowpie")
   part.deal:Words(phase == "over" and "Deal again" or "Deal")
   part.deal:Usable(done and bet > 0 and bet <= Casino.Chips())
   part.clear:Usable(done and (bet > 0 or phase == "over"))

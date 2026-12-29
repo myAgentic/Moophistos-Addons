@@ -77,6 +77,8 @@ local function End()
   stops, run, won = one.stops, nil, one
   one.pay()
 
+  Casino.Joy(one.back - one.sum, one.sum)
+
   if one.back > 0 then
     Casino.Sound(one.back >= one.sum and "LOOTWINDOWCOINSOUND" or "igBackPackCoinSelect")
   end
@@ -192,7 +194,7 @@ local function Build(frame)
   -- what the hats pay
   local at = wide + 2 * X + 14
 
-  UI.Line(frame, "GameFontNormal", at, -2, 380):SetText("Three in a line pay, for each chip on it")
+  UI.Line(frame, "GameFontNormal", at, -2, 380):SetText("Three in a line pay, for each cowpie on it")
 
   for index, sign in ipairs(Slots.SIGNS) do
     local column, row = (index - 1) % 2, floor((index - 1) / 2)
@@ -209,7 +211,7 @@ local function Build(frame)
 
   part.note = UI.Label(frame, "GameFontHighlightSmall", at, -206, 392)
   part.note:SetTextColor(0.72, 0.67, 0.74)
-  part.note:SetText("The croupier stands for every other hat. Two explorers from the left give one chip back. There are five lines: the three rows, and both ways across.")
+  part.note:SetText("The croupier stands for every other hat. Two explorers from the left give one cowpie back. There are five lines: the three rows, and both ways across.")
   part.won = UI.Line(frame, "GameFontNormalLarge", at, -250, 392)
   part.how = UI.Line(frame, "GameFontHighlightSmall", at, -272, 392)
   part.how:SetTextColor(0.72, 0.67, 0.74)
@@ -228,14 +230,14 @@ local function Build(frame)
     auto = false
     Pull()
   end, "main", 34)
-  part.auto = UI.Button(frame, "", at + 194, y - 16, 130, function()
+  part.auto = UI.Button(frame, "", at + 194, y - 16, 116, function()
     auto = not auto
 
     if auto and not run then
       Pull()
     end
   end, "quiet", 34)
-  UI.Tip(part.auto, "By itself", "It pulls again and again until you stop it, until you run out of chips, or until this window is closed.")
+  UI.Tip(part.auto, "By itself", "It pulls again and again until you stop it, until you run out of cowpies, or until this window is closed.")
   box:SetScript("OnUpdate", Move)
 
   for reel = 1, 3 do
@@ -256,10 +258,10 @@ local function Refresh()
     end
   end
 
-  part.won:SetText(run and "" or won and (won.back > 0 and BN.Speak("%s chips!", BN.Number(won.back)) or "Nothing this time") or "")
+  part.won:SetText(run and "" or won and (won.back > 0 and BN.Speak("%s cowpies!", BN.Number(won.back)) or "Nothing this time") or "")
   part.won:SetTextColor(1, won and won.back > 0 and 0.83 or 0.75, won and won.back > 0 and 0.45 or 0.75)
   part.how:SetText(won and won.back > 0 and BN.Speak("%s, and you've put in %s", BN.Tongue(BN.Plural(#won.wins, "winning line")), BN.Number(won.sum)) or "")
-  part.go:Words(BN.Speak("Pull for %s", BN.Tongue(BN.Plural(sum, "chip"))))
+  part.go:Words(BN.Speak("Pull for %s", BN.Tongue(BN.Plural(sum, "cowpie"))))
   part.go:Usable(not run and sum <= Casino.Chips())
   part.auto:Words(auto and "Stop" or "By itself")
   part.auto:Look(auto and "on" or "quiet")

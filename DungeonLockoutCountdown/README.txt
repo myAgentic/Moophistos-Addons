@@ -1,0 +1,70 @@
+Dungeon Lockout Countdown 1.0.0 Beta
+for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
+
+A timer for Ebonhold's ten dungeons an hour, with a casino to kill the time until the next one lets you in.
+
+
+THE TIMER
+
+- Ten marks for the ten dungeons an hour that your whole account has at level 80. A mark that's taken is orange. When all ten are taken, big
+  numbers count down until the next dungeon lets you in, and a small note with a sound says when that is, never in a fight.
+- Hold your mouse over it to see each of your runs and when its place is free again. The server says these times, so they're right for all
+  of your characters together.
+- Drag it anywhere. A right-click has more: lock it, make it bigger or smaller, show it only when there's something to count, or hide it.
+  /lockout brings it back.
+
+
+THE COWSINO FOR MOOGENERATES
+
+- The time killer until then: a casino floor that you walk around on with everybody else who has this addon or Bull Necessities by
+  Moophisto. Click somewhere, and you walk there. Click a table, and you walk to it and its game opens: roulette, blackjack, slots, and
+  poker with cows or with real players. The mouse wheel zooms.
+- Your figure is one of 40 races, with hair, beard and clothes, and 102 things more in the shop: hats, necklaces, capes, auras and little
+  pets. It pulls a face for everything that happens to you. All eyes follow your mouse. Move it around in quick circles, and they get dizzy.
+- At the poker table sit cows, and one to three of them are wild cards: Mad Maddie goes all in without a look at her cards, Moojito has had
+  one too many, Count Brisket takes every raise as an insult, Mrrgl is a murloc and bets like one, Fizzle asks his die, and Bony Tony never
+  folds.
+- With real players at the table everybody throws in a number before each hand, and all of these together shuffle the cards, so whoever
+  deals can't choose them. After the hand each addon checks that. The dealer's computer still knows all cards of a hand, so play for fun,
+  with people that you like.
+- You play for cowpies. Everybody begins with 3,000 and gets 100 for each dungeon, 1,000 for a raid and 500 for a full hour. They're only
+  for fun: nobody can buy, sell or trade them, and there's no way to play for gold.
+- Out of cowpies? Only Moophisto hands out more. "Ask Moophisto" sends him your question, and what he gives you goes on your tab. Every
+  15,000 that you owe him make you a level more of a Moogenerate, and everybody sees it. Pay it back, and you're out of it.
+- The leaderboard shows who has the most, who had the biggest win, and who owes the most. The first three stand on a podium on the floor.
+- What's said in there is only seen in there. It uses a hidden chat channel, MooCowsino, only while its window is open. The game allows ten
+  channels. When you're in ten already it says so, and you play without seeing the others.
+
+
+YOU ONLY WANT THE TIMER?
+
+- Right-click the timer and take the tick away from "Cowsino For Moogenerates", or do it in the settings. Then it's completely gone, with
+  its notes and its hidden channel, and only the timer stays. Your cowpies wait for you if you ever want it back.
+
+
+COMMANDS
+
+/lockout            shows or hides the timer
+/cowsino            opens the Cowsino. /cowsino poker goes right to the poker table
+/lockout settings   the settings: the timer, the Cowsino, the size of the windows, and the language (English, French, German, Spanish)
+
+
+INSTALL
+
+Close the game. Unzip, and put the folder DungeonLockoutCountdown into Interface\AddOns, so that there's a file
+Interface\AddOns\DungeonLockoutCountdown\DungeonLockoutCountdown.toc. Start the game. Or let EbonForge do all of that, and keep it up to date.
+
+
+GOOD TO KNOW
+
+- Bull Necessities by Moophisto, the whole suite, has this timer and the Cowsino as well. If you have it, you don't need this one, and while
+  the suite is on this one keeps still.
+- How many players use it is counted in MooHerd, a hidden chat channel that all of Moophisto's addons share. "So far" is a good guess,
+  because there's no list anywhere. The leaderboard and the questions to Moophisto go through it, too.
+- When you change to Bull Necessities by Moophisto one day, your cowpies, clothes and debts come along, and also when you come back.
+- This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
+  "Ideas or bugs?" at the bottom of its windows has a text to go with it.
+- To remove it, delete the folder, and type /leave MooHerd once.
+
+https://github.com/myAgentic/Moophistos-Addons
+License: GNU GPL v2, see LICENSE.txt. Copyright (C) 2026 Moophisto.

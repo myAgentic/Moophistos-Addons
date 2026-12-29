@@ -97,13 +97,15 @@ local READ = {
       return
     end
 
-    hour = { most = tonumber(most), free = held == "0", ends = {} }
+    hour = { most = tonumber(most), free = held == "0", ends = {}, names = {} }
 
-    for seconds in gmatch(list, "~(%d+)~") do
+    for name, seconds in gmatch(list, "([^~;|]*)~(%d+)~") do
       hour.ends[#hour.ends + 1] = GetTime() + tonumber(seconds)
+      hour.names[#hour.names + 1] = { at = hour.ends[#hour.ends], name = name }
     end
 
     table.sort(hour.ends)
+    table.sort(hour.names, function(a, b) return a.at < b.at end)
     BN.Changed()
   end,
   -- "1|31|31|2|0|5|1|0|...": the tier that the dungeon finder is on, and the highest one that it takes from you. The fifth is 1 when today's first run is done, the eighth when
@@ -334,6 +336,19 @@ function BN.DungeonHour()
   end
 
   return count, not hour.free and count >= hour.most and first and first - GetTime() or nil, hour.most
+end
+
+-- the same one by one: { name, left = seconds until its place is free again }, the next one first. nil as long as the server hasn't said it.
+function BN.DungeonPlaces()
+  local list = hour and {}
+
+  for _, one in ipairs(hour and hour.names or {}) do
+    if one.at > GetTime() then
+      list[#list + 1] = { name = one.name, left = one.at - GetTime() }
+    end
+  end
+
+  return list
 end
 
 function BN.AskDungeonHour()

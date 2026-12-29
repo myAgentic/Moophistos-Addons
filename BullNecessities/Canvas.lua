@@ -12,33 +12,7 @@ local FIRM = 5                          -- a click that moves less than this is 
 local CAP, ASIDE = 34, 26               -- how large the end of a branch is on the screen, and how far it may move aside for another one
 local WORDS, BIG = 10, 24               -- how high the words are on the screen, whatever the zoom, and the highest letters that the game gets for that
 
--- Puts a texture between two points, turned like the line between them. Its picture is a line from the left to the right with nothing at its rim, so
--- what lies outside of it stays empty.
-local function Stretch(line, board, x1, y1, x2, y2, wide)
-  local dx, dy = x2 - x1, y2 - y1
-  local long = sqrt(dx * dx + dy * dy)
-
-  if long < 0.5 then
-    line:Hide()
-    return
-  end
-
-  local c, s = dx / long, dy / long
-  local w, h = (abs(dx) + wide * abs(s)) / 2, (abs(dy) + wide * abs(c)) / 2
-
-  -- a corner of the box around the line, as a place in its picture
-  local function U(x, y) return 0.5 + (x * c + y * s) / long end
-  local function V(x, y) return 0.5 - (y * c - x * s) / wide end
-
-  line:SetTexCoord(U(-w, h), V(-w, h), U(-w, -h), V(-w, -h), U(w, h), V(w, h), U(w, -h), V(w, -h))
-  line:SetWidth(2 * w)
-  line:SetHeight(2 * h)
-  line:ClearAllPoints()
-  line:SetPoint("CENTER", board, "CENTER", (x1 + x2) / 2, (y1 + y2) / 2)
-  line:Show()
-end
-
-UI.Stretch = Stretch
+local Stretch = UI.Stretch
 
 -- tip(node): shows the tooltip of something on it. click(node): a click on it.
 -- canvas:Clear(), canvas:Line(x1, y1, x2, y2, wide, red, green, blue, alpha), canvas:Dot(x, y, size, red, green, blue, alpha),

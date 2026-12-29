@@ -1,9 +1,9 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.4.0 Beta
+## Title: |cffffb347Bull Necessities by Moophisto|r 1.5.0 Beta
 ## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.4.0
+## Version: 1.5.0
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -25,18 +25,23 @@ Data\Dice.lua
 Data\Sets.lua
 Data\Words.lua
 Data\Spelling.lua
+Data\Dolls.lua
+Data\Floor.lua
 Herd.lua
 Ladder.lua
 Size.lua
 Core.lua
 Lang.lua
+Pieces.lua
 Ebonhold.lua
+Hour.lua
 Switch.lua
 World.lua
 Log.lua
 Board.lua
 Routes.lua
 Healer.lua
+Dalaran.lua
 Pools.lua
 Wings.lua
 Soon.lua
@@ -45,6 +50,7 @@ Tree.lua
 Chosen.lua
 Limbs.lua
 Level.lua
+Gem.lua
 Leave.lua
 Raids.lua
 Ward.lua
@@ -76,6 +82,7 @@ Ear.lua
 Relay.lua
 Feats.lua
 Setups.lua
+Links.lua
 Skills.lua
 Know.lua
 Live.lua
@@ -97,6 +104,7 @@ Grid.lua
 Pointer.lua
 Walk.lua
 Tours.lua
+TourCasino.lua
 Window.lua
 Tools.lua
 Mates.lua
@@ -147,18 +155,34 @@ Dice.lua
 Modules.lua
 Purse.lua
 Cards.lua
+Countdown.lua
+Till.lua
+Twin.lua
 Casino.lua
+Doll.lua
+Wardrobe.lua
+Moves.lua
+Floor.lua
+Tokens.lua
+Riches.lua
+Guests.lua
 Felt.lua
+ViewTalk.lua
+Feel.lua
 Roulette.lua
 Blackjack.lua
 Slots.lua
 Poker.lua
 PokerCows.lua
 PokerTable.lua
+ViewFloor.lua
 ViewRoulette.lua
 ViewBlackjack.lua
 ViewSlots.lua
 ViewPoker.lua
+ViewWardrobe.lua
+ViewRiches.lua
+ViewTab.lua
 PageCasino.lua
 PageStable.lua
 ViewBell.lua

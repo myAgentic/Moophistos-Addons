@@ -166,6 +166,28 @@ local function Service()
     or nil
 end
 
+-- Nearly every dungeon and raid has a waystone at its door. The nearest one on the map can be another one's: at Utgarde the door of the Pinnacle lies 180 yards above that of the Keep, and on the map that's a
+-- distance of 32. So each of them knows its own. Number of the map -> number of the waystone
+BN.GATES = {
+  [389] = 10006, [36] = 10007, [43] = 10008, [33] = 10009, [48] = 10010, [34] = 10011, [90] = 10012, [129] = 10013, [189] = 10014, [47] = 10015, [70] = 10016, [349] = 10017, [429] = 10018, [209] = 10019,
+  [329] = 10020, [109] = 10021, [289] = 10023, [309] = 10024, [532] = 10026, [580] = 10027, [564] = 10028, [568] = 10030, [565] = 10033, [585] = 10034, [574] = 10036, [575] = 10037, [600] = 10038,
+  [604] = 10042, [533] = 10043, [249] = 10046,
+  [230] = 10022, [229] = 10022, [409] = 10022, [469] = 10022,                         -- Blackrock Mountain has one for all four
+  [509] = 10025, [531] = 10025,                                                       -- Ahn'Qiraj
+  [550] = 10029, [552] = 10029, [553] = 10029, [554] = 10029,                         -- Tempest Keep
+  [560] = 10031, [269] = 10031, [595] = 10031, [534] = 10031,                         -- the Caverns of Time
+  [545] = 10032, [546] = 10032, [547] = 10032, [548] = 10032,                         -- Coilfang Reservoir
+  [555] = 10035, [556] = 10035, [557] = 10035, [558] = 10035,                         -- Auchindoun
+  [576] = 10039, [578] = 10039, [616] = 10039,                                        -- the Nexus
+  [599] = 10040, [602] = 10040, [603] = 10040,                                        -- Ulduar
+  [601] = 10041, [619] = 10041,                                                       -- Azjol-Nerub
+  [615] = 10044, [724] = 10044,                                                       -- the Chamber of Aspects below Wyrmrest Temple
+  [631] = 10047, [632] = 10047, [658] = 10047, [668] = 10047,                         -- Icecrown Citadel
+}
+
+local PINNACLE = 10037                  -- on top of a castle, so it's only good for the dungeon up there
+local TOP = "Utgarde Pinnacle"          -- what the game calls the place at that door
+
 local stones, stonesFrom
 
 -- All of them: { id, name, short, open, map, x, y }. Ebonhold makes a new list whenever you've found one.
@@ -214,7 +236,7 @@ function BN.StoneNear(spot)
   end
 
   for _, stone in ipairs(BN.Stones()) do
-    if stone.map == spot.map then
+    if stone.map == spot.map and (stone.id ~= PINNACLE or stone == own) then
       local far = BN.Yards(spot.x, spot.y, stone.x, stone.y)
 
       if stone.open and (not best or far < bestFar) then
@@ -252,6 +274,7 @@ local ARRIVED, OFF = 2.5, 4             -- seconds of calm after a loading scree
 local homes                             -- the names of these spells in the game's language
 local trip                              -- the name of the cast that takes you away
 local leaving, arrivedAt, offAt, stoneAt = false, -99, -99, -99
+local last                              -- the number of the waystone that you've used last
 
 local function TakesAway(name)
   if not homes then
@@ -290,7 +313,7 @@ BN.Start(function()
   local service = BN.Part("CheckpointService")
 
   if type(service) == "table" and type(service.UseCheckpoint) == "function" then
-    hooksecurefunc(service, "UseCheckpoint", function() stoneAt = GetTime() end)
+    hooksecurefunc(service, "UseCheckpoint", function(id) stoneAt, last = GetTime(), tonumber(id) end)
   end
 end)
 
@@ -328,6 +351,15 @@ function BN.Travel(stone)
   return true
 end
 
+-- Are you at the wrong height for a dungeon at Utgarde? The name of the place says it, and whoever has just come with the right waystone is where he should be.
+local function Above(spot, stone)
+  if stone.id ~= spot.stone or stone.id == last or spot.id ~= 574 and spot.id ~= 575 then
+    return false
+  end
+
+  return (GetSubZoneText() == TOP) == (spot.id == 574)
+end
+
 -- The trip that brings you closer to a spot: the waystone and how far it is from there, or nil when walking is as good
 function BN.Trip(spot)
   if not spot or not Service() then
@@ -342,7 +374,7 @@ function BN.Trip(spot)
 
   local now = BN.Far(spot)
 
-  if now and now < far + WORTH then
+  if now and now < far + WORTH and not Above(spot, stone) then
     return nil
   end
 
@@ -528,7 +560,7 @@ function BN.NearHealer(goal)
     for _, stone in ipairs(list) do
       local healer, away = BN.HealerNear(stone.map, stone.x, stone.y)
 
-      if stone.open and healer and away < 700 then
+      if stone.open and healer and away < 700 and stone.id ~= PINNACLE then
         trips[#trips + 1] = { stone = stone, healer = healer, far = away }
       end
     end

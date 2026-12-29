@@ -8,6 +8,7 @@ local floor, max, min = math.floor, math.max, math.min
 local format, gsub, reverse = string.format, string.gsub, string.reverse
 
 BN.TITLE = "Bull Necessities by Moophisto"
+BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 BN.VERSION = GetAddOnMetadata(ADDON, "Version")
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
 BN.ART = "Interface\\AddOns\\" .. ADDON .. "\\Art\\"
@@ -61,6 +62,7 @@ local DEFAULTS = {
   dust = false,                         -- gear is disenchanted instead of sold
   dustlow = 0,                          -- the same for that
   dusthigh = 0,
+  dustask = true,                       -- after a fight the pointer asks for a click for the next piece
   dustmost = 3,                         -- green 2, blue 3 or purple 4 at most
   savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
   autosell = false,                     -- the vendor's list gets sold by itself, with a bar and a No
@@ -107,20 +109,25 @@ local DEFAULTS = {
   deeps = false,
   ward = true,                          -- a button for Last Resort as long as it isn't on you
   outdoors = true,                      -- at level 80 creatures out in the world come before dungeons
+  dalaran = "auto",                     -- Ctrl-T takes you to Dalaran. "auto": as long as that key does nothing else for you, "yes" or "no"
   -- Moo's Portals
   portalfit = true,                     -- only those in zones for your level
   portaltrip = false,                   -- teleport to the next one by itself when you've survived one
   portalmap = true,                     -- all open ones are on the world map
   -- By the Tomes
   ear = true,                           -- listen to what other players tell each other about their builds
-  setup = true,                         -- trade setups with other players: what you play for what they play
   echoes = true,                        -- take the Echoes of the build that you follow
   grace = 0,                            -- seconds that you have to say no before an Echo is taken. With 0 it's taken at once
   bell = true,                          -- a small note when Moophisto has a message for everybody
   got = true,                           -- a small popup for each Echo of your build that you get
   dice = true,                          -- Moophisto rolls the dice when an orb is spent, and one sees on him how it went
-  casinooffer = true,                   -- after the last dungeon of an hour a small note offers the Cowsino, and it says when the next one is free
-  casinosound = true,                   -- chips and cards can be heard there
+  -- Dungeon Lockout Countdown
+  timer = true,                         -- the timer on the screen for the ten dungeons an hour
+  timeridle = false,                    -- also when there was none in the last hour
+  timernote = true,                     -- a small note says when the next one is free
+  timerlock = false,                    -- it can't be moved
+  casinooffer = true,                   -- after the last dungeon of an hour a small note offers the Cowsino
+  casinosound = true,                   -- cowpies and cards can be heard there
   petalong = false,                     -- one of your companions comes along by itself
   ownstable = true,                     -- Moo's Stable in the place of Ebonhold's pages for mounts and companions
   talents = false,                      -- put talent points where the build wants them, by itself
@@ -156,7 +163,7 @@ local function Trouble(problem)
     failed[problem] = true
 
     if MooHerd then
-      MooHerd:Trouble("B", problem)
+      MooHerd:Trouble(BN.LETTER, problem)
     end
 
     geterrorhandler()(problem)
@@ -384,13 +391,19 @@ function BN.SetPlace(name, value)
 end
 
 BN.On("PLAYER_LOGIN", function()
+  -- the small one that's only the timer with the Cowsino has nothing to do when the whole suite is there
+  if BN.Idle and BN.Idle() then
+    return
+  end
+
   Load()
+  BN.Till.Open()
 
   if type(BullNecessitiesDB.herd) ~= "table" then
     BullNecessitiesDB.herd = {}
   end
 
-  MooHerd:Join("B", BN.TITLE, BN.VERSION, BullNecessitiesDB.herd, GetAddOnMetadata(ADDON, "X-Public"))
+  MooHerd:Join(BN.LETTER, BN.TITLE, BN.VERSION, BullNecessitiesDB.herd, GetAddOnMetadata(ADDON, "X-Public"))
 
   for _, run in ipairs(starts) do
     Safe(run)

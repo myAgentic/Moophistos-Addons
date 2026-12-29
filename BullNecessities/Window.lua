@@ -806,7 +806,9 @@ local HELP = {
   { "stable", "opens your mounts and companions" },
   { "mount", "takes one of the mounts that you like, or gets you down again. For a macro, too" },
   { "pet", "calls one of the companions that you like" },
-  { "casino", "opens the Cowsino: roulette, blackjack, slots and poker for free chips" },
+  { "timer", "shows or hides the timer for your ten dungeons an hour" },
+  { "dalaran", "takes you to Dalaran with its waystone, like Ctrl-T" },
+  { "casino", "opens the Cowsino: roulette, blackjack, slots and poker for free cowpies" },
   { "anvil", "opens the affix forge: put affixes on your gear, or learn them" },
   { "friends", "opens your friends and your guild, with what each of them plays" },
   { "moomog", "opens your looks: try them on, put them on, save outfits" },
@@ -867,6 +869,9 @@ local COMMANDS = {
   pets = function() BN.OpenPage("stable", "pets") end,
   mount = function() BN.Stable.Ride() end,
   pet = function() BN.Stable.Pet() end,
+  timer = function() BN.Countdown.Switch() end,
+  dalaran = function() BN.Dalaran.Go() end,
+  lockout = function() BN.Countdown.Switch() end,
   casino = function(name) BN.OpenPage("casino", lower(name or "")) end,
   cowsino = function(name) BN.OpenPage("casino", lower(name or "")) end,
   list = function() BN.Little.Show(not BN.opt.tally) end,
@@ -1067,6 +1072,8 @@ BN.Start(function()
   SLASH_BULLNECESSITIES1 = "/bull"
   SLASH_BULLNECESSITIES2 = "/bullnecessities"
   SlashCmdList.BULLNECESSITIES = function(text) BN.Safe(Command, text) end
+  SLASH_BULLNECESSITIESPLAY1 = "/cowsino"
+  SlashCmdList.BULLNECESSITIESPLAY = function(text) BN.Safe(COMMANDS.casino, match(text or "", "^%s*(%S*)")) end
   -- /moo is one of the game's own emotes, so it still moos. Only with a word that belongs here, like /moo debug, it's a command.
   SLASH_BULLNECESSITIESMOO1 = "/moo"
   SlashCmdList.BULLNECESSITIESMOO = function(text)
@@ -1082,7 +1089,7 @@ end)
 BINDING_HEADER_BULLNECESSITIES = "Bull Necessities by Moophisto"
 
 local KEYS = { WINDOW = "Open and close the window", POINTER = "Show and hide the pointer", NEXT = "Next place", NO = "Say no to what's about to happen", YES = "Say yes to it",
-  CHAT = "Moo Chat: answer the last whisper", MAP = "Map over the screen" }
+  CHAT = "Moo Chat: answer the last whisper", MAP = "Map over the screen", DALARAN = "Teleport to Dalaran" }
 
 function BN.NameKeys()
   for key, text in pairs(KEYS) do
@@ -1105,6 +1112,8 @@ function BullNecessities_Key(what)
         BN.SayYes(true)
       elseif what == "map" then
         BN.Over.Switch(not BN.opt.over)
+      elseif what == "dalaran" then
+        BN.Dalaran.Go()
       elseif what == "chat" then
         if not BN.Switch.Blocks("chat") then
           BN.AnswerChat(BN.KeyLetters("BULLNECESSITIES_CHAT"))

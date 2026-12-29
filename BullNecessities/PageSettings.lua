@@ -65,6 +65,7 @@ local LOOK = { {
   { "small", "Small: Moophisto, task and one button", nil, function() BN.LayoutPointer() end },
   { "cheer", "Thumbs up when something is done", "When a quest is complete, when a stretch of the way is done, when the bonus of your contracts grows, or with a new level. With an arrow it's a green tick." },
   { "sound", "A sound when he goes on to the next place" },
+  { "dustask", "Popup when there's gear to disenchant", "After a fight a small popup at the pointer asks for a click that disenchants the next piece. Without the tick it never comes, and the gear waits in the Toolbelt under Vendor, on the list \"Disenchant\"." },
   { "scale", "Size", low = 60, high = 160, step = 10, look = "%d%%" },
 }, {
   "Map over the screen (beta)",
@@ -78,6 +79,12 @@ local LOOK = { {
   { "overzoom", "How close it is", low = 30, high = 400, step = 10, look = "%d%%" },
   "World map",
   { "arrow", "A flat arrow for yourself on the world map", "The game's own one is a small model that gets out of shape while the mouse moves. This one stays an arrow." },
+  "Teleport",
+  { "dalaran", "Ctrl-T takes you to Dalaran", "With its waystone, as soon as you've found that one. Stand still until the cast is done. When the key does something else for you, that goes on as long as there's no tick in "
+    .. "here. For any other key: press Escape, then Key Bindings. /bull dalaran does the same.", function(on)
+    BN.opt.dalaran = on and "yes" or "no"
+    BN.Dalaran.Look()
+  end, function() return BN.Dalaran.On() end },
 } }
 local ROOMS = { {
   "The windows",
@@ -102,10 +109,16 @@ local ROOMS = { {
   { "meet", "Tooltips and whispers say who has this addon, too", "When your mouse is over somebody who plays with Bull Necessities by Moophisto right now, the game's tooltip has a line for it. And when you whisper somebody, a small Moophisto shows it: in color for a yes, gray for a no. For that his addon gets asked." },
   { "chatall", "Talks go on with all characters, theirs and mine", "With players who have Bull Necessities by Moophisto and this tick, too: as soon as both of you have written something, the talk in Moo Chat is there on all of your characters, and what you write finds the one that they're on. "
     .. "You see the names of each other's characters on this realm then. With single players the button at the top of the talk undoes it.", function(on) BN.People.Switch(on) end },
-  { "setup", "Share what I play, and see what others play", "Players with this addon pass on what they play at level 80: Echoes, talents, affixes, gear, enchants, gems, stats, prestige and skill tree. They pass on the talents that they've heard of others, too. That's what the builds here learn from. Without the tick nothing goes out, and nothing comes in." },
-  "Cowsino",
-  { "casinooffer", "Offer it when no dungeon is left this hour", "After the last of ten dungeons a small note offers roulette, blackjack, slots and poker for free chips, and another one says when a dungeon is free again. Never in a dungeon or a fight." },
-  { "casinosound", "Its sounds: chips, cards and the wheel" },
+  { "says", "Everybody with this addon shares what they play, and sees what all the others play.", "What goes out: the name of your character, its class and level, Echoes, talents, glyphs, affixes, gear with enchants and gems, stats, Torment, prestige and skill tree, and what it presses in fights. Nothing else about you, and nobody sees a message. That's where the list of everybody's builds comes from, and what the builds here learn from." },
+  "Dungeon Lockout Countdown",
+  { "timer", "Timer on the screen", "Ten marks for the ten dungeons an hour of your account, and when all of them are taken it counts down until the next one lets you in. Drag it anywhere, and right-click it for more. /bull timer does the same.", function() BN.Countdown.Look() end },
+  { "timeridle", "Also when there was no dungeon in the last hour", nil, function() BN.Countdown.Look() end },
+  { "timernote", "Say when the next dungeon is free", "With a small note and a sound, never in a fight." },
+  "Cowsino For Moogenerates",
+  { "cowsino", "The Cowsino (off: only the timer stays)", "Roulette, blackjack, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.", function(on) BN.Switch.Set("casino", on) end,
+    function() return BN.Switch.On("casino") end },
+  { "casinooffer", "Offer it when no dungeon is left this hour", "After the last of ten dungeons a small note asks whether you want to go there. Never in a dungeon or a fight." },
+  { "casinosound", "Its sounds: cowpies, cards and the wheel" },
 } }
 
 local parts = {}
@@ -199,6 +212,19 @@ local function Column(frame, list, x, y, width)
       UI.Tip(parts.home, "Spirit Healer for the teleport", "Where it brings you for the next contract. Kharanos has an inn right next to him, and in an inn you can change your Torment. Click for another "
         .. "one. When you don't have that waystone it's the next one of them that you have.")
       y = y - 20
+    elseif one[1] == "says" then
+      -- only words, for what nobody can switch off
+      local says = CreateFrame("Frame", nil, frame)
+
+      says:SetPoint("TOPLEFT", x + IN, y - 2)
+      says:SetWidth(width - IN)
+      says:SetHeight(26)
+      says:EnableMouse(true)
+      says.text = UI.Label(says, "GameFontHighlightSmall", 0, 0, width - IN)
+      says.text:SetText(one[2])
+      says.text:SetTextColor(0.75, 0.7, 0.77)
+      UI.Tip(says, "What everybody shares", one[3])
+      y = y - 30
     elseif one[1] == "looks" then
       UI.Line(frame, "GameFontHighlightSmall", x + IN, y - 4, width - IN - 164):SetText("Tabs of the bars")
       parts.looks = UI.Drop(frame, x + width - 162, y, 162, BN.BARLOOKS, BN.BarLook, BN.SetBarLook, 18)

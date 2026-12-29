@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.4.0 Beta
+Bull Necessities by Moophisto 1.5.0 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -19,12 +19,72 @@ Moo Chat       your whispers and groups in a window of their own
 MooRanks       new guild ranks anywhere in the list, and many members moved at once, for guild leaders and officers
 Professions    all recipes, one queue, the materials out of your banks, and what has a cooldown on any of your characters
 Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, Moo's Piggy Bank and DP trades
-Cowsino        roulette, blackjack, slots and poker for free chips, for the time when no dungeon lets you in
+Dungeon Lockout Countdown   a timer on your screen for the ten dungeons an hour, and when the next one lets you in
+Cowsino For Moogenerates    kills the time until then: a casino floor with everybody else, for free cowpies. Can be switched off
 Moo's Stable   your mounts and companions, where the missing ones come from, and your prestige
 
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.0 BETA
+
+- Dungeon Lockout Countdown: a small timer on your screen for the ten dungeons an hour that your account has at level 80. Ten marks show how
+  many you've done, and when all of them are taken, big numbers count down until the next one lets you in. A small note says when that is.
+  Drag it anywhere, hold your mouse over it to see each of your runs, and right-click it for more. /bull timer shows or hides it.
+- Cowsino For Moogenerates, to kill the time until then. It's a whole floor now that you walk around on, together with everybody else who
+  has this addon. Click somewhere, and you walk there. Click a table, and you walk to it and its game opens. The mouse wheel zooms.
+  Everybody sees your emotes and what you say in a speech bubble, and each game has a chat of its own, next to the one for all.
+- Your own figure: one of 40 races, also those that nobody can play, with hair, beard and clothes, and you can turn it all the way around.
+  It's happy about a good hand, sad about a bad one, sweats when it's all in, and falls to pieces when everything is gone. All eyes follow
+  your mouse. Move it around in quick circles, and they get dizzy.
+- Moodiste's shop: 102 things for your figure, from a party hat to a rocket for the back, necklaces, auras, and twelve little pets that walk
+  behind you. A click tries something on, and it only costs something when you buy it. Three things cost 30% less every day.
+- The tokens are called cowpies now. Everybody gets 2,000 of them for the opening, on top of what they have. 100 for each dungeon, 1,000 for
+  a raid and 500 for a full hour stay as they are, but nobody gets any for a visit or for being broke any more: only Moophisto hands out
+  more. Press "Ask Moophisto", and he sees it and decides.
+- What he gives you goes on your tab with him. Every 15,000 that you owe him make you a level more of a Moogenerate, with a title below your
+  name that everybody sees. Pay it back, and you're out of it again. All of this is only for fun: there's no gold in it anywhere, and nobody
+  can buy, sell or trade cowpies.
+- Leaderboard: who has the most cowpies, with the first three on a podium, who had the biggest win, and who owes Moophisto the most. What's
+  borrowed doesn't count.
+- Wild cards at the poker table: one to three of the cows there are quite mad now. Mad Maddie goes all in without a look at her cards,
+  Moojito has had one too many, Count Brisket takes every raise as an insult, Mrrgl is a murloc and bets like one, Fizzle asks his die, and
+  Bony Tony never folds. They say what they think, and they take it badly when they lose.
+- The four sane cows used to fold every time when somebody went all in before the first cards. Now they call when their hand is good enough,
+  and whoever does it again and again is believed less each time.
+- Before each hand everybody at a poker table throws in a number, and all of these together shuffle the cards. So whoever deals can't choose
+  them, and after the hand each addon looks whether that's how it was.
+- The purse has a lock: nothing that one types into the chat can reach it, and whoever changes it in the saved file by hand begins again
+  with 1,000. What you had in version 1.4 comes along, up to 25,000. Moophisto can take cheaters off the leaderboard, for everybody.
+- You only want the timer? The settings have a tick for the Cowsino, and so does a right-click on the timer. Then it's completely gone, with
+  its notes and its hidden chat channel. The timer and the Cowsino also come alone, as a small addon called Dungeon Lockout Countdown.
+  Whoever has that one is on the same floor as you.
+- Builds of everybody: whoever plays with this addon shares what they play, and sees what all the others play. That's how it works from now
+  on, there's no tick for it any more. What goes out: the name of your character, class, level, Echoes, talents, glyphs, affixes, gear,
+  stats, Torment, prestige, skill tree, and what it presses in fights. Nothing else about you.
+- Moo Chat has a tab "Builds" with all of them: search by name, class, Echo or affix, sort them, and look at each one.
+- Short links for builds: "Link in chat" puts something like [Build: Milkshake, Fire Mage #K7F3QM] into the line that you're writing, for
+  any chat. Whoever has this addon clicks on it and gets the whole build. The six letters alone are enough, too, under "Paste a code".
+- The popup "Disenchant 18 things?" has three buttons now: Yes, "Ask later" for ten minutes of quiet, and "Never", which switches it off for
+  good. The settings have a tick for it under "The pointer". What waits to be disenchanted stays in the Toolbelt under Vendor, on the list
+  "Disenchant", with a button and a tick for the popup.
+- Moovelong recommends the contract for the Sunken Temple above all others from level 48 on, because of the green gem that the Shade of
+  Eranikus drops. The pointer goes through it with you: loot the gem, use it, and put it into the brazier behind him. Its quest is taken and
+  turned in for you and brings a lot of experience. Nobody is teleported out before that's done, or before you press "Skip it".
+- Stratholme: on Ebonhold the contract "Stratholme - Service Entrance" is done through the main gate. The addon thought that you were in the
+  wrong part and took you out. Now it's one dungeon for it, both doors are right, and all of its bosses count.
+- "Walk in" for Utgarde Keep teleported you to Utgarde Pinnacle, because that door lies right above the other one. Now every dungeon and
+  every raid knows its own waystone, and all 86 doors were checked, with the parts of Scarlet Monastery, Dire Maul, Maraudon and Blackrock.
+- Ctrl-T takes you to Dalaran, with its waystone. When that key does something else for you, it stays that way until you tick it in the
+  settings, under "Pointer and map". For any other key: press Escape, then Key Bindings. /bull dalaran does the same.
+- The gold of your sales comes out of the mailbox much faster: six mails at once instead of one after the other, as far as the game goes along
+  with that. When it doesn't, it notices that and does it the old way.
+- Moo Chat: when a talk goes on with all characters of somebody, it says who they're on right now: "Hoofington (playing as Milkshake)".
+- The bottom of the window: who has an old version is a small yellow sign with a number now, and hovering over it shows the names. The long
+  line that was there before could cover other messages.
+- Moophisto's Tradesman Panel 1.5.7 is in it, with the same three buttons on its own small window.
 
 
 NEW IN 1.4.0 BETA
@@ -173,12 +233,13 @@ Everything that was new before that: https://github.com/myAgentic/Moophistos-Add
 INSTALL
 
 1. Close the game.
-2. Unzip, and put all four folders from the zip into Interface\AddOns, so that you end up with
+2. Unzip, and put all five folders from the zip into Interface\AddOns, so that you end up with
    Interface\AddOns\BullNecessities\BullNecessities.toc,
    Interface\AddOns\MoophistosTradesmanPanel\MoophistosTradesmanPanel.toc,
-   Interface\AddOns\FrostveilFinder\FrostveilFinder.toc and
-   Interface\AddOns\MooRanks\MooRanks.toc
-   The last three are modules of this suite. They also exist as standalones: if you have one of those, the folder from this zip takes its
+   Interface\AddOns\FrostveilFinder\FrostveilFinder.toc,
+   Interface\AddOns\MooRanks\MooRanks.toc and
+   Interface\AddOns\DungeonLockoutCountdown\DungeonLockoutCountdown.toc
+   The last four are modules of this suite. They also exist as standalones: if you have one of those, the folder from this zip takes its
    place, and its settings stay. EbonForge, the launcher, does that by itself.
 3. Start the game. After a few seconds a card asks what you want to begin with. Pick one, that's all. Nothing happens by itself before that.
 
@@ -621,18 +682,35 @@ MOO CHAT
   needed any more: as soon as both of you have written something, it's one talk with all characters. "Unlink" undoes it for one player.
 
 
-COWSINO
+DUNGEON LOCKOUT COUNTDOWN, AND COWSINO FOR MOOGENERATES
 
-- For the time when no dungeon lets you in. The clock at the top shows how many of this hour's ten you've done, and when the next one is free.
-  "To the dungeons" closes the page and goes on. In a dungeon or in a fight nothing ever comes up.
-- Chips: 1,000 at the beginning, 100 for each dungeon, 1,000 for a raid, 500 when an hour is full, 500 with the first visit of a day. Whoever
-  has lost everything gets 200 from the house every ten minutes. One purse for all of your characters. They're only for this page: nobody can
-  buy, sell or trade them, and there's no way to play for gold.
+- The timer: ten marks for the ten dungeons an hour of your whole account. A mark that's taken is orange, and when all ten are taken it
+  counts down until the first of them is free again. Without a dungeon in the last hour it's away, unless you want it to stay. A click on it
+  opens the Cowsino.
+- The Cowsino: /bull casino, or the note after the tenth dungeon. The big clock at the top is the same timer. "To the dungeons" closes the
+  page and goes on. In a dungeon or in a fight nothing ever comes up.
+- The floor: click to walk, click a table to play, the mouse wheel zooms, and the right mouse button pulls the picture. The bar has milk,
+  the jukebox music, the shop is in the upper left corner, and the three with the most cowpies stand on the podium. Players have white
+  names, those of the house green ones.
+- Chat: "Everybody" is for the whole Cowsino, and each game has a chat of its own for those who are there. Nothing of it shows up in your
+  normal chat. /wave, /dance, /laugh and the other emotes work in there, too.
+- Cowpies: 1,000 at the beginning and 2,000 for the opening, 100 for each dungeon, 1,000 for a raid, 500 when an hour is full. One purse for
+  all of your characters. They're only for this page: nobody can buy, sell or trade them, and there's no way to play for gold.
+- Moophisto's tab: only he gives out more. He sees who asks and what you write to it. If he isn't online, your question waits until he is.
+  It goes on your tab as a debt, and every 15,000 are one level of a Moogenerate. Pay back as much as you like whenever you like, and your
+  level goes down with it.
 - Roulette with one zero, blackjack against Moophisto (he stands on 17, a blackjack pays 3 to 2), slots with five lines, and Texas Hold'em
   with blinds from 5/10 to 500/1,000.
-- Poker with others: the one who opens the table deals. Before each hand his addon says a fingerprint of the deck, and after it the whole deck,
-  so everybody's addon can check that nothing was swapped. With others at the table everybody has 25 seconds for a move. Whoever leaves in the
-  middle of a hand gives it up, and when the dealer goes, everybody has the chips back that they had before that hand.
+- Poker with others: the one who opens the table deals. Before each hand the dealer's addon says the fingerprint of a number, then everybody
+  else's addon throws in a number of its own, and all of them together shuffle the cards. After the hand all numbers are told, and each
+  addon checks the cards. So nobody can choose or swap them. What no addon can rule out: the dealer's computer knows all cards of a hand,
+  and somebody who changes the code could look at them. Play for fun, with people that you like.
+- With others at the table everybody has 25 seconds for a move. Whoever leaves in the middle of a hand gives it up, and when the dealer
+  goes, everybody has the cowpies back that they had before that hand.
+- Can one cheat? Not with a line in the chat and not with a text editor. But an addon runs on your own computer, and its code is open, so
+  somebody who can program could still give himself what he wants. He'd only fool himself, and Moophisto can take him off the leaderboard.
+- While its window is open it uses one more hidden chat channel, MooCowsino, and leaves it again after you close it. The game only allows
+  ten channels. When you're in ten already it says so, and you play without seeing the others.
 
 
 MOO'S STABLE
@@ -657,9 +735,9 @@ MOOPHISTO'S TRADESMAN PANEL, PROFESSIONS AND MOORANKS
 GOOD TO KNOW
 
 - Players with this addon talk through MooHerd, a hidden chat channel that all of Moophisto's addons share. Its lines don't show up in your
-  chat. Everybody in it can read what's shared: builds that you share, places of call boards, and what you play at level 80, because that's
-  what the builds here learn from. The tick "Share what I play, and see what others play" in the settings switches that last one off, and
-  then you don't get theirs either.
+  chat. Everybody in it can read what's shared: places of call boards, and what you play: the name of your character, its class and level,
+  Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree, and what it presses in fights. That's where the list of
+  everybody's builds comes from, and what the builds here learn from. Everybody with this addon shares it, there's no tick for that.
 - Until February an older channel, BullHerd, is used next to it, so that players with older versions see you, too. But only while you're in
   six channels or fewer, so there's always room for yours.
 - Your other addons can stay. But two addons that take Echoes get in each other's way, and so do two that buy the skill tree. When both are
@@ -697,7 +775,9 @@ COMMANDS
 /bull show         the pointer, or not.  /bull arrow  an arrow instead of Moophisto,  /bull reset  puts it into the middle
 /bull where        where you are and where Moophisto points. If he ever points the wrong way, send Moophisto that line.
 /bull bell         Moophisto's last messages
-/bull casino       the Cowsino,  /bull casino poker  goes right to the poker table
+/bull timer        the timer for your ten dungeons an hour
+/bull casino       the Cowsino,  /bull casino poker  goes right to the poker table. /cowsino does the same
+/bull dalaran      takes you to Dalaran with its waystone, like Ctrl-T
 /bull stable, mounts, pets     your mounts and companions.  /bull mount  gets on one that you like,  /bull pet  calls one
 /moo debug         the hidden channels.  /moo  alone still moos, that's the game's own emote
 

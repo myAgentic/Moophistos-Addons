@@ -3,7 +3,7 @@
 
 local _, BN = ...
 
-local UI, Casino, Cards, Poker = BN.UI, BN.Casino, BN.Cards, BN.Poker
+local UI, Casino, Cards, Poker, Wardrobe = BN.UI, BN.Casino, BN.Cards, BN.Poker, BN.Wardrobe
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
@@ -12,7 +12,7 @@ local BOARD, SMALL, MINE = 50, 30, 54   -- how wide the cards are in the middle,
 local SEATS = Poker.SEATS
 -- the places around the table, yours first and then on to the left: where the box is, its cards, its bet, and at which side the button lies
 local PLACES = {
-  { 366, -242, 308, -219, 398, -217 }, { 4, -190, 150, -194, 214, -210 }, { 4, -62, 150, -66, 156, -116 }, { 292, -6, 438, -6, 218, -22 }, { 588, -62, 516, -66, 522, -116 },
+  { 366, -242, 308, -219, 398, -217 }, { 4, -190, 150, -194, 214, -210 }, { 4, -62, 150, -66, 156, -116 }, { 292, -15, 438, -14, 218, -30 }, { 588, -62, 516, -66, 522, -116 },
   { 588, -190, 516, -194, 452, -210 },
 }
 local BOX, TALL = 140, 50               -- a seat
@@ -55,16 +55,27 @@ local function BuildLobby(frame)
   own.back:SetTexture(0.055, 0.2, 0.135, 1)
   part.lobby = { own, other }
 
-  for index, cow in ipairs(Poker.COWS) do
-    UI.Moo(own, cow.moo, 16 + (index - 1) * 58, -12, 54)
+  part.cow = {}
+
+  for index, cow in ipairs({ Poker.COWS[1], Poker.WILD[1], Poker.WILD[4], Poker.COWS[3] }) do
+    part.cow[index] = UI.Bust(own, 46 + (index - 1) * 88, -70, 38, 0.56, 86, 66)
+    part.cow[index]:Letters(cow.letters)
   end
+
+  -- the edge of the table that they sit behind
+  local rim = UI.Fill(own, 0.62, 0.38, 0.19, 1, "ARTWORK")
+
+  rim:ClearAllPoints()
+  rim:SetPoint("TOPLEFT", 12, -69)
+  rim:SetWidth(336)
+  rim:SetHeight(4)
 
   UI.Line(own, "GameFontNormalLarge", 16, -76, 330):SetText("Texas Hold'em")
 
   local what = UI.Label(own, "GameFontHighlightSmall", 16, -98, 330)
 
   what:SetTextColor(0.8, 0.9, 0.82)
-  what:SetText("Two cards for everybody, five in the middle, and the best five of the seven win. Four cows play with you, and other players can take their seats.")
+  what:SetText("Two cards for everybody, five in the middle, and the best five of the seven win. Four cows play with you, some of them quite mad, and other players can take their seats.")
   UI.Line(own, "GameFontNormal", 16, -146, 330):SetText("How high do you play?")
 
   local choices = {}
@@ -160,12 +171,24 @@ local function BuildSeat(felt, place)
   local seat = UI.Box(felt, at[1], at[2], BOX, TALL, 0.92, 0.35)
   local size = place == 1 and MINE or SMALL
 
-  seat.face = UI.Moo(seat, 1, 4, -5, 40)
-  seat.name = UI.Line(seat, "GameFontNormal", 48, -7, BOX - 52)
-  seat.chips = UI.Line(seat, "GameFontHighlightSmall", 48, -22, BOX - 52)
-  seat.did = UI.Line(seat, "GameFontHighlightSmall", 48, -35, BOX - 52)
+  -- everybody sits there, from the waist up, and the words are in front of the wings
+  local front = CreateFrame("Frame", nil, seat)
+
+  front:SetAllPoints()
+  front:SetFrameLevel(seat:GetFrameLevel() + 24)
+  seat.doll = UI.Bust(seat, 26, 1 - TALL, 36, 0.56, 96, 96)
+  seat.doll:Do("hold")
+
+  local behind = UI.Fill(front, 0.055, 0.045, 0.075, 0.9)
+
+  behind:ClearAllPoints()
+  behind:SetPoint("TOPLEFT", 50, -1)
+  behind:SetPoint("BOTTOMRIGHT", -1, 1)
+  seat.name = UI.Line(front, "GameFontNormal", 52, -7, BOX - 55)
+  seat.chips = UI.Line(front, "GameFontHighlightSmall", 52, -22, BOX - 55)
+  seat.did = UI.Line(front, "GameFontHighlightSmall", 52, -35, BOX - 55)
   -- how much time is left, along its lower edge
-  seat.time = seat:CreateTexture(nil, "OVERLAY")
+  seat.time = front:CreateTexture(nil, "OVERLAY")
   seat.time:SetTexture(1, 0.78, 0.3, 1)
   seat.time:SetPoint("BOTTOMLEFT", 1, 1)
   seat.time:SetHeight(3)
@@ -177,11 +200,55 @@ local function BuildSeat(felt, place)
 
   seat.chip = UI.Chip(felt, at[5], at[6], 20)
   seat.bet = UI.Line(felt, "GameFontNormal", at[5] + 24, at[6] - 3, 90)
-  seat.button = UI.DealerButton(seat, 20)
+  seat.button = UI.DealerButton(front, 20)
   seat.button:ClearAllPoints()
   seat.button:SetPoint("CENTER", seat, "TOPRIGHT", -6, -4)
 
+  -- what a cow has to say about it, below its seat, where nothing lies. In the middle there's only room for one line.
+  if place > 1 then
+    local bubble = CreateFrame("Frame", nil, front)
+
+    bubble:SetFrameLevel(front:GetFrameLevel() + 30)
+    bubble:SetPoint("TOP", seat, "BOTTOM", 0, place == 4 and -1 or -4)
+    bubble.most = place == 4 and 250 or 144
+    UI.Fill(bubble, 0.98, 0.96, 0.9, 0.97)
+    UI.Edge(bubble, 1, { 0.1, 0.06, 0.08 })
+    bubble.text = UI.Label(bubble, "GameFontHighlightSmall", 6, -4, bubble.most - 12, "CENTER")
+    bubble.text:SetTextColor(0.12, 0.08, 0.1)
+    bubble.text:SetShadowColor(0, 0, 0, 0)
+
+    local tip = bubble:CreateTexture(nil, "ARTWORK")
+
+    tip:SetTexture(0.98, 0.96, 0.9, 0.97)
+    tip:SetPoint("BOTTOM", bubble, "TOP", 0, -1)
+    tip:SetWidth(5)
+    tip:SetHeight(5)
+    bubble:Hide()
+    seat.bubble = bubble
+  end
+
   return seat
+end
+
+-- a cow says something
+local function Says(seat, text, own)
+  local bubble = seat.bubble
+
+  bubble.text:SetWidth(bubble.most - 12)
+
+  if own then
+    BN.Verbatim(bubble.text, text)
+  else
+    bubble.text:SetText(text)
+  end
+
+  local wide = min(bubble.most, max(30, bubble.text:GetStringWidth() + 14))
+
+  bubble.text:SetWidth(wide - 12)
+  bubble:SetWidth(wide)
+  bubble:SetHeight(max(18, bubble.text:GetHeight() + 8))
+  bubble.til = GetTime() + 3 + #text * 0.04
+  bubble:Show()
 end
 
 local function Amount(view)
@@ -225,7 +292,19 @@ local function BuildTable(frame)
   row:SetWidth(WIDE)
   row:SetHeight(62)
   part.table[2] = row
-  part.fold = UI.Button(row, "Fold", 0, 0, 92, function() Poker.Do("f") end, "plain", 32)
+  part.fold = UI.Button(row, "Fold", 0, 0, 92, function()
+    local view = Poker.View()
+    local own = view and view.me and view.seats[view.me]
+
+    -- was that a good idea? It's only for the face.
+    if own and own.cards and own.cards[2] then
+      local odds = Cards.Odds(own.cards, view.board, max(1, view:Count(Poker.In) - 1), 60)
+
+      Casino.Play(odds > 0.55 and "bad" or odds < 0.3 and "good" or "think")
+    end
+
+    Poker.Do("f")
+  end, "plain", 32)
   UI.Tip(part.fold, "Fold", "You give up this hand. What you've put in stays on the table.")
   part.call = UI.Button(row, "Check", 98, 0, 128, function() Poker.Do("c") end, "main", 32)
   UI.Tip(part.call, "Check or call", "Check: you stay in for nothing. Call: you put in as much as the others.")
@@ -272,7 +351,7 @@ local function BuildTable(frame)
   part.leave = UI.Button(row, "Get up", 0, -38, 92, function()
     Poker.Leave()
   end, "quiet", 24)
-  UI.Tip(part.leave, "Get up", "You leave the table with your chips. What you have in this hand stays there.")
+  UI.Tip(part.leave, "Get up", "You leave the table with your cowpies. What you have in this hand stays there.")
   part.hands = UI.Button(row, "What beats what?", 98, -38, 128, function() part.Ranks() end, "quiet", 24)
   part.guild = UI.Button(row, "Tell the guild", 388, -38, 117, function() Poker.Ad("guild") end, "quiet", 24)
   UI.Tip(part.guild, "Tell the guild", function() return Poker.AdWhy("guild") or "One line for your guild: there's a table with free seats." end)
@@ -285,8 +364,19 @@ local function BuildTable(frame)
   felt:SetScript("OnUpdate", function()
     local view = Poker.View()
 
-    -- the time that's left runs along the seat
     for _, seat in ipairs(part.seats) do
+      if seat.bubble and seat.bubble:IsShown() and GetTime() > seat.bubble.til then
+        seat.bubble:Hide()
+      end
+
+      -- after an emote they sit down again
+      if seat.calm and GetTime() > seat.calm then
+        seat.calm = nil
+        seat.doll:Feel(nil)
+        seat.doll:Do("hold")
+      end
+
+      -- the time that's left runs along the seat
       local left = view and seat.index and seat.index == view.turn and view.til and max(0, min(1, (view.til - GetTime()) / 25))
 
       UI.Show(seat.time, left)
@@ -312,13 +402,81 @@ local function Lobby()
   part.cows:Set(cows)
   part.go:Usable(Poker.Enough(blind) and not waits)
   part.go:Words(waits and "Sitting down..." or cows and "Play" or "Open the table")
-  part.brings:SetText(Poker.Enough(blind) and BN.Speak("You bring %s along", BN.Tongue(BN.Plural(Poker.Stack(blind), "chip"))) or BN.Speak("You need at least %s for that", BN.Tongue(BN.Plural(blind * 10, "chip"))))
+  part.brings:SetText(Poker.Enough(blind) and BN.Speak("You bring %s along", BN.Tongue(BN.Plural(Poker.Stack(blind), "cowpie"))) or BN.Speak("You need at least %s for that", BN.Tongue(BN.Plural(blind * 10, "cowpie"))))
   part.note:SetText(cows and "Alone with the cows you have all the time in the world." or "It begins as soon as somebody sits down.")
 
   local trouble = BN.Channel.Trouble()
 
   part.list:Set(Poker.Tables(), trouble or Poker.Asking() and "Asking around..." or "Nobody has a table open right now. Open one yourself, and tell your guild about it.")
   part.says:SetText(Poker.Says() or "")
+end
+
+-- What one can read in somebody's face. Not whether the cards are good, that would be too easy.
+local streaks = {}                      -- name -> { hand, lost }
+
+local function Mood(view, seat, on)
+  local all = seat.chips <= 0 and seat.cards and not seat.folded
+
+  if view.phase == 5 and seat.cards and not seat.folded then
+    local won = (seat.won or 0) > 0
+    local one = streaks[seat.name] or { lost = 0 }
+
+    streaks[seat.name] = one
+
+    if one.hand ~= view.hand then
+      one.hand, one.back = view.hand, won and one.lost >= 3
+      one.lost = won and 0 or one.lost + 1
+    end
+
+    return won and ((one.back or all) and "hot" or "win") or seat.chips <= 0 and "bust" or "loss"
+  elseif all then
+    return "allin"
+  elseif on then
+    return "think"
+  elseif seat.did == "r" and not seat.folded and view.phase < 5 then
+    return "good"
+  end
+
+  return "neutral"
+end
+
+-- what a cow has just done, or how it went, for what it says about it
+local DOES = { r = "raise", a = "allin", c = "call", k = "check", f = "fold" }
+
+local function Quip(view, box, seat)
+  local what = nil
+
+  if view.phase == 5 then
+    what = seat.won and seat.won > 0 and "win" or seat.cards and not seat.folded and "loss" or nil
+  elseif seat.did then
+    what = DOES[seat.did]
+  end
+
+  local key = what and format("%s;%d;%d;%s;%d", seat.name, view.hand, view.phase, what, view.phase < 5 and seat.bet or 0)
+
+  if not key or key == box.quip then
+    return
+  end
+
+  -- whoever has just come to the table doesn't hear what was before
+  local first = box.quip == nil
+
+  box.quip = key
+
+  if first then
+    return
+  end
+
+  local text, emote, own = Poker.Quip(seat, view.hand, view.phase, what)
+
+  if text then
+    Says(box, text, own)
+  end
+
+  if emote then
+    BN.Emote.Do(box.doll, emote)
+    box.calm = GetTime() + 4
+  end
 end
 
 local function Seat(view, place)
@@ -328,14 +486,48 @@ local function Seat(view, place)
   local on = view.turn == index
 
   box.index = index
-  UI.Show(box.face, seat)
+  UI.Show(box.doll, seat)
 
   if seat then
-    UI.MooAt(box.face, Face(seat))
+    local cow = seat.kind == "cow" and Poker.Cow(seat.name)
+
+    box.doll:Letters(cow and cow.letters or Wardrobe.Of(seat.kind == "me" and BN.name or seat.name))
+    box.doll:Dim(seat.folded or view.phase > 0 and view.phase < 5 and not seat.cards)
+
+    local mood = Mood(view, seat, on)
+
+    box.doll:Always(mood)
+
+    -- whoever has won hops, once for each hand
+    if view.phase == 5 and (seat.won or 0) > 0 and box.cheered ~= view.hand then
+      box.cheered = view.hand
+      box.doll:Jump(4)
+      box.doll:Do("cheer", 3)
+    elseif view.phase < 5 then
+      box.cheered = nil
+    end
+
+    if cow and box.bubble then
+      Quip(view, box, seat)
+    end
+
+    -- the others on the floor see how you feel, too
+    if seat.kind == "me" and mood ~= box.felt then
+      box.felt = mood
+
+      if mood == "win" or mood == "hot" or mood == "loss" or mood == "bust" or mood == "allin" then
+        Casino.Feel(mood, true)
+      end
+    end
   end
 
   UI.Show(box.button, seat and view.button == index and view.hand > 0)
   box:SetAlpha(seat and 1 or 0.35)
+
+  if box.bubble and not (seat and seat.kind == "cow") then
+    box.bubble:Hide()
+    box.quip = nil
+  end
 
   for card = 1, 2 do
     local own = seat and seat.cards
@@ -350,7 +542,7 @@ local function Seat(view, place)
 
   BN.Verbatim(box.name, seat and seat.name or "")
   box.name:SetTextColor(1, 0.83, 0.45)
-  box.chips:SetText(seat and (seat.chips > 0 and BN.Plural(seat.chips, "chip") or seat.cards and not seat.folded and "All in" or "No chips") or "Free seat")
+  box.chips:SetText(seat and (seat.chips > 0 and BN.Plural(seat.chips, "cowpie") or seat.cards and not seat.folded and "All in" or "No cowpies") or "Free seat")
 
   local words, color = nil, nil
 
@@ -438,7 +630,7 @@ local function Table(view)
   end
 
   part.what:SetText(line or "")
-  part.fair:SetText(view.waits and BN.Speak("%s sits down after this hand", view.waits) or view.fair == "yes" and "The cards were dealt fairly" or view.fair == "no" and UI.EMBER .. BN.Tongue("The cards of this hand don't fit together. Better leave this table.") .. "|r" or "")
+  part.fair:SetText(view.waits and BN.Speak("%s sits down after this hand", view.waits) or view.fair == "yes" and "Everybody has shuffled, and the cards were dealt fairly" or view.fair == "late" and "Your number came too late this time, so nobody can tell about these cards" or view.fair == "no" and UI.EMBER .. BN.Tongue("The cards of this hand don't fit together. Better leave this table.") .. "|r" or "")
 
   -- what you can do
   local call, low, high
@@ -481,11 +673,11 @@ local function Table(view)
   UI.Show(part.again, broke)
 
   if broke then
-    part.again:Words(BN.Speak("Take %s more", BN.Tongue(BN.Plural(Poker.Stack(view.blind), "chip"))))
+    part.again:Words(BN.Speak("Take %s more", BN.Tongue(BN.Plural(Poker.Stack(view.blind), "cowpie"))))
     part.again:Usable(Poker.Enough(view.blind))
   end
 
-  part.hint:SetText(on and "" or broke and "Your chips are gone." or not own and "You get a seat after this hand." or own.folded and "You've given up this hand." or own.did == "a" and view.phase < 5 and "You're all in."
+  part.hint:SetText(on and "" or broke and "Your cowpies are gone." or not own and "You get a seat after this hand." or own.folded and "You've given up this hand." or own.did == "a" and view.phase < 5 and "You're all in."
     or view.turn and view.seats[view.turn] and BN.Speak("%s thinks...", view.seats[view.turn].name) or "")
   part.hint:SetWidth((broke or Poker.CanHurry()) and 226 or 380)
 

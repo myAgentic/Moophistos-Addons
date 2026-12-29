@@ -106,9 +106,18 @@ function Blackjack.Hit()
   local hand = Blackjack.phase == "play" and Blackjack.hands[Blackjack.at]
 
   if hand then
+    local before = Cards.Sum(hand.cards)
+
     hand.cards[#hand.cards + 1] = Draw()
 
     local sum = Cards.Sum(hand.cards)
+
+    -- that was brave, or it was just stupid
+    if sum == 21 or sum == 20 then
+      BN.Casino.Play("good")
+    elseif before >= 17 and sum > 21 then
+      BN.Casino.Play("bad")
+    end
 
     if sum > 21 then
       hand.result, hand.done = "bust", true
@@ -126,6 +135,10 @@ function Blackjack.Stand()
   local hand = Blackjack.phase == "play" and Blackjack.hands[Blackjack.at]
 
   if hand then
+    if Cards.Sum(hand.cards) <= 11 then
+      BN.Casino.Play("bad")
+    end
+
     hand.done = true
     Next()
   end

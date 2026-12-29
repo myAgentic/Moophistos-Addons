@@ -5,7 +5,7 @@ local _, BN = ...
 
 local UI = BN.UI
 local atan2, ceil, floor, max, min = math.atan2, math.ceil, math.floor, math.max, math.min
-local format = string.format
+local find, format = string.find, string.format
 
 local WIDE, HIGH, SMALL, LOW = 300, 48, 230, 40
 local ROW, NOTE = 26, 14                -- what a row of buttons and a third line add to its height
@@ -487,6 +487,8 @@ local function Draw()
     soon:SetHeight(high + (asks and 22 or 0))
     soon.no:ClearAllPoints()
     UI.Show(soon.yes, asks)
+    UI.Show(soon.never, asks and now.never)
+    soon.no:Words(asks and now.later and now.later[1] or "No")
     UI.Show(soon.bar, not asks)
 
     if asks then
@@ -494,8 +496,11 @@ local function Draw()
       soon.yes:Usable(not now.stuck)
       soon.yes:ClearAllPoints()
       soon.yes:SetPoint("TOPLEFT", 10, 4 - high)
-      soon.no:SetPoint("TOPLEFT", 128, 4 - high)
-      soon.no:Wide(112, 20)
+      soon.yes:Wide(now.never and 84 or 112, 20)
+      soon.no:SetPoint("TOPLEFT", now.never and 99 or 128, 4 - high)
+      soon.no:Wide(now.never and 116 or 112, 20)
+      soon.never:ClearAllPoints()
+      soon.never:SetPoint("TOPLEFT", 220, 4 - high)
     else
       soon.no:SetPoint("TOPLEFT", 210, -4)
       soon.no:Wide(84, 21)
@@ -520,7 +525,8 @@ local function Fill()
 
     local words = BN.Tongue(now.text)
 
-    soon.text:SetText(now.stuck and words or now.asks and BN.Speak("%s?", words) or BN.Speak("%s in %s s", words, UI.GOLD .. max(1, ceil(part * now.seconds))) .. "|r")
+    -- some are questions already
+    soon.text:SetText((now.stuck or now.asks and find(words, "%?$")) and words or now.asks and BN.Speak("%s?", words) or BN.Speak("%s in %s s", words, UI.GOLD .. max(1, ceil(part * now.seconds))) .. "|r")
   end
 end
 
@@ -640,6 +646,7 @@ local function Build()
   soon.why:SetTextColor(0.86, 0.78, 0.7)
   soon.no = UI.Button(soon, "No", 210, -4, 84, function() BN.SayNo() end, "plain", 21)
   soon.yes = UI.Button(soon, "Yes", 10, -42, 112, function() BN.SayYes(true) end, "main", 20)
+  soon.never = UI.Button(soon, "Never", 220, -42, 74, function() BN.SayNever() end, "quiet", 20)
   soon:SetScript("OnUpdate", Fill)
   UI.Tip(soon, function() return BN.SoonNow() and BN.SoonNow().text end, function()
     local now = BN.SoonNow()
@@ -655,8 +662,14 @@ local function Build()
       UI.SpellTip(self, now.spell, (now.more and now.more .. "\n" or "") .. BN.Tongue("The bar waits while your mouse is here."))
     end
   end)
-  UI.Tip(soon.no, "No", "It won't happen.")
+  -- some questions only wait a while
+  local function Later()
+    return BN.SoonAsks() and BN.SoonNow().later
+  end
+
+  UI.Tip(soon.no, function() return Later() and Later()[1] or "No" end, function() return Later() and Later()[2] or "It won't happen." end)
   UI.Tip(soon.yes, "Yes", "Does it now.")
+  UI.Tip(soon.never, "Never", "This popup doesn't come again. What it was for stays on the page Toolbelt under Vendor, and there you can switch the popup on again.")
   -- the game wants a click of yours for some things, and that has to land on a button of its own
   UI.Cover(soon.yes, function()
     local now = BN.SoonNow()
@@ -670,7 +683,7 @@ local function Build()
     end
   end)
 
-  for _, frame in ipairs({ soon, soon.no, soon.yes }) do
+  for _, frame in ipairs({ soon, soon.no, soon.yes, soon.never }) do
     frame:HookScript("OnEnter", function() BN.HoldSoon(true) end)
     frame:HookScript("OnLeave", function() BN.HoldSoon(false) end)
   end

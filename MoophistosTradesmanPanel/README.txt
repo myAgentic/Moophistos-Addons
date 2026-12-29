@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.5
+Moophisto's Tradesman Panel 1.5.7
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,22 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.5.7
+
+- The mailbox: the gold of your sales comes out much faster. Every sale is a mail of its own, and until now the panel took one after the
+  other and waited for two answers of the server for each of them. Now it asks for the gold of six mails at once and doesn't wait until the
+  empty ones are gone. When the game or the server doesn't go along with that, it notices, does it the old way, and remembers that for three
+  days. What stays as it is: the game only hands out 50 mails at a time, and the next ones a minute later. "Faster: reload" skips that.
+
+
+NEW IN 1.5.6
+
+- The small window that asks for a click to disenchant the next thing has two new buttons: "Ask later" for ten minutes of quiet, and "Never",
+  which switches it off for good. The settings have a tick for it under Vendor. What waits stays on the page Auto-sell list.
+- The bottom of the window: who has an old version is a small yellow sign with a number now, and hovering over it shows the names. The long
+  line that was there before could cover other messages.
 
 
 NEW IN 1.5.5

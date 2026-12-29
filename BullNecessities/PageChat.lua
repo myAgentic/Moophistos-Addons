@@ -79,7 +79,7 @@ end
 
 -- what somebody has said, with everything in it that one can click on
 local function Said(line)
-  return Web(Links(line.text))
+  return Web(BN.Links.Dress(Links(line.text), line.who == "me" and BN.name or line.name))
 end
 
 local function Name(line)
@@ -228,6 +228,15 @@ local function OnLink(_, link, text, button)
     end
 
     BN.Changed()
+  elseif match(link, "^bnbuild:") then
+    local from, sign = match(link, "^bnbuild:([^:]*):(%w+)")
+    local box = IsShiftKeyDown() and BN.ChatFocus()
+
+    if box then
+      box:Insert(BN.Links.Plain(text))
+    else
+      BN.Links.Open(sign, from, match(text or "", "%[(.-)%]"))
+    end
   elseif match(link, "^bnlater:") then
     BN.Later.Drop(match(link, "^bnlater:([^:]+):(%d+)"), tonumber(match(link, "(%d+)$")))
   elseif match(link, "^bnperson:") then
@@ -252,6 +261,11 @@ local function OnPoint(talk, link)
   if TIPS[kind] then
     GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
     GameTooltip:SetHyperlink(TIPS[kind] .. ":" .. rest)
+    GameTooltip:Show()
+  elseif kind == "bnbuild" then
+    GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
+    GameTooltip:AddLine(BN.Tongue("A build"), 1, 0.83, 0.45)
+    GameTooltip:AddLine(BN.Tongue("Click: opens it, with Echoes, talents, affixes and gear.\nShift-click: into the line that you're writing."), 0.85, 0.8, 0.86, true)
     GameTooltip:Show()
   end
 end
@@ -426,6 +440,9 @@ local function Aim(view, key)
   view.box.hint:SetWidth(max(1, view.box:GetWidth() - wide - 18 - MARK))
 end
 
+-- the last tab isn't a chat: it opens the list with everybody's builds
+local BUILDS = "#builds"
+
 -- The tabs, as many lines of them as they need. Returns how high all of them are.
 local function Tabs(view, list)
   local x, lines, sign = 0, 1, tostring(view.wide)
@@ -441,7 +458,13 @@ local function Tabs(view, list)
       local tab = view.tabs[index]
 
       if not tab then
-        tab = UI.Button(view.frame, "", 0, 0, 40, function(self) Pick(self.key) end, "tab", TAB)
+        tab = UI.Button(view.frame, "", 0, 0, 40, function(self)
+          if self.key == BUILDS then
+            BN.OpenPage("friends", "builds")
+          else
+            Pick(self.key)
+          end
+        end, "tab", TAB)
         tab.under = tab:CreateTexture(nil, "OVERLAY")
         tab.under:SetTexture(0.93, 0.68, 0.24, 1)
         tab.under:SetPoint("BOTTOMLEFT")
@@ -453,7 +476,9 @@ local function Tabs(view, list)
         tab.spot:ClearAllPoints()
         tab.spot:SetPoint("TOPRIGHT", -2, -2)
         view.tabs[index] = tab
-        UI.Tip(tab, function() return Chat.Title(tab.key) end, function() return Chat.About(tab.key) end)
+        UI.Tip(tab, function() return tab.key == BUILDS and "Builds" or Chat.Title(tab.key) end, function()
+          return tab.key == BUILDS and "What everybody plays who has this addon: search it, sort it, and look at each of them." or Chat.About(tab.key)
+        end)
       end
 
       tab.key = one.key
@@ -494,6 +519,32 @@ local function Tabs(view, list)
   end
 
   return view.lines > 0 and view.lines * (TAB + 2) + 3 or 0
+end
+
+-- "(playing as Milkshake)" behind the name of somebody who's one talk with all characters, or on a line of its own under it when there's no room for that
+local function Playing(view, text)
+  local wide, down = view.title:GetStringWidth(), view.talk:AtBottom()
+
+  view.as:SetText(text ~= "" and "(" .. text .. ")" or "")
+
+  local under = text ~= "" and wide + 6 + view.as:GetStringWidth() > view.title:GetWidth()
+
+  if under ~= (view.under or false) then
+    view.under = under
+    view:Fit(view.wide, view.high)
+
+    if down then
+      view.talk:ScrollToBottom()
+    end
+  end
+
+  view.as:ClearAllPoints()
+
+  if under then
+    view.as:SetPoint("TOPLEFT", view.title, "BOTTOMLEFT", 0, -1)
+  else
+    view.as:SetPoint("LEFT", view.title, "LEFT", wide + 6, -1)
+  end
 end
 
 local function Refresh(view)
@@ -554,6 +605,10 @@ local function Refresh(view)
     end
   end
 
+  if tabs[1] and BN.HasPage("friends") then
+    tabs[#tabs + 1] = { key = BUILDS, title = "Builds", unread = 0 }
+  end
+
   local high = Tabs(view, tabs)
 
   if high ~= view.top then
@@ -569,6 +624,7 @@ local function Refresh(view)
 
   UI.Show(view.box, target)
   UI.Show(view.send, target)
+  UI.Show(view.own, target)
   UI.Show(view.invite, player)
   UI.Show(view.build, player)
   UI.Show(view.forget, player)
@@ -577,17 +633,11 @@ local function Refresh(view)
 
   local where = player and BN.People.Where(current)
 
-  view.where = where and where ~= current and "  " .. UI.GREY .. BN.Speak("on %s", where) .. "|r" or ""
   local name = current and (group and Chat.Title(current) or Chat.Rank(current) .. Hex(Chat.Class(current)) .. current .. "|r" .. (Chat.Away(current) and UI.GREY .. (Chat.Away(current) == "AFK" and "  away" or
     "  busy") .. "|r" or "")) or "Moo Chat"
 
-  view.title:SetText(name .. view.where)
-
-  -- in the small window there's only room for the name, and the line to write in says the rest
-  if view.where ~= "" and view.title:GetStringWidth() > view.title:GetWidth() then
-    view.title:SetText(name)
-  end
-
+  view.title:SetText(name)
+  Playing(view, player and BN.People.As(current) or "")
   Aim(view, target)
   view.mark:Put(player and target and (where or current) or nil)
   Ends(view)
@@ -837,7 +887,7 @@ local function Send(view)
     return
   end
 
-  text = BN.Spelling.Line(text)
+  text = BN.Links.Plain(BN.Spelling.Line(text))
 
   local ok, why = Chat.Send(target, text)
 
@@ -934,7 +984,11 @@ function BN.ChatView(frame, w, h, most)
     row.count:SetPoint("CENTER", row.spot, "CENTER")
   end, function(row, one)
     BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Chat.Rank(one.key) .. Hex(one.class) .. one.title .. "|r" .. (BN.opt.meet and BN.Meet.Has(one.key) and " |T" .. BN.ART .. "Icon:12|t" or ""))
-    BN.Verbatim(row.last, Short(Links(one.last or ""), 22))
+
+    -- who somebody is on right now, as long as he hasn't written anything new
+    local as = one.unread == 0 and not one.group and BN.People.As(one.key) or ""
+
+    BN.Verbatim(row.last, as ~= "" and UI.GREEN .. Short(as, 24) .. "|r" or Short(Links(one.last or ""), 22))
     row.count:SetText(one.unread > 0 and (one.unread > 99 and "99" or one.unread) or "")
     UI.Show(row.spot, one.unread > 0)
     -- what's said in a group isn't said to you
@@ -949,6 +1003,8 @@ function BN.ChatView(frame, w, h, most)
     Pick(one.key)
   end)
   view.title = UI.Line(frame, "GameFontNormalLarge", 0, 0, 40)
+  view.as = UI.Line(frame, "GameFontHighlightSmall", 0, 0, 260)
+  view.as:SetTextColor(0.56, 0.86, 0.6)
   view.alts = UI.Button(frame, "", 0, 0, 22, function() Alts(current) end, "quiet", 20)
   UI.Art(view.alts, "Alts", 2, -1, 18, 18, "OVERLAY")
   UI.Tip(view.alts, "All characters", function()
@@ -958,7 +1014,7 @@ function BN.ChatView(frame, w, h, most)
 
     local where = BN.People.Where(current)
 
-    return (where and BN.Speak("%s is online with %s, and that's where your messages go.", current, where) or BN.Tongue("Your messages go to the character that's online.")) .. "\n\n" .. BN.Tongue(
+    return (where and BN.Speak("%s is playing as %s right now, and that's where your messages go.", current, where) or BN.Tongue("Your messages go to the character that's online.")) .. "\n\n" .. BN.Tongue(
       "Click: which ones there are.")
   end)
   view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() BN.Invite(BN.People.Where(current) or current, current) end, "quiet", 20)
@@ -1032,6 +1088,12 @@ function BN.ChatView(frame, w, h, most)
   UI.Art(view.down, "Down", 5, -5, 10, 10, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
   UI.Tip(view.down, "To the newest line")
   view.box = UI.Input(frame, 0, 0, 40, FULL, "", function(text) Typed(view, text) end, function() Send(view) end)
+  view.own = UI.Button(frame, "", 0, 0, 22, function()
+    view.box:SetFocus()
+    BN.Links.Put(BN.Links.Mine())
+  end, "quiet", 22)
+  UI.Moo(view.own, 3, 2, -2, 18, "OVERLAY")
+  UI.Tip(view.own, "Show my build", "Puts a short link to what you play into the line. Whoever has this addon clicks on it and sees all of it: Echoes, talents, affixes and gear.")
 
   local write = view.box.Write
 
@@ -1089,8 +1151,8 @@ function BN.ChatView(frame, w, h, most)
 
     local top, x = self.top, SIDE + 8
     local rest = wide - x
-    -- room for the line that says how many messages it takes
-    local low = self.many and 14 or 0
+    -- room for the line that says how many messages it takes, and for the one that says who somebody is on
+    local low, as = self.many and 14 or 0, self.under and 13 or 0
 
     local function At(what, left, down)
       what:ClearAllPoints()
@@ -1107,17 +1169,18 @@ function BN.ChatView(frame, w, h, most)
     At(self.invite, x + rest - 182, -top)
     At(self.build, x + rest - 127, -top)
     At(self.forget, x + rest - 50, -top)
-    At(back, x, -top - 24)
+    At(back, x, -top - 24 - as)
     back:SetWidth(rest)
-    back:SetHeight(high - top - 50 - low)
+    back:SetHeight(high - top - 50 - low - as)
     self.none:SetWidth(rest - 48)
     talk:SetWidth(rest - 14)
-    talk:SetHeight(high - top - 62 - low)
-    At(self.down, rest - 24, 28 - (high - top - 50 - low))
+    talk:SetHeight(high - top - 62 - low - as)
+    At(self.down, rest - 24, 28 - (high - top - 50 - low - as))
     At(self.goes, x + 2, 37 - high)
     self.goes:SetWidth(max(1, rest - 66))
     At(self.box, x, 22 - high)
-    self.box:SetWidth(rest - 62)
+    self.box:SetWidth(rest - 88)
+    At(self.own, x + rest - 84, 22 - high)
     At(self.gone, x + 2, 16 - high)
     self.gone:SetWidth(rest)
     At(self.send, x + rest - 58, 22 - high)
@@ -1563,7 +1626,7 @@ if ChatEdit_InsertLink then
     local box = text and not BN.JustMoved() and BN.ChatFocus()
 
     if box then
-      box:Insert(text)
+      box:Insert(BN.Links.Plain(text))
 
       -- the game thinks that nobody has taken the link, and asks how many of the stack you want
       BN.After(0, function()

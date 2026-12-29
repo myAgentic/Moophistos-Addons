@@ -58,7 +58,7 @@ local function Next()
 end
 
 -- one: { key, text = what happens ("Leaving"), why = a second line, seconds, run(clicked), stop = what "No" does, click = it needs your yes, macro = and that click is for the game: a function that returns the macro for it, clicked(), can =
--- function that says whether it may happen now, and if not, what it's waiting for, lazy = so many seconds long everything else goes first }. The same key again replaces the one before.
+-- function that says whether it may happen now, and if not, what it's waiting for, lazy = so many seconds long everything else goes first, never = what the button "Never" does, for a question that somebody doesn't want to hear again, later = { words, tip } of the button "No" when it only means that it comes again }. The same key again replaces the one before.
 function BN.Soon(one)
   one.seconds = max(0, one.seconds or 3)
   one.lazy, one.keeps = one.lazy and GetTime() + one.lazy, one.lazy ~= nil
@@ -142,6 +142,16 @@ function BN.SayNo()
     if one.stop then
       BN.Safe(one.stop)
     end
+  end
+end
+
+-- your click on Never
+function BN.SayNever()
+  local one = now
+
+  if one and one.never then
+    Next()
+    BN.Safe(one.never)
   end
 end
 

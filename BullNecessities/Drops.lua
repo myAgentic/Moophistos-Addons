@@ -169,7 +169,7 @@ end
 local function Site(affix, number, release)
   local journal, names = Journal(number)
   local raid = BN.RAIDS[number]
-  local dungeon = raid and { map = raid[2], x = raid[3], y = raid[4], name = raid[1], hint = raid[5] } or BN.Dungeon(number)
+  local dungeon = raid and { map = raid[2], x = raid[3], y = raid[4], name = raid[1], hint = raid[5], stone = BN.GATES[number] } or BN.Dungeon(number)
 
   release = journal and tonumber(journal.release) or release
 

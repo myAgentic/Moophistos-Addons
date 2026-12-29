@@ -51,6 +51,7 @@ local function End()
   spin.done()
   result = { number = spin.number, won = spin.back - spin.sum, back = spin.back }
   spin = nil
+  Casino.Joy(result.won, result.back - result.won)
   Casino.Sound(result.won > 0 and "LOOTWINDOWCOINSOUND" or "igBackPackCoinCancel")
   BN.Changed()
 end
@@ -157,7 +158,7 @@ local function Cell(field, x, y, wide, high, color, words)
     elseif Roulette.Put(field, part.chips:Worth()) then
       Casino.Sound("igBackPackCoinSelect")
     else
-      BN.HeadLine(UI.EMBER .. BN.Tongue("You don't have that many chips.") .. "|r")
+      BN.HeadLine(UI.EMBER .. BN.Tongue("You don't have that many cowpies.") .. "|r")
       return
     end
 
@@ -167,7 +168,7 @@ local function Cell(field, x, y, wide, high, color, words)
     local pays = Roulette.FIELDS[field][1] - 1
 
     return format("%s  (%s)", BN.Tongue(Name(field)), BN.Speak("pays %d to 1", pays))
-  end, "Click: puts the chip there that you've picked. Right-click: takes one back.")
+  end, "Click: puts the cowpie there that you've picked. Right-click: takes one back.")
   part.cells[field] = cell
 end
 
@@ -229,7 +230,7 @@ local function Build(frame)
 
   part.hint = UI.Line(frame, "GameFontHighlightSmall", LEFT, -211, 300)
   part.hint:SetTextColor(0.72, 0.67, 0.74)
-  part.hint:SetText("Pick a chip, and click on the table")
+  part.hint:SetText("Pick a cowpie, and click on the table")
   part.chips = UI.Chooser(frame, LEFT + 2, -230, 36, function() return pick end, function(index) pick = index end)
   part.sum = UI.Line(frame, "GameFontNormal", LEFT + 224, -241, 236)
   part.go = UI.Button(frame, "Spin", LEFT, -281, 128, Go, "main", 32)
@@ -238,9 +239,9 @@ local function Build(frame)
       Go()
     end
   end, "plain", 32)
-  UI.Tip(part.again, "Same again", "The chips of the last spin once more, and the wheel turns right away.")
+  UI.Tip(part.again, "Same again", "The cowpies of the last spin once more, and the wheel turns right away.")
   part.double = UI.Button(frame, "Double", LEFT + 246, -281, 84, function() Roulette.Again(2) end, "quiet", 32)
-  UI.Tip(part.double, "Double", "Twice as much on each field that has chips.")
+  UI.Tip(part.double, "Double", "Twice as much on each field that has cowpies.")
   part.clear = UI.Button(frame, "Clear", LEFT + 336, -281, 84, function() Roulette.Clear() end, "quiet", 32)
   part.rules = UI.Label(frame, "GameFontHighlightSmall", LEFT, -326, 456)
   part.rules:SetTextColor(0.6, 0.55, 0.62)
@@ -281,7 +282,7 @@ local function Refresh()
   part.box.back:SetTexture(unpack(COLORS[number and Roulette.Color(number) or "felt"]))
   BN.Verbatim(part.number, number and tostring(number) or "")
   part.words:SetText(spin and "Nothing goes any more" or number and (number == 0 and "Zero: the house wins" or BN.Speak("The ball lies on %d", number)) or "Place your bets")
-  part.won:SetText(result and (result.back > 0 and BN.Speak("%s chips come back, %s", BN.Number(result.back), UI.Won(result.won)) or BN.Speak("%s chips", UI.Won(result.won))) or "")
+  part.won:SetText(result and (result.back > 0 and BN.Speak("%s cowpies come back, %s", BN.Number(result.back), UI.Won(result.won)) or BN.Speak("%s cowpies", UI.Won(result.won))) or "")
 
   for index, box in ipairs(part.shown) do
     local one = Roulette.Shown()[index]
@@ -294,7 +295,7 @@ local function Refresh()
     end
   end
 
-  part.sum:SetText(sum > 0 and BN.Speak("On the table: %s", BN.Tongue(BN.Plural(sum, "chip"))) or "")
+  part.sum:SetText(sum > 0 and BN.Speak("On the table: %s", BN.Tongue(BN.Plural(sum, "cowpie"))) or "")
   part.go:Usable(sum > 0 and not spin)
   part.again:Usable(not spin and Roulette.CanAgain())
   part.double:Usable(not spin and sum > 0 and sum * 2 <= Casino.Chips())

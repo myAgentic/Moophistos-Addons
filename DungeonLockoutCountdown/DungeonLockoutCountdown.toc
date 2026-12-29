@@ -1,0 +1,61 @@
+## Interface: 30300
+## Title: |cffffb347Dungeon Lockout Countdown|r |cffffffff+ Cowsino|r 1.0.0 Beta
+## Notes: A timer for Ebonhold's ten dungeons an hour: how many you've done, and when the next one lets you in. With the Cowsino For Moogenerates to kill the time until then: roulette, blackjack, slots and poker for free cowpies. The Cowsino can be switched off. Type /lockout.
+## Author: Moophisto
+## Version: 1.0.0
+## X-Beta: Beta
+## X-License: GPL-2.0
+## X-Website: https://github.com/myAgentic/Moophistos-Addons
+## SavedVariables: DungeonLockoutCountdownDB
+## OptionalDeps: ProjectEbonhold, BullNecessities
+
+Data\Words.lua
+Data\Dolls.lua
+Data\Floor.lua
+Herd.lua
+Size.lua
+Core.lua
+Base.lua
+Lang.lua
+Pieces.lua
+Ebonhold.lua
+Hour.lua
+Channel.lua
+Seal.lua
+Bell.lua
+Widgets.lua
+Grid.lua
+Walk.lua
+TourCasino.lua
+Window.lua
+Cards.lua
+Countdown.lua
+Till.lua
+Casino.lua
+Doll.lua
+Wardrobe.lua
+Moves.lua
+Floor.lua
+Tokens.lua
+Riches.lua
+Guests.lua
+Felt.lua
+ViewTalk.lua
+Feel.lua
+Roulette.lua
+Blackjack.lua
+Slots.lua
+Poker.lua
+PokerCows.lua
+PokerTable.lua
+ViewFloor.lua
+ViewRoulette.lua
+ViewBlackjack.lua
+ViewSlots.lua
+ViewPoker.lua
+ViewWardrobe.lua
+ViewRiches.lua
+ViewTab.lua
+PageCasino.lua
+ViewBell.lua
+Settings.lua

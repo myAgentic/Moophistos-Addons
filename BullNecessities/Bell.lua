@@ -7,7 +7,7 @@
 -- In the channel:
 --   bell;529300;1.5;<letters>;?      the first of five pieces of the message with this number
 --   hi;...;b529300.529100;?          behind the greeting: those that this player has already
--- What's in a message: format, kind ("m", or "x": takes another one back), number, until when, for whom, title, text and address, and then the 128 bytes of the seal.
+-- What's in a message: format, kind ("m", "x": takes another one back, "g": cowpies for everybody, their number is the title, or "o": who's off the leaderboard of the Cowsino), number, until when, for whom, title, text and address, and then the 128 bytes of the seal.
 
 local _, BN = ...
 
@@ -217,6 +217,10 @@ local function Take(raw, own)
 
   if bell.kind == "x" then
     Store()[tonumber(bell.title) or 0] = nil
+  elseif bell.kind == "g" then
+    BN.Safe(BN.Tokens.Gift, bell.number, tonumber(bell.title), bell.text)
+  elseif bell.kind == "o" then
+    BN.Safe(BN.Riches.Out, bell.number, bell.text)
   elseif not own then
     for _, run in ipairs(news) do
       BN.Safe(run, bell)
@@ -331,7 +335,7 @@ local function Theirs(sender, _, more)
     local number = bell.number
 
     if not has[number] then
-      need[number] = need[number] or { at = now + FIRST + random() * max(WHILE, MooHerd:Live("B") or 1) }
+      need[number] = need[number] or { at = now + FIRST + random() * max(WHILE, MooHerd:Live(BN.LETTER) or 1) }
       need[number].since = now
     end
   end
@@ -446,6 +450,20 @@ function Bell.Ring(one, done)
   Ring("m", time() + (one.days or 7) * 86400, one.aim or "", title, text, link, done)
 
   return true
+end
+
+-- Tokens for everybody, for a week. Whoever has an older version passes it on and doesn't get any.
+function Bell.Gift(amount, text, done)
+  if Bell.CanRing() then
+    Ring("g", time() + 7 * 86400, "", tostring(floor(amount)), Clean(text, 80), "", done or function() end)
+  end
+end
+
+-- Who's off the leaderboard, for a week. Each of these lists takes the place of the one before, see Riches.lua.
+function Bell.Out(marks, done)
+  if Bell.CanRing() then
+    Ring("o", time() + 7 * 86400, "", "out", marks, "", done)
+  end
 end
 
 -- Whoever hasn't got it yet doesn't get it any more, and with the others it goes away.

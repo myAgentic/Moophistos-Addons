@@ -32,6 +32,7 @@ local DEFAULTS = {
   grey = true,                          -- sell gray items whenever a vendor opens
   junk = false,                         -- and known tomes that aren't worth an auction
   autosell = true,                      -- what's on the auto-sell list goes by itself, see AutoList.lua
+  dustask = true,                       -- a small window asks for a click when there's something to disenchant
   autoaffix = true,                     -- but nothing with an affix of rank V
   autobetter = true,                    -- and nothing that's better than what one wears
   tomes = 25,                           -- those are the ones that bring less than this many gold

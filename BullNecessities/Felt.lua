@@ -131,7 +131,7 @@ function UI.Chooser(parent, x, y, size, get, set)
       set(index)
       BN.Changed()
     end)
-    UI.Tip(button, function() return BN.Speak("Chips worth %s", BN.Number(BN.Casino.Values()[index])) end, "They're worth more when you have many.")
+    UI.Tip(button, function() return BN.Speak("Cowpies worth %s", BN.Number(BN.Casino.Values()[index])) end, "They're worth more when you have many.")
     row.buttons[index] = button
   end
 

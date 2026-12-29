@@ -6,4 +6,5 @@
 	<Binding name="BULLNECESSITIES_YES">BullNecessities_Key("yes")</Binding>
 	<Binding name="BULLNECESSITIES_MAP">BullNecessities_Key("map")</Binding>
 	<Binding name="BULLNECESSITIES_CHAT">BullNecessities_Key("chat")</Binding>
+	<Binding name="BULLNECESSITIES_DALARAN">BullNecessities_Key("dalaran")</Binding>
 </Bindings>

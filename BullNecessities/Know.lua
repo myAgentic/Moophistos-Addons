@@ -11,7 +11,7 @@
 local _, BN = ...
 
 local floor, max, min = math.floor, math.max, math.min
-local format, gmatch, lower, match = string.format, string.gmatch, string.lower, string.match
+local find, format, gmatch, lower, match = string.find, string.format, string.gmatch, string.lower, string.match
 
 local RUN, KINDS = 85, 35               -- Echoes at level 80, and how many different ones a whole build has
 local POOR = 4                          -- a build that's rated so low isn't even listed
@@ -577,7 +577,7 @@ function Know.Forget()
 end
 
 -- in which order they show: { value, words }
-Know.ORDERS = { { "moo", "Moo rating" }, { "push", "Pushing" }, { "farm", "Farming" }, { "hard", "Easy first" } }
+Know.ORDERS = { { "moo", "Moo rating" }, { "push", "Pushing" }, { "farm", "Farming" }, { "hard", "Easy first" }, { "new", "Newest" }, { "torment", "Torment" }, { "gear", "Gear level" }, { "name", "By name" } }
 
 -- Is the list of a class there, without the game having to wait for it? Asking for it starts the work.
 function Know.Ready(class)
@@ -586,22 +586,53 @@ function Know.Ready(class)
   return now ~= NONE and not jobs[class or BN.class] and not (more and #now.list == 0 and GetTime() - now.at < 3)
 end
 
+-- The fresh start was in December, so everything from January on is later than that
+local MONTHS = { Dec = 12, Jan = 13, Feb = 14, Mar = 15, Apr = 16, May = 17, Jun = 18, Jul = 19, Aug = 20, Sep = 21, Oct = 22, Nov = 23 }
+
+-- from when it is, 0 when nobody knows
+local function When(one)
+  if one.setup and one.setup.at then
+    return one.setup.at
+  end
+
+  local month, day = match(one.day or "", "^(%a+) (%d+)")
+
+  return MONTHS[month or ""] and (MONTHS[month] - 12) * 2635200 + (tonumber(day) - 1) * 86400 + 1796083200 or 0
+end
+
+-- what a build is worth in an order. More comes first.
+local WORTH = {
+  hard = function(one) return one.cost and -one.cost.hard or -99 end,
+  new = When,
+  torment = function(one) return one.setup and one.setup.torment or one.torment or 0 end,
+  gear = function(one) return one.setup and one.setup.level or one.level or 0 end,
+  prestige = function(one) return one.setup and one.setup.prestige or one.prestige or 0 end }
+
 -- the same list in another order
 function Know.Sorted(list, order)
-  local sorted = {}
+  local sorted, worth = {}, {}
 
   for index, one in ipairs(list) do
     sorted[index] = one
+    worth[one] = order ~= "name" and (WORTH[order] and WORTH[order](one) or one[order]) or 0
   end
 
-  if order ~= "moo" then
+  if order == "name" then
     table.sort(sorted, function(a, b)
-      local one, two = order == "hard" and -a.cost.hard or a[order], order == "hard" and -b.cost.hard or b[order]
+      local one, two = lower(a.name or ""), lower(b.name or "")
 
       if one ~= two then
-        return one > two
-      elseif a.moo ~= b.moo then
-        return a.moo > b.moo
+        return one < two
+      end
+
+      return a.key < b.key
+    end)
+  elseif order ~= "moo" or list[1] and list[1].loose then
+    table.sort(sorted, function(a, b)
+      if worth[a] ~= worth[b] then
+        return worth[a] > worth[b]
+      elseif (a.moo or 0) ~= (b.moo or 0) then
+        return (a.moo or 0) > (b.moo or 0)
       end
 
       return a.key < b.key
@@ -609,6 +640,71 @@ function Know.Sorted(list, order)
   end
 
   return sorted
+end
+
+-- Everything that one can look for in a build, in small letters: its name, whose it is, class, role and talent tree, Echoes and affixes
+local function Words(one)
+  if not one.words then
+    local build = one.setup and one.setup.build
+    local role = one.role and BN.Role(one.role)
+    local list = { one.name or "", one.by or "", BN.CLASSES[one.class] or "", BN.Tongue(BN.CLASSES[one.class] or ""), role and role[2] or "", role and BN.Tongue(role[2]) or "", one.note or "", build and
+      BN.Talents.Main(build) or "" }
+
+    for group in pairs(one.groups or {}) do
+      local echo = Echoes.Echo(group, one.class)
+
+      list[#list + 1] = echo and echo.name or nil
+    end
+
+    for _, family in ipairs(build and build.affixes or {}) do
+      local affix = BN.Affix(family)
+
+      list[#list + 1] = affix and affix.name or nil
+    end
+
+    one.words = lower(table.concat(list, "|"))
+  end
+
+  return one.words
+end
+
+-- are all of these words in there?
+function Know.Matches(one, text)
+  for word in gmatch(lower(text or ""), "%S+") do
+    if not find(Words(one), word, 1, true) then
+      return false
+    end
+  end
+
+  return true
+end
+
+-- Somebody's setup as an entry like those of the list. Its ratings take a moment, so they only come with rate.
+function Know.Entry(setup, rate)
+  local one = setup.entry
+
+  if not one then
+    one = { key = "setup" .. (setup.by or "?"), source = "setup", name = setup.by or "?", by = setup.by, class = setup.build.class, role = setup.build.role, setup = setup, groups = {}, all = 0, loose = true }
+
+    for _, wish in ipairs(setup.build.echoes) do
+      one.groups[wish.g] = max(1, wish.n or 1)
+      one.all = one.all + one.groups[wish.g]
+    end
+
+    setup.entry = one
+  end
+
+  if rate and not one.moo then
+    local rated = Know.Of(setup.build)
+
+    for _, name in ipairs({ "push", "farm", "moo", "cost", "usual", "known" }) do
+      one[name] = rated and rated[name] or one[name]
+    end
+
+    one.moo = one.moo or 0
+  end
+
+  return one
 end
 
 -- Where the parts of a build are from that its player hasn't told: build.from = { echoes = words, talents = words, affixes = words, stats = words }. The tabs show them.

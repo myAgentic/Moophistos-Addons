@@ -82,6 +82,30 @@ function Cards.Deck(count)
   return list
 end
 
+-- One deck, shuffled by a text: the same text always makes the same deck, so everybody can look whether it was really this one
+function Cards.From(text)
+  local list, bytes, at, round = {}, "", 1, 0
+
+  for index = 1, 52 do
+    list[index] = index
+  end
+
+  for index = 52, 2, -1 do
+    if at + 3 > #bytes then
+      round = round + 1
+      bytes, at = BN.Seal.Hash(text .. ":" .. round), 1
+    end
+
+    local a, b, c, d = string.byte(bytes, at, at + 3)
+    local other = (((a * 256 + b) * 256 + c) * 256 + d) % index + 1
+
+    at = at + 4
+    list[index], list[other] = list[other], list[index]
+  end
+
+  return list
+end
+
 -- Blackjack: what a hand counts, and whether an ace in it counts eleven
 function Cards.Sum(list)
   local sum, aces = 0, 0

@@ -1,0 +1,31 @@
+-- The walkthrough of the timer and the Cowsino, see Walk.lua. It has a file of its own because the small addon with only these two has it, too.
+
+local _, BN = ...
+
+-- opens one of the tabs of the Cowsino
+local function Bet(name)
+  return function() BN.OpenPage("casino", name) end
+end
+
+table.insert(BN.TOURS, { name = "casino", title = "Cowsino For Moogenerates, and the timer", page = "casino", steps = {
+  { at = { "clock" }, title = "Dungeon Lockout Countdown", text = "At level 80 ten dungeons an hour are all that's possible, for your whole account. When you've done them, this counts down until the next one lets you in, and a small note tells you." },
+  { at = { "timer", "clock" }, title = "The timer on your screen", text = "The same without this window: ten marks for ten dungeons, and the big numbers when all of them are taken. A click on the clock up here shows it or puts it away. Right-click the timer for more: that's also where the Cowsino "
+    .. "can be switched off, when you only want the timer." },
+  { at = { "count" }, title = "Your cowpies", text = "Everybody begins with 1,000 and gets 2,000 for the opening. Each dungeon brings 100, a raid 1,000, and a full hour 500. One purse for all of your characters. Nobody can buy, sell or trade them, and they have nothing to do "
+    .. "with gold." },
+  { at = { "floor" }, start = Bet("floor"), title = "The floor", text = "Click somewhere, and you walk there. A click on a table walks you to it and opens the game. All the others with a white name are players who are in here right now." },
+  { at = { "zoom" }, start = Bet("floor"), title = "Closer, or the whole floor", text = "The mouse wheel does it, too. Hold the right mouse button and pull to look around." },
+  { at = { "emotes" }, start = Bet("floor"), title = "Emotes", text = "Everybody sees what your figure does. In the chat /dance, /moo and the others work, too." },
+  { at = { "talk" }, title = "Say something", text = "What's said in here is only seen in here. Each game has a chat of its own, and \"Everybody\" is for the whole Cowsino." },
+  { at = { "table" }, start = Bet("roulette"), title = "Roulette", text = "Pick one of the five below, then click a number, a color or a dozen. A right-click takes it back. A number pays 35 to 1, everything in the lowest row 1 to 1." },
+  { at = { "go" }, title = "Spin", text = "The wheel turns, and the ball says who's right. \"Same again\" puts the same down once more and spins right away." },
+  { at = { "table" }, start = Bet("blackjack"), title = "Blackjack", text = "Come closer to 21 than Moophisto, but not above it. Kings, queens and jacks count 10, an ace 1 or 11. He has to take cards until he has 17." },
+  { at = { "reels" }, start = Bet("slots"), title = "Slots", text = "Three reels and five lines. The same hat three times in a line pays what stands beside it, for each cowpie on that line. \"By itself\" pulls until you stop it." },
+  { at = { "own", "table" }, start = Bet("poker"), title = "Poker", text = "Pick how high you play, and press Play. Four cows sit down with you, and alone with them you have all the time in the world." },
+  { at = { "list", "leave" }, title = "With other players", text = "Everybody with this addon can open a table, and the open ones are listed here. Who sits down gets the seat of a cow. With others at the table each of you has 25 seconds for a move." },
+  { at = { "kinds", "stage" }, start = Bet("shop"), title = "Moodiste's shop", text = "Hats, necklaces, capes, little pets and more. A click tries something on, and it only costs cowpies when you buy it. Three things cost less every day." },
+  { at = { "stage" }, start = Bet("wardrobe"), title = "Your figure", text = "One of 40 races, with hair, beard, and everything that you've bought. Pull it with the mouse to turn it around. Everybody sees you like this." },
+  { at = { "lists" }, start = Bet("riches"), title = "Leaderboard", text = "Who has the most cowpies, who had the biggest win, and who owes Moophisto the most. What's borrowed from him doesn't count." },
+  { at = { "ask", "requests" }, start = Bet("tab"), title = "Out of cowpies?", text = "Only Moophisto hands out more. He sees who asks him, and it goes on your tab. Every 15,000 that you owe him make you a level more of a Moogenerate." },
+  { at = { "pay", "board" }, title = "Getting out of it", text = "What you pay back makes your debt smaller, and your level, too, until you're out of it." },
+} })

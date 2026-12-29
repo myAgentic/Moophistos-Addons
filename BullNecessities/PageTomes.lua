@@ -21,6 +21,7 @@ local where = "mine"                    -- mine or others
 local tab = "echoes"                    -- echoes, talents, skills, gear, affixes, stats or swap
 local source, classes = "all", "all"    -- whose builds Others shows, and for which classes Yours does
 local order = "moo"                     -- what comes first in Others
+local wanted = ""                       -- and what you search for there
 local whose                             -- the class whose builds Others shows, nil for yours
 local kind = 0                          -- which kind of affixes shows, 0 for all of them
 local chosen                            -- the number of the build that you look at
@@ -138,8 +139,16 @@ local function Import()
   -- the build that one looks at, as long as it's one that can be changed
   local mine, own = Shown()
 
-  UI.CodeBox("Paste a build", "A code of this addon (BULL1), an in-game code of Ebonhold (EBH1, also on project-ebonhold.com/builds), a code of EchoPicker (EP1, EP2), or a link of "
+  UI.CodeBox("Paste a build", "A short code like #K7F3QM out of the chat, a code of this addon (BULL1), an in-game code of Ebonhold (EBH1, also on project-ebonhold.com/builds), a code of EchoPicker (EP1, EP2), or a link of "
     .. "Ebonhold's Echo Builder or Talent Calculator.", nil, "Take it", function(text)
+      local short = BN.Links.Find(text)
+
+      -- a short code, or a line of the chat with one: whoever has that build is asked
+      if short then
+        BN.Links.Open(short)
+        return
+      end
+
       local build = BN.ReadBuild(text)
 
       if not build and find(text, "project%-ebonhold%.com/builds") then
@@ -238,7 +247,9 @@ local function BuildSide(frame)
     end
   end, 22)
 
-  -- two lists: with builds of others there's one more line of choices above it
+  part.seek = UI.Input(frame, 0, -73, SIDE, 40, "Name, Echo, affix, talent", function(text) wanted = strtrim(text) end)
+
+  -- two lists: with builds of others there are two more lines above it
   local function Row(row)
     row.dot = UI.Art(row, "Dot", 6, -7, 8, 8, "OVERLAY")
     row.name = UI.Line(row, "GameFontHighlightSmall", 19, -5, 160)
@@ -291,7 +302,7 @@ local function BuildSide(frame)
 
   part.sides, part.lists = {}, {}
 
-  for name, one in pairs({ mine = { -49, 211, 6, 35 }, others = { -73, 187, 6, 31 } }) do
+  for name, one in pairs({ mine = { -49, 211, 6, 35 }, others = { -97, 163, 5, 32 } }) do
     part.sides[name] = UI.Box(frame, 0, one[1], SIDE, one[2])
     part.lists[name] = UI.List(part.sides[name], 1, -1, SIDE - 2, one[3], one[4], Row, Draw, function(item) item.run() end)
   end
@@ -307,7 +318,7 @@ local function BuildSide(frame)
   end, "plain", 22)
   UI.Tip(part.now, "What I have", "Makes a build out of the Echoes, talents, glyphs and gear that you have right now, with affixes, enchants and gems. Then you can share it.")
   part.import = UI.Button(frame, "Paste a code", 0, -292, 93, Import, "quiet", 22)
-  UI.Tip(part.import, "Paste a code", "A code of this addon, Ebonhold's in-game code from project-ebonhold.com/builds, or a link of the Echo Builder or the Talent Calculator.")
+  UI.Tip(part.import, "Paste a code", "A short code like #K7F3QM out of the chat, a code of this addon, Ebonhold's in-game code from project-ebonhold.com/builds, or a link of the Echo Builder or the Talent Calculator.")
   part.live = UI.Button(frame, "Ask a player", 97, -292, 93, function() BN.Live.Open() end, "quiet", 22)
   UI.Tip(part.live, "Ask a player", "What does somebody play right now? Players who have Bull Necessities by Moophisto, too, tell everything, talents as well. Of all others you see the gear, and "
     .. "what they do in fights.")
@@ -415,9 +426,11 @@ local function Others()
   end
 
   local list = {}
+  -- whoever looks for something only wants to see what fits
+  local all = source == "all" and wanted == ""
 
   -- somebody shares it, but it isn't here yet, so nobody knows how good it is
-  for _, offer in ipairs(source ~= "all" and source ~= "herd" and {} or Share.List()) do
+  for _, offer in ipairs((source ~= "all" and source ~= "herd" or wanted ~= "") and {} or Share.List()) do
     if offer.class == Whose() and not Share.Known(offer) then
       local key = "herd" .. offer.by .. ":" .. offer.number
 
@@ -437,7 +450,7 @@ local function Others()
   end
 
   -- yours, so that you see that they're there
-  for _, build in ipairs(source ~= "all" and source ~= "herd" and {} or Share.Mine()) do
+  for _, build in ipairs((source ~= "all" and source ~= "herd" or wanted ~= "") and {} or Share.Mine()) do
     local low, trouble = BN.Know.Hidden(build), BN.Channel.Trouble()
 
     list[#list + 1] = build.class == Whose() and { own = true, name = build.name, class = build.class, key = build, text = trouble and UI.EMBER .. "yours, nobody can see it yet|r" or low and UI.EMBER .. "yours, its rating is too low|r"
@@ -445,10 +458,10 @@ local function Others()
         format("Every %s with this addon sees it here, as long as you're online.", BN.CLASSES[build.class]), run = function() Pick(build) end } or nil
   end
 
-  local builds, _, all = BN.Know.List(Whose())
+  local builds, _, about = BN.Know.List(Whose())
 
   -- the best players have a list of their own, and one should see that it's there
-  if source == "all" and BN.Know.Leaders(Whose())[1] then
+  if all and BN.Know.Leaders(Whose())[1] then
     list[#list + 1] = { own = true, name = "Top Leaderboard Builds", class = Whose(), key = "leaders", text = format("the %d best of this class", #BN.Know.Leaders(Whose())), tipTitle = "Top Leaderboard Builds",
       tip = "What the highest ranked players of this class on the season's leaderboard wear, and what they go for.", run = function()
         source, preview, previewOf = "top", nil, nil
@@ -456,7 +469,7 @@ local function Others()
   end
 
   for _, one in ipairs(BN.Know.Sorted(builds, order)) do
-    if source == "all" or source == one.source then
+    if (source == "all" or source == one.source) and (wanted == "" or BN.Know.Matches(one, wanted)) then
       list[#list + 1] = { name = one.name, class = one.class, key = one.key, rated = one, text = "", tipTitle = one.name, tip = format("%s %s%s: %s.\n\n%s.\n\nTo get it: %s%s", one.by
         or "Somebody", FROM[one.source], one.day and ", " .. one.day or "", BN.Know.Why(one), BN.Know.Words(one), BN.Know.CostWords(one.cost), one.said and format("\n\nWith %s.", BN.Heard.Words(one.said)) or one.setup and Endless(
         one.setup) or one.note and one.note ~= "" and "\n\n" .. one.note or ""), run = function()
@@ -464,10 +477,10 @@ local function Others()
     end
   end
 
-  if source == "all" then
+  if all then
     table.insert(list, 1, { own = true, name = "Moophisto's pick", class = Whose(), key = "moo", text = "put together for you", tipTitle = "Moophisto's pick", tip = format("Puts a build together: Echoes "
-      .. "that most of the others have, without rare tomes, and the stats and gear of the ten highest ranked players of the class.%s", all.poor > 0 and format("\n\n%s with a Moo rating of 4 "
-      .. "or less %s left out here.", BN.Plural(all.poor, "build"), all.poor == 1 and "is" or "are") or ""), run = function() LookAt((BN.Know.Make(Whose())), "moo") end })
+      .. "that most of the others have, without rare tomes, and the stats and gear of the ten highest ranked players of the class.%s", about.poor > 0 and format("\n\n%s with a Moo rating of 4 "
+      .. "or less %s left out here.", BN.Plural(about.poor, "build"), about.poor == 1 and "is" or "are") or ""), run = function() LookAt((BN.Know.Make(Whose())), "moo") end })
   end
 
   return list
@@ -496,9 +509,10 @@ local function Sides(build)
   part.whose:Refresh()
   UI.Show(part.whose, where == "others")
   UI.Show(part.sorting, where == "others" and source ~= "top")
+  UI.Show(part.seek, where == "others" and source ~= "top")
   part.whose:Wide(source == "top" and SIDE or SIDE - 97)
   part.builds:Set(list, where == "mine" and "No build yet.\n\nLook at \"Others\", or make one below." or
-    "None from there for this class.\n\nMore are on project-ebonhold.com/builds: copy the in-game code there, and paste it below.")
+    wanted ~= "" and "None of these builds has that. Look at another class, or for something else." or "None from there for this class.\n\nMore are on project-ebonhold.com/builds: copy the in-game code there, and paste it below.")
 
   return #list
 end
@@ -1016,6 +1030,15 @@ local function BuildCard(frame)
   part.by:SetTextColor(0.7, 0.65, 0.72)
   part.share = UI.Button(card, "Share", 284, -34, 50, ShareIt, "quiet", 18)
   UI.Tip(part.share, "Share", "A code that you can post anywhere, or a place in the list Others of everybody who has this addon.")
+  part.link = UI.Button(card, "Link", 230, -34, 50, function()
+    local build, mine = Shown()
+    local setup = not mine and rated and rated.setup or nil
+
+    if build then
+      BN.Links.Put(BN.Links.Text(build, setup, mine and BN.name or build.by))
+    end
+  end, "quiet", 18)
+  UI.Tip(part.link, "Link in chat", "Puts a short link to this build into the line that you're writing, for any chat. Whoever has this addon clicks on it and gets the whole build. The six letters at its end alone are enough, too: under \"Paste a build\".")
   part.bar = UI.Bar(card, 12, -61, 252, 14, 0.58, 0.36, 0.12)
   part.ratings = UI.Ratings(card, 276, -61, 42, 14)
   part.rates = CreateFrame("Frame", nil, card)
@@ -1690,6 +1713,10 @@ function page.refresh()
   UI.Show(part.by, not editing)
   UI.Show(part.bar, not editing)
   UI.Show(part.share, mine and not editing)
+  UI.Show(part.link, build and not editing)
+  part.link:ClearAllPoints()
+  part.link:SetPoint("TOPLEFT", mine and 230 or 390, -34)
+  part.by:SetWidth(mine and 212 or 370)
   UI.Show(part.edit, mine)
   UI.Show(part.drop, mine)
   UI.Show(part.add, typing)

@@ -1,0 +1,217 @@
+-- The page Cowsino For Moogenerates. At the top your cowpies and the big clock that counts down until the next dungeon lets you in, below it the floor, the four tables, the wardrobe and your tab with
+-- Moophisto behind tabs of their own, and at the right side what everybody says.
+
+local _, BN = ...
+
+local UI, Casino, Guests, Tokens = BN.UI, BN.Casino, BN.Guests, BN.Tokens
+local floor, format = math.floor, string.format
+
+local WIDE, HIGH = 960, 566
+local HEAD, TABS = 54, 32               -- the head with the clock, and the tabs
+local VIEW, GAME = 732, 386             -- what's below them, and how high a game is
+local TALK = 218                        -- the chat
+local TABLES = { { "floor", "The floor", 84 }, { "roulette", "Roulette", 84 }, { "blackjack", "Blackjack", 86 }, { "slots", "Slots", 62 }, { "poker", "Poker", 126 }, { "shop", "Shop", 62 }, { "wardrobe", "Wardrobe", 90 }, { "riches", "Leaderboard", 104 }, { "tab", "Moophisto's tab", 124 } }
+local PLACE = { tab = "desk", riches = "podium" }          -- where that is on the floor, when it isn't called the same
+local ROWS = { roulette = true, blackjack = true, slots = true, poker = true }      -- below these there's the row with everybody at the table
+local DIGIT, TALL = 25, 34              -- a number of the clock
+
+local frames = {}                       -- a table -> its frame
+local tabs, purse, owes, clock, news, go, ask
+local at                                -- what's open
+
+local function View(name)
+  return Casino.Views[name]
+end
+
+local function Go(name)
+  if at and at ~= name and View(at).leave then
+    View(at).leave()
+  end
+
+  at, BN.opt.cowstab = name, name
+
+  if View(name).show then
+    BN.Safe(View(name).show)
+  end
+
+  Casino.At(name)
+  Casino.Stand(PLACE[name] or name)
+  BN.Changed()
+end
+
+Casino.Go = Go
+
+function Casino.Tab()
+  return at
+end
+
+-- the words of a tab: the one for poker says when somebody waits for you, and Moophisto's own how many ask him
+local function Words(name, words)
+  local view = name == "poker" and at ~= "poker" and BN.Poker.View()
+
+  if view then
+    return view.turn and view.turn == view.me and "Poker: your turn" or "Poker: you sit"
+  elseif name == "tab" then
+    local count = Tokens.CanGive() and #Tokens.Asks() or 0
+
+    return count > 0 and BN.Speak("%s (%d)", BN.Tongue(words), count) or words
+  end
+
+  return words
+end
+
+local function Head()
+  local count, all, wait = Casino.Clock()
+  local debt, level = Tokens.Debt(), Tokens.Level()
+  local tokens = Casino.Chips()
+
+  purse:SetText(BN.Number(tokens))
+
+  if Tokens.CanGive() then
+    owes:SetText("The owner of this place")
+  else
+    owes:SetText(level > 0 and BN.Speak("Moogenerate %d: %s", level, BN.Tongue(Tokens.Title(level))) or debt > 0 and BN.Speak("You owe him %s", BN.Tongue(BN.Plural(debt, "cowpie"))) or "No debts at all")
+  end
+
+  owes:SetTextColor(level > 0 and 0.98 or 0.72, level > 0 and 0.72 or 0.67, level > 0 and 0.86 or 0.74)
+
+  if wait then
+    clock.time:Set(wait, 1, 0.42, 0.22)
+    clock.line:SetText(count and BN.Speak("%d of %d dungeons done", count, all or 10) or "Until the next dungeon lets you in")
+  else
+    clock.time:Set(0, 0.35, 1, 0.5)
+    clock.line:SetText(UnitLevel("player") < 80 and "Counts from level 80 on" or BN.Speak("%d of %d done, the next one is free", count or 0, all or 10))
+  end
+
+  local says = Casino.News()
+
+  news:SetText(says or "")
+  UI.Show(owes, not says)
+  ask:Look(Casino.Broke() and "main" or "plain")
+end
+
+local function Build(frame)
+  local head = UI.Box(frame, 0, 0, WIDE, HEAD - 6, 0.8, 0.3)
+
+  UI.Art(head, "Cowpie", 7, -6, 37, 37)
+  purse = UI.Line(head, "GameFontNormalLarge", 50, -6, 190)
+  owes = UI.Line(head, "GameFontHighlightSmall", 50, -27, 230)
+  news = UI.Line(head, "GameFontHighlightSmall", 50, -27, 300)
+  news:SetTextColor(0.56, 0.86, 0.6)
+
+  local own = CreateFrame("Frame", nil, head)
+
+  own:SetPoint("TOPLEFT", 6, 0)
+  own:SetWidth(240)
+  own:SetHeight(HEAD - 6)
+  own:EnableMouse(true)
+  frame.own = own
+  UI.Tip(own, function() return BN.Plural(Casino.Chips(), "cowpie") end, function()
+    return BN.Speak("The most that you ever had: %s. Finished dungeons and raids bring you more, and for everything else there's Moophisto. They're only for this page: nobody can buy, sell or trade them, and they have "
+      .. "nothing to do with gold.", BN.Number(Casino.Peak()))
+  end)
+
+  -- the clock, right in the middle
+  clock = UI.Box(head, 302, -3, 356, HEAD - 12, 1, 0.8)
+  clock.back:SetTexture(0.03, 0.02, 0.035, 1)
+
+  local title = UI.Line(clock, "GameFontNormal", 12, -7, 208)
+
+  title:SetText("Dungeon Lockout Countdown")
+  title:SetTextColor(1, 0.72, 0.35)
+  clock.line = UI.Line(clock, "GameFontHighlightSmall", 12, -24, 208)
+  clock.time = UI.Clocks(clock, 230, -4, DIGIT, TALL)
+  clock:EnableMouse(true)
+  clock:SetScript("OnMouseUp", function() BN.Countdown.Switch() end)
+  UI.Tip(clock, "Dungeon Lockout Countdown", "At level 80 there are ten dungeons an hour for your whole account. When they're done, this counts down until the next one lets you in, and a small note tells you. A click puts it on your screen, too, and another one takes it away again.")
+
+  ask = UI.Button(head, "Ask Moophisto", WIDE - 292, -11, 136, function() Go("tab") end, "plain", 26)
+  UI.Tip(ask, "Ask Moophisto", "Only he can give you more cowpies. It goes on your tab with him, and that's how one becomes a Moogenerate.")
+  go = UI.Button(head, "To the dungeons", WIDE - 150, -11, 140, Casino.Leave, "plain", 26)
+  UI.Tip(go, "To the dungeons", "Closes this page. Moovelong goes on by itself, and without it the dungeon finder opens.")
+
+  tabs = UI.Choice(frame, 0, -HEAD, TABLES, function() return at end, Go, 26, true)
+
+  for _, one in ipairs(TABLES) do
+    local name = one[1]
+    local body = CreateFrame("Frame", nil, frame)
+
+    body:SetPoint("TOPLEFT", 0, -HEAD - TABS)
+    body:SetWidth(VIEW)
+    body:SetHeight(ROWS[name] and GAME or HIGH - HEAD - TABS)
+    body:Hide()
+    frames[name] = body
+
+    if not BN.Safe(View(name).build, body) then
+      body.failed = true
+    end
+
+    if ROWS[name] then
+      Casino.Row(body, name, 0, -GAME - 6, VIEW)
+    end
+  end
+
+  Casino.Talk(frame, VIEW + 10, -HEAD - TABS, TALK, HIGH - HEAD - TABS)
+  frame:SetScript("OnShow", Guests.Enter)
+  frame:SetScript("OnHide", function()
+    if at and View(at).leave then
+      View(at).leave()
+    end
+
+    Guests.Leave()
+  end)
+
+  if frame:IsVisible() then
+    Guests.Enter()
+  end
+end
+
+local function Refresh()
+  tabs:Refresh()
+
+  for index, one in ipairs(TABLES) do
+    tabs.buttons[index]:Words(Words(one[1], one[2]))
+    UI.Show(frames[one[1]], one[1] == at)
+  end
+
+  View(at).refresh()
+
+  if ROWS[at] then
+    Casino.RowRefresh(at)
+  end
+
+  Casino.TalkRefresh()
+  Head()
+end
+
+BN.Page({ name = "casino", title = "Cowsino For Moogenerates", plain = "kills time until the next dungeon", moo = 17, hat = "casino", big = { WIDE + 28, HIGH + 58 },
+  tip = "The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, slots and poker, for cowpies that nobody can buy or trade.",
+  build = Build, refresh = Refresh,
+  show = function(more)
+    Casino.Visit()
+    Go(View(more or "") and more or at or View(BN.opt.cowstab or "") and BN.opt.cowstab or "floor")
+  end,
+  running = function() return BN.Poker.Where() ~= nil end,
+  parts = function()
+    local parts = at and View(at).parts and View(at).parts() or {}
+    local talk = Casino.TalkParts()
+
+    parts.tabs, parts.count, parts.clock, parts.go, parts.asking, parts.tab, parts.talk, parts.say = tabs and tabs.buttons, purse and purse:GetParent(), clock, go, ask, at, talk.box, talk.input
+
+    parts.timer = BN.Countdown.Shown() and BN.Countdown.Frame() or nil
+
+    for index, one in ipairs(TABLES) do
+      parts["tab" .. one[1]] = tabs and tabs.buttons[index]
+    end
+
+    return parts
+  end })
+
+BN.Start(function()
+  -- the clock ticks
+  BN.Every(0.5, function()
+    if BN.PageOpen("casino") and at then
+      BN.Safe(Head)
+    end
+  end)
+end)

@@ -1,6 +1,6 @@
--- Setups: everything that a character at level 80 has, for a bigger picture of what works. Echoes, talents, glyphs, affixes, gear with its enchants and
--- gems, stats, the path through the skill tree, the Torment and the prestige. Each player with this addon gives his and gets those of the others, first
--- of all for his own class. Whoever switches that off in the settings neither gives nor gets.
+-- Setups: everything that a character has, for a bigger picture of what works. Echoes, talents, glyphs, affixes, gear with its enchants and gems, stats, the path through the skill tree, the Torment and the
+-- prestige. Everybody who plays with this addon gives his and gets those of the others, first of all for his own class. That's what one gives for all the builds that one gets, so there's no switch for it, and the
+-- settings say so. Those at level 80 with a whole set of Echoes are what the addon learns from. Whoever still levels shares, too, and shows up in the list of everybody's builds, see PageFriends.lua.
 --
 -- In the hidden channel there's only one short line when somebody comes in, one when his setup has changed, and one in half an hour for those who came later.
 -- The setup itself goes from one player to another as a whisper between the two addons, once, and stays here for the next time.
@@ -11,10 +11,13 @@ local floor, max, min, random = math.floor, math.max, math.min, math.random
 local format, gmatch, match, sub = string.format, string.gmatch, string.match, string.sub
 
 local FULL = 80                         -- only at this level
-local KEPT, OTHERS = 40, 12             -- setups that are kept of your class, and of each other one
+local EARLY, FEW = 10, 5                -- from this level on somebody who still levels tells his, and with so many Echoes
+local KEPT, OTHERS = 60, 30             -- setups that are kept of your class, and of each other one
+local YOUNG, SHORT = 12, 10 * 86400     -- those of players who still level, for each class, and for how long
 local OLD = 45 * 86400                  -- and for how long
-local EVERY = 45                        -- seconds between two that are asked for
+local EVERY = 20                        -- seconds between two that are asked for
 local CALM = 240                        -- a change has to be this old, so that trying something out isn't told
+local GROWS = 1200                      -- while somebody levels something changes all the time, so that's only told so often
 local LATER = 1800                      -- seconds until somebody who hasn't answered is asked again
 local AGAIN, EACH = 1800, 6             -- seconds until the line is said again, and more of them for every player that's known
 local WHOLE = 60                        -- fewer Echoes than that aren't a setup yet
@@ -25,7 +28,7 @@ local Setups = {}
 
 BN.Setups = Setups
 
-local heard = {}                        -- name -> { class, torment, level, prestige, at }
+local heard = {}                        -- name -> { class, torment, level, prestige, at, char = the level of somebody who still levels }
 local tried = {}                        -- name -> when he was asked
 local mine                              -- { code, sum, since = when it became like that, told = the time in our line }
 local lookedAt, askedAt, sayAt = -9999, -9999, 0
@@ -35,6 +38,13 @@ local function Store()
   BN.db.setups = type(BN.db.setups) == "table" and BN.db.setups or {}
 
   return BN.db.setups
+end
+
+-- the same for those who still level
+local function Small()
+  BN.db.young = type(BN.db.young) == "table" and BN.db.young or {}
+
+  return BN.db.young
 end
 
 -- the Torment that you're in, 0 for Normal
@@ -155,16 +165,12 @@ end
 
 -- your own one, the same that the others get
 function Setups.Code()
-  return BN.opt.setup and mine and mine.code or nil
+  return mine and mine.code or nil
 end
 
--- For somebody who asks you: the whole setup, or what you have so far while you level. The second value is false when you don't share at all.
+-- For somebody who asks you: the whole setup, or what you have so far while you level
 function Setups.Answer()
-  if not BN.opt.setup then
-    return nil, false
-  end
-
-  return Setups.Code() or Make(true), true
+  return Setups.Code() or Make(true)
 end
 
 -- a text like that from somebody else: { torment, char = his level, level = that of his gear, prestige, stats = { str = 1847, ... }, path, boss, mobs = what he presses, bar, push, farm = his
@@ -204,7 +210,7 @@ function Setups.Read(code)
   end
 
   one.push, one.farm = ReadFeats(feats)
-  one.gear, read[code] = one.build.gear, one
+  one.gear, one.code, read[code] = one.build.gear, code, one
 
   return one
 end
@@ -213,7 +219,7 @@ end
 function Setups.List(class)
   local list = {}
 
-  if not BN.opt or not BN.opt.setup or not BN.db then
+  if not BN.db then
     return list
   end
 
@@ -265,6 +271,41 @@ function Setups.Count(class)
   return #Setups.List(class or BN.class)
 end
 
+-- Everybody whose setup is known, those who still level, too: the same as above, for one class or for all of them
+function Setups.Everybody(class)
+  local list = {}
+
+  for one in pairs(BN.CLASSES) do
+    if not class or class == one then
+      local there = {}
+
+      for _, setup in ipairs(Setups.List(one)) do
+        list[#list + 1], there[setup.by] = setup, true
+      end
+
+      for name, kept in pairs(type(Small()[one]) == "table" and Small()[one] or {}) do
+        local setup = not there[name] and type(kept) == "table" and type(kept[2]) == "string" and Setups.Read(kept[2])
+
+        if setup and setup.build.class == one then
+          setup.by, setup.at = name, tonumber(kept[1]) or 0
+          list[#list + 1] = setup
+        end
+      end
+    end
+  end
+
+  return list
+end
+
+-- has this player said something since you've come in, and not left?
+function Setups.Here(name)
+  return heard[name] ~= nil
+end
+
+BN.Channel.OnLeft(function(name)
+  heard[name] = nil
+end)
+
 -- is it one of those that others can learn from?
 local function Whole(setup)
   local count = 0
@@ -276,31 +317,43 @@ local function Whole(setup)
   return setup.char >= FULL and count >= WHOLE
 end
 
--- Keeps what somebody has told. Returns whether it's a whole setup that shows up in the list.
-function Setups.Keep(name, class, at, code)
-  local store, setup = Store(), Setups.Read(code)
-
-  if not setup or not Whole(setup) then
-    return false
-  end
-
+-- one more into such a list, and the ones that are too old, or too many, go
+local function Into(store, class, name, at, code, most, old)
   local list, names = type(store[class]) == "table" and store[class] or {}, {}
 
   store[class], list[name] = list, { at, code }
 
   for one, kept in pairs(list) do
-    if type(kept) ~= "table" or time() - (tonumber(kept[1]) or 0) > OLD then
+    if type(kept) ~= "table" or time() - (tonumber(kept[1]) or 0) > old then
       list[one] = nil
     else
       names[#names + 1] = { one, tonumber(kept[1]) or 0 }
     end
   end
 
-  -- the oldest ones go
   table.sort(names, function(a, b) return a[2] > b[2] end)
 
-  for index = (class == BN.class and KEPT or OTHERS) + 1, #names do
+  for index = most + 1, #names do
     list[names[index][1]] = nil
+  end
+end
+
+-- Keeps what somebody has told. Returns whether it's a whole setup that others can learn from.
+function Setups.Keep(name, class, at, code)
+  local setup = Setups.Read(code)
+
+  if not setup or #setup.build.echoes == 0 then
+    return false
+  elseif not Whole(setup) then
+    Into(Small(), class, name, at, code, YOUNG, SHORT)
+
+    return false
+  end
+
+  Into(Store(), class, name, at, code, class == BN.class and KEPT or OTHERS, OLD)
+
+  if type(Small()[class]) == "table" then
+    Small()[class][name] = nil
   end
 
   BN.Know.Forget()
@@ -308,40 +361,56 @@ function Setups.Keep(name, class, at, code)
   return true
 end
 
+-- "set" for a whole one, and "one" with the level in front for somebody who still levels. Older versions only know the first.
 local function Line()
   local one = Setups.Code() and Setups.Read(mine.code)
 
-  return one and format("set;%s%s;%d;%d;%d;%d;?", match(mine.code, "BULL1:[^:]*:(%w)"), sub(one.build.role or "m", 1, 1), one.torment, one.level, one.prestige, mine.told) or nil
+  return one and format("%s%s%s;%d;%d;%d;%d;?", mine.whole and "set;" or format("one;%d;", one.char), match(mine.code, "BULL1:[^:]*:(%w)"), sub(one.build.role or "m", 1, 1), one.torment, one.level, one.prestige,
+    mine.told) or nil
 end
 
-BN.Channel.On("set", function(rest, sender)
+local function Heard(rest, sender, char)
   local letters, torment, level, prestige, at = match(rest, "^(%a%a);(%d+);(%d+);(%d+);(%d+);")
   local build = letters and BN.ReadBuild(format("BULL1:x:%sf%s:::::::::", sub(letters, 1, 1), sub(letters, 2, 2)))
 
-  if build and BN.opt.setup then
-    heard[sender] = { class = build.class, torment = tonumber(torment), level = tonumber(level), prestige = tonumber(prestige), at = min(time() + 86400, tonumber(at)) }
+  if build then
+    heard[sender] = { class = build.class, torment = tonumber(torment), level = tonumber(level), prestige = tonumber(prestige), at = min(time() + 86400, tonumber(at)), char = char }
+  end
+end
+
+BN.Channel.On("set", Heard)
+BN.Channel.On("one", function(rest, sender)
+  local char, more = match(rest, "^(%d%d?);(.*)$")
+
+  if char then
+    Heard(more, sender, tonumber(char))
   end
 end)
 
--- One that isn't here yet, or that has changed: your own class first, then a few of the others, and always the highest Torment first.
+local function Size(store, class)
+  local count = 0
+
+  for _ in pairs(type(store[class]) == "table" and store[class] or {}) do
+    count = count + 1
+  end
+
+  return count
+end
+
+-- One that isn't here yet, or that has changed: your own class first, then the others, always the highest Torment first, and at the end those who still level.
 local function Next()
   local best, most
   local sizes = {}
 
-  for class, list in pairs(Store()) do
-    sizes[class] = 0
-
-    for _ in pairs(type(list) == "table" and list or {}) do
-      sizes[class] = sizes[class] + 1
-    end
-  end
-
   for name, one in pairs(heard) do
-    local list = type(Store()[one.class]) == "table" and Store()[one.class] or {}
-    local kept, mine = list[name], one.class == BN.class
-    local worth = one.torment + (mine and 1000 or 0)
+    local store, own = one.char and Small() or Store(), one.class == BN.class
+    local kept = type(store[one.class]) == "table" and store[one.class][name]
+    local key = one.class .. (one.char and "small" or "")
+    local worth = one.torment + (own and 1000 or 0) - (one.char and 5000 or 0)
 
-    if GetTime() - (tried[name] or -9999) > LATER and (not kept and (mine or (sizes[one.class] or 0) < OTHERS) or kept and (tonumber(kept[1]) or 0) < one.at) and (not best or worth > most) then
+    sizes[key] = sizes[key] or Size(store, one.class)
+
+    if GetTime() - (tried[name] or -9999) > LATER and (not kept and sizes[key] < (one.char and YOUNG or own and KEPT or OTHERS) or kept and (tonumber(kept[1]) or 0) < one.at) and (not best or worth > most) then
       best, most = name, worth
     end
   end
@@ -349,26 +418,40 @@ local function Next()
   return best
 end
 
+-- What there is of yours right now: the code, and whether it's a whole one
+local function Now()
+  local code = Make()
+
+  if code then
+    return code, true
+  end
+
+  local _, all = BN.Echoes.Mine()
+
+  return UnitLevel("player") >= EARLY and all >= FEW and Make(true) or nil, false
+end
+
 -- looks at your own setup now and then
 local function Look()
-  local code = Make()
+  local code, whole = Now()
 
   if not code then
     mine = nil
   elseif not mine or mine.code ~= code then
     local first = mine == nil
+    local last = BN.me.setup
 
-    mine = { code = code, since = GetTime(), told = first and BN.me.setup and BN.me.setup[1] == #code and BN.me.setup[2] or nil }
+    mine = { code = code, whole = whole, since = GetTime(), told = first and last and last[1] == #code and last[2] or nil }
   end
 
-  if mine and not mine.told and GetTime() - mine.since > CALM then
+  if mine and not mine.told and GetTime() - mine.since > CALM and (mine.whole or time() - (BN.me.setup and tonumber(BN.me.setup[2]) or 0) > GROWS) then
     mine.told, sayAt = time(), 0
     BN.me.setup = { #mine.code, mine.told }
   end
 end
 
 function Setups.Work()
-  if not BN.opt.setup or UnitAffectingCombat("player") then
+  if UnitAffectingCombat("player") then
     return
   end
 

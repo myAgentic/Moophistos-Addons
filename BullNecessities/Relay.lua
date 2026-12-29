@@ -75,10 +75,6 @@ local function Line()
 end
 
 BN.Channel.On("t", function(rest)
-  if not BN.opt.setup then
-    return
-  end
-
   for entry in gmatch(rest, "([^;]+);") do
     local letter, role, day, name, tree, glyphs = match(BN.Channel.Unsober(entry), "^(%l)(%l)(%d%d%d%d%d),([^,%c|:]+),(%w*),(%w*)$")
 
@@ -113,7 +109,7 @@ local function Shape()
 end
 
 local function Work()
-  if not BN.opt.setup or UnitIsAFK("player") then
+  if UnitIsAFK("player") then
     return
   end
 

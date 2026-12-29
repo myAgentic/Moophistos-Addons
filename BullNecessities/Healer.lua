@@ -210,6 +210,7 @@ local AGE = { "outland", "northrend" }
 local EASY = { [109] = "Easier and quicker than Maraudon." }
 local FIRST, FIRST_TIL = 36, 19         -- the guide begins with the Deadmines, up to this level a healer has the contract for them
 local THEN, THEN_TIL = 33, 40           -- and goes on with Stranglethorn Vale, that's the number of its area
+local GEM = 500                         -- the Sunken Temple goes before all others while its best quest is open, see Gem.lua
 local LATER = 1e-6                      -- what isn't taken unless you choose it
 local FINDER, WALK = 15, 3000           -- below this level no dungeons, and no contract that's more yards away than this
 local SOON, FULL = 1, 0.8               -- so many levels before its end a contract comes first if two bring the same, and not when your last level is that full
@@ -332,6 +333,13 @@ function Healer.Rate(one)
 
     note = Healer.Warning(one) or missing or EASY[dungeon.id]
     tie = missing and -20 or EASY[dungeon.id] and 5 or 0
+
+    -- one that's worth more than its bonus says
+    if BN.Gem.For(dungeon) then
+      bonus, note = bonus + GEM, "Do this one for the green gem in there!"
+    elseif BN.Gem.Early(dungeon) then
+      note = "At level 48 its green gem is worth a lot."
+    end
   else
     local zone = BN.ZoneByArea(one.zoneId)
     local crowd = zone and BN.Crowd(zone, level)
@@ -574,7 +582,7 @@ function BN.Dungeons()
         names[#names + 1] = BN.Plain(name)
       end
 
-      dungeons[map] = { id = map, name = one[1], names = names, map = one[3], x = one[4], y = one[5], level = one[6], age = one[7], hint = one[8], short = SHORT[map] }
+      dungeons[map] = { id = map, name = one[1], names = names, map = one[3], x = one[4], y = one[5], level = one[6], age = one[7], hint = one[8], short = SHORT[map], stone = BN.GATES[map] }
     end
 
     FinderLevels(dungeons)

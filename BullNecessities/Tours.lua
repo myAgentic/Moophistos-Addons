@@ -32,11 +32,6 @@ local function Barn(name)
   return function() BN.OpenPage("stable", name) end
 end
 
--- opens one of the games of the Cowsino
-local function Bet(name)
-  return function() BN.OpenPage("casino", name) end
-end
-
 -- somebody has clicked another build, or the same one again
 local function Clicked(_, before)
   before.looked = before.looked or { BN.TomesLooking() }
@@ -91,7 +86,7 @@ BN.TOURS = {
     { page = "chat", at = { "talk" }, title = "Moo Chat", text = "Whispers, guild, group, world and trade in one window, with quick emotes at its side. It fixes your typos and can take the place of the game's own chat." },
     { page = "chat", at = { "others", "talk" }, title = "Three with a window of their own", text = "MooRanks for your guild's ranks. Professions with one queue for all of your characters. And Moophisto's Tradesman Panel: auction house, tomes, DP "
       .. "market, services, mail and Moo's Piggy Bank." },
-    { page = "casino", at = { "tabs" }, title = "Cowsino", text = "Roulette, blackjack, slots and poker for free chips, for the time in which no dungeon lets you in. It has nothing to do with gold." },
+    { page = "casino", at = { "tabs" }, title = "Cowsino", text = "Roulette, blackjack, slots and poker for free cowpies, for the time in which no dungeon lets you in. It has nothing to do with gold." },
     { page = "stable", at = { "tabs" }, title = "Moo's Stable", text = "Your mounts and companions, where the missing ones come from, and your prestige." },
     { at = { "dots" }, title = "More windows", text = "Behind the three dots: friends and guild with everybody's build, Moomog for the looks of your gear, the ash tree, the affix forge, prestige, vendors and all banks as one bag. "
       .. "They also come up by themselves, in the place of the old windows." },
@@ -276,18 +271,6 @@ BN.TOURS = {
     { at = { "emotes" }, skip = function() return not BN.opt.emotes end, title = "Quick emotes", text = "A click does one. The arrow next to it picks another one for that place, and \"Add\" makes room for more." },
     { at = { "ticks" }, title = "What it may do", text = "\"Hide the game's own chat\" makes this the only one: then it stays on your screen, and you see the game through it while you don't write." },
     { at = { "small" }, title = "The small window", text = "The same, in a window that you can leave open while you play. Pull at its lower right corner for another size." },
-  } },
-  { name = "casino", title = "Cowsino: free chips while you wait", page = "casino", steps = {
-    { at = { "count" }, title = "Your chips", text = "Everybody begins with 1,000. You get 100 for each dungeon, 1,000 for a raid, 500 when an hour is full, and 500 with the first visit of a day. One purse for all of your characters. "
-      .. "They're only for this page: nobody can buy, sell or trade them, and they have nothing to do with gold." },
-    { at = { "clock" }, title = "The clock of the dungeons", text = "At level 80 ten dungeons an hour are all that's possible. When you've done them, a small note offers this page, this line counts down, and another note says when the next one is free." },
-    { at = { "table" }, start = Bet("roulette"), title = "Roulette", text = "Pick a chip below, then click a number, a color or a dozen. A right-click takes a chip back. A number pays 35 to 1, everything in the lowest row 1 to 1." },
-    { at = { "go" }, title = "Spin", text = "The wheel turns, and the ball says who's right. \"Same again\" puts the same chips down once more and spins right away." },
-    { at = { "table" }, start = Bet("blackjack"), title = "Blackjack", text = "Come closer to 21 than Moophisto, but not above it. Kings, queens and jacks count 10, an ace 1 or 11. He has to take cards until he has 17." },
-    { at = { "reels" }, start = Bet("slots"), title = "Slots", text = "Three reels and five lines. The same hat three times in a line pays what stands beside it, for each chip on that line. \"By itself\" pulls until you stop it." },
-    { at = { "own", "table" }, start = Bet("poker"), title = "Poker", text = "Pick how high you play, and press Play. Four cows sit down with you, and alone with them you have all the time in the world." },
-    { at = { "list", "leave" }, title = "With other players", text = "Everybody with this addon can open a table, and the open ones are listed here. Who sits down gets the seat of a cow. With others at the table each of you has 25 seconds for a move." },
-    { at = { "ranks" }, title = "What beats what?", text = "All hands from the best to the worst, each with an example. At the table a line always says what you have." },
   } },
   { name = "stable", title = "Moo's Stable: mounts, companions and prestige", page = "stable", steps = {
     { at = { "tabs" }, title = "Three tabs", text = "Your mounts, your companions, and your prestige. The number says how many you have, and how many there are." },

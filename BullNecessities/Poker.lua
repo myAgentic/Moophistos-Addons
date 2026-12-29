@@ -92,7 +92,7 @@ local function Pay(seat, chips)
 end
 
 -- The next hand. false when there are less than two with chips.
-function Game:Start()
+function Game:Start(deck)
   if self.phase ~= 0 or self:Count(Ready) < 2 then
     return false
   end
@@ -112,8 +112,7 @@ function Game:Start()
   local small = two and self.button or self:After(self.button, Ready)
   local big = self:After(small, Ready)
 
-  self.deck = Cards.Deck()
-  self.whole = Cards.Codes(self.deck)
+  self.deck = deck or Cards.Deck()
 
   -- one card for everybody, and then the second one, from the seat after the button on
   for card = 1, 2 do

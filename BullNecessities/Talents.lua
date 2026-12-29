@@ -222,6 +222,24 @@ function Talents.Short(text)
   return format("%d/%d/%d", a, b, c), a + b + c
 end
 
+-- "Fire": the tree that most points of a build are in, or nil when nobody knows
+function Talents.Main(build)
+  local ranks = build.talents and Read(build.talents)
+  local best, most = nil, 0
+
+  for tab = 1, ranks and TREES or 0 do
+    local sum = Sum(ranks[tab])
+
+    if sum > most then
+      best, most = tab, sum
+    end
+  end
+
+  local text = best and BN.TALENT_TREES and BN.TALENT_TREES[build.class] and BN.TALENT_TREES[build.class][best]
+
+  return text and (gsub(match(text, "^([^/]*)/") or "", "_", " ")) or nil
+end
+
 -- with a number for each talent of the trees, and none higher than the game allows
 local function Fit(ranks, class)
   local fit = {}

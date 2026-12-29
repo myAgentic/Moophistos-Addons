@@ -3,7 +3,7 @@
 
 local _, BN = ...
 
-local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
+local abs, ceil, floor, max, min, sqrt = math.abs, math.ceil, math.floor, math.max, math.min, math.sqrt
 local gsub = string.gsub
 
 local UI = {}
@@ -1227,6 +1227,32 @@ function UI.Body(window)
   window.body = body
 
   return body
+end
+
+-- Puts a texture between two points, turned like the line between them. Its picture is a line from the left to the right with nothing at its rim, so
+-- what lies outside of it stays empty.
+function UI.Stretch(line, board, x1, y1, x2, y2, wide)
+  local dx, dy = x2 - x1, y2 - y1
+  local long = sqrt(dx * dx + dy * dy)
+
+  if long < 0.5 then
+    line:Hide()
+    return
+  end
+
+  local c, s = dx / long, dy / long
+  local w, h = (abs(dx) + wide * abs(s)) / 2, (abs(dy) + wide * abs(c)) / 2
+
+  -- a corner of the box around the line, as a place in its picture
+  local function U(x, y) return 0.5 + (x * c + y * s) / long end
+  local function V(x, y) return 0.5 - (y * c - x * s) / wide end
+
+  line:SetTexCoord(U(-w, h), V(-w, h), U(-w, -h), V(-w, -h), U(w, h), V(w, h), U(w, -h), V(w, -h))
+  line:SetWidth(2 * w)
+  line:SetHeight(2 * h)
+  line:ClearAllPoints()
+  line:SetPoint("CENTER", board, "CENTER", (x1 + x2) / 2, (y1 + y2) / 2)
+  line:Show()
 end
 
 -- three short lines across the lower right corner, to pull at

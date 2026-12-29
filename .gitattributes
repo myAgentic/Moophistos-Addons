@@ -2,3 +2,5 @@
 *.tga binary
 *.png binary
 *.zip binary
+*.blp binary
+*.jpg binary

@@ -192,7 +192,7 @@ local function Door(number, name)
   local raid = BN.RAIDS[number or 0]
 
   if raid then
-    return { map = raid[2], x = raid[3], y = raid[4], name = raid[1], hint = raid[5] }
+    return { map = raid[2], x = raid[3], y = raid[4], name = raid[1], hint = raid[5], stone = BN.GATES[number] }
   end
 
   return BN.Dungeon(number, name)
@@ -938,9 +938,9 @@ function door.Saves(id)
   return BN.db and BN.db.saved and BN.Belt.ReasonOf(id) or nil
 end
 
--- does the pointer have the button for what waits to be disenchanted?
+-- Does the pointer have the button for what waits to be disenchanted? Whoever has switched that popup off doesn't want the panel's either.
 function door.Dusts()
-  return BN.opt and BN.opt.strip and true or false
+  return BN.opt and (BN.opt.strip or not BN.opt.dustask) and true or false
 end
 
 -- the question in the world or guild chat for affixes. family: Ebonhold's number of one, or nil for all that the build wants that you follow

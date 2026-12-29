@@ -21,9 +21,9 @@
 -- a word leaves it alone, so older versions get along with newer ones.
 --
 -- What's saved with an addon's settings, for EbonForge to show: sketch2 = the numbers for all players so far (sketch without the 2 is from the first version),
--- live = { at, B, F, M, T }: how many had each addon the last time that somebody was listening here.
+-- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
-local VERSION = 6
+local VERSION = 8
 
 local old = _G.MooHerd
 
@@ -47,7 +47,7 @@ local GAP = 3                           -- seconds between two lines of yours
 local SHARE = 60                        -- and between two of the long ones
 local PAUSE = 300                       -- nobody has to say the long ones of an addon again before that
 local NOTE = 60                         -- and between two notes of how many are there
-local LETTERS = { "B", "F", "M", "T" }  -- Bull Necessities, Frostveil Finder, MooRanks, the Tradesman Panel
+local LETTERS = { "B", "C", "F", "M", "T" }     -- Bull Necessities, Dungeon Lockout Countdown, Frostveil Finder, MooRanks, the Tradesman Panel
 local PARTS = 256                       -- the guess is made from so many numbers
 local HALF = 8388608
 local TALL = 16                         -- one of 65,536 players has a higher number than that
@@ -62,6 +62,7 @@ local LASTS = 7200                      -- seconds that such a name counts
 local STALE = 14 * 86400                -- seconds until a new version that nobody speaks of any more is forgotten
 local SETTLE = 40                       -- seconds after the login until the chat says that there's a new version
 local ROWS = 5                          -- so many people with an old version show at once
+local SIGN, LISTED = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew", 8   -- the sign for them at the bottom of a window, and so many of their names in its tooltip
 local ABC = "ABCDEFGHIJKLMNOPQRTUVWXYZabcdefghijklmnopqrtuvwxyz0123456789+-*/"      -- no s: a drunken character makes sh out of it
 
 local herd = type(old) == "table" and old or { addons = {}, order = {} }
@@ -1502,6 +1503,54 @@ local function Link(parent, text, color, run, title, words)
   return link
 end
 
+-- A small sign for people with an old version, and how many they are. The tooltip has their names.
+local function Alert(parent)
+  local alert = CreateFrame("Button", nil, parent)
+
+  alert:SetHeight(14)
+  alert.sign = alert:CreateTexture(nil, "OVERLAY")
+  alert.sign:SetTexture(SIGN)
+  alert.sign:SetWidth(15)
+  alert.sign:SetHeight(15)
+  alert.sign:SetPoint("LEFT")
+  alert.label = alert:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  alert.label:SetPoint("LEFT", 17, 0)
+  alert.list = {}
+  alert:SetScript("OnClick", function() herd:Update() end)
+  alert:SetScript("OnEnter", function(self)
+    local list = self.list
+
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:SetText(list[2] and format(Speak("%d people you know have an old version"), #list) or format(Speak("%s has an old version"), list[1] and list[1].name or "?"))
+
+    for index = 1, min(#list, LISTED) do
+      GameTooltip:AddDoubleLine(list[index].name, (NAMES[list[index].letter] or "") .. " " .. list[index].version, 1, 1, 1, 0.72, 0.68, 0.64)
+    end
+
+    if #list > LISTED then
+      GameTooltip:AddLine(format(Speak("and %d more"), #list - LISTED), 1, 1, 1)
+    end
+
+    GameTooltip:AddLine(Speak("Click to tell them about the new one."), 1, 0.82, 0, 1)
+    GameTooltip:Show()
+  end)
+  alert:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+  function alert:Fill(list)
+    self.list = list
+
+    if list[1] then
+      self.label:SetText(tostring(#list))
+      self:SetWidth(19 + self.label:GetStringWidth())
+      self:Show()
+    else
+      self:Hide()
+    end
+  end
+
+  return alert
+end
+
 function herd:Footer(parent, letter)
   local footer = CreateFrame("Frame", nil, parent)
 
@@ -1521,6 +1570,8 @@ function herd:Footer(parent, letter)
   footer.count:SetPoint("LEFT")
   footer.news = Link(footer, "", { 1, 0.82, 0 }, function() herd:Update() end, "New versions", "Players with this addon tell each other which version they have. Click for the link, and for people you know who have an old one.")
   footer.news:SetPoint("LEFT")
+  footer.alert = Alert(footer)
+  footer.alert:SetPoint("LEFT", footer.count, "RIGHT", 12, 0)
   footer.ideas = Link(footer, "Ideas or bugs?", { 0.72, 0.68, 0.64 }, function() herd:Ideas() end, "Ideas or bugs?", "Message Moophisto on Discord: " .. DISCORD)
   footer.ideas:SetPoint("RIGHT")
   footer.tip = Link(footer, "Tip the creator", { 0.72, 0.68, 0.64 }, function() herd:Tip() end, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
@@ -1529,20 +1580,11 @@ function herd:Footer(parent, letter)
   function footer:Refresh()
     -- what's a module of the suite hears of the suite
     local version = herd:News(addons.B and "B" or letter)
-    local behind = version and {} or Behind()
-    local words_ = version and format(Speak("Version %s is out!"), version) or behind[2] and format(Speak("%d people you know have an old version"), #behind) or behind[1] and format(Speak(
-      "%s has an old version"), behind[1].name) or ""
 
-    -- a new version is more important than how many there are, and people with an old one get the place next to it
+    -- a new version is more important than how many there are, and people with an old one are only a sign next to that
     self.count:Write(not version and addons[letter] and herd:Words(letter) or "")
-    self.news:Write(words_)
-    self.news:ClearAllPoints()
-
-    if version then
-      self.news:SetPoint("LEFT")
-    else
-      self.news:SetPoint("LEFT", self.count, "RIGHT", 14, 0)
-    end
+    self.news:Write(version and format(Speak("Version %s is out!"), version) or "")
+    self.alert:Fill(version and {} or Behind())
     self.tip:Write("Tip the creator")
     self.ideas:Write("Ideas or bugs?")
   end

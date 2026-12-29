@@ -365,7 +365,7 @@ local function Send()
   local one = { title = draft.title or "", text = draft.text or "", link = draft.link or "", days = draft.days or 7, aim = draft.aim and BN.VERSION or "" }
 
   UI.Ask("Send this to everybody?", format("\"%s\" goes to %s. Whoever comes online later gets it from the others. You can take it back, but not from those who have read it already.", one.title,
-    draft.aim and format("everybody with a version before %s", BN.VERSION) or "everybody who plays with Bull Necessities by Moophisto"), "Send it", function()
+    draft.aim and format("everybody with a version before %s", BN.VERSION) or "everybody who plays with Bull Necessities by Moophisto, and with the timer alone"), "Send it", function()
     local ok, why = Bell.Ring(one, function(done)
       Word(done and "It's on its way." or "That didn't work. Try it again.", not done)
 

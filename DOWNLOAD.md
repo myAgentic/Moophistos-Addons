@@ -4,7 +4,8 @@ You're probably here because one of Moophisto's addons has a new version. Here i
 
 | Addon | Newest version |
 |---|---|
-| **Bull Necessities by Moophisto,** the all-in-one addon (beta). Has the other three as modules | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **Bull Necessities by Moophisto,** the all-in-one addon (beta). Has the other four as modules | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **Only Dungeon Lockout Countdown,** with the Cowsino (beta, new) | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
 | **Only Frostveil Finder** | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
 | **Only Moophisto's Tradesman Panel** | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **Only MooRanks** | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
@@ -12,12 +13,12 @@ You're probably here because one of Moophisto's addons has a new version. Here i
 **By hand:**
 
 1. Close the game.
-2. Delete the addon's old folder in `Interface\AddOns`, and unzip the new one there. The suite has four folders. Your settings, prices and finds stay, because the game keeps them somewhere else.
+2. Delete the addon's old folder in `Interface\AddOns`, and unzip the new one there. The suite has five folders. Your settings, prices and finds stay, because the game keeps them somewhere else.
 3. Start the game. `/reload` isn't enough, the game only finds new files when it starts.
 
 ## Never do this by hand again: EbonForge
 
-**[EbonForge](https://github.com/myAgentic/Moophistos-Addons#ebonforge)** is a small program for Windows and Linux that does it for all of your Ebonhold addons, not only for these four.
+**[EbonForge](https://github.com/myAgentic/Moophistos-Addons#ebonforge)** is a small program for Windows and Linux that does it for all of your Ebonhold addons, not only for these five.
 
 - It installs addons with one click and keeps them up to date.
 - It looks into every download for things that don't belong into an addon, and says when two addons get in each other's way.

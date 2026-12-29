@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a casino with free chips for the time when no dungeon lets you in. Has the three addons below as modules | 1.4.0 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.0 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -17,9 +17,10 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.2 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.5 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.5 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
+| **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. Until then there's the Cowsino For Moogenerates | 1.0.0 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.3 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.7 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.6 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
 
@@ -33,7 +34,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 Use the download links in these tables, not the green Code button. That one gives you the whole project.
 
-**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder `FrostveilFinder`, `MoophistosTradesmanPanel` or `MooRanks`, or all four folders of the suite, into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
+**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder of the addon, or all five folders of the suite, into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
 
 ---
 
@@ -99,14 +100,13 @@ They come up by themselves. Each has a button that shows the old one, and a tick
 
 ![Moomog: Moophisto in the mirror, a whole set that he tries on, and the list with the armor sets of the game](docs/bull-moomog.png)
 
-### 🎰 Cowsino
+### 🎰 Dungeon Lockout Countdown, and the Cowsino For Moogenerates
 
-At level 80 ten dungeons an hour are all that's possible, and then you wait. This is for that time: a small note comes up after the tenth one, a clock counts down, and another note says when a dungeon is free again.
+At level 80, ten dungeons an hour are all that's possible, and then you wait. A small timer on your screen counts them and says when the next one lets you in. And to kill the time until then, there's the Cowsino: a floor that you walk around on with everybody else who has this addon, with roulette, blackjack, slots and poker for cowpies, never for gold. You only want the timer? One tick, and the Cowsino is gone.
 
-- **Roulette, blackjack, slots and poker** for free chips. Everybody begins with 1,000 and gets more for dungeons, raids and every day. Nobody can buy, sell or trade them, and there's no way to play for gold.
-- **Poker with cows, or with real players:** open a table, and everybody with this addon sees it in the list. After each hand everybody's addon checks that the cards were dealt fairly.
+It also comes alone, and [its own part of this page](#dungeon-lockout-countdown) has the details.
 
-![The Cowsino: roulette, blackjack against Moophisto, slots with his hats, and a poker table](docs/bull-cowsino.png)
+![The Cowsino: a wooden hall with a bar, a dance floor, tables and slot machines, and thirteen figures of players who walk around, talk and play](docs/cowsino-floor.jpg)
 
 ### 🧰 Tools
 
@@ -117,7 +117,9 @@ At level 80 ten dungeons an hour are all that's possible, and then you wait. Thi
 - **Every window as big as you like:** pull at its lower right corner. The settings have one size for all of them, too.
 - **The small bars in three looks:** Moophisto's pictures, simple icons, or just words. A right-click on the bull at the end of one switches between them.
 - **What you can spend, always in sight:** a small bar with your ashes, shards, orbs and essence. Drag it anywhere, and click a number to spend it.
-- **Modules:** [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
+- **Builds of everybody:** whoever plays with this addon shares what they play, and sees what all the others play. Moo Chat has a tab for them, with a search by name, class, Echo or affix. "Link in chat" puts a short link like `[Build: Milkshake, Fire Mage #K7F3QM]` into any chat.
+- **Ctrl-T takes you to Dalaran,** as long as that key does nothing else for you. The game's Key Bindings have room for any other one.
+- **Modules:** [Dungeon Lockout Countdown](#dungeon-lockout-countdown), [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
 
 ![The small bars with Moophisto's pictures, with simple icons and with words, and the one with ashes, shards, orbs and essence](docs/bull-bars.png)
 
@@ -130,13 +132,56 @@ At level 80 ten dungeons an hour are all that's possible, and then you wait. Thi
 - It needs Ebonhold's own addon, which comes with the game. Your other addons can stay. If one of them wants to take Echoes or buy the skill tree, too, it asks which one stays.
 - Places of creatures and drop chances are from the original game's database. Ebonhold has changed some, so they can be wrong.
 - Now and then Moophisto has a message for everybody who plays with it. Then a small note comes up, never during a fight, and it goes away by itself. Only he can send one, and the settings have a tick for it.
-- Players share builds and call boards through a hidden chat channel called `BullHerd`, and are counted through `MooHerd`. The messages come through that one, too. The settings switch off that others see what you play. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
+- Players share builds and call boards through a hidden chat channel called `BullHerd`: the name of your character, class, level, Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree, and what it presses in fights. Everybody who uses the addon shares that, there's no switch for it. Players are counted through `MooHerd`, and the messages come through that one, too. The Cowsino uses `MooCowsino` while its window is open. If you remove the addon, type `/leave BullHerd` and `/leave MooHerd` once.
 - `/bull help` lists all commands, and the README in the folder explains every page.
 - The names in these pictures are made up. In the game every item has its own picture, and Moomog's mirror shows your own character.
 
 ### Thanks to
 
 Alandessa, a contributor: the ideas for goals in the skill tree, and for cooldowns, prospecting, prisms and transmuting in the Tradesman Panel come from the addons CherryPicker, TransmuteHelper and IcyPrismHelper
+
+---
+
+## Dungeon Lockout Countdown
+
+![Dungeon Lockout Countdown, with the Cowsino For Moogenerates: a clock at 23:47, and behind it a hall with a neon sign and six figures, a black tauren with a dealer's visor in front](docs/dungeon-lockout-countdown.png)
+
+At level 80, ten dungeons an hour are all that your account can do on Ebonhold. Then the server locks you out, and you wait. This small addon counts them for you, shows how long it is until the next one lets you in, and says when it does. It works on its own. Bull Necessities by Moophisto has all of it, too, so with the suite you don't need it.
+
+> [!NOTE]
+> **This is a beta.** It's new, it's being actively updated, and some info might be wrong.
+
+### ⏱️ The timer
+
+- **Ten marks** show how many dungeons you've done in the last hour, with all of your characters together. When all ten are taken, big numbers count down.
+- **A small note with a sound** says when the next one lets you in, never in a fight.
+- Drag it anywhere, hold your mouse over it to see each of your runs, and right-click it to lock it, make it bigger or smaller, or hide it.
+
+![The timer three times: ten dungeons left, three left, and none left with 24 minutes and 10 seconds to go](docs/lockout-timer.jpg)
+
+### 🐄 The Cowsino For Moogenerates
+
+- **A whole floor to walk around on,** together with everybody else who has this addon or the suite. Click somewhere, and you walk there. Click a table, and its game opens. The mouse wheel zooms, everybody sees your emotes, and each game has a chat of its own.
+- **Your own figure:** one of 40 races, also those that nobody can play. It's happy about a good hand, sweats when it's all in, and falls to pieces when everything is gone. All eyes follow your mouse.
+- **Roulette, blackjack, slots, and poker** with cows or with real players. Some of the cows are quite mad: Mad Maddie goes all in without a look at her cards, Fizzle asks his die, and Bony Tony never folds. With real players everybody helps to shuffle, so whoever deals can't choose the cards.
+- **You play for cowpies, never for gold.** Everybody begins with 3,000. Dungeons, raids and a full hour of ten bring more. Nobody can buy, sell or trade them.
+- **A shop** with 102 hats, clothes, wings, auras and pets, and **a leaderboard** with a podium for the three richest.
+- **Broke?** Only Moophisto hands out more. It goes on your tab with him, and the more you owe, the higher your level as a Moogenerate. Everybody can see that.
+- **You only want the timer?** Take away one tick, in the settings or with a right-click on the timer, and the Cowsino is gone completely.
+
+![The poker table: Count Brisket finds it beneath him, Moojito is all in and drunk, and Mad Maddie says "Hold my milk!"](docs/cowsino-poker.jpg)
+
+![The shop: a figure in front of a mirror, and things like fairy wings, a pirate hat and a rocket for cowpies](docs/cowsino-shop.jpg)
+
+![The leaderboard: the three richest on a podium, and the list below them](docs/cowsino-leaderboard.jpg)
+
+### Good to know
+
+- `/lockout` shows or hides the timer, `/cowsino` opens the Cowsino, and `/lockout settings` has the settings, also the language: English, French, German or Spanish.
+- Change to Bull Necessities by Moophisto one day, and your cowpies, clothes and debts come along.
+- What's said in the Cowsino is only seen in there. It uses the hidden chat channel `MooCowsino` while its window is open. Players are counted through `MooHerd`. If you remove the addon, type `/leave MooHerd` once.
+- An addon runs on your own computer, and its code is open. So somebody who can program could give himself as many cowpies as he wants. He'd only fool himself, and Moophisto can take him off the leaderboard.
+- The names in these pictures are made up.
 
 ---
 

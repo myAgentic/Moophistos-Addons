@@ -221,7 +221,7 @@ local function Looked()
 
   local gear, level, affixes, spots = Read(one.unit)
 
-  if gear and one.level == FULL and BN.opt.setup then
+  if gear and one.level == FULL then
     Keep(one.name, one.class, gear, affixes, level, spots)
   end
 
@@ -247,7 +247,7 @@ end)
 
 -- without a click: somebody of your class at level 80 who hasn't been seen today
 local function Quiet(unit)
-  if not BN.ready or not BN.opt.setup or look or GetTime() - lookedAt < EVERY or UnitAffectingCombat("player") or UnitLevel(unit) ~= FULL or select(2, UnitClass(unit)) ~= BN.class then
+  if not BN.ready or look or GetTime() - lookedAt < EVERY or UnitAffectingCombat("player") or UnitLevel(unit) ~= FULL or select(2, UnitClass(unit)) ~= BN.class then
     return
   end
 

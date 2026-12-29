@@ -7,7 +7,7 @@ local _, BN = ...
 local max = math.max
 local find, format, lower = string.find, string.format, string.lower
 
-local HOUR, RUNS = 3600, 10             -- so many dungeons an hour at level 80, for all characters together
+local RUNS = 10                         -- so many dungeons an hour at level 80, for all characters together
 local HOLD = 608                        -- the Violet Hold
 local DEADMINES = 36
 local HILL, HILL_TIL = 4, 25            -- the waystone of Sentinel Hill with a Spirit Healer next to it, and up to which level the guide goes there
@@ -207,6 +207,15 @@ local function InLog(step)
   end
 end
 
+-- the same for Gem.lua, whose quest isn't on the road
+function Level.QuestDone(step)
+  return QuestDone(step)
+end
+
+function Level.InLog(step)
+  return InLog(step)
+end
+
 -- where a chain is: the step, its number and the quest in your log. nil when it's done.
 local function ChainAt(name)
   for index, step in ipairs(BN.CHAINS[name]) do
@@ -283,6 +292,12 @@ local CHAINS = { { "arena", 65, 71 }, { "north", 71, 78 }, { "dalaran", 74, 80 }
 local function Ours(title)
   if not on or not BN.opt.quests or not title then
     return false
+  end
+
+  local gem = BN.Gem.Is(title)
+
+  if gem then
+    return gem
   end
 
   for _, chain in ipairs(CHAINS) do
@@ -487,18 +502,8 @@ local function TurnIn()
   return #list
 end
 
--- the dungeons of the last hour, for all your characters
-function Level.Runs()
-  local list = BN.Under(BN.db, "runs")
-
-  for index = #list, 1, -1 do
-    if time() - (list[index].at or 0) > HOUR then
-      table.remove(list, index)
-    end
-  end
-
-  return list
-end
+-- the dungeons of the last hour, for all your characters, and how it stands with the next one: see Hour.lua
+Level.Runs, Level.Hour = BN.Hour.Runs, BN.Hour.Now
 
 -- Is this dungeon set to heroic? Below level 80 nobody expects that, but the harder ones in Northrend are.
 function Level.Heroic()
@@ -521,59 +526,9 @@ local function Harder()
   end
 end
 
-local function Entered()
-  local here = BN.InDungeon()
-
-  if not here or UnitLevel("player") < 80 then
-    return
-  end
-
-  local list = Level.Runs()
-  local last = list[#list]
-
-  -- back into the same one after a death or a trip to town
-  if last and last.name == here.name and not last.left then
-    return
-  end
-
-  list[#list + 1] = { at = time(), name = here.name, who = BN.name }
-  BN.Changed()
-end
-
 BN.On("PLAYER_ENTERING_WORLD", function()
-  BN.After(2.5, Entered)
   BN.After(3, Harder)
-  BN.After(5, function()
-    if UnitLevel("player") >= 80 then
-      BN.AskDungeonHour()
-    end
-  end)
 end)
-
--- "Alt: instance reset" in the chat means that the next visit is a new one
-BN.On("CHAT_MSG_SYSTEM", function(text)
-  local pattern = INSTANCE_RESET_SUCCESS and BN.Pattern(INSTANCE_RESET_SUCCESS)
-  local list = pattern and text and string.match(text, pattern) and Level.Runs()
-
-  if list and list[#list] then
-    list[#list].left = true
-    BN.Changed()
-  end
-end)
-
--- How many there were in the last hour, and in how many seconds the next one is free, or nil when there's one now. The server knows it for your
--- whole account. Until it has said so this goes by what it has seen itself.
-function Level.Hour()
-  local count, wait = BN.DungeonHour()
-
-  if count then
-    return count, wait
-  end
-
-  local list = Level.Runs()
-
-  return #list, #list >= RUNS and max(1, HOUR - (time() - list[#list - RUNS + 1].at)) or nil
-end
 
 -- What to do now
 
@@ -666,7 +621,7 @@ end
 
 -- and for those who'd rather sit down for a while: a table in the Cowsino
 local function Cowsino()
-  return BN.Switch.On("casino") and { "Cowsino", function() BN.OpenPage("casino") end, "Roulette, blackjack, slots or poker for free chips, until the next dungeon is free." } or nil
+  return BN.Switch.On("casino") and { "Cowsino", function() BN.OpenPage("casino") end, "Roulette, blackjack, slots or poker for free cowpies, until the next dungeon is free." } or nil
 end
 
 -- In a dungeon: who is still alive, as the server says it. In the Deadmines the finder is content before Captain Greenskin and VanCleef are dead.
@@ -1272,6 +1227,13 @@ local function Now()
 
   if UnitIsDeadOrGhost("player") then
     return BN.DeadView()
+  end
+
+  -- the one quest that's worth a stop in a dungeon
+  local gem = BN.Gem.View()
+
+  if gem then
+    return gem
   end
 
   local search = BN.Finder.Show()
