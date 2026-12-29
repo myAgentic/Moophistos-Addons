@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.1 Beta
+Bull Necessities by Moophisto 1.5.2 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -28,7 +28,7 @@ This is a beta: it's new, it's being actively updated, and some info might be wr
 https://github.com/myAgentic/Moophistos-Addons
 
 
-NEW IN 1.5.1 BETA
+NEW IN 1.5.2 BETA
 
 - V affixes from player to player. "Sell mine" in the affix forge puts all affixes that you know at rank V up for sale with one click, in
   Moophisto's Tradesman Panel. You say what you want for each one, or leave that empty and people ask you. Everybody with the panel sees it,

@@ -402,6 +402,11 @@ function Bell.Home()
   return BN.name == "Moophisto"
 end
 
+-- is this Moophisto's account? The key says so, and so does his name.
+function Bell.Boss()
+  return Bell.CanRing() or Bell.Home()
+end
+
 -- Is this his key? It has to make a seal that fits. done(true) when it does.
 function Bell.TakeKey(text, done)
   local key = Seal.Key(text)

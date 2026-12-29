@@ -115,7 +115,8 @@ end
 
 -- "mark.own.best.sign", for the lines of the Cowsino, and with your looks for the greeting
 function Riches.Words(looks)
-  local words = Riches.Mark() .. "." .. Short(Riches.Own()) .. "." .. Short(Riches.Best())
+  local boss = BN.Bell.Boss()
+  local words = Riches.Mark() .. "." .. Short(boss and 0 or Riches.Own()) .. "." .. Short(boss and 0 or Riches.Best())
 
   return words .. "." .. Riches.Sign(BN.name, words .. "." .. Tokens.Debt()) .. (looks and "." .. Wardrobe.Of(BN.name) or "")
 end
@@ -186,7 +187,7 @@ local function Ring()
   local store, now = Store(), GetTime()
   local thrown = Riches.Thrown()
 
-  if not ringAt and thrown[1] and time() - (tonumber(store.rung) or 0) > AGAIN then
+  if not ringAt and time() - (tonumber(store.rung) or 0) > AGAIN then
     ringAt = now + CALM
   end
 
@@ -194,10 +195,10 @@ local function Ring()
     return
   end
 
-  local marks = {}
+  local marks = { Riches.Mark() }
 
-  for index = 1, min(THROWN, #thrown) do
-    marks[index] = thrown[index][1]
+  for index = 1, min(THROWN - 1, #thrown) do
+    marks[index + 1] = thrown[index][1]
   end
 
   ringAt = nil
@@ -235,7 +236,7 @@ function Riches.List(by)
   local list, mine = {}, nil
   local out = Out()
 
-  if not Riches.IsOut() then
+  if not Riches.IsOut() and not BN.Bell.Boss() then
     list[1] = { name = BN.name, own = Riches.Own(), best = Riches.Best(), debt = Tokens.Debt(), looks = Wardrobe.Of(BN.name), me = true, mark = Riches.Mark() }
   end
 

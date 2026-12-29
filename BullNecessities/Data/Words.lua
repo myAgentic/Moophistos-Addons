@@ -5105,4 +5105,5 @@ ask	prix à voir	auf Anfrage	a convenir
 offline	hors ligne	offline	desconectado
 That's the key. /bull bell opens your window for messages, and in the Cowsino "Moophisto's tab" has everybody who asks you for cowpies.	C'est la clé. /bull bell ouvre ta fenêtre pour les messages, et dans le Cowsino « L'ardoise » montre tous ceux qui te demandent des bouses.	Das ist der Schlüssel. /bull bell öffnet dein Fenster für Nachrichten, und im Cowsino steht unter „Moophistos Deckel“, wer dich um Kuhfladen bittet.	Esa es la clave. /bull bell abre tu ventana de mensajes, y en el Cowsino «La cuenta» muestra a todos los que te piden boñigas.
 I'm Moophisto	Je suis Moophisto	Ich bin Moophisto	Soy Moophisto
+You're the bank, so none of your characters is on these lists	Tu es la banque, donc aucun de tes personnages n'est sur ces listes	Du bist die Bank, also steht keiner deiner Charaktere auf diesen Listen	Eres la banca, así que ninguno de tus personajes está en estas listas
 ]]

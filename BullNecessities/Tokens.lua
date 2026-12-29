@@ -40,8 +40,9 @@ local function Store()
   return BN.Under(BN.db, "casino")
 end
 
+-- (He doesn't owe himself anything.)
 function Tokens.Debt()
-  return BN.db and Store().debt or 0
+  return BN.db and not BN.Bell.Boss() and Store().debt or 0
 end
 
 function Tokens.Level(debt)

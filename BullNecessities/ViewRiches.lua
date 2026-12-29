@@ -163,7 +163,9 @@ local function Refresh()
     end
   end
 
-  if Riches.IsOut() then
+  if BN.Bell.Boss() then
+    part.mine:SetText("You're the bank, so none of your characters is on these lists")
+  elseif Riches.IsOut() then
     part.mine:SetText("Moophisto has taken you off this list")
   elseif not mine then
     part.mine:SetText(by == "own" and "Nothing of what you have is really yours" or by == "best" and "You haven't won anything yet" or "You owe him nothing")
