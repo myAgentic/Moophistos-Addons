@@ -51,7 +51,7 @@ local DEFAULTS = {
   all = true,                           -- a new offer or service is one of all of your characters, not only of the one that you play
   mine = false,                         -- the page Buy only shows what this character can use
   sellall = false,                      -- on the page Sell everything has a tick from the start, see SellAll.lua
-  least = 10,                           -- what's sold like that has to bring so many percent more than a vendor pays
+  least = 15,                           -- what's sold like that has to bring so many percent more than a vendor pays, after the fee
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
   offline = true,                       -- the lists also show offers and requests of players who are offline, see Held.lua
   terms = 1,                            -- the version of the terms for trading DP that you've agreed to, see Kin.lua
@@ -250,7 +250,12 @@ function TP.Load()
     end
   end
 
-  db.since = 4
+  -- Version 1.5.5, once: 15% more than a vendor pays instead of 10%, for whoever has never touched that number
+  if (db.since or 0) < 5 and TP.opt.least == 10 then
+    TP.opt.least = DEFAULTS.least
+  end
+
+  db.since = 5
 
   -- every realm has its own auction house, its own gold and its own characters
   local realm = Under(Under(db, "realms"), GetRealmName())

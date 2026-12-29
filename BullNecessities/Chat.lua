@@ -14,7 +14,7 @@ local find, format, gsub, lower, match, sub = string.find, string.format, string
 local PEOPLE, LINES = 60, 150           -- so many talks, and so many lines of each
 local MOST = 400                        -- the same for "Main", where a lively world chat shouldn't push everything else out
 local OLD = 30 * 86400                  -- and for how long
-local LONG = 250                        -- letters that fit into one message
+local LONG = 240                        -- letters that fit into one message. The game takes 255, but Ebonhold's world chat only let 244 through.
 local ATONCE, PAUSE = 4, 1.2             -- so many messages go out at once, and the seconds between the others
 local ANSWER = 12                       -- seconds in which "is not online" belongs to your last whisper
 
@@ -230,6 +230,10 @@ function Chat.Lines(key)
     list[#list + 1] = { at = time(), who = "game", kind = "raw", name = key, text = format("|cffffd9a0%s|r |cff60e070|Hbnperson:yes:%s|h[%s]|h|r |cffff8b57|Hbnperson:no:%s|h[%s]|h|r", BN.Speak(
       "%s would like to reach you on all of your characters. Then you both see the names of each other's characters, and your messages find the one that's online.", asks), asks, BN.Tongue("Yes"), asks,
       BN.Tongue("No")) }
+  elseif BN.People.Choice(key) then
+    list[#list + 1] = { at = time(), who = "game", kind = "raw", name = key, text = format("|cffffd9a0%s|r |cff60e070|Hbnperson:always:%s|h[%s]|h|r |cffff8b57|Hbnperson:never:%s|h[%s]|h|r", BN.Speak(
+      "%s has Bull Necessities by Moophisto, too. Should your talks with such players go on by themselves with all characters, theirs and yours? Whoever you write to then sees the names of your characters on "
+      .. "this realm.", key), key, BN.Tongue("Yes, always"), key, BN.Tongue("No")) }
   end
 
   return list

@@ -12,7 +12,7 @@ local TORMENT = 90                     -- how wide the button with your Torment 
 local WALK, ALL = 80, 84                -- and the ones for the walkthroughs and for the overview
 local LEFT, TOP, SIDE = 166, 44, 14     -- where a page begins in the overview, and in a window of its own
 local FOLDED, BAR = 372, 42             -- its size when it's folded up
-local MENU, DOOR, NEXT = 146, 27, 29    -- how wide the menu is, how high a door, and how far it is to the next one: that's enough room for thirteen
+local MENU, NEXT, LAST = 146, 29, 414   -- how wide the menu is, how far it is from one door to the next, and where the last one has to end: with more than thirteen they move closer together
 
 BN.WIDE, BN.HIGH = 652, HEIGHT - TOP - 14
 
@@ -96,7 +96,8 @@ function BN.WindowOf(name)
 end
 
 function BN.PageOpen(name)
-  return BN.WindowOf(name) ~= nil or name == "shared" and BN.WindowOf("tomes") ~= nil and BN.TomesView and BN.TomesView() == "shared" or false
+  return BN.WindowOf(name) ~= nil or name == "shared" and BN.WindowOf("tomes") ~= nil and BN.TomesView and BN.TomesView() == "shared" or name == "prestige" and BN.WindowOf("stable") ~= nil
+    and BN.Stable.Tab() == "prestige" or false
 end
 
 -- is its window there, even when it's folded up?
@@ -407,15 +408,27 @@ end
 
 -- the doors of the modules that are on, one below the other
 function BN.LayoutDoors()
-  local place = 0
+  local place, count = 0, #BN.Pages()
+  local far = math.min(NEXT, math.floor((LAST - TOP) / math.max(1, count)))
+  -- a gap of two pixels, and with many of them only one
+  local high = far - (far > 26 and 2 or 1)
 
   for _, page in ipairs(order) do
-    if page.tab then
+    local tab = page.tab
+
+    if tab then
       local on = BN.Switch.On(page.name)
 
-      page.tab:ClearAllPoints()
-      page.tab:SetPoint("TOPLEFT", 10, -TOP - place * NEXT)
-      UI.Show(page.tab, on)
+      tab:ClearAllPoints()
+      tab:SetPoint("TOPLEFT", 10, -TOP - place * far)
+      tab:SetHeight(high)
+      tab.icon:SetWidth(high - 2)
+      tab.icon:SetHeight(high - 2)
+      tab.label:ClearAllPoints()
+      tab.label:SetPoint("TOPLEFT", 37, high > 25 and -2 or -1)
+      tab.plain:ClearAllPoints()
+      tab.plain:SetPoint("TOPLEFT", 37, high > 25 and -14 or 12 - high)
+      UI.Show(tab, on)
       place = place + (on and 1 or 0)
     end
   end
@@ -426,7 +439,6 @@ local function MakeDoors(body)
     local tab = CreateFrame("Button", nil, body)
 
     tab:SetWidth(MENU)
-    tab:SetHeight(DOOR)
     tab.back = UI.Fill(tab, 0.105, 0.08, 0.14, 1)
     UI.Edge(tab, 0.3)
     tab.icon = UI.Moo(tab, page.moo, 5, -1, 25)
@@ -651,7 +663,7 @@ local toured                            -- the window that a walkthrough has ope
 BN.Tour = BN.NewWalk({ name = "BullNecessities", art = BN.ART, hand = "Point", window = function(name) return BN.WindowOf(name) or Open(rooms.all) and rooms.all or nil end, top = TOP, shows = function(name)
   return BN.PageOpen(name)
 end, go = function(name)
-  if toured and toured ~= name and not BN.opt.overview then
+  if toured and toured ~= name and (not BN.opt.overview or pages[toured] and pages[toured].big) then
     BN.ClosePage(toured)
   end
 
@@ -791,6 +803,10 @@ local HELP = {
   { "icons", "changes how the bars look: Moophisto's pictures, simple icons, or words" },
   { "echoes on", "takes the Echoes of your build for you, /bull echoes off leaves them to you" },
   { "prestige", "shows how far you are, and what's worth doing before a prestige" },
+  { "stable", "opens your mounts and companions" },
+  { "mount", "takes one of the mounts that you like, or gets you down again. For a macro, too" },
+  { "pet", "calls one of the companions that you like" },
+  { "casino", "opens the Cowsino: roulette, blackjack, slots and poker for free chips" },
   { "anvil", "opens the affix forge: put affixes on your gear, or learn them" },
   { "friends", "opens your friends and your guild, with what each of them plays" },
   { "moomog", "opens your looks: try them on, put them on, save outfits" },
@@ -846,6 +862,13 @@ local COMMANDS = {
   end,
   anvil = function() BN.OpenPage("anvil", "gear") end,
   prestige = function() BN.OpenPage("prestige") end,
+  stable = function() BN.OpenPage("stable") end,
+  mounts = function() BN.OpenPage("stable", "mounts") end,
+  pets = function() BN.OpenPage("stable", "pets") end,
+  mount = function() BN.Stable.Ride() end,
+  pet = function() BN.Stable.Pet() end,
+  casino = function(name) BN.OpenPage("casino", lower(name or "")) end,
+  cowsino = function(name) BN.OpenPage("casino", lower(name or "")) end,
   list = function() BN.Little.Show(not BN.opt.tally) end,
   echoes = function(rest)
     BN.opt.echoes = rest ~= "off" and (rest == "on" or not BN.opt.echoes)

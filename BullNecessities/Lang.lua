@@ -158,9 +158,10 @@ local function Learn(english, other)
     end
   end
 
+  -- BN.Speak gets it the way it was written, without what comes below. "%s?" is only for that, it would fit too much.
+  forms[english] = other
+
   if letters < 2 then
-    -- "%s?" is only for BN.Speak, it would fit too much
-    forms[english] = other
     return
   end
 
@@ -191,7 +192,6 @@ local function Learn(english, other)
 
   gaps[key] = gaps[key] or {}
   gaps[key][#gaps[key] + 1] = { "^" .. table.concat(pattern) .. "$", other, letters, quoted, find(plain, "^%%s") and LINKS[gsub(gsub(plain, "%%[sd]", ""), "%A", "")] or false, anchor }
-  forms[english] = other
 end
 
 local function Load(column)

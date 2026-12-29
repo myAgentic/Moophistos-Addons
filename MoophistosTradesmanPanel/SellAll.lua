@@ -1,10 +1,13 @@
--- The ticks on the page Sell. Everything that has one goes up for sale in one go, each kind of thing just below the cheapest one. Some things never go: what doesn't bring so much more than a
--- vendor pays, 10% unless you want something else, what you keep or still need yourself, and what contracts in your quest log are waiting for.
+-- The ticks on the page Sell. Everything that has one goes up for sale in one go, each kind of thing just below the cheapest one. What doesn't bring so much more than a vendor pays never goes, 15%
+-- unless you want something else. What's protected only goes when you tick it yourself: what you keep or still need, and what contracts in your quest log are waiting for. The box at the top leaves
+-- those alone, and such a tick counts once.
 
 local _, TP = ...
 
 local max = math.max
 local format = string.format
+
+local hands = {}                        -- protected things that you've ticked yourself: key -> true, until they're up for sale or not in your bags any more
 
 -- Is a price good enough? What's left of it after the house's share, against what a vendor pays for the same piece.
 function TP.Pays(unit, vendor)
@@ -19,23 +22,27 @@ function TP.PaysWords(unit, vendor)
     .. "so it stays.", TP.opt.least))
 end
 
--- How it stands with something in the bags: { on = it has a tick, can = it may have one, count = how many of them go, itself = it gets a tick from the box at the top, note = words for its
--- tooltip }. item: one of the list on the page Sell. needed: see TP.Needed.
+-- How it stands with something in the bags: { on = it has a tick, can = it may have one, count = how many of them go, itself = it gets a tick from the box at the top, kept = it's protected, so only
+-- you can tick it, note = words for its tooltip }. item: one of the list on the page Sell. needed: see TP.Needed.
 function TP.Marked(item, needed)
   local id, price, vendor = TP.Id(item.key), TP.Fair(item.key), TP.Vendor(item.link)
   local stays = max(0, needed[id] or 0)
-  local mark = { on = false, can = false, itself = false, count = max(0, item.count - stays) }
+  local mark = { on = false, can = false, itself = false, count = item.count > stays and item.count - stays or item.count }
+  local kept = item.kept or item.count <= stays and "contract" or nil
 
-  if item.kept == "wish" or item.kept == "build" then
-    mark.note = "You still need this one yourself, so it never goes with the others."
-  elseif item.kept then
-    mark.note = "You keep this one, so it never goes with the others."
-  elseif item.quality == 0 and not TP.Affix(item.key) then
+  if item.quality == 0 and not TP.Affix(item.key) then
     mark.note = "Nobody buys gray things. A vendor does."
-  elseif mark.count == 0 then
-    mark.note = "Your contracts and your crafting queue want all of them, so they stay."
   elseif price and not TP.Pays(price, vendor) then
     mark.note = TP.PaysWords(price, vendor)
+  elseif kept then
+    mark.can, mark.kept, mark.on = true, kept, hands[item.key] == true
+
+    if mark.on then
+      mark.note = "You've ticked this one yourself, so it goes up for sale with the others, this once."
+    else
+      mark.note = format("%s, so the box at the top leaves %s alone. You can still tick %s yourself.", (kept == "wish" or kept == "build") and "You still need this one yourself" or kept == "contract"
+        and "Your contracts and your crafting queue want all of them" or "You keep this one", kept == "contract" and "them" or "it", kept == "contract" and "them" or "it")
+    end
   else
     local learner, choice = TP.Learner(id), TP.realm.ticks[item.key]
 
@@ -53,23 +60,23 @@ function TP.Marked(item, needed)
     else
       mark.note = "Goes up for sale with the others. I look up its price right before that."
     end
+  end
 
-    if stays > 0 then
-      mark.note = format("%s %s for your contracts and your crafting queue.", mark.note, stays == 1 and "One stays" or stays .. " stay")
-    end
+  if mark.can and stays > 0 and item.count > stays then
+    mark.note = format("%s %s for your contracts and your crafting queue.", mark.note, stays == 1 and "One stays" or stays .. " stay")
   end
 
   return mark
 end
 
--- a tick for one thing, or none. It's remembered for the next time that you have some of it.
+-- a tick for one thing, or none. It's remembered for the next time that you have some of it, but not for what's protected.
 function TP.TickSale(item, on)
   if not item.mark.can then
     return
-  end
-
-  -- what the box at the top does anyway needs no line of its own
-  if on == (TP.opt.sellall and item.mark.itself) then
+  elseif item.mark.kept then
+    hands[item.key] = on or nil
+  elseif on == (TP.opt.sellall and item.mark.itself) then
+    -- what the box at the top does anyway needs no line of its own
     TP.realm.ticks[item.key] = nil
   else
     TP.realm.ticks[item.key] = on
@@ -78,10 +85,24 @@ function TP.TickSale(item, on)
   TP.Turn()
 end
 
--- the box at the top: everything that may go, now and from now on, or nothing
+-- the box at the top: everything that may go, now and from now on, or nothing. It gives no tick to what's protected, but it takes yours away.
 function TP.TickSales(on)
-  TP.opt.sellall, TP.realm.ticks = on, {}
+  TP.opt.sellall, TP.realm.ticks, hands = on, {}, on and hands or {}
   TP.Turn()
+end
+
+-- it's up for sale, so the next one of these is protected again
+function TP.TickDone(key)
+  hands[key] = nil
+end
+
+-- found: key -> what's in the bags
+function TP.TicksFor(found)
+  for key in pairs(hands) do
+    if not found[key] then
+      hands[key] = nil
+    end
+  end
 end
 
 -- What has a tick: the list for TP.PostItems, what all of it brings after the fee, the deposit, how many have no price yet, and whether everything that may go has one

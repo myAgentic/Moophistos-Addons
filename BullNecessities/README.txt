@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.3.7 Beta
+Bull Necessities by Moophisto 1.4.0 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -19,10 +19,36 @@ Moo Chat       your whispers and groups in a window of their own
 MooRanks       new guild ranks anywhere in the list, and many members moved at once, for guild leaders and officers
 Professions    all recipes, one queue, the materials out of your banks, and what has a cooldown on any of your characters
 Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, Moo's Piggy Bank and DP trades
+Cowsino        roulette, blackjack, slots and poker for free chips, for the time when no dungeon lets you in
+Moo's Stable   your mounts and companions, where the missing ones come from, and your prestige
 
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.4.0 BETA
+
+- Cowsino: at level 80 ten dungeons an hour are all that's possible, and then you wait. Now a small note comes up after the tenth one and
+  offers roulette, blackjack, slots and poker, a clock counts down, and another note says when a dungeon is free again. You play for free
+  chips. Everybody begins with 1,000 and gets more for dungeons, raids and every day. Nobody can buy, sell or trade them, and they have
+  nothing to do with gold. /bull casino opens it at any time, and the settings switch the note off.
+- Poker is there for real players, too: open a table, and everybody with this addon sees it in the list. Cows take the empty seats.
+- Moo's Stable: all mounts and companions with a picture that you can turn, where the missing ones come from, a horseshoe for those that you
+  like most, and one button or macro for any of them, one that flies wherever you can fly. Your prestige is there, too. /bull stable.
+- The Echo tab of a build shows what you've banished and what you've forgotten with orbs in this life, and says so next to the Echoes that the
+  build wants.
+- When you whisper somebody, a small Moophisto at the end of the line shows whether that player has this addon, too: in color for a yes, gray
+  and crossed out for a no. In Moo Chat and in the game's own chat.
+- Moo Chat: talks with players who have this addon go on with all characters by themselves, theirs and yours. You both get asked once, in the
+  first talk where it makes a difference, and after a "Yes, always" you never have to ask anybody again. Names of your characters only go to
+  players that you've written to yourself. The button with the two heads undoes it for one player, and the settings have a tick for it.
+- Moophisto's Tradesman Panel 1.5.5: Ctrl-click puts all stacks of a thing into a letter, the tooltip of a tome says which of your characters
+  need it for their build, you can tick protected things yourself on the page Sell, and what's sold there brings at least 15% more than a
+  vendor pays.
+- What's on the auto-sell list is sold as soon as you've picked it up, also in the middle of a fight. It used to wait for the end of the
+  fight. "Sell by itself" in the Toolbelt works during a fight now, too. Both need the Toolbelt's vendor.
+- In French, German and Spanish some sentences with a number in them caused an error. They don't any more.
 
 
 NEW IN 1.3.7 BETA
@@ -266,7 +292,8 @@ that shows the game's or Ebonhold's own window, and the first page of the settin
 - Affix forge: your gear, the affixes that fit, and "Enhance". It also learns affixes from old gear and makes legendary ones stronger with
   Marks of Torment. "Ask for affixes" writes to the world chat or your guild for the ones that your build wants and you don't know. Somebody
   who knows one can engrave it on a BoE of yours for 200g, you take it out again for 1,000g, and then you know it, too. /bull anvil.
-- Prestige: your rank, what the next one brings, what to do before, and what stays. A tick buys your skill tree back afterwards. /bull prestige.
+- Prestige: your rank, what the next one brings, what to do before, and what stays. A tick buys your skill tree back afterwards. It's a tab of
+  Moo's Stable, next to your mounts and companions. /bull prestige.
 
 
 THE MAP OVER THE SCREEN (BETA)
@@ -475,9 +502,9 @@ TOOLBELT
   profession shows where to get what it wants. More than five at once are only taken after a question, and so is giving up all of them.
 - "Vendor" says what gets sold: only junk, junk and old gear, all gear up to blue, or whatever you choose. The list at the right shows
   what would go right now and what it brings. A click puts something on the list "Never", a right-click on "Always". The rules work with
-  every merchant, and with the Vendor book from anywhere. With the tick "Sell by itself" it sells after a fight, when eight things have come
-  together, and whenever your bags are nearly full, also without a fight, four seconds before with a No. The tick next to it leaves only
-  full bags as a reason. Never while your mail, a bank, a trade, the auction house or a merchant is open. It repairs, too.
+  every merchant, and with the Vendor book from anywhere. With the tick "Sell by itself" it sells while you fight or right after it, when
+  eight things have come together, and whenever your bags are nearly full, also without a fight. You see it four seconds before, with a No.
+  Should the server buy nothing during a fight, it notices that and waits for the end. The tick next to it leaves only full bags as a reason. Never while your mail, a bank, a trade, the auction house or a merchant is open. It repairs, too.
 - "Auto loot" is for Scavenger's Eye: for each quality leave, take, disenchant or destroy, and which kinds of things. Before it destroys
   anything better than gray it asks.
 - "Affixes" has two lists. "All affixes" is what your class can have, with your rank, dropdowns and a search, "Enhance" for the gear
@@ -588,6 +615,35 @@ MOO CHAT
   game's own chat still shows it.
 - /moo debug shows the hidden channels in which addons talk to each other, live: who says what, how much, and which addon it is.
 
+- When you whisper somebody, the small Moophisto at the end of the line shows whether that player has this addon, too. For that his addon gets
+  asked, with a whisper that nobody sees. The settings have a tick for it under Windows.
+- "Talks go on with all characters, theirs and mine" is a tick in the settings, under Windows. With players who have it, too, no question is
+  needed any more: as soon as both of you have written something, it's one talk with all characters. "Unlink" undoes it for one player.
+
+
+COWSINO
+
+- For the time when no dungeon lets you in. The clock at the top shows how many of this hour's ten you've done, and when the next one is free.
+  "To the dungeons" closes the page and goes on. In a dungeon or in a fight nothing ever comes up.
+- Chips: 1,000 at the beginning, 100 for each dungeon, 1,000 for a raid, 500 when an hour is full, 500 with the first visit of a day. Whoever
+  has lost everything gets 200 from the house every ten minutes. One purse for all of your characters. They're only for this page: nobody can
+  buy, sell or trade them, and there's no way to play for gold.
+- Roulette with one zero, blackjack against Moophisto (he stands on 17, a blackjack pays 3 to 2), slots with five lines, and Texas Hold'em
+  with blinds from 5/10 to 500/1,000.
+- Poker with others: the one who opens the table deals. Before each hand his addon says a fingerprint of the deck, and after it the whole deck,
+  so everybody's addon can check that nothing was swapped. With others at the table everybody has 25 seconds for a move. Whoever leaves in the
+  middle of a hand gives it up, and when the dealer goes, everybody has the chips back that they had before that hand.
+
+
+MOO'S STABLE
+
+- Mounts, companions and prestige in one window. The number says how many you have, and how many there are.
+- One click shows a mount at the right, a second one gets on it. The horseshoe is for the ones that you like most: they come first, and
+  "Any mount" only takes those. Where you can fly, it's one that flies. "As a macro" puts the same onto your action bar, and so do /bull mount
+  and /bull pet in a macro of your own.
+- "Missing" shows what you don't have yet, and where it comes from: vendor, boss, quest or profession.
+- With the tick at the bottom a companion comes along by itself, never during a fight, on a mount or while you eat.
+
 
 MOOPHISTO'S TRADESMAN PANEL, PROFESSIONS AND MOORANKS
 
@@ -641,6 +697,8 @@ COMMANDS
 /bull show         the pointer, or not.  /bull arrow  an arrow instead of Moophisto,  /bull reset  puts it into the middle
 /bull where        where you are and where Moophisto points. If he ever points the wrong way, send Moophisto that line.
 /bull bell         Moophisto's last messages
+/bull casino       the Cowsino,  /bull casino poker  goes right to the poker table
+/bull stable, mounts, pets     your mounts and companions.  /bull mount  gets on one that you like,  /bull pet  calls one
 /moo debug         the hidden channels.  /moo  alone still moos, that's the game's own emote
 
 

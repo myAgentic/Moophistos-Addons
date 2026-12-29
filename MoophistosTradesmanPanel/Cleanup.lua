@@ -398,6 +398,10 @@ function TP.PostItems(list, done, ticked)
         TP.Post({ key = item.key, stack = size[1], stacks = size[2], unit = unit, hours = TP.opt.hours }, function(number, problem)
           up, sum = up + number, sum + TP.Net(unit) * number * size[1]
 
+          if number > 0 then
+            TP.TickDone(item.key)
+          end
+
           if not problem then
             return TP.After(0.2, One)
           elseif problem == TP.WANTS_CLICK and not clicked then

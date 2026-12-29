@@ -7,7 +7,7 @@ local _, TP = ...
 local ceil, floor, max = math.ceil, math.floor, math.max
 local format, gsub, lower, match, sub = string.format, string.gsub, string.lower, string.match, string.sub
 
-local BYTES = 255                       -- so long can a line in the chat be
+local BYTES = 240                       -- so long can a line in the chat be. The game takes 255, but Ebonhold's world chat only let 244 through.
 local PAUSE, SAME = 30, 180             -- seconds until your next ad, and until the same one again
 local END = " (via Moophisto's Tradesman Panel)"
 

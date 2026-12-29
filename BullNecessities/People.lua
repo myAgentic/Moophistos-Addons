@@ -1,13 +1,16 @@
 -- One person, many characters. Moo Chat has a talk for each player, and with this it's a talk for each person: what you write goes to the character that's online right now, whatever comes from any of
 -- the others lands in the same talk, and all characters of your own have it, too.
 --
--- Nobody hears about anybody's characters without a yes. Two players agree on it once: one asks, the other one says yes, and then both know the names of each other's characters on this realm.
+-- Nobody hears about anybody's characters without a yes. There are two ways to that. Everybody gets asked once whether his talks may go on like this by themselves. With a yes to that, a talk with somebody
+-- else who has said yes, too, needs no question any more: as soon as both have written something, both know the names of each other's characters on this realm. So a stranger who only writes to you doesn't
+-- learn them. And for everybody else one of two players asks, the other one says yes, and then it's the same.
+--
 -- Each two of them have a secret word of their own, made by chance. Whoever comes online says a sign in the hidden channel that's made of that word and the name of the character, so only the
 -- other one can read out of it who that is. And a character only belongs to somebody when it has said such a sign itself. Its name in a list isn't enough.
 --
 -- For friends without this addon you can type in the names yourself. Then a whisper that nobody sees finds out who of them is online: the server says so when somebody isn't.
 --
--- Behind the hidden prefix:  ask;<word>   got;<sign>   yes;<sign>;<names>   no;<sign>   here;<sign>;<names>   who;<sign>   bye;<sign>
+-- Behind the hidden prefix:  ask;<word>   auto;<word>   got;<sign>   yes;<sign>;<names>   no;<sign>   here;<sign>;<names>   who;<sign>   bye;<sign>
 -- In the hidden channel:     on;<sign>,<sign>,...;?
 
 local _, BN = ...
@@ -30,6 +33,7 @@ local OPEN = 1800                       -- and for the question itself
 local NEVER = 30 * 86400                -- after a no nobody can ask again for that long
 local PAST = 120 * 86400                -- and so long the word of somebody is kept that it's over with, to tell him
 local LINES = 150                       -- of a talk
+local AGAIN = 600                       -- seconds until the same player gets the same offer once more
 
 local People = {}
 
@@ -39,6 +43,8 @@ local whose = {}                        -- small name -> the person that it belo
 local on = {}                           -- person -> the character that's online right now
 local asked = {}                        -- small name -> { word, at, got, name }: whom you've asked
 local asks = {}                         -- small name -> { word, at, name }: who has asked you
+local offers = {}                       -- small name -> { word, at, name }: whose addon would link with yours by itself. It waits for you to write to him, and for your yes to that.
+local offered = {}                      -- small name -> when he got that from you
 local looks = {}                        -- small name -> until when the server's answers about it stay out of the chat
 local search                            -- { person, til, left = small name -> true, done = { run, ... } }: a look for one that's online
 local signs = {}                        -- word .. name -> its sign
@@ -140,7 +146,7 @@ function People.Agreed(name)
   return person and person.word and true or false
 end
 
-local function Know()
+function People.Know()
   whose = {}
 
   for _, person in ipairs(List()) do
@@ -237,13 +243,48 @@ function People.Gather(person)
   Refill(person)
 end
 
+-- Is there room for one more? When there isn't, the one goes that was linked by itself and that you haven't heard of for the longest time. The next talk brings him back.
+local function Room()
+  local list, old, oldAt = List(), nil, nil
+
+  if #list < MOST then
+    return true
+  end
+
+  for index, person in ipairs(list) do
+    if person.auto and not on[person] then
+      local at = 0
+
+      for _, about in pairs(person.chars) do
+        at = max(at, about.seen or 0)
+      end
+
+      if not old or at < oldAt then
+        old, oldAt = index, at
+      end
+    end
+  end
+
+  if old then
+    table.remove(list, old)
+    People.Know()
+  end
+
+  return old ~= nil
+end
+
+-- those that it doesn't link with by itself, because that was undone: small name -> when
+local function Alone()
+  return BN.Under(BN.db, "peoplealone")
+end
+
 -- A new person, named after this character
 local function New(name, word)
   local list = List()
   local person = People.Of(name)
 
   if not person then
-    if #list >= MOST then
+    if not Room() then
       BN.Say("Forty people are the most.")
       return nil
     end
@@ -252,6 +293,7 @@ local function New(name, word)
     list[#list + 1] = person
   end
 
+  Alone()[lower(name)] = nil
   person.word = word or person.word
   Add(person, name, true)
 
@@ -385,7 +427,7 @@ local function Note(name, text, ...)
   BN.Chat.Note(People.Key(name), format(text, ...))
 end
 
-function People.Ask(name)
+local function Word()
   local word = {}
 
   for index = 1, WORD do
@@ -394,7 +436,11 @@ function People.Ask(name)
     word[index] = sub(ABC, at, at)
   end
 
-  asked[lower(name)] = { word = concat(word), at = GetTime(), name = name }
+  return concat(word)
+end
+
+function People.Ask(name)
+  asked[lower(name)] = { word = Word(), at = GetTime(), name = name }
   Whisper(name, "ask;" .. asked[lower(name)].word)
   Note(name, "You've asked %s.", name)
 end
@@ -403,7 +449,7 @@ end
 function People.Asked(name)
   local one = asked[lower(name or "")]
 
-  return one and GetTime() - one.at < OPEN and "asked" or nil
+  return one and not one.auto and GetTime() - one.at < OPEN and "asked" or nil
 end
 
 -- the question that somebody has for you, for his talk, or nil
@@ -434,6 +480,102 @@ function People.Answer(name, yes)
   end
 
   BN.ChatRefill(name)
+end
+
+-- By itself
+
+-- has something of yours gone to him, and something of his to you?
+local function Wrote(name)
+  local talk, mine, theirs = BN.Under(BN.me, "chat")[name], false, false
+
+  for _, line in ipairs(type(talk) == "table" and talk.lines or {}) do
+    local who = match(line, "^%d+|(%d)")
+
+    mine, theirs = mine or who == "1", theirs or who == "0"
+  end
+
+  return mine, theirs
+end
+
+local function Fresh(name)
+  local one = offers[lower(name)]
+
+  return one and GetTime() - one.at < OPEN and one or nil
+end
+
+local NOTE = "From now on this talk goes on with all characters of %s. The button at the top shows them, and undoes it."
+
+-- after each whisper, and when something new is known about him
+local function Along(name)
+  if not BN.Does("chat") or People.Of(name) or Alone()[lower(name)] then
+    return
+  end
+
+  local mine, theirs = Wrote(name)
+  local offer = Fresh(name)
+
+  if not mine then
+    return
+  elseif not BN.opt.chatall then
+    -- the question whether you want that at all: once, in the first talk where it would make a difference
+    local there = BN.opt.chatasked
+
+    if (not there or type(there) == "string" and People.Of(there)) and theirs and (offer or BN.Meet.Has(name)) then
+      BN.opt.chatasked = name
+      BN.ChatRefill(name)
+    end
+  elseif offer then
+    local person = New(offer.name, offer.word)
+
+    offers[lower(name)], asked[lower(name)] = nil, nil
+
+    if person then
+      person.auto, on[person] = true, offer.name
+      person.chars[BN.Chat.Name(name) or name].seen = time()
+      Tell(offer.name, "yes", offer.word)
+      Note(name, NOTE, name)
+      Refill(person)
+    end
+  elseif GetTime() - (offered[lower(name)] or -AGAIN) >= AGAIN then
+    offered[lower(name)] = GetTime()
+    asked[lower(name)] = asked[lower(name)] or { word = Word(), at = GetTime(), name = name, auto = true }
+    asked[lower(name)].at = GetTime()
+    Whisper(name, "auto;" .. asked[lower(name)].word)
+  end
+end
+
+-- his addon has shown up
+People.Met = Along
+
+-- Is the question whether talks may go on by themselves in this talk?
+function People.Choice(key)
+  return key ~= nil and not BN.opt.chatall and BN.opt.chatasked == key and not People.Of(key)
+end
+
+-- on or off, in the settings or in a talk. Nobody gets asked after that.
+function People.Switch(on)
+  local name, list = BN.opt.chatasked, {}
+
+  BN.opt.chatall, BN.opt.chatasked = on, true
+
+  -- those who are waiting for it, and the one that you're just talking to
+  for _, one in pairs(offers) do
+    list[#list + 1] = one.name
+  end
+
+  if type(name) == "string" then
+    list[#list + 1] = name
+  end
+
+  for _, one in ipairs(list) do
+    Along(one)
+    BN.ChatRefill(People.Key(one))
+  end
+end
+
+function People.Choose(yes)
+  People.Switch(yes)
+  BN.Say(yes and "Talks go on with all characters from now on, when the other one wants that, too. The settings have a tick for it." or "Talks stay between two characters. The settings have a tick for it.")
 end
 
 -- names: a text with names, typed in by hand
@@ -476,6 +618,12 @@ function People.Part(name, quiet)
     end
   end
 
+  -- not again by itself
+  for one in pairs(person.chars) do
+    Alone()[lower(one)] = time()
+    offers[lower(one)] = nil
+  end
+
   if person.word and not quiet then
     -- he hears of it now, or the next time that he comes online
     BN.Under(BN.Under(BN.db, "peoplebye"), GetRealmName())[person.word] = time()
@@ -486,7 +634,7 @@ function People.Part(name, quiet)
   end
 
   on[person] = nil
-  Know()
+  People.Know()
   Refill(person)
 end
 
@@ -537,6 +685,25 @@ local SAYS = {
 
     BN.ChatRefill(sender)
   end,
+  auto = function(sender, word)
+    local small, known = lower(sender), People.Of(sender)
+    local mine = asked[small]
+
+    if #word ~= WORD or find(word, "[^%w]") or not BN.Does("chat") or Alone()[small] then
+      return
+    elseif known and known.word then
+      known.word, on[known] = word, sender
+      Tell(sender, "yes", word)
+      return
+    elseif mine and mine.auto and GetTime() - mine.at < OPEN and lower(BN.name) < small then
+      -- both at the same time: the word of the one whose name comes first counts, so he gets yours once more
+      Whisper(sender, "auto;" .. mine.word)
+      return
+    end
+
+    offers[small] = { word = word, at = GetTime(), name = sender }
+    Along(sender)
+  end,
   got = function(sender, sign)
     local one = asked[lower(sender)]
 
@@ -556,13 +723,15 @@ local SAYS = {
     local person = New(sender, one.word)
 
     if person then
+      person.auto = one.auto
+
       for name in gmatch(names, "[^,]+") do
         Add(person, name)
       end
 
       Sure(person, sender)
       Tell(sender, "here", one.word)
-      Note(sender, "%s has said yes. From now on this talk is with all characters of %s.", sender, sender)
+      Note(sender, one.auto and NOTE or "%s has said yes. From now on this talk is with all characters of %s.", sender, sender)
       Refill(person)
     end
   end,
@@ -627,6 +796,14 @@ BN.On("CHAT_MSG_WHISPER", function(_, name)
   end
 end)
 
+for _, event in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM" }) do
+  BN.On(event, function(_, name, _, _, _, flag)
+    if BN.ready and name and name ~= "" and name ~= BN.name and flag ~= "GM" and not People.Of(name) then
+      BN.After(0.5, function() Along(name) end)
+    end
+  end)
+end
+
 -- somebody has left the hidden channel, so he's offline or on another character
 BN.On("CHAT_MSG_CHANNEL_LEAVE", function(_, sender, _, channel, _, _, _, _, name)
   if BN.ready and sender and (lower(name or "") == "mooherd" or find(lower(channel or ""), "mooherd", 1, true)) then
@@ -689,9 +866,9 @@ local function Bring()
     end
   end
 
-  Know()
+  People.Know()
 
-  for list, long in pairs({ [BN.Under(BN.db, "peopleno")] = NEVER, [BN.Under(BN.Under(BN.db, "peoplebye"), GetRealmName())] = PAST }) do
+  for list, long in pairs({ [BN.Under(BN.db, "peopleno")] = NEVER, [Alone()] = PAST, [BN.Under(BN.Under(BN.db, "peoplebye"), GetRealmName())] = PAST }) do
     for key, at in pairs(list) do
       list[key] = time() - (tonumber(at) or 0) < long and at or nil
     end
@@ -730,7 +907,7 @@ BN.Start(function()
     end
 
     for key, one in pairs(asked) do
-      if not one.got and not one.told and now - one.at > GOT then
+      if not one.auto and not one.got and not one.told and now - one.at > GOT then
         one.told = true
         asked[key] = nil
         Note(one.name, "%s's addon doesn't answer. Both of you need Bull Necessities by Moophisto 1.3.3 or newer for this. Or type the names in yourself, with the button at the top.", one.name)

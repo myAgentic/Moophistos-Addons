@@ -18,6 +18,8 @@ local OF = {
   autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt",
   portaltrip = "portal", portalmap = "portal",
   chat = "chat",
+  casinooffer = "casino", casinosound = "casino",
+  petalong = "stable", ownstable = "stable",
 }
 
 -- the modules that are addons of their own: the game only switches those when it loads the interface again
@@ -31,6 +33,7 @@ Switch.WINDOWS = {
   { "echoes", "Echoes", "Ebonhold's", "ownechoes", "echoes", tip = "All that you have, with their buttons, and what your build still lacks. Or Ebonhold's window for Echoes." },
   { "ash", "Ash tree", "Ebonhold's", "ownash", "tree", tip = "The map with numbers, or Ebonhold's skill tree." },
   { "prestige", "Prestige", "Ebonhold's", "ownprestige", "prestige", tip = "What a prestige brings and what to do before, or Ebonhold's page for it." },
+  { "stable", "Mounts and companions", "Ebonhold's", "ownstable", "mounts", tip = "Moo's Stable, with a picture of each and one button for those that you like, or Ebonhold's two pages for them." },
   { "moomog", "Looks of your gear", "Ebonhold's", "ownmog", "looks", tip = "Moomog, or Ebonhold's page for transmogrification." },
   { "anvil", "Affix forge", "Ebonhold's", "ownanvil", "anvil", tip = "A piece, an affix, one click. Or Ebonhold's window for the Enchanted Anvil." },
   { "belt", "Rules for vendor and loot", "Ebonhold's", "belt", tip = "What the Toolbelt's button at the bottom of the screen opens: the page Toolbelt, or Ebonhold's two windows." },
@@ -244,7 +247,8 @@ function Switch.Theirs(page)
     if one[1] == page and one[5] then
       local asked = BN.Under(BN.db, "askedown")
 
-      BN.Original(one[5])
+      -- Moo's Stable takes the place of two of them
+      BN.Original(page == "stable" and BN.Stable.Tab() or one[5])
 
       if BN.opt[one[4]] and not asked[page] then
         asked[page] = true

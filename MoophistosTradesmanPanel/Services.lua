@@ -15,7 +15,7 @@ local format, gsub, lower, match, sub = string.format, string.gsub, string.lower
 
 local Channel = TP.Channel
 local PLACES = 3                        -- posts that a player can have
-local LETTERS, BYTES = 70, 210          -- how long the text of a post can be. A line in the chat ends after 255 bytes.
+local LETTERS, BYTES = 70, 210          -- how long the text of a post can be. A line in the chat ends after 240 bytes, see Shout.lua.
 local MOST = 214748                     -- gold that a character can carry
 local LIST = 400                        -- posts that are kept, far more than anybody reads
 local RETURN = 3 * 86400                -- seconds after a logout in which your posts come back by themselves

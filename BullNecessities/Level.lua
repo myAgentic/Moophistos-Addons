@@ -664,6 +664,11 @@ local function Meanwhile()
     "contract"), BN.zone.name) } or nil
 end
 
+-- and for those who'd rather sit down for a while: a table in the Cowsino
+local function Cowsino()
+  return BN.Switch.On("casino") and { "Cowsino", function() BN.OpenPage("casino") end, "Roulette, blackjack, slots or poker for free chips, until the next dungeon is free." } or nil
+end
+
 -- In a dungeon: who is still alive, as the server says it. In the Deadmines the finder is content before Captain Greenskin and VanCleef are dead.
 local function Alive(view, about)
   local left = BN.BossesLeft(about)
@@ -739,7 +744,7 @@ local function Clear(one)
   if UnitLevel("player") >= 80 and wait then
     view.line = format("the next dungeon opens in %s", BN.Clock(wait))
     view.note = "Ten an hour for your whole account."
-    view.other = Meanwhile()
+    view.button, view.other = Cowsino(), Meanwhile()
 
     return view
   end
@@ -1194,8 +1199,8 @@ local function Top()
     return Alive({ step = "top", title = "Clear the Violet Hold", line = format("%d of %d this hour", runs, RUNS), note = wait and not can and format(
       "The next dungeon opens in %s.", BN.Clock(wait)) or nil, other = wait and offer or nil })
   elseif wait and not can then
-    return { step = "top", title = "Ten dungeons this hour", line = format("the next one opens in %s", BN.Clock(wait)), note = "Below 80 there's no limit, so an alt can go on.", other =
-      Meanwhile() }
+    return { step = "top", title = "Ten dungeons this hour", line = format("the next one opens in %s", BN.Clock(wait)), note = "Below 80 there's no limit, so an alt can go on.", button =
+      Cowsino(), other = Meanwhile() }
   elseif Level.offering or wait then
     local healer, stone = BN.NearHealer()
     local view = { step = "top", title = format("Offer %s ashes", BN.Short(ashes)), line = format("+%d%%, %s left this week", bonus, BN.Plural(left,

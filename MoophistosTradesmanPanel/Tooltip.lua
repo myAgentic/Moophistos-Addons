@@ -1,11 +1,12 @@
 -- What tooltips say about an item: its price at the auction house and what's left of it after the fee, what a vendor pays, where it's
--- better to sell it, who of your characters knows a tome, and which boss drops it.
+-- better to sell it, who of your characters needs a tome for a build and who knows it, and which boss drops it.
 
 local _, TP = ...
 
 local format = string.format
 
 local R, G, B = 1, 0.7, 0.28            -- the color of the words at the left
+local MOST = 4                          -- so many characters that need a tome have a line of their own
 
 -- is it soulbound? That's one of the first lines.
 local function Bound(tooltip)
@@ -34,6 +35,13 @@ local function Mend(tooltip)
       line:Show()
     end
   end
+end
+
+-- a character in the color of its class
+local function Name(name, class)
+  local color = RAID_CLASS_COLORS[class or ""]
+
+  return color and format("|cff%02x%02x%02x%s|r", color.r * 255, color.g * 255, color.b * 255, name) or name
 end
 
 local function Add(tooltip)
@@ -111,6 +119,20 @@ local function Add(tooltip)
   end
 
   local tome = TP.Tome(id)
+  local needs, any = TP.NeededBy(id)
+
+  for index, one in ipairs(needs) do
+    if index <= MOST then
+      Line(index == 1 and "Needed by" or " ", format("%s for %s%s%s", Name(one.name, one.class), one.builds[1], one.builds[2] and format(" and %s", #one.builds > 2 and #one.builds - 1 .. " more"
+        or one.builds[2]) or "", one.unsure and ", if it isn't known there" or ""))
+    elseif index == #needs then
+      Line(" ", format("and %d more of your characters", #needs - MOST))
+    end
+  end
+
+  if any and not needs[1] then
+    Line("Needed by", "none of your builds")
+  end
 
   wanted = tome and TP.Wanted(id)
 

@@ -16,7 +16,7 @@ local MOST = 300                        -- players
 local SLACK = 300                       -- seconds that two clocks can be apart
 local LEAST = 3                         -- minutes. Whoever was away for less hasn't missed anything.
 local LINES, VOICES = 20, 6             -- for one question: lines that one player passes on, and how many of those who know a thing tell it
-local LONG = 245                        -- bytes in one line
+local LONG = 240                        -- bytes in one line
 local BACK = 45                         -- seconds after which somebody who's back has said again whatever he still has
 -- the words that put something on a list, what tells two of them apart, and the place of the minutes in them
 local WORDS = { offer = { "^([1-9]);", 5 }, item = { "^([1-9]);", 6 }, dp = { "", 3 }, want = { "", 2 } }

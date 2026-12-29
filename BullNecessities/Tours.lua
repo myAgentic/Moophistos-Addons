@@ -27,6 +27,16 @@ local function Mine(name)
   end
 end
 
+-- opens one of the tabs of Moo's Stable
+local function Barn(name)
+  return function() BN.OpenPage("stable", name) end
+end
+
+-- opens one of the games of the Cowsino
+local function Bet(name)
+  return function() BN.OpenPage("casino", name) end
+end
+
 -- somebody has clicked another build, or the same one again
 local function Clicked(_, before)
   before.looked = before.looked or { BN.TomesLooking() }
@@ -81,6 +91,8 @@ BN.TOURS = {
     { page = "chat", at = { "talk" }, title = "Moo Chat", text = "Whispers, guild, group, world and trade in one window, with quick emotes at its side. It fixes your typos and can take the place of the game's own chat." },
     { page = "chat", at = { "others", "talk" }, title = "Three with a window of their own", text = "MooRanks for your guild's ranks. Professions with one queue for all of your characters. And Moophisto's Tradesman Panel: auction house, tomes, DP "
       .. "market, services, mail and Moo's Piggy Bank." },
+    { page = "casino", at = { "tabs" }, title = "Cowsino", text = "Roulette, blackjack, slots and poker for free chips, for the time in which no dungeon lets you in. It has nothing to do with gold." },
+    { page = "stable", at = { "tabs" }, title = "Moo's Stable", text = "Your mounts and companions, where the missing ones come from, and your prestige." },
     { at = { "dots" }, title = "More windows", text = "Behind the three dots: friends and guild with everybody's build, Moomog for the looks of your gear, the ash tree, the affix forge, prestige, vendors and all banks as one bag. "
       .. "They also come up by themselves, in the place of the old windows." },
     { page = "settings", at = { "views" }, title = "Settings", text = "Which modules are on, whose windows open, what it does for you, and the pointer with the map. \"Wait for my click before each step\" is for those who want to decide everything themselves." },
@@ -107,7 +119,7 @@ BN.TOURS = {
       .. "again, and it keeps some rerolls for later." },
     { at = { "tabs" }, start = Tab("echoes"), title = "The parts of a build", text = "Eight tabs, and I show you each of them now. What's green you have, what's gold you can do right now, and what's gray is still missing." },
     { at = { "echoes", "box" }, start = Tab("echoes"), title = "Echoes", text = "The order is the point: what stands at the top is taken first. The number says how many of it the build wants. Some only come from a tome that you have to learn "
-      .. "before, and the build is only complete with those." },
+      .. "before, and the build is only complete with those. What you've banished or forgotten in this life stands at the end, and a line at the top leads there." },
     { at = { "tomes", "box" }, start = Tab("echoes"), title = "Buy the missing tomes", text = "This opens the auction house with the tomes of this build that you don't know yet, the cheapest "
       .. "first. Moophisto's Tradesman Panel can also wait for one and buy it when it's cheap: that's \"Lasso Tome\"." },
     { at = { "box" }, start = Tab("talents"), title = "Talents", text = "The three trees, with what the build wants and what you have. One button puts your free points where they belong, and with the tick \"Learn talents for me\" that happens by "
@@ -216,13 +228,6 @@ BN.TOURS = {
     { at = { "pays" }, start = function() BN.LooksView("looks") end, title = "Then put it on", text = "The button says what all changes cost together, and it asks once more. Gold in your Warband bank counts." },
     { at = { "sets" }, skip = function() return not BN.Looks.Ready() end, title = "Outfits", text = "Save what you see under a name, and try on or change the whole outfit with one click later." },
   } },
-  { name = "prestige", title = "Prestige", page = "prestige", steps = {
-    { at = { "ranks" }, title = "Your rank", text = "Each prestige counts, and after some of them you get a rank with a mount, looks or a title. This is how far it is to the next one." },
-    { at = { "ashes" }, title = "Enough ashes in the tree", text = "A prestige needs a certain amount of ashes in your skill tree. They're gone after it, and so are those that you haven't spent, on every character." },
-    { at = { "shards" }, title = "And enough shards", text = "They become Soul Essence. That buys the Prestige branch of the tree, and no prestige ever takes it back." },
-    { at = { "lines" }, title = "What to do before", text = "Your tree should be saved, so that one click buys it back. Ashes that are left go into the endless ones: those stay." },
-    { at = { "auto" }, title = "Afterwards", text = "With this tick your skill tree comes back by itself, step by step, as your ashes do." },
-  } },
   { name = "anvil", title = "Affix forge", page = "anvil", steps = {
     { at = { "pieces" }, start = function() BN.OpenPage("anvil", "gear") end, title = "Pick a piece", text = "Everything that you wear, with the affix that's on it. A green dot means that it's the one your build wants there, an orange one that it isn't. \"In my bags\" has the rest." },
     { at = { "affixes" }, skip = Bare, title = "Pick an affix", text = "What fits on this piece. The one that your build wants here is at the top. Your rank stands behind the name, and more of what it does is in the tooltip." },
@@ -266,11 +271,36 @@ BN.TOURS = {
     { at = { "tabs" }, title = "The tabs", text = "Main has all of it in one, the world chat, too. Trade and other channels have a tab of their own. A number says how many lines are new." },
     { at = { "side" }, title = "One talk per player", text = "The newest on top, kept for 30 days. Type a name above the list to write to somebody new." },
     { at = { "talk" }, title = "What was said", text = "A click on a name opens the talk with that player. When somebody isn't online, your message can wait until he's back." },
-    { at = { "alts", "talk" }, title = "All of their characters", text = "The button with the two heads makes it one talk with all characters of that player. They're asked first. Then your messages find the one that's online, and all characters of yours have the talk." },
-    { at = { "write", "talk" }, title = "Write", text = "Enter brings you here, in the tab that you were in last. The number at the end counts the letters, and a long text goes out as two messages, or as many as it takes. Typos are fixed while you write, and Backspace brings your own word back. Commands like /roll work here, too. Tab takes the next one who's going to read it." },
+    { at = { "alts", "talk" }, title = "All of their characters", text = "The button with the two heads makes it one talk with all characters of that player. They're asked first. Then your messages find the one that's online, and all characters of yours have the talk. With players who have this addon it goes by itself: you both say yes once, for all talks." },
+    { at = { "write", "talk" }, title = "Write", text = "Enter brings you here, in the tab that you were in last. The number at the end counts the letters, and a long text goes out as two messages, or as many as it takes. Typos are fixed while you write, and Backspace brings your own word back. Commands like /roll work here, too. Tab takes the next one who's going to read it. The small Moophisto at the end shows whether that player has this addon." },
     { at = { "emotes" }, skip = function() return not BN.opt.emotes end, title = "Quick emotes", text = "A click does one. The arrow next to it picks another one for that place, and \"Add\" makes room for more." },
     { at = { "ticks" }, title = "What it may do", text = "\"Hide the game's own chat\" makes this the only one: then it stays on your screen, and you see the game through it while you don't write." },
     { at = { "small" }, title = "The small window", text = "The same, in a window that you can leave open while you play. Pull at its lower right corner for another size." },
+  } },
+  { name = "casino", title = "Cowsino: free chips while you wait", page = "casino", steps = {
+    { at = { "count" }, title = "Your chips", text = "Everybody begins with 1,000. You get 100 for each dungeon, 1,000 for a raid, 500 when an hour is full, and 500 with the first visit of a day. One purse for all of your characters. "
+      .. "They're only for this page: nobody can buy, sell or trade them, and they have nothing to do with gold." },
+    { at = { "clock" }, title = "The clock of the dungeons", text = "At level 80 ten dungeons an hour are all that's possible. When you've done them, a small note offers this page, this line counts down, and another note says when the next one is free." },
+    { at = { "table" }, start = Bet("roulette"), title = "Roulette", text = "Pick a chip below, then click a number, a color or a dozen. A right-click takes a chip back. A number pays 35 to 1, everything in the lowest row 1 to 1." },
+    { at = { "go" }, title = "Spin", text = "The wheel turns, and the ball says who's right. \"Same again\" puts the same chips down once more and spins right away." },
+    { at = { "table" }, start = Bet("blackjack"), title = "Blackjack", text = "Come closer to 21 than Moophisto, but not above it. Kings, queens and jacks count 10, an ace 1 or 11. He has to take cards until he has 17." },
+    { at = { "reels" }, start = Bet("slots"), title = "Slots", text = "Three reels and five lines. The same hat three times in a line pays what stands beside it, for each chip on that line. \"By itself\" pulls until you stop it." },
+    { at = { "own", "table" }, start = Bet("poker"), title = "Poker", text = "Pick how high you play, and press Play. Four cows sit down with you, and alone with them you have all the time in the world." },
+    { at = { "list", "leave" }, title = "With other players", text = "Everybody with this addon can open a table, and the open ones are listed here. Who sits down gets the seat of a cow. With others at the table each of you has 25 seconds for a move." },
+    { at = { "ranks" }, title = "What beats what?", text = "All hands from the best to the worst, each with an example. At the table a line always says what you have." },
+  } },
+  { name = "stable", title = "Moo's Stable: mounts, companions and prestige", page = "stable", steps = {
+    { at = { "tabs" }, title = "Three tabs", text = "Your mounts, your companions, and your prestige. The number says how many you have, and how many there are." },
+    { at = { "list" }, start = Barn("mounts"), title = "Your mounts", text = "A click shows one at the right, and a second click or a right-click takes it. You can drag each of them onto an action bar." },
+    { at = { "like", "list" }, start = Barn("mounts"), title = "The horseshoe", text = "Click it on those that you like best. They come first, and the random button only takes those." },
+    { at = { "random" }, title = "Any mount", text = "One of them by chance, one that flies where you can fly. \"As a macro\" gives you a button for your action bar that does the same." },
+    { at = { "which" }, title = "What's missing", text = "\"Missing\" shows those that you don't have yet, and at the right stands where each of them comes from: vendor, boss, quest or profession." },
+    { at = { "along", "list" }, start = Barn("pets"), title = "Companions", text = "The same for companions. With the tick at the bottom one of them comes along by itself." },
+    { at = { "ranks" }, start = Barn("prestige"), title = "Your rank", text = "Each prestige counts, and after some of them you get a rank with a mount, looks or a title. This is how far it is to the next one." },
+    { at = { "ashes" }, title = "Enough ashes in the tree", text = "A prestige needs a certain amount of ashes in your skill tree. They're gone after it, and so are those that you haven't spent, on every character." },
+    { at = { "shards" }, title = "And enough shards", text = "They become Soul Essence. That buys the Prestige branch of the tree, and no prestige ever takes it back." },
+    { at = { "lines" }, title = "What to do before", text = "Your tree should be saved, so that one click buys it back. Ashes that are left go into the endless ones: those stay." },
+    { at = { "auto" }, title = "Afterwards", text = "With this tick your skill tree comes back by itself, step by step, as your ashes do." },
   } },
   { name = "ranks", title = "MooRanks: your guild's ranks", page = "ranks", about = "MooRanks has a window of its own, and its own walkthrough: new ranks anywhere in the list, removing ranks, and promoting many members at once.", run = function()
     BN.WalkElsewhere("MooRanks") end },

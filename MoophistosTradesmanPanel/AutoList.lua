@@ -1,16 +1,17 @@
--- The auto-sell list: things that you never want to keep. Each one of them is sold or disenchanted, by itself. With the Toolbelt's vendor that happens from anywhere, a moment after a fight, and without it
--- at the next vendor. The game wants a click of yours for each thing that's disenchanted, so for those a button comes up, see PageAuto.lua. What could be worth more than that stays, and it says why.
+-- The auto-sell list: things that you never want to keep. Each one of them is sold or disenchanted, by itself. With the Toolbelt's vendor that happens from anywhere, right after you've picked one up, also
+-- during a fight, and without it at the next vendor. The game wants a click of yours for each thing that's disenchanted, so for those a button comes up, see PageAuto.lua. What could be worth more than that stays, and it says why.
 -- Loot.lua has lists that are ready, like the one of the Violet Hold.
 
 local _, TP = ...
 
-local floor = math.floor
+local floor, max = math.floor, math.max
 local concat, sort = table.concat, table.sort
 local format, match = string.format, string.match
 
 local SPELL = 13262                     -- Disenchant
 local COPY, THEIRS = 1000000, 56807     -- Gear of a Torment is a copy of the game's own, with its number and this on top. The game's own numbers end before the second one.
-local SETTLED, AGAIN = 2, 6             -- seconds until all of the loot is in the bags, and from one sale to the next one at least
+local SETTLED, AGAIN = 0.4, 1.5         -- seconds until the rest of the same loot is in the bags, too, and from one sale to the next one at least
+local REFUSALS = 2                      -- so often in a row it may not take anything during a fight. Then it waits for the end of each one.
 local APART = 3                         -- the same when Bull Necessities has just sold something
 local ANSWER = 2.5                      -- and until one can see what the server has taken
 local BEGINS = 1                        -- seconds until one can see that the server has begun to disenchant
@@ -267,6 +268,9 @@ end)
 -- Selling
 
 local soldAt = -99
+local fights = { no = 0 }               -- does the server buy during a fight? no = how often it hasn't, yes = it has, off = it doesn't, so nobody asks any more
+local going = {}                        -- what it has just been asked to take
+local told = { list = {}, copper = 0 }  -- what's gone and not in the chat yet: during a fight it comes together in one line
 local open = {}                         -- what's open right now. What has just come out of the mail or a bank isn't loot.
 local waits = false
 
@@ -292,6 +296,25 @@ local function Names(list)
   return concat(names, ", ", 1, math.min(#names, 6)) .. (#names > 6 and format(" and %d more", #names - 6) or "")
 end
 
+-- One of those that are on their way has left its place. Something else can lie there a moment later, so it looks with every change in the bags.
+local function Look()
+  for _, one in ipairs(going) do
+    one.gone = one.gone or GetContainerItemLink(one.bag, one.slot) ~= one.link
+  end
+end
+
+local function Tell()
+  if told.list[1] and not UnitAffectingCombat("player") then
+    TP.Say("Sold from your auto-sell list: %s%s.", Names(told.list), told.copper > 0 and ", for " .. TP.Money(told.copper) or "")
+    told = { list = {}, copper = 0 }
+  end
+end
+
+-- does it wait for the end of a fight?
+local function Fighting()
+  return fights.off and UnitAffectingCombat("player") and true or false
+end
+
 -- Sells what's on the list and in the bags, with the Toolbelt's vendor. Returns false and why not. byHand: it was a click
 function TP.AutoSell(byHand)
   if TP.AtVendor() then
@@ -304,9 +327,18 @@ function TP.AutoSell(byHand)
     end)
   elseif not TP.Owns("vendor") then
     return false, "You don't have the Toolbelt's vendor, so this waits for the next one that you talk to."
-  elseif UnitIsDeadOrGhost("player") or UnitAffectingCombat("player") then
+  elseif UnitIsDeadOrGhost("player") then
+    return false, "Not while you're dead."
+  elseif Fighting() then
     return false, "Not while you fight."
-  elseif not byHand and (next(open) or GetTime() - soldAt < AGAIN or GetTime() - (Suite("SoldAt") or -99) < APART) then
+  elseif not byHand and next(open) then
+    return false, "One moment."
+  end
+
+  local wait = byHand and 0 or max(soldAt + AGAIN, (Suite("SoldAt") or -99) + APART) - GetTime()
+
+  if wait > 0 then
+    TP.AutoSoon(wait)
     return false, "One moment."
   end
 
@@ -339,51 +371,82 @@ function TP.AutoSell(byHand)
     return false, "Nothing to sell."
   end
 
-  local before = GetMoney()
+  local fought = UnitAffectingCombat("player") and true or false
 
   soldAt = GetTime()
+
+  for _, one in ipairs(go) do
+    going[#going + 1] = one
+  end
+
   TP.After(ANSWER, function()
-    local gone = {}
+    local gone = 0
+
+    Look()
 
     for _, one in ipairs(go) do
-      if GetContainerItemLink(one.bag, one.slot) == one.link then
-        refused[one.base] = (refused[one.base] or 0) + 1
-      else
-        gone[#gone + 1] = one
+      if one.gone then
+        gone = gone + 1
         refused[one.base] = nil
+        told.list[#told.list + 1], told.copper = one, told.copper + one.value
+      elseif not fought or fights.yes then
+        refused[one.base] = (refused[one.base] or 0) + 1
+      end
+
+      one.done = true
+    end
+
+    for index = #going, 1, -1 do
+      if going[index].done then
+        table.remove(going, index)
       end
     end
 
-    if #gone > 0 then
-      local copper = GetMoney() - before
+    if fought and gone > 0 then
+      fights.yes, fights.no = true, 0
+    elseif fought and not fights.yes then
+      fights.no = fights.no + 1
 
-      TP.Say("Sold from your auto-sell list: %s%s.", Names(gone), copper > 0 and ", for " .. TP.Money(copper) or "")
+      if fights.no == REFUSALS then
+        fights.off = true
+        TP.Say("The server doesn't buy anything during a fight, so your auto-sell list waits until it's over.")
+      end
     end
 
+    Tell()
     TP.Turn()
   end)
 
   return true
 end
 
--- a moment later, when all of the loot is there
-function TP.AutoSoon()
+-- a moment later, when the rest of the loot is there, too. seconds: not before that
+function TP.AutoSoon(seconds)
   if waits or not TP.opt or not TP.opt.autosell or not TP.realm or next(List()) == nil then
     return
   end
 
   waits = true
-  TP.After(SETTLED, function()
+  TP.After(max(SETTLED, seconds or 0), function()
     waits = false
 
-    if not next(open) and TP.Owns("vendor") and not UnitAffectingCombat("player") then
+    if not next(open) and TP.Owns("vendor") and not Fighting() then
       TP.AutoSell()
     end
   end)
 end
 
-TP.On("PLAYER_REGEN_ENABLED", function() TP.AutoSoon() end)
-TP.On("BAG_UPDATE", function() TP.AutoSoon() end)
+TP.On("PLAYER_REGEN_ENABLED", function()
+  TP.AutoSoon()
+  TP.After(0.5, Tell)
+end)
+TP.On("BAG_UPDATE", function()
+  if going[1] then
+    Look()
+  end
+
+  TP.AutoSoon()
+end)
 -- a trip closes all windows
 TP.On("PLAYER_ENTERING_WORLD", function()
   for name in pairs(open) do

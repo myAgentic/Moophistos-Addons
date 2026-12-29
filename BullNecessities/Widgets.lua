@@ -340,12 +340,28 @@ function UI.Art(parent, name, x, y, width, height, layer)
   return art
 end
 
--- One of the small pictures of Moophisto: 1 to 8 are in Moos.tga, four in a row, and those after them are in Moos2.tga
-function UI.Moo(parent, place, x, y, size, layer)
-  local art = UI.Art(parent, place > 8 and "Moos2" or "Moos", x, y, size, size, layer)
-  local column, row = (place - 1) % 4, floor((place - 1) / 4) % 2
+-- Another one of the small pictures of Moophisto: 1 to 8 are in Moos.tga, four in a row, 9 to 16 in Moos2.tga, and 17 and 18 side by side in Moos3.tga. top, low: only a part of its height, from 0 to 1
+function UI.MooAt(art, place, top, low)
+  local sheet = floor((place - 1) / 8) + 1
+  local columns, rows = sheet == 3 and 2 or 4, sheet == 3 and 1 or 2
+  local column, row = (place - 1) % columns, floor((place - 1) / columns) % rows
 
-  art:SetTexCoord(column / 4, (column + 1) / 4, row / 2, (row + 1) / 2)
+  if art.sheet ~= sheet then
+    art.sheet = sheet
+    art:SetTexture(BN.ART .. ({ "Moos", "Moos2", "Moos3" })[sheet])
+  end
+
+  art:SetTexCoord(column / columns, (column + 1) / columns, (row + (top or 0)) / rows, (row + (low or 1)) / rows)
+end
+
+-- one of them, so and so big
+function UI.Moo(parent, place, x, y, size, layer)
+  local art = parent:CreateTexture(nil, layer or "ARTWORK")
+
+  art:SetPoint("TOPLEFT", x, y)
+  art:SetWidth(size)
+  art:SetHeight(size)
+  UI.MooAt(art, place)
 
   return art
 end

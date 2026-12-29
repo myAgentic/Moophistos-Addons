@@ -233,7 +233,11 @@ local function OnLink(_, link, text, button)
   elseif match(link, "^bnperson:") then
     local word, name = match(link, "^bnperson:(%a+):(.+)$")
 
-    BN.People.Answer(name, word == "yes")
+    if word == "always" or word == "never" then
+      BN.People.Choose(word == "always")
+    else
+      BN.People.Answer(name, word == "yes")
+    end
   elseif not Player(link, button) then
     SetItemRef(link, text, button)
   end
@@ -389,7 +393,18 @@ local function Tint(key)
   return info and format("|cff%02x%02x%02x", floor(info.r * 255 + 0.5), floor(info.g * 255 + 0.5), floor(info.b * 255 + 0.5)) or UI.GOLD
 end
 
--- at the beginning of the line to write in it always says who's going to read it
+local MARK = 20                         -- room at the end of that line for the mark that shows whether he has this addon, too
+
+-- what stands at the end of that line: the mark, and before it how many letters it has so far
+local function Ends(view)
+  local room = view.mark and view.mark:IsShown() and MARK or 0
+
+  view.count:ClearAllPoints()
+  view.count:SetPoint("TOPRIGHT", -1 - room, -1)
+  view.box:SetTextInsets(view.before or 6, (view.after or 6) + room, 0, 0)
+end
+
+-- at the beginning of it it always says who's going to read it
 local function Aim(view, key)
   local text = key and (Chat.IsGroup(key) and Tint(key) .. (Chat.IsChannel(key) and Chat.Title(key) or BN.Tongue(Chat.Title(key))) or Hex(Chat.Class(key)) .. key) .. "|r:" or ""
 
@@ -405,10 +420,10 @@ local function Aim(view, key)
 
   view.to:SetWidth(wide)
   view.before = wide + 10
-  view.box:SetTextInsets(view.before, view.after or 6, 0, 0)
+  Ends(view)
   view.box.hint:ClearAllPoints()
   view.box.hint:SetPoint("TOPLEFT", wide + 12, -6)
-  view.box.hint:SetWidth(max(1, view.box:GetWidth() - wide - 18))
+  view.box.hint:SetWidth(max(1, view.box:GetWidth() - wide - 18 - MARK))
 end
 
 -- The tabs, as many lines of them as they need. Returns how high all of them are.
@@ -574,8 +589,12 @@ local function Refresh(view)
   end
 
   Aim(view, target)
+  view.mark:Put(player and target and (where or current) or nil)
+  Ends(view)
   where = target and BN.People.Where(target)
-  view.box.hint:SetText(not target and "" or where and where ~= target and BN.Speak("Goes to %s", where) or BN.Does("chat") and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
+
+  local uses = view.mark:IsShown() and (view.mark.has and UI.GREEN .. BN.Tongue("has this addon, too") or UI.GREY .. BN.Tongue("doesn't have this addon")) .. "|r"
+  view.box.hint:SetText(not target and "" or where and where ~= target and BN.Speak("Goes to %s", where) or uses or BN.Does("chat") and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
   view.gone:SetText(current and not target and "You aren't in this group any more." or "")
 
   if view.key ~= current or not view.filled then
@@ -593,7 +612,7 @@ end
 local TALKS = { SAY = "#say", GUILD = "#guild", OFFICER = "#officer", PARTY = "#party", RAID = "#raid", BATTLEGROUND = "#battle" }
 local OWN = { "LOGOUT", "QUIT" }        -- only from the game's line, besides those that it calls secure
 local LOUD = { "YELL", "EMOTE", "RAID_WARNING" }
-local LETTERS = 255                     -- so many fit into the game's line
+local LETTERS = 240                     -- so many fit into the game's line and through the server
 
 -- Is it one of the game's words for that? They're different in every language: SLASH_GUILD1, SLASH_GUILD2 and so on.
 local function Means(word, kind)
@@ -710,7 +729,7 @@ local function Count(view)
   view.count.words:SetText(narrow and last or format("%d/%d", last, Chat.LONG))
   view.count.words:SetTextColor(unpack((many or last > NEARLY) and WARM or PLAIN))
   view.after = parts > 0 and (narrow and 28 or COUNT) or 6
-  view.box:SetTextInsets(view.before or 6, view.after, 0, 0)
+  Ends(view)
 
   if many ~= view.many then
     local newest = view.talk:AtBottom()
@@ -914,7 +933,7 @@ function BN.ChatView(frame, w, h, most)
     row.count:ClearAllPoints()
     row.count:SetPoint("CENTER", row.spot, "CENTER")
   end, function(row, one)
-    BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Chat.Rank(one.key) .. Hex(one.class) .. one.title .. "|r")
+    BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Chat.Rank(one.key) .. Hex(one.class) .. one.title .. "|r" .. (BN.opt.meet and BN.Meet.Has(one.key) and " |T" .. BN.ART .. "Icon:12|t" or ""))
     BN.Verbatim(row.last, Short(Links(one.last or ""), 22))
     row.count:SetText(one.unread > 0 and (one.unread > 99 and "99" or one.unread) or "")
     UI.Show(row.spot, one.unread > 0)
@@ -1038,6 +1057,9 @@ function BN.ChatView(frame, w, h, most)
   -- how many letters it has so far
   view.count = CreateFrame("Button", nil, view.box)
   view.count:SetPoint("TOPRIGHT", -1, -1)
+  -- does he have this addon, too?
+  view.mark = BN.Meet.Mark(view.box, 16)
+  view.mark:SetPoint("TOPRIGHT", -4, -3)
   view.count:SetWidth(COUNT - 4)
   view.count:SetHeight(20)
   view.count:SetScript("OnClick", function() view.box:SetFocus() end)

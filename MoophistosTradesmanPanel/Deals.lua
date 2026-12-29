@@ -14,7 +14,7 @@ local AGAIN = 86400                     -- seconds until the same seller can be 
 local SELLER = 600                      -- and for anything else
 local PAUSE = 3                         -- between two whispers to anybody
 local KEEP = 7                          -- days that a deal stays in the list
-local LETTERS = 255                     -- longest whisper that the game sends
+local LETTERS = 240                     -- the longest line. The game sends 255, but not all of that came through on Ebonhold.
 local LEAST = TP.LITTLE                 -- for less than that nobody wants to be bothered
 
 local lastAt = -PAUSE

@@ -8,9 +8,11 @@ local TABS = {
   [1] = { page = "echoes", opt = "ownechoes" },
   [2] = { page = "ash", opt = "ownash" },
   [3] = { page = "moomog", opt = "ownmog" },
-  [6] = { page = "prestige", opt = "ownprestige" },
+  [4] = { page = "stable", tab = "mounts", opt = "ownstable" },
+  [5] = { page = "stable", tab = "pets", opt = "ownstable" },
+  [6] = { page = "stable", tab = "prestige", opt = "ownprestige", alone = "prestige" },
 }
-local NUMBER = { echoes = 1, tree = 2, looks = 3, prestige = 6 }
+local NUMBER = { echoes = 1, tree = 2, looks = 3, mounts = 4, pets = 5, prestige = 6 }
 
 -- the page here -> which window it takes the place of, see BN.Original
 local WHAT = { echoes = "echoes", ash = "tree", moomog = "looks", prestige = "prestige", anvil = "anvil", friends = "friends", vendor = "vendor" }
@@ -30,11 +32,16 @@ local function Selected(journal)
   return type(_G.PanelTemplates_GetSelectedTab) == "function" and BN.Call(_G.PanelTemplates_GetSelectedTab, journal) or nil
 end
 
+-- the window whose place a page has taken: Moo's Stable has three tabs, and each of them stands for another one
+local function Whose(name)
+  return name == "stable" and BN.Stable.Tab() or WHAT[name]
+end
+
 -- Whatever goes wrong with a page: nobody should stand there and see nothing. So the window comes back whose place it has taken.
 local function Give(name)
   placed[name] = nil
   BN.ClosePage(name)
-  BN.Original(WHAT[name])
+  BN.Original(Whose(name))
 
   if not sorry then
     sorry = true
@@ -69,10 +76,13 @@ local function Turn()
       journal:Hide()
     end
 
-    if BN.PageOpen(one.page) then
-      BN.ClosePage(one.page)
+    -- with Moo's Stable switched off the prestige has a window of its own
+    local name = one.alone and not BN.Switch.On("stable") and one.alone or one.page
+
+    if BN.PageOpen(name) and (name ~= "stable" or BN.Stable.Tab() == one.tab) then
+      BN.ClosePage(name)
     else
-      Open(one.page)
+      Open(name, one.tab)
     end
   end
 end
@@ -219,7 +229,7 @@ BN.On("MERCHANT_CLOSED", function()
   end
 end)
 
--- shows Ebonhold's own window. what: "echoes", "tree", "looks", "prestige" or "anvil". Or the game's own one for "friends" and "vendor".
+-- shows Ebonhold's own window. what: "echoes", "tree", "looks", "mounts", "pets", "prestige" or "anvil". Or the game's own one for "friends" and "vendor".
 function BN.Original(what)
   if what == "anvil" then
     return Anvil()

@@ -612,6 +612,54 @@ function Lives.Picks(one)
   return read[one]
 end
 
+-- What was banished in this life and can't come again before the next one: { { id, level = nil when nobody knows it }, ... }. Ebonhold has the list for the loadout that you're on. An older version of it
+-- hasn't, and then it's what has been seen here.
+function Lives.Banished()
+  local list, levels, seen = {}, {}, {}
+
+  for _, pick in ipairs(book) do
+    for _, id in ipairs(pick.banished) do
+      seen[#seen + 1] = not levels[id] and id or nil
+      levels[id] = levels[id] or pick.level
+    end
+  end
+
+  local theirs = BN.Call(BN.Part("PerkService", "GetBanishedPerks"))
+
+  for _, id in ipairs(type(theirs) == "table" and theirs or seen) do
+    list[#list + 1] = { id = id, level = levels[id] }
+  end
+
+  return list
+end
+
+-- What orbs have taken away in this life, the last one first: { { id, count, level = of the last time, by = what has come for it then }, ... }
+function Lives.Forgotten()
+  local list, by, known = {}, {}, {}
+
+  for _, pick in ipairs(book) do
+    by[pick.parent] = pick.id
+  end
+
+  for index = #book, 1, -1 do
+    local pick = book[index]
+
+    if pick.lost > 0 and pick.lost ~= AWAY then
+      local one = known[pick.id]
+
+      if not one then
+        one = { id = pick.id, count = 0, level = pick.lost, by = by[index] }
+        known[pick.id] = one
+        list[#list + 1] = one
+      end
+
+      one.count = one.count + 1
+    end
+  end
+
+  return list
+end
+
 -- the skill tree of a life: node -> rank, and how many ranks. nil when nobody knows it.
 function Lives.Tree(one)
   if type(one.tree) ~= "string" then

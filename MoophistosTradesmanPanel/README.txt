@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.4
+Moophisto's Tradesman Panel 1.5.5
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -26,6 +26,20 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
+
+NEW IN 1.5.5
+
+- Writing a letter: Ctrl-click or Alt-click something in your bags, and every stack with the same name goes into the letter, up to the 12
+  that fit. The tooltip of your things says so while a letter is open, and it works in the game's own mail window, too.
+- The tooltip of a tome says which of your characters still need it, and for which build: the one that a character follows, what's ticked on its
+  wishlist, and what you've added yourself. When none of them does, it says that, too.
+- Sell: you can tick protected things yourself now, one by one: what you keep, what you've protected with an alt-click, what a build or your
+  contracts want. The box at the top still leaves all of that alone, and such a tick counts once.
+- Auto-sell list: with the Toolbelt's vendor each thing on it is sold as soon as you've picked it up, also in the middle of a fight. It used to
+  wait for the end of the fight. While you fight the chat stays quiet, and one line afterwards says what has gone. Should the server buy
+  nothing during a fight, the panel notices that and sells right after it.
+- "At least 15% more than a vendor pays" is the number to begin with on the page Sell, up from 10%. That's after the auction house's fee. If
+  you've picked a number of your own, it stays.
 
 NEW IN 1.5.4
 
@@ -145,8 +159,9 @@ Sell
                and one click posts it. A right-click keeps something for good.
                Many things at once: tick them at the left, and press "Sell". It looks up each price, goes just below the cheapest one, and
                posts one after the other, in stacks as big as the last time. The box at the top ticks everything that may go, also what comes
-               into your bags later. A tick that you take out stays out. A dim box can't have a tick, and a click on it says why. "At least 10%
-               more than a vendor pays" is what has to be left after the fee, or the thing stays. The deposit is gone for what nobody buys.
+               into your bags later, but nothing that's protected: you can tick that yourself. A tick that you take out stays out. A dim box
+               can't have a tick, and a click on it says why. "At least 15% more than a vendor pays" is what has to be left after the fee, or
+               the thing stays. The deposit is gone for what nobody buys.
   My auctions  Shows whether you are still the cheapest, and takes auctions back. "History" has everything that you've sold and bought and
                what came back, "By item" the sums: how often something sells, for how much, and what's left after your purchases. It's
                written down when you take the gold or the items out of the mail, with this panel or without it. How many pieces a sold

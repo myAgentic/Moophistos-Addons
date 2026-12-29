@@ -1,0 +1,307 @@
+-- The roulette table of the Cowsino: the wheel with its ball at the left, the fields for the chips at the right. The rules are in Roulette.lua.
+
+local _, BN = ...
+
+local UI, Casino, Roulette = BN.UI, BN.Casino, BN.Roulette
+local cos, floor, max, min, pi, sin = math.cos, math.floor, math.max, math.min, math.pi, math.sin
+local format, sub = string.format, string.sub
+
+local SIZE = 248                        -- the wheel
+local LEFT, NUMBERS, WIDE, HIGH, GAP = 270, 298, 31, 38, 1     -- where the table and its numbers begin, and how big a field is
+local STEP = 2 * pi / 37
+local SPIN = 5.4                        -- seconds until the ball lies still
+local TURNS, ROUNDS = 1.4, 6            -- how often the wheel turns meanwhile, and how often the ball runs around it the other way
+local RIM, POCKET = 0.462, 0.3          -- where the ball runs and where it comes to rest, in wheels from the middle
+local COLORS = { red = { 0.62, 0.1, 0.11 }, black = { 0.13, 0.1, 0.15 }, green = { 0.08, 0.42, 0.23 }, felt = { 0.09, 0.27, 0.18 } }
+local SHOWN = 14                        -- so many of the last numbers
+
+local part = { cells = {} }
+local pick = 2                          -- which of the five chips
+local angle = 0                         -- of the wheel
+local spin                              -- { at, number, back, sum, done, from, tick }
+local result                            -- { number, won, sum }
+
+-- the wheel and its ball, turned so and so far. The ball lies at an angle of its own.
+local function Turn(ball, far)
+  local c, s = cos(angle) / 2, sin(angle) / 2
+
+  part.wheel:SetTexCoord(0.5 - c - s, 0.5 + s - c, 0.5 - c + s, 0.5 + s + c, 0.5 + c - s, 0.5 - s - c, 0.5 + c + s, 0.5 - s + c)
+  UI.Show(part.ball, ball)
+
+  if ball then
+    part.ball:ClearAllPoints()
+    part.ball:SetPoint("CENTER", part.dish, "CENTER", far * SIZE * sin(ball), far * SIZE * cos(ball))
+  end
+end
+
+-- the place of a number on the wheel, as an angle from its zero
+local function Place(number)
+  for index, other in ipairs(Roulette.WHEEL) do
+    if other == number then
+      return (index - 1) * STEP
+    end
+  end
+end
+
+local function Slow(t)
+  return 1 - (1 - t) ^ 3
+end
+
+local function End()
+  spin.done()
+  result = { number = spin.number, won = spin.back - spin.sum, back = spin.back }
+  spin = nil
+  Casino.Sound(result.won > 0 and "LOOTWINDOWCOINSOUND" or "igBackPackCoinCancel")
+  BN.Changed()
+end
+
+local function Move()
+  local t = min(1, (GetTime() - spin.at) / SPIN)
+  local slow = Slow(t)
+  local goal = spin.from + 2 * pi * TURNS
+
+  angle = spin.from + 2 * pi * TURNS * slow
+
+  local ball = goal + Place(spin.number) + 2 * pi * ROUNDS * (1 - slow)
+  -- late in its run it falls down to the pockets, and jumps twice
+  local fall = min(1, max(0, (t - 0.62) / 0.3))
+  local jump = fall > 0 and fall < 1 and math.abs(sin(fall * pi * 2.5)) * 0.05 * (1 - fall) or 0
+
+  Turn(ball, RIM + (POCKET - RIM) * fall * fall + jump)
+
+  -- it clatters past the pockets
+  local tick = floor(ball / (STEP * 6))
+
+  if tick ~= spin.tick and t < 0.97 then
+    spin.tick = tick
+    Casino.Sound("igMiniMapZoomIn")
+  end
+
+  if t >= 1 then
+    End()
+  end
+end
+
+local function Go()
+  local number, back, sum, done = Roulette.Spin()
+
+  if number then
+    result, spin = nil, { at = GetTime(), number = number, back = back, sum = sum, done = done, from = angle % (2 * pi) }
+  end
+end
+
+-- "17: 35 to 1"
+local NAMES = { red = "Red", black = "Black", odd = "Odd", even = "Even", low = "1 to 18", high = "19 to 36" }
+
+local function Name(field)
+  if sub(field, 1, 1) == "n" then
+    return sub(field, 2)
+  elseif sub(field, 1, 5) == "dozen" then
+    local index = tonumber(sub(field, 6))
+
+    return BN.Speak("%d to %d", index * 12 - 11, index * 12)
+  elseif sub(field, 1, 6) == "column" then
+    return "2:1"
+  end
+
+  return NAMES[field]
+end
+
+local function Cell(field, x, y, wide, high, color, words)
+  local cell = CreateFrame("Button", nil, part.table)
+
+  cell:SetPoint("TOPLEFT", x, y)
+  cell:SetWidth(wide)
+  cell:SetHeight(high)
+  cell.color = COLORS[color or "felt"]
+  cell.back = UI.Fill(cell, cell.color[1], cell.color[2], cell.color[3], 1)
+  cell.edge = UI.Edge(cell, 0.35, { 0.95, 0.85, 0.6 })
+  cell.label = UI.Line(cell, "GameFontHighlight", 0, -(high - 13) / 2, wide, "CENTER")
+  cell.label:SetText(words or Name(field))
+  -- on a number the chip lies right on it, beside the words of the wide fields, and on the corner of the others
+  cell.small = wide < 50
+
+  local size = cell.small and 27 or wide > 90 and 25 or 22
+  local pile = CreateFrame("Frame", nil, cell)
+
+  pile:SetWidth(size)
+  pile:SetHeight(size)
+
+  if cell.small then
+    pile:SetPoint("CENTER")
+  elseif wide > 90 then
+    pile:SetPoint("RIGHT", -4, 0)
+  else
+    pile:SetPoint("CENTER", cell, "TOPRIGHT", -9, -3)
+  end
+
+  pile.art = UI.Chip(pile, 0, 0, size)
+  pile.sum = UI.Line(pile, "GameFontHighlightSmall", -8, -(size - 11) / 2, size + 16, "CENTER")
+  cell.pile = pile
+
+  local lit = cell:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(1, 0.95, 0.75, 0.16)
+  lit:SetAllPoints()
+  cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  cell:SetScript("OnClick", function(_, which)
+    if spin then
+      return
+    end
+
+    result = nil
+
+    if which == "RightButton" then
+      Roulette.Take(field, part.chips:Worth())
+      Casino.Sound("igBackPackCoinCancel")
+    elseif Roulette.Put(field, part.chips:Worth()) then
+      Casino.Sound("igBackPackCoinSelect")
+    else
+      BN.HeadLine(UI.EMBER .. BN.Tongue("You don't have that many chips.") .. "|r")
+      return
+    end
+
+    BN.Changed()
+  end)
+  UI.Tip(cell, function()
+    local pays = Roulette.FIELDS[field][1] - 1
+
+    return format("%s  (%s)", BN.Tongue(Name(field)), BN.Speak("pays %d to 1", pays))
+  end, "Click: puts the chip there that you've picked. Right-click: takes one back.")
+  part.cells[field] = cell
+end
+
+local function Build(frame)
+  part.dish = CreateFrame("Frame", nil, frame)
+  part.dish:SetPoint("TOPLEFT", 6, -4)
+  part.dish:SetWidth(SIZE)
+  part.dish:SetHeight(SIZE)
+  part.wheel = UI.Art(part.dish, "Roulette", 0, 0, SIZE, SIZE, "ARTWORK")
+  part.ball = UI.Art(part.dish, "Dot", 0, 0, 13, 13, "OVERLAY")
+  part.ball:SetVertexColor(1, 1, 0.97)
+  part.dish:SetScript("OnUpdate", function()
+    if spin then
+      Move()
+    end
+  end)
+  -- Moophisto sits in the middle of it, and he doesn't turn
+  part.head = UI.Art(part.dish, "Head", SIZE / 2 - 19, 19 - SIZE / 2, 38, 38, "OVERLAY")
+
+  part.box = UI.Box(frame, 6, -266, 46, 46, 1, 0.8)
+  part.number = UI.Line(part.box, "GameFontNormalLarge", 0, -14, 46, "CENTER")
+  part.number:SetTextColor(1, 1, 1)
+  part.words = UI.Line(frame, "GameFontNormal", 62, -272, 196)
+  part.won = UI.Line(frame, "GameFontHighlight", 62, -291, 196)
+  part.shown = {}
+
+  for index = 1, SHOWN do
+    local box = UI.Box(frame, 6 + (index - 1) * 17.7, -326, 17, 17, 1, 0.25)
+
+    box.words = UI.Line(box, "GameFontHighlightSmall", -3, -3, 23, "CENTER")
+    part.shown[index] = box
+  end
+
+  part.table = CreateFrame("Frame", nil, frame)
+  part.table:SetAllPoints()
+  Cell("n0", LEFT, -14, NUMBERS - LEFT - GAP, 3 * HIGH - GAP, "green")
+
+  for index = 0, 11 do
+    for row = 0, 2 do
+      local number = index * 3 + 3 - row
+
+      Cell("n" .. number, NUMBERS + index * (WIDE + GAP), -14 - row * HIGH, WIDE, HIGH - GAP, Roulette.Color(number))
+    end
+  end
+
+  for row = 0, 2 do
+    Cell("column" .. (3 - row), NUMBERS + 12 * (WIDE + GAP), -14 - row * HIGH, 42, HIGH - GAP)
+  end
+
+  local y, wide = -14 - 3 * HIGH, 4 * (WIDE + GAP)
+
+  for index = 1, 3 do
+    Cell("dozen" .. index, NUMBERS + (index - 1) * wide, y, wide - GAP, 30)
+  end
+
+  for index, one in ipairs({ { "low" }, { "even" }, { "red", "red" }, { "black", "black" }, { "odd" }, { "high" } }) do
+    Cell(one[1], NUMBERS + (index - 1) * wide / 2, y - 31, wide / 2 - GAP, 32, one[2])
+  end
+
+  part.hint = UI.Line(frame, "GameFontHighlightSmall", LEFT, -211, 300)
+  part.hint:SetTextColor(0.72, 0.67, 0.74)
+  part.hint:SetText("Pick a chip, and click on the table")
+  part.chips = UI.Chooser(frame, LEFT + 2, -230, 36, function() return pick end, function(index) pick = index end)
+  part.sum = UI.Line(frame, "GameFontNormal", LEFT + 224, -241, 236)
+  part.go = UI.Button(frame, "Spin", LEFT, -281, 128, Go, "main", 32)
+  part.again = UI.Button(frame, "Same again", LEFT + 136, -281, 104, function()
+    if Roulette.Again(1) then
+      Go()
+    end
+  end, "plain", 32)
+  UI.Tip(part.again, "Same again", "The chips of the last spin once more, and the wheel turns right away.")
+  part.double = UI.Button(frame, "Double", LEFT + 246, -281, 84, function() Roulette.Again(2) end, "quiet", 32)
+  UI.Tip(part.double, "Double", "Twice as much on each field that has chips.")
+  part.clear = UI.Button(frame, "Clear", LEFT + 336, -281, 84, function() Roulette.Clear() end, "quiet", 32)
+  part.rules = UI.Label(frame, "GameFontHighlightSmall", LEFT, -326, 456)
+  part.rules:SetTextColor(0.6, 0.55, 0.62)
+  part.rules:SetText("A number pays 35 to 1, a dozen or a column 2 to 1, and everything in the lowest row 1 to 1. When it's the zero, only the zero wins.")
+  Turn(nil)
+end
+
+local function Refresh()
+  local sum = Roulette.Sum()
+  local bets = next(Roulette.bets) and Roulette.bets or (spin or result) and Roulette.Last() or {}
+
+  part.chips:Refresh()
+
+  for field, cell in pairs(part.cells) do
+    local chips = bets[field]
+    local wins = result and Roulette.FIELDS[field][2](result.number)
+    local own = result and field == "n" .. result.number
+
+    UI.Show(cell.pile, chips)
+    -- the number below a chip would shine through it
+    UI.Show(cell.label, not (chips and cell.small))
+
+    if chips then
+      cell.pile.sum:SetText(BN.Short(chips))
+      cell.pile.art:Dye(UI.ChipFor(chips))
+      cell.pile:SetAlpha(result and not wins and 0.4 or 1)
+    end
+
+    for _, line in ipairs(cell.edge) do
+      line:SetTexture(own and 1 or 0.95, own and 0.9 or 0.85, own and 0.35 or 0.6, own and 1 or wins and 0.75 or 0.35)
+    end
+
+    cell.back:SetTexture(cell.color[1] * (own and 1.5 or 1), cell.color[2] * (own and 1.5 or 1), cell.color[3] * (own and 1.5 or 1), 1)
+  end
+
+  local number = result and result.number
+
+  part.box.back:SetTexture(unpack(COLORS[number and Roulette.Color(number) or "felt"]))
+  BN.Verbatim(part.number, number and tostring(number) or "")
+  part.words:SetText(spin and "Nothing goes any more" or number and (number == 0 and "Zero: the house wins" or BN.Speak("The ball lies on %d", number)) or "Place your bets")
+  part.won:SetText(result and (result.back > 0 and BN.Speak("%s chips come back, %s", BN.Number(result.back), UI.Won(result.won)) or BN.Speak("%s chips", UI.Won(result.won))) or "")
+
+  for index, box in ipairs(part.shown) do
+    local one = Roulette.Shown()[index]
+
+    UI.Show(box, one)
+
+    if one then
+      box.back:SetTexture(unpack(COLORS[Roulette.Color(one)]))
+      BN.Verbatim(box.words, tostring(one))
+    end
+  end
+
+  part.sum:SetText(sum > 0 and BN.Speak("On the table: %s", BN.Tongue(BN.Plural(sum, "chip"))) or "")
+  part.go:Usable(sum > 0 and not spin)
+  part.again:Usable(not spin and Roulette.CanAgain())
+  part.double:Usable(not spin and sum > 0 and sum * 2 <= Casino.Chips())
+  part.clear:Usable(not spin and sum > 0)
+end
+
+Casino.Views = Casino.Views or {}
+Casino.Views.roulette = { build = Build, refresh = Refresh, busy = function() return spin ~= nil end, parts = function()
+  return { wheel = part.dish, table = part.cells.n0 and { part.cells.n0, part.cells.column1, part.cells.high }, chips = part.chips and part.chips.buttons, go = part.go }
+end }

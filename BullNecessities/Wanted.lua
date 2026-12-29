@@ -12,7 +12,7 @@ local format, gsub, lower, match, sub, upper = string.format, string.gsub, strin
 local WIDE, HIGH = 430, 436
 local ROWS, LINE = 8, 20
 local TOP = 5                           -- the highest rank of an affix, the only one that's worth asking for
-local BYTES = 255                       -- so long can a line in the chat be
+local BYTES = 240                       -- so long can a line in the chat be. The game takes 255, but Ebonhold's world chat only let 244 through.
 local PAUSE = { world = 180, guild = 60 }
 local END = " (via Bull Necessities by Moophisto)"
 
@@ -47,6 +47,8 @@ local function World()
 
   return number
 end
+
+BN.WorldChat = World
 
 -- "DEATHKNIGHT" is "Death Knight"
 local function ClassName()

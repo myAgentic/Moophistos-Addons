@@ -256,6 +256,20 @@ function Channel.NotThere(text)
   return noSuch and type(text) == "string" and match(text, noSuch) or nil
 end
 
+-- Addons ask each other things with whispers that nobody sees. When the other one isn't there, the server answers "No player named ... is currently playing", and that's of no use to anybody. Is this
+-- such an answer? at: when the last of those whispers went out. long: for how many seconds an answer can still come. Whoever has just written to that player himself has to see it.
+local own = {}                          -- small name -> when you've whispered to him yourself
+
+hooksecurefunc("SendChatMessage", function(_, kind, _, who)
+  if kind == "WHISPER" and type(who) == "string" then
+    own[lower(who)] = GetTime()
+  end
+end)
+
+function Channel.Hides(name, at, long)
+  return GetTime() - (at or -99) < long and GetTime() - (own[lower(name)] or -99) > 3
+end
+
 -- nothing of this channel shows in the chat, not even who comes and goes
 local function Filter(_, _, _, _, _, channel, _, _, _, _, name)
   return Ours(channel, name)

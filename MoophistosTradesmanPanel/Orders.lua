@@ -25,7 +25,7 @@ local format, lower, match, sub = string.format, string.lower, string.match, str
 
 local Channel = TP.Channel
 local PREFIX = "MTPdeal"
-local LETTERS = 255                     -- longest whisper that the game sends
+local LETTERS = 240                     -- the longest line. The game sends 255, but not all of that came through on Ebonhold.
 local PAUSE = 3                         -- seconds between two whispers
 local GAP = 0.6                         -- between two messages to other panels
 local RETRY = { 8, 20, 60, 300 }        -- seconds until a message without an answer goes out again

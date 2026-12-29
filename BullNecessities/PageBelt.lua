@@ -128,7 +128,7 @@ local function BuildVendor(frame)
   end
 
   vendor.sells = UI.Tick(left, "Sell by itself", 12, -154, 98, function(on) Belt.SetSelling(on) end)
-  UI.Tip(vendor.sells, "Sell by itself", "What's on the list at the right is sold after a fight, when eight things have come together, and whenever your bags are nearly full, also without a fight. You see "
+  UI.Tip(vendor.sells, "Sell by itself", "What's on the list at the right is sold while you fight or right after it, when eight things have come together, and whenever your bags are nearly full, also without a fight. You see "
     .. "it four seconds before, with a No. What's on Never stays. For that you need the Vendor book from Ebonhold's shop.")
   vendor.full = UI.Tick(left, "only when my bags are nearly full", 122, -154, 184, function(on)
     BN.opt.sellfull = on
@@ -191,7 +191,7 @@ local function BuildVendor(frame)
   vendor.hint:SetTextColor(0.72, 0.67, 0.74)
   vendor.sum = UI.Line(right, "GameFontHighlight", 12, -243, RIGHT - 134)
   vendor.auto = UI.Button(right, "", RIGHT - 116, -239, 106, function() BN.OpenPanel("auto") end, "quiet", 20)
-  UI.Tip(vendor.auto, "Auto-sell list", "Single things that you never want to keep. Each one of them is sold or disenchanted by itself, after a fight. The loot of the Violet Hold is ready for a tick. It's a page in Moophisto's Tradesman Panel.")
+  UI.Tip(vendor.auto, "Auto-sell list", "Single things that you never want to keep. Each one of them is sold as soon as you've picked it up, also during a fight. What's for disenchanting waits for a click of yours. The loot of the Violet Hold is ready for a tick. It's a page in Moophisto's Tradesman Panel.")
   vendor.sell = UI.Button(right, "Sell now", 10, -266, 104, function()
     if shelf ~= "dust" then
       Belt.Sell()

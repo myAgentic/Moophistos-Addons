@@ -56,6 +56,8 @@ local function Sellable(stay)
     end
   end)
 
+  TP.TicksFor(found)
+
   for _, item in ipairs(list) do
     local vendor = TP.Vendor(item.link)
     local price = TP.Fair(item.key)
@@ -468,8 +470,10 @@ end
 
 -- What a thing in the bags brings: green is the auction house, after its fee. A vendor is the exception, so that's said in words, too. What has a tick goes to the auction house in any case.
 local function Brings(item)
-  if item.mark.on and item.where == "vendor" then
-    return UI.GREEN .. TP.Coins(TP.Net(TP.Fair(item.key)) * item.mark.count) .. "|r"
+  if item.mark.on and (item.where == "vendor" or item.kept) then
+    local price = TP.Fair(item.key)
+
+    return price and UI.GREEN .. TP.Coins(TP.Net(price) * item.mark.count) .. "|r" or UI.GREY .. "?|r"
   elseif item.learner or item.kept == "wish" or item.kept == "build" then
     return LEARN
   elseif item.kept then
@@ -529,7 +533,13 @@ local function TickOf(row)
     if TP.PostingAll() then
       return
     elseif item.mark.can then
-      TP.TickSale(item, not item.mark.on)
+      local on = not item.mark.on
+
+      if item.mark.kept and on then
+        TP.Tell(format("%s is protected, and you've ticked it yourself. So it goes up for sale with the others, this once.", item.link))
+      end
+
+      TP.TickSale(item, on)
     else
       TP.Tell(format("%s: %s", item.link, item.note), true)
     end
@@ -558,8 +568,8 @@ local function BuildSell(page)
     end
   end)
   UI.Tip(sell.every, "Tick everything", function()
-    return format("Everything that may be sold gets a tick, now and whenever something new lies in your bags. A tick that you take out again stays out.\n\nThese never get one: what brings less than %d%% more "
-      .. "than a vendor pays, what you keep or still need yourself, and what your contracts are waiting for.", TP.opt.least)
+    return format("Everything that may be sold gets a tick, now and whenever something new lies in your bags. A tick that you take out again stays out.\n\nWhat's protected only gets one when you click on it "
+      .. "yourself: what you keep or still need, and what your contracts are waiting for.\n\nWhat brings less than %d%% more than a vendor pays stays in any case.", TP.opt.least)
   end)
   sell.title = UI.Label(box, "GameFontNormalSmall", 26, -8, 140)
   UI.Label(box, "GameFontNormalSmall", 142, -8, 130, "RIGHT"):SetText("Brings, after the fee")
@@ -568,7 +578,7 @@ local function BuildSell(page)
       local name = string.gsub(TP.ListName(item.key, item.name, item.quality), "Tome of Echo: ", "Tome: ")
 
       row.box = row.box or TickOf(row)
-      row.box.square:SetAlpha(item.mark.can and 1 or 0.3)
+      row.box.square:SetAlpha(not item.mark.can and 0.3 or item.mark.kept and not item.mark.on and 0.65 or 1)
       UI.Show(row.box.tick, item.mark.on)
       row.icon:SetTexture(item.texture)
       row.text[1]:SetText(name .. (item.count > 1 and " x" .. item.count or ""))

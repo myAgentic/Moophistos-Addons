@@ -96,6 +96,106 @@ local function Things()
   return list
 end
 
+-- is a letter being written right now, here or in the game's own window?
+function Letter.Open()
+  local other = _G.SendMailFrame
+
+  return TP.AtMail() and (mode == "write" or other and other:IsVisible()) and true or false
+end
+
+local function Named(bag, slot)
+  local link = GetContainerItemLink(bag, slot)
+
+  return link and match(link, "%[(.-)%]")
+end
+
+-- Everything with the same name as what lies in that place of your bags goes into the letter, as many stacks as fit, and the one that was clicked comes first. false when there's no letter or nothing there.
+function Letter.Fill(bag, slot)
+  local name = Letter.Open() and Named(bag, slot)
+
+  if not name or CursorHasItem() then
+    return false
+  end
+
+  local before, there = {}, 0
+
+  for _, thing in ipairs(Things()) do
+    there = there + 1
+    before[thing.place] = true
+  end
+
+  local left = 0
+
+  local function Put(b, s)
+    local _, count, locked = GetContainerItemInfo(b, s)
+
+    if not count or locked then
+      return
+    elseif there >= PLACES then
+      left = left + count
+      return
+    end
+
+    -- without a number the game takes the first free place
+    PickupContainerItem(b, s)
+    ClickSendMailItemButton()
+
+    -- soulbound: the game has said so, and it goes back
+    if CursorHasItem() then
+      ClearCursor()
+    else
+      there = there + 1
+    end
+  end
+
+  Put(bag, slot)
+
+  for b = 0, 4 do
+    for s = 1, GetContainerNumSlots(b) do
+      if (b ~= bag or s ~= slot) and Named(b, s) == name then
+        Put(b, s)
+      end
+    end
+  end
+
+  local pieces = 0
+
+  for _, thing in ipairs(Things()) do
+    pieces = pieces + (before[thing.place] and 0 or thing.count)
+  end
+
+  if pieces > 0 or left > 0 then
+    TP.Tell((pieces > 0 and format("In the letter: %s x%d. ", name, pieces) or "") .. (left > 0 and format("%d more stay in your bags, because a letter only has %d places.", left, PLACES) or ""), pieces == 0)
+  end
+
+  TP.Changed()
+
+  return true
+end
+
+-- Ctrl or Alt and a click in the bags. Without a letter it does what it always does.
+local click = _G.ContainerFrameItemButton_OnModifiedClick
+
+if type(click) == "function" then
+  _G.ContainerFrameItemButton_OnModifiedClick = function(self, ...)
+    if (IsControlKeyDown() or IsAltKeyDown()) and self:GetParent() and Letter.Fill(self:GetParent():GetID(), self:GetID()) then
+      return
+    end
+
+    return click(self, ...)
+  end
+end
+
+-- and the tooltip of what's in the bags says so meanwhile
+if GameTooltip.SetBagItem then
+  hooksecurefunc(GameTooltip, "SetBagItem", function(self, bag)
+    if Letter.Open() and bag and bag >= 0 and bag <= 4 then
+      self:AddLine("Ctrl-click: all of these go into the letter", 0.5, 0.86, 0.55)
+      self:Show()
+    end
+  end)
+end
+
 -- "Frostweave Cloth x20 and 2 more things"
 local function Inside(things)
   local first = things[1]
@@ -350,7 +450,7 @@ local function BuildForm(page)
 
   local hint = UI.Label(right, "GameFontHighlightSmall", 10, -25, 234)
 
-  hint:SetText("Right-click things in your bags, or drop them here.")
+  hint:SetText("Right-click things in your bags, or drop them here. Ctrl-click: everything with that name.")
   hint:SetTextColor(0.68, 0.64, 0.6)
   hint:SetHeight(24)
   form.slots = {}

@@ -464,6 +464,40 @@ function TP.IsWished(item)
   return needs[item] ~= nil
 end
 
+-- Which of your characters want this tome for one of their builds and don't know it yet: { { name, class, unsure, builds = names of those }, ... }, the one that you're on first. unsure: nobody has written
+-- down yet what that one knows. The second return says whether any of your characters wants anything at all.
+local wants, wantsAt, wantsFor = { of = {}, any = false }, -9, nil
+
+function TP.NeededBy(item)
+  if not TP.Tome(item) then
+    return {}, false
+  elseif GetTime() - wantsAt > 5 or wantsFor ~= TP.FollowedSign() then
+    wants, wantsAt, wantsFor = { of = {}, any = false }, GetTime(), TP.FollowedSign()
+
+    for _, one in ipairs(TP.People()) do
+      for _, build in ipairs(one.builds) do
+        wants.any = wants.any or build.on
+
+        for _, tome in ipairs(build.on and build.missing or {}) do
+          local list = wants.of[tome] or {}
+          local last = list[#list]
+
+          wants.of[tome] = list
+
+          if not last or last.name ~= one.name then
+            last = { name = one.name, class = one.class, unsure = build.unsure, builds = {} }
+            list[#list + 1] = last
+          end
+
+          last.builds[#last.builds + 1] = build.id == "own" and "the wishlist" or build.name
+        end
+      end
+    end
+  end
+
+  return wants.of[item] or {}, wants.any
+end
+
 -- Puts a tome on the wishlist of a character, or takes it off for good. name: nil for the one that you're on
 function TP.Wish(item, on, name)
   local person = TP.realm.people[name or TP.name]

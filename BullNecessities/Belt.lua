@@ -565,11 +565,13 @@ function Belt.Sell()
   BN.After(1, BN.Changed)
 end
 
--- Selling by itself. Not after every single thing: after a fight it waits until some have come together, and it goes whenever your bags are nearly full, also without a fight. With the tick "only when my
+-- Selling by itself. Not after every single thing: in a fight and after one it waits until some have come together, and it goes whenever your bags are nearly full, also without a fight. With the tick "only when my
 -- bags are nearly full" that's the only reason.
 local ENOUGH, TIGHT, REST = 8, 6, 600   -- so many things, so few free places, and so many seconds of quiet after a No
 local SETTLED, AGAIN = 1.5, 6           -- seconds until all of the loot is in your bags, and from one sale to the next at least
+local REFUSALS = 2                      -- so often in a row the server may not take anything during a fight. Then it waits for the end of each one.
 local quiet, soldAt = -9999, -9999
+local fights = { no = 0 }               -- does it buy during a fight? no = how often it hasn't, yes = it has, off = it doesn't
 -- while one of these is open nothing goes by itself: what has just come out of the mail or a bank isn't loot
 local PLACES = { { "MAIL_SHOW", "MAIL_CLOSED" }, { "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }, { "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }, { "GUILDBANKFRAME_OPENED",
   "GUILDBANKFRAME_CLOSED" }, { "TRADE_SHOW", "TRADE_CLOSED" }, { "MERCHANT_SHOW", "MERCHANT_CLOSED" } }
@@ -583,6 +585,43 @@ local function Free()
   end
 
   return count
+end
+
+-- Does the server buy during a fight? Until it has once, nobody knows. Ebonhold's own way remembers everything that wasn't taken, and never asks for it again, so the first tries go out by themselves, with the
+-- same rules.
+local function SellInFight()
+  local scrap, send, number = _G.ScrapService, BN.Part("sendToServer"), BN.Part("CS", "REQUEST_TOOLBELT_SELL")
+  local rules = type(scrap) == "table" and BN.Call(scrap.BuildSellRulesBody)
+
+  if type(rules) ~= "string" or type(send) ~= "function" or not number then
+    fights.off = true
+    return
+  end
+
+  local items, turns = BN.Call(scrap.GetSellableItems) or {}, 0
+
+  BN.Call(send, number, rules)
+
+  -- one of them has left its place: the server buys. Something new can lie there a moment later, so it looks more than once.
+  local function Look()
+    turns = turns + 1
+
+    for _, item in ipairs(items) do
+      fights.yes = fights.yes or GetContainerItemLink(item.bag, item.slot) ~= item.link
+    end
+
+    if fights.yes then
+      BN.Changed()
+    elseif turns < 6 then
+      BN.After(0.5, Look)
+    else
+      fights.no = fights.no + 1
+      fights.off = fights.no >= REFUSALS
+      BN.Changed()
+    end
+  end
+
+  BN.After(0.5, Look)
 end
 
 function Belt.SellsItself()
@@ -607,7 +646,7 @@ function Belt.SoldAt()
 end
 
 local function MaySell()
-  if UnitAffectingCombat("player") then
+  if fights.off and UnitAffectingCombat("player") then
     return false, "After the fight"
   elseif next(open) then
     return false, "When you've closed this window"
@@ -616,7 +655,7 @@ local function MaySell()
   return true
 end
 
--- full: nobody has fought, so only full bags are a reason
+-- full: there's no fight and there was none, so only full bags are a reason
 local function AutoSell(full)
   if not BN.Does("autosell") or not Belt.Owns("vendor") or BN.HasSoon("sell") or GetTime() < quiet or GetTime() - soldAt < AGAIN or UnitIsDeadOrGhost("player") or not MaySell() then
     return
@@ -635,7 +674,12 @@ local function AutoSell(full)
   if count >= ENOUGH or count > 0 and tight then
     BN.Soon({ key = "sell", text = "Selling " .. BN.Plural(count, "thing"), why = "for " .. BN.Money(sum), seconds = 4, run = function()
       soldAt = GetTime()
-      Belt.Sell()
+
+      if UnitAffectingCombat("player") and not fights.yes then
+        SellInFight()
+      else
+        Belt.Sell()
+      end
     end, stop = function()
       quiet = GetTime() + REST
       BN.Say("Nothing gets sold for ten minutes. The list is on the page Toolbelt: a click there puts something on \"Never\".")
@@ -655,7 +699,7 @@ local function Soonest()
     due = true
     BN.After(SETTLED, function()
       due = false
-      AutoSell(true)
+      AutoSell(not UnitAffectingCombat("player"))
     end)
   end
 end

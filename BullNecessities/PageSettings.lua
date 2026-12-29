@@ -99,8 +99,13 @@ local ROOMS = { {
 }, {
   "Tooltips, and other players",
   { "tips", "Show in tooltips what your build wants of an item" },
-  { "meet", "Players' tooltips say who has this addon, too", "When your mouse is over somebody who plays with Bull Necessities by Moophisto right now, the game's tooltip has a line for it." },
+  { "meet", "Tooltips and whispers say who has this addon, too", "When your mouse is over somebody who plays with Bull Necessities by Moophisto right now, the game's tooltip has a line for it. And when you whisper somebody, a small Moophisto shows it: in color for a yes, gray for a no. For that his addon gets asked." },
+  { "chatall", "Talks go on with all characters, theirs and mine", "With players who have Bull Necessities by Moophisto and this tick, too: as soon as both of you have written something, the talk in Moo Chat is there on all of your characters, and what you write finds the one that they're on. "
+    .. "You see the names of each other's characters on this realm then. With single players the button at the top of the talk undoes it.", function(on) BN.People.Switch(on) end },
   { "setup", "Share what I play, and see what others play", "Players with this addon pass on what they play at level 80: Echoes, talents, affixes, gear, enchants, gems, stats, prestige and skill tree. They pass on the talents that they've heard of others, too. That's what the builds here learn from. Without the tick nothing goes out, and nothing comes in." },
+  "Cowsino",
+  { "casinooffer", "Offer it when no dungeon is left this hour", "After the last of ten dungeons a small note offers roulette, blackjack, slots and poker for free chips, and another one says when a dungeon is free again. Never in a dungeon or a fight." },
+  { "casinosound", "Its sounds: chips, cards and the wheel" },
 } }
 
 local parts = {}
@@ -298,7 +303,8 @@ end
 
 -- Which modules are on, and whose windows open
 
-local ROW, LINE = 24, 25                -- how far it is from one to the next: modules, and windows
+local LINE = 25                         -- how far it is from one window to the next
+local ROOM, MOST = 308, 24              -- the same for the modules: all of them fit into so much, and they're at most so far apart
 local RIGHT, NAMES = 344, 128           -- where the windows begin, and how wide their names are
 local PICK = 86                         -- each of the two buttons
 local mods, wins = {}, {}
@@ -310,11 +316,14 @@ end
 local function Switches(frame)
   local Switch = BN.Switch
 
+  local row = math.min(MOST, math.floor(ROOM / #BN.AllPages()))
+  local size = math.min(22, row - 1)
+
   UI.Line(frame, "GameFontNormal", 4, 0, 300):SetText("Which modules are on")
 
   for index, one in ipairs(BN.AllPages()) do
     local name = one.name
-    local tick = UI.Tick(frame, one.title .. (one.second and " " .. one.second or ""), 4, -19 - (index - 1) * ROW, 316, function(on)
+    local tick = UI.Tick(frame, one.title .. (one.second and " " .. one.second or ""), 4, -19 - (index - 1) * row, 316, function(on)
       -- those that are addons of their own need the interface to load again, so they ask before
       if Switch.Folder(name) then
         Switch.Ask(name, on)
@@ -323,14 +332,14 @@ local function Switches(frame)
       end
     end)
 
-    tick:SetHeight(22)
-    UI.Moo(tick, one.moo, 22, 0, 22)
+    tick:SetHeight(size)
+    UI.Moo(tick, one.moo, 22, 0, size)
     tick.label:ClearAllPoints()
-    tick.label:SetPoint("TOPLEFT", 50, -6)
+    tick.label:SetPoint("TOPLEFT", 50, (12 - size) / 2 - 1)
     tick.label:SetWidth(one.plain and 140 or 260)
 
     if one.plain then
-      tick.plain = UI.Line(tick, "GameFontHighlightSmall", 194, -6, 122)
+      tick.plain = UI.Line(tick, "GameFontHighlightSmall", 194, (12 - size) / 2 - 1, 122)
       tick.plain:SetText(one.plain)
       tick.plain:SetTextColor(0.7, 0.64, 0.72)
     end
@@ -361,7 +370,7 @@ local function Switches(frame)
     end) }
   end
 
-  parts.hint = UI.Line(frame, "GameFontHighlightSmall", 4, -21 - #BN.AllPages() * ROW, BN.WIDE - 8)
+  parts.hint = UI.Line(frame, "GameFontHighlightSmall", 4, -21 - #BN.AllPages() * row, BN.WIDE - 8)
   parts.hint:SetTextColor(0.7, 0.64, 0.72)
   parts.hint:SetText("A right-click on a tab of the small bar switches that module off, too.")
 end

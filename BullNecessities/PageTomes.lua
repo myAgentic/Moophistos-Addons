@@ -593,6 +593,8 @@ local function State(item)
 
   if item.have == nil then
     return UI.GREY .. (asked > 0 and asked .. "x" or "as many as you can get") .. "|r"
+  elseif item.banned and not item.full then
+    return UI.EMBER .. (item.have > 0 and format("%d, rest banished", item.have) or "banished") .. "|r"
   elseif item.have == 0 then
     -- what's missing is why one looks at this page
     return item.locked and UI.GREY .. "no tome yet|r" or UI.EMBER .. "missing|r"
@@ -612,9 +614,9 @@ local function Remark(row, item)
     row.remark = UI.Line(row, "GameFontHighlightSmall", 9, -5, MAIN - 34)
   end
 
-  row.remark:SetText(item.remark and Hue(item.remark) or "")
+  row.remark:SetText(item.remark and Hue(item.remark) or item.head and UI.GOLD .. item.head .. "|r" or "")
 
-  return item.remark ~= nil
+  return item.remark ~= nil or item.head ~= nil
 end
 
 local function DrawEcho(row, item)
@@ -623,12 +625,41 @@ local function DrawEcho(row, item)
       line:SetText("")
     end
 
+    if item.jump then
+      row.want:SetText(UI.GREY .. "show them|r")
+      UI.Show(row.want, true)
+    end
+
     row.icon:SetTexture(nil)
     UI.Show(row.count, false)
     UI.Show(row.lock, false)
 
     for _, mover in ipairs(row.movers) do
       UI.Show(mover, false)
+    end
+
+    return
+  end
+
+  -- something that this life has lost has more to say at the right
+  local wide = item.lost and 206 or 126
+
+  if row.wide ~= wide then
+    row.wide = wide
+    row.want:SetWidth(wide)
+    row.want:ClearAllPoints()
+    row.want:SetPoint("TOPLEFT", 426 - wide, -5)
+  end
+
+  if item.lost then
+    row.place:SetText("")
+    row.icon:SetTexture(item.icon)
+    row.name:SetText(Echoes.Color(item.name, item.quality) .. (item.count > 1 and " x" .. item.count or ""))
+    row.want:SetText(UI.GREY .. item.lost .. "|r")
+    UI.Show(row.want, true)
+
+    for _, part_ in ipairs({ row.have, row.count, row.lock, row.movers[1], row.movers[2], row.movers[3] }) do
+      UI.Show(part_, false)
     end
 
     return
@@ -655,8 +686,43 @@ local function DrawEcho(row, item)
   UI.Show(row.movers[3], editing)
 end
 
+-- What this life has lost, below everything else: Echoes that were banished, and those that orbs have taken away. One line at the top says how many, and a click on it goes there.
+local function Lost(list, at)
+  local banished, forgotten = BN.Lives.Banished(), BN.Lives.Forgotten()
+  local jump = #list + 2
+
+  local function Add(head, ones, words)
+    if ones[1] then
+      list[#list + 1] = { head = BN.Tongue(head) }
+    end
+
+    for _, one in ipairs(ones) do
+      local group = Echoes.Group(one.id)
+      local echo = group and Echoes.Echo(group)
+      local name, _, icon = GetSpellInfo(one.id)
+
+      list[#list + 1] = { lost = words(one), name = echo and echo.name or name or "?", icon = echo and echo.icon or icon, quality = Echoes.Quality(one.id), count = one.count or 1, spell = one.id, echoid = one.id }
+    end
+  end
+
+  Add("Banished: they can't come again in this life", banished, function(one)
+    return one.level and BN.Speak("at level %d", one.level) or BN.Tongue("in this life")
+  end)
+  Add("Forgotten with orbs in this life", forgotten, function(one)
+    local by = one.by and GetSpellInfo(one.by)
+
+    return by and BN.Speak("at level %d, now %s", one.level, by) or BN.Speak("at level %d", one.level)
+  end)
+
+  if banished[1] or forgotten[1] then
+    table.insert(list, at, { jump = jump, tip = "Click: goes to the end of this list, where they are.", tipTitle = "Banished and forgotten", head = not forgotten[1] and BN.Speak("This life: %d banished", #banished)
+      or not banished[1] and BN.Speak("This life: %d forgotten with orbs", #forgotten) or BN.Speak("This life: %d banished, %d forgotten with orbs", #banished, #forgotten) })
+  end
+end
+
 local function EchoItems(build)
   local list, mine = {}, Echoes.Mine()
+  local banned = {}
   -- what you have only counts for a build of yours, for your class
   local counts = not preview and build.class == BN.class
   local _, _, locked, loose = BN.Locks.State()
@@ -664,13 +730,17 @@ local function EchoItems(build)
 
   list[1] = build.from and build.from.echoes and { remark = build.from.echoes } or nil
 
+  for _, one in ipairs(counts and BN.Lives.Banished() or {}) do
+    banned[Echoes.Group(one.id) or 0] = true
+  end
+
   for place, wish in ipairs(build.echoes) do
     local echo = Echoes.Echo(wish.g, build.class)
 
     if echo then
       local have = counts and Echoes.Have(mine, wish) or nil
 
-      list[#list + 1] = { place = place, wish = wish, name = echo.name, icon = echo.icon, quality = echo.best, have = have, full = have and have >= Echoes.Asked(wish, build.class),
+      list[#list + 1] = { place = place, wish = wish, banned = banned[wish.g], name = echo.name, icon = echo.icon, quality = echo.best, have = have, full = have and have >= Echoes.Asked(wish, build.class),
         spell = echo.ids[echo.best], echoid = echo.ids[echo.best], kept = counts and locked[wish.g] ~= nil, loose = counts and loose[wish.g], main = order[wish.g] and order[wish.g].main, locked = counts and not (Echoes.Unlocked(echo)), tip = echo.tome and "It only comes when this character has learned its tome." or nil }
     end
   end
@@ -681,6 +751,10 @@ local function EchoItems(build)
     if echo then
       list[#list + 1] = { place = place, never = true, name = echo.name, icon = echo.icon, quality = echo.best, spell = echo.ids[echo.best], echoid = echo.ids[echo.best] }
     end
+  end
+
+  if counts and not editing then
+    Lost(list, build.from and build.from.echoes and 2 or 1)
   end
 
   return list
@@ -1070,7 +1144,11 @@ local function BuildLists(frame)
   local box = UI.Box(frame, LEFT, -112, MAIN, ROWS * HIGH + 4)
 
   part.box = box
-  part.echoes = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, EchoRow, DrawEcho)
+  part.echoes = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, EchoRow, DrawEcho, function(item)
+    if item.jump then
+      part.echoes:To(item.jump)
+    end
+  end)
   part.affixes = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
     row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
     row.place:SetTextColor(0.6, 0.55, 0.62)

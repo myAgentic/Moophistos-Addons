@@ -9,8 +9,13 @@ local format, max, min = string.format, math.max, math.min
 local HALF = 320                        -- how wide the boxes are
 local LINES = 4                         -- of the list on what to do before
 
+-- It's a tab of Moo's Stable, and with that module switched off it has a window of its own
 local page = { name = "prestige", label = "Prestige", moo = 4, big = { BN.WIDE + 28, 446 } }
+local Prestige = {}
 local part = {}
+local home                              -- the frame with all of it: there's only one, and it goes where it's shown
+
+BN.Prestige = Prestige
 
 local function Ask(name, ...)
   return BN.Call(BN.Part("PrestigeService", name), ...)
@@ -103,7 +108,7 @@ local function Advice()
   return list
 end
 
-function page.build(frame)
+local function Build(frame)
   local head = UI.Box(frame, 0, 0, BN.WIDE, 88, 0.85, 0.55)
 
   part.icon = UI.Icon(head, 14, -14, 58)
@@ -167,12 +172,27 @@ function page.build(frame)
   part.theirs = UI.Button(frame, "Ebonhold's window", BN.WIDE - 366, -334, 130, function() BN.Switch.Theirs("prestige") end, "quiet", 28)
 end
 
-function page.show()
+function Prestige.Show(parent)
+  if not home then
+    home = CreateFrame("Frame", nil, parent)
+    home:SetWidth(BN.WIDE)
+    home:SetHeight(388)
+    Build(home)
+  end
+
+  home:SetParent(parent)
+  home:ClearAllPoints()
+  home:SetPoint("TOPLEFT")
+  home:Show()
   Tree.Wake()
   BN.Call(BN.Part("PrestigeService", "RequestPrestigeData"))
 end
 
-function page.refresh()
+function Prestige.Refresh()
+  if not home then
+    return
+  end
+
   local total, rank = tonumber((Ask("GetTotalPrestiges"))) or 0, tonumber((Ask("GetRank"))) or 0
   local index, coming = Data("GetNextMilestone", total)
   local now = BN.Part("PrestigeData", "Milestones")
@@ -232,6 +252,21 @@ function page.refresh()
   BN.HeadLine("")
 end
 
-page.parts = function() return setmetatable({ lines = part.lines and part.lines[1] and { part.lines[1].text, part.lines[2].text, part.lines[3].text, part.lines[4].text }, ashes = part.gates and part.gates[1].bar, shards = part.gates and part.gates[2].bar }, { __index = part }) end
+function Prestige.Parts() return setmetatable({ lines = part.lines and part.lines[1] and { part.lines[1].text, part.lines[2].text, part.lines[3].text, part.lines[4].text }, ashes = part.gates and part.gates[1].bar, shards = part.gates and part.gates[2].bar }, { __index = part }) end
 
+function page.build() end
+
+function page.show()
+  Prestige.Show(page.frame)
+end
+
+function page.go()
+  if BN.Switch.On("stable") then
+    BN.OpenPage("stable", "prestige")
+
+    return true
+  end
+end
+
+page.refresh, page.parts = Prestige.Refresh, Prestige.Parts
 BN.Page(page)

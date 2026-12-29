@@ -216,6 +216,8 @@ local function Whisper(name, text)
   end
 end
 
+Share.Whisper = Whisper
+
 -- asks for a shared build: run(build) when it's here, or run(nil)
 function Share.Get(offer, run)
   local key = offer.by .. ":" .. offer.number
@@ -443,7 +445,7 @@ BN.Start(function()
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, text)
     local name = Channel.NotThere(text)
 
-    return name ~= nil and GetTime() - (wrote[lower(name)] or -99) < 15
+    return name ~= nil and Channel.Hides(name, wrote[lower(name)], 15)
   end)
 
   if #Mine() > 0 then
