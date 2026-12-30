@@ -1,8 +1,19 @@
-Dungeon Lockout Countdown 1.0.3 Beta
+Dungeon Lockout Countdown 1.0.4 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
 lets you in.
+
+
+NEW IN 1.0.4 BETA
+
+- A contest in the Cowsino was missing people: whoever still had an older version when it began, and updated after that, never got into it.
+  Now they're in right after the update, and count from zero.
+- The contest's list has everybody who has played for it, also those who are behind, and how far. It only had those who were ahead.
+- The others know your place in a contest after a minute and a half instead of five, and whoever comes online later sees the whole list
+  after some minutes.
+- The page also says who's the biggest Moogenerate, and at the end of a contest that stays the way it was.
+- The small note about a contest comes up for everybody now, also for those who haven't been in the Cowsino yet.
 
 
 NEW IN 1.0.3 BETA

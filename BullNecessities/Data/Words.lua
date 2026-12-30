@@ -4682,7 +4682,7 @@ You haven't won anything yet	Tu n'as encore rien gagné	Du hast noch nichts gewo
 You owe him nothing	Tu ne lui dois rien	Du schuldest ihm nichts	No le debes nada
 Nobody owes him more than you	Personne ne lui doit plus que toi	Niemand schuldet ihm mehr als du	Nadie le debe más que tú
 You're at the top!	Tu es tout en haut !	Du bist ganz oben!	¡Estás en lo más alto!
-You're number %d. %s more, and you pass the next one.	Tu es numéro %d. Encore %s, et tu dépasses le suivant.	Du bist Nummer %d. Noch %s, und du überholst den Nächsten.	Eres el número %d. %s más y adelantas al siguiente.
+You're number %d. %s more, and you pass the next one.	Tu es numéro %d. Encore %s, et tu dépasses le suivant.	Du bist Nummer %d. Noch %s bis zum Nächsten.	Eres el número %d. %s más y adelantas al siguiente.
 What's borrowed from Moophisto doesn't count, and neither does what you've spent.	Ce qui est emprunté à Moophisto ne compte pas, et ce que tu as dépensé non plus.	Was von Moophisto geliehen ist, zählt nicht, und was du ausgegeben hast, auch nicht.	Lo prestado por Moophisto no cuenta, y lo que has gastado tampoco.
 The most that one single round has brought.	Le plus qu'une seule partie ait rapporté.	Das meiste, was eine einzige Runde gebracht hat.	Lo máximo que ha dado una sola ronda.
 What one owes to Moophisto. Only a number, no gold.	Ce que l'on doit à Moophisto. Juste un nombre, pas d'or.	Was man Moophisto schuldet. Nur eine Zahl, kein Gold.	Lo que se le debe a Moophisto. Solo un número, nada de oro.
@@ -5678,9 +5678,9 @@ Start the hunt	Lancer la recherche	Suche starten	Empezar la búsqueda
 A lot for so little put in. One lucky number can do that, or a changed addon.	Beaucoup pour si peu de mise. Un numéro chanceux peut faire ça, ou un addon modifié.	Viel für so wenig Einsatz. Eine Glückszahl kann das, oder ein verändertes Addon.	Mucho para tan poca apuesta. Lo puede hacer un número de la suerte, o un addon modificado.
 %s after %s	%s après %s	%s nach %s	%s tras %s
 What you've won at the tables, less what you've lost there. Cowpies from Moophisto, dungeons and raids don't count.	Ce que tu as gagné aux tables, moins ce que tu y as perdu. Les bouses de Moophisto, des donjons et des raids ne comptent pas.	Was du an den Tischen gewonnen hast, weniger das, was du dort verloren hast. Kuhfladen von Moophisto, aus Dungeons und Schlachtzügen zählen nicht.	Lo que has ganado en las mesas, menos lo que has perdido ahí. Las boñigas de Moophisto, de mazmorras y de bandas no cuentan.
-Most net winnings until %s realm time, that's in %s.	Le plus de gains nets jusqu'à %s, heure du serveur, c'est dans %s.	Der höchste Nettogewinn bis %s Serverzeit, das ist in %s.	La mayor ganancia neta hasta las %s, hora del servidor, faltan %s.
+Most net winnings until %s realm time, that's in %s.	Le plus de gains nets jusqu'à %s (serveur), dans %s.	Der höchste Nettogewinn bis %s Serverzeit, noch %s.	La mayor ganancia neta hasta las %s (servidor), faltan %s.
 It's over, and this is how it ended.	C'est fini, et voilà le résultat.	Es ist vorbei, und so ist es ausgegangen.	Se acabó, y así ha terminado.
-1st: %d DP, 2nd: %d DP, 3rd: %d DP of shop items, whatever they want	1er : %d DP, 2e : %d DP, 3e : %d DP d'objets de la boutique, ce qu'ils veulent	1.: %d DP, 2.: %d DP, 3.: %d DP in Shop-Gegenständen, was sie wollen	1.º: %d DP, 2.º: %d DP, 3.º: %d DP en objetos de la tienda, lo que quieran
+1st: %d DP, 2nd: %d DP, 3rd: %d DP of shop items, whatever they want	1er : %d DP, 2e : %d DP, 3e : %d DP d'objets de la boutique, au choix	1.: %d DP, 2.: %d DP, 3.: %d DP in Shop-Gegenständen nach Wahl	1.º: %d DP, 2.º: %d DP, 3.º: %d DP en objetos de la tienda, a elegir
 A contest in the Cowsino	Un concours au Cowsino	Ein Wettbewerb im Cowsino	Un concurso en el Cowsino
 From now on everybody's net winnings count from zero for it, without poker against other players, and at the end they stay where they are. The list can be read for a week after that. Versions before 1.5.5 can't take part.	À partir de maintenant, les gains nets de tout le monde comptent à partir de zéro pour ça, sans le poker contre d'autres joueurs, et à la fin ils restent comme ils sont. La liste reste lisible une semaine après. Les versions avant 1.5.5 ne peuvent pas participer.	Ab jetzt zählt der Nettogewinn von allen dafür ab null, ohne Poker gegen andere Spieler, und am Ende bleibt er, wo er ist. Die Liste kann man danach noch eine Woche lesen. Versionen vor 1.5.5 können nicht mitmachen.	Desde ahora la ganancia neta de todos cuenta desde cero para esto, sin el póquer contra otros jugadores, y al final se queda como está. La lista se puede leer una semana más. Las versiones anteriores a la 1.5.5 no pueden participar.
 DP for the 1st	DP pour le 1er	DP für den 1.	DP para el 1.º
@@ -5939,4 +5939,14 @@ Your shards	Tes éclats	Deine Splitter	Tus fragmentos
 Go back	Retour	Zurück	Volver
 open	ouvert	offen	abierto
 looted	pillé	geplündert	saqueado
+Biggest Moogenerate: %d DP, that's %s with %s	Plus grand Moogenerate : %d DP, c'est %s avec %s	Größter Moogenerate: %d DP, das ist %s mit %s	Mayor Moogenerate: %d DP, es %s con %s
+Biggest Moogenerate: %d DP, and nobody owes him anything yet	Plus grand Moogenerate : %d DP, et personne ne lui doit encore rien	Größter Moogenerate: %d DP, und noch schuldet ihm niemand etwas	Mayor Moogenerate: %d DP, y nadie le debe nada todavía
+DP for the biggest Moogenerate	DP pour le plus grand Moogenerate	DP für den größten Moogenerate	DP para el mayor Moogenerate
+The next time	La prochaine fois	Das nächste Mal	La próxima vez
+A day later	Un jour plus tard	Einen Tag später	Un día después
+%d days later	%d jours plus tard	%d Tage später	%d días después
+The one that's running ends, and everybody begins at zero again.	Celui en cours se termine, et tout le monde repart de zéro.	Der laufende endet, und alle fangen wieder bei null an.	El que está en marcha termina, y todos vuelven a empezar de cero.
+0 or less	0 ou moins	0 oder weniger	0 o menos
+%d take part, and %d of them have played	%d participent, et %d d'entre eux ont joué	%d machen mit, und %d davon haben gespielt	%d participan, y %d de ellos han jugado
+Biggest Moogenerate: %s with %s	Plus grand Moogenerate : %s avec %s	Größter Moogenerate: %s mit %s	Mayor Moogenerate: %s con %s
 ]]

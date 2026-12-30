@@ -80,6 +80,7 @@ You have 	Tu as 	Du hast 	Tienes
 , by 	, de 	, von 	, de 
 For all	Pour tous	Für alle	Para todos
 , rank 	, rang 	, Rang 	, rango 
+Start over	Recommencer	Neu anfangen	Empezar de nuevo
 Open it again	Rouvrir	Wieder öffnen	Abrir otra vez
 Fold it up	Replier	Zusammenklappen	Plegar
 in a dungeon	dans un donjon	in einem Dungeon	en una mazmorra
@@ -1318,4 +1319,14 @@ Start	Démarrer	Start	Empezar
 no limit	sans limite	ohne Grenze	sin límite
 open	ouvert	offen	abierto
 looted	pillé	geplündert	saqueado
+Biggest Moogenerate: %d DP, that's %s with %s	Plus grand Moogenerate : %d DP, c'est %s avec %s	Größter Moogenerate: %d DP, das ist %s mit %s	Mayor Moogenerate: %d DP, es %s con %s
+Biggest Moogenerate: %d DP, and nobody owes him anything yet	Plus grand Moogenerate : %d DP, et personne ne lui doit encore rien	Größter Moogenerate: %d DP, und noch schuldet ihm niemand etwas	Mayor Moogenerate: %d DP, y nadie le debe nada todavía
+DP for the biggest Moogenerate	DP pour le plus grand Moogenerate	DP für den größten Moogenerate	DP para el mayor Moogenerate
+The next time	La prochaine fois	Das nächste Mal	La próxima vez
+A day later	Un jour plus tard	Einen Tag später	Un día después
+%d days later	%d jours plus tard	%d Tage später	%d días después
+The one that's running ends, and everybody begins at zero again.	Celui en cours se termine, et tout le monde repart de zéro.	Der laufende endet, und alle fangen wieder bei null an.	El que está en marcha termina, y todos vuelven a empezar de cero.
+0 or less	0 ou moins	0 oder weniger	0 o menos
+%d take part, and %d of them have played	%d participent, et %d d'entre eux ont joué	%d machen mit, und %d davon haben gespielt	%d participan, y %d de ellos han jugado
+Biggest Moogenerate: %s with %s	Plus grand Moogenerate : %s avec %s	Größter Moogenerate: %s mit %s	Mayor Moogenerate: %s con %s
 ]]

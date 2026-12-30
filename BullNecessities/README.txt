@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.6 Beta
+Bull Necessities by Moophisto 1.5.7 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -29,6 +29,17 @@ Moo's Stable   your mounts and companions, where the missing ones come from, and
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.7 BETA
+
+- A contest in the Cowsino was missing people: whoever still had an older version when it began, and updated after that, never got into it.
+  Now they're in right after the update, and count from zero.
+- The contest's list has everybody who has played for it, also those who are behind, and how far. It only had those who were ahead.
+- The others know your place in a contest after a minute and a half instead of five, and whoever comes online later sees the whole list
+  after some minutes.
+- The page also says who's the biggest Moogenerate, and at the end of a contest that stays the way it was.
+- The small note about a contest comes up for everybody now, also for those who haven't been in the Cowsino yet.
 
 
 NEW IN 1.5.6 BETA

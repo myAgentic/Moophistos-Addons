@@ -18,8 +18,9 @@ Riches.STEPS = STEPS
 local part = { seats = {} }
 local by                                -- one of the lists. The contest comes first, as long as there is one.
 local HOUR = 7                          -- a contest ends at this hour, when he doesn't say another one
-local PRIZES = { 100, 50, 25 }
+local PRIZES = { 100, 50, 25, 25 }     -- for the first three, and for whoever owes him the most
 local form                              -- the small window in which he begins one
+local owes                              -- { name, how much }: the biggest Moogenerate, as it stands in a contest
 
 -- Moophisto's side: with his key he can take somebody off all lists, and let them back in
 local function Throw(one)
@@ -34,6 +35,11 @@ local function Back(mark)
       UI.Ask("Back on the leaderboard", BN.Speak("%s is on the lists again, as soon as the others have heard of it.", one[2]), "Let back in", function() Riches.Throw(mark, nil) end, "Cancel")
     end
   end
+end
+
+-- also below zero
+local function Signed(number)
+  return number < 0 and "-" .. BN.Number(-number) or BN.Number(number)
 end
 
 -- what one sees about a player: how many rounds that were, and for how many cowpies
@@ -79,7 +85,7 @@ local function Details(item)
   for index = math.max(1, #(all.steps or {}) - 11), #(all.steps or {}) do
     local one, before = all.steps[index], all.steps[index - 1]
 
-    text = text .. "\n" .. date("%d %b %H:%M", one[1]) .. "  " .. BN.Speak("%s after %s", BN.Number(one[3]), BN.Tongue(BN.Plural(one[2], "round"))) .. (before and ("  (%+d)"):format(one[3] - before[3]) or "")
+    text = text .. "\n" .. date("%d %b %H:%M", one[1]) .. "  " .. BN.Speak("%s after %s", Signed(one[3]), BN.Tongue(BN.Plural(one[2], "round"))) .. (before and ("  (%+d)"):format(one[3] - before[3]) or "")
   end
 
   return text
@@ -95,8 +101,18 @@ local function What()
   elseif not cup then
     part.what:SetText("")
   else
-    part.what:SetText((left > 0 and BN.Speak("Most net winnings until %s realm time, that's in %s.", Riches.CupTime(cup), BN.Clock(left)) or BN.Tongue("It's over, and this is how it ended.")) .. "\n"
-      .. BN.Speak("1st: %d DP, 2nd: %d DP, 3rd: %d DP of shop items, whatever they want", cup.prizes[1], cup.prizes[2], cup.prizes[3]))
+    local text = (left > 0 and BN.Speak("Most net winnings until %s realm time, that's in %s.", Riches.CupTime(cup), BN.Clock(left)) or BN.Tongue("It's over, and this is how it ended.")) .. "\n"
+      .. BN.Speak("1st: %d DP, 2nd: %d DP, 3rd: %d DP of shop items, whatever they want", cup.prizes[1], cup.prizes[2], cup.prizes[3])
+
+    if cup.fourth and owes then
+      text = text .. "\n" .. BN.Speak("Biggest Moogenerate: %d DP, that's %s with %s", cup.fourth, owes[1], BN.Number(owes[2]))
+    elseif owes then
+      text = text .. "\n" .. BN.Speak("Biggest Moogenerate: %s with %s", owes[1], BN.Number(owes[2]))
+    elseif cup.fourth then
+      text = text .. "\n" .. BN.Speak("Biggest Moogenerate: %d DP, and nobody owes him anything yet", cup.fourth)
+    end
+
+    part.what:SetText(text)
   end
 end
 
@@ -105,7 +121,7 @@ local function Contest()
   if not form then
     local draft = {}
 
-    form = UI.Popup("BullNecessitiesCup", 380, 236)
+    form = UI.Popup("BullNecessitiesCup", 380, 274)
     UI.Line(form, "GameFontNormal", 20, -16, 320):SetText("A contest in the Cowsino")
 
     local cross = UI.Button(form, "", 0, 0, 22, function() form:Hide() end, "quiet", 22)
@@ -123,20 +139,33 @@ local function Contest()
       draft[index] = PRIZES[index]
     end
 
-    local hours = {}
+    UI.Line(form, "GameFontNormalSmall", 20, -146, 226):SetText("DP for the biggest Moogenerate")
+    form[4] = UI.Input(form, 252, -142, 100, 6, "0", function(text) draft[4] = tonumber(text) or 0 end)
+    form[4]:Write(tostring(PRIZES[4]))
+    draft[4] = PRIZES[4]
+
+    local hours, days = {}, { { 0, "The next time" }, { 1, "A day later" } }
+
+    for day = 2, 6 do
+      days[day + 1] = { day, BN.Speak("%d days later", day) }
+    end
 
     for hour = 0, 23 do
       hours[hour + 1] = { hour, ("%d:00 %s"):format((hour + 11) % 12 + 1, hour < 12 and "AM" or "PM") }
     end
 
-    draft.hour = HOUR
-    UI.Line(form, "GameFontNormalSmall", 20, -146, 150):SetText("Ends at, realm time")
-    form.hour = UI.Drop(form, 170, -142, 120, hours, function() return draft.hour end, function(value)
+    draft.hour, draft.days = HOUR, 0
+    UI.Line(form, "GameFontNormalSmall", 20, -180, 124):SetText("Ends at, realm time")
+    form.hour = UI.Drop(form, 146, -176, 90, hours, function() return draft.hour end, function(value)
       draft.hour = value
       form.hour:Refresh()
     end)
-    form.word = UI.Line(form, "GameFontHighlightSmall", 20, -172, 340)
-    form.go = UI.Button(form, "Start it for everybody", 20, -194, 220, function()
+    form.days = UI.Drop(form, 242, -176, 110, days, function() return draft.days end, function(value)
+      draft.days = value
+      form.days:Refresh()
+    end)
+    form.word = UI.Line(form, "GameFontHighlightSmall", 20, -208, 340)
+    form.go = UI.Button(form, "Start it for everybody", 20, -232, 220, function()
       form.word:SetText("One moment, it gets its seal...")
       Riches.StartCup(draft.hour, draft, function(fine)
         form.word:SetText(fine and "" or "That didn't work. Try again.")
@@ -146,12 +175,13 @@ local function Contest()
           by = "cup"
           BN.Changed()
         end
-      end)
+      end, draft.days)
     end, "main", 26)
   end
 
-  form.word:SetText("")
+  form.word:SetText(select(2, Riches.Cup()) and "The one that's running ends, and everybody begins at zero again." or "")
   form.hour:Refresh()
+  form.days:Refresh()
   form:Show()
 end
 
@@ -197,15 +227,16 @@ local function Build(frame)
   local box = UI.Box(frame, 0, -TOP, LEFT, HIGH, 1, 0.4)
 
   Scene(box)
-  part.mine = UI.Label(box, "GameFontHighlight", 14, -SCENE - 58, LEFT - 28, "CENTER")
-  part.what = UI.Label(box, "GameFontHighlightSmall", 14, -SCENE - 80, LEFT - 28, "CENTER")
+  part.mine = UI.Label(box, "GameFontHighlight", 14, -SCENE - 48, LEFT - 28, "CENTER")
+  part.what = UI.Label(box, "GameFontHighlightSmall", 14, -SCENE - 66, LEFT - 28, "CENTER")
   part.what:SetTextColor(0.72, 0.67, 0.74)
   BN.Every(1, function()
     if by == "cup" and part.what:IsVisible() then
       What()
     end
   end)
-  part.begin = UI.Button(box, "Start a contest", LEFT / 2 - 90, -HIGH + 34, 180, Contest, "main", 24)
+  -- to the right of the four tabs, so that nothing is below it
+  part.begin = UI.Button(frame, "Start a contest", LEFT + 12 + RIGHT - 150, 0, 150, Contest, "main", 24)
   UI.Tip(part.begin, "Start a contest", "Only you see this button. Everybody's net winnings count from zero, until the hour that you pick, and the list stays for a week.")
 
   local list = UI.Box(frame, LEFT + 12, -TOP, RIGHT, HIGH, 1, 0.4)
@@ -228,7 +259,9 @@ local function Build(frame)
     BN.Verbatim(row.name, item.name)
     row.name:SetTextColor(1, item.me and 0.83 or 1, item.me and 0.45 or 1)
     row.title:SetText(rounds and BN.Plural(rounds, "round") or title or "")
-    row.value:SetText(BN.Number(item.value))
+    -- somebody with an older version only says that it's not above zero
+    row.value:SetText(item.low and "0 or less" or Signed(item.value))
+    row.value:SetTextColor(item.value > 0 and 1 or 0.6, item.value > 0 and 1 or 0.55, item.value > 0 and 1 or 0.62)
   end, function(item, which, row)
     if which ~= "RightButton" or item.me then
       return
@@ -268,10 +301,12 @@ local function Refresh()
   local list, mine = Riches.List(by)
   local cup, left = Riches.Cup(true)
 
+  owes = by == "cup" and cup and Riches.Owes(cup) or nil
   part.lists:Refresh()
 
   for index, seat in ipairs(part.seats) do
-    local one = list[index]
+    -- nobody gets up there who has won less than he has lost
+    local one = list[index] and list[index].value > 0 and list[index] or nil
 
     UI.Show(seat.doll, one)
     seat.name:SetText("")
@@ -297,7 +332,9 @@ local function Refresh()
     end
   end
 
-  if BN.Bell.Boss() then
+  if BN.Bell.Boss() and by == "cup" and cup then
+    part.mine:SetText(BN.Speak("%d take part, and %d of them have played", Riches.CupCount()))
+  elseif BN.Bell.Boss() then
     part.mine:SetText("You're the bank, so none of your characters is on these lists")
   elseif Riches.IsOut() then
     part.mine:SetText("Moophisto has taken you off this list")
@@ -335,7 +372,9 @@ local function Refresh()
   UI.Show(part.empty, not list[1])
   part.empty:SetText(by == "debt" and "Nobody owes him anything. That can't stay like this." or by == "cup" and not cup and "No contest right now. Moophisto starts one now and then: whoever wins the most until it ends gets a prize."
     or "Nobody yet")
-  UI.Show(part.begin, boss and by == "cup" and (not cup or left <= 0))
+  UI.Show(part.begin, boss and by == "cup")
+  part.begin:Words(cup and left > 0 and "Start over" or "Start a contest")
+  part.begin:Look(cup and left > 0 and "plain" or "main")
 end
 
 Casino.Views = Casino.Views or {}

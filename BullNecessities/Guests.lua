@@ -112,7 +112,8 @@ local function Mine()
   local me = Floor.Me()
   local x, z = me:Where()
 
-  return format("%s;%d;%d;%s;%d;%d;%s;%s;%d", Wardrobe.Of(BN.name), floor(x * 10 + 0.5), floor(z * 10 + 0.5), me.place or "-", me.spot or 0, BN.Tokens.Debt(), BN.Riches.Words(), BN.Riches.NetWords(), open and 0 or 1)
+  return format("%s;%d;%d;%s;%d;%d;%s;%s;%d;%s", Wardrobe.Of(BN.name), floor(x * 10 + 0.5), floor(z * 10 + 0.5), me.place or "-", me.spot or 0, BN.Tokens.Debt(), BN.Riches.Words(), BN.Riches.NetWords(), open and 0 or 1,
+    BN.Riches.Minus())
 end
 
 local function Queue(line)
@@ -135,7 +136,7 @@ end
 -- you look different, or owe something else
 function Guests.Look()
   if inside then
-    says.l = format("l;%s;%d;%s;%s;?", Wardrobe.Of(BN.name), BN.Tokens.Debt(), BN.Riches.Words(), BN.Riches.NetWords())
+    says.l = format("l;%s;%d;%s;%s;%s;?", Wardrobe.Of(BN.name), BN.Tokens.Debt(), BN.Riches.Words(), BN.Riches.NetWords(), BN.Riches.Minus())
   end
 end
 
@@ -198,7 +199,7 @@ end
 
 -- somebody says that he's here
 local function Come(rest, sender)
-  local letters, x, z, place, spot, debt, purse, net, away = match(rest, "^(%w+);(%-?%d+);(%-?%d+);([%a%-]+);(%d+);(%d+);?([%w%.]*);?([%w%.]*);?(%d?)")
+  local letters, x, z, place, spot, debt, purse, net, away, minus = match(rest, "^(%w+);(%-?%d+);(%-?%d+);([%a%-]+);(%d+);(%d+);?([%w%.]*);?([%w%.]*);?(%d?);?([%w%.]*)")
 
   if not letters or not Wardrobe.Read(letters) then
     return nil
@@ -228,7 +229,7 @@ local function Come(rest, sender)
   one.away = away == "1" and (one.away or GetTime()) or nil
   Wardrobe.Hear(sender, letters)
   BN.Tokens.Heard(sender, one.debt)
-  BN.Riches.Heard(sender, purse .. "." .. letters, one.debt, net)
+  BN.Riches.Heard(sender, purse .. "." .. letters, one.debt, net, minus)
   Tell(new and "come" or "look", one)
 
   return new
@@ -300,13 +301,13 @@ end
 
 function words.l(rest, sender)
   local one = guests[sender]
-  local letters, debt, purse, net = match(rest, "^(%w+);(%d+);?([%w%.]*);?([%w%.]*)")
+  local letters, debt, purse, net, minus = match(rest, "^(%w+);(%d+);?([%w%.]*);?([%w%.]*);?([%w%.]*)")
 
   if one and letters and Wardrobe.Read(letters) then
     one.letters, one.debt, one.heard = letters, min(tonumber(debt), 99999999), GetTime()
     Wardrobe.Hear(sender, letters)
     BN.Tokens.Heard(sender, one.debt)
-    BN.Riches.Heard(sender, purse .. "." .. letters, one.debt, net)
+    BN.Riches.Heard(sender, purse .. "." .. letters, one.debt, net, minus)
     Tell("look", one)
   end
 end

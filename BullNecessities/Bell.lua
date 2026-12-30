@@ -118,11 +118,33 @@ local function Alive()
 
   table.sort(list, function(a, b) return a.number > b.number end)
 
-  while #list > ALIVE do
-    table.remove(list)
+  -- the newest ones, and next to them always the newest contest and the newest list of who's off the leaderboard
+  local kept, seen = {}, {}
+
+  for _, bell in ipairs(list) do
+    if #kept < ALIVE or (bell.kind == "c" or bell.kind == "o") and not seen[bell.kind] then
+      kept[#kept + 1] = bell
+    end
+
+    seen[bell.kind] = true
   end
 
-  return list
+  return kept
+end
+
+-- The newest contest that's here, or nil. See Riches.lua.
+function Bell.Contest()
+  local best
+
+  for _, one in pairs(BN.db and Store() or {}) do
+    local bell = type(one) == "table" and Read(one.raw or "")
+
+    if bell and bell.kind == "c" and (not best or bell.number > best.number) then
+      best = bell
+    end
+  end
+
+  return best
 end
 
 -- The messages for you, the newest first: { number, title, text, link, at, read, own }
@@ -222,7 +244,7 @@ local function Take(raw, own)
   elseif bell.kind == "o" then
     BN.Safe(BN.Riches.Out, bell.number, bell.text)
   elseif bell.kind == "c" then
-    BN.Safe(BN.Riches.CupBegins, bell.number, bell.text)
+    BN.Safe(BN.Riches.CupBegins, bell.number, bell.text, bell.link)
   elseif not own then
     for _, run in ipairs(news) do
       BN.Safe(run, bell)
@@ -314,6 +336,9 @@ local function Mine()
     list[index] = bell.number
   end
 
+  -- The 0 at the end says that this is all. Versions before 1.5.7 only name the newest four, also when they have more.
+  list[#list + 1] = 0
+
   return "b" .. concat(list, ".")
 end
 
@@ -325,18 +350,19 @@ local function Theirs(sender, _, more)
     return
   end
 
-  local has, now = {}, GetTime()
+  local has, now, count = {}, GetTime(), 0
 
   for number in gmatch(list, "%d+") do
     number = tonumber(number)
     has[number], holders[number] = true, holders[number] or {}
     holders[number][sender] = true
+    count = count + 1
   end
 
-  for _, bell in ipairs(Alive()) do
+  for index, bell in ipairs(Alive()) do
     local number = bell.number
 
-    if not has[number] then
+    if not has[number] and (has[0] or count < ALIVE or index <= ALIVE) then
       need[number] = need[number] or { at = now + FIRST + random() * max(WHILE, MooHerd:Live(BN.LETTER) or 1) }
       need[number].since = now
     end
@@ -484,13 +510,14 @@ function Bell.Out(marks, done)
   end
 end
 
--- A contest in the Cowsino. It travels around until a day after its end, so that everybody has the same list. Versions before 1.5.5 don't know this kind and pass it on.
-function Bell.Cup(til, text, done)
+-- A contest in the Cowsino. It travels around until a day after its end, so that everybody has the same list. Versions before 1.5.5 don't know this kind and pass it on. more: what the biggest Moogenerate
+-- gets, in the place of a link, because only versions from 1.5.7 on know that.
+function Bell.Cup(til, text, done, more)
   if not Bell.CanRing() then
     return false
   end
 
-  Ring("c", til + 86400, "", "contest", text, "", done or function() end)
+  Ring("c", til + 86400, "", "contest", text, more or "", done or function() end)
 
   return true
 end
