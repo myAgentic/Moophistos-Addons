@@ -131,7 +131,7 @@ local function Meant(head, index)
     return work.only.index == index and work.only.name == head.name
   end
 
-  return not work.kind or work.kind == head.kind
+  return (not work.kind or work.kind == head.kind) and (not work.word or work.word == head.word)
 end
 
 -- can this letter go? Only those from support, only when you've said so, and only when nothing is left in them
@@ -634,7 +634,7 @@ local function Deaf()
     end
   end
 
-  local how, onDone = { money = work.moneyOnly, kind = work.kind, delete = work.delete, only = work.only }, work.onDone
+  local how, onDone = { money = work.moneyOnly, kind = work.kind, word = work.word, delete = work.delete, only = work.only }, work.onDone
 
   Stop(DEAF)
   wanted = { at = GetTime(), onDone = onDone, what = how, long = GOES_ON }
@@ -975,8 +975,8 @@ local function Step()
   end
 end
 
--- Takes everything, or only a part of it. what: nil or { money = true: leaves the items where they are, kind = only this kind of mail, delete = true: letters
--- from support go when they're empty, only = one of TP.Mails() }. onDone(work, why): work has money, items, sales, notes and letters, and left, that's a
+-- Takes everything, or only a part of it. what: nil or { money = true: leaves the items where they are, kind = only this kind of mail, word = only those with
+-- this word for it, like "Expired", delete = true: letters from support go when they're empty, only = one of TP.Mails() }. onDone(work, why): work has money, items, sales, notes and letters, and left, that's a
 -- table of reasons with the number of mails: "cod", "full", "unique", "cap", "words" or "error".
 function TP.OpenMail(what, onDone)
   if not open then
@@ -990,7 +990,7 @@ function TP.OpenMail(what, onDone)
 
   local wide, calm = Learned()
 
-  work = { running = true, wide = wide, calm = calm, before = GetMoney(), items = 0, sales = 0, notes = 0, letters = 0, tries = 0, rest = 0, skip = {}, moneyOnly = what.money, kind = what.kind,
+  work = { running = true, wide = wide, calm = calm, before = GetMoney(), items = 0, sales = 0, notes = 0, letters = 0, tries = 0, rest = 0, skip = {}, moneyOnly = what.money, kind = what.kind, word = what.word,
     delete = what.delete, only = what.only and { index = what.only.index, name = what.only.name }, visit = opened, onDone = onDone or function() end, began = GetTime(), asks = 0, answers = 0, slowest = 0,
     silent = 0, anew = 0, late = 0, diary = {}, shown = (GetInboxNumItems()), more = behind, belt = TP.Owns("mail") }
   Step()

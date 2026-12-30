@@ -209,7 +209,8 @@ function Echoes.Tint(quality)
 end
 
 -- What you have: group -> { count = stacks, best = quality, ids = { number -> stacks }, locked, kept = { number -> stacks that are locked for your next life } }
-function Echoes.Mine()
+-- more: a list of cards that count, too
+function Echoes.Mine(more)
   local mine, all = {}, 0
   local service = BN.Part("PerkService")
 
@@ -251,6 +252,10 @@ function Echoes.Mine()
       mine[group].kept = mine[group].kept or {}
       mine[group].kept[one.spellId] = (mine[group].kept[one.spellId] or 0) + (one.stack or 1)
     end
+  end
+
+  for _, card in ipairs(more or {}) do
+    Add(card.spellId, 1, card.quality)
   end
 
   return mine, all
@@ -497,11 +502,102 @@ local function Left(run, used, all)
   return max(0, (tonumber(run[all]) or 0) - (tonumber(run[used]) or 0))
 end
 
+-- A reroll or a banish that this addon has sent counts at once. The server's own numbers come some time later, and waiting for them would make every roll slow.
+local COUNTS = 5                        -- so many seconds without them, and only the server's word counts again
+local ahead = {}                        -- "reroll" or "banish" -> { base = what the server said before, left = what's left now, at }
+
+local function Rest(act, left)
+  local own = ahead[act]
+
+  -- more than before: there are new ones, or it's a new life
+  if own and left <= own.base and GetTime() - own.at < COUNTS then
+    return min(left, own.left)
+  end
+
+  ahead[act] = nil
+
+  return left
+end
+
 -- how many rerolls, banishes and freezes are left in this run
 function Echoes.Tools()
   local run = BN.Run()
 
-  return Left(run, "usedRerolls", "totalRerolls"), max(0, tonumber(run.remainingBanishes) or 0), Left(run, "usedFreezes", "totalFreezes")
+  return Rest("reroll", Left(run, "usedRerolls", "totalRerolls")), Rest("banish", max(0, tonumber(run.remainingBanishes) or 0)), Left(run, "usedFreezes", "totalFreezes")
+end
+
+local function Spent(act)
+  local rerolls, banishes = Echoes.Tools()
+  local left, own = act == "reroll" and rerolls or banishes, ahead[act]
+
+  ahead[act] = { base = own and own.base or left, left = max(0, left - 1), at = GetTime() }
+end
+
+-- The next cards come some time before the server's list of what you have does. So the last picks count at once, too. Otherwise one would be taken once too often.
+local LATE = 3                          -- so many seconds a pick counts without the server's word for it
+local fresh = {}                        -- { spellId, quality, at } those that aren't in the list yet, the oldest first
+local held = {}                         -- number of each of them -> how many stacks of it the list has
+local seen                              -- the list, as it was looked at last
+
+local function Stacks(list, id)
+  local count = 0
+
+  for _, some in pairs(type(list) == "table" and list or {}) do
+    for _, one in ipairs(some) do
+      count = count + (one.spellId == id and (one.stack or 1) or 0)
+    end
+  end
+
+  return count
+end
+
+local function First(id)
+  for index, one in ipairs(fresh) do
+    if one.spellId == id then
+      return index
+    end
+  end
+end
+
+-- those that have come are in the list now
+local function Catch()
+  local list = BN.Call(BN.Part("PerkService", "GetGrantedPerks"))
+
+  while fresh[1] and GetTime() - fresh[1].at >= LATE do
+    table.remove(fresh, 1)
+  end
+
+  if list ~= seen then
+    seen = list
+
+    for id, count in pairs(held) do
+      local now = Stacks(list, id)
+
+      for _ = 1, now - count do
+        local index = First(id)
+
+        if index then
+          table.remove(fresh, index)
+        end
+      end
+
+      held[id] = First(id) and now or nil
+    end
+  end
+end
+
+-- a pick is on its way
+local function Newest(id)
+  Catch()
+  held[id] = First(id) and held[id] or Stacks(seen, id)
+  fresh[#fresh + 1] = { spellId = id, quality = Echoes.Quality(id), at = GetTime() }
+end
+
+-- what you have right now, with the last picks
+local function Now()
+  Catch()
+
+  return Echoes.Mine(fresh)
 end
 
 -- is it the choice after an Orb of Lost Memories? Rolling again there costs orbs.
@@ -666,7 +762,7 @@ end
 -- What to do with a choice: { act = "take", "reroll", "banish", "freeze", "orb", "draw" or "ask", index, card, why, yours, wanted, slow }. yours: it's never done for you,
 -- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list. slow: there's more time for a No.
 function Echoes.Decide(cards, build)
-  local mine = Echoes.Mine()
+  local mine = Now()
   local best, second, memory
   local spec = BN.Part("Perks", "currentSpecDraw")
   local souvenir = false
@@ -798,7 +894,9 @@ local LOST = 6                          -- seconds, and an answer is taken for l
 local PAUSES = { 4, 5, 8, 12, 20, 30 }  -- seconds from one try to the next, the longer nothing comes of it
 local SILENT = 4                        -- so many tries without an answer, and the pointer says so
 local THINK = 10                        -- seconds for a No when it decides more than one Echo, for those who want to have any
-local SETTLE = 1                        -- so many seconds after new cards it waits at most for the numbers that belong to them
+local EAGER = 0.04                      -- so often it looks while there's something to do
+local GAP = 0.1                         -- and so many seconds are between two steps at least
+local SETTLE = 1                        -- the cards after an orb come within so many seconds, once the last ones are gone
 
 local locks = {}                        -- since when Ebonhold waits for which answer
 local drawn                             -- since when it waits for the three others that you've asked for in its own window: there it doesn't lock anything, but its cards take no clicks
@@ -806,7 +904,7 @@ local face                              -- the cards on the table as a text: the
 local handled                           -- and as Ebonhold's list
 local picked = false                    -- one of them has been picked, by whomever. So when the same ones come once more, that's the next choice.
 local came = 0                          -- when they came
-local before                            -- { act, list } the last step, and Ebonhold's list that it changes, as it was before that
+local stepped = 0                       -- when the last step was made
 local missed                            -- the step whose answer got lost, until the server says again what's on the table
 local refused                           -- the ones that you want to choose from yourself
 local told                              -- the ones that the chat has said something about
@@ -877,20 +975,6 @@ local function Waits()
   return waits or lost
 end
 
--- Ebonhold's list that a step changes: a pick what you have, everything else how many rolls and banishes are left. It's a new one each time.
-local function Numbers(act)
-  return (BN.Call(act == "take" and BN.Part("PerkService", "GetGrantedPerks") or BN.Part("PlayerRunService", "GetCurrentData")))
-end
-
--- The next cards come in a moment before that list does. Whoever decides in between doesn't know of the last step yet, and takes the same Echo once too often.
-local function Settled()
-  if before and (Numbers(before.act) ~= before.list or GetTime() - came > SETTLE) then
-    before = nil
-  end
-
-  return not before
-end
-
 -- cards, taken: what lay on the table, and what was taken of it. The others are remembered, too.
 local function Remember(text, cards, taken)
   local list, over = BN.Under(BN.me, "picks"), nil
@@ -951,11 +1035,13 @@ local function Do(plan, quick)
     return
   end
 
-  plan, did, before = fresh, fresh, { act = fresh.act, list = Numbers(fresh.act) }
+  plan, did, stepped = fresh, fresh, GetTime()
   did.key = Key(plan.act, plan.card)
   again = GetTime() + PAUSES[min(fails + 1, #PAUSES)]
 
   if plan.act == "take" then
+    Newest(plan.card.spellId)
+
     -- so that the web knows who it was
     BN.Lives.mine = true
     BN.Call(service.SelectPerk, plan.card.spellId)
@@ -970,9 +1056,11 @@ local function Do(plan, quick)
       end
     end
   elseif plan.act == "reroll" then
+    Spent("reroll")
     BN.Call(service.RequestReroll)
     Remember(format("Rolled again: %s", plan.why))
   elseif plan.act == "banish" then
+    Spent("banish")
     BN.Call(service.BanishPerk, plan.index - 1)
     Remember(format("Banished %s", CardName(plan.card)))
   elseif plan.act == "freeze" then
@@ -1050,8 +1138,13 @@ local function Watch()
     watched = true
 
     if type(service) == "table" and type(service.SelectPerk) == "function" then
-      hooksecurefunc(service, "SelectPerk", function()
-        picked, before = true, before or { act = "take", list = Numbers("take") }
+      hooksecurefunc(service, "SelectPerk", function(id)
+        picked = true
+
+        -- one that you've picked by hand
+        if not did and type(id) == "number" then
+          Newest(id)
+        end
       end)
     end
 
@@ -1146,6 +1239,8 @@ local function Work()
   local cards, build = Echoes.Choice(), BN.Build()
   local now, waits = cards and Face(cards) or nil, Waits()
 
+  Catch()
+
   if OnScreen() ~= shown then
     shown = not shown
     BN.Changed()
@@ -1198,13 +1293,18 @@ local function Work()
     did, tried, fails, again = nil, nil, 0, 0
   elseif did and cards and not waits and GetTime() >= again then
     -- the server has said no, or nothing at all
+    if did.act == "take" then
+      -- it hasn't come
+      table.remove(fresh)
+    end
+
     noes[did.key], fails, tried, did, picked = (noes[did.key] or 0) + 1, fails + 1, did.key, nil, false
     again = GetTime() + 1
     Ask()
     BN.Changed()
   end
 
-  if not cards or not build or not Auto() or now == refused or waits or did or GetTime() < again or BN.HasSoon("echo") or not Settled() then
+  if not cards or not build or not Auto() or now == refused or waits or did or GetTime() < again or BN.HasSoon("echo") or GetTime() - stepped < GAP then
     return
   elseif BN.Rival("echoes") then
     -- the pointer asks which one stays. When it's hidden the chat has to say it.
@@ -1217,6 +1317,10 @@ local function Work()
   end
 
   local plan = Echoes.Decide(cards, build)
+
+  if plan.act == "orb" and not BN.Swap.May() then
+    return
+  end
 
   if plan.yours then
     BringBack()
@@ -1335,6 +1439,27 @@ Echoes.OrbOffer = OrbOffer
 BN.Start(function()
   Watch()
   BN.Every(0.2, Work)
+
+  -- While a choice is on the table, or orbs are at work, it looks many times a second. So the next step goes out as soon as the server has answered, and not some time later.
+  local eager, since = MooSize.Frame("Frame"), 0
+
+  eager:SetScript("OnUpdate", function(_, elapsed)
+    since = since + elapsed
+
+    if since < EAGER then
+      return
+    end
+
+    since = 0
+
+    if BN.Grades.On() then
+      BN.Safe(BN.Grades.Work)
+    elseif BN.Swap.On() or Auto() and Echoes.Choice() then
+      BN.Safe(BN.Lives.Watch)
+      BN.Safe(BN.Swap.Work)
+      BN.Safe(Work)
+    end
+  end)
 end)
 
 -- Orbs of Lost Memories: forget one stack of an Echo, and choose again
@@ -1348,13 +1473,13 @@ function Echoes.OrbWords()
   return "|TInterface\\Icons\\inv_112_arcane_orb:13|t " .. BN.Plural(Echoes.Orbs(), "orb")
 end
 
--- why no orb can be spent right now, or nil. count: so many of them
-local function NoOrb(count)
+-- why no orb can be spent right now, or nil. count: so many of them. queue: also while there are choices to come, the server lines up the new ones behind those
+local function NoOrb(count, queue)
   if Echoes.Orbs() < 1 then
     return "You have no Orb of Lost Memories. The dungeon finder gives three for every dungeon."
   elseif Echoes.Orbs() < count then
     return format("That takes %d orbs, and you have %d.", count, Echoes.Orbs())
-  elseif OrbOffer() or Echoes.Choice() then
+  elseif not queue and (OrbOffer() or Echoes.Choice()) then
     return "Choose the Echo that's waiting first."
   end
 end
@@ -1377,9 +1502,9 @@ function Echoes.Forget(id, orbs)
   return true
 end
 
--- One stack of each of these for one orb each. The new choices come one after the other.
-function Echoes.ForgetMany(ids)
-  local service, why = BN.Part("OrbService"), NoOrb(#ids)
+-- One stack of each of these for one orb each. The new choices come one after the other. queue: see NoOrb
+function Echoes.ForgetMany(ids, queue)
+  local service, why = BN.Part("OrbService"), NoOrb(#ids, queue)
 
   if why then
     return false, why
@@ -1401,7 +1526,12 @@ function Echoes.ForgetMany(ids)
 
   BN.Call(service.ConfirmSpendMarked)
   BN.Dice.Roll()
-  Remember(format("Forgot %d Echoes for %d orbs", #ids, #ids))
+
+  if #ids == 1 then
+    Remember(format("Forgot %s for an orb", GetSpellInfo(ids[1]) or "an Echo"))
+  else
+    Remember(format("Forgot %d Echoes for %d orbs", #ids, #ids))
+  end
 
   return true
 end

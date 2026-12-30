@@ -13,7 +13,7 @@ local format, lower, max = string.format, string.lower, math.max
 local SHARE = { [0] = 35.8, 42.5, 15.1, 6.6 }
 local CARDS = 3                         -- on the table at once
 local FRESH = 10                        -- seconds that it's good to know what can come for you
-local QUICK = 0.8                       -- seconds for each step. The bar says what it is, and has a No.
+local QUICK = 0.8                       -- seconds for each step when there's a bar that says what it is, and has a No, see Swap.Swift
 local LATE = 8                          -- seconds without an answer, and it ends
 local ASK = 2                           -- seconds until it asks the server for the new list of what you have
 
@@ -342,7 +342,7 @@ local function Upgrade()
   local ok, paid = Echoes.Raise(one.id)
 
   if ok then
-    run.up, run.paid, run.asked, run.before, run.looked = up, paid, GetTime(), before, nil
+    run.up, run.paid, run.asked, run.before, run.looked, run.last = up, paid, GetTime(), before, nil, GetTime()
   else
     Finish(paid)
   end
@@ -394,6 +394,10 @@ local function Work()
     run.at = run.at + 1
   elseif up.why or up.cost > Swap.Left() then
     Finish(up.why or BN.Speak("The next one takes %d orbs, and more than %d don't go: %d stay, that's what you want.", up.cost, Swap.Left(), Echoes.Orbs() - Swap.Left()))
+  elseif Swap.Swift() and Swap.Quiet() then
+    if GetTime() - (run.last or 0) >= Swap.GAP then
+      Upgrade()
+    end
   else
     BN.Soon({ key = "grade", text = BN.Speak("Upgrading %s", Echoes.Color(one.name, one.quality)), why = BN.Speak("to %s, for %d orbs", lower(BN.Tongue(BN.QUALITY[up.quality])), up.cost),
       spell = up.id, seconds = QUICK, can = Swap.Quiet, run = Upgrade, stop = Grades.Stop })
@@ -407,10 +411,12 @@ function Grades.Show()
   return one and { title = "Upgrading Echoes", line = BN.Speak("%d of %d, %d orbs spent", run.at, #run.list, run.used), sign = "Head", button = { "Stop", Grades.Stop, "What's done stays done." } } or nil
 end
 
+function Grades.Work()
+  if run then
+    Work()
+  end
+end
+
 BN.Start(function()
-  BN.Every(0.2, function()
-    if run then
-      Work()
-    end
-  end)
+  BN.Every(0.2, Grades.Work)
 end)

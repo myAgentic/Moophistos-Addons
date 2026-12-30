@@ -49,7 +49,6 @@ type facts struct {
 	Needs   []string
 	Knows   []string // addons that it can work with
 	PartOf  string
-	Follows []string // older addons that it takes the place of; it stays off while they are there
 	Saved   []string // names of its settings
 	Slash   map[string]spot
 	Writes  map[string]write
@@ -181,7 +180,6 @@ func readFacts(folder string, s *fileSource) *facts {
 	f.Version = info["version"]
 	f.Game, _ = strconv.Atoi(info["interface"])
 	f.PartOf = info["x-part-of"]
-	f.Follows = words(info["x-ebonapi-legacy"]) // whoever takes the place of others names them there, and leaves the own version off then
 	f.Knows = words(info["optionaldeps"])
 	for _, key := range slices.Sorted(maps.Keys(info)) {
 		if strings.HasPrefix(key, "dep") || key == "requireddeps" {
@@ -819,17 +817,7 @@ func pairs(order []*facts, byName map[string]*facts, call func(*facts) string) [
 	sort.Slice(keys, func(i, j int) bool { return keys[i].a < keys[j].a || keys[i].a == keys[j].a && keys[i].b < keys[j].b })
 	found := []clash{}
 	for _, p := range keys {
-		if a, b := order[p.a], order[p.b]; !contains(a.Follows, b.Folder) && !contains(b.Follows, a.Folder) {
-			found = append(found, both[p].words(a, b, call)...)
-		}
-	}
-	for _, f := range order {
-		for _, name := range f.Follows {
-			if old := byName[strings.ToLower(name)]; old != nil && old.Broken == "" {
-				found = append(found, clash{Kind: "twice", Names: []string{call(f), call(old)}, Folders: []string{f.Folder, old.Folder},
-					Text: fmt.Sprintf("%s is made to take the place of %s, and stays off as long as both are there. Keep only one.", call(f), call(old))})
-			}
-		}
+		found = append(found, both[p].words(order[p.a], order[p.b], call)...)
 	}
 	return found
 }

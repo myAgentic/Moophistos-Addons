@@ -256,7 +256,8 @@ function pageMine() {
   }
   out.push(h("div.top", null, h("h1", null, "My addons"),
     ready.length > 0 && button("go", ready.length === 1 ? "Update 1 addon" : "Update all " + ready.length, () => call("update", { id: "" }), { disabled: data.running, "data-key": "all" }),
-    mine.some(m => !m.zip) && button("calm", "Check for updates", () => call("check"), { disabled: !!(data.busy && !data.busy.id), "data-key": "check" })));
+    mine.some(m => !m.zip) && button("calm", "Check for updates", () => call("check"), { disabled: !!(data.busy && !data.busy.id), "data-key": "check" }),
+    data.game && button("calm", "Open the AddOns folder", () => call("open", { what: "folder" }), { "data-key": "folder" })));
 
   const others = data.others.filter(o => !o.known);
   if (!mine.length && !data.found.length && !others.length && !data.removed.length) {

@@ -1050,7 +1050,7 @@ function Tree.AskBuy()
     Tree.Buy(count)
   else
     -- The same question offers the rest, too. For your own tree the tick is there from the start: it's the way that you've gone before.
-    BN.UI.Ask(format("Buy %s?", BN.Plural(count, "step")), format("%s of \"%s\" for %s.\n\nWhat's bought in the skill tree can never be taken back.", BN.Plural(count, "step"),
+    BN.UI.Ask({ "buysteps", format("Buy %s?", BN.Plural(count, "step")) }, format("%s of \"%s\" for %s.\n\nWhat's bought in the skill tree can never be taken back.", BN.Plural(count, "step"),
       path.name, cost), "Buy them", function(more)
       Book().bought, Book().offered = true, true
       BN.Under(Book(), "boughtOf")[path.id] = path.at or 0

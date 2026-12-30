@@ -1,4 +1,4 @@
--- The page "Auto-sell list": what's never worth keeping, and whether it's sold or disenchanted. The three lists on it have the same rows: what you've put on it, what the bosses of the Violet Hold drop, and
+-- The page "Auto-sell list": what's never worth keeping, and whether it's sold, disenchanted or deleted (Moo Delete, see Trash.lua). The lists on it have the same rows: what you've put on it, what the bosses of the Violet Hold drop, and
 -- what's in your bags right now. What happens to all of that is in AutoList.lua. And the small window with the button for the next thing to disenchant, because the game wants a click for each one.
 
 local _, TP = ...
@@ -12,7 +12,7 @@ local REST = 600                        -- seconds without the small window afte
 local GOOD, STAY, OFF = "|cff60e070", "|cffffd200", "|cff9a948c"
 
 local view = {}
-local tab = "violet"                    -- "mine", "bags", or the name of a list in Loot.lua
+local tab = "violet"                    -- "mine", "bags", "trash", or the name of a list in Loot.lua
 local typed = ""
 
 -- a thing for the list
@@ -32,10 +32,20 @@ local function Row(id, from, count)
     count = count or 0, dusts = dusts, dust = dusts and TP.DustWorth(quality, level) or nil, what = TP.Auto(id), note = "Click: a vendor gets it. Right-click: it gets disenchanted. Again: neither." }
 end
 
+-- opens the page with Moo Delete
+function TP.ShowTrash()
+  tab = "trash"
+end
+
 -- what's in the bags of it, and why some of that stays there: number -> { how many, how many of them stay, why }
 local function Inside()
   local all = {}
   local sell, dust, stays = TP.AutoFind()
+
+  if tab == "trash" then
+    sell, stays = TP.TrashFind()
+    dust = {}
+  end
 
   for _, list in ipairs({ sell, dust, stays }) do
     for _, one in ipairs(list) do
@@ -63,12 +73,50 @@ local function Rows()
     end
 
     list[#list + 1] = row
+    row.place = #list
   end
 
   if tab == "mine" then
     for _, id in ipairs(TP.AutoIds()) do
-      Put(id)
+      if TP.Auto(id) ~= "trash" then
+        Put(id)
+      end
     end
+  elseif tab == "trash" then
+    local seen = {}
+
+    local function Trash(id, name, quality, from)
+      if not seen[id] then
+        seen[id] = true
+        Put(id, from, GetItemCount(id) or 0)
+
+        local row = list[#list]
+
+        row.note = row.what == "trash" and "Click: it stays again." or "Click: it gets deleted from now on, as soon as you've looted one."
+
+        if not row.link then
+          row.name, row.quality = name or row.name, quality or row.quality
+        end
+      end
+    end
+
+    for _, one in ipairs(TP.TRASH) do
+      Trash(one[1], one[2], one[3], one[4])
+    end
+
+    for _, id in ipairs(TP.TrashIds()) do
+      Trash(id, nil, nil, "")
+    end
+
+    -- and what lies in the bags that nobody pays for
+    TP.EachItem(function(bag, slot, link)
+      local id = TP.AutoBase(TP.Id(TP.Key(link)))
+      local _, _, quality, _, _, _, _, _, _, _, value = GetItemInfo(link)
+
+      if quality and (value or 0) == 0 and not TP.Look(bag, slot).quest and not TP.Tome(id) and not TP.NoTrash(id, link) then
+        Trash(id, nil, nil, "in your bags")
+      end
+    end)
   elseif tab == "bags" then
     local seen = {}
 
@@ -100,7 +148,13 @@ local function Rows()
 
   if tab ~= "violet" then
     table.sort(list, function(a, b)
-      if a.quality ~= b.quality then
+      if tab == "trash" and (a.what == "trash") ~= (b.what == "trash") then
+        return a.what == "trash"
+      elseif tab == "trash" and (a.count > 0) ~= (b.count > 0) then
+        return a.count > 0
+      elseif tab == "trash" then
+        return a.place < b.place
+      elseif a.quality ~= b.quality then
         return a.quality > b.quality
       elseif a.name ~= b.name then
         return a.name < b.name
@@ -123,7 +177,17 @@ local function Better(row)
 end
 
 local function Pick(row, what)
-  if what == "dust" and not row.dusts then
+  if tab == "trash" then
+    local why = TP.NoTrash(row.id, row.link)
+
+    if row.what == "trash" then
+      return TP.SetAuto(row.id, nil)
+    elseif why then
+      return TP.Tell(format("%s stays, because %s.", row.name, why), true)
+    end
+
+    return TP.AskTrash({ row.id }, row.name)
+  elseif what == "dust" and not row.dusts then
     return TP.Tell(format("%s can't be disenchanted.", row.name), true)
   elseif what == "sell" and row.value <= 0 then
     return TP.Tell(format("No vendor pays for %s.", row.name), true)
@@ -185,7 +249,20 @@ local function Add(text)
 
   local row = Row(TP.AutoBase(id))
 
-  if TP.GoodFor(select(2, GetItemInfo(id)) or "") then
+  if tab == "trash" then
+    local why = TP.NoTrash(row.id, row.link)
+
+    typed = ""
+    view.input:SetText("")
+
+    if why then
+      return TP.Tell(format("%s stays, because %s.", row.name, why), true)
+    elseif row.what == "trash" then
+      return TP.Tell(format("%s is on the list already.", row.name))
+    end
+
+    return TP.AskTrash({ row.id }, row.name)
+  elseif TP.GoodFor(select(2, GetItemInfo(id)) or "") then
     return TP.Tell(format("%s is from Ebonhold's shop, so it's never sold by itself.", row.name), true)
   elseif row.value <= 0 and not row.dusts then
     return TP.Tell(format("No vendor pays for %s, and it can't be disenchanted.", row.name), true)
@@ -213,18 +290,21 @@ local function Box(row, x, what)
 end
 
 local function Build(page)
-  view.tabs = UI.Choice(page, 0, 0, { { "mine", "My list", 96 }, { "violet", "The Violet Hold", 118 }, { "bags", "My bags", 84 } }, function() return tab end, function(value)
+  view.tabs = UI.Choice(page, 0, 0, { { "mine", "My list", 82 }, { "violet", "The Violet Hold", 108 }, { "bags", "My bags", 70 }, { "trash", "Moo Delete", 84 } }, function() return tab end, function(value)
     tab = value
     TP.Changed()
   end)
-  view.input = UI.Input(page, 326, 0, 344, 60, "Add something: type its name, or click it with Shift", function(text) typed = text end, Add)
+  view.input = UI.Input(page, 376, 0, 294, 60, "Add something: its name, or click it with Shift", function(text) typed = text end, Add)
 
   local box = UI.Box(page, 0, -28, TP.WIDE, 22 + ROWS * HIGH + 2)
 
   view.box = box
 
-  for _, one in ipairs({ { "Item", 26, 190 }, { "From", 222, 150 }, { "A vendor pays", 366, 84, "RIGHT" }, { "Its dust brings", 456, 84, "RIGHT" }, { "Sell", 552, 40 }, { "Disenchant", 594, 70 } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -6, one[3], one[4]):SetText(one[1])
+  view.heads = {}
+
+  for index, one in ipairs({ { "Item", 26, 190 }, { "From", 222, 150 }, { "A vendor pays", 366, 84, "RIGHT" }, { "Its dust brings", 456, 84, "RIGHT" }, { "Sell", 552, 40 }, { "Disenchant", 594, 70 } }) do
+    view.heads[index] = UI.Label(box, "GameFontNormalSmall", one[2], -6, one[3], one[4])
+    view.heads[index]:SetText(one[1])
   end
 
   view.list = UI.List(box, 1, -22, TP.WIDE - 2, ROWS, HIGH, { { 25, 192 }, { 221, 144 }, { 365, 84, "RIGHT" }, { 455, 84, "RIGHT" } }, function(row, item)
@@ -232,17 +312,17 @@ local function Build(page)
       row.sell, row.dust = Box(row, 552, "sell"), Box(row, 612, "dust")
     end
 
-    local better = Better(item)
+    local better, trash = Better(item), tab == "trash"
 
     row.icon:SetTexture(item.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
     row.text[1]:SetText(TP.Colored(item.name, item.quality) .. (item.count > 0 and format("  %sx%d|r", OFF, item.count) or ""))
     row.text[2]:SetText((item.stays and STAY or OFF) .. item.from .. "|r")
-    row.text[3]:SetText(item.value > 0 and (better == "sell" and item.dust and GOOD or "") .. TP.Money(item.value) .. "|r" or OFF .. "nothing|r")
-    row.text[4]:SetText(item.dust and (better == "dust" and GOOD or "") .. TP.Money(item.dust) .. "|r" or item.dusts and OFF .. "no price yet|r" or "")
+    row.text[3]:SetText(trash and "" or item.value > 0 and (better == "sell" and item.dust and GOOD or "") .. TP.Money(item.value) .. "|r" or OFF .. "nothing|r")
+    row.text[4]:SetText(trash and "" or item.dust and (better == "dust" and GOOD or "") .. TP.Money(item.dust) .. "|r" or item.dusts and OFF .. "no price yet|r" or "")
     UI.Show(row.sell.tick, item.what == "sell")
-    UI.Show(row.dust.tick, item.what == "dust")
-    UI.Show(row.sell, item.value > 0)
-    UI.Show(row.dust, item.dusts)
+    UI.Show(row.dust.tick, item.what == (trash and "trash" or "dust"))
+    UI.Show(row.sell, item.value > 0 and not trash)
+    UI.Show(row.dust, item.dusts or trash)
   end, function(item, which) Pick(item, which == "RightButton" and "dust" or "sell") end)
   view.none = UI.Label(box, "GameFontHighlightSmall", 100, -110, TP.WIDE - 200, "CENTER")
 
@@ -281,6 +361,14 @@ local function Build(page)
   UI.Tip(view.dear, "Keep what's worth an auction", "A thing that brings a lot more at the auction house than a vendor pays or its dust is worth stays, also when it's on the list. That's 20g more and three times as much, or 50g more. "
     .. "What's soulbound can't be sold there, so that goes.")
   view.way = UI.Label(page, "GameFontHighlightSmall", 494, -312, 178, "RIGHT")
+  -- the same places when it's about Moo Delete
+  view.trash = UI.Tick(page, 0, -306, 70, "By itself", function(on)
+    TP.opt.autotrash = on
+    TP.TrashSoon()
+  end)
+  UI.Tip(view.trash, "By itself", "What's on the list is deleted a moment after you've looted it, during a fight, too. Never while your mail, a bank, a trade or a vendor is open. The chat says what it was.")
+  view.stays = UI.Label(page, "GameFontHighlightSmall", 100, -312, TP.WIDE - 104)
+  view.stays:SetText("What you take out of your mail or a bank yourself stays, and so does what a quest of yours wants.")
 
   view.all = UI.Label(page, "GameFontNormalSmall", 2, -343, 60)
   view.all:SetText("All of these:")
@@ -289,6 +377,36 @@ local function Build(page)
   view.allbest = UI.Quiet(UI.Push(page, "What brings more", 214, -337, 116, function() All("better") end))
   UI.Tip(view.allbest, "What brings more", "For each line the better one of the two: what a vendor pays, or what the materials bring at the auction house after its fee. As long as I don't know their price it's the vendor.")
   view.allnone = UI.Quiet(UI.Push(page, "Neither", 334, -337, 62, function() All(nil) end))
+  view.dusty = UI.Quiet(UI.Push(page, "All dust, shards and essences", 0, -337, 190, function()
+    local ids = {}
+
+    for _, one in ipairs(TP.TRASH) do
+      if not one[5] and TP.Auto(one[1]) ~= "trash" and not TP.NoTrash(one[1]) then
+        ids[#ids + 1] = one[1]
+      end
+    end
+
+    if ids[1] then
+      TP.AskTrash(ids, "dust, shard and essence")
+    else
+      TP.Tell("All of them are on the list.")
+    end
+  end))
+  UI.Tip(view.dusty, "All dust, shards and essences", "Everything that disenchanting gives, but not the crystals. Those are worth something.")
+  view.nothing = UI.Quiet(UI.Push(page, "Take all off", 196, -337, 90, function()
+    for _, id in ipairs(TP.TrashIds()) do
+      TP.SetAuto(id, nil)
+    end
+
+    TP.Tell("Nothing gets deleted any more.")
+  end))
+  view.gone = UI.Push(page, "", 542, -337, 134, function()
+    local ok, why = TP.TrashNow()
+
+    if not ok then
+      TP.Tell(why, true)
+    end
+  end)
   view.now = UI.Push(page, "", 404, -337, 132, function()
     local ok, why = TP.AutoSell(true)
 
@@ -330,12 +448,39 @@ local function Refresh()
     sum, places = sum + one.value, places + 1
   end
 
-  view.tabs.buttons[1].label:SetText(#TP.AutoIds() > 0 and format("My list (%d)", #TP.AutoIds()) or "My list")
+  local trash, gone = #TP.TrashIds(), 0
+  local mine = #TP.AutoIds() - trash
+
+  view.tabs.buttons[1].label:SetText(mine > 0 and format("My list (%d)", mine) or "My list")
+  view.tabs.buttons[4].label:SetText(trash > 0 and format("Moo Delete (%d)", trash) or "Moo Delete")
   view.tabs:Refresh()
 
   -- one click for everything in your bags would be one too easy
   for _, part in ipairs({ view.all, view.allsell, view.alldust, view.allbest, view.allnone }) do
-    UI.Show(part, tab ~= "bags")
+    UI.Show(part, tab ~= "bags" and tab ~= "trash")
+  end
+
+  for _, part in ipairs({ view.on, view.affix, view.better, view.dear, view.way, view.now, view.next }) do
+    UI.Show(part, tab ~= "trash")
+  end
+
+  for _, part in ipairs({ view.trash, view.stays, view.dusty, view.nothing, view.gone }) do
+    UI.Show(part, tab == "trash")
+  end
+
+  for index, words in ipairs(tab == "trash" and { "Item", "From", "", "", "", "Delete" } or { "Item", "From", "A vendor pays", "Its dust brings", "Sell", "Disenchant" }) do
+    view.heads[index]:SetText(words)
+  end
+
+  if tab == "trash" then
+    for _, one in ipairs((TP.TrashFind())) do
+      gone = gone + one.count
+    end
+
+    view.trash:SetChecked(TP.opt.autotrash)
+    view.gone:SetText(gone > 0 and format("Delete %d now", gone) or "Nothing to delete")
+    UI.Enable(view.gone, gone > 0)
+    UI.Enable(view.nothing, trash > 0)
   end
 
   view.on:SetChecked(TP.opt.autosell)
@@ -355,14 +500,14 @@ end
 
 TP.Page({
   name = "auto", title = "Auto-sell list",
-  about = "What you never want to keep: each thing on the list is sold or disenchanted by itself. The loot of the Violet Hold is ready for a tick. A copy from a Torment counts like the thing itself.",
+  about = "What you never want to keep: each thing on the list is sold, disenchanted or deleted by itself. The loot of the Violet Hold is ready for a tick. A copy from a Torment counts like the thing itself.",
   icon = "INV_Enchant_ShardPrismaticLarge", place = 9.5,
   build = Build,
   refresh = Refresh,
   show = function() view.turn = nil end,
   hide = function() view.input:ClearFocus() end,
   parts = function()
-    return { list = view.box, tabs = view.tabs.buttons, violet = view.tabs.buttons[2], input = view.input, ticks = { view.on, view.better }, all = { view.allsell, view.allnone }, best = view.allbest,
+    return { list = view.box, tabs = view.tabs.buttons, violet = view.tabs.buttons[2], trash = view.tabs.buttons[4], input = view.input, ticks = { view.on, view.better }, all = { view.allsell, view.allnone }, best = view.allbest,
       buttons = { view.now, view.next }, next = view.next }
   end,
 })

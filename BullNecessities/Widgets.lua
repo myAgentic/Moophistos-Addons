@@ -1334,24 +1334,63 @@ function UI.Popup(name, width, height, fold)
   return popup
 end
 
+-- What somebody doesn't want to be asked any more, for all of his characters: the key of a question -> "yes" or "no", what he has answered then
+function UI.Unasked()
+  return BN.Under(BN.db, "unasked")
+end
+
+-- how many that are
+function UI.Silent()
+  local count = 0
+
+  for _ in pairs(UI.Unasked()) do
+    count = count + 1
+  end
+
+  return count
+end
+
 -- a question with two buttons
 local question
 
 -- danger: what it does can't be undone, so its button isn't gold. other: what the second button does, when that's more than nothing. also: { text, on }, a tick on top of
 -- the buttons, and run gets to know whether it's on.
 -- third: { words, run }, one more button between the two.
+-- title: the words at the top. When those change it's { key, words }, and { false, words } for one that always has to be asked. offer = true in there: it comes by itself and not after a click, so a no can be meant for
+-- good, too. Every question has a tick that makes it the last time (Moophisto's order, December 30, 2026), but not one with a tick or a third button of its own, which is a choice. When it's never asked again
+-- run(nil, true) or other(nil, true) goes at once.
 function UI.Ask(title, text, yes, run, no, danger, other, also, third)
-  if not question then
+  local ask = type(title) == "table" and title or { title, title }
+  local key = not also and not third and ask[1] or nil
+  local known = key and UI.Unasked()[key]
+
+  title = ask[2]
+
+  if known == "yes" then
+    return run(nil, true)
+  elseif known then
+    return other and other(nil, true)
+  elseif not question then
     question = UI.Popup("BullNecessitiesQuestion", 400, 150)
     question.title = UI.Line(question, "GameFontNormal", 20, -18, 360)
     question.text = UI.Label(question, "GameFontHighlightSmall", 20, -42, 360)
     question.yes = UI.Button(question, "", 20, 0, 176, function()
       question:Hide()
+
+      if question.key and question.never.on then
+        UI.Unasked()[question.key] = "yes"
+      end
+
       question.run(question.also:IsShown() and question.also.on)
     end, "main", 26)
     question.also = UI.Tick(question, "", 20, 0, 360, function() end)
+    question.never = UI.Tick(question, "Never ask this again", 20, 0, 360, function() end)
     question.no = UI.Button(question, "", 204, 0, 176, function()
       question:Hide()
+
+      if question.key and question.never.on and question.offer then
+        UI.Unasked()[question.key] = "no"
+      end
 
       if question.other then
         question.other(question.also:IsShown() and question.also.on)
@@ -1365,7 +1404,7 @@ function UI.Ask(title, text, yes, run, no, danger, other, also, third)
 
   local height = ceil(question.text:GetHeight())
 
-  question.run, question.other = run, other
+  question.run, question.other, question.key, question.offer = run, other, key, ask.offer
   question.yes:Look(danger and "danger" or "main")
   question.title:SetText(title)
   question.text:SetText(text)
@@ -1380,6 +1419,16 @@ function UI.Ask(title, text, yes, run, no, danger, other, also, third)
   end
 
   UI.Show(question.also, also)
+  UI.Show(question.never, key)
+
+  if key then
+    question.never:ClearAllPoints()
+    question.never:SetPoint("TOPLEFT", 20, -52 - height)
+    question.never:Set(false)
+    UI.Tip(question.never, "Never ask this again", BN.Tongue(ask.offer and "Your answer counts from then on, whichever button you click." or "It's always done from then on, right after your click.") .. " "
+      .. BN.Tongue("The settings have a button that brings all questions back."))
+    height = height + 26
+  end
 
   if also then
     question.also:ClearAllPoints()

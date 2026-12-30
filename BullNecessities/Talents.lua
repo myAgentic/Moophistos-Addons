@@ -591,7 +591,7 @@ function Talents.AskMove(build)
   local now = Talents.State(build)
 
   if now and Moves(now) > 0 then
-    BN.UI.Ask(format("Move %s?", BN.Plural(Moves(now), "talent point")), format("You have them in other talents, and %s wants them elsewhere. It's the same as changing "
+    BN.UI.Ask({ "movetalents", format("Move %s?", BN.Plural(Moves(now), "talent point")) }, format("You have them in other talents, and %s wants them elsewhere. It's the same as changing "
       .. "them by hand in the talent window.", build.name), "Move them", function() Move(build) end, "Not now")
   end
 end

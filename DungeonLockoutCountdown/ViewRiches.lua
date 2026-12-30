@@ -4,7 +4,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Casino, Doll, Floor, Riches, Tokens, Wardrobe = BN.UI, BN.Casino, BN.Doll, BN.Floor, BN.Riches, BN.Tokens, BN.Wardrobe
+local UI, Casino, Doll, Floor, Riches, Scores, Tokens, Wardrobe = BN.UI, BN.Casino, BN.Doll, BN.Floor, BN.Riches, BN.Scores, BN.Tokens, BN.Wardrobe
 
 local TOP = 30                          -- below the three tabs
 local LEFT, RIGHT, HIGH = 398, 322, 446
@@ -76,6 +76,42 @@ local function Details(item)
 
   if item.value > staked * ODD then
     text = text .. "\n" .. UI.EMBER .. BN.Tongue("A lot for so little put in. One lucky number can do that, or a changed addon.") .. "|r"
+  end
+
+  -- what the others have told about the end
+  if by == "cup" and item.his then
+    local cup, same, told, other, later = Riches.Cup(true), Scores.About(item.mark, item.his)
+
+    -- whose word it is
+    if cup and time() > cup.til then
+      local before = item.his.before
+
+      text = text .. "\n" .. BN.Tongue(item.his.final and "From the player's own addon, after the end." or item.his.told and "Not from the player, but from what others heard." or
+        "Heard before the end, so it may not be the last number.")
+
+      if before then
+        text = text .. "\n" .. BN.Speak("You had only heard %s after %s yourself.", Signed(before.net), BN.Tongue(BN.Plural(before.rounds, "round")))
+      end
+    end
+
+    if told > 0 then
+      text = text .. "\n" .. BN.Speak("%d of %d others heard the same number at the end.", same, told)
+    end
+
+    if other and other[3] > same then
+      text = text .. "\n" .. UI.EMBER .. BN.Speak("%d others heard something else: %s after %s.", other[3], Signed(other[1]), BN.Tongue(BN.Plural(other[2], "round"))) .. "|r"
+    end
+
+    if later then
+      text = text .. "\n" .. UI.EMBER .. BN.Speak("Only one says something later: %s after %s.", Signed(later[1]), BN.Tongue(BN.Plural(later[2], "round"))) .. "|r"
+    end
+  end
+
+  -- and what they've noticed
+  local backs, times, undone = Scores.Backs(item.mark)
+
+  if backs > 0 then
+    text = text .. "\n" .. UI.EMBER .. BN.Speak("%s heard this:", BN.Tongue(BN.Plural(backs, "other player"))) .. " " .. Riches.Backwards(times, undone) .. "|r"
   end
 
   for _, line in ipairs(Riches.Doubts(item.mark)) do
@@ -179,7 +215,7 @@ local function Contest()
     end, "main", 26)
   end
 
-  form.word:SetText(select(2, Riches.Cup()) and "The one that's running ends, and everybody begins at zero again." or "")
+  form.word:SetText(select(2, Riches.Cup()) and "The one that's running ends, and everybody begins at zero again." or Riches.Cup(true) and "The results of the last one go away with it." or "")
   form.hour:Refresh()
   form.days:Refresh()
   form:Show()
@@ -221,8 +257,24 @@ local function Scene(box)
   end
 end
 
+-- Moophisto's side, after the end: ask everybody once more, or take all of it along to Discord
+local function Results(self)
+  self.set = function(what)
+    if what == "copy" then
+      UI.CodeBox("How the contest ended", "Copy this for Discord with Ctrl-C. The small words between colons become pictures there.", Scores.Text())
+    else
+      Scores.Ask()
+    end
+  end
+  UI.Menu(self, { { "copy", "Copy for Discord" }, { "ask", "Ask everybody again" } }, nil, 180)
+end
+
 local function Build(frame)
-  part.lists = UI.Choice(frame, 0, 0, { { "cup", "Contest", 110 }, { "net", "Net winnings", 130 }, { "best", "Biggest win", 130 }, { "debt", "Biggest Moogenerates", 180 } }, function() return by end, function(value) by = value end, 24, true)
+  -- he has two more buttons next to them
+  local boss = BN.Bell.CanRing()
+
+  part.lists = UI.Choice(frame, 0, 0, { { "cup", "Contest", boss and 84 or 110 }, { "net", "Net winnings", boss and 104 or 130 }, { "best", "Biggest win", boss and 94 or 130 },
+    { "debt", "Biggest Moogenerates", boss and 156 or 180 } }, function() return by end, function(value) by = value end, 24, true)
 
   local box = UI.Box(frame, 0, -TOP, LEFT, HIGH, 1, 0.4)
 
@@ -236,7 +288,9 @@ local function Build(frame)
     end
   end)
   -- to the right of the four tabs, so that nothing is below it
-  part.begin = UI.Button(frame, "Start a contest", LEFT + 12 + RIGHT - 150, 0, 150, Contest, "main", 24)
+  part.begin = UI.Button(frame, "Start a contest", LEFT + 12 + RIGHT - 140, 0, 140, Contest, "main", 24)
+  part.results = UI.Button(frame, "Results", LEFT + 12 + RIGHT - 234, 0, 88, Results, "plain", 24)
+  UI.Tip(part.results, "Results", "Only you see this button. Everybody's addon has written down how it ended, and yours asks them by itself when you're back. Here you can ask again, or copy the result for Discord.")
   UI.Tip(part.begin, "Start a contest", "Only you see this button. Everybody's net winnings count from zero, until the hour that you pick, and the list stays for a week.")
 
   local list = UI.Box(frame, LEFT + 12, -TOP, RIGHT, HIGH, 1, 0.4)
@@ -256,8 +310,11 @@ local function Build(frame)
 
     row.place:SetText(tostring(item.place))
     row.bust:Letters(item.looks)
+    -- only Moophisto sees that something may not be right about somebody. Why is in the tooltip.
+    local odd = rounds and not item.me and BN.Bell.CanRing() and (#Riches.Doubts(item.mark) > 0 or Scores.Backs(item.mark) > 0)
+
     BN.Verbatim(row.name, item.name)
-    row.name:SetTextColor(1, item.me and 0.83 or 1, item.me and 0.45 or 1)
+    row.name:SetTextColor(1, odd and 0.42 or item.me and 0.83 or 1, odd and 0.36 or item.me and 0.45 or 1)
     row.title:SetText(rounds and BN.Plural(rounds, "round") or title or "")
     -- somebody with an older version only says that it's not above zero
     row.value:SetText(item.low and "0 or less" or Signed(item.value))
@@ -296,7 +353,7 @@ local function Build(frame)
 end
 
 local function Refresh()
-  by = by or Riches.Cup(true) and "cup" or "net"
+  by = by or Riches.CupFresh() and "cup" or "net"
 
   local list, mine = Riches.List(by)
   local cup, left = Riches.Cup(true)
@@ -332,7 +389,9 @@ local function Refresh()
     end
   end
 
-  if BN.Bell.Boss() and by == "cup" and cup then
+  if BN.Bell.Boss() and by == "cup" and cup and left <= 0 then
+    part.mine:SetText(Scores.Listens() and "Asking everybody how it ended..." or BN.Speak("%d have played, and %d players have told how it ended", select(2, Riches.CupCount()), Scores.Witnesses()))
+  elseif BN.Bell.Boss() and by == "cup" and cup then
     part.mine:SetText(BN.Speak("%d take part, and %d of them have played", Riches.CupCount()))
   elseif BN.Bell.Boss() then
     part.mine:SetText("You're the bank, so none of your characters is on these lists")
@@ -373,6 +432,7 @@ local function Refresh()
   part.empty:SetText(by == "debt" and "Nobody owes him anything. That can't stay like this." or by == "cup" and not cup and "No contest right now. Moophisto starts one now and then: whoever wins the most until it ends gets a prize."
     or "Nobody yet")
   UI.Show(part.begin, boss and by == "cup")
+  UI.Show(part.results, boss and by == "cup" and cup and left <= 0)
   part.begin:Words(cup and left > 0 and "Start over" or "Start a contest")
   part.begin:Look(cup and left > 0 and "plain" or "main")
 end

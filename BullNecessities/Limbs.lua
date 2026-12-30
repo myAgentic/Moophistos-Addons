@@ -667,7 +667,7 @@ function Tree.BuyMax(kind)
     return
   end
 
-  BN.UI.Ask(format("Buy %s?", BN.Plural(#plan.steps, "step")), BN.Speak(plan.picked > 0 and "As much as you can pay right now, first what you've picked and then always the cheapest one, for %s:" or
+  BN.UI.Ask({ "buymax", format("Buy %s?", BN.Plural(#plan.steps, "step")) }, BN.Speak(plan.picked > 0 and "As much as you can pay right now, first what you've picked and then always the cheapest one, for %s:" or
     "As much as you can pay right now, always the cheapest one first, for %s:", Tree.Priced(plan.cost)) .. "\n\n" .. Tree.StepWords(plan.steps, 8) .. "\n\n" ..
     BN.Tongue("What's bought in the skill tree can never be taken back."), "Buy them", function()
     local now = Tree.MaxPlan(kind)

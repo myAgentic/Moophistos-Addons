@@ -134,8 +134,6 @@ func TestVet(t *testing.T) {
 			"maybe ebonhold A+B: Both replace a function of Ebonhold's own interface (Show). B comes last and doesn't pass it on, so A may lose that part."},
 		"an addon and its plugin": {set{"Core": "Core = {} SLASH_C1 = '/c'", "Core_Extra": "## Dependencies: Core\nCore = {} SLASH_C1 = '/c'"}, ""},
 		"modules of one addon":    {set{"DBM-Core": "DBM = 1", "DBM-Party": "## RequiredDeps: DBM-Core\nMod = 1", "DBM-Raid": "## RequiredDeps: DBM-Core\nMod = 1"}, ""},
-		"one that follows another": {set{"New": "## X-EbonAPI-Legacy: Old\nThing = 1 SLASH_T1 = '/t'", "Old": "Thing = 1 SLASH_T1 = '/t'"},
-			"maybe twice New+Old: New is made to take the place of Old, and stays off as long as both are there. Keep only one."},
 		"something is missing": {set{"A": "## Dependencies: Base", "C": "## Dependencies: ProjectEbonhold, Blizzard_TradeSkillUI"},
 			"BAD needs A: It needs Base, and that isn't in your AddOns folder. The game won't load it without that."},
 		"for another game": {set{"A": "## Interface: 110002", "B": "## Interface: 20400", "C": "## Interface: 30200"},

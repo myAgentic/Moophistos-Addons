@@ -336,7 +336,7 @@ local function AskSingle()
   end
 
   asking, dismiss = "single", No
-  BN.UI.Ask("Once per account", format("The call board has %s that can be done once for your whole account, with one character only:\n\n%s%s\n\nTake %s with this one?", BN.Plural(#list, "contract"),
+  BN.UI.Ask({ "once", "Once per account", offer = true }, format("The call board has %s that can be done once for your whole account, with one character only:\n\n%s%s\n\nTake %s with this one?", BN.Plural(#list, "contract"),
     table.concat(names, "\n"), #list > #names and format("\nand %d more", #list - #names) or "", free == 1 and "it" or free < #list and format("%d of them (your quest log has no room for more)", free)
     or "them"), format("Take %s", free == 1 and "it" or free .. " of them"), function()
     asking, dismiss = nil, nil
@@ -372,7 +372,7 @@ local function Ask()
   end
 
   asking = key
-  BN.UI.Ask("Torment contracts: once per account", format("%s on %s:\n\n%s%s\n\nEach of them can be done once for your whole account, with one character only. Take %s with this one?", place
+  BN.UI.Ask({ "oncetorment", "Torment contracts: once per account", offer = true }, format("%s on %s:\n\n%s%s\n\nEach of them can be done once for your whole account, with one character only. Take %s with this one?", place
     and format("The call board has %s for %s", BN.Plural(#list, "contract"), place.name) or format("The call board has %s that you can do", BN.Plural(#list, "contract")), BN.TormentName(
     torment), table.concat(names, "\n"), #list > #names and format("\nand %d more", #list - #names) or "", free == 1 and "it" or free < #list and format("%d of them (your quest log has "
     .. "no room for more)", free) or "them"), format("Take %s", free == 1 and "it" or free .. " of them"), function()

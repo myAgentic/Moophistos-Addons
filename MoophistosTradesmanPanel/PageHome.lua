@@ -428,6 +428,7 @@ local TICKS = {
   { "dustask", "Small window when there's something to disenchant" },
   { "junk", "Tomes that I know, when an auction isn't worth it" },
   { "spare", "But keep those that another character could learn" },
+  { "returns", "Things from expired auctions, as soon as they come back" },
   { "Player market" },
   { "peernews", "Tell me when somebody wants what I have, or sells what I want" },
   { "peerask", "Offer a request there when I lasso a tome" },
@@ -438,11 +439,11 @@ local TICKS = {
   { "mailout", "In a small window of its own, not in the panel" },
 }
 
-local STEP = 19
+local STEP = 17                          -- all of them have to fit into the box
 
 local function BuildSettings(page)
   local left = UI.Box(page, 0, 0, 372, TP.HIGH)
-  local y = -8
+  local y = -7
 
   for _, one in ipairs(TICKS) do
     if one[2] then
@@ -461,15 +462,16 @@ local function BuildSettings(page)
       end)
       y = y - STEP
     else
-      y = y - (y < -8 and 5 or 0)
+      y = y - (y < -7 and 4 or 0)
       UI.Label(left, "GameFontNormalSmall", 14, y - 2, 320):SetText(one[1])
-      y = y - 17
+      y = y - 15
     end
   end
 
   UI.Tip(set.ticks.offline, "Players who are offline", "Their offers and requests stay on the lists for three days after they've gone. They're gray, and you can leave them a message that "
     .. "goes out by itself as soon as they're back.")
   UI.Tip(set.ticks.dustask, "Something to disenchant", "After a fight a small window asks for a click that disenchants the next thing of your auto-sell list. Without the tick it never comes, and what waits is on the page Auto-sell list.")
+  UI.Tip(set.ticks.returns, "Expired auctions to a vendor", "What nobody wanted at the auction house is sold to a vendor as soon as it's out of your mailbox: with the Toolbelt's one right away, otherwise at the next one. What you keep and what others pay a lot for stays, unless you say so: /mtp expired opens the window for that.")
   UI.Tip(set.ticks.house, "The auction house comes along", "With the Toolbelt's auction house from Ebonhold's shop. Who doesn't have that one gets the panel by itself.")
 
   local right = UI.Box(page, 382, 0, 294, TP.HIGH)
@@ -504,6 +506,11 @@ local function BuildSettings(page)
 
     TP.Turn()
   end))
+  set.asks = UI.Quiet(UI.Push(right, "", 180, -236, 102, function()
+    TradesmanPanelDB.unasked = nil
+    TP.Tell("I ask you everything again.")
+  end))
+  UI.Tip(set.asks, "Bring the questions back", "All of those that you've ticked off with \"Never ask this again\".")
   UI.Label(right, "GameFontNormalSmall", 14, -266, 260):SetText("Support")
   set.give = UI.Quiet(UI.Push(right, "Tip the creator", 14, -281, 130, function() MooHerd:Tip() end))
   UI.Tip(set.give, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
@@ -521,6 +528,15 @@ local function RefreshSettings()
 
   set.kept:SetText((kept == 0 and "None. A right-click in My bags keeps something." or TP.Plural(kept, "thing") .. ".") .. (free > 0 and format(" You've let go of %d.", free) or ""))
   UI.Enable(set.again, kept + free > 0)
+
+  local off = 0
+
+  for _ in pairs(UI.Unasked()) do
+    off = off + 1
+  end
+
+  set.asks:SetText(off > 0 and format("Ask again (%d)", off) or "Ask again")
+  UI.Enable(set.asks, off > 0)
   set.about:SetText(format("%sVersion %s. Prices for %s, all of them only on your computer. The auction house keeps %d%% of a sale%s.\n/mtp help explains the page that you're on, "
     .. "/mtp walkthrough has the tours.|r", UI.GREY, TP.VERSION, TP.Plural(TP.CountPrices(), "item"), TP.Cut() * 100 + 0.5, TP.realm.cut and ", that's from your own sales" or ""))
 end

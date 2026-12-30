@@ -19,6 +19,7 @@ local STAY, SHORT = 3.5, 1.1            -- seconds that one sees how it went: th
 local COMES, GOES = 0.12, 0.6           -- seconds until all of it is there, and until it's gone
 local LOST = 9                          -- so many without a new choice, and it ends without a word
 local MOST = 2                          -- so many rolls wait for him at most. What had nothing for the build is left out first.
+local LINE = 8                          -- and that's done already while he's still busy, when so many come in the meantime
 
 local UP, DOWN, THROW, GLAD, GLADLOW, SAD, SHUT = 1, 2, 3, 4, 5, 6, 7     -- his pictures in Data/Dice.lua
 local SIX, ONE = 9, 11                  -- the first of the two dice that show a six, and of those that show a one
@@ -261,6 +262,13 @@ function Dice.Roll()
   end
 
   local one = { since = GetTime() }
+
+  for index = 2, #rounds > LINE and #rounds or 0 do
+    if not rounds[index].good then
+      table.remove(rounds, index)
+      break
+    end
+  end
 
   rounds[#rounds + 1] = one
 

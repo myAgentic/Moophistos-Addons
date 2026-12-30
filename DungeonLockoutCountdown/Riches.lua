@@ -33,7 +33,7 @@ local CALM, AGAIN = 20, 5 * 86400       -- seconds until Moophisto's addon tells
 local ROOM = 45                         -- seconds until those in the Cowsino hear of your purse again while you play. A new biggest win they hear at once.
 local NEWS, LATER, MORE = 60, 300, 1.1  -- and everybody else: at most so often when it's at least so many times the last one, and a bit later when it isn't
 local SEARCH = 30                       -- seconds between two searches for the debt of the same player, see Small
-local SHOWN = 7 * 86400                 -- so long the list of a contest that's over can be seen
+local SHOWN, NEWEST = 45 * 86400, 7 * 86400     -- so long the list of a contest that's over can be seen, and so long it's the first one that comes up
 local STEPS = 40                        -- so many steps of an account Moophisto can look at
 local RACE = 90                         -- seconds between two words about your place in a contest
 local STILL = 300                       -- and so often it's said again although nothing has changed, for those who have just come online
@@ -76,6 +76,8 @@ end
 local function Long(text)
   return min(tonumber(text, 36) or 0, MOST)
 end
+
+Riches.Short, Riches.Long = Short, Long
 
 -- one more letter goes into the two sums, and what becomes of them in the end
 local function Stir(one, two, index, letter)
@@ -256,10 +258,19 @@ function Riches.CupNet()
   return Since(cup.base, cup.last or Sums(true))
 end
 
--- the biggest Moogenerate right now, or how it was when the contest was over: { name, how much }, or nil
+-- is the contest still what one wants to see first?
+function Riches.CupFresh()
+  local cup = Riches.Cup(true)
+
+  return cup ~= nil and time() - cup.til < NEWEST
+end
+
+-- the biggest Moogenerate right now, or how it was when the contest was over: { name, how much }, or nil. Moophisto may have been offline then, so for him it's what the others have told, see Scores.lua.
 function Riches.Owes(cup)
   if cup and cup.last then
-    return cup.owes
+    local told, times = BN.Scores.Owes()
+
+    return told and (times > 1 or not cup.owes) and told or cup.owes
   end
 
   local one = Riches.List("debt")[1]
@@ -372,6 +383,8 @@ local function Tell()
     return "cowbig;" .. Channel.Sober(Riches.Words(true)) .. ";" .. Tokens.Debt() .. ";" .. Channel.Sober(Riches.NetWords()) .. ";" .. Channel.Sober(Riches.Minus()) .. ";?"
   end)
 end
+
+Riches.Tell = Tell
 
 -- A big round of a contest is on. The others hear of it as if it was lost, before anybody knows how it ends: whoever ends his game by force after a loss, so that nothing of it gets saved, comes back with
 -- fewer rounds than they've heard of.
@@ -508,7 +521,8 @@ end
 -- Moophisto looks closer at who wins something. When the number of rounds goes back, somebody has brought an old file back, or ended the game by force after he had lost. And nobody can play as fast as he likes.
 local function Watch(one, rounds, net)
   if one.rounds and rounds < one.rounds then
-    one.back = (one.back or 0) + 1
+    -- A big round is said before it's known how it ends, see RISK. So whoever ends the game by force after a loss has more afterwards than he had said, and after a crash he hasn't.
+    one.back, one.undone = (one.back or 0) + 1, (one.undone or 0) + max(0, net - (one.net or net))
   elseif one.rounds and rounds - one.rounds > (time() - (one.heard or 0)) * SPEED + SLACK then
     one.fast = (one.fast or 0) + 1
   end
@@ -555,11 +569,22 @@ local function HeardNet(one, name, mark, text, minus)
     end
   end
 
+  -- who doesn't know of the contest any more doesn't take back what he has said about it before
+  if known and cup and known.number == cup.number and (not his or his.number < cup.number) then
+    his = known
+  end
+
   one.cup = his
 
   if BN.PageOpen("casino") then
     BN.Changed()
   end
+end
+
+-- what it means when the number of rounds has gone back so many times. undone: so many cowpies of losses were gone after that.
+function Riches.Backwards(times, undone)
+  return BN.Speak("The number of rounds has gone back %s.", BN.Tongue(BN.Plural(times, "time"))) .. " " .. ((undone or 0) > 0 and BN.Speak("Losses of %s were gone after that. So the game was ended by force, or an old file "
+    .. "was brought back.", BN.Number(undone)) or BN.Tongue("Either the game crashed, or it was ended by force after a loss."))
 end
 
 -- Moophisto's side: what can't be right about an account, as lines of text
@@ -572,7 +597,7 @@ function Riches.Doubts(mark)
   end
 
   if one.back then
-    list[#list + 1] = BN.Speak("The number of rounds has gone back %d times. An old file, or the game was ended by force after a loss.", one.back)
+    list[#list + 1] = Riches.Backwards(one.back, one.undone)
   end
 
   if one.fast then
@@ -669,11 +694,13 @@ function Riches.List(by)
   end
 
   for mark, one in pairs(BN.Under(Store(), "rich")) do
-    if time() - (one.at or 0) > KEEP then
-      Store().rich[mark] = nil
-    elseif not out[mark] then
-      local his = cup and type(one.cup) == "table" and one.cup.number == cup.number and one.cup or nil
+    local his = cup and type(one.cup) == "table" and one.cup.number == cup.number and one.cup or nil
+    local old = time() - (one.at or 0) > KEEP
 
+    -- whoever has played in a contest is kept as long as its list is
+    if old and (not his or (his.rounds or 0) <= 0) then
+      Store().rich[mark] = nil
+    elseif not out[mark] and (not old or by == "cup") then
       list[#list + 1] = { name = one.name, own = one.own or 0, best = one.best or 0, debt = one.debt or 0, net = one.net or 0, cup = his and his.net or 0, looks = one.looks or Wardrobe.Of(one.name), mark = mark,
         all = one, his = his, rounds = his and his.rounds or 0, low = by == "cup" and his and his.low or nil }
     end

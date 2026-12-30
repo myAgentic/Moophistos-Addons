@@ -16,7 +16,7 @@ local SELF = { {
   "Everything",
   { "ask", "Wait for my click before each step", "Nothing runs down any more. Each step asks, and waits for your Yes. There's a key for Yes and one for No in the game's key bindings." },
   { "reset", "Reset all instances after a cleared dungeon", "As soon as every boss is dead and you've left it, so that you get a new one the next time you walk in. A bar says it before, with a No. When you've begun with another dungeon that isn't "
-    .. "done yet, it waits for your click, because that one starts over, too. It tries until all of them are new, also while somebody is still in there. In a group only the leader can do it. The dungeon finder "
+    .. "done yet, it waits for your click, because that one starts over, too. In a party or raid it waits until everybody is out, and does it right then. Only the leader can do it. The dungeon finder "
     .. "always makes a new one, so it does nothing there. /bull instances does it at any time." },
   { "resetleft", "Also when I leave one that isn't done", "For those who only want the first boss again and again. Never when you've died and run back." },
   { "findlevel", "Dungeon and raid finder: on my own Torment", "Every queue that you start is on the Torment that you're on right now. Ebonhold's two finders have one of their own, and the raid finder's is Normal after every login. With this tick both "
@@ -54,7 +54,7 @@ local TOMES = { {
   "By the Tomes",
   { "echoes", "Take Echoes for me", "Only with a build that you follow. It takes them at once, the chat says which one and why, and Ebonhold's window for it stays away. Without this the pointer only says which one to pick." },
   { "pickerwin", "Echo picker comes up when a choice is mine", "Only while Echoes aren't taken for you, or when you want to be asked. It's a small window that says which card is best for your build, and why. /bull picker opens it, too." },
-  { "grace", "Seconds to say no", "0: each Echo is taken at once. With more seconds the bar says first which one it's going to be, with a No.", low = 0, high = 10, step = 1, look = "%d s" },
+  { "grace", "Seconds to say no", "0: each Echo is taken at once, and orbs go as fast as the server answers. With more seconds the bar says first which one it's going to be, with a No.", low = 0, high = 10, step = 1, look = "%d s" },
   { "banish", "Banish what my build doesn't want", "A banish takes an Echo out of this life and puts another card in its place. What's on your never list goes first. As long as something of your build is missing, others go that it doesn't "
     .. "want, so that the right ones come sooner." },
   { "special", "Ask me about special choices", "Your specialization at level 10, an Echo from your memory that isn't on your list, and three that are all on your never list. Without this your build decides those, too: it takes the "
@@ -139,6 +139,33 @@ local ROOMS = { {
   { "casinooffer", "Offer it when no dungeon is left this hour", "After the last of ten dungeons a small note asks whether you want to go there. Never in a dungeon or a fight." },
   { "casinosound", "Its sounds: cowpies, cards and the wheel" },
 } }
+
+-- every tick and every number of these pages: { view, option, words, tip }, for the search
+function BN.Settings()
+  local list = {}
+
+  for _, view in ipairs({ { "self", SELF }, { "tomes", TOMES }, { "look", LOOK }, { "rooms", ROOMS } }) do
+    for _, column in ipairs(view[2]) do
+      for _, one in ipairs(column) do
+        if type(one) == "table" and type(one[2]) == "string" and one[1] ~= "says" then
+          list[#list + 1] = { view = view[1], option = one[1], words = one[2], tip = type(one[3]) == "string" and one[3] or "" }
+        end
+      end
+    end
+  end
+
+  return list
+end
+
+local lit = {}                          -- the setting that somebody has just looked for: { option, till }
+local LIT = 6                           -- seconds that it stands out
+
+-- opens the settings where this one is, and it stands out for a moment
+function BN.PointSetting(where, option)
+  lit = { option, GetTime() + LIT }
+  BN.OpenPage("settings", where)
+  BN.After(LIT + 0.2, BN.Changed)
+end
 
 local parts = {}
 
@@ -427,7 +454,14 @@ local function Switches(frame)
     end) }
   end
 
-  parts.hint = UI.Line(frame, "GameFontHighlightSmall", 4, -21 - #BN.AllPages() * row, BN.WIDE - 8)
+  -- everything that somebody has ticked off with "Never ask this again"
+  parts.asks = UI.Button(frame, "", RIGHT + NAMES, -16 - #BN.AllPages() * row, 2 * PICK + 3, function()
+    BN.db.unasked = nil
+    BN.Say("I ask you everything again.")
+    BN.Changed()
+  end, "quiet", 20)
+  UI.Tip(parts.asks, "Bring the questions back", "All of those that you've ticked off with \"Never ask this again\".")
+  parts.hint = UI.Line(frame, "GameFontHighlightSmall", 4, -21 - #BN.AllPages() * row, RIGHT + NAMES - 12)
   parts.hint:SetTextColor(0.7, 0.64, 0.72)
   parts.hint:SetText("A right-click on a tab of the small bar switches that module off, too.")
 end
@@ -535,6 +569,11 @@ function page.refresh()
   for _, one in ipairs(ticks) do
     one[1]:Set(one[2]())
     one[1]:Usable(not BN.Switch.Of(one[3]) or BN.Switch.On(BN.Switch.Of(one[3])))
+
+    -- the one that somebody has just looked for
+    if lit[1] == one[3] and GetTime() < lit[2] then
+      one[1].label:SetTextColor(1, 0.72, 0.2)
+    end
   end
 
   for name, one in pairs(steps) do
@@ -542,6 +581,11 @@ function page.refresh()
   end
 
   BN.HeadLine("Settings")
+
+  local off = UI.Silent()
+
+  parts.asks:Words(off > 0 and format("Bring %d questions back", off) or "No question is off")
+  parts.asks:Usable(off > 0)
 end
 
 -- what a walkthrough can point at

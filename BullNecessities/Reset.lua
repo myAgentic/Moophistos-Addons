@@ -1,8 +1,9 @@
 -- When every boss of a dungeon is dead and you've left it, all instances are reset by itself, so that you get a new one the next time you walk in. It's the same as "Reset all instances" on your own portrait. The
 -- dungeon finder makes a new one every time, so after one of its dungeons there's nothing to do.
 --
--- It goes on until all of them are new. The server answers for each dungeon on its own, and it refuses one as long as somebody is still in there, offline or just going in. Then it's tried again, every ten seconds
--- at first and every half a minute later. What ends it: success, your No, the door of the next dungeon, or an hour. /bull instances begins it by hand, whenever you want.
+-- The server refuses it as long as somebody is still in there, and tells everybody inside that you've tried. So it waits until all players of your party or raid are out, and does it right then. See Mates.At for
+-- how one knows that. When the server says no all the same, because somebody is offline or just going through a door, it's tried again a bit later. What ends it: success, your No, the door of the next dungeon,
+-- or an hour. /bull instances begins it by hand, whenever you want.
 --
 -- A reset starts all of them over. So when you've begun with another one that isn't done yet, it only happens with your click. In a group only the leader can do it.
 
@@ -17,6 +18,7 @@ local AFTER = 30                        -- so many seconds long everything else 
 local CALM = 1.2                        -- seconds after the door, so that those are there before this one
 local LEFT = 8                          -- seconds for a No when the dungeon wasn't done
 local SILENT = 2                        -- so often it's tried when the server doesn't say a word
+local KNOWN = 10                        -- so many seconds after the door the game says the right name of where you are
 
 local tried, again, silent = 0, 0, 0    -- how often it has tried, when the next time is, and how often there was no answer
 local waiting                           -- until when the server may answer
@@ -25,6 +27,9 @@ local problem                           -- the same in words
 local outside                           -- since when you've been outside
 local hand                              -- { at } when you've started it yourself
 local within                            -- the dungeon that you're in, for the moment when you leave it
+local since                             -- when you've come in there
+local said                              -- it has said who's still inside
+local away                              -- the server has said that somebody is offline
 local mute = {}                         -- name -> true: it hasn't said a word to that one, so it's one that can't be reset, like a heroic one
 
 -- what the server says to it, and what that means
@@ -57,6 +62,12 @@ end
 -- from the beginning
 local function Fresh()
   tried, again, silent, waiting, problem, fresh, refused = 0, 0, 0, nil, nil, 0, {}
+  said, away = nil, nil
+end
+
+-- Everybody whose zone has one of these names is still inside of a dungeon: the names of those that you've been in yourself, as the game says them in its lists. name -> true
+local function Halls()
+  return BN.Under(BN.db, "halls")
 end
 
 local function Inside()
@@ -66,6 +77,13 @@ local function Inside()
   BN.StopSoon("reset")
   Fresh()
   hand, within = nil, nil
+  since = since or GetTime()
+
+  if GetTime() - since > KNOWN then
+    for _, zone in ipairs({ GetRealZoneText() or "", name or "" }) do
+      Halls()[zone] = zone ~= "" or nil
+    end
+  end
 
   -- the server hasn't said anything yet, or it's one of the finder's
   if not list or not name or name == "" or IsPartyLFG and IsPartyLFG() then
@@ -117,6 +135,7 @@ local function Judge()
   waiting = nil
 
   if name then
+    away = why == REFUSED[2][2] or nil
     problem, again, silent = BN.Speak(why, name), GetTime() + (tried < QUICK and GAP or SLOW), 0
   elseif fresh > 0 then
     if hand or tried > 1 then
@@ -170,9 +189,26 @@ local function Offer()
     return
   end
 
+  -- as long as somebody is still in there it would only be refused
+  local inside = BN.Mates.At(Halls())
+
+  if inside[1] then
+    if not said then
+      said = true
+      BN.Say("All instances get reset as soon as everybody is out. Still inside: %s.", table.concat(inside, ", "))
+    end
+
+    again = 0
+    BN.StopSoon("reset")
+    return
+  elseif away and BN.Mates.Away()[1] then
+    BN.StopSoon("reset")
+    return
+  end
+
   local other = not hand and Other(done.name)
   local text = tried > 0 and BN.Speak("Resetting all instances, try %d", tried + 1) or "Resetting all instances"
-  local why = other and format("%s isn't done and starts over, too", other) or hand and "Until all of them are new" or format(done.left and "You've left %s" or "%s is done", done.name)
+  local why = other and format("%s isn't done and starts over, too", other) or hand and "All of them start over" or format(done.left and "You've left %s" or "%s is done", done.name)
 
   if BN.HasSoon("reset") then
     BN.SoonText("reset", text, why)
@@ -185,7 +221,7 @@ local function Offer()
     stop = Stop })
 end
 
--- By hand: /bull instances, the menu on the timer, or the pointer's button. It tries until all of them are new.
+-- By hand: /bull instances, the menu on the timer, or the pointer's button.
 function BN.ResetAll()
   if IsInInstance() then
     BN.Say("That only works outside of a dungeon.")
@@ -202,6 +238,7 @@ local function Look()
   local inside, kind = IsInInstance()
 
   outside = not inside and (outside or GetTime()) or nil
+  since = inside and since or nil
 
   if not inside then
     -- Out of one that isn't done, and you want new ones in any case. A ghost only runs back to its body.

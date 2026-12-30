@@ -218,7 +218,7 @@ local function SwitchFirst(tier, why, what, run)
     or format("The addon can switch you to %s now, and then %s. |cffffd200/fv torment|r takes you back afterwards.", name, what)),
     blocked and "Switch when it works" or "Switch now", "Cancel", function()
       FF.AfterSwitch(tier, what, run)
-    end)
+    end, nil, "switch")
 end
 
 function FF.ListGroup(place, size, open)

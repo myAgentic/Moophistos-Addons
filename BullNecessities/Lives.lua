@@ -718,6 +718,18 @@ function Lives.Drop(one)
   return false
 end
 
+-- Looks at the table and at what you have. While orbs are at work Echoes.lua calls it many times a second, so that no choice is over before it was seen.
+function Lives.Watch()
+  if not life then
+    return
+  end
+
+  Hook()
+  Answer()
+  Table()
+  Owned()
+end
+
 BN.Start(function()
   BN.Under(BN.me, "lives")
 
@@ -738,11 +750,6 @@ BN.Start(function()
     end
   end
 
-  BN.Every(0.2, function()
-    Hook()
-    Answer()
-    Table()
-    Owned()
-  end)
+  BN.Every(0.2, Lives.Watch)
   BN.Every(LOOK, Look)
 end)

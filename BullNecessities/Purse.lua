@@ -116,6 +116,30 @@ local function Tip(self)
     GameTooltip:AddDoubleLine(BN.Tongue("From this life"), "+" .. BN.Number(life), 0.85, 0.8, 0.88, 1, 1, 1)
   end
 
+  -- what comes on top of every ash
+  if cell[1] == "ash" then
+    local more, sum = BN.Medals.Server(), BN.Medals.Sum()
+
+    if more then
+      GameTooltip:AddDoubleLine(BN.Tongue("On top of all ashes"), format("+%d%%", more), 0.85, 0.8, 0.88, 1, 1, 1)
+    end
+
+    if sum.got > 0 then
+      GameTooltip:AddDoubleLine(BN.Tongue("From achievements"), BN.Speak("+%d%% of +%d%%", sum.got, sum.most), 0.85, 0.8, 0.88, 1, 1, 1)
+    end
+  end
+
+  -- what a prestige would make of them
+  if cell[1] == "shard" and have and BN.Mint.Known() then
+    local done = BN.Mint.Done()
+
+    GameTooltip:AddDoubleLine(BN.Tongue("Soul Essence at your next prestige"), BN.Number((BN.Mint.Brings(done, have))), 0.85, 0.8, 0.88, unpack(COLORS.essence))
+
+    if life > 0 then
+      GameTooltip:AddDoubleLine(BN.Tongue("With this life's shards"), BN.Number((BN.Mint.Brings(done, have + life))), 0.85, 0.8, 0.88, unpack(COLORS.essence))
+    end
+  end
+
   GameTooltip:AddLine(BN.Tongue(cell.tip), 1, 1, 1, 1)
 
   if life > 0 then
@@ -277,7 +301,8 @@ local function Refresh()
   end
 
   if bar then
-    UI.Show(bar, BN.opt.purse)
+    -- for somebody new it comes with the first ashes, see School.lua
+    UI.Show(bar, BN.opt.purse and not BN.School.Holds("purse"))
 
     if BN.opt.purse then
       Draw()

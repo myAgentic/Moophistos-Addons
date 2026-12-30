@@ -70,6 +70,7 @@ local function Tab(parent, page)
   end, "quiet", SIZE)
 
   tab:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  tab.page = page.name
 
   if rides then
     tab.icon = UI.Icon(tab, 2, -2, SIZE - 4, "ARTWORK")
@@ -110,7 +111,10 @@ local function Tab(parent, page)
         BN.Tongue("Shift-click: a macro for that, for your action bar.")
     end
 
-    return BN.Tongue(page.tip) .. (page.has and "\n\n" .. BN.Tongue(page.has()) or "") .. (page.running and page.running() and "\n\n" .. UI.GREEN .. BN.Tongue("It's on right now.") .. "|r" or "") .. "\n\n" .. BN.Tongue(Modules.IsOpen(page) and
+    -- not every page has something to say about how it stands right now
+    local has = page.has and page.has()
+
+    return BN.Tongue(page.tip) .. (has and "\n\n" .. BN.Tongue(has) or "") .. (page.running and page.running() and "\n\n" .. UI.GREEN .. BN.Tongue("It's on right now.") .. "|r" or "") .. "\n\n" .. BN.Tongue(Modules.IsOpen(page) and
       "Click: closes it again." or "Click: opens it.") .. "\n" .. BN.Tongue("Right-click: switches this module off.")
   end)
 
@@ -138,6 +142,22 @@ local function Tab(parent, page)
 
       self:Say(count > 0 and " |cffff9a4c" .. count .. "|r" or "", r, g, b)
     end
+  end
+
+  return tab
+end
+
+-- the first tab isn't a page: it finds anything
+local function Glass(parent)
+  local tab = UI.Button(parent, "", 0, 0, SIZE, function() BN.Seek.Open() end, "quiet", SIZE)
+  local glass = UI.Flat(tab, 35, 4, -4, SIZE - 8, "ARTWORK")
+
+  glass:SetVertexColor(1, 0.82, 0.45)
+  UI.Signs(tab, "seek", { glass })
+  UI.Tip(tab, "Find anything", "Modules, settings, mounts, Echoes, affixes, builds, and answers to a question in plain words. /bull find does the same.")
+
+  function tab:Draw()
+    self:Look(BN.Seek.IsOpen() and "tabon" or "quiet")
   end
 
   return tab
@@ -209,27 +229,35 @@ local function Panel()
   return type(panel) == "table" and type(panel.Window) == "function" and panel or nil
 end
 
+BN.MOREWINDOWS = MORE
+
+-- opens one of them
+function Modules.Window(name)
+  if name == "picker" then
+    BN.Picker.Open(true)
+  elseif name == "bag" then
+    BN.Call(Panel().Window, name, true)
+  else
+    BN.OpenPage(name)
+  end
+end
+
 -- the button with three dots: a click shows the list with these windows
 function Modules.Dots(parent, x, y, size)
   local dots = UI.Button(parent, "", x, y, size, function(self)
     local list = {}
 
     for _, one in ipairs(MORE) do
-      list[#list + 1] = (one.panel and Panel() or not one.panel and (one[1] == "picker" and BN.Switch.On("tomes") or BN.HasPage(one[1]))) and one or nil
+      list[#list + 1] = (one.panel and Panel() or not one.panel and (one[1] == "picker" and BN.Switch.On("tomes") or BN.HasPage(one[1]))) and not BN.School.HoldsWindow(one[1]) and one or nil
     end
+
+    -- whoever doesn't want to be taught has no tab for it
+    list[#list + 1] = BN.School.Holds("school") and { "school", "Moo School", "The guide to Ebonhold, by topic." } or nil
 
     UI.Menu(self, list, nil, 150)
   end, "quiet", size)
 
-  function dots.set(name)
-    if name == "picker" then
-      BN.Picker.Open(true)
-    elseif name == "bag" then
-      BN.Call(Panel().Window, name, true)
-    else
-      BN.OpenPage(name)
-    end
-  end
+  dots.set = Modules.Window
 
   dots.points = {}
 
@@ -257,16 +285,29 @@ function Modules.Fill()
     tab:Hide()
   end
 
-  bar.tabs = {}
+  bar.tabs = { bar.glass }
 
-  for index, page in ipairs(BN.Pages()) do
+  -- your mounts and companions come right after it, so that one finds them without looking for them
+  local pages = {}
+
+  for _, page in ipairs(BN.Pages()) do
+    if page.name == "stable" then
+      table.insert(pages, 1, page)
+    else
+      pages[#pages + 1] = page
+    end
+  end
+
+  for _, page in ipairs(pages) do
     all[page.name] = all[page.name] or Tab(bar.body, page)
     all[page.name]:Show()
-    bar.tabs[index] = all[page.name]
+    bar.tabs[#bar.tabs + 1] = all[page.name]
   end
 
   bar.tabs[#bar.tabs + 1] = bar.dots
-  bar.tabs[#bar.tabs + 1] = bar.ladder
+  -- nobody needs that one before he has heard of it
+  bar.tabs[#bar.tabs + 1] = not BN.School.Holds("torment") and bar.ladder or nil
+  UI.Show(bar.ladder, not BN.School.Holds("torment"))
   bar:Arrange()
 end
 
@@ -278,6 +319,7 @@ local function Build()
     BN.Say("The bar with the modules is hidden. /bull modules brings it back, or the settings.")
   end, hint = "Right-click: hides the whole bar. /bull modules brings it back.", after = function() BN.FitWindow() end })
 
+  bar.glass = Glass(bar.body)
   bar.dots = Modules.Dots(bar.body, 0, 0, SIZE)
   UI.Signs(bar.dots, "more", bar.dots.points)
   bar.dots.glyph:SetVertexColor(1, 0.82, 0.45)

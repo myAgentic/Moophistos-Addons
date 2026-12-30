@@ -40,7 +40,7 @@ function BN.AskLearn(list)
     dear = dear or one.worth and one.worth > one.cost * 2 and one.worth > 5000000 and one or nil
   end
 
-  UI.Ask(#list == 1 and "Learn this affix?" or format("Learn %d affixes?", #list), format("%s\n\n%s%s|r%s%s", table.concat(names, "\n"), UI.EMBER, #list == 1 and
+  UI.Ask({ "learn", #list == 1 and "Learn this affix?" or format("Learn %d affixes?", #list) }, format("%s\n\n%s%s|r%s%s", table.concat(names, "\n"), UI.EMBER, #list == 1 and
     "The item is destroyed for that." or "These items are destroyed for that.", Costs(list), dear and format("\n\n%sAt the auction house %s brings about %s.|r",
     UI.EMBER, dear.name, BN.Money(dear.worth)) or ""), "Destroy and learn", function() Belt.Learn(list) end, "Keep " .. (#list == 1 and "it" or "them"), true)
 end

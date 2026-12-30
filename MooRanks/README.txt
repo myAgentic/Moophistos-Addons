@@ -1,10 +1,19 @@
-MooRanks 1.2.8
+MooRanks 1.2.9
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once.
 
 This addon is being actively updated, and some info might be wrong. If something is off, say so on the Ebonhold Discord or at
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.2.9
+
+- Every "Are you sure?" has a tick "Never ask this again". /mooranks ask brings all questions back.
+- The game stutters less, and one way to crash is gone. Ebonhold's own chat looks for web addresses in every line of every channel, also in the
+  hidden one that Moophisto's addons talk to each other in. The long codes in there kept it busy for a long time, for each chat window, and for
+  some players the game crashed right in the middle of it (Error #132, "Current Addon function: gsub"). Now those lines are thrown away before
+  Ebonhold's chat gets to see them, and the long codes of other addons, too, where no chat window shows them anyway.
 
 
 NEW IN 1.2.8

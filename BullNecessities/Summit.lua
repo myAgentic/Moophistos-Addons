@@ -217,6 +217,7 @@ function Summit.ToPortals()
   local zone = BN.ZONES[LOCH]
 
   if BN.zone and BN.zone.id == LOCH then
+    BN.Portals.Choose(LOCH)
     BN.Portals.Begin()
     return
   end
@@ -265,6 +266,7 @@ BN.Start(function()
       going = nil
     elseif going and BN.zone and BN.zone.id == LOCH then
       going = nil
+      BN.Portals.Choose(LOCH)
       BN.Portals.Begin()
     end
   end)

@@ -572,8 +572,8 @@ end
 local function CallOff(order)
   local before = SoFar(order)
 
-  UI.Ask("Call it off?", format("You've agreed on this order with %s, so it's only off when they say yes to that, too.%s\n\nWhoever just backs out of "
-    .. "an agreed trade gets punished by the GMs. A friendly whisper with the reason helps.", order.with, before and " " .. before or ""),
+  UI.Ask("Call it off?", format("You've agreed on this order with %s, so it's only off when they say yes to that, too.%s", order.with, before and " " .. before .. "\n\nGive back what you've got "
+    .. "from them first. Keeping it would be a scam." or "\n\nNothing has changed hands yet, so backing out isn't against any rule. A friendly whisper with the reason helps."),
     "Ask to call it off", function()
       TP.CallOff(order, true)
       TP.Tell(format("%s sees now that you want to call it off.", order.with))
@@ -1284,7 +1284,7 @@ end
 
 TP.Page({
   name = "market", title = "DP market",
-  about = "Donation Points for gold. The panel writes down what both of you agree on, in case somebody backs out.",
+  about = "Donation Points for gold. The panel writes down what both of you agree on, in case something goes wrong.",
   icon = "*Coin", place = 1.5,
   build = Build,
   refresh = Refresh,

@@ -597,7 +597,7 @@ TP.On("MERCHANT_SHOW", function()
       -- the only question that has to be asked, and only once: may gray things be sold without a click?
       if #list > 0 then
         TP.opt.ready, TP.opt.grey = true, false
-        TP.UI.Ask("Sell your gray things?", format("%s for %s. Nobody else buys them. I can do that whenever you open a vendor. Settings has a tick "
+        TP.UI.Ask({ "gray", "Sell your gray things?", offer = true }, format("%s for %s. Nobody else buys them. I can do that whenever you open a vendor. Settings has a tick "
           .. "for it.", TP.Plural(#list, "thing"), TP.Money(worth)), "Yes, always", function()
             TP.opt.grey = true
             SellJunk()

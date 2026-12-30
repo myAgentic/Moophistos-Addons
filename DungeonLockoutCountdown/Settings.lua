@@ -73,6 +73,14 @@ local function Build(frame)
   part.lang = UI.Drop(frame, 150, -168, 90, tongues, function() return BN.opt.lang end, BN.SetLanguage, 18)
   part.open = UI.Button(frame, "To the Cowsino", 272, -140, 160, function() BN.OpenPage("casino") end, "main", 26)
 
+  -- everything that somebody has ticked off with "Never ask this again"
+  part.asks = UI.Button(frame, "", 272, -172, 160, function()
+    BN.db.unasked = nil
+    BN.Say("I ask you everything again.")
+    BN.Changed()
+  end, "quiet", 20)
+  UI.Tip(part.asks, "Bring the questions back", "All of those that you've ticked off with \"Never ask this again\".")
+
   local box = UI.Box(frame, 0, -206, BN.WIDE, 96, 0.8, 0.3)
   local more = UI.Label(box, "GameFontHighlightSmall", 12, -12, BN.WIDE - 24)
 
@@ -89,6 +97,11 @@ local function Refresh()
   part.size:SetText(BN.opt.winsize .. "%")
   part.lang:Refresh()
   UI.Show(part.open, BN.Switch.On("casino"))
+
+  local off = UI.Silent()
+
+  part.asks:Words(string.format("Bring %d questions back", off))
+  UI.Show(part.asks, off > 0)
 end
 
 BN.Page({ name = "settings", title = "Settings", moo = 17, build = Build, refresh = Refresh })

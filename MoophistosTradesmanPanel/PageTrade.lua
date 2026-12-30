@@ -110,7 +110,7 @@ function TP.SellNews()
     for _, item in ipairs(Sellable()) do
       if Unknown(item) then
         news.unknown = news.unknown + 1
-      elseif item.where == "auction" and not item.kept then
+      elseif item.where == "auction" and not item.kept and (not item.mark.raw or item.mark.on) then
         news.count, news.worth = news.count + 1, news.worth + item.worth
 
         if item.worth > news.top then
@@ -460,7 +460,7 @@ local function ToVendor()
     end
   end
 
-  if not item or item.where ~= "auction" and item.quality < 3 and not item.kept then
+  if not item or item.kept == "better" or item.where ~= "auction" and item.quality < 3 and not item.kept then
     return Go()
   end
 
@@ -634,7 +634,7 @@ local function BuildSell(page)
   end)
   sell.title = UI.Label(box, "GameFontNormalSmall", 26, -8, 140)
   UI.Label(box, "GameFontNormalSmall", 142, -8, 130, "RIGHT"):SetText("Brings, after the fee")
-  sell.list = UI.List(box, 1, -24, 290, 11, 20, { { 44, 134, nil, "GameFontHighlight" }, { 180, 90, "RIGHT", "GameFontHighlight" } },
+  sell.list = UI.List(box, 1, -24, 290, 10, 20, { { 44, 134, nil, "GameFontHighlight" }, { 180, 90, "RIGHT", "GameFontHighlight" } },
     function(row, item)
       local name = string.gsub(TP.ListName(item.key, item.name, item.quality), "Tome of Echo: ", "Tome: ")
 
@@ -653,6 +653,12 @@ local function BuildSell(page)
         Choose(item.key)
       end
     end)
+  sell.raw = UI.Tick(box, 6, -226, 200, "Raw materials, too", function(on)
+    TP.opt.raw = on
+    TP.Turn()
+  end)
+  UI.Tip(sell.raw, "Raw materials, too", "Cloth, ore, herbs, leather, meat, dust, uncut gems and the like. Without this they stay in your bags, because contracts and most buyers want what's made of them: bolts, bars, kits, "
+    .. "potions. You can still tick a single one.")
   UI.Label(box, "GameFontHighlightSmall", 10, -253, 50):SetText("At least")
   UI.Label(box, "GameFontHighlightSmall", 94, -253, 190):SetText("% more than a vendor pays, or it stays")
   sell.all = UI.Push(box, "", 8, -270, 276, SellTicked)
@@ -669,7 +675,10 @@ local function BuildSell(page)
       and format(", without %s that %s no price yet", unknown, unknown == 1 and "has" or "have") or "", TP.Coins(deposit), folded
       and "\n\nA headline in your quest log is folded up, so I can't see what those contracts are waiting for." or "")
   end)
-  UI.Label(box, "GameFontHighlightSmall", 10, -299, 270):SetText(UI.GREY .. "Right-click: keep it, or let go of it.|r")
+  UI.Label(box, "GameFontHighlightSmall", 10, -299, 210):SetText(UI.GREY .. "Right-click: keep it, or let go of it.|r")
+  sell.log = UI.Quiet(UI.Push(box, "Sold", 224, -294, 60, function() TP.ShowPast("past", "sold") TP.Go("mine") end))
+  sell.log:SetHeight(18)
+  UI.Tip(sell.log, "What you've sold", "The log of your auctions: what has sold, when, for how much, and to whom. /mtp sold opens it, too.")
   sell.none = UI.Label(box, "GameFontHighlight", 20, -90, 250, "CENTER")
   sell.none:SetText("There is nothing in your bags that others could buy.")
 
@@ -806,6 +815,8 @@ end
 local function RefreshTicks()
   local list, sum, _, unknown, full = TP.TickedSales(sell.items)
   local run, there = TP.PostingAll(), TP.AtAuction()
+
+  sell.raw:SetChecked(TP.opt.raw)
 
   -- with nothing left that may go it still shows whether new things get a tick
   sell.full = full or #list == 0 and TP.opt.sellall
@@ -969,7 +980,7 @@ TP.Page({
   parts = function()
     local form = sell.form
 
-    return { open = sell.open, list = sell.bags, all = sell.all, every = sell.every, ticks = { sell.bags, 0, 0, 26, 246 }, least = { sell.bags, 6, -246, 280, 22 }, price = { form, 4, -4, 206, 66 }, stacks = { form, 4, -72, 206, 27 },
+    return { open = sell.open, list = sell.bags, all = sell.all, every = sell.every, raw = sell.raw, log = sell.log, ticks = { sell.bags, 0, 0, 26, 246 }, least = { sell.bags, 6, -246, 280, 22 }, price = { form, 4, -4, 206, 66 }, stacks = { form, 4, -72, 206, 27 },
       hours = { form, 216, -4, 154, 42 }, sums = sell.bar, others = sell.others, post = sell.post, picked = sell.key, clicks = sell.clicks or 0,
       posting = TP.Posting() and true or false }
   end,

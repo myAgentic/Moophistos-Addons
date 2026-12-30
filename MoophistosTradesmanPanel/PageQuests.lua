@@ -1,5 +1,5 @@
--- The page Quest items: what the contracts from the call board still need, what it costs at the auction house, and the button Lasso Quest
--- Items, which buys all of it as soon as it's cheap enough.
+-- The page Quest items: what the contracts from the call board still need, what it costs at the auction house, and one button that buys all of it, up to the Max prices in the rows. For what nobody sells for
+-- that right now there's Lasso Quest Items.
 
 local _, TP = ...
 
@@ -7,13 +7,10 @@ local UI = TP.UI
 local format = string.format
 
 local view = {}
-local typed = {}                        -- name of an item -> the most copper for one, when somebody has typed it
 
--- the most to pay for one piece: what somebody has typed, what the lasso has, or what's recommended
+-- the most to pay for one piece, or 0
 local function Most(item)
-  local ware = TP.WareLasso(item.name)
-
-  return typed[item.name] or ware and ware.most or TP.WarePrice(item) or 0
+  return TP.WareMost(item) or 0
 end
 
 local function Told(item)
@@ -43,7 +40,7 @@ local function Told(item)
     or "I don't know its price yet, so you say how much for one.|r")
 end
 
--- one item: its own lasso, on or off
+-- one item: its own lasso, on or off. There's no question about it, because its Max price stands right there.
 local function Throw(item)
   local copper = Most(item)
 
@@ -54,51 +51,37 @@ local function Throw(item)
     return TP.Tell("Type the most that you want to pay for one into Max price.", true)
   end
 
-  UI.Ask("Lasso this item?", format("%s%d %s\n\nWhen something costs %s or less for one, it rings and holds it ready. One click buys it, and then "
-    .. "the next one comes, until nothing is missing. All together that's at most %s.\n\nIt looks as long as this panel is open at the auction "
-    .. "house.", item.key and TP.Picture(item.key, 18) or "", item.missing, item.name, TP.Exact(copper), TP.Money(copper * item.missing)), "Lasso it", function()
-      TP.SetWare(item.name, copper, item.missing)
-      typed[item.name] = nil
-      TP.Tell(format("Lasso is out for %d %s.", item.missing, item.name))
-    end)
+  TP.Basket.Leave()                     -- what's ready for the big button would keep the lasso waiting
+  TP.SetWare(item.name, copper, item.missing)
+  TP.Tell(format("Lasso is out for %d %s, up to %s each.", item.missing, item.name, TP.Money(copper)))
 end
 
 -- all contracts at once, each thing for the price in its row
 local function ThrowAll()
-  local list, lines, sum, without = {}, {}, 0, 0
+  local count, sum, without = 0, 0, 0
+
+  TP.Basket.Leave()
 
   for _, item in ipairs(view.items) do
     if item.contract and item.missing > 0 and not TP.WareLasso(item.name) then
       local copper = Most(item)
 
       if copper > 0 then
-        list[#list + 1] = { item.name, copper, item.missing }
-        sum = sum + copper * item.missing
-        lines[#lines + 1] = #lines < 10 and format("%s%d %s, up to %s each", item.key and TP.Picture(item.key) or "", item.missing, item.name,
-          TP.Exact(copper)) or nil
+        TP.SetWare(item.name, copper, item.missing)
+        count, sum = count + 1, sum + copper * item.missing
       else
         without = without + 1
       end
     end
   end
 
-  if #list == 0 then
+  if count == 0 then
     return TP.Tell(without > 0 and "I don't know prices for these yet. Scan them at the auction house, or type your own." or "There is nothing to "
       .. "lasso.", true)
   end
 
-  UI.Ask("Lasso Quest Items?", format("%s%s\n\nWhen something costs that much or less, it rings and holds it ready. You click once for each "
-    .. "auction, and the next one comes up by itself. Together that's at most %s.%s\n\nIt looks as long as this panel is open at the auction "
-    .. "house.", table.concat(lines, "\n"), #list > #lines
-    and format("\nand %d more", #list - #lines) or "", TP.Money(sum), without > 0 and format(" %s no price yet and stay out.",
-    TP.Plural(without, "thing has", "things have")) or ""), "Lasso them", function()
-      for _, one in ipairs(list) do
-        TP.SetWare(one[1], one[2], one[3])
-        typed[one[1]] = nil
-      end
-
-      TP.Tell(format("Lasso is out for %s.", TP.Plural(#list, "quest item")))
-    end)
+  TP.Tell(format("Lasso is out for %s, at most %s together.%s", TP.Plural(count, "quest item"), TP.Money(sum), without > 0 and format(" %s no price yet and stay out.",
+    TP.Plural(without, "thing has", "things have")) or ""))
 end
 
 local function StopAll()
@@ -114,24 +97,26 @@ end
 -- The boxes in a row. While somebody writes, they belong to the item that was there at the start, whatever happens to the list.
 
 local function Typed(row)
-  typed[row.whose] = (tonumber(row.gold:GetText()) or 0) * 10000 + (tonumber(row.silver:GetText()) or 0) * 100
+  row.typed = (tonumber(row.gold:GetText()) or 0) * 10000 + (tonumber(row.silver:GetText()) or 0) * 100
+
+  if row.typed > 0 then
+    TP.SetMost(row.whose, row.typed)    -- it stays for the next days, too
+  end
 end
 
 local function Done(row)
-  local name, copper = row.whose, typed[row.whose]
+  local name, copper = row.whose, row.typed
   local ware = name and TP.WareLasso(name)
 
-  if copper == 0 then
-    typed[name] = nil                   -- empty: the recommended price comes back
-  elseif copper and ware then
-    -- a lasso that's out gets the new price right away
-    typed[name] = nil
+  row.typed = nil
 
-    if copper ~= ware.most then
-      ware.most = copper
-      TP.Turn()
-      TP.Tell(format("The lasso for %s now goes up to %s each.", name, TP.Money(copper)))
-    end
+  if copper == 0 then
+    TP.SetMost(name, nil)               -- empty: the recommended price comes back
+  elseif copper and ware and copper ~= ware.most then
+    -- a lasso that's out gets the new price right away
+    ware.most = copper
+    TP.Turn()
+    TP.Tell(format("The lasso for %s now goes up to %s each.", name, TP.Money(copper)))
   end
 end
 
@@ -150,7 +135,7 @@ local function AddBoxes(row)
     local unit = UI.Label(row, "GameFontNormalSmall", one[2] + one[3] + 3, -4, 10)
 
     unit:SetText(one[5])
-    UI.Tip(box, "Max price", "The most that you'd pay for one. A lasso never goes above it.")
+    UI.Tip(box, "Max price", "The most that you'd pay for one. Nothing here ever goes above it. What you type stays for the next days. Empty: my suggestion again.")
     row[one[1]] = box
     row.parts[#row.parts + 1] = box
     row.parts[#row.parts + 1] = unit
@@ -178,7 +163,7 @@ local function Fill(row, item)
   end
 
   local ware, copper = TP.WareLasso(item.name), Most(item)
-  local shade = (ware or typed[item.name]) and 1 or 0.55
+  local shade = (ware or TP.realm.mosts[item.name]) and 1 or 0.55
 
   row.gold:Write(math.floor(copper / 10000))
   row.silver:Write(math.floor(copper / 100) % 100)
@@ -204,21 +189,24 @@ local function Build(page)
   UI.Quiet(view.scan)
   UI.Tip(view.scan, "Scan", "Looks up what these things cost at the auction house right now.")
 
-  local box = UI.Box(page, 0, -30, TP.WIDE, 184)
+  local box = UI.Box(page, 0, -30, TP.WIDE, 164)
 
   view.box = box
-  view.turns = UI.Tick(page, 0, -214, 300, "For all turn-ins of the day", function(on)
+  view.turns = UI.Tick(page, 0, -194, 190, "For all turn-ins of the day", function(on)
     TP.opt.allturns = on
     TP.Turn()
   end)
   UI.Tip(view.turns, "For all turn-ins of the day", "A profession contract can be turned in several times a day. With this the list has what you need for all turn-ins that are left, and also for the contracts that "
     .. "you haven't taken from the board yet. Without it, it's only one turn-in for each contract in your quest log.")
-  view.whole = UI.Tick(page, 330, -214, 340, "The lasso only buys whole turn-ins", function(on)
+  view.whole = UI.Tick(page, 200, -194, 170, "Only whole turn-ins", function(on)
     TP.opt.wholeonly = on
     TP.Turn()
   end)
   UI.Tip(view.whole, "Only whole turn-ins", "First it adds up how many are for sale within your price. When a contract wants 10 and there are only 8, it buys none of them and waits, so that you don't sit on 8 that are "
     .. "good for nothing.")
+
+  view.offer = UI.Tick(page, 380, -194, 290, "Offer it when the auction house opens", function(on) TP.opt.questoffer = on end)
+  UI.Tip(view.offer, "Offer it when the auction house opens", "When a scan of everything finds what your contracts want, a small window comes up with the sum and one button that buys all of it.")
 
   for _, one in ipairs({ { "Item", 10, 170 }, { "Missing", 186, 62, "RIGHT" }, { "For", 262, 140 }, { "Lowest", 402, 82, "RIGHT" },
     { "Max price", 492, 86 }, { "Lasso", 595, 36 } }) do
@@ -229,7 +217,7 @@ local function Build(page)
     .. "Click one and type your own.")
   UI.Hint(box, 631, -6, "What does a lasso do?", TP.LASSO .. "For quest items it goes on until nothing is missing, and what lies in your mailbox "
     .. "counts. Then it's off.")
-  view.list = UI.List(box, 1, -23, TP.WIDE - 2, 8, 20, { { 24, 160 }, { 185, 62, "RIGHT" }, { 261, 142 }, { 401, 82, "RIGHT" } },
+  view.list = UI.List(box, 1, -23, TP.WIDE - 2, 7, 20, { { 24, 160 }, { 185, 62, "RIGHT" }, { 261, 142 }, { 401, 82, "RIGHT" } },
     function(row, item)
       local quest = item.quests[1]
 
@@ -246,7 +234,7 @@ local function Build(page)
     end)
   view.none = UI.Label(box, "GameFontHighlightSmall", 80, -80, TP.WIDE - 160, "CENTER")
 
-  local foot = UI.Box(page, 0, -242, TP.WIDE, 94)
+  local foot = UI.Box(page, 0, -222, TP.WIDE, 94)
 
   view.foot = foot
   view.square = UI.Square(foot, 10, -10, 40)
@@ -260,11 +248,20 @@ local function Build(page)
   UI.Tip(view.throw, "Lasso this item", function() return TP.LASSO .. "This one is for a quest item: it goes on until nothing is missing." end)
   view.all = UI.Quiet(UI.Push(foot, "Show all auctions", 520, -64, 146, function() TP.BuyThis(view.chosen.name) end))
 
-  view.lasso = UI.Push(page, "Lasso Quest Items", 0, -346, 200, ThrowAll)
-  UI.Tip(view.lasso, "Lasso Quest Items", "Snipes everything that your daily and weekly contracts still need. As soon as something costs its Max "
-    .. "price or less, it's held ready for you: one click buys it, and the next one comes up, until nothing is missing.\n\nYou see all prices and "
-    .. "the sum before it starts. It looks as long as this panel is open at the auction house.")
-  view.stop = UI.Quiet(UI.Push(page, "Cancel these lassos", 206, -346, 160, StopAll))
+  view.note = UI.Label(page, "GameFontHighlightSmall", 2, -326, TP.WIDE - 4)
+  view.note:SetHeight(12)
+  view.buy = UI.Golden(UI.Push(page, "", 0, -346, 210, TP.Basket.Click))
+  UI.Tip(view.buy, "Buy all quest items", function()
+    local now = TP.Basket.Now()
+
+    return format("Everything that your contracts still want, the cheapest auctions first, and never above the Max prices in the rows. There's no question before it.\n\n%sOnly the finished things themselves, never what one "
+      .. "could make them from.", now.state == "ready" and format("%s for %s.\n\n", TP.Plural(now.auctions, "auction"), TP.Money(now.sum)) or "When it can look at the whole auction house at once, which works every 15 "
+      .. "minutes, one click buys all of it. In between it's a click for each page, on the same button.\n\n")
+  end)
+  view.lasso = UI.Quiet(UI.Push(page, "Lasso Quest Items", 216, -346, 150, ThrowAll))
+  UI.Tip(view.lasso, "Lasso Quest Items", "Snipes everything that your daily and weekly contracts still need, for the time in which nobody sells it for your Max prices. As soon as something costs that much or less, it's held ready "
+    .. "for you: one click buys it, and the next one comes up, until nothing is missing.\n\nIt looks as long as this panel is open at the auction house.")
+  view.stop = UI.Quiet(UI.Push(page, "Cancel these lassos", 216, -346, 150, StopAll))
   view.bank = UI.Box(page, 372, -345, TP.WIDE - 372, 23)
   view.draw = UI.Tick(view.bank, 6, -1, 280, "Get missing gold out of Moo's Piggy Bank", function(on) TP.opt.draw = on end)
   UI.Tip(view.draw, "Gold from Moo's Piggy Bank", "When there isn't enough gold on this character, it's taken out of there by itself, as "
@@ -274,7 +271,7 @@ end
 local function Refresh()
   local items, folded = TP.QuestItems()
   local open, there = TP.OpenContracts(), TP.AtAuction()
-  local checking = TP.CheckQuestItems()
+  local checking = not TP.Basket.Busy() and not TP.ScanSoon() and TP.CheckQuestItems() or nil
   local chosen, wanted, out = nil, 0, 0
 
   view.items = items
@@ -303,9 +300,22 @@ local function Refresh()
   view.scan:SetText(checking and format("Scanning %d of %d", checking.at, checking.all) or not there and TP.Owns("auction") and "Auction house" or "Scan")
   UI.Enable(view.scan, not checking and (there or TP.Owns("auction")))
   view.none:SetText(#items > 0 and "" or "None of your contracts needs an item right now.\n\nTake the daily and weekly profession contracts from the "
-    .. "call board. What they want then shows up here, and Lasso Quest Items gets it from the auction house.")
+    .. "call board. What they want then shows up here, and one click gets it from the auction house.")
+  UI.Show(view.lasso, wanted > 0 or out == 0)
+  UI.Show(view.stop, wanted == 0 and out > 0)
   UI.Enable(view.lasso, wanted > 0)
-  UI.Enable(view.stop, out > 0)
+  view.offer:SetChecked(TP.opt.questoffer)
+
+  -- as soon as the page is open at the auction house it gets everything ready
+  if there and view.fresh and GetTime() - view.fresh > 0.3 and not TP.Basket.Busy() then
+    view.fresh = not TP.Basket.Go(true) and GetTime() - view.fresh < 4 and view.fresh or nil
+  end
+
+  local now = TP.Basket.Now()
+
+  view.buy:SetText(now.words)
+  UI.Enable(view.buy, now.can)
+  view.note:SetText((now.bad and UI.ORANGE or UI.GREY) .. now.note .. "|r")
   UI.Show(view.bank, TP.HasWarband())
   view.draw:SetChecked(TP.opt.draw)
   view.turns:SetChecked(TP.opt.allturns)
@@ -348,7 +358,11 @@ TP.Page({
   icon = "INV_Misc_Note_02", place = 6.5,
   build = Build,
   refresh = Refresh,
-  show = TP.AskBoard,
+  show = function()
+    view.fresh = GetTime()
+    TP.AskBoard()
+  end,
+  hide = TP.Basket.Leave,
   parts = function()
     local top, low
 
@@ -358,7 +372,7 @@ TP.Page({
       end
     end
 
-    return { head = view.head, scan = view.scan, list = view.box, most = top and { top, low } or nil, lasso = view.lasso, stop = view.stop,
+    return { head = view.head, scan = view.scan, list = view.box, most = top and { top, low } or nil, lasso = view.lasso, stop = view.stop, buy = view.buy,
       foot = view.foot, bank = view.bank, turns = view.turns, whole = view.whole, lassos = TP.CountLassos() }
   end,
   news = function()

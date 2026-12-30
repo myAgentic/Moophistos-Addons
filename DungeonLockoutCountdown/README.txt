@@ -1,8 +1,20 @@
-Dungeon Lockout Countdown 1.0.4 Beta
+Dungeon Lockout Countdown 1.0.5 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
 lets you in.
+
+
+NEW IN 1.0.5 BETA
+
+- Every "Are you sure?" has a tick "Never ask this again". The settings have a button that brings all questions back.
+- The game stutters less, and one way to crash is gone. Ebonhold's own chat looks for web addresses in every line of every channel, also in the
+  hidden one that Moophisto's addons talk to each other in. The long codes in there kept it busy for a long time, for each chat window, and for
+  some players the game crashed right in the middle of it (Error #132, "Current Addon function: gsub"). Now those lines are thrown away before
+  Ebonhold's chat gets to see them, and the long codes of other addons, too, where no chat window shows them anyway.
+- How a contest in the Cowsino ended is known for six weeks now, also by those who weren't there. Every addon keeps what it has heard until
+  the end, and when Moophisto comes back after a contest, his addon asks the others. So the prizes are safe, also when the winner or he
+  himself was offline at the end.
 
 
 NEW IN 1.0.4 BETA

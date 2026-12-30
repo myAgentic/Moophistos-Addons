@@ -60,7 +60,7 @@ local GOALS = {
     if earned then
       return min(1, earned / needed), BN.Speak("%s of %s", BN.Number(min(earned, needed)), BN.Number(needed))
     end
-  end, list = true },
+  end, list = true, buttons = { { "All of them", function() BN.OpenPage("medals") end, "Moo's Medals: every achievement that brings more ashes, with a search, and a small list for your screen." } } },
   { "prestige", "Get to your 16th prestige", status = function()
     local done = Mint.Done()
 
@@ -115,7 +115,8 @@ local GOALS = {
     return BN.Speak("%s at level 80", BN.Tongue(BN.Plural(select(2, Summit.Raids()), "character")))
   end, text = function()
     return "Once you clear Torment XXX raids, build an army: all raids of the week with each of your characters, and the ten dungeons an hour. A Hunter is a good second one, because a simple Echo build is enough for him."
-  end, buttons = { { "The way to 80", function() BN.OpenPage("level", "way") end, "Moovelong, from level 1 to 80." } } },
+  end, buttons = { { "Farm alt build", function() BN.TomesFarm() end, "One for each class: Lifeburn first, and no tomes needed." }, { "The way to 80", function() BN.OpenPage("level", "way") end,
+    "Moovelong, from level 1 to 80." } } },
   { "harvest", "Always: Endless Harvest", status = function()
     local one = Summit.Harvest()
 
@@ -260,7 +261,7 @@ local function Right(goal)
     -- as many lines as there's room for
     card.list:ClearAllPoints()
     card.list:SetPoint("TOPLEFT", 1, y)
-    card.list:Rows(max(3, min(ROWS, math.floor((HIGH + y - 4) / LINE))))
+    card.list:Rows(max(3, min(ROWS, math.floor((HIGH + y - (goal.buttons and 40 or 4)) / LINE))))
     card.list:Set(items, "The game doesn't tell me about achievements yet.")
   end
 

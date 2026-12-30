@@ -152,9 +152,9 @@ function Switch.Ask(name, on, after)
   end
 
   if on then
-    BN.UI.Ask(BN.Speak("%s is switched off", title), BN.Tongue("You've switched this module off in the settings. Should it come back?") .. note, "Switch it on", Run, "Leave it off")
+    BN.UI.Ask({ "switchon", BN.Speak("%s is switched off", title) }, BN.Tongue("You've switched this module off in the settings. Should it come back?") .. note, "Switch it on", Run, "Leave it off")
   else
-    BN.UI.Ask(BN.Speak("Switch off %s?", title),
+    BN.UI.Ask({ "switchoff", BN.Speak("Switch off %s?", title) },
       BN.Tongue("Its tab goes away, it does nothing by itself any more, and Ebonhold's own windows come back for it. What it knows stays. The settings bring it back, on their first page.") .. note,
       "Switch it off", Run, "Keep it")
   end

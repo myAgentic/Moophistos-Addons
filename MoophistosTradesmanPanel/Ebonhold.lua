@@ -554,11 +554,12 @@ end
 local PROFESSION = 4                    -- the board's number for contracts of the professions
 local boardAt
 
--- asks the server for the board, if it hasn't sent it yet, or not for some minutes
+-- Asks the server for the board, if it hasn't sent it yet, or not for some minutes. It waits for the Toolbelt, but the Toolbelt never waits for this: a click on one of its tools right after the auction
+-- house has opened has to work.
 function TP.AskBoard()
   local request = Part("Callboard", "Request")
 
-  if type(request) == "function" and (not boardAt or GetTime() - boardAt > 300) and Soon() then
+  if type(request) == "function" and (not boardAt or GetTime() - boardAt > 300) and GetTime() - askedAt >= AGAIN then
     boardAt = GetTime()
     Call(request)
   end

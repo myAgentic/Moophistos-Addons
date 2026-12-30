@@ -8,6 +8,7 @@ local format = string.format
 local Portals = BN.Portals
 local LEFT, RIGHT = 246, 396            -- how wide the two sides are
 local ROWS, HIGH = 12, 21
+local WHERE = 236                       -- how wide the choice of the zone is
 
 local page = { name = "portal", title = "Moo's Portals", plain = "Demonic Portals", moo = 13, hat = "HatPortal", tip =
   "All Demonic Portals that are open on your continent right now, and Moophisto leads you to the nearest one. Ebonhold's own map only shows those that you've been close to." }
@@ -61,7 +62,9 @@ function page.build(frame)
   UI.Tip(part.map, "Show them on the world map", "All open ones of the zone that you're looking at, also those that you haven't been close to. A click on one sends Moophisto there.")
 
   -- at the right: the list
-  part.head = UI.Line(frame, "GameFontNormalLarge", LEFT + 12, -2, RIGHT - 8)
+  part.head = UI.Line(frame, "GameFontNormalLarge", LEFT + 12, -2, RIGHT - WHERE - 8)
+  part.zone = UI.Drop(frame, LEFT + 10 + RIGHT - WHERE, 0, WHERE, Portals.Zones, Portals.Pick, Portals.Choose, 22)
+  UI.Tip(part.zone, "Which zone", "All of this continent, or only one zone. With \"The zone I'm in\" you stay where you are: in Icecrown Moophisto only leads you to those in Icecrown.")
 
   local box = UI.Box(frame, LEFT + 10, -28, RIGHT, ROWS * HIGH + 22)
 
@@ -109,7 +112,7 @@ function page.build(frame)
 end
 
 function page.refresh()
-  local state, all, wait = Portals.State(), Portals.List(), Portals.Wait()
+  local state, all, wait = Portals.State(), Portals.Some(), Portals.Wait()
   local target, count = Portals.Target(), BN.me.portals or 0
 
   if state == "asking" then
@@ -126,7 +129,9 @@ function page.refresh()
   part.fits:Set(BN.opt.portalfit)
   part.trip:Set(BN.opt.portaltrip)
   part.map:Set(BN.opt.portalmap)
-  part.head:SetText(state == "known" and BN.Speak("%d open in %s", #all, BN.Tongue(Portals.Land() or "")) or "Open right now")
+  part.head:SetText(state == "known" and BN.Speak("%d open", #all) or "Open right now")
+  UI.Show(part.zone, state == "known" or state == "asking")
+  part.zone:Refresh()
   part.list.selected = nil
 
   for _, one in ipairs(all) do
@@ -134,7 +139,7 @@ function page.refresh()
   end
 
   part.list:Set(all, state == "none" and "Ebonhold's own addon doesn't know any portals. Is your game up to date?" or state == "inside" and "Not in here. Go outside, then you see them." or state == "asking" and
-    "One moment, I'm asking the server which ones are open..." or "None is open on this continent right now.")
+    "One moment, I'm asking the server which ones are open..." or Portals.Only() and "None is open in this zone right now." or "None is open on this continent right now.")
   part.go:Look(Portals.On() and "on" or "main")
   part.go:Words(Portals.On() and "Stop" or "Lead me there")
   part.go:Usable(Portals.On() or all[1] ~= nil)

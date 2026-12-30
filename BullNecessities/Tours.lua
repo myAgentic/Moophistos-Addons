@@ -76,6 +76,7 @@ BN.TOURS = {
     { at = { "bar", "all" }, skip = Overview, title = "The small bar", text = "Each tab is a module. A click opens it in a window of its own, a second click closes it. Drag the bar wherever you like by its end. A right-click there has three looks: Moophisto's pictures, simple icons or just words." },
     { at = { "menu" }, skip = Single, title = "The menu", text = "Each line is a module. A green dot says that something of it is on right now." },
     { at = { "purse" }, skip = NoPurse, title = "Ashes, shards, orbs and essence", text = "What you can spend right now. Drag it wherever you like, and click one to spend it. A right-click has more: upright, what this life has brought, or hide it." },
+    { page = "school", at = { "box" }, title = "Moo School", text = "New to Ebonhold, or puzzled by something? Each part of the game in a few sentences. It can also explain things one by one, when you run into them." },
     { page = "routes", at = { "go" }, title = "Moo's Routes", text = "Farms the call board of your zone. One click, and it takes the contracts, Moophisto leads you to the creatures, and what's done is turned in and taken again." },
     { page = "level", at = { "card" }, start = function() BN.Level.Turn(false) end, title = "Moovelong", text = "From level 1 to 80, one step at a time, with up to 400% more ashes at the end. There's always exactly one next thing to do, and it helps you with it." },
     { page = "tomes", at = { "list" }, start = function() BN.TomesSide("others") end, title = "By the Tomes", text = "Whole builds, the best ones first. Follow one, and it takes your Echoes for you, learns your talents, locks what counts for "
@@ -91,6 +92,7 @@ BN.TOURS = {
       .. "market, services, mail and Moo's Piggy Bank." },
     { page = "casino", at = { "tabs" }, title = "Cowsino", text = "Roulette, blackjack, slots and poker for free cowpies, for the time in which no dungeon lets you in. It has nothing to do with gold." },
     { page = "stable", at = { "tabs" }, title = "Moo's Stable", text = "Your mounts and companions, where the missing ones come from, and your prestige." },
+    { page = "medals", at = { "top" }, title = "Moo's Medals", text = "Every achievement that makes your ashes worth more for good, how far you are, and a small list of them for your screen." },
     { at = { "dots" }, title = "More windows", text = "Behind the three dots: friends and guild with everybody's build, Moomog for the looks of your gear, the ash tree, the affix forge, prestige, vendors and all banks as one bag. "
       .. "They also come up by themselves, in the place of the old windows." },
     { page = "settings", at = { "views" }, title = "Settings", text = "Which modules are on, whose windows open, what it does for you, and the pointer with the map. \"Wait for my click before each step\" is for those who want to decide everything themselves." },
@@ -259,10 +261,18 @@ BN.TOURS = {
     { at = { "right" }, title = "Where it is", text = "Creatures with their level, how often they have it and how many stand together. For an affix: which raids and dungeons, and the chance on each Torment." },
     { at = { "gobutton" }, title = "Lead me there", text = "Moophisto goes to the nearest group, and on to the next one when you've been there. It counts what you get. What was on before waits, and one click brings it back." },
   } },
+  { name = "school", title = "Moo School: how Ebonhold works", page = "school", steps = {
+    { at = { "ways" }, title = "How you want to learn it", text = "Bit by bit: only a few modules at first, and a small card for each new thing that you run into. Or everything right away. You can change that whenever you like." },
+    { at = { "box" }, title = "The whole guide", text = "Every part of the game, by topic. An orange dot: you've run into it and haven't read about it yet. A check: you've read it." },
+    { at = { "card" }, title = "One lesson", text = "A few sentences for each. Some have a button that takes you to the right place." },
+    { at = { "next", "card" }, title = "Read all of it", text = "This goes on to the next one, from the first Echo to the Endless steps." },
+    { at = { "full", "again" }, title = "The modules", text = "The ones that you don't need yet come in with their lesson. With one click you have all of them, and with another one it's only a few again." },
+  } },
   { name = "portal", title = "Moo's Portals: Demonic Portals", page = "portal", steps = {
     { at = { "how" }, title = "How a portal works", text = "Give half of your life to open it, survive 75 seconds within 100 yards, and everybody who survives opens a cache." },
     { at = { "box" }, title = "Can you open one?", text = "After each one you're drained for about fifteen minutes. This says how long it still takes." },
     { at = { "list" }, title = "The open ones", text = "On the continent that you're on, the nearest first, with the waystone that's closest." },
+    { at = { "zone" }, title = "Only one zone", text = "Pick \"The zone I'm in\", and Moophisto only leads you to those around you. Or pick a zone by its name, or all of them." },
     { at = { "go" }, title = "Lead me there", text = "Moophisto points the way. \"Skip it\" takes the next one, for example when somebody else is there already." },
   } },
   { name = "frost", title = "Frostveil Finder: Gifts and Presents", page = "frost", steps = {
@@ -291,6 +301,14 @@ BN.TOURS = {
     { at = { "bars" }, title = "Bars on your screen", text = "A small window that comes up in dungeons and raids. Pull at its corner for more bars. When you have another meter it stays away, until you want it." },
     { at = { "start" }, start = function() BN.OpenPage("meter", "test") end, title = "Test your own damage", text = "At a training dummy: the time begins with your first blow and ends to the second, and only your own damage counts. /bull dps does it, too." },
     { at = { "results" }, title = "Did it help?", text = "Every test stays here. After a new Echo or affix do it once more, and it says how many percent you've gained." },
+  } },
+  { name = "medals", title = "Moo's Medals: more ashes for good", page = "medals", steps = {
+    { at = { "top" }, title = "What you have", text = "Many achievements make every Soul Ash worth more, for good and for all of your characters. This is the sum of yours, and how much there is to get." },
+    { at = { "which", "list" }, title = "What's missing", text = "The ones that you've nearly done are on top. The bar says how far each one is, and the number behind it what it brings." },
+    { at = { "sorts", "list" }, title = "Only one kind", text = "Raids, Torment, collections and so on. Next to it you choose what comes first: the closest ones, or those that bring the most." },
+    { at = { "box" }, title = "What to do for it", text = "Click one, and this says what it wants, with everything that's still missing. For some there's a button that takes you to the place or to the page that helps with it." },
+    { at = { "pin", "list" }, title = "Keep an eye on it", text = "The small medal at the end of a line puts it on a list on your screen, so that you see it grow while you play. Up to eight of them." },
+    { at = { "small", "pops" }, title = "The small list", text = "Without any marks it shows the five that you're closest to. /bull medals list shows and hides it." },
   } },
   { name = "elv", title = "ElvUI: next to this addon", page = "elv", steps = {
     { at = { "switch" }, title = "On, off, or how to get it", text = "ElvUI belongs to its own makers, so it isn't in here. When you have it, this button switches it on and off. When you don't, it shows where it is." },
@@ -328,6 +346,6 @@ for _, step in ipairs(BN.TOURS[1].steps) do
   local page, skip = step.page, step.skip
 
   if page then
-    step.skip = function() return not BN.Switch.On(page) or skip ~= nil and skip() end
+    step.skip = function() return not BN.Switch.On(page) or BN.School.Holds(page) or skip ~= nil and skip() end
   end
 end

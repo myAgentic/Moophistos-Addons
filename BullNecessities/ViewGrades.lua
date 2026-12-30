@@ -159,11 +159,11 @@ local function AskDraw()
   local sure = now.sum and (now.sum > limit and BN.Speak("The certain upgrade costs %s orbs. That's %s more, but nothing can be lost.", N(now.sum), N(now.sum - limit)) or
     BN.Speak("The certain upgrade costs %s orbs, so it isn't dearer than this draw can get. Nothing can be lost there.", N(now.sum)))
 
-  UI.Ask(many == 1 and "Draw for a better one?" or format("Draw for %d better ones?", many), (many == 1 and BN.Speak("One %s stack of %s goes away now. Then each orb draws three new Echoes, until a better one of it comes or %s orbs are spent.",
+  UI.Ask({ "draw", many == 1 and "Draw for a better one?" or format("Draw for %d better ones?", many) }, (many == 1 and BN.Speak("One %s stack of %s goes away now. Then each orb draws three new Echoes, until a better one of it comes or %s orbs are spent.",
     Quality(one.quality), one.name, N(limit)) or BN.Speak("They go one after the other, never two at once: %s. Each orb draws three new Echoes, until a better one comes. That's %s orbs at most, for all of them together.", Names(now.list), N(limit))) ..
     "\n\n" .. UI.EMBER .. (many == 1 and BN.Tongue("The risk: if no better one comes, you've lost this Echo for good. You get the best of the last three for it.") or
     BN.Tongue("The risk: when the orbs run out, the one that it's drawing for is lost for good. You get the best of the last three for it.")) .. "|r" .. (luck and " " .. BN.Speak("The chance that it works is %s.", luck) or "") ..
-    (sure and "\n\n" .. sure or "") .. Young(), "Yes, draw for it", function()
+    (sure and "\n\n" .. sure or "") .. Young() .. Swap.Pace(), "Yes, draw for it", function()
       Swap.Hunt(now.list, limit, BN.opt.drawany)
     end, "No, keep it", true)
 end
@@ -172,7 +172,7 @@ end
 local function Sure(list, cost, upto, build, other, third)
   local one, limit = list[1], min(BN.opt.draworbs, max(1, Swap.Left()))
 
-  UI.Ask(format("Upgrade for %s orbs?", N(cost)), (#list == 1 and BN.Speak("One %s stack of %s becomes %s, for certain.", Quality(one.quality), one.name, Quality(Grades.Goal(one, upto))) or
+  UI.Ask({ "upgrade", format("Upgrade for %s orbs?", N(cost)) }, (#list == 1 and BN.Speak("One %s stack of %s becomes %s, for certain.", Quality(one.quality), one.name, Quality(Grades.Goal(one, upto))) or
     BN.Speak("%d stacks get better for certain, one after the other: %s.", #list, Names(list))) .. " " .. BN.Speak("You have %s orbs. Left after that: %s.", N(Echoes.Orbs()), N(Echoes.Orbs() - cost)) .. "\n\n" ..
     UI.EMBER .. BN.Tongue("Nobody can take it back, and like every Echo it only lasts for this life, unless you lock it for the next one.") .. "|r" .. (cost > limit and build and #list == 1 and "\n\n" ..
     BN.Speak("A draw takes %s orbs at most. That's %s less, but you can lose the Echo.", N(limit), N(cost - limit)) or "") .. Young(), "Yes, upgrade it", function()
@@ -199,7 +199,7 @@ end
 
 -- With the tick for it: as soon as the orbs pay for the next upgrade of the build that you follow it asks by itself. Only at level 80, not in a fight or a dungeon, and after a No not before the next login.
 local function Offer()
-  if not BN.opt.gradeask or declined or UnitLevel("player") < Swap.TOP or IsInInstance() or UI.Asking() or BN.SoonNow() or window and window:IsShown() or not Swap.Quiet() or Grades.Blocked() then
+  if not BN.opt.gradeask or declined or UnitLevel("player") < Swap.TOP or IsInInstance() or UI.Asking() or BN.SoonNow() or window and window:IsShown() or UnitAffectingCombat("player") or not Swap.Quiet() or Grades.Blocked() then
     return
   end
 

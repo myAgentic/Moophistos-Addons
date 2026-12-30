@@ -378,10 +378,23 @@ local function Drag(frame, name, x, y)
   end
 end
 
--- look: how the yes looks. no: the words on the other button
-local function Ask(title, text, yes, run, look, no)
+-- What somebody doesn't want to be asked any more: the key of a question -> true. /mooranks ask brings all of them back.
+local function Unasked()
+  MR.db.unasked = MR.db.unasked or {}
+
+  return MR.db.unasked
+end
+
+-- key: what it's about, for the tick that makes it the last time. look: how the yes looks. no: the words on the other button
+local function Ask(key, title, text, yes, run, look, no)
   if menu then
     menu:Hide()
+  end
+
+  if Unasked()[key] then
+    run()
+    MR.Changed()
+    return
   end
 
   if not question then
@@ -394,8 +407,18 @@ local function Ask(title, text, yes, run, look, no)
     tinsert(UISpecialFrames, "MooRanksQuestion")
     question.title = Title(Label(question, "GameFontNormal", 20, -18, 360, "CENTER"))
     question.text = Label(question, "GameFontHighlightSmall", 20, -42, 360)
+    question.never = Tick(question, 20, 0, 330, false, function() end)
+    question.never.label:SetText("Never ask this again")
+    question.never:ClearAllPoints()
+    question.never:SetPoint("BOTTOMLEFT", 18, 48)
+    Tip(question.never, "Never ask this again", "It's always done from then on, right after your click. /mooranks ask brings all questions back.")
     question.yes = Push(question, "", 0, 0, 170, function()
       question:Hide()
+
+      if question.never:GetChecked() then
+        Unasked()[question.key] = true
+      end
+
       question.run()
       MR.Changed()
     end)
@@ -406,13 +429,14 @@ local function Ask(title, text, yes, run, look, no)
     question.no:SetPoint("BOTTOMRIGHT", -20, 16)
   end
 
-  question.run = run
+  question.run, question.key = run, key
+  question.never:SetChecked(false)
   question.title:SetText(title)
   question.text:SetText(text)
   question.yes:SetText(yes)
   Style(question.yes, look or "gold")
   question.no:SetText(no or "Cancel")
-  question:SetHeight(question.text:GetHeight() + 104)
+  question:SetHeight(question.text:GetHeight() + 128)
   question:Show()
 end
 
@@ -1019,7 +1043,7 @@ local function MoveTicked(goal, relative)
 
   local hidden = Hidden(list)
 
-  Ask(title, format("%s\n\n%s%s\n\nThat takes %s. Everybody online sees a line in chat for each step. You can put it back until you close the window.%s%s", table.concat(kinds, "\n"),
+  Ask("move", title, format("%s\n\n%s%s\n\nThat takes %s. Everybody online sees a line in chat for each step. You can put it back until you close the window.%s%s", table.concat(kinds, "\n"),
     table.concat(names, ", "), #list > 8 and format(" and %d more", #list - 8) or "", Time(steps * 0.6), hidden > 0 and format("\n\n%s%d of them %s in the list that you see right now.|r",
     ORANGE, hidden, hidden == 1 and "isn't" or "aren't") or "", cant > 0 and format("\n\n%sLeft out: %d that you can't bring there.|r", ORANGE, cant) or ""),
     relative and (goal < 0 and "Promote" or "Demote") or "Move", function()
@@ -1343,17 +1367,17 @@ local function BuildStrip()
     local job = MR.Job()
 
     if job and job.kind ~= "move" then
-      return Ask("Put everything back?", "The ranks and the members go back to where they were before, the same way they came. The new rank is gone "
+      return Ask("back", "Put everything back?", "The ranks and the members go back to where they were before, the same way they came. The new rank is gone "
         .. "then.", "Put it back", MR.GoBack)
     end
 
-    Ask("Put them back?", format("%s back to the rank that they had before. Whoever was promoted or demoted by somebody else meanwhile stays there.",
+    Ask("back", "Put them back?", format("%s back to the rank that they had before. Whoever was promoted or demoted by somebody else meanwhile stays there.",
       MR.BackCount() == 1 and "One member goes" or MR.BackCount() .. " members go"), "Put them back", MR.GoBack)
   end)
   strip.leave = Push(strip, "Leave it as is", 572, -17, 90, function()
     local job = MR.Job()
 
-    Ask("Leave it the way it is?", job.kind == "move" and "Who has been moved stays there, and the rest stays where they are."
+    Ask("leave", "Leave it the way it is?", job.kind == "move" and "Who has been moved stays there, and the rest stays where they are."
       or "MooRanks forgets what was left to do. Two ranks have the same name then, and you would have to tidy up by hand in Guild Control.",
       "Leave it", MR.Forget, "red", "Go back")
   end, "red")
@@ -1604,8 +1628,13 @@ end
 SLASH_MOORANKS1 = "/mooranks"
 SLASH_MOORANKS2 = "/mr"
 SlashCmdList.MOORANKS = function(words)
-  if strtrim(words):lower() == "stop" then
+  local word = strtrim(words):lower()
+
+  if word == "stop" then
     MR.Stop()
+  elseif word == "ask" then
+    MR.db.unasked = nil
+    MR.Say("I ask you everything again.")
   else
     MR.Toggle()
   end

@@ -355,7 +355,7 @@ local function Several()
     end
   end
 
-  UI.Ask(format("Forget %d Echoes?", #marks), BN.Speak("One stack of each of them goes away for one orb each, and as many new choices of three come one after the other: %s.", table.concat(names, ", ")) ..
+  UI.Ask({ "forgetmany", format("Forget %d Echoes?", #marks) }, BN.Speak("One stack of each of them goes away for one orb each, and as many new choices of three come one after the other: %s.", table.concat(names, ", ")) ..
     (wanted > 0 and "\n\n" .. UI.EMBER .. BN.Speak("Your build wants %d of them.", wanted) .. "|r" or ""), format("Swap them for %s", BN.Plural(#marks, "orb")), function()
     local ok, why = Echoes.ForgetMany(marks or {})
 
@@ -585,6 +585,17 @@ function page.build(frame)
   part.web = UI.Button(frame, "Moo's Web", INNER - 230, last, 92, function() BN.OpenPage("web") end, "quiet", 24)
   part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 132, last, 132, function() BN.Switch.Theirs("echoes") end, "quiet", 24)
   UI.Tip(part.theirs, "Ebonhold's window", "Its own window for Echoes.")
+end
+
+-- opens it with something typed into the search already
+function BN.SeekEcho(name)
+  BN.OpenPage("echoes", "all")
+
+  if part.search then
+    part.search:Write(name)
+    words = lower(name)
+    BN.Changed()
+  end
 end
 
 -- more: which of the lists

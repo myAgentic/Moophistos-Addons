@@ -228,7 +228,7 @@ function UI.Loads(parent, x, y, width, height)
       self.go:Words(one.active and "You're playing this one" or "Play this one")
       self.go:Usable(not one.active and not why)
       self.go.run = function()
-        UI.Ask(format("Switch to %s?", one.name), "Your Echoes of right now stay in their loadout and wait for you there. Stand still, it takes a moment.", "Play this one", function() Loads.Switch(one.slot) end,
+        UI.Ask({ "loadout", format("Switch to %s?", one.name) }, "Your Echoes of right now stay in their loadout and wait for you there. Stand still, it takes a moment.", "Play this one", function() Loads.Switch(one.slot) end,
           "Not now")
       end
     end

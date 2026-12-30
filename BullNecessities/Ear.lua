@@ -213,6 +213,7 @@ BN.Start(function()
     ChatFrame_AddMessageEventFilter(event, Filter)
   end
 
+  MooHerd:Front("CHAT_MSG_CHANNEL", Filter)
   BN.On("CHAT_MSG_CHANNEL", Hear)
   tryAt = GetTime() + JOIN_AFTER
   BN.Every(5, Work)

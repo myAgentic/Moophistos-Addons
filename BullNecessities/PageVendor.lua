@@ -114,7 +114,8 @@ local function Sell(item)
     UI.Ask("Give it back?", BN.Speak("You've bought %s a short time ago. The vendor takes it back for what it has cost.", Colored(item)), "Give it back", function() Go(true) end, "Keep it")
   elseif item.value == 0 then
     BN.Say("No vendor wants %s.", item.link)
-  elseif item.never or item.quality >= EPIC then
+  -- better than what you wear: by hand that goes without a question (Moophisto's order, December 30, 2026)
+  elseif (item.never or item.quality >= EPIC) and not (item.never and Belt.ReasonOf(item.id) == "better") then
     UI.Ask("Sell it anyway?", BN.Speak(item.never and "%s is on your list \"Never\"." or "%s is an epic item.", Colored(item)) .. "\n\n" ..
       BN.Tongue("You can buy it back for the same price, as long as it's among the last twelve things that you've sold."), "Sell it", Go, "Keep it", true)
   else

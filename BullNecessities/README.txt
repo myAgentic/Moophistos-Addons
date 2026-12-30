@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.7 Beta
+Bull Necessities by Moophisto 1.5.8 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -6,6 +6,7 @@ in French, German or Spanish, pick your language on the first card. Those are th
 
 One small bar with a tab for each module, and one small pointer that always says what comes next:
 
+Moo School     how Ebonhold works: bit by bit while you play, or all of it at once
 Moo's Routes   farms the call board of your zone, contract after contract, until the tallies are full
 Moovelong      the way from level 1 to 80 with the 400% contract bonus, and what to do at 80
 By the Tomes   whole builds: Echoes, talents, skills, gear, affixes and stats, rated for pushing and farming, for yourself or to share
@@ -25,10 +26,77 @@ Raid Lockouts  which raid bosses each of your characters has looted this week
 Moo's Meter    who does how much damage, and which of your Echoes carry you. With a clean test of your DPS
 ElvUI          a switch for it, texts for its bars, and Torment on its frames
 Moo's Stable   your mounts and companions, where the missing ones come from, and your prestige
+Moo's Medals   every achievement that makes your Soul Ashes worth more for good, and how far you are with each one
 
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.8 BETA
+
+New to Ebonhold?
+- Moo School. The very first time Moophisto asks three short questions: how well you know Ebonhold, what you like to do, and how you want to
+  learn it. "Bit by bit" begins with only a few modules. When you run into something new, like your first Echo, a Spirit Healer or a tome, a
+  small card explains it in a few sentences and brings the module for it. "Everything right away" gives you all modules and the whole guide
+  to read: 42 short lessons, from the first Echo to the Endless steps, and many of them have a button that takes you to the right place.
+  If you know your way around, nothing changes. The card never comes up in a fight, and the page Moo School switches it off.
+  /bull school opens the guide, and /bull new asks the questions again.
+
+Find anything
+- A magnifying glass at the top of every window and at the front of the small bar. Type a word or a whole question, like "how do I get
+  orbs?", and it finds modules, settings, commands, mounts, Echoes, affixes, builds and the answer from the guide, with a button that
+  leads there. /bull find does the same.
+- "Copy for an AI" down there makes a text about your character, without any names, with your question in it. The game can't talk to an AI,
+  so you paste it into one outside of the game.
+- Your mounts and companions are right next to the magnifying glass now, so the collections are easy to find.
+
+Echoes
+- Swapping Echoes that aren't in your build goes many times faster: it forgets as many at once as your build has room for, and takes each new
+  choice the moment it's there. It works in a fight, too. If the server doesn't take orbs in a fight, it goes on right after. Rerolls,
+  banishes and picks don't wait for the server's lists any more either. Before the first orb it asks, as always, and Stop on the pointer or
+  /bull stop ends it. If you want a No before each one, set "Seconds to say no" in the settings above 0.
+- "Farm alt", a build for each of the ten classes, right below "Moophisto's pick" in By the Tomes: for a hero that farms many small creatures
+  quickly. Lifeburn comes first and is locked by itself for the next life, and none of its Echoes needs a tome. /bull farmalt opens it.
+
+More ashes for good
+- Moo's Medals has every achievement that makes your Soul Ashes worth more, for good and for all of your characters: how much each one
+  brings, how far you are, and what's still missing. The closest ones are on top. A small list can stay on your screen, and a small note
+  says when you've got one. /bull medals opens it.
+- The Soul Shards on the small bar say how much Soul Essence they make at your next prestige, and how much with this life's shards.
+
+Dungeons, portals and the call board
+- "Reset all instances" waits until everybody in your party or raid is out, and does it right then.
+- The call board has tabs of their own for dungeons, raids and Torment contracts.
+- Moo's Portals: pick "The zone I'm in", or a zone by its name, and Moophisto only leads you to the portals there. /bull portal here does
+  the same.
+- Moo's Meter counts what your group does without you, too. It missed whole fights when the game's combat log had stopped by itself, or when
+  the others were too far away. Now it brings the log back, and everybody with this addon tells the group his own numbers.
+
+Questions
+- Every "Are you sure?" has a tick "Never ask this again". Your answer counts from then on. The settings, on the page Modules, have a button
+  that brings all questions back.
+- Selling something by hand that's better than what you wear doesn't ask any more.
+
+Moophisto's Tradesman Panel
+- One click buys everything that your profession contracts ask for, up to the highest price that you've set, or the usual one, without
+  another question. It only buys the finished things, never what one would have to craft first.
+- Raw materials stay out of "Sell everything". A tick below the list brings them in.
+- Expired auctions: one button takes them out of the mail and sells them to a vendor, or it's done by itself.
+- A log of everything that you've sold at the auction house, right after the sale.
+- Moo Delete: a list of things that you never want, like Dream Shards and Infinite Dust. They're deleted as soon as they're in your bags. It
+  only touches what you've put on that list, and never quest items or what you've protected.
+- With a bank open, a right-click on a tome that you don't know yet learns it. It went into the bank before.
+- What it said about the GMs was wrong. They step in when somebody takes your gold or your things and doesn't do his part. Simply backing
+  out of a deal isn't punished.
+
+And
+- The game stutters less, and one way to crash is gone. Ebonhold's own chat looks for web addresses in every line of every channel, also in the
+  hidden one that Moophisto's addons talk to each other in. The long codes in there kept it busy for a long time, for each chat window, and for
+  some players the game crashed right in the middle of it (Error #132, "Current Addon function: gsub"). Now those lines are thrown away before
+  Ebonhold's chat gets to see them, and the long codes of other addons, too, where no chat window shows them anyway.
+- How a contest in the Cowsino ended is known for six weeks now, also by those who weren't there. Every addon keeps what it has heard until
+  the end, and when Moophisto comes back after a contest, his addon asks the others.
 
 
 NEW IN 1.5.7 BETA
@@ -151,14 +219,13 @@ NEW IN 1.5.4 BETA
 NEW IN 1.5.3 BETA
 
 - Upgrade Echoes: white, green and blue are the same Echo, one better than the other. By the Tomes now shows what you have in which quality,
-  with an arrow on every line that can get better, and a window with the two ways up side by side. You pick:
-  - Random draw: your stack goes away, and then each Orb of Lost Memories draws three new Echoes until a better one of it comes. You say how
-    many orbs at most, and it shows how likely that is. Without luck the Echo is lost for good. With a tick another better Echo of your build
-    ends the draw, too.
-  - Certain upgrade: 250 orbs from white to green, 500 from green to blue. No luck needed, and nothing can be lost.
-  One stack, several, or all of them. Before the first orb it always asks, with the price of both ways, the difference, and what you can lose.
-  "Ask me when orbs are enough" is a tick for those who save up: at level 80 it asks by itself as soon as your orbs pay for the next one.
-  /bull upgrade opens it. There's no purple version of a blue Echo: purple ones are Echoes of their own.
+  with an arrow on every line that can get better, and a window with the two ways up side by side. You pick: - Random draw: your stack goes
+  away, and then each Orb of Lost Memories draws three new Echoes until a better one of it comes. You say how many orbs at most, and it shows
+  how likely that is. Without luck the Echo is lost for good. With a tick another better Echo of your build ends the draw, too. - Certain
+  upgrade: 250 orbs from white to green, 500 from green to blue. No luck needed, and nothing can be lost. One stack, several, or all of them.
+  Before the first orb it always asks, with the price of both ways, the difference, and what you can lose. "Ask me when orbs are enough" is a
+  tick for those who save up: at level 80 it asks by itself as soon as your orbs pay for the next one. /bull upgrade opens it. There's no
+  purple version of a blue Echo: purple ones are Echoes of their own.
 - Stop means stop: when you stop swapping or drawing in the middle, the cards on the table are yours, also with "Take Echoes for me" on.
 
 
@@ -445,8 +512,21 @@ THE WINDOWS
 - "All modules" at the top of each window brings the overview: one window with a menu at its left that has everything. "One module at a time"
   at the end of that menu leads back. It's remembered which of the two you like, and the settings have a tick for it, too.
 - /bull closes all windows, and opens the same ones again.
+- The magnifying glass at the top of each window, and at the front of the small bar, finds anything: type a word or a question. A click on a
+  line says what it is, another click or Enter goes there.
 - Every window can be dragged with the mouse and stays where you've put it, also after a logout. The small minus next to the cross folds a
   window up to its title, and so does a double-click on its bar. Everything goes on meanwhile.
+
+
+MOO SCHOOL
+
+- The guide to Ebonhold: 42 short lessons by topic, with a search. An orange dot says that you've run into something and haven't read about it
+  yet, a check that you've read it. Many lessons have a button that takes you to the right place.
+- "Bit by bit": only a few modules at first. A small card explains each new thing when you run into it, and brings the module for it. It
+  never comes up in a fight and goes away by itself, and you can drag it to another place. At level 80 all modules are there, and with one
+  click at any time before that.
+- "Everything right away" shows all modules and leaves the reading to you, and "Not at all" has no cards. You can change it whenever you
+  like, on the page Moo School. /bull school opens it, /bull school torment the lesson about Torment.
 
 
 PICK YOUR MODULES
@@ -461,6 +541,7 @@ PICK YOUR MODULES
 
 THE TOUR, AND WALKTHROUGHS
 
+- The very first start asks how well you know Ebonhold, see Moo School. If you know your way around, the tour comes next.
 - After you log in it asks "Take the tour?". The tour goes once through every module in its real window, one short stop each, and takes about
   two minutes. "Not now" asks again at your next login, the tick below it never again. /bull tour starts it at any time.
 - The button "Walkthrough" at the top of every window has one for each module. Moophisto takes you through the real window: everything but the
@@ -500,8 +581,8 @@ that shows the game's or Ebonhold's own window, and the first page of the settin
   Marks of Torment. "Ask for affixes" writes to the world chat or your guild for the ones that your build wants and you don't know. Somebody
   who knows one can engrave it on a BoE of yours for 200g, you take it out again for 1,000g, and then you know it, too. When a player
   offers one already, his name and price stand next to it. "Sell mine" offers all of your own to the others. /bull anvil.
-- Prestige: your rank, what the next one brings, what to do before, what stays, and a table of all 75 of them with what's still missing. A tick buys your skill tree back afterwards. It's a tab of
-  Moo's Stable, next to your mounts and companions. /bull prestige.
+- Prestige: your rank, what the next one brings, what to do before, what stays, and a table of all 75 of them with what's still missing. A tick
+  buys your skill tree back afterwards. It's a tab of Moo's Stable, next to your mounts and companions. /bull prestige.
 
 
 THE MAP OVER THE SCREEN (BETA)
@@ -608,11 +689,12 @@ At level 80 both go on the same way.
 
 BY THE TOMES
 
-- "Yours" are your builds. "Others" are for your class: "Moophisto's pick" is put together for you, "Top Leaderboard Builds" are those of
-  the ten best players of your class, and then come those of players who are online with this addon, of other players, of Ebonhold's Echo
-  journal, and of the community page since December 1, 2026, when the fresh start began. Click one to look at it, "Save and follow" makes
-  it yours. Of the best players only the gear is known for sure, from the website's armory. Unless they've shared a build, their Echoes are
-  a guess, and so are their talents, unless they've told them. It always says so.
+- "Yours" are your builds. "Others" are for your class: "Moophisto's pick" is put together for you, "Farm alt" is for a hero that farms, with
+  Lifeburn first and without a single tome, "Top Leaderboard Builds" are those of the ten best players of your class, and then come those of
+  players who are online with this addon, of other players, of Ebonhold's Echo journal, and of the community page since December 1, 2026, when
+  the fresh start began. Click one to look at it, "Save and follow" makes it yours. Of the best players only the gear is known for sure, from
+  the website's armory. Unless they've shared a build, their Echoes are a guess, and so are their talents, unless they've told them. It always
+  says so.
 - Many players of level 80 have an addon that tells the others their talents and glyphs through a hidden channel, once a day and after a
   change. This one listens along and puts them to the player's name. Nobody can be asked for it, so it fills up while you play. For your
   own class nearly all of them can be read, for other classes only some.
@@ -646,20 +728,21 @@ BY THE TOMES
   next step: "Enhance" your item in that slot, "Learn" it from a piece in your bags, or "Buy" it at the auction house. An affix on a two-handed
   weapon counts double. With Titan's Grip you can hold two of them, but then only polearms and staves count double.
 - "Swap" has the Echoes that aren't in your build. "Swap them all for me" asks once, and then it forgets them for Orbs of Lost Memories, the
-  poorest first, and takes what your build wants out of each new choice of three, until the build is complete or your orbs are spent. One
-  orb is one new choice. When a choice has nothing for your build it rolls again, or keeps a good Echo and forgets a poorer one instead. Each
-  step has a No, and "Stop" ends it. "Keep" is for those that stay in any case, "Orbs that stay" for orbs that you want to save. With "Ask me
-  at level 80" it asks whether to use your orbs when you have three or more, after a fight and outside of dungeons. No orb is ever spent
-  without your Yes, and Moophisto rolls the dice for each one. What's forgotten is gone for good. The orbs are a number like your ashes,
-  nothing that you'd find in your bags.
+  poorest first and as many at once as your build has room for, and takes what your build wants out of each new choice of three, until the
+  build is complete or your orbs are spent. One orb is one new choice. It goes on in a fight, too, as far as the server allows it. When a
+  choice has nothing for your build it rolls again, or keeps a good Echo and forgets a poorer one instead. It goes as fast as the server
+  answers, and "Stop" on the pointer or /bull stop ends it at any time. With "Seconds to say no" in the settings every step has a No instead.
+  "Keep" is for those that stay in any case, "Orbs that stay" for orbs that you want to save. With "Ask me at level 80" it asks whether to use
+  your orbs when you have three or more, after a fight and outside of dungeons. No orb is ever spent without your Yes, and Moophisto rolls the
+  dice for each one. What's forgotten is gone for good. The orbs are a number like your ashes, nothing that you'd find in your bags.
 - "Upgrade Echoes" below the list, and the arrows on its lines: the numbers have the color of the quality in which you have an Echo, "3 + 1" is
-  three white ones and a green one. The window has two ways to a better quality. The random draw takes a stack away for one orb, and then
-  each orb draws three new Echoes until a better one of it comes, or as many are spent as you've allowed. At level 80 it says how likely that
-  is. That's an estimate: it goes by 1,371 cards that orbs have really brought, and by how many Echoes can come for you right now. When no
-  better one comes the Echo is lost, and you get the best of the last three. "Another of my build is fine, too" also takes another Echo of
-  your build when that's better than what has gone away, or when you don't have it at all yet. The certain upgrade costs 250 orbs to green and
-  500 to blue, and nothing can be lost. With the tick "Ask me when orbs are enough" it asks by itself at level 80 as soon as you can pay the
-  next one, after fights and outside of dungeons. You choose how many stacks, or all of them, the white ones first. Both ways ask before, with what each
+  three white ones and a green one. The window has two ways to a better quality. The random draw takes a stack away for one orb, and then each
+  orb draws three new Echoes until a better one of it comes, or as many are spent as you've allowed. At level 80 it says how likely that is.
+  That's an estimate: it goes by 1,371 cards that orbs have really brought, and by how many Echoes can come for you right now. When no better
+  one comes the Echo is lost, and you get the best of the last three. "Another of my build is fine, too" also takes another Echo of your build
+  when that's better than what has gone away, or when you don't have it at all yet. The certain upgrade costs 250 orbs to green and 500 to
+  blue, and nothing can be lost. With the tick "Ask me when orbs are enough" it asks by itself at level 80 as soon as you can pay the next one,
+  after fights and outside of dungeons. You choose how many stacks, or all of them, the white ones first. Both ways ask before, with what each
   of them costs, the difference and the risk. "Stop" ends it at any time, and orbs that shall stay are never touched. Echoes that are locked
   for your next life stay as they are, because the server doesn't change those.
 - Echoes for your next life: Ebonhold has up to six places that keep an Echo when a life ends, one more for each milestone of Soul Ashes. This
@@ -718,11 +801,12 @@ TOOLBELT
 - The same row can stay on the screen as a small bar, also while this window is shut. /bull tools shows or hides it.
 - "Call board" is one list with all contracts, and a button on each that takes it, turns it in or gives it up. A click on a contract for a
   profession shows where to get what it wants. More than five at once are only taken after a question, and so is giving up all of them.
-- "Vendor" says what gets sold: only junk, junk and old gear, all gear up to blue, or whatever you choose. The list at the right shows
-  what would go right now and what it brings. A click puts something on the list "Never", a right-click on "Always". The rules work with
-  every merchant, and with the Vendor book from anywhere. With the tick "Sell by itself" it sells while you fight or right after it, when
-  as many things have come together as you want, and whenever your bags are nearly full, also without a fight. A bar says it before, with a No.
-  Should the server buy nothing during a fight, it notices that and waits for the end. The tick next to it leaves only full bags as a reason. Never while your mail, a bank, a trade, the auction house or a merchant is open. It repairs, too.
+- "Vendor" says what gets sold: only junk, junk and old gear, all gear up to blue, or whatever you choose. The list at the right shows what
+  would go right now and what it brings. A click puts something on the list "Never", a right-click on "Always". The rules work with every
+  merchant, and with the Vendor book from anywhere. With the tick "Sell by itself" it sells while you fight or right after it, when as many
+  things have come together as you want, and whenever your bags are nearly full, also without a fight. A bar says it before, with a No. Should
+  the server buy nothing during a fight, it notices that and waits for the end. The tick next to it leaves only full bags as a reason. Never
+  while your mail, a bank, a trade, the auction house or a merchant is open. It repairs, too.
 - "Auto loot" is for Scavenger's Eye: for each quality leave, take, disenchant or destroy, and which kinds of things. Before it destroys
   anything better than gray it asks.
 - "Affixes" is your library, in two tabs. "Known" has every affix that you've learned, with your rank, where you wear it, and "Enhance" for
@@ -732,11 +816,11 @@ TOOLBELT
 - "From old gear" shows the gear in your bags that has an affix, whether you know it already, and what the thing brings at the auction
   house. Learning an affix destroys the item, so it always asks first, with the names of everything that would go, eight at once at most.
   What's in one of the game's equipment sets is never in the big button.
-- Four ticks save things for good: one for Ebonhold's own items, like Tormented Cloth and tomes, one for materials that contracts can ask
-  for, like linen, wool, silk, leather, ore and herbs, one for BoEs, blue or better: gear that binds when it's equipped and that nobody has
-  equipped yet, and one for good gear: upgrades, affixes of rank V that you don't know yet, and what the auction house pays three times as
-  much for, from 100 gold on. Whatever is saved is on the list "Never", with the reason next to
-  it. Ebonhold's auto loot only knows kinds of things, so it then picks up all trade goods.
+- Four ticks save things for good: one for Ebonhold's own items, like Tormented Cloth and tomes, one for materials that contracts can ask for,
+  like linen, wool, silk, leather, ore and herbs, one for BoEs, blue or better: gear that binds when it's equipped and that nobody has equipped
+  yet, and one for good gear: upgrades, affixes of rank V that you don't know yet, and what the auction house pays three times as much for,
+  from 100 gold on. Whatever is saved is on the list "Never", with the reason next to it. Ebonhold's auto loot only knows kinds of things, so
+  it then picks up all trade goods.
 - For BoEs you can say from which to which item level they're saved. And if you have Enchanting, "Disenchant gear" does the same for gear
   that becomes dust instead of being sold: pick how good it may be and the item levels. It waits on a list of its own, and after a fight
   the pointer has a button for the next piece. The game wants one click of yours for each, so it can't happen all by itself.
@@ -759,14 +843,13 @@ MOO'S FARM
 - Tomes: the search finds them, too. Some have a boss, then you see the chance and about how many runs that is, and Moophisto goes to the
   door. Others come from a kind of enemy, like "Mage-type enemies". Then the places are those with many creatures that look like it.
 - Affixes: pick one of your class, of your build, or one that everyone can use. You see how often it drops on each Torment, which raids and
-  dungeons have it, and the chance for any rank and for rank V. "Where" on the page Affixes, or a click on an affix of a build, opens the
-  same page. The numbers are those of Ebonhold's player guide:
-    for everyone     5% of all gear on Normal, 5% more with each Torment, 55% from Torment X on
-    for a class      1% of all gear in raids, 0.5% in Wrath dungeons, and that's one of 30. So a certain one is about 1 in 3,000, and at
-                     rank V 1 in 50,000. Every release of raids has its own. The Torment only brings more items.
-    ranks            I 40%, II 25%, III 18%, IV 11%, V 6%. Above rank I only at level 80 and on gear of item level 200 or more.
-  Two things aren't written there: which release has which affix of a class, that's my reading of their order and of the bosses that they're
-  named after, and whether all affixes are equally likely. The page takes them as if they were.
+  dungeons have it, and the chance for any rank and for rank V. "Where" on the page Affixes, or a click on an affix of a build, opens the same
+  page. The numbers are those of Ebonhold's player guide: for everyone     5% of all gear on Normal, 5% more with each Torment, 55% from
+  Torment X on for a class      1% of all gear in raids, 0.5% in Wrath dungeons, and that's one of 30. So a certain one is about 1 in 3,000,
+  and at rank V 1 in 50,000. Every release of raids has its own. The Torment only brings more items. ranks            I 40%, II 25%, III 18%,
+  IV 11%, V 6%. Above rank I only at level 80 and on gear of item level 200 or more. Two things aren't written there: which release has which
+  affix of a class, that's my reading of their order and of the bosses that they're named after, and whether all affixes are equally likely.
+  The page takes them as if they were.
 - The places and chances of the rest are from the original game's database. Ebonhold may have changed some. A question mark means that nobody
   knows.
 
@@ -780,6 +863,8 @@ MOO'S PORTALS
 - Half of your life opens a portal. Then you survive its horde for 75 seconds and stay closer than 100 yards: the pointer counts down. After
   that everybody opens a cache, and you're drained for about 15 minutes, which it shows, too. If the portal itself names another time, that
   one counts.
+- At the top right you pick where: all of the continent, the zone that you're in, or one by its name. /bull portal here and /bull portal
+  icecrown do the same.
 - Three ticks: only zones for your level, teleport to the next one by itself (with a bar and a No, and off until you want it), and all open ones
   on the world map.
 
@@ -885,6 +970,8 @@ MOO'S METER
 
 - Fights: everybody in your group, the longest bar on top. A click on somebody shows where it comes from: own skills, Echoes, affixes, pets.
   For yourself it knows your Echoes, for others it does when they have this addon, too.
+- Somebody of your group is too far away for your game to see his hits? With this addon he tells the group his own numbers, and they show up
+  as "Too far away to see". The meter also notices when the game's combat log has stopped, and brings it back.
 - The last 14 fights stay, and the last 14 against bosses. The sum of all begins at zero in every new dungeon.
 - Bars on the screen: in dungeons and raids, always, or never. Pull at the corner for more of them. A click on a bar shows that player's
   sources, a right-click goes back. /bull meter shows or hides them.
@@ -922,8 +1009,20 @@ MOOPHISTO'S TRADESMAN PANEL, PROFESSIONS AND MOORANKS
 - Professions also has "Call board": what the daily profession contracts are known to ask for, how many you have, and who can make it.
 
 
+MOO'S MEDALS
+
+- Many achievements of Ebonhold make every Soul Ash worth more, for good and for all of your characters. Here are all of them, with how much
+  each one brings, how far you are and what's still missing. The closest ones are on top, or those that bring the most.
+- A click on one says what it wants. For some there's a button that takes you to the place, or to the page that helps with it.
+- The small medal at the end of a line puts it on a list on your screen, up to eight of them. Without any it shows the five that you're closest
+  to. /bull medals list shows and hides it.
+
+
 GOOD TO KNOW
 
+- Every "Are you sure?" has a tick "Never ask this again". Your answer counts from then on, whichever button you click. The settings, on the
+  page Modules, have a button that brings all questions back. Only one has no tick: a macro from somebody else with a script in it always
+  asks, because it could do things that you don't want.
 - Players with this addon talk through MooHerd, a hidden chat channel that all of Moophisto's addons share. Its lines don't show up in your
   chat. Everybody in it can read what's shared: places of call boards, and what you play: the name of your character, its class and level,
   Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree, and what it presses in fights. That's where the list of
@@ -965,9 +1064,15 @@ COMMANDS
 /bull ranks        MooRanks,  /bull artisan  the way to a Tormented Artisan,  /bull cooldowns  what can be made again
 /bull show         the pointer, or not.  /bull arrow  an arrow instead of Moophisto,  /bull reset  puts it into the middle
 /bull where        where you are and where Moophisto points. If he ever points the wrong way, send Moophisto that line.
+/bull find orbs    finds anything: modules, settings, mounts, Echoes, builds, and answers to a question in plain words
+/bull ai           a text about your character to copy, for a question to an AI outside of the game
+/bull school       the guide to Ebonhold,  /bull new  asks again how well you know it
+/bull medals       the achievements that bring more ashes,  /bull medals list  the small list of them for your screen
+/bull farmalt      the build for a hero that farms
+/bull portal here  only the Demonic Portals of the zone that you're in,  /bull portal icecrown  only those of that one
 /bull bell         Moophisto's last messages
 /bull picker       the Echo picker,  /bull meter  the bars of the damage meter,  /bull dps  a clean test of your own damage
-/bull instances    resets all instances, and tries until it has worked
+/bull instances    resets all instances, as soon as everybody is out of them
 /bull scan Hogger  a note as soon as somebody with that name is close. The same line again takes it off
 /bull raids        which raid bosses each of your characters has looted,  /bull tradebar  the bar with your professions
 /bull timer        the timer for your ten dungeons an hour

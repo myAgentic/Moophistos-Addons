@@ -235,7 +235,7 @@ local function Menu()
 
   -- the small addon with only the timer doesn't have that
   if BN.ResetAll then
-    table.insert(list, 1, { "instances", "Reset all instances", "It tries until all of them are new. In a group only the leader can do it." })
+    table.insert(list, 1, { "instances", "Reset all instances", "In a party or raid it waits until everybody is out. Only the leader can do it." })
   end
 
   UI.Menu(timer, list)

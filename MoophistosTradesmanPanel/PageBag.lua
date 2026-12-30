@@ -142,7 +142,9 @@ local function Cell(row, index)
   cell:SetScript("OnEnter", function(self)
     local stack = self.stack
 
-    if stack then
+    if stack and stack.place == "bags" and TP.Study(self, stack.bag, stack.slot, function() Click(stack) end, format("Click: puts it into the %s.", TP.PlaceName(Goal()))) then
+      return
+    elseif stack then
       UI.ShowItem(self, stack.link or stack.key and TP.Link(stack.key), stack.place == "bags" and format("Click: puts it into the %s.", TP.PlaceName(Goal())) or format("In the %s. Click: takes it out.", TP.PlaceName(stack.place)))
     end
   end)

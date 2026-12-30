@@ -125,6 +125,7 @@ local DEFAULTS = {
   dalaran = "auto",                     -- Ctrl-T takes you to Dalaran. "auto": as long as that key does nothing else for you, "yes" or "no"
   -- Moo's Portals
   portalfit = true,                     -- only those in zones for your level
+  portalzone = "all",                   -- or "here", only those of the zone that you're in, or the number of one zone
   portaltrip = false,                   -- teleport to the next one by itself when you've survived one
   portalmap = true,                     -- all open ones are on the world map
   -- By the Tomes
@@ -157,6 +158,8 @@ local DEFAULTS = {
   gradeask = false,                     -- asks by itself as soon as the orbs are enough for the next upgrade
   tomes = true,                         -- at level 1: switch off the tomes that the build doesn't want
   tally = false,                        -- the small list with the Echoes of the build
+  medallist = false,                    -- the small list with achievements that bring more ashes
+  medalpop = true,                      -- a small popup for each new one of them
   locks = true,                         -- lock the important Echoes of the build that you follow, so that they come along into the next life
   banish = true,                        -- banish what's on the never list
   special = false,                      -- ask about a specialization, an Echo from the memory, and three that are never wanted

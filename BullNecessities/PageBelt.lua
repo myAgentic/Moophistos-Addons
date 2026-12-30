@@ -355,7 +355,7 @@ local function Destroy(one)
     return
   end
 
-  UI.Ask(format("Destroy %s gear from now on?", string.lower(one[2])), "It's gone before you've seen it, with its affix. Only what binds when it's picked up still comes into your bags." .. (one[1] == 1 and
+  UI.Ask({ "destroygear", format("Destroy %s gear from now on?", string.lower(one[2])) }, "It's gone before you've seen it, with its affix. Only what binds when it's picked up still comes into your bags." .. (one[1] == 1 and
     "\n\nWhite things that you loot by hand are destroyed, too." or ""), "Destroy it", function() Belt.SetAction(one[1], Belt.DESTROY) end, "Keep it", true)
 end
 

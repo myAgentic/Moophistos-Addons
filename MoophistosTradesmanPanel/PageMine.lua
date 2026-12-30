@@ -159,8 +159,8 @@ local function BuildPast(page)
   mine.log = UI.List(lines, 1, -23, TP.WIDE - 2, 15, 18, { { 25, 226 }, { 261, 170 }, { 423, 80, "RIGHT" }, { 509, 84, "RIGHT" }, { 597, 55, "RIGHT" } }, function(row, one)
     Icon(row, one)
     row.text[1]:SetText(Name(one) .. (one.count > 1 and " x" .. one.count or ""))
-    row.text[2]:SetText(WORDS[one.kind] .. (one.other ~= "" and format(" %s %s", one.kind == "s" and "to" or "from", one.other) or ""))
-    row.text[3]:SetText(one.copper > 0 and one.count > 0 and TP.Money(one.copper / one.count) or "")
+    row.text[2]:SetText(WORDS[one.kind] .. (one.fresh and UI.GREY .. ", gold comes by mail|r" or one.other ~= "" and format(" %s %s", one.kind == "s" and "to" or "from", one.other) or ""))
+    row.text[3]:SetText(one.copper > 0 and one.count > 0 and (one.fresh and UI.GREY .. "about|r " or "") .. TP.Money(one.copper / one.count) or "")
     row.text[4]:SetText(one.copper > 0 and (one.kind == "s" and UI.GREEN .. "+|r" or UI.RED .. "-|r") .. TP.Money(one.net) or "")
     row.text[5]:SetText(UI.GREY .. gsub(TP.Ago(one.when), " ago$", "") .. "|r")
   end, function(one) TP.BuyThis(one.name) end)
@@ -283,7 +283,9 @@ local function BuildMine(page)
 
   mine.back = UI.Quiet(UI.Push(foot, "Take it back", 7, -7, 130, TakeBack))
   mine.open = UI.Push(foot, "Open the auction house", 7, -7, 170, TP.OpenAuction)
-  mine.hint = UI.Label(foot, "GameFontHighlightSmall", 148, -6, 520)
+  mine.hint = UI.Label(foot, "GameFontHighlightSmall", 148, -6, 350)
+  mine.vend = UI.Quiet(UI.Push(foot, "", TP.WIDE - 160, -7, 152, TP.Returns.Click))
+  UI.Tip(mine.vend, "Expired auctions to a vendor", "What nobody wanted comes out of your mailbox and goes to a vendor. You see everything before it's sold, and you can say that this happens by itself from now on.")
 end
 
 local function RefreshMine()
@@ -318,14 +320,34 @@ local function RefreshMine()
   UI.Show(mine.back, there)
   UI.Show(mine.open, not there and TP.Owns("auction"))
   UI.Enable(mine.back, chosen and not chosen.sold)
+
+  local words, can = TP.Returns.Words()
+
+  mine.vend:SetText(words)
+  UI.Enable(mine.vend, can)
   mine.hint:SetText(chosen and chosen.state == "under" and "Somebody is cheaper. Taking it back costs you the deposit, so it's often "
     .. "better to wait: the cheaper ones may be gone soon." or there and #list > 0 and "Pick one to take it back." or "")
 end
 
--- which of the three shows, for whoever opens the page with a wish: "now", "past" or "items"
-function TP.ShowPast(which)
-  shown = which
+-- which of the three shows, for whoever opens the page with a wish: "now", "past" or "items". kind: of the past only this, "sold", "bought" or "back"
+function TP.ShowPast(which, kind)
+  shown, what = which, kind or what
+
+  if kind then
+    text = ""
+
+    if mine.input then
+      mine.input:SetText("")
+    end
+  end
+
   TP.Changed()
+end
+
+TP.Lines.mine = function()
+  local count, copper = TP.SoldToday()
+
+  return count > 0 and format("%d sold today, %s", count, TP.Coins(copper)) or "What's up, and what has sold"
 end
 
 TP.Page({

@@ -774,7 +774,7 @@ local function Sift(event, text, ...)
 
   local gone = false
 
-  filtering = true
+  filtering, MooHerd.asking = true, true
 
   for _, filter in ipairs(filters) do
     local ok, hide, words = false, nil, nil
@@ -784,13 +784,15 @@ local function Sift(event, text, ...)
     end
 
     if ok and hide then
+      -- like the game: after a no it doesn't ask the others any more
       gone = true
+      break
     elseif ok and type(words) == "string" and words ~= "" then
       text = words
     end
   end
 
-  filtering = false
+  filtering, MooHerd.asking = false, nil
 
   return not gone and text or nil
 end

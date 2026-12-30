@@ -217,7 +217,7 @@ local function Take(own)
     return Go()
   end
 
-  UI.Ask("This macro runs code", BN.Speak("The red lines are a little program, and it can do things that you don't see, like mailing or deleting something. Only add it when you trust %s and know what it does.",
+  UI.Ask({ false, "This macro runs code" }, BN.Speak("The red lines are a little program, and it can do things that you don't see, like mailing or deleting something. Only add it when you trust %s and know what it does.",
     from ~= "" and from or BN.Tongue("whoever has sent it")), "Add it all the same", Go, "Better not", true)
 end
 

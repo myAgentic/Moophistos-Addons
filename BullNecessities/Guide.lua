@@ -81,7 +81,7 @@ end
 
 -- is the first card on the screen? Nothing happens by itself until it's gone.
 function BN.GuideOpen()
-  return card ~= nil and card:IsShown() or Greets() or false
+  return card ~= nil and card:IsShown() or Greets() or BN.School.Enrolling() or false
 end
 
 -- something else has begun, so nobody needs it any more
@@ -149,7 +149,7 @@ end
 -- somebody has been through all of it
 function BN.Toured()
   BN.db.tour = "done"
-  UI.Ask("That was the tour", "The next one to take is \"How builds work\": 24 short steps, and everything else hangs on it. You can also do that later, with the button \"Walkthrough\" at the top of each window.",
+  UI.Ask({ false, "That was the tour" }, "The next one to take is \"How builds work\": 24 short steps, and everything else hangs on it. You can also do that later, with the button \"Walkthrough\" at the top of each window.",
     "How builds work", function()
       first = false
       BN.Tour:Start("builds")
@@ -202,6 +202,14 @@ BN.Start(function()
   BN.Every(1, function()
     if GetTime() - loggedAt <= 5 or UnitAffectingCombat("player") then
       return
+    elseif BN.opt.first and not BN.School.Mode() then
+      -- the very first start: Moo School asks what somebody needs. Everything else comes after that, or not at all.
+      if not (IsInInstance() or UI.Asking() or BN.GuideOpen() or BN.Echoes.Choice()) then
+        BN.School.Enrol()
+      end
+    elseif asks and (BN.School.Mode() == "bit" or time() - (BN.db.touredAt or 0) <= AGAIN) then
+      -- somebody who learns it bit by bit doesn't want to see all of it at once
+      asks = false
     elseif asks and not (IsInInstance() or UI.Asking() or BN.GuideOpen() or BN.Tour:On() or BN.Echoes.Choice()) then
       asks = false
       BN.AskTour()

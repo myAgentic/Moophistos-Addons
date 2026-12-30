@@ -402,6 +402,8 @@ end
 BN.Start(function()
   startedAt = GetTime()
   ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", Filter)
+  -- before Ebonhold's own one, which looks for web addresses in every line and takes very long for a code, see Herd.lua
+  MooHerd:Front("CHAT_MSG_CHANNEL", Filter)
 
   for _, event in ipairs({ "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN", "CHAT_MSG_CHANNEL_LEAVE",
     "CHAT_MSG_CHANNEL_LIST" }) do

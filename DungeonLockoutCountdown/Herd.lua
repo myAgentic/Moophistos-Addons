@@ -24,7 +24,7 @@
 -- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 8
+local VERSION = 9
 
 local old = _G.MooHerd
 
@@ -557,6 +557,59 @@ end
 
 local function Ours(channel, name)
   return lower(name or "") == lower(CHANNEL) or gsub(lower(channel or ""), "^%d+%.%s*", "") == lower(CHANNEL)
+end
+
+-- The game asks every chat filter about every line of every channel, once for each chat window, also when none of them shows that channel. It only finds out after that. And Ebonhold's own chat looks for web
+-- addresses in there: with 22 patterns on every line that has a dot in it, and on a long code without a space each of them compares every letter with all of the others. That's a hundredth of a second for one line
+-- and one window. The game stutters, and for some players it crashes right in the middle of it (Wow.exe at 00852A91, "Current Addon: ProjectEbonhold", "Current Addon function: gsub"). So the filter that throws
+-- our own lines away has to come before all others, and it also takes the long codes of other addons, where the window wouldn't show them anyway.
+local CODE = 60                         -- a word of so many letters is a code
+
+local function Code(text)
+  for word in string.gmatch(text or "", "%S+") do
+    if #word >= CODE then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- does this chat window show that channel? The game asks the same, see ChatFrame_MessageEventHandler.
+local function Shows(window, name, zone)
+  if type(window) ~= "table" or type(window.channelList) ~= "table" then
+    return true
+  end
+
+  for index, one in pairs(window.channelList) do
+    if lower(tostring(one)) == lower(name or "") or (tonumber(zone) or 0) > 0 and type(window.zoneChannelList) == "table" and window.zoneChannelList[index] == zone then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- herd.asking: Moo Chat asks the filters by itself, for channels that no window of the game shows
+local function Sieve(window, _, text, _, _, where, _, _, zone, _, name)
+  return Ours(where, name) or not herd.asking and Code(text) and not Shows(window, name, zone)
+end
+
+-- puts a chat filter before all others. Those that are put in later come behind it.
+function herd:Front(event, filter)
+  local list = ChatFrame_GetMessageEventFilters and ChatFrame_GetMessageEventFilters(event)
+
+  if type(list) ~= "table" or list[1] == filter then
+    return
+  end
+
+  for index, one in ipairs(list) do
+    if one == filter then
+      table.remove(list, index)
+      table.insert(list, 1, filter)
+      return
+    end
+  end
 end
 
 local function Letters()
@@ -1718,9 +1771,12 @@ frame:SetScript("OnEvent", function(_, event, ...)
   if event == "PLAYER_LOGIN" then
     startedAt = GetTime()
 
-    for _, one in ipairs({ "CHAT_MSG_CHANNEL", "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST" }) do
+    for _, one in ipairs({ "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST" }) do
       ChatFrame_AddMessageEventFilter(one, function(_, _, _, _, _, where, _, _, _, _, whose) return Ours(where, whose) end)
     end
+
+    ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", Sieve)
+    herd:Front("CHAT_MSG_CHANNEL", Sieve)
   elseif event == "CHAT_MSG_CHANNEL" then
     Hear(...)
   elseif event == "CHAT_MSG_CHANNEL_LEAVE" then
@@ -1767,6 +1823,8 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 
   if slow >= 1 then
     slow = 0
+    -- another addon may have put one before it
+    herd:Front("CHAT_MSG_CHANNEL", Sieve)
 
     if next(addons) then
       Safe(Work)

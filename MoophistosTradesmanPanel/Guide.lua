@@ -56,8 +56,8 @@ local CARDS = {
     .. "A plus means that you can get it for gold.", "home", "around" },
   { "DP market", "*Coin", "Donation Points for gold: say how many you'd spend for others and what one costs, or request what you "
     .. "need from Ebonhold's shop. The same click says it in the world chat, because the rules want exact prices in public.\n\nWhen both have said yes, the seller buys it on the website, with the help of the |cffffd100shopping "
-    .. "list|r. Then you meet. |cffffd100TP to Dalaran|r on that page takes you there.\n\nThe panel writes down what you've agreed on. The GMs "
-    .. "punish whoever breaks a deal. |cffffd100Report|r prepares the ticket, and reviews show who can be trusted.",
+    .. "list|r. Then you meet. |cffffd100TP to Dalaran|r on that page takes you there.\n\nThe panel writes down what you've agreed on. If somebody "
+    .. "scams you, |cffffd100Report|r prepares the ticket for the GMs, and reviews show who can be trusted.",
     "market", "dpbuy" },
   { "Sell", "INV_Misc_Bag_10", "Click a thing in |cffffd100My bags|r. You see what it brings, after the fee, and whether a vendor pays more. The price is "
     .. "filled in, and one click posts it.\n\n|cffffd100My auctions|r shows whether somebody is cheaper. |cffffd100Clean up|r goes through everything that "
@@ -75,8 +75,8 @@ local CARDS = {
     .. "anything, so they don't show up.\n\nPick a kind at the left, or type a name. |cffffd100Not known yet|r shows what this character can still learn."
     .. "\n\nBuy the cheapest thing that has it on it. The anvil takes it out for 1,000g and puts it on your own gear for 200g.", "affixes", "affix" },
   { "Quest items", "INV_Misc_Note_02", "Here is what your daily and weekly call board contracts still need.\n\nEvery line has its own "
-    .. "|cffffd100Max price|r. |cffffd100Lasso Quest Items|r then holds everything ready that's cheap enough, one after the other. You just "
-    .. "click, until nothing is missing.\n\nTake the contracts from the board first, or the panel can't know what they want.", "quests", "quest" },
+    .. "|cffffd100Max price|r. At the auction house |cffffd100Buy all|r gets the cheapest ones up to those prices, with one click and without a question. "
+    .. "Only the finished things, never the materials for them.\n\n|cffffd100Lasso Quest Items|r waits for what nobody sells for that right now.", "quests", "quest" },
   { "Professions", "Trade_Alchemy", "Press |cffffd100Read my professions|r once. Then all of your recipes are in one list, with what they cost and what they bring.\n\nPut what you want "
     .. "to make into the |cffffd100queue|r, from as many professions as you like. It gets the materials out of your banks, throws a lasso for the rest, and |cffffd100Craft next|r makes one thing "
     .. "after the other.", "crafts", "crafts" },

@@ -49,7 +49,8 @@ function BN.Pages()
   local list = {}
 
   for _, page in ipairs(order) do
-    list[#list + 1] = BN.Switch.On(page.name) and page or nil
+    -- somebody who learns it bit by bit only sees those whose time has come, see School.lua
+    list[#list + 1] = BN.Switch.On(page.name) and not BN.School.Holds(page.name) and page or nil
   end
 
   return list
@@ -61,7 +62,14 @@ local function Usual()
     return last
   end
 
-  local first = BN.Pages()[1]
+  local first
+
+  -- the school is only the first one for those who want to learn
+  for _, page in ipairs(BN.Pages()) do
+    if not first and (page.name ~= "school" or BN.School.Mode() and BN.School.Mode() ~= "off") then
+      first = page
+    end
+  end
 
   return first and first.name or "settings"
 end
@@ -311,7 +319,12 @@ function BN.OpenPage(name, more)
 
   if not BN.ready or BN.Switch.Blocks(page.name, function() BN.OpenPage(page.name, more) end) then
     return
-  elseif not (page.go and page.go(more)) then
+  end
+
+  -- whoever opens it wants to have it
+  BN.School.Join(page.name)
+
+  if not (page.go and page.go(more)) then
     local window = Room(BN.opt.overview and not page.big and "all" or page.name)
 
     window:Show()
@@ -493,11 +506,15 @@ function BN.LayoutDoors()
     far = math.floor((LAST - TOP - more) / math.max(1, count))
   end
 
+  if rooms.all and rooms.all.torment then
+    UI.Show(rooms.all.torment, not BN.School.Holds("torment"))
+  end
+
   for _, page in ipairs(order) do
     local tab = page.tab
 
     if tab then
-      local on = BN.Switch.On(page.name)
+      local on = BN.Switch.On(page.name) and not BN.School.Holds(page.name)
       -- a gap of two pixels, and with many of them only one
       local plus = page.second and more or 0
       local high = far - (far > 26 and 2 or 1) + plus
@@ -699,12 +716,15 @@ function Make(key)
     window.dots = BN.Modules.Dots(body, at, -9, 22)
   end
 
+  at = at - 6 - 22
+  window.seek = BN.Seek.Button(body, at, -9, 22)
+
   at = at - 6 - WALK
   window.walk = UI.Button(body, "Walkthrough", at, -9, WALK, function() BN.Tour:Menu(window.page) end, "plain", 22)
   UI.Tip(window.walk, "Walkthrough", "Moophisto shows you this page step by step, or any other one.")
 
   if all then
-    window.face = UI.Face(window, 320, 8, "Click me, and I explain how everything works.", function() BN.ShowGuide() end)
+    window.face = UI.Face(window, 320, -10, "Click me, and I explain how everything works.", function() BN.ShowGuide() end)
     MakeDoors(body)
     window.less = UI.Button(body, "One module at a time", 10, 16 - HEIGHT, MENU, function() BN.SetOverview(false) end, "quiet", 13)
     UI.Tip(window.less, "One module at a time", "Every module gets a simple window of its own, without this menu. The small bar opens them, and several can be open at once.")
@@ -894,15 +914,20 @@ end
 
 local HELP = {
   { "", "opens and closes the window" },
+  { "find", "finds anything: modules, settings, mounts, Echoes, builds, and answers. /bull find how do I get orbs" },
+  { "ai", "a text about your character to copy, for a question to an AI outside of the game" },
   { "route", "begins Moo's Routes here, or ends it" },
   { "level", "begins Moovelong, or ends it" },
+  { "school", "the guide to Ebonhold, by topic. /bull school torment opens the one about Torment" },
+  { "new", "asks you again how well you know Ebonhold, and how you want to learn it" },
   { "after", "what to do after level 80, a guide by Redox with your own numbers" },
+  { "farmalt", "the build for a hero that farms: Lifeburn first, and no tomes needed" },
   { "next", "goes on to the next place" },
   { "stop", "stops everything that it does for you" },
   { "where", "says where you are and where Moophisto points" },
   { "farm", "shows where to get cloth, ore, herbs and tomes. /bull farm silk looks for silk" },
   { "frost", "leads you to Frostveil Gifts and Presents, or stops that" },
-  { "portal", "leads you to the nearest open Demonic Portal, or stops that" },
+  { "portal", "leads you to the nearest open Demonic Portal, or stops that. /bull portal here stays in the zone that you're in, /bull portal icecrown only goes to that one" },
   { "map", "shows the map over the screen in dungeons and raids, or hides it. /bull map reset puts it back into the middle" },
   { "ranks", "opens MooRanks, for guild leaders and officers" },
   { "artisan", "shows how to become a Tormented Artisan" },
@@ -924,6 +949,7 @@ local HELP = {
   { "friends", "opens your friends and your guild, with what each of them plays" },
   { "moomog", "opens your looks: try them on, put them on, save outfits" },
   { "raids", "which raid bosses each of your characters has looted this week" },
+  { "medals", "the achievements that bring you more ashes. /bull medals list puts the closest ones on your screen" },
   { "mine", "opens the list of your Echoes, to lock, swap or look at them" },
   { "ash", "opens the map of the ash tree, to pick what you want next" },
   { "undo", "brings back the build that you've deleted last" },
@@ -939,7 +965,7 @@ local HELP = {
   { "show", "brings the pointer back, or hides it" },
   { "arrow", "takes a simple arrow instead of Moophisto, or brings him back" },
   { "reset", "puts the pointer back into the middle" },
-  { "instances", "resets all instances, and tries until it has worked" },
+  { "instances", "resets all instances, as soon as everybody is out of them" },
   { "picker", "the Echo picker in a small window" },
   { "macros", "your macros, to share one of them in the chat" },
   { "meter", "shows the bars of the damage meter, or hides them" },
@@ -952,8 +978,15 @@ local HELP = {
   { "help", "shows how everything works, and this list" },
 }
 
+BN.HELP = HELP
+
 local COMMANDS = {
   [""] = BN.Toggle,
+  find = function(rest) BN.Seek.Open(rest) end,
+  search = function(rest) BN.Seek.Open(rest) end,
+  ai = function(rest)
+    BN.UI.CodeBox("For an AI outside of the game", "The game can't talk to an AI. Copy this with Ctrl-C and paste it into Claude, ChatGPT or any other one. Your question and your character are in it, but no names.", BN.Seek.Paper(rest))
+  end,
   route = function()
     if BN.Routes.On() then
       BN.SetMode(nil)
@@ -969,6 +1002,9 @@ local COMMANDS = {
     end
   end,
   after = function() BN.OpenPage("level", "after") end,
+  farmalt = function() BN.TomesFarm() end,
+  school = function(rest) BN.OpenPage("school", rest and rest ~= "" and (BN.School.Find(rest)) or nil) end,
+  new = function() BN.School.Enrol() end,
   next = function() BN.SkipNow() end,
   walk = function() BN.Tour:Menu(last) end,
   tour = function() BN.TakeTour() end,
@@ -976,6 +1012,13 @@ local COMMANDS = {
   mine = function() BN.OpenPage("echoes") end,
   moomog = function() BN.OpenPage("moomog") end,
   raids = function() BN.OpenPage("raids") end,
+  medals = function(rest)
+    if rest == "list" then
+      BN.Medals.Show(not BN.opt.medallist)
+    else
+      BN.OpenPage("medals")
+    end
+  end,
   friends = function() BN.OpenPage("friends") end,
   guild = function() BN.OpenPage("friends", "guild") end,
   undo = function()
@@ -1113,8 +1156,18 @@ local COMMANDS = {
       BN.Frost.Begin()
     end
   end,
-  portal = function()
-    if BN.Portals.On() then
+  portal = function(rest)
+    local pick = BN.Portals.Named(rest)
+
+    if pick then
+      BN.Portals.Choose(pick)
+
+      if not BN.Portals.On() then
+        BN.Portals.Begin()
+      end
+    elseif rest and rest ~= "" then
+      BN.Say(BN.Speak("There are no portals in \"%s\" on this continent. Try /bull portal here, or the name of a zone.", rest))
+    elseif BN.Portals.On() then
       BN.SetMode(nil)
     else
       BN.Portals.Begin()

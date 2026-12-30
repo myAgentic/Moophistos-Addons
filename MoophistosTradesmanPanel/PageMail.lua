@@ -55,7 +55,7 @@ end
 
 -- letters from support are read by somebody, perhaps. So they only go after a question.
 local function AskSupport(what, count, inside)
-  UI.Ask(count == 1 and "Empty this letter and throw it away?" or format("Empty %d letters and throw them away?", count), format("%s\n\nThen %s from support %s gone, with "
+  UI.Ask({ "support", count == 1 and "Empty this letter and throw it away?" or format("Empty %d letters and throw them away?", count) }, format("%s\n\nThen %s from support %s gone, with "
     .. "everything that's written in %s. What doesn't fit into your bags stays, and so does its letter.", inside ~= "" and format("You get %s.", inside) or "There is nothing in "
     .. (count == 1 and "it" or "them") .. ".", count == 1 and "the letter" or "the letters", count == 1 and "is" or "are", count == 1 and "it" or "them"), "Take and throw away",
     function() TP.CollectMail(what) end)
@@ -100,7 +100,7 @@ local function Pay(one)
   local dear = house and one.cod > house * 1.2
   local deal = Deal(one)
 
-  UI.Ask("Pay for this mail?", format("%s sends you %s%s%s for %s.%s%s%s", one.sender, one.link and TP.Picture((TP.Key(one.link))) or "", one.link or one.title,
+  UI.Ask({ false, "Pay for this mail?" }, format("%s sends you %s%s%s for %s.%s%s%s", one.sender, one.link and TP.Picture((TP.Key(one.link))) or "", one.link or one.title,
     one.count > 1 and " x" .. one.count or "", TP.Exact(one.cod), one.more > 0 and format("\n\nThere are %d more things in it.", one.more) or "", deal
     and one.count < deal.count and format("\n\n%sOnly %d of the %d that you've agreed on!|r", UI.RED, one.count, deal.count) or "", house
     and format("\n\n%sAt the auction house that costs about %s.%s", dear and UI.ORANGE or "", TP.Coins(house), dear and "|r" or "") or ""), "Pay it", function()
@@ -250,6 +250,9 @@ local function Build(page)
     return "The game only hands out 50 mails at a time, and the next ones a minute after the last list. After a reload of the interface it does that right away.\n\n"
       .. (TP.Owns("mail") and "I open your mailbox again and go on by myself." or "Click on the mailbox after that, and I go on by myself.")
   end)
+  -- what nobody wanted goes to a vendor, see Returns.lua
+  view.vend = UI.Quiet(UI.Push(view.bar, "", TP.WIDE - 338, -13, 152, TP.Returns.Click))
+  UI.Tip(view.vend, "Expired auctions to a vendor", "Takes everything out of your expired auctions, shows what a vendor pays for it, and sells it with one more click. In that window you can also say that this happens by itself from now on.")
   TP.Letter.Build(page)
 end
 
@@ -273,6 +276,11 @@ end
 local function RefreshBar(box, work, wait)
   local bar, one = view.bar, box and (kind == "all" and box or box.kinds[kind])
   local picture = "Interface\\Icons\\INV_Letter_15"
+  local words, can = TP.Returns.Words()
+
+  view.vend:SetText(words)
+  UI.Show(view.vend, not work and (kind == "back" or kind == "all" and can and (TP.AtMail() or TP.Returns.Count() > 0)))
+  UI.Enable(view.vend, can)
 
   if work then
     view.most = max(view.most or 1, box and box.todo or 0, 1)
@@ -399,7 +407,7 @@ TP.Page({
   refresh = Refresh,
   show = function() TP.Letter.Show() end,
   hide = function() TP.Letter.Hide() end,
-  parts = function() return { all = view.all, money = view.money, box = view.box, kinds = { view.page, 0, 2, TP.WIDE, 24 }, take = view.take } end,
+  parts = function() return { all = view.all, money = view.money, box = view.box, kinds = { view.page, 0, 2, TP.WIDE, 24 }, take = view.take, vend = view.vend } end,
   news = function()
     local box = TP.Mailbox()
     local count = box and box.ready + box.behind or 0

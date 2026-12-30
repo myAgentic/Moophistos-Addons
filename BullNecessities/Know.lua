@@ -28,6 +28,30 @@ local ALONE = 75                        -- so many percent of the best players h
 local LIKED = 3                         -- so many likes are as good as it gets
 -- What an Echo is worth for the build that's put together here, when hardly anybody of the class has shared one: what builds of other classes with the same
 -- kind of role have, too, the stats that the best players of the class wear, and the skills of the tree that people usually play
+-- For a hero that only farms: kill many small creatures quickly, and be quickly at the next ones. None of these is behind a tome, so everybody can have them from level 1 on.
+-- group -> { points, how many stacks of it, 0 = as many as come }
+local QUICK = {
+  [70] = { 100, 1 },                    -- Lifeburn: a lot of haste for a bit of your life. It always comes first, and it's locked (Moophisto's order, December 30, 2026).
+  [101] = { 12, 8 },                    -- Swift Step: quicker on your feet
+  [50] = { 11, 0 },                     -- Immolation Aura: burns everything around you
+  [225] = { 10, 8 },                    -- Tempest Vortex: pulls them together and hits them
+  [95] = { 10, 1 },                     -- Storm Conductor: a chain of lightning through all of them
+  [170] = { 10, 1 },                    -- Battle Tempo: with each kill your abilities come back sooner
+  [252] = { 8, 8 },                     -- Toxic Phials: pools of poison around you
+  [143] = { 8, 8 },                     -- Scorched Path: burns what runs after you
+  [189] = { 7, 1 },                     -- Overtime Conversion: a kill hurts the others, too
+  [62] = { 7, 5 },                      -- Opening Split: hits one more
+  [81] = { 7, 1 },                      -- Second Edge: so do your melee attacks
+  [36] = { 6, 1 },                      -- First Strike: twice the damage at the beginning of a fight
+  [158] = { 6, 1 },                     -- Rolling Momentum: more damage while you move
+  [107] = { 6, 5 },                     -- Warm-Blooded: gives you back what Lifeburn takes
+  [18] = { 5, 1 }, [173] = { 5, 1 }, [103] = { 5, 1 }, [32] = { 5, 1 }, -- Chronoboost, Sudden Insight, Temporal Flow, Energy Overflow: everything goes quicker
+  [69] = { 4, 10 },                     -- Quick Hands: more haste
+  [16] = { 4, 2 },                      -- Cavalry Instincts: quicker on your mount
+}
+-- These are no good for that: they want you to stand still or to stay with one enemy. true: not at all, it makes you slow.
+local SLOW = { [175] = true, [64] = 7, [169] = 8, [38] = 5 }
+
 local OTHERS, WEARS, PRESSES = 6, 0.4, 1.5
 -- What counts for the two ratings, out of 10: what it has really done, whether others of the class use the same Echoes, too, and whether its Echoes are made
 -- for that. All of it only as far as it's a whole run.
@@ -1028,11 +1052,12 @@ end
 -- Puts a build together for somebody who doesn't want to choose: the Echoes that most of the others have, first of all those that are easy to get,
 -- filled up with Echoes for the role that need no tome. Stats, armor and gear are those of the highest ranked players of the class, talents the
 -- most used ones, as far as somebody has told them. It says no glyphs, the tab shows what others have in. stats: go by these, and not by the ones of the best players.
-function Know.Make(class, role, stats)
+-- farm: the one for a hero that only farms, see above. Builds that are good at it count more, and none of its Echoes needs a tome.
+function Know.Make(class, role, stats, farm)
   class = class or BN.class
 
   local _, _, all = Know.List(class, true)
-  local build = { name = "Moophisto's pick", class = class, role = role, goal = "level", echoes = {}, never = {}, affixes = {}, stats = {} }
+  local build = { name = farm and "Farm alt" or "Moophisto's pick", class = class, role = role, goal = farm and "farm" or "level", echoes = {}, never = {}, affixes = {}, stats = {} }
   local points, order, builds = {}, {}, 0
 
   build.role = role or Usual(class)
@@ -1045,22 +1070,27 @@ function Know.Make(class, role, stats)
   local others = Theirs(class, role)
   local mine, foreign = BN.Skills.Words(class, role)
 
+  local weight = 0
+
   for _, one in ipairs(all.list) do
-    builds = builds + 1
+    -- how much this one has to say
+    local says = farm and max(0.1, ((one.farm or 0) - 3.5) / 2) or 1
+
+    builds, weight = builds + 1, weight + says
 
     -- a build for another role only counts a little
     for group, count in pairs(one.groups) do
       local now = points[group] or { 0, 0, 0 }
 
       points[group] = now
-      now[1], now[2], now[3] = now[1] + (one.role == role and 1 or 0.25), max(now[2], count), now[3] + 1
+      now[1], now[2], now[3] = now[1] + (one.role == role and 1 or 0.25) * says, max(now[2], count), now[3] + 1
     end
   end
 
   for _, echo in ipairs(Echoes.All(class).list) do
     local now = points[echo.group]
     local ease = Ease(echo, class == BN.class)
-    local worth = (now and now[1] / max(1, builds) * 10 or 0) + (Echoes.InFamily(echo, role) and 2 or 0) + echo.best * 0.4
+    local worth = (now and now[1] / max(1, weight) * 10 or 0) + (Echoes.InFamily(echo, role) and 2 or 0) + echo.best * 0.4
     local share = others[echo.group] or 0
 
     -- with a few builds of the class these say more, and with none this is all that there is
@@ -1083,8 +1113,18 @@ function Know.Make(class, role, stats)
 
     worth = worth + min(2, presses) * PRESSES - (elsewhere and 2 * PRESSES or 0)
 
+    local quick = farm and QUICK[echo.group]
+
+    if quick then
+      worth = worth + quick[1]
+      order[#order + 1] = { echo, worth, min(quick[2], echo.stacks) }
+    elseif farm then
+      -- somebody who farms doesn't want to look for tomes first
+      if ease == 1 and (now or share > 0 or Echoes.InFamily(echo, role)) and SLOW[echo.group] ~= true then
+        order[#order + 1] = { echo, worth - (SLOW[echo.group] or 0), now and now[2] > 1 and min(now[2], echo.stacks) or 0 }
+      end
     -- what a few of them have even though its tome is rare stays on the list, further down
-    if ease > 0 and (now or share > 0 or Echoes.InFamily(echo, role)) or now and now[3] > 1 then
+    elseif ease > 0 and (now or share > 0 or Echoes.InFamily(echo, role)) or now and now[3] > 1 then
       order[#order + 1] = { echo, worth * (ease == 1 and 1 or ease == 0.5 and 0.7 or 0.4), now and now[2] > 1 and min(now[2], echo.stacks) or 0 }
     end
   end
@@ -1099,6 +1139,10 @@ function Know.Make(class, role, stats)
 
   for index = 1, min(WISHES, #order) do
     build.echoes[index] = { g = order[index][1].group, n = order[index][3], q = 0 }
+  end
+
+  if farm and build.echoes[1] then
+    build.echoes[1].k = true            -- the mark that it's locked before all others, see Locks.lua
   end
 
   if top then
@@ -1125,6 +1169,10 @@ function Know.Make(class, role, stats)
 
   build.note = format("%sEchoes without rare tomes%s.", builds > 0 and format("From %s of this class, ", BN.Plural(builds, "build")) or "A guess, because nobody of this class has shared a build yet: ", top and format(", gear and stats of %s", BN.Plural(
     top.count, "top player")) or "")
+
+  if farm then
+    build.note = "For a hero that farms: many small creatures quickly, and quickly on to the next ones. Lifeburn comes first and is locked for the next life. None of its Echoes needs a tome."
+  end
 
   return BN.Mend(build), builds, top
 end
@@ -1234,7 +1282,7 @@ function Know.Offer()
   local build, one, why = Know.Default(BN.class)
   local name = one and BN.Speak("%s by %s", build.name, one.by or "?") or build.name
 
-  BN.UI.Ask("You have no build yet", format("With a build I know which Echoes to take when you level up. My pick for you: %s%s|r%s\n\n%s\n\nYou can change it at any time on the page By the Tomes.", BN.UI.GOLD, name, one
+  BN.UI.Ask({ "nobuild", "You have no build yet", offer = true }, format("With a build I know which Echoes to take when you level up. My pick for you: %s%s|r%s\n\n%s\n\nYou can change it at any time on the page By the Tomes.", BN.UI.GOLD, name, one
     and format(", Moo rating %s of 10", one.moo) or "", why), "Take that one", function()
       BN.Follow(BN.AddBuild(build))
       BN.Say("You follow %s. %s", build.name, BN.opt.echoes and "I take its Echoes for you when you level up." or "The pointer says which Echo to pick.")

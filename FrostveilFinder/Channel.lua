@@ -1064,6 +1064,8 @@ end
 function FF.StartChannel()
   startedAt = GetTime()
   ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", FilterChat)
+  -- before Ebonhold's own one, which looks for web addresses in every line and takes very long for a code, see Herd.lua
+  MooHerd:Front("CHAT_MSG_CHANNEL", FilterChat)
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", FilterSystem)
 
   for _, event in ipairs({ "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN",

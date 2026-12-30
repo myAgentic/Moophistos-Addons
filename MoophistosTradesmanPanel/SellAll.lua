@@ -5,7 +5,24 @@
 local _, TP = ...
 
 local max = math.max
-local format = string.format
+local format, match = string.format, string.match
+
+-- Raw materials: what somebody first has to make something of. These kinds of trade goods, by their names and by their places in the game's own list for other languages. Bolts, bars and the like belong to the
+-- same kinds, but somebody has already worked on them, so they aren't raw any more.
+local RAW, PLACES = { Elemental = true, Cloth = true, Leather = true, ["Metal & Stone"] = true, Meat = true, Herb = true, Enchanting = true }, 7
+local REFINED, UNCUT = {}, {}
+
+for id in string.gmatch("2996 2997 4305 4339 14048 14342 21840 21842 21844 21845 24271 24272 41510 41511 41593 41594 41595 195007 2840 2841 3576 2842 3575 3577 3859 3860 6037 12359 12655 12360 11371 17771 23445 23446 23447 23448 "
+  .. "23449 23573 35128 36916 36913 37663 41163 195001 195002 195003 195005 195009 195010 3470 3478 3486 7966 12644 15407 15409 12810 23571 23793 38425 4231 4233 4236 8172", "%d+") do
+  REFINED[tonumber(id)] = true
+end
+
+for id in string.gmatch("774 818 1210 1206 1705 1529 3864 7909 7910 12361 12799 12800 12364 12363 23077 21929 23079 23107 23112 23117 23436 23437 23438 23439 23440 23441 32227 32228 32229 32230 32231 32249 25867 25868 36917 36918 "
+  .. "36919 36920 36921 36922 36923 36924 36925 36926 36927 36928 36929 36930 36931 36932 36933 36934 41266 41334", "%d+") do
+  UNCUT[tonumber(id)] = true
+end
+
+local goods, kinds                      -- what trade goods and their kinds are called in this language
 
 local hands = {}                        -- what could be worth keeping and has a tick of your own: key -> true, until it's up for sale or not in your bags any more
 
@@ -17,6 +34,27 @@ TP.DOUBTS = { kept = "you keep it", protected = "on the Never list", own = "Ebon
 local REASONS = { kept = "You keep this one.", protected = "You've protected it with an alt-click, for Ebonhold's own scrap button.", own = "It's one of Ebonhold's own things.", better = "It's better than what you wear.",
   affix = "You don't know its affix yet.", dust = "It waits for the disenchanter.", wish = "You still need this one yourself, it's on your wishlist.", build = "You still need this one yourself, your build wants it.",
   contract = "Your contracts and your crafting queue want all of them." }
+
+-- Cloth, ore, herbs, hides, dust, uncut gems: nobody can turn those in, they want what's made of them. What a contract has ever asked for by name isn't raw.
+function TP.IsRaw(id)
+  local name, _, _, _, _, kind, sort = GetItemInfo(id)
+
+  if UNCUT[id] then
+    return true
+  elseif not name or REFINED[id] or TP.IsDaily(id) or TP.realm.wants[name] or TP.MadeBy(id) then
+    return false
+  end
+
+  if not goods then
+    goods, kinds = type(GetAuctionItemClasses) == "function" and select(6, GetAuctionItemClasses()) or "Trade Goods", {}
+
+    for index, one in ipairs(type(GetAuctionItemSubClasses) == "function" and { GetAuctionItemSubClasses(6) } or {}) do
+      kinds[one] = index <= PLACES or nil
+    end
+  end
+
+  return kind == goods and (RAW[sort] or goods ~= "Trade Goods" and kinds[sort]) and not match(name, "^Bolt of ") and not match(name, " Bar$") and true or false
+end
 
 -- Is a price good enough? What's left of it after the house's share, against what a vendor pays for the same piece.
 function TP.Pays(unit, vendor)
@@ -50,7 +88,18 @@ function TP.Marked(item, needed)
 
   local choice = TP.realm.ticks[item.key]
 
-  mark.can, mark.doubt = true, item.kept or item.count <= stays and "contract" or learner and "learner" or nil
+  -- what's better than your own gear is no doubt when you sell by hand (Moophisto's order, December 30, 2026)
+  mark.can, mark.doubt = true, item.kept ~= "better" and item.kept or item.count <= stays and "contract" or learner and "learner" or nil
+
+  -- raw materials only go when you want that, or when this one has a tick of its own
+  if not mark.doubt and not free and not TP.opt.raw and TP.IsRaw(id) then
+    mark.raw = true
+
+    if choice ~= true and not hands[item.key] then
+      mark.note = "Raw material, so it stays. With \"Raw materials, too\" below the list all of them go along, or tick only this one."
+      return mark
+    end
+  end
 
   -- a no only counts for as long as there's a doubt: more than the contracts want may go again
   if choice == "doubt" then
@@ -107,7 +156,9 @@ function TP.TickSale(item, on)
 
   hands[item.key] = on and item.mark.doubt and true or nil
 
-  if item.mark.doubt and on or on == (TP.opt.sellall and true or false) then
+  if item.mark.raw then
+    TP.realm.ticks[item.key] = on and true or nil
+  elseif item.mark.doubt and on or on == (TP.opt.sellall and true or false) then
     -- what the box at the top does anyway needs no line of its own
     TP.realm.ticks[item.key] = nil
   else
@@ -159,7 +210,7 @@ function TP.TickedSales(items)
       deposit = deposit + TP.DepositFor(TP.Vendor(item.link), TP.opt.hours, mark.count)
       unknown = unknown + (price and 0 or 1)
       doubts[#doubts + 1] = mark.ask and item or nil
-    elseif mark.can then
+    elseif mark.can and not mark.raw then
       full = false
     end
   end

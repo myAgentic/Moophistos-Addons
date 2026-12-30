@@ -1,5 +1,5 @@
 -- The history of the auction house: what you've sold and bought, for how much, and what came back. All of it comes from the mails, at the moment when their
--- gold or items are taken out, no matter whether this panel, another addon or your own hand does that.
+-- gold or items are taken out, no matter whether this panel, another addon or your own hand does that. A sale is in it earlier: from the moment when the game says that somebody has bought it.
 
 local _, TP = ...
 
@@ -110,10 +110,48 @@ local function Roll()
   TP.realm.history = rest
 end
 
+-- Sales that the game has told you about, and whose gold isn't out of the mailbox yet: { { when, name, count, copper = about what it went for }, ... }, for each of your characters
+
+local function Fresh(person)
+  person = person or TP.me
+
+  if type(person.fresh) ~= "table" then
+    person.fresh = {}
+  end
+
+  return person.fresh
+end
+
+-- its gold is here, so it isn't on its way any more. Returns when it was sold, if anybody knows.
+local function Arrived(name, copper)
+  local list, found = Fresh(), nil
+
+  for index, one in ipairs(list) do
+    if one.name == name and (not found or one.copper == copper and list[found].copper ~= copper) then
+      found = index
+    end
+  end
+
+  return found and table.remove(list, found).when or nil
+end
+
 local function Save(kind, count, copper, net, name, other, key)
   local lines = Lines()
+  local when = kind == "s" and Arrived(name, copper) or time()
+  local line = format("%d|%s|%d|%.0f|%.0f|%s|%s|%s|%s", when, kind, count, copper, net, (string.gsub(name, "|", "")), (string.gsub(other or "", "|", "")), TP.name, key or "")
+  local at = #lines + 1
 
-  lines[#lines + 1] = format("%d|%s|%d|%.0f|%.0f|%s|%s|%s|%s", time(), kind, count, copper, net, (string.gsub(name, "|", "")), (string.gsub(other or "", "|", "")), TP.name, key or "")
+  -- the lines stay in the order of their times
+  while at > 1 and #lines - at < 200 and (tonumber(match(lines[at - 1], "^%d+")) or 0) > when do
+    at = at - 1
+  end
+
+  table.insert(lines, at, line)
+
+  if at < #lines then
+    parsed = {}
+  end
+
   Roll()
   TP.Turn()
 end
@@ -133,6 +171,47 @@ local function Offer(name, buyout, count)
     Offers()[format("%s|%.0f", name, buyout)] = format("%d|%d", count or 1, time())
   end
 end
+
+-- what it was, most likely: the cheapest one of this name that's up. Returns how many pieces and the price, or nothing.
+local function Guess(name)
+  local count, copper
+
+  for id, text in pairs(Offers()) do
+    local what, buyout = match(id, "^(.*)|(%d+)$")
+    local pieces, when = match(text, "^(%d+)|(%d+)$")
+
+    pieces, buyout = tonumber(pieces), tonumber(buyout)
+
+    if what == name and pieces and buyout and time() - tonumber(when) < 2 * DAY + 3600 and (not copper or buyout / max(1, pieces) < copper / max(1, count)) then
+      count, copper = pieces, buyout
+    end
+  end
+
+  return count, copper
+end
+
+local sold                              -- how the game says that somebody has bought something of yours, as a pattern
+
+TP.On("CHAT_MSG_SYSTEM", function(text)
+  if not sold and type(_G.ERR_AUCTION_SOLD_S) == "string" then
+    sold = "^" .. string.gsub(string.gsub(_G.ERR_AUCTION_SOLD_S, "[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"), "%%s", "(.+)") .. "$"
+  end
+
+  local name = sold and TP.me and type(text) == "string" and match(text, sold)
+
+  if name then
+    local list, count, copper = Fresh(), Guess(name)
+
+    list[#list + 1] = { when = time(), name = (string.gsub(name, "|", "")), count = count or 0, copper = copper or 0 }
+
+    -- after a month its mail is gone, too
+    while #list > 200 or list[1] and time() - (tonumber(list[1].when) or 0) > 31 * DAY do
+      table.remove(list, 1)
+    end
+
+    TP.Turn()
+  end
+end)
 
 local function Pieces(name, copper)
   return tonumber(match(Offers()[format("%s|%.0f", name, copper)] or "", "^(%d+)")) or 0
@@ -272,7 +351,13 @@ local function Item(index, place)
 
     return function() Save("b", count or 1, copper, copper, name, other, key) end
   elseif sort == "back" then
-    return function() Save(word == "Expired" and "x" or "c", count or 1, 0, 0, name, "", key) end
+    return function()
+      Save(word == "Expired" and "x" or "c", count or 1, 0, 0, name, "", key)
+
+      if key and TP.Returns.Meant(word) then
+        TP.Returns.Came(key, count or 1)
+      end
+    end
   end
 end
 
@@ -344,6 +429,18 @@ function TP.History(what, days, text)
   local list, entries = {}, Entries()
   local since = days and time() - days * DAY or 0
 
+  -- what has just been sold is on top, with its gold still on its way
+  for who, person in pairs((not what or what == "s") and TP.realm.people or {}) do
+    for _, one in ipairs(type(person) == "table" and type(person.fresh) == "table" and person.fresh or {}) do
+      if type(one) == "table" and tonumber(one.when) and one.when >= since and type(one.name) == "string" and (not text or text == "" or TP.HasWord(one.name, text)) then
+        list[#list + 1] = { when = one.when, kind = "s", fresh = true, count = tonumber(one.count) or 0, copper = tonumber(one.copper) or 0, net = TP.Net(tonumber(one.copper) or 0), name = one.name,
+          small = lower(one.name), other = "", who = who, key = TP.FindKey(one.name) }
+      end
+    end
+  end
+
+  local fresh = #list
+
   for index = #entries, 1, -1 do
     local one = entries[index]
 
@@ -353,7 +450,37 @@ function TP.History(what, days, text)
     end
   end
 
+  if fresh > 0 then
+    local place = {}
+
+    for index, one in ipairs(list) do
+      place[one] = index
+    end
+
+    table.sort(list, function(a, b)
+      if a.when ~= b.when then
+        return a.when > b.when
+      end
+
+      return place[a] < place[b]
+    end)
+  end
+
   return list
+end
+
+-- what has sold since midnight: how many auctions, and what's left of it after the fee
+function TP.SoldToday()
+  local now = date("*t")
+  local from, count, copper = time() - now.hour * 3600 - now.min * 60 - now.sec, 0, 0
+
+  for _, one in ipairs(TP.History("s", 1)) do
+    if one.when >= from then
+      count, copper = count + 1, copper + one.net
+    end
+  end
+
+  return count, copper
 end
 
 -- one sum for each item, and one for all of them: { name, key, sold, average = the price for one piece, net, bought, paid, cost = what one piece has cost you, back, rate =

@@ -34,6 +34,10 @@ local DEFAULTS = {
   grey = true,                          -- sell gray items whenever a vendor opens
   junk = false,                         -- and known tomes that aren't worth an auction
   autosell = true,                      -- what's on the auto-sell list goes by itself, see AutoList.lua
+  returns = false,                      -- things from expired auctions go to a vendor by themselves, see Returns.lua
+  returnsall = false,                   -- also those that you keep or that are protected
+  returnsdear = 100,                    -- but not when others pay more gold than this for them. 0: that doesn't matter
+  autotrash = true,                     -- what's on the list of Moo Delete goes as soon as it's in the bags, see Trash.lua
   dustask = true,                       -- a small window asks for a click when there's something to disenchant
   autoaffix = true,                     -- but nothing with an affix of rank V
   autobetter = true,                    -- and nothing that's better than what one wears
@@ -55,8 +59,10 @@ local DEFAULTS = {
   all = true,                           -- a new offer or service is one of all of your characters, not only of the one that you play
   mine = false,                         -- the page Buy only shows what this character can use
   sellall = false,                      -- on the page Sell everything has a tick from the start, see SellAll.lua
+  raw = false,                          -- and raw materials, too
   allturns = true,                      -- quest items: for all turn-ins of the day, and for the profession contracts on the board that you haven't taken yet
-  wholeonly = true,                     -- and the lasso only buys them when there are enough for a whole turn-in
+  wholeonly = true,                     -- and only buys them when there are enough for a whole turn-in
+  questoffer = true,                    -- a small window offers what your contracts want when the auction house opens, see Basket.lua
   byamount = true,                      -- things that call board contracts ask for go up for sale in exactly the amount that they want, see Asks.lua
   least = 15,                           -- what's sold like that has to bring so many percent more than a vendor pays, after the fee
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
@@ -292,7 +298,7 @@ function TP.Load()
   local realm = Under(Under(db, "realms"), GetRealmName())
 
   for _, name in ipairs({ "prices", "sold", "people", "asked", "choice", "stacks", "recent", "warband", "contracts", "wares",
-    "reviews", "kin", "looks", "ticks", "binds", "held", "later" }) do
+    "reviews", "kin", "looks", "ticks", "binds", "held", "later", "mosts" }) do
     Under(realm, name)
   end
 

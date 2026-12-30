@@ -158,6 +158,17 @@ local function BuildQuestion()
   question.text:SetPoint("TOP", question.title, "BOTTOM", 0, -12)
   question.text:SetWidth(364)
 
+  local never = CreateFrame("CheckButton", "FrostveilFinderNever", question, "UICheckButtonTemplate")
+
+  question.never = never
+  never:SetWidth(22)
+  never:SetHeight(22)
+  never:SetPoint("BOTTOMLEFT", 40, 50)
+  never.label = MooSize.Text(never, "GameFontHighlightSmall")
+  never.label:SetPoint("LEFT", never, "RIGHT", 3, 0)
+  never.label:SetText("Never ask this again. /fv ask brings all questions back.")
+  never:SetHitRectInsets(0, -300, 0, 0)
+
   for index, name in ipairs({ "yes", "no" }) do
     local button = FF.Flat(question, index == 1 and "main" or "plain")
 
@@ -167,6 +178,11 @@ local function BuildQuestion()
     button:SetScript("OnClick", function()
       question:Hide()
 
+      if index == 1 and question.key and question.never:GetChecked() then
+        FF.db.unasked = FF.db.unasked or {}
+        FF.db.unasked[question.key] = true
+      end
+
       if question.answers[index] then
         question.answers[index]()
       end
@@ -175,17 +191,28 @@ local function BuildQuestion()
   end
 end
 
-function FF.Ask(title, text, yes, no, run, refuse)
-  if not question then
+-- key: what it's about, for the tick that makes it the last time, or nil for one that comes only once. /fv ask brings all of them back.
+function FF.Ask(title, text, yes, no, run, refuse, key)
+  if key and FF.db.unasked and FF.db.unasked[key] then
+    return run()
+  elseif not question then
     BuildQuestion()
   end
 
-  question.answers = { run, refuse }
+  question.answers, question.key = { run, refuse }, key
+  question.never:SetChecked(false)
+
+  if key then
+    question.never:Show()
+  else
+    question.never:Hide()
+  end
+
   question.title:SetText(title)
   question.text:SetText(text)
   question.yes:SetText(yes)
   question.no:SetText(no)
-  question:SetHeight(question.text:GetHeight() + 104)
+  question:SetHeight(question.text:GetHeight() + (key and 128 or 104))
   question:Show()
 end
 

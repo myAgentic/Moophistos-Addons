@@ -4,6 +4,9 @@
 -- a name that isn't one of your own spells is looked up in the texts of your Echoes and affixes, and its damage counts for the one that has it in there. That works in every language, and also for new ones.
 --
 -- A test of your own damage has a clean start: the clock begins with your first blow after the button, only your blows count, and it ends to the second.
+--
+-- Two things keep the game's lines away. They sometimes just stop, on every client of this version, until somebody empties their list: see Stuck. And what somebody does far away is never told: so everybody with
+-- this addon tells his group how much he has done himself, see Told.
 
 local _, BN = ...
 local CreateFrame = MooSize.Frame
@@ -21,6 +24,10 @@ local AGAIN = 20                        -- seconds until your Echoes and affixes
 local TESTS = 30                        -- so many tests of each character stay
 local CALM = 12                         -- a test without a blow for so long is given up
 local MELEE, SHOT = 6603, 75
+local MUTE, EMPTIES = 1.5, 5            -- so many seconds may the lines be missing although somebody loses health, and from one emptying of their list to the next one
+local REACH = 200                       -- so many yards away the game should still tell what happens, as far as it lets us
+local PREFIX, TELLS = "BULLM", 2        -- what you've done yourself, for the others in your group: every so many seconds
+local SOME = 0.03                       -- a smaller part of somebody's sum than this that nobody has seen here isn't worth a line
 
 local Meter = { fights = {}, KINDS = { "own", "echo", "affix", "pet", "other" }, TIMES = { 30, 60, 180, 300 } }
 
@@ -42,9 +49,14 @@ end
 
 -- Everybody has books: skills, heals and hurts, each one name of a blow -> { name, id, amount, hits, crits, top, over }. pets: name of a pet -> such a book.
 local function Person(guid, name, class)
-  return { guid = guid, name = name, class = class, damage = 0, healing = 0, over = 0, taken = 0, deaths = 0, kicks = 0, dispels = 0, skills = {}, pets = {}, heals = {}, hurts = {} }
+  return { guid = guid, name = name, class = class, damage = 0, healing = 0, over = 0, taken = 0, deaths = 0, kicks = 0, dispels = 0, skills = {}, pets = {}, heals = {}, hurts = {}, heard = {}, far = {} }
 end
 
+-- Something more that the game has said about somebody. heard: what came from the game. far: what he says about himself. The higher one counts.
+local function Count(person, what, much)
+  person.heard[what] = (person.heard[what] or 0) + much
+  person[what] = max(person.heard[what], person.far[what] or 0)
+end
 
 local function Group(run)
   run("player", "pet")
@@ -190,7 +202,7 @@ local function Blow(source, sourceName, sourceFlags, dest, destName, destFlags, 
 
       local person = Of(now, guid, who)
 
-      person.damage = person.damage + real
+      Count(person, "damage", real)
       Put(Book(person, pet), name, id, real, critical)
 
       if test and test.state ~= "done" and guid == test.person.guid then
@@ -221,7 +233,7 @@ local function Blow(source, sourceName, sourceFlags, dest, destName, destFlags, 
       local person = Of(now, dest, destName)
 
       now.last = Time()
-      person.taken = person.taken + hurt
+      Count(person, "taken", hurt)
       Put(person.hurts, (sourceName and sourceName ~= destName and sourceName .. ": " or "") .. name, id, hurt, critical)
       sum = sum + 1
     end
@@ -239,7 +251,8 @@ local function Heal(source, sourceName, sourceFlags, _, _, _, id, name, _, amoun
     local person, lost = Of(now, guid, who), max(0, tonumber(over) or 0)
     local real = max(0, (tonumber(amount) or 0) - lost)
 
-    person.healing, person.over = person.healing + real, person.over + lost
+    Count(person, "healing", real)
+    person.over = person.over + lost
     Put(person.heals, pet and pet .. ": " .. name or name, id, real, critical, lost)
     sum = sum + 1
   end
@@ -290,14 +303,18 @@ local EVENTS = {
     if now and band(destFlags, GROUP) ~= 0 and band(destFlags, PLAYER) ~= 0 then
       local person = Of(now, dest, destName)
 
-      person.deaths = person.deaths + 1
+      Count(person, "deaths", 1)
       sum = sum + 1
     end
   end,
 }
 
+local lineAt = 0                        -- when the game's last line has come
+
 local function Heard(_, _, _, event, source, sourceName, sourceFlags, dest, destName, destFlags, ...)
   local run = EVENTS[event]
+
+  lineAt = Time()
 
   if run then
     run(source, sourceName, sourceFlags or 0, dest, destName, destFlags or 0, ...)
@@ -397,9 +414,12 @@ local function Keep(fight)
   end
 end
 
+local TellMine
+
 local function Close()
   local fight = now
 
+  TellMine(true)
   now = nil
   Name(fight)
   fight.time = max(1, fight.last - fight.started)
@@ -422,10 +442,16 @@ local function Fighting()
   return yes
 end
 
--- Who has a skull instead of a level is a boss, and who's in the game's own frames for them, too
+-- Who has a skull instead of a level is a boss, and who's in the game's own frames for them, too. And those of the server's list for this dungeon: they have a level there.
 local function Bosses()
   if not now then
     return
+  end
+
+  local _, list = BN.BossList()
+
+  for _, boss in ipairs(list or {}) do
+    bosses[strtrim(boss.name or "")] = true
   end
 
   for _, unit in ipairs({ "target", "focus", "boss1", "boss2", "boss3", "boss4", "mouseover" }) do
@@ -434,6 +460,149 @@ local function Bosses()
     end
   end
 end
+
+-- The game's lines can stop in the middle of a session, and then no addon hears anything any more until their list has been emptied. One sees it when an enemy of somebody in the group loses health and not a
+-- single line comes. The game's own window for them is empty after that, nothing else happens.
+local health = {}                       -- the one that somebody is fighting: unit -> { number, health }
+local hurtAt, emptiedAt                 -- since when somebody loses health without a line, and when the list has been emptied the last time
+
+local function Stuck()
+  local hurt = false
+
+  Group(function(unit)
+    local foe = unit == "player" and "target" or unit .. "target"
+    local guid, before = UnitExists(foe) and UnitCanAttack("player", foe) and UnitGUID(foe) or nil, health[unit]
+
+    if guid then
+      local left = UnitHealth(foe) or 0
+
+      hurt = hurt or before ~= nil and before[1] == guid and left < before[2]
+      health[unit] = { guid, left }
+    else
+      health[unit] = nil
+    end
+  end)
+
+  if hurt then
+    hurtAt = hurtAt or Time()
+  end
+
+  if hurtAt and lineAt > hurtAt - 0.5 then
+    hurtAt = nil
+  elseif hurtAt and Time() - hurtAt > MUTE and Time() - (emptiedAt or -99) > EMPTIES then
+    hurtAt, emptiedAt = nil, Time()
+    CombatLogClearEntries()
+  end
+end
+
+-- How far away something may happen so that the game still tells it: 50 yards, as long as nobody says more. Not every client knows all of these words. What was there before comes back when this module goes off.
+local FAR = { "CombatLogRangeParty", "CombatLogRangePartyPet", "CombatLogRangeFriendlyPlayers", "CombatLogRangeFriendlyPlayersPets", "CombatLogRangeCreature", "CombatDeathLogRange" }
+
+local function Reach(on)
+  local before = BN.Under(BN.db, "reach")
+
+  for _, name in ipairs(FAR) do
+    local ok, value = pcall(GetCVar, name)
+
+    value = ok and tonumber(value) or nil
+
+    if on and value and value < REACH then
+      before[name] = before[name] or value
+      pcall(SetCVar, name, tostring(REACH))
+    elseif not on and before[name] then
+      pcall(SetCVar, name, tostring(before[name]))
+      before[name] = nil
+    end
+  end
+end
+
+-- What you've done yourself, for everybody in your group who's too far away to hear it: "now;seconds;damage;healing;taken;deaths;is it a boss;zone;enemy", and with "end" when the fight is over
+local toldAt, toldSum = -99, nil
+
+TellMine = function(ends)
+  local me = now and now.people[UnitGUID("player")]
+  local raid = GetNumRaidMembers() > 0
+
+  if not me or not raid and GetNumPartyMembers() == 0 or not ends and Time() - toldAt < TELLS then
+    return
+  end
+
+  local much = me.heard.damage or 0
+  local all_ = much + (me.heard.healing or 0) + (me.heard.taken or 0) + (me.heard.deaths or 0)
+
+  -- the same as before, or nothing at all
+  if all_ == 0 or not ends and all_ == toldSum then
+    return
+  end
+
+  Name(now)
+  toldAt, toldSum = Time(), not ends and all_ or nil
+  SendAddonMessage(PREFIX, format("%s;%.0f;%.0f;%.0f;%.0f;%.0f;%d;%s;%s", ends and "end" or "now", now.last - now.started, much, me.heard.healing or 0, me.heard.taken or 0, me.heard.deaths or 0, now.boss and 1 or 0,
+    GetRealZoneText() or "", now.name), raid and "RAID" or "PARTY")
+end
+
+-- And what somebody else says about himself. Only when he's in the same place: what he does elsewhere is a fight of his own.
+local WHAT = { "damage", "healing", "taken", "deaths" }
+
+local function Told(name, text)
+  local kind, long, damage, healing, taken, deaths, boss, place, foe = string.match(text, "^(%a+);(%d+);(%d+);(%d+);(%d+);(%d+);(%d);([^;|]*);([^;|]*)$")
+  local who
+
+  BN.Mates.Others(function(unit) who = who or UnitName(unit) == name and unit or nil end)
+
+  if not kind or not who or place ~= GetRealZoneText() then
+    return
+  end
+
+  local guid, fight = UnitGUID(who), now
+  local values = { tonumber(damage), tonumber(healing), tonumber(taken), tonumber(deaths) }
+
+  long = tonumber(long)
+
+  -- the end of a fight that's over here, too: what he has done is all here already
+  if not fight and kind == "end" then
+    return
+  elseif not fight then
+    fight = Fight()
+    now = fight
+  end
+
+  local person = Of(fight, guid, name)
+  local far = person.far
+
+  person.class = person.class or select(2, UnitClass(who))
+
+  -- he has begun with the next one: what he has said before that stays
+  if far.long and long < far.long then
+    for _, what in ipairs(WHAT) do
+      far.before[what] = (far.before[what] or 0) + far.last[what]
+    end
+  end
+
+  far.before, far.last, far.long = far.before or {}, {}, kind == "now" and long or 1e9
+
+  for index, what in ipairs(WHAT) do
+    far.last[what] = values[index]
+    far[what] = (far.before[what] or 0) + values[index]
+    person[what] = max(person.heard[what] or 0, far[what])
+  end
+
+  -- it has begun when the first one of the group has hit something
+  fight.started, fight.last = min(fight.started, Time() - long), kind == "now" and Time() or fight.last
+
+  if foe ~= "" then
+    fight.foes[foe] = max(fight.foes[foe] or 0, values[1])
+    bosses[foe] = boss == "1" or bosses[foe]
+  end
+
+  sum = sum + 1
+end
+
+BN.On("CHAT_MSG_ADDON", function(prefix, text, way, sender)
+  if prefix == PREFIX and (way == "PARTY" or way == "RAID") and type(text) == "string" and sender ~= BN.name and Meter.on then
+    Told(sender, text)
+  end
+end)
 
 -- the fight that's going on, or the last one
 function Meter.Now()
@@ -701,6 +870,13 @@ function Meter.Parts(person, what)
         Add(skill, "pet", nil, nil, pet)
       end
     end
+  end
+
+  -- what he has done too far away: he only says how much
+  local far = (what == "healing" and person.healing or what == "taken" and person.taken or person.damage) - total
+
+  if far > SOME * (far + total) and far > 0.5 then
+    Add({ name = BN.Tongue("Too far away to see"), amount = far, hits = 0, crits = 0, top = 0, over = 0 }, "other")
   end
 
   table.sort(list, function(a, b)
@@ -1020,6 +1196,8 @@ end)
 local zone                              -- where the sum belongs to
 
 function Meter.On(on)
+  Reach(on)
+
   if on then
     frame:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
   else
@@ -1044,6 +1222,8 @@ BN.Start(function()
     end
 
     Bosses()
+    Stuck()
+    TellMine()
 
     if now and Time() - now.last > IDLE and not Fighting() then
       Close()
@@ -1056,7 +1236,12 @@ BN.Start(function()
     local inside = IsInInstance()
     local place = Place()
 
-    lookedAt = -99
+    lookedAt, health = -99, {}
+
+    -- behind a loading screen is where the lines stop most of the time
+    if Meter.on and not now then
+      CombatLogClearEntries()
+    end
 
     if inside and place ~= zone and BN.opt.meterfresh then
       if now then

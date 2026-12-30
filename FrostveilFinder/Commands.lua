@@ -305,6 +305,10 @@ local COMMANDS = {
   popup = Toggle("popup", "pop-ups"),
   sound = Toggle("sound", "sound"),
   button = Toggle("button", "minimap button", function(on) FF.SetButton(on) end),
+  ask = function()
+    FF.db.unasked = nil
+    FF.Say("I ask you everything again.")
+  end,
   help = function()
     FF.Say("/fv opens the window, /frostveil turns the arrow on or off, /fv scan shows what's in your zone.")
     FF.Say("event (merchant, bosses and when they come back), groups (for the bosses), torment (switches to Normal and back, or "

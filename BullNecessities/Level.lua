@@ -1641,7 +1641,7 @@ local function Advise(one)
 
   local name = extra == "northrend" and "Northrend" or "Outland"
 
-  BN.UI.Ask(format("%s: careful", name), format("%s\n%s\n\nTake \"%s\" for +%d%%?", why, BN.Ward.Known() and BN.Ward.Name() .. " saves your bonus when you'd die in there." or "Dying in there loses your bonus. Get Last Resort in your skill tree first, it saves it.",
+  BN.UI.Ask({ "careful", format("%s: careful", name) }, format("%s\n%s\n\nTake \"%s\" for +%d%%?", why, BN.Ward.Known() and BN.Ward.Name() .. " saves your bonus when you'd die in there." or "Dying in there loses your bonus. Get Last Resort in your skill tree first, it saves it.",
     BN.Healer.Name(one), one.bonus or 0), "Take it", function()
       warned[extra] = true
       BN.Healer.Take(one)

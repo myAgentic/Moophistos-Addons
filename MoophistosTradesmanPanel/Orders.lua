@@ -746,7 +746,7 @@ function TP.Traded(order, gold, items, fits)
     return Count(order, gold, items)
   end
 
-  TP.UI.Ask("Was that for your order?", format("You've just traded with %s, but it isn't what your order says: %s for %s gold.", order.with, goods,
+  TP.UI.Ask({ false, "Was that for your order?" }, format("You've just traded with %s, but it isn't what your order says: %s for %s gold.", order.with, goods,
     TP.Number(gold)), "Yes, for the order", function()
       Note(order, format("%s says that this was for the order.", TP.name))
       Count(order, gold, items)

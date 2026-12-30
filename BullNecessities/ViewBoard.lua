@@ -16,10 +16,12 @@ local text = ""                         -- what's in the search
 
 -- { name, words, the board's kinds, tip }
 local KINDS = {
-  { "all", "All", 40 }, { "now", "Mine", 44, "The ones that you've taken, and those that can be turned in." }, { "world", "World", 50, "Creatures out in the world." },
-  { "dungeon", "Dungeons", 66, "Dungeons, raids and Torment. A Torment contract works once for your whole account." }, { "craft", "Professions", 78, "Things to gather or to craft." }, { "other", "Others", 50 },
+  { "all", "All", 34 }, { "now", "Mine", 40, "The ones that you've taken, and those that can be turned in." }, { "world", "World", 46, "Creatures out in the world." },
+  { "dungeon", "Dungeons", 64, "Bosses and creatures in dungeons." }, { "raid", "Raids", 42, "What raids are asked for." },
+  { "torment", "Torment", 56, "What a Torment contract asks for can be done once for your whole account, with one character." }, { "craft", "Professions", 74, "Things to gather or to craft." },
+  { "other", "Other", 44, "Everything else." },
 }
-local BELONGS = { [1] = "dungeon", [2] = "dungeon", [7] = "dungeon", [3] = "world", [4] = "craft" }
+local BELONGS = { [1] = "dungeon", [2] = "raid", [7] = "torment", [3] = "world", [4] = "craft" }
 local ORDER = { [BN.DONE] = 1, [BN.TAKEN] = 2, [BN.FREE] = 3, [BN.OVER] = 4 }
 local EVERY = { [0] = "today", [1] = "this week", [2] = "once" }
 
@@ -157,7 +159,7 @@ local function All()
   if kind == "now" then
     local list = Open()
 
-    UI.Ask(format("Give up %s?", BN.Plural(#list, "contract")), "They go back to the call board, and what you've done for them so far is lost. Finished ones stay. In Moo's Routes their ticks stay, too.",
+    UI.Ask({ "giveupall", format("Give up %s?", BN.Plural(#list, "contract")) }, "They go back to the call board, and what you've done for them so far is lost. Finished ones stay. In Moo's Routes their ticks stay, too.",
       "Give them up", function() BN.GiveUpAll(list) end, "Keep them", true)
     return
   end
@@ -171,7 +173,7 @@ local function All()
   count = math.min(count, BN.Room(0))
 
   if count > MANY then
-    UI.Ask(format("Take %d contracts?", count), "That's as many as your quest log has room for, from every zone that the list shows. For the ones around you, Moo's Routes takes only those that fit together.",
+    UI.Ask({ "takeall", format("Take %d contracts?", count) }, "That's as many as your quest log has room for, from every zone that the list shows. For the ones around you, Moo's Routes takes only those that fit together.",
       "Take them", Several(BN.FREE), "Not now")
   else
     Several(BN.FREE)()
@@ -185,7 +187,7 @@ function BN.BuildBoardView(frame)
 
   part = {}
   part.kinds = UI.Choice(box, 8, -6, KINDS, function() return kind end, function(value) kind = value end, 20)
-  part.search = UI.Input(box, 366, -6, 180, 40, "Search", function(words) text = strtrim(words) end)
+  part.search = UI.Input(box, 448, -6, 98, 40, "Search", function(words) text = strtrim(words) end)
   part.near = UI.Line(box, "GameFontHighlightSmall", 552, -11, 92, "RIGHT")
 
   for _, one in ipairs({ { "Contract", 10, 160 }, { "How often", 398, 100 }, { "Ashes", 500, 62, "RIGHT" } }) do

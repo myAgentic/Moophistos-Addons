@@ -193,12 +193,17 @@ local function Pick(job, rows)
     return not row.mine and not Refused(job, row) and (job.item or row.name == job.ware)
   end
 
+  -- A bigger stack is fine, as long as all of it costs no more than the missing pieces may. For the last ones what was saved with the others counts, too, or they would never come.
+  local function Pays(row)
+    return row.buyout <= most * min(row.count, left) or ware and row.unit <= most and (ware.paid or 0) + row.buyout <= most * ware.want
+  end
+
   -- For a contract only whole turn-ins count: with 8 of 10 it waits until the other two are there, too. All that fits is added up before anything gets bought.
   if ware and item and item.contract and TP.opt.wholeonly and left > 0 then
     local there, after = 0, nil
 
     for _, row in ipairs(rows) do
-      if Fits(row) and row.buyout <= most * min(row.count, left) then
+      if Fits(row) and Pays(row) then
         there = there + row.count
       end
     end
@@ -211,8 +216,7 @@ local function Pick(job, rows)
   end
 
   for _, row in ipairs(most and left > 0 and rows or {}) do
-    -- a bigger stack is fine, as long as all of it costs no more than the missing pieces may
-    if Fits(row) and row.buyout <= most * min(row.count, left) then
+    if Fits(row) and Pays(row) then
       return row
     end
   end
@@ -269,7 +273,7 @@ local function After(job, row, ok, why, late)
     job.link, job.bought, job.paid = row.link, (job.bought or 0) + row.count, (job.paid or 0) + row.buyout
 
     if ware then
-      ware.got = ware.got + row.count
+      ware.got, ware.paid = ware.got + row.count, (ware.paid or 0) + row.buyout
     end
   end
 
@@ -307,7 +311,7 @@ local function Cancel(job, all)
     names[#names + 1] = #names < 6 and one.name or nil
   end
 
-  TP.UI.Ask(format("Cancel all %d lassos?", count), format("%s%s.\n\nTheir prices are gone then, too.", table.concat(names, ", "),
+  TP.UI.Ask({ "lassos", format("Cancel all %d lassos?", count) }, format("%s%s.\n\nTheir prices are gone then, too.", table.concat(names, ", "),
     count > #names and format(" and %d more", count - #names) or ""), "Cancel them", TP.CancelLassos, "Keep them")
 end
 
@@ -329,7 +333,7 @@ local function Catch(job, row, done)
   local ware = job.ware and TP.me.wares[job.ware]
 
   if not TP.Purchase({
-    row = row, loud = true, stay = job.ware ~= nil, most = ware and ware.most * Left(job.ware) or nil,
+    row = row, loud = true, stay = job.ware ~= nil, most = ware and max(row.buyout, ware.most * Left(job.ware)) or nil,
     title = "The lasso has caught something!", no = "Not this one",
     note = ware and format("For your quests. %d still missing, and your price goes up to %s for one.", Left(job.ware), TP.Coins(ware.most))
       or job.item and format("Your price for this tome goes up to %s.", TP.Coins(TP.me.lasso[job.item])),
@@ -376,6 +380,8 @@ local function Look(this)
       return TP.Changed()
     elseif job.item and not TP.me.lasso[job.item] or job.ware and not TP.me.wares[job.ware] then
       return Next()                     -- taken off in the meantime
+    elseif job.ware and TP.Basket.Busy() then
+      return Next()                     -- all of them are about to be bought with one click
     elseif job.ware and Left(job.ware) <= 0 then
       TP.me.wares[job.ware] = nil       -- the quest has everything, or it's gone
       TP.Turn()

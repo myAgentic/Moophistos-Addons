@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.10
+Moophisto's Tradesman Panel 1.5.11
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,39 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.5.11
+
+Buying
+- "Buy all quest items": one click buys everything that your profession contracts ask for, on all pages of the auction house that it needs. It
+  doesn't ask about the prices any more. Your own max price counts for each thing, or the usual one when you haven't set any. It only buys
+  the finished things, never what one would have to craft first.
+
+Selling
+- Raw materials, like cloth, ore and herbs, stay when you sell everything at once. "Raw materials, too" below the list brings them in, and a
+  single one can be ticked by hand.
+- "Expired to vendor" on the page Mail, or /mtp expired, takes what nobody wanted out of the mail, shows what a vendor pays for it, and
+  sells it with one more click. You see the whole list first and can take things out. It can also do it by itself.
+- History has everything that you've sold at the auction house, with the day and the price. A sale is in there as soon as the game says it, and
+  not only when you've taken the gold out of the mail.
+- Selling something by hand that's better than what you wear doesn't ask any more.
+
+Moo Delete
+- A list of things that you never want, like Dream Shards and Infinite Dust. They get deleted as soon as they're in your bags. It only touches
+  what you've put on that list, never quest items, legendary things, things from the shop or what you've protected. It's a tab on the page
+  Auto-sell list, and /mtp delete opens it.
+
+And
+- With a bank open, a right-click on a tome that you don't know yet learns it. The game put it into the bank before.
+- Every "Are you sure?" has a tick "Never ask this again". "Ask again" in the settings brings all of them back. Only cash on delivery always
+  asks, because somebody else sets that price.
+- What it said about the GMs was wrong. They step in when somebody takes your gold or your things and doesn't do his part. Simply backing
+  out of a deal isn't punished.
+- The game stutters less, and one way to crash is gone. Ebonhold's own chat looks for web addresses in every line of every channel, also in the
+  hidden one that Moophisto's addons talk to each other in. The long codes in there kept it busy for a long time, for each chat window, and for
+  some players the game crashed right in the middle of it (Error #132, "Current Addon function: gsub"). Now those lines are thrown away before
+  Ebonhold's chat gets to see them, and the long codes of other addons, too, where no chat window shows them anyway.
 
 
 NEW IN 1.5.10
@@ -224,8 +257,8 @@ Sell
                Many things at once: tick them at the left, and press "Sell". It looks up each price, goes just below the cheapest one, and
                posts one after the other, in stacks as big as the last time. The box at the top ticks everything that may go, also what comes
                into your bags later, but nothing that's protected: you can tick that yourself. A tick that you take out stays out. A dim box
-               can't have a tick, and a click on it says why. "At least 15% more than a vendor pays" is what has to be left after the fee, or
-               the thing stays. The deposit is gone for what nobody buys.
+               can't have a tick, and a click on it says why. Raw materials stay until you tick "Raw materials, too". "At least 15% more than
+               a vendor pays" is what has to be left after the fee, or the thing stays. The deposit is gone for what nobody buys.
   My auctions  Shows whether you are still the cheapest, and takes auctions back. "History" has everything that you've sold and bought and
                what came back, "By item" the sums: how often something sells, for how much, and what's left after your purchases. It's
                written down when you take the gold or the items out of the mail, with this panel or without it. How many pieces a sold
@@ -234,6 +267,7 @@ Sell
                for a tick, "My bags" what you carry right now. A copy from a Torment counts like the thing itself. Three ticks: whether it
                happens by itself, and whether things with a V affix and better gear than yours stay. What's on your wishlist, in an equipment
                set or kept on another page always stays, and the list says why. The chat says what has been sold, and for how much.
+  Moo Delete   A tab on the same page: what's on that list gets deleted as soon as it's in your bags, like Dream Shards and Infinite Dust.
   Clean up     Gray things, tomes you know, everything else that a vendor pays more for, and quest items from below level 80. It says why,
                you decide.
 Buy
@@ -244,8 +278,8 @@ Buy
                Moo's Piggy Bank and then asks again whether to buy.
                "Scan all" looks at everything in some seconds, like Auctionator does.
   Quest items  What your daily and weekly contracts from the call board still need, and what that costs, with a max price of its own for
-               each item. "Lasso Quest Items" holds everything ready that's cheap enough, one after the other. You just click until nothing
-               is missing.
+               each item. "Buy all quest items" buys all of it with one click, up to those prices, and only finished things, never what
+               one would have to craft first. "Lasso Quest Items" waits for what isn't there yet.
   Direct deals The auction house keeps 15%. "Whisper seller" asks a seller directly, and you split that: they mail it with cash on delivery
                (up to 10,000 gold), or you meet. The answers are here.
 Echo tomes
@@ -272,7 +306,8 @@ Professions    "Read my professions" opens each of them once for a moment, witho
 Mail           Your mailbox as one list, by kind, sorted however you like. One click takes the gold and items out of all mails, more than 50
                as well, or only out of one kind. Mail that wants money from you stays untouched. Letters with words in them stay until you
                delete them, those from support go when you say so. The game shows 50 mails at a time and hands out the next ones after a
-               minute. "Faster: reload" skips that. If it ever hangs, the line at the bottom says what it's waiting for.
+               minute. "Faster: reload" skips that. If it ever hangs, the line at the bottom says what it's waiting for. Expired auctions can go
+               to a vendor from here, with one button or by themselves.
 Moo's Piggy Bank
   What it does Everything that the bank for all of your characters can do for you, with a switch for each part.
   Gold         All your characters and the bank. Puts away what is above the sum you want to keep, by itself if you like, and takes gold
@@ -334,8 +369,8 @@ THE DP MARKET
   that price.
 - Prices are public, because Ebonhold's rules want that. What you put up is said in the world chat with the same click, and only then it's on
   the list. The rule itself is one click away in the terms: "The rule about prices".
-- Before every offer, request, order and yes the terms come up, with links to both posts of the GMs: prices are public, a deal is a deal, and
-  whoever backs out of an agreed trade, doesn't pay or doesn't deliver gets punished like a thief, up to a ban.
+- Before every offer, request, order and yes the terms come up, with links to both posts of the GMs: prices are public, both can still back
+  out until something has changed hands, and taking gold or items without doing your part of the trade is a scam. That's what the GMs act on.
 - An order is agreed when both have said yes and both panels have confirmed it. The seller shouldn't buy anything before that, because the
   shop takes nothing back. An agreed order is only off when both say so. As long as the other panel hasn't confirmed your yes, you can take
   it back.
@@ -364,9 +399,9 @@ THE DP MARKET
 
 GOOD TO KNOW
 
-- It never buys, posts, whispers or throws away anything without a click from you. By itself it only does what you've said yes to: gold
-  into Moo's Piggy Bank or out of it, things for your other characters into it, and gray things to a vendor. It asks about those at the
-  first vendor.
+- It never buys, posts or whispers anything without a click from you. By itself it only does what you've said yes to: gold into Moo's Piggy
+  Bank or out of it, things for your other characters into it, gray things and what's on your auto-sell list to a vendor, and deleting what
+  you've put on the list of Moo Delete.
 - A price far below the usual one is somebody's typo or a trick, so it isn't taken over. When you want to post something for less than half
   of what it usually costs, it asks.
 - A lasso can't buy alone, the game doesn't let an addon do that. It waits, rings and gets everything ready, and the click is yours.
@@ -391,7 +426,8 @@ GOOD TO KNOW
 
 Commands: /mtp opens and closes it, /mtp help explains the page that you're on, /mtp walkthrough has the tours. Also with a page: /mtp
 sell, buy, auctions, history, affixes, tomesearch, tomeranks, quests, professions, reagents, queue, cooldowns, mail, bank, gold, storage,
-clean, auto, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you to Dalaran.
+clean, auto, delete, expired, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you
+to Dalaran.
 /tradesman and /tman do the same.
 
 

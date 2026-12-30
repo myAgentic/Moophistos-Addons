@@ -1229,7 +1229,7 @@ local function Offer()
   end
 
   BN.db.askedOver = true
-  UI.Ask("A map over your screen? (beta)", "It lies in the middle of the screen, see-through, like in Diablo 2: where you are, where the bosses are, and arrows along the shortest way to the nearest one. The "
+  UI.Ask({ false, "A map over your screen? (beta)" }, "It lies in the middle of the screen, see-through, like in Diablo 2: where you are, where the bosses are, and arrows along the shortest way to the nearest one. The "
     .. "minimap is gone meanwhile.\n\nThis is a beta. Ebonhold has changed some dungeons and changes more of them over time, so some directions may be wrong. It learns from every run of yours.\n\n/bull map turns it off and on.", "Turn it on",
     function() Over.Switch(true) end, "No, thanks", nil, function() BN.Say("Alright. /bull map turns it on whenever you want it, and the settings have it for the rest of the world, too.") end)
 end

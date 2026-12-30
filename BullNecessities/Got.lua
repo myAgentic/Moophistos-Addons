@@ -22,7 +22,7 @@ local line = {}                         -- those that wait for their turn
 local before                            -- { build, list, all, counts, ids } what you had at the last look
 
 local function Paint(one)
-  local red, green, blue = match(Echoes.Color("", one.quality), "^|cff(%x%x)(%x%x)(%x%x)")
+  local red, green, blue = match(one.medal and UI.GOLD or Echoes.Color("", one.quality), "^|cff(%x%x)(%x%x)(%x%x)")
 
   red, green, blue = tonumber(red, 16) / 255, tonumber(green, 16) / 255, tonumber(blue, 16) / 255
 
@@ -30,12 +30,12 @@ local function Paint(one)
     edge:SetTexture(red, green, blue, 0.9)
   end
 
-  popup.icon:SetTexture(select(3, GetSpellInfo(one.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+  popup.icon:SetTexture(one.icon or select(3, GetSpellInfo(one.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
   popup.what:SetText(one.what or format("For your build, %s", one.place))
-  popup.name:SetText(Echoes.Color(one.name, one.quality))
+  popup.name:SetText(one.medal and UI.GOLD .. one.name .. "|r" or Echoes.Color(one.name, one.quality))
   popup.count:SetText(one.most > 1 and format("%d of %d", min(one.have, one.most), one.most) or "")
   popup.bar:Set(one.done / max(1, one.want))
-  popup.all:SetText(format("%d of %d", one.done, one.want))
+  popup.all:SetText(one.all or format("%d of %d", one.done, one.want))
 end
 
 local function Next()
@@ -90,7 +90,11 @@ local function Build()
   popup.all:SetTextColor(0.76, 0.7, 0.78)
   popup:SetScript("OnUpdate", Live)
   popup:SetScript("OnEnter", function(self)
-    UI.SpellTip(self, now and now.id, "Click: away with it. Drag: another place for it. The settings have a tick for these.")
+    if now and now.medal then
+      BN.Medals.Tip(self, now.medal, "Click: away with it. Drag: another place for it. The page Moo's Medals has a tick for these.")
+    else
+      UI.SpellTip(self, now and now.id, "Click: away with it. Drag: another place for it. The settings have a tick for these.")
+    end
   end)
   popup:SetScript("OnLeave", function() GameTooltip:Hide() end)
   popup:HookScript("OnDragStart", function(self) self.pulled = true end)
@@ -103,7 +107,7 @@ local function Build()
   end)
 end
 
--- one: { id = the spell, name, quality, place = "1st on your list", have, most, done, want = how far the build is }
+-- one: { id = the spell, name, quality, place = "1st on your list", have, most, done, want = how far the build is }. For an achievement also { icon, all = the words at the bar, medal = itself }, see Medals.lua.
 function Got.Show(one)
   if not popup then
     Build()

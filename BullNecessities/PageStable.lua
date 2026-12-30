@@ -254,6 +254,18 @@ function Stable.Tab()
   return tab
 end
 
+-- opens it with something typed into the search already. kind: "mounts" or "pets"
+function BN.SeekStable(kind, name)
+  which[kind], way = "all", "all"
+  BN.OpenPage("stable", kind)
+
+  if part.search then
+    part.search:Write(name)
+    words = name
+    BN.Changed()
+  end
+end
+
 BN.Page({ name = "stable", title = "Moo's Stable", plain = "mounts, pets, prestige", moo = 18, hat = "stable", big = { WIDE + 28, HIGH + 58 },
   tip = "Your mounts and companions with a picture of each, where the missing ones come from, one button for any of those that you like, and your prestige.", build = Build, refresh = Refresh,
   show = function(more)

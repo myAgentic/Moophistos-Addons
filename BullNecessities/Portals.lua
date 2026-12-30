@@ -9,7 +9,7 @@ local Portals = {}
 BN.Portals = Portals
 
 local ceil, huge, max = math.ceil, math.huge, math.max
-local format, gmatch, match = string.format, string.gmatch, string.match
+local format, gmatch, lower, match = string.format, string.gmatch, string.lower, string.match
 
 local DRAINED = 902052                  -- what's on you after one: no other portal until it's gone
 local ASK = 30                          -- seconds between two questions to the server
@@ -21,8 +21,11 @@ local CAST = 150                        -- yards that one rather walks than tele
 local NEARER = 60                       -- yards that another one has to be nearer, so that he doesn't point here and there
 local REST = 600                        -- seconds that one stays away after "Skip it"
 local FRESH = 0.9                       -- seconds that a list is good for
+local STAY = 15                         -- who flies over a border for less than that is still in "the zone I'm in"
 
 local places, placesFrom                -- number -> { id, map, x, y, zone }: all places where one can stand
+local homes = {}                        -- zone -> true: those that have some
+local mine, leftAt                      -- the zone that "the zone I'm in" means, and since when you're out of it
 local land                              -- the continent that the server has spoken about
 local open                              -- number -> true: those that are open there
 local shut                              -- or, as it was before: number -> when that one is open again, and all the others are open
@@ -42,7 +45,7 @@ local function Places()
     return places
   end
 
-  places, placesFrom = {}, data
+  places, placesFrom, homes = {}, data, {}
 
   for key, area in pairs(data) do
     -- Ebonhold counts the maps of the game from one, the game itself from zero
@@ -53,6 +56,7 @@ local function Places()
 
       if id and x and y then
         places[id] = { id = id, map = tonumber(area.map), x = x, y = y, zone = zone }
+        homes[zone or 0] = true
       end
     end
   end
@@ -236,6 +240,70 @@ function Portals.Land()
   return BN.LANDS[land or 0]
 end
 
+-- whether a zone is on your continent and has places for them, also before the server has said anything
+local function Near(zone)
+  return zone and Places() and homes[zone] and zone.map == (BN.map or land) or false
+end
+
+-- Which ones he leads you to (a player's wish): "all", "here" for those of the zone that you're in, or the number of a zone as a text. A zone of another continent waits until you're back there.
+function Portals.Pick()
+  local pick = BN.opt.portalzone
+  local zone = BN.ZONES[tonumber(pick) or 0]
+
+  return (pick == "here" or Near(zone)) and pick or "all"
+end
+
+-- the zone that it's about, or nil for all of them
+function Portals.Only()
+  local pick, now = Portals.Pick(), BN.zone
+
+  if pick == "all" then
+    return nil
+  elseif pick ~= "here" then
+    return BN.ZONES[tonumber(pick)]
+  elseif not now or now == mine or mine and not homes[now] then
+    -- in Dalaran, for example, there are never any, so it's still about the zone where you've been before
+    leftAt = nil
+  elseif not mine or not on or mine.map ~= now.map or leftAt and GetTime() - leftAt >= STAY then
+    mine, leftAt = now, nil
+  else
+    leftAt = leftAt or GetTime()
+  end
+
+  return mine
+end
+
+-- those that it's about
+function Portals.Some()
+  local zone = Portals.Only()
+
+  return zone and Portals.InZone(zone) or not zone and Portals.List() or {}
+end
+
+-- What one can pick: { pick, words }. Every zone of this continent that has places for them, with how many are open there.
+function Portals.Zones()
+  local count, names, all = {}, {}, Portals.List()
+  local list = { { "all", BN.Speak("All in %s", BN.Tongue(Portals.Land() or "")) }, { "here", BN.zone and BN.Speak("The zone I'm in: %s", (Portals.Pick() == "here" and mine or BN.zone).name) or "The zone I'm in" } }
+
+  for _, one in ipairs(all) do
+    count[one.zone or 0] = (count[one.zone or 0] or 0) + 1
+  end
+
+  for zone in pairs(Places() and homes or {}) do
+    if zone ~= 0 and Near(zone) then
+      names[#names + 1] = zone
+    end
+  end
+
+  table.sort(names, function(a, b) return a.name < b.name end)
+
+  for _, zone in ipairs(names) do
+    list[#list + 1] = { tostring(zone.id), format("%s  (%d)", zone.name, count[zone] or 0) }
+  end
+
+  return list
+end
+
 -- How long the horde has to be survived. The portal's own words say it when you talk to it, so whatever it is there counts from then on.
 function Portals.Seconds()
   return tonumber(BN.db.portalseconds) or HORDE
@@ -322,6 +390,26 @@ local function Watch()
   end
 end
 
+-- pick: "all", "here" or the number of a zone
+function Portals.Choose(pick)
+  BN.opt.portalzone = tostring(pick)
+  mine, leftAt, first = nil, nil, nil
+  Portals.Think()
+  BN.Changed()
+end
+
+-- what somebody writes after /bull portal: a zone, or nil when there's none like that here
+function Portals.Named(text)
+  local word = lower(text or "")
+  local zone = word ~= "" and BN.ZoneNamed(word)
+
+  if word == "all" or word == "here" then
+    return word
+  end
+
+  return Near(zone) and tostring(zone.id) or nil
+end
+
 function Portals.Think()
   Watch()
 
@@ -332,6 +420,7 @@ function Portals.Think()
   end
 
   local best, same, own
+  local zone = Portals.Only()
 
   for _, one in ipairs(Portals.List()) do
     if (skipped[one.id] or 0) <= GetTime() then
@@ -339,7 +428,8 @@ function Portals.Think()
         own = one
       end
 
-      if not (one.careful and BN.opt.portalfit) then
+      -- a zone that you've picked yourself may be above your level
+      if zone and one.zone == zone or not zone and not (one.careful and BN.opt.portalfit) then
         best = best or one
         same = one == target and one or same
       end
@@ -378,11 +468,27 @@ function Portals.End()
 end
 
 function Portals.Next()
-  if target then
-    skipped[target.id] = GetTime() + REST
+  local old = target
+
+  if old then
+    skipped[old.id] = GetTime() + REST
     first = nil
   end
 
+  Portals.Think()
+
+  -- you've skipped all of them, which is quickly done in one zone: then it's the first one's turn again
+  if old and not target then
+    skipped = { [old.id] = skipped[old.id] }
+    Portals.Think()
+  end
+
+  BN.Changed()
+end
+
+-- those that you've skipped count again
+function Portals.Again()
+  skipped = {}
   Portals.Think()
   BN.Changed()
 end
@@ -411,6 +517,19 @@ function Portals.Show()
     return view
   elseif state == "asking" then
     view.line = "asking the server which ones are open"
+    return view
+  elseif not target and Portals.Only() then
+    local zone, all = Portals.Only(), Portals.List()
+
+    if Portals.InZone(zone)[1] then
+      view.line = "you've skipped the only one"
+      view.button = { "Show it again", Portals.Again, "Moophisto leads you to it after all." }
+    else
+      view.line = BN.Speak("none open in %s right now", zone.name)
+      view.note = all[1] and BN.Speak("%d in other zones", #all) or nil
+      view.button = all[1] and { "All zones", function() Portals.Choose("all") end, "Moophisto leads you to the nearest one, whatever zone it's in." } or nil
+    end
+
     return view
   elseif not target then
     view.line = "none open for you right now"

@@ -1273,11 +1273,32 @@ end
 -- The small windows that want an answer. As long as one of them shows, the panel behind it is dark, see Window.lua.
 UI.asking = {}
 
+-- What somebody doesn't want to be asked any more, for all of his characters: the key of a question -> "yes" or "no", what he has answered then
+function UI.Unasked()
+  local db = _G.TradesmanPanelDB
+
+  db.unasked = db.unasked or {}
+
+  return db.unasked
+end
+
 -- A question with two buttons
 local question
 
--- about: what the question is about, for UI.CloseQuestion. other: what the second button does, when that's more than nothing
+-- title: the words at the top. For a question that comes with changing words up there it's { key, words }, and { false, words } for one that always has to be asked. offer: it comes by itself and not after a click, so
+-- a no can be meant for good, too. about: what the question is about, for UI.CloseQuestion. other: what the second button does, when that's more than nothing
 function UI.Ask(title, text, yes, run, no, about, other)
+  local ask = type(title) == "table" and title or { title, title }
+  local known = ask[1] and UI.Unasked()[ask[1]]
+
+  title = ask[2]
+
+  if known == "yes" then
+    return run()
+  elseif known then
+    return other and other()
+  end
+
   if not question then
     question = CreateFrame("Frame", "TradesmanPanelQuestion", UIParent)
     question:SetWidth(420)
@@ -1297,12 +1318,24 @@ function UI.Ask(title, text, yes, run, no, about, other)
     tinsert(UI.asking, question)
     question.title = UI.Label(question, "GameFontNormal", 20, -18, 380, "CENTER")
     question.text = UI.Label(question, "GameFontHighlightSmall", 20, -42, 380)
+    question.never = UI.Tick(question, 20, 0, 340, "Never ask this again", function() end)
+    question.never:ClearAllPoints()
+    question.never:SetPoint("BOTTOMLEFT", 18, 48)
     question.yes = UI.Push(question, "", 0, 0, 180, function()
       question:Hide()
+
+      if question.never:IsShown() and question.never:GetChecked() then
+        UI.Unasked()[question.ask[1]] = "yes"
+      end
+
       question.run()
     end)
     question.no = UI.Quiet(UI.Push(question, "", 0, 0, 180, function()
       question:Hide()
+
+      if question.never:IsShown() and question.never:GetChecked() and question.ask.offer then
+        UI.Unasked()[question.ask[1]] = "no"
+      end
 
       if question.other then
         question.other()
@@ -1314,12 +1347,16 @@ function UI.Ask(title, text, yes, run, no, about, other)
     question.no:SetPoint("BOTTOMRIGHT", -20, 16)
   end
 
-  question.run, question.about, question.other = run, about, other
+  question.run, question.about, question.other, question.ask = run, about, other, ask
+  question.never:SetChecked(false)
+  UI.Show(question.never, ask[1])
+  UI.Tip(question.never, "Never ask this again", format(ask.offer and "Your answer counts from then on, whichever button you click. " or "With \"%s\" it's always done from then on, right after your click. ", yes)
+    .. "The settings have a button that brings all questions back.")
   question.title:SetText(title)
   question.text:SetText(text)
   question.yes:SetText(yes)
   question.no:SetText(no or "Cancel")
-  question:SetHeight(ceil(question.text:GetHeight()) + 104)
+  question:SetHeight(ceil(question.text:GetHeight()) + (ask[1] and 128 or 104))
   question:Show()
   question:Raise()                      -- it can be about another window that's just as far in front
 end

@@ -1,23 +1,29 @@
 -- Swapping with Orbs of Lost Memories: forgets what isn't in the build that you follow, the poorest first, and Echoes.lua takes what the build wants out of
--- the new choice. One orb is one new choice of three, whether it forgets another Echo or rolls again. So a choice without anything for the build is still worth
--- something: when its best card is better than the poorest one that you have, it's taken, and that one goes next.
+-- the new choices. One orb is one new choice of three, whether it forgets another Echo or rolls again.
 --
--- It begins with your click. With the tick it asks by itself at level 80 when you have orbs. No orb is ever spent without a Yes of yours. Every step has a No, too, and that ends it.
+-- As many stacks as the build still has room for are forgotten in one go. The server lines up one new choice for each of them, and they come right after each other, so nothing waits for anything. A choice without
+-- anything for the build is rolled again at once. Only when its best card is better than the poorest one that you still have, it's taken, and that one goes for the same orb. During a fight it all goes on, only with
+-- fewer places empty at the same time.
+--
+-- It begins with your click. With the tick it asks by itself at level 80 when you have orbs. No orb is ever spent without a Yes of yours.
+-- After that it goes as fast as the server answers, and Stop ends it. Whoever has seconds for a No before each Echo has them before each orb, too, and then they go one by one.
 --
 -- The same orbs can draw for a better one of an Echo that is in your build: see Swap.Hunt, and Grades.lua for what it costs and how likely it is.
 
 local _, BN = ...
 
 local Echoes = BN.Echoes
-local format, max = string.format, math.max
+local format, max, min = string.format, math.max, math.min
 
 local TOP = 80                          -- up to here level-ups bring new choices for nothing
-local QUICK = 0.8                       -- seconds for each step. The bar says what it is, and has a No.
-local CALM = 0.6                        -- seconds after a pick until the next one goes, so that the server's list has come
-local LATE = 3                          -- and so long it waits for that list at most
+local QUICK = 0.8                       -- seconds for each step when there's a bar that says what it is, and has a No: for whoever wants to have one before each Echo, too
+local GAP = 0.12                        -- seconds between two orbs at least
+local CALM = 0.6                        -- the server's list of what you have comes a moment after a pick. Without a word of it, it goes on after so many seconds,
+local LATE = 3                          -- and after so many when the list has come, but the new one isn't in it
 local ANSWER = 8                        -- seconds without a new choice, and it ends
 local SOME = 3                          -- with so many orbs it asks whether it shall spend them. That's what one dungeon of the finder pays.
 local PATIENT = 3600                    -- the small question lets everything else go first
+local MANY, FEW = 20, 5                 -- so many places are empty at once at most, and during a fight, when you need what you have
 
 local Swap = {}
 
@@ -32,13 +38,14 @@ local function Names(list, most)
 end
 
 -- { build, only = the number of the single Echo that goes, or nil for all of them, used = orbs, got = { names }, total = stacks at the start,
--- asked = when an Echo was forgotten and no choice has come yet, last = that one, calm = when the last choice was made, hunt = while it draws for better ones, see Swap.Hunt, took = the last card }
+-- asked = when an Echo was forgotten and no choice has come yet, last = that one, spent = when the last orb went, calm = when the last choice was made, list = what you had then, hunt = while it draws for better ones, see Swap.Hunt, took = the last card }
 local run
 local last                              -- how the last one ended: { used, got, why }
 local declined = false                  -- you've said no, so it doesn't ask again until the next login
 local agreed = false                    -- you've said yes since the login, so from then on the question is a small one below the pointer
 local asking = false                    -- the big one is open
 local stuck = {}                        -- what the server didn't want to forget
+local peace = false                     -- it doesn't take orbs during a fight, as it has turned out
 
 -- Which of your Echoes stay although they aren't in a build: group -> true
 local function Kept()
@@ -88,6 +95,54 @@ function Swap.Others(build)
   end)
 
   return list
+end
+
+-- Every single stack that isn't in the build, the poorest first: { { id, name, points }, ... }. What you want to keep isn't among them.
+local function Singles(build)
+  local mine, list, wished = Echoes.Mine(), {}, {}
+
+  for _, wish in ipairs(build.echoes) do
+    wished[wish.g] = wish
+  end
+
+  for _, one in ipairs(not (run and run.only) and Swap.Others(build) or {}) do
+    local have, wish = mine[one.group], wished[one.group]
+    -- of an Echo that's in the build only the poorer ones go, and only as many as there have to be good ones
+    local room = wish and Echoes.Asked(wish, build.class) - Echoes.Have(mine, wish)
+
+    for id in pairs(not one.kept and have.ids or {}) do
+      if not stuck[id] and not (wish and Echoes.Quality(id) >= (wish.q or 0)) then
+        for _ = 1, room and max(0, min(room, Echoes.Free(have, id))) or Echoes.Free(have, id) do
+          list[#list + 1] = { id = id, name = one.name, points = Echoes.Worth(id, build) }
+        end
+      end
+    end
+  end
+
+  table.sort(list, function(a, b)
+    if a.points ~= b.points then
+      return a.points < b.points
+    end
+
+    return a.id < b.id
+  end)
+
+  return list
+end
+
+-- so many places the build can still fill with what a choice can bring
+local function Room(build)
+  local mine, level, room = Echoes.Mine(), UnitLevel("player"), 0
+
+  for _, wish in ipairs(build.echoes) do
+    local echo = Echoes.Echo(wish.g, build.class)
+
+    if echo and echo.level <= level and Echoes.Unlocked(echo) then
+      room = room + max(0, Echoes.Asked(wish, build.class) - Echoes.Have(mine, wish))
+    end
+  end
+
+  return room
 end
 
 -- While it draws for better ones: the stack that's next. One that has gone away in the meantime, or is locked for your next life by now, is left out.
@@ -151,6 +206,27 @@ function Swap.On()
   return run ~= nil
 end
 
+-- Does every step go out as soon as the server has answered the one before it? Whoever wants seconds for a No before each Echo has them here, too.
+function Swap.Swift()
+  return (BN.opt.grace or 0) <= 0
+end
+
+-- what the questions say about that
+function Swap.Pace()
+  return Swap.Swift() and "\n\n" .. BN.Tongue("It goes as fast as the server answers. Stop on the pointer, or /bull stop, ends it at any time.") or ""
+end
+
+-- has it been long enough since the last orb?
+function Swap.May()
+  return not run or GetTime() - (run.spent or 0) >= GAP
+end
+
+Swap.GAP = GAP
+
+local function Granted()
+  return (BN.Call(BN.Part("PerkService", "GetGrantedPerks")))
+end
+
 -- for the page: how far it is, and how the last one ended
 function Swap.State()
   return run, last
@@ -165,7 +241,13 @@ function Swap.Again(best)
     return run.used < run.hunt.most
   end
 
-  local one = Next(run.build)
+  local one
+
+  if run.spare then
+    one = run.spare[1]
+  else
+    one = Next(run.build)
+  end
 
   return best.never or not one or best.points <= one.points
 end
@@ -287,11 +369,17 @@ end
 function Swap.Took(card, wanted)
   if run then
     -- with the tick for it another Echo of the build is what you wanted, too
-    run.took, run.good = card, run.hunt and run.hunt.any and wanted or false
+    run.took, run.good, run.list = card, run.hunt and run.hunt.any and wanted or false, Granted()
   end
 
   if run and wanted then
     run.got[#run.got + 1] = GetSpellInfo(card.spellId) or "?"
+  end
+
+  -- One place is filled. When it's nothing for the build the next one goes, for the same orb that another roll would have cost.
+  if run and run.owed then
+    run.owed, run.room = max(0, run.owed - 1), max(0, run.room - (wanted and 1 or 0))
+    Swap.Fill()
   end
 end
 
@@ -312,7 +400,7 @@ function Swap.Roll()
   end
 
   if run then
-    run.used = run.used + 1
+    run.used, run.spent = run.used + 1, GetTime()
   end
 
   BN.Dice.Roll()
@@ -408,12 +496,13 @@ local function Forget(one)
     return
   end
 
-  run.last, run.before = one, run.hunt and Stacks(one.group)
+  run.last, run.before, run.fought, run.batch = one, run.hunt and Stacks(one.group), UnitAffectingCombat("player") and true or false, 1
+  run.spare, run.owed, run.queue = nil, nil, nil
 
   local ok, why = Echoes.Forget(one.id)
 
   if ok then
-    run.used, run.asked = run.used + 1, GetTime()
+    run.used, run.asked, run.spent = run.used + 1, GetTime(), GetTime()
   else
     Finish(why)
   end
@@ -421,11 +510,11 @@ local function Forget(one)
   BN.Changed()
 end
 
--- it doesn't take an Echo away from you in the middle of a fight, or while there's something else to choose
+-- Not while there's something else to choose. During a fight it goes on, as long as the server doesn't mind.
 local function Quiet()
   if UnitIsDeadOrGhost("player") then
     return false, "goes on when you're alive again"
-  elseif UnitAffectingCombat("player") then
+  elseif peace and UnitAffectingCombat("player") then
     return false, "goes on after the fight"
   elseif Echoes.Choice() then
     -- a new level has brought one in the meantime
@@ -437,6 +526,83 @@ end
 
 Swap.Quiet = Quiet
 
+-- The server takes one request with orbs in a tenth of a second. So when there's more than one list of them, the next one goes out a moment later, also while there are cards on the table: it lines up the new choices.
+local function Send()
+  local ids = run.queue and run.queue[1]
+
+  if not ids or not Swap.May() or UnitIsDeadOrGhost("player") or BN.Traveling() then
+    return
+  end
+
+  local ok, why = Echoes.ForgetMany(ids, true)
+
+  table.remove(run.queue, 1)
+
+  if not ok then
+    run.queue, run.why = {}, why
+    return
+  end
+
+  run.owed, run.used, run.spent, run.asked, run.batch = run.owed + #ids, run.used + #ids, GetTime(), GetTime(), #ids
+  run.fought = UnitAffectingCombat("player") and true or false
+  BN.Changed()
+end
+
+-- so many are on their way to the server, but not out yet
+local function Queued()
+  local count = 0
+
+  for _, ids in ipairs(run.queue or {}) do
+    count = count + #ids
+  end
+
+  return count
+end
+
+-- Forgets the next ones, all of them in one go: as many as the build still has room for, minus those whose new choice is on its way already. Returns how many.
+function Swap.Fill()
+  local fight = UnitAffectingCombat("player") and true or false
+  local most, coming = fight and FEW or MANY, run.owed + Queued()
+  local count = min(most - coming, #run.spare, run.room - coming, Swap.Left() - Queued(), run.most and run.most - run.used - Queued() or most)
+
+  -- not for every single one, as long as there are some to come
+  if count < 1 or UnitIsDeadOrGhost("player") or peace and fight or coming > most / 2 then
+    return 0
+  end
+
+  -- Ebonhold takes a list in which every number stands once. So the second stack of the same Echo is in the next list.
+  local lists, times = {}, {}
+
+  for _ = 1, count do
+    local id = table.remove(run.spare, 1).id
+
+    times[id] = (times[id] or 0) + 1
+    lists[times[id]] = lists[times[id]] or {}
+    table.insert(lists[times[id]], id)
+  end
+
+  run.queue = run.queue or {}
+
+  for _, ids in ipairs(lists) do
+    run.queue[#run.queue + 1] = ids
+  end
+
+  Send()
+
+  return count
+end
+
+-- Is what the last pick has brought in the server's list by now? That list is a new one each time.
+local function Come()
+  local since = GetTime() - run.calm
+
+  if since < CALM and (not run.list or Granted() == run.list) then
+    return false
+  end
+
+  return since >= LATE or select(2, Echoes.Mine()) >= run.total
+end
+
 local function Work()
   local build = BN.Build()
 
@@ -444,20 +610,37 @@ local function Work()
     return Finish("You don't follow that build any more.")
   elseif BN.Rival("echoes") then
     return Finish("Another addon takes Echoes by itself now, so I've stopped.")
-  elseif Echoes.Choice() or BN.Part("Perks", "pendingSelectSpellId") then
+  end
+
+  Send()
+
+  if Echoes.Choice() or BN.Part("Perks", "pendingSelectSpellId") then
     -- Echoes.lua looks after the choice
     run.chosen, run.asked, run.calm = true, nil, GetTime()
     return
   elseif run.only and run.chosen then
     return Finish()
   elseif run.asked then
-    if GetTime() - run.asked > ANSWER then
+    if GetTime() - run.asked <= ANSWER then
+      return
+    elseif run.fought and not peace then
+      -- nothing has come of it during a fight, so it goes on after that
+      peace = true
+      BN.Say("The server doesn't take orbs during a fight, so I go on after it.")
+      run.used, run.owed, run.spare, run.queue, run.asked = max(0, run.used - (run.batch or 1)), nil, nil, nil, nil
+    elseif run.spare then
+      -- maybe it doesn't like something in the list: then one after the other
+      run.used, run.owed, run.spare, run.queue, run.asked, run.single = max(0, run.used - run.batch), nil, nil, nil, nil, true
+    else
       stuck[run.last.id] = true
       Finish(format("The server hasn't answered when I wanted to forget %s, so I've stopped.", run.last.name))
     end
 
     return
-  elseif BN.HasSoon("swap") or GetTime() - run.calm < CALM or select(2, Echoes.Mine()) < run.total and GetTime() - run.calm < LATE then
+  elseif run.owed and (Queued() > 0 or run.owed > 0 and GetTime() - run.calm < ANSWER) then
+    -- the next choice is on its way
+    return
+  elseif BN.HasSoon("swap") or not Come() then
     return
   end
 
@@ -485,9 +668,32 @@ local function Work()
     return Finish(why or not run.hunt and "It isn't there any more." or nil)
   end
 
+  if Swap.Swift() and Quiet() then
+    if not Swap.May() then
+      return
+    elseif run.only or run.hunt or run.single then
+      return Forget(one)
+    end
+
+    -- a new round, with what you have now
+    run.spare, run.room, run.owed, run.queue, run.why = Singles(build), Room(build), 0, {}, nil
+
+    if Swap.Fill() == 0 or run.why then
+      Finish(run.why or not run.spare[1] and "There's nothing left to forget." or nil)
+    end
+
+    return
+  end
+
   BN.Soon({ key = "swap", text = format("Forgetting %s", Echoes.Color(one.name, one.quality)), why = run.hunt and BN.Speak("to draw a better one, %d of %d orbs", run.used + 1, run.hunt.most) or
     format(one.room and "makes room for a better one, %s left" or "not in your build, %s left", BN.Plural(Swap.Left(), "orb")), spell = one.id, seconds = QUICK, can = Quiet, run = function() Forget(one) end,
     stop = function() Swap.Stop() end })
+end
+
+function Swap.Work()
+  if run then
+    Work()
+  end
 end
 
 -- the tick: ask me at level 80
@@ -497,9 +703,9 @@ function Swap.Switch(on)
   BN.Changed()
 end
 
--- could it begin right now?
+-- Could it begin right now? This is only for the question that comes by itself, so not in the middle of a fight.
 local function Ready(build)
-  return build and UnitLevel("player") >= TOP and not run and not Echoes.Choice() and not BN.Rival("echoes") and Quiet() and not Swap.Idle(build)
+  return build and not UnitAffectingCombat("player") and UnitLevel("player") >= TOP and not run and not Echoes.Choice() and not BN.Rival("echoes") and Quiet() and not Swap.Idle(build)
 end
 
 local function Count(build)
@@ -517,9 +723,13 @@ local function Yes()
   Swap.Start()
 end
 
-local function No()
+-- quiet: it's always no, and nobody has asked
+local function No(_, quiet)
   asking, declined = false, true
-  BN.Say("Alright, your orbs stay. By the Tomes has it under Swap whenever you want it.")
+
+  if not quiet then
+    BN.Say("Alright, your orbs stay. By the Tomes has it under Swap whenever you want it.")
+  end
 end
 
 -- The question whether it shall spend orbs, at level 80, and not in the middle of a dungeon. Whoever hasn't set the tick is only asked once.
@@ -549,9 +759,9 @@ local function Offer()
   end
 
   asking, BN.db.askedSwap = true, true
-  BN.UI.Ask("Use your Orbs of Lost Memories?", format("You have %s, and %s not in your build %s: %s.\n\nI can forget them one after the other, and take what your build wants out of three new ones "
-    .. "each time. Every new choice costs one orb, so that's up to %d. What's forgotten is gone for good.\n\nNo orb is spent without your Yes.", BN.Plural(Swap.Left(), "orb"),
-    BN.Plural(Count(build), "Echo that's", "Echoes that are"), build.name, Names(names, 6), Swap.Left()), "Yes, use my orbs", Yes, "Not now", nil, No)
+  BN.UI.Ask({ "orbs", "Use your Orbs of Lost Memories?", offer = true }, BN.Speak("You have %s, and %s not in your build %s: %s.\n\nI can forget them, as many at once as your build has room for, and take what it wants out of "
+    .. "three new ones for each. Every new choice costs one orb, so that's up to %d. What's forgotten is gone for good.\n\nNo orb is spent without your Yes.", BN.Tongue(BN.Plural(Swap.Left(), "orb")),
+    BN.Tongue(BN.Plural(Count(build), "Echo that's", "Echoes that are")), build.name, BN.Tongue(Names(names, 6)), Swap.Left()) .. Swap.Pace(), "Yes, use my orbs", Yes, "Not now", nil, No)
 end
 
 -- What the pointer says meanwhile
@@ -570,11 +780,7 @@ function Swap.Show()
 end
 
 BN.Start(function()
-  BN.Every(0.2, function()
-    if run then
-      Work()
-    end
-  end)
+  BN.Every(0.2, Swap.Work)
   BN.Every(1, function()
     if not run then
       Offer()

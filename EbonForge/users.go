@@ -149,7 +149,7 @@ type players struct {
 }
 
 // the folder of each addon, and its letter in the numbers that they share
-var herds = map[string]string{"BullNecessities": "B", "FrostveilFinder": "F", "MooRanks": "M", "MoophistosTradesmanPanel": "T"}
+var herds = map[string]string{"BullNecessities": "B", "DungeonLockoutCountdown": "C", "FrostveilFinder": "F", "MooRanks": "M", "MoophistosTradesmanPanel": "T"}
 
 const savedAtMost = 64 << 20 // a file with saved settings that's larger isn't read
 

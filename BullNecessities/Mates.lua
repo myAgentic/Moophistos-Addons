@@ -45,6 +45,61 @@ function Mates.Of(name, file, level)
   end
 end
 
+-- run(unit, index) for everybody in your group but you
+local function Others(run)
+  local raid = GetNumRaidMembers()
+
+  for index = 1, raid > 0 and raid or GetNumPartyMembers() do
+    local unit = (raid > 0 and "raid" or "party") .. index
+
+    if UnitName(unit) and not UnitIsUnit(unit, "player") then
+      run(unit, index)
+    end
+  end
+end
+
+Mates.Others = Others
+
+-- Who of your group is at one of these places? { name, ... }. places: name of a zone -> true. The game tells the zone of everybody in a raid. In a party it only stands in the tooltip, and only of those who are
+-- out of sight. Whoever is close by is where you are.
+function Mates.At(places)
+  local list = {}
+  local raid = GetNumRaidMembers() > 0
+
+  Others(function(unit, index)
+    local there = false
+
+    if UnitIsVisible(unit) then
+      return
+    elseif raid then
+      there = places[select(7, GetRaidRosterInfo(index)) or ""]
+    else
+      for row, text in ipairs((BN.TipLines(function(tip) tip:SetUnit(unit) end))) do
+        there = there or row > 1 and places[text]
+      end
+    end
+
+    if there then
+      list[#list + 1] = UnitName(unit)
+    end
+  end)
+
+  return list
+end
+
+-- who of your group is offline
+function Mates.Away()
+  local list = {}
+
+  Others(function(unit)
+    if not UnitIsConnected(unit) then
+      list[#list + 1] = UnitName(unit)
+    end
+  end)
+
+  return list
+end
+
 BN.On("CHAT_MSG_ADDON", function(prefix, text, way, sender)
   if prefix ~= PREFIX or way ~= "PARTY" and way ~= "RAID" or type(text) ~= "string" or type(sender) ~= "string" or sender == BN.name then
     return

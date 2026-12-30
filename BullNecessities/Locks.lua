@@ -226,7 +226,7 @@ local function Trade(step)
     return Out(step.out, step)
   end
 
-  BN.UI.Ask("Keep another Echo?", BN.Speak("%s is one of the important Echoes of your build, but all of your places are taken. Shall it get the place of %s, so that it comes along into your next life?",
+  BN.UI.Ask({ "keepecho", "Keep another Echo?", offer = true }, BN.Speak("%s is one of the important Echoes of your build, but all of your places are taken. Shall it get the place of %s, so that it comes along into your next life?",
     step.name, step.out.name) .. (step.out.wanted and "" or " " .. BN.Speak("Your build doesn't want %s.", step.out.name)) .. "\n\n" .. Fate(step.out.name), "Yes, swap them", function()
     Out(step.out, step)
   end, "No")

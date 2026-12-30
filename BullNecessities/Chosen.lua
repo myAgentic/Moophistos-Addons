@@ -437,7 +437,7 @@ function Tree.BuyChosen()
 
   local count = #state.pay
 
-  BN.UI.Ask(format("Buy %s?", BN.Plural(count, "step")), format("In the order of the numbers, for %s.%s\n\nWhat's bought in the skill tree can never be taken back.", Tree.CostText(state.payCost), count < state.steps and
+  BN.UI.Ask({ "buysteps", format("Buy %s?", BN.Plural(count, "step")) }, format("In the order of the numbers, for %s.%s\n\nWhat's bought in the skill tree can never be taken back.", Tree.CostText(state.payCost), count < state.steps and
     " The rest waits until you can pay it." or ""), "Buy them", function()
     local now = Tree.ChosenState()
 

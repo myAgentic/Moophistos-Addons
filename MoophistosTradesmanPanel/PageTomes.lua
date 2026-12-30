@@ -343,7 +343,7 @@ local function AskPlayers(item, name, quality, copper)
     return
   end
 
-  UI.Ask("Ask other players for it, too?", format("%s%s\n\nRare tomes often never get to the auction house. A request on the player market shows everybody with this panel that you'd pay %s for it, "
+  UI.Ask({ "requests", "Ask other players for it, too?", offer = true }, format("%s%s\n\nRare tomes often never get to the auction house. A request on the player market shows everybody with this panel that you'd pay %s for it, "
     .. "and whoever has one gets told.\n\nIt shows while you're online, and goes when you have your tome. The settings have a tick for this question.", TP.Picture(item, 18), TP.Colored(name, quality),
     TP.Coins(copper)), "Post the request", function()
     local place, why = TP.PutPeer(nil, true, tostring(item), 1, math.floor(copper / 10000), "", name, true)

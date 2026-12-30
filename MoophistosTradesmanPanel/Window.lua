@@ -1832,9 +1832,14 @@ SlashCmdList.TRADESMAN = function(text)
   elseif word == "reagents" or word == "reagent" or word == "farm" or word == "track" or word == "materials" then
     TP.ShowReagents(word == "track" and word or nil)
     TP.Go("crafts")
-  elseif word == "history" or word == "sold" then
-    TP.ShowPast("past")
+  elseif word == "history" or word == "log" or word == "sold" or word == "sales" then
+    TP.ShowPast("past", (word == "sold" or word == "sales") and "sold" or nil)
     TP.Go("mine")
+  elseif word == "delete" or word == "trash" or word == "moodelete" then
+    TP.ShowTrash()
+    TP.Go("auto")
+  elseif word == "expired" or word == "returns" then
+    TP.Returns.Click()
   elseif word == "tip" then
     MooHerd:Tip()
   elseif word == "bug" or word == "bugs" or word == "idea" or word == "ideas" then
@@ -1844,7 +1849,7 @@ SlashCmdList.TRADESMAN = function(text)
   else
     TP.Say("/mtp opens the panel, /mtp help explains the page that you're on, and /mtp walkthrough shows you everything step by step. You can add a page: sell, buy, "
       .. "auctions, history, affixes, tomesearch, tomeranks, quests, professions, dailies, queue, cooldowns, reagents, artisan, mail, piggy, gold, storage, clean, auto, deals, dp, orders, players, services or settings. "
-      .. "/mtp dalaran takes you there.")
+      .. "/mtp dalaran takes you there, /mtp expired sells to a vendor what nobody wanted at the auction house, and /mtp delete has the list of what gets deleted.")
   end
 end
 

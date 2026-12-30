@@ -1,6 +1,8 @@
 -- What has to be said before anybody trades DP: the terms, with the post of the GMs, each time that somebody puts something on the DP
 -- market, orders or says yes. And what to do when it goes wrong anyway: a ticket for the GMs with everything in it that both panels have
 -- written down.
+-- The GMs act when somebody has been scammed: he takes the gold or the items and doesn't do his part. Just backing out of an agreed trade isn't punished
+-- (a GM's answer to Moophisto, December 30, 2026), so nothing in here may say that it is.
 
 local _, TP = ...
 local CreateFrame = MooSize.Frame
@@ -68,10 +70,10 @@ local terms
 local HIGH = 432                        -- without a warning
 
 local TEXT = "|cffffd1001.|r Prices are public. The rules want the exact price for things from the shop in the world chat first, and nobody may "
-  .. "haggle about it in whispers. So this panel says it there for you, and an order always goes by a price that was public.\n\n|cffffd1002.|r A deal is a deal. Whoever backs out of an agreed trade, doesn't pay or doesn't deliver gets punished by the GMs "
-  .. "like a thief, up to a ban.\n\n|cffffd1003.|r The shop doesn't take anything back. The seller only buys after both have said yes, and then "
-  .. "it's final.\n\n|cffffd1004.|r The GMs ask you to document what you agree on. This panel writes it down for both of you, and it goes out "
-  .. "as a whisper, so it's in the server's log, too.\n\n|cffffd1005.|r If somebody breaks the deal, the button Report makes a ticket for the "
+  .. "haggle about it in whispers. So this panel says it there for you, and an order always goes by a price that was public.\n\n|cffffd1002.|r Until something has changed hands, both of you can still back out, and that isn't "
+  .. "against any rule. What isn't allowed is a scam: taking the gold or the items and then not doing your part of the trade.\n\n|cffffd1003.|r The shop doesn't take anything back. The seller only buys after "
+  .. "both have said yes, and even then the buyer could still back out. So look at the reviews first.\n\n|cffffd1004.|r The GMs ask you to document what you agree on. This panel writes it down for both of you, and it goes out "
+  .. "as a whisper, so it's in the server's log, too.\n\n|cffffd1005.|r If somebody scams you, the button Report makes a ticket for the "
   .. "GMs out of it. Afterwards you can review each other. Reviews count for all characters of a player, so others see which ones are yours."
 
 local function BuildTerms()
@@ -142,12 +144,12 @@ end
 
 local report
 
--- what can go wrong, for the one who buys and the one who sells
+-- what a scam looks like, for the one who buys and the one who sells
 local REASONS = {
-  buy = { "They backed out after we had agreed.", "They took the gold and kept the items.", "They want more gold than we agreed on.",
-    "They don't answer any more." },
-  sell = { "They backed out after I had bought the items.", "They took the items and didn't pay.", "They want to pay less than we agreed on.",
-    "They don't answer any more." },
+  buy = { "They took the gold and kept the items.", "They gave me less than we agreed on.", "I've paid, and now they want more gold.",
+    "I've paid, and they don't answer any more." },
+  sell = { "They took the items and didn't pay.", "They paid less than we agreed on.", "They have the items and want a lower price.",
+    "They have the items and don't answer." },
 }
 
 -- the ticket for an order: what went wrong in your own words, and what both panels have written down
@@ -211,8 +213,7 @@ local function BuildReport()
   end }
   UI.Label(report, "GameFontNormalSmall", 20, -110, 510):SetText("The ticket. You can change it, but stay with what has really happened.")
   report.note = UI.Note(report, 18, -128, 524, 196, TICKET, function() end, true)
-  UI.Label(report, "GameFontDisableSmall", 20, -332, 520):SetText("Try to sort it out with a whisper first. A ticket that you have open "
-    .. "gets replaced by this one, and the GMs punish it when somebody sends tickets again and again.")
+  report.hint = UI.Label(report, "GameFontDisableSmall", 20, -332, 520)
   report.send = UI.Push(report, "Send it to the GMs", 18, -382, 190, Send)
   local copying = UI.Push(report, "Copy the text", 218, -382, 130, function()
     local text = report.note:GetText()
@@ -229,6 +230,21 @@ local function BuildReport()
   UI.Quiet(UI.Push(report, "Cancel", 358, -382, 110, function() report:Hide() end))
 end
 
+-- whether something has changed hands, as far as one of the two panels knows
+local function Moved(order)
+  local claim = order.claim or {}
+
+  for _, items in ipairs({ order.got or {}, claim.items or {} }) do
+    for _, count in pairs(items) do
+      if (tonumber(count) or 0) > 0 then
+        return true
+      end
+    end
+  end
+
+  return (order.paid or 0) > 0 or (tonumber(claim.paid) or 0) > 0
+end
+
 -- opens the ticket for an order that has gone wrong
 function TP.Report(order)
   if not report then
@@ -237,6 +253,8 @@ function TP.Report(order)
 
   report.order, report.reason = order, 1
   report.what:SetText(format("%s, %s gold, with %s. What went wrong?", TP.NameGoods(order.items, 3, true), TP.Number(order.gold), order.with))
+  report.hint:SetText(Moved(order) and "Try to sort it out with a whisper first. A ticket that you have open gets replaced by this one, and the GMs punish it when somebody sends tickets again and again."
+    or UI.ORANGE .. "As far as this panel knows, nothing has changed hands yet, and just backing out isn't against any rule. So only send this when they've got something from you.|r")
   report:Show()
   Write()
 end

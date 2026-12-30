@@ -74,6 +74,7 @@ The pointer	Le pointeur	Der Zeiger	El puntero
 Show it	Le montrer	Zeigen	Mostrarlo
 the nearest	le plus proche	der nächste	el más cercano
 at level 80	au niveau 80	auf Stufe 80	al nivel 80
+asking 	demande à 	fragt 	pregunta a 
  armor	 armure	 Rüstung	 armadura
 have 	en a 	hat 	tiene 
 You have 	Tu as 	Du hast 	Tienes 
@@ -204,6 +205,7 @@ Cancel	Annuler	Abbrechen	Cancelar
 done	fait	erledigt	hecho
 empty	vide	leer	vacío
 everything	tout	alles	todo
+all	tous	alle	todos
 pushing	push	Pushen	pushear
 farming	farm	Farmen	farmear
 healer	soigneur	Heiler	sanador
@@ -778,7 +780,7 @@ You haven't won anything yet	Tu n'as encore rien gagné	Du hast noch nichts gewo
 You owe him nothing	Tu ne lui dois rien	Du schuldest ihm nichts	No le debes nada
 Nobody owes him more than you	Personne ne lui doit plus que toi	Niemand schuldet ihm mehr als du	Nadie le debe más que tú
 You're at the top!	Tu es tout en haut !	Du bist ganz oben!	¡Estás en lo más alto!
-You're number %d. %s more, and you pass the next one.	Tu es numéro %d. Encore %s, et tu dépasses le suivant.	Du bist Nummer %d. Noch %s, und du überholst den Nächsten.	Eres el número %d. %s más y adelantas al siguiente.
+You're number %d. %s more, and you pass the next one.	Tu es numéro %d. Encore %s, et tu dépasses le suivant.	Du bist Nummer %d. Noch %s bis zum Nächsten.	Eres el número %d. %s más y adelantas al siguiente.
 The most that one single round has brought.	Le plus qu'une seule partie ait rapporté.	Das meiste, was eine einzige Runde gebracht hat.	Lo máximo que ha dado una sola ronda.
 What one owes to Moophisto. Only a number, no gold.	Ce que l'on doit à Moophisto. Juste un nombre, pas d'or.	Was man Moophisto schuldet. Nur eine Zahl, kein Gold.	Lo que se le debe a Moophisto. Solo un número, nada de oro.
 Nobody owes him anything. That can't stay like this.	Personne ne lui doit rien. Ça ne peut pas rester comme ça.	Niemand schuldet ihm etwas. Das kann so nicht bleiben.	Nadie le debe nada. Esto no puede seguir así.
@@ -1183,7 +1185,6 @@ Which raid bosses each of them has looted this week.	Quels boss de raid chacun d
 Button for the raid lockouts	Bouton pour les raids verrouillés	Knopf für die Schlachtzugs-IDs	Botón para las bandas bloqueadas
 At the right end of the timer.	Au bout droit du minuteur.	Am rechten Ende des Timers.	En el extremo derecho del temporizador.
 Reset all instances	Réinitialiser toutes les instances	Alle Instanzen zurücksetzen	Restablecer todas las estancias
-It tries until all of them are new. In a group only the leader can do it.	Il essaie jusqu'à ce qu'elles soient toutes neuves. Dans un groupe, seul le chef peut le faire.	Es versucht es, bis alle neu sind. In einer Gruppe kann das nur der Anführer.	Lo intenta hasta que todas sean nuevas. En un grupo solo puede hacerlo el líder.
 from level 80 on	à partir du niveau 80	ab Stufe 80	desde el nivel 80
 %d of %d dungeons	%d donjons sur %d	%d von %d Dungeons	%d de %d mazmorras
 pet 	familier 	Begleiter 	mascota 
@@ -1245,7 +1246,6 @@ auction house	hôtel des ventes	Auktionshaus	casa de subastas
 Net winnings	Gains nets	Nettogewinn	Ganancia neta
 A contest in the Cowsino!	Un concours au Cowsino !	Ein Wettbewerb im Cowsino!	¡Un concurso en el Cowsino!
 Most net winnings until %s realm time	Le plus de gains nets jusqu'à %s, heure du serveur	Der höchste Nettogewinn bis %s Serverzeit	La mayor ganancia neta hasta las %s, hora del servidor
-The number of rounds has gone back %d times. An old file, or the game was ended by force after a loss.	Le nombre de tours a reculé %d fois. Un vieux fichier, ou le jeu a été coupé de force après une perte.	Die Zahl der Runden ist %d Mal zurückgegangen. Eine alte Datei, oder das Spiel wurde nach einem Verlust gewaltsam beendet.	El número de rondas ha retrocedido %d veces. Un archivo viejo, o el juego se cerró a la fuerza tras una pérdida.
 More rounds than anybody can play in that time.	Plus de tours que ce que quelqu'un peut jouer en ce temps.	Mehr Runden, als jemand in dieser Zeit spielen kann.	Más rondas de las que se pueden jugar en ese tiempo.
 Still counted rounds after the end. They aren't in here.	A encore compté des tours après la fin. Ils ne sont pas dedans.	Hat nach dem Ende noch Runden gezählt. Die sind hier nicht drin.	Siguió contando rondas tras el final. No están incluidas.
 This character is on the list with another saved file, too.	Ce personnage est aussi sur la liste avec un autre fichier.	Dieser Charakter steht noch mit einer anderen Datei auf der Liste.	Este personaje también está en la lista con otro archivo guardado.
@@ -1273,9 +1273,9 @@ one with a closed window	un avec la fenêtre fermée	einer mit geschlossenem Fen
 A lot for so little put in. One lucky number can do that, or a changed addon.	Beaucoup pour si peu de mise. Un numéro chanceux peut faire ça, ou un addon modifié.	Viel für so wenig Einsatz. Eine Glückszahl kann das, oder ein verändertes Addon.	Mucho para tan poca apuesta. Lo puede hacer un número de la suerte, o un addon modificado.
 %s after %s	%s après %s	%s nach %s	%s tras %s
 What you've won at the tables, less what you've lost there. Cowpies from Moophisto, dungeons and raids don't count.	Ce que tu as gagné aux tables, moins ce que tu y as perdu. Les bouses de Moophisto, des donjons et des raids ne comptent pas.	Was du an den Tischen gewonnen hast, weniger das, was du dort verloren hast. Kuhfladen von Moophisto, aus Dungeons und Schlachtzügen zählen nicht.	Lo que has ganado en las mesas, menos lo que has perdido ahí. Las boñigas de Moophisto, de mazmorras y de bandas no cuentan.
-Most net winnings until %s realm time, that's in %s.	Le plus de gains nets jusqu'à %s, heure du serveur, c'est dans %s.	Der höchste Nettogewinn bis %s Serverzeit, das ist in %s.	La mayor ganancia neta hasta las %s, hora del servidor, faltan %s.
+Most net winnings until %s realm time, that's in %s.	Le plus de gains nets jusqu'à %s (serveur), dans %s.	Der höchste Nettogewinn bis %s Serverzeit, noch %s.	La mayor ganancia neta hasta las %s (servidor), faltan %s.
 It's over, and this is how it ended.	C'est fini, et voilà le résultat.	Es ist vorbei, und so ist es ausgegangen.	Se acabó, y así ha terminado.
-1st: %d DP, 2nd: %d DP, 3rd: %d DP of shop items, whatever they want	1er : %d DP, 2e : %d DP, 3e : %d DP d'objets de la boutique, ce qu'ils veulent	1.: %d DP, 2.: %d DP, 3.: %d DP in Shop-Gegenständen, was sie wollen	1.º: %d DP, 2.º: %d DP, 3.º: %d DP en objetos de la tienda, lo que quieran
+1st: %d DP, 2nd: %d DP, 3rd: %d DP of shop items, whatever they want	1er : %d DP, 2e : %d DP, 3e : %d DP d'objets de la boutique, au choix	1.: %d DP, 2.: %d DP, 3.: %d DP in Shop-Gegenständen nach Wahl	1.º: %d DP, 2.º: %d DP, 3.º: %d DP en objetos de la tienda, a elegir
 A contest in the Cowsino	Un concours au Cowsino	Ein Wettbewerb im Cowsino	Un concurso en el Cowsino
 From now on everybody's net winnings count from zero for it, without poker against other players, and at the end they stay where they are. The list can be read for a week after that. Versions before 1.5.5 can't take part.	À partir de maintenant, les gains nets de tout le monde comptent à partir de zéro pour ça, sans le poker contre d'autres joueurs, et à la fin ils restent comme ils sont. La liste reste lisible une semaine après. Les versions avant 1.5.5 ne peuvent pas participer.	Ab jetzt zählt der Nettogewinn von allen dafür ab null, ohne Poker gegen andere Spieler, und am Ende bleibt er, wo er ist. Die Liste kann man danach noch eine Woche lesen. Versionen vor 1.5.5 können nicht mitmachen.	Desde ahora la ganancia neta de todos cuenta desde cero para esto, sin el póquer contra otros jugadores, y al final se queda como está. La lista se puede leer una semana más. Las versiones anteriores a la 1.5.5 no pueden participar.
 DP for the 1st	DP pour le 1er	DP für den 1.	DP para el 1.º
@@ -1329,4 +1329,47 @@ The one that's running ends, and everybody begins at zero again.	Celui en cours 
 0 or less	0 ou moins	0 oder weniger	0 o menos
 %d take part, and %d of them have played	%d participent, et %d d'entre eux ont joué	%d machen mit, und %d davon haben gespielt	%d participan, y %d de ellos han jugado
 Biggest Moogenerate: %s with %s	Plus grand Moogenerate : %s avec %s	Größter Moogenerate: %s mit %s	Mayor Moogenerate: %s con %s
+The contest is over	Le concours est terminé	Der Wettbewerb ist vorbei	El concurso ha terminado
+%s has won it with %s	%s l'a gagné avec %s	%s hat ihn mit %s gewonnen	%s lo ha ganado con %s
+To the list	Vers la liste	Zur Liste	A la lista
+%d of %d others heard the same number at the end.	%d sur %d autres ont entendu le même nombre à la fin.	%d von %d anderen haben am Ende dieselbe Zahl gehört.	%d de %d otros oyeron el mismo número al final.
+%d others heard something else: %s after %s.	%d autres ont entendu autre chose : %s après %s.	%d andere haben etwas anderes gehört: %s nach %s.	%d otros oyeron otra cosa: %s después de %s.
+Only one says something later: %s after %s.	Un seul dit quelque chose de plus récent : %s après %s.	Nur einer sagt etwas Späteres: %s nach %s.	Solo uno dice algo posterior: %s después de %s.
+How the contest ended	Comment le concours s'est terminé	Wie der Wettbewerb ausgegangen ist	Cómo terminó el concurso
+Copy this for Discord with Ctrl-C. The small words between colons become pictures there.	Copie ça pour Discord avec Ctrl-C. Les petits mots entre deux-points y deviennent des images.	Kopier das für Discord mit Strg-C. Die kleinen Wörter zwischen Doppelpunkten werden dort zu Bildern.	Copia esto para Discord con Ctrl-C. Las palabritas entre dos puntos se convierten allí en imágenes.
+Ask everybody again	Redemander à tout le monde	Alle noch einmal fragen	Volver a preguntar a todos
+Only you see this button. Everybody's addon has written down how it ended, and yours asks them by itself when you're back. Here you can ask again, or copy the result for Discord.	Toi seul vois ce bouton. L'addon de chacun a noté comment ça s'est terminé, et le tien les interroge tout seul quand tu reviens. Ici, tu peux redemander, ou copier le résultat pour Discord.	Nur du siehst diesen Knopf. Das Addon von jedem hat aufgeschrieben, wie es ausgegangen ist, und deins fragt sie von selbst, wenn du wieder da bist. Hier kannst du noch einmal fragen oder das Ergebnis für Discord kopieren.	Solo tú ves este botón. El addon de cada uno ha anotado cómo terminó, y el tuyo les pregunta solo cuando vuelves. Aquí puedes volver a preguntar o copiar el resultado para Discord.
+Asking everybody how it ended...	Je demande à tout le monde comment ça s'est terminé...	Frage alle, wie es ausgegangen ist...	Preguntando a todos cómo terminó...
+%d have played, and %d players have told how it ended	%d ont joué, et %d joueurs ont dit comment ça s'est terminé	%d haben gespielt, und %d Spieler haben erzählt, wie es ausging	%d han jugado, y %d jugadores han contado cómo terminó
+The results of the last one go away with it.	Les résultats du dernier disparaissent avec.	Die Ergebnisse des letzten verschwinden damit.	Los resultados del último desaparecen con él.
+From the player's own addon, after the end.	Dit par l'addon du joueur lui-même, après la fin.	Vom Addon des Spielers selbst, nach dem Ende.	Del addon del propio jugador, después del final.
+Not from the player, but from what others heard.	Pas dit par le joueur, mais par ce que d'autres ont entendu.	Nicht vom Spieler selbst, sondern von dem, was andere gehört haben.	No lo dice el jugador, sino lo que otros oyeron.
+Heard before the end, so it may not be the last number.	Entendu avant la fin, ce n'est donc peut-être pas le dernier nombre.	Vor dem Ende gehört, also vielleicht nicht die letzte Zahl.	Oído antes del final, así que puede que no sea el último número.
+You had only heard %s after %s yourself.	Toi-même, tu avais seulement entendu %s après %s.	Du selbst hattest nur %s nach %s gehört.	Tú solo habías oído %s después de %s.
+The number of rounds has gone back %s.	Le nombre de manches a reculé %s.	Die Zahl der Runden ist %s zurückgegangen.	El número de rondas ha retrocedido %s.
+Losses of %s were gone after that. So the game was ended by force, or an old file was brought back.	Des pertes de %s avaient disparu après ça. Donc le jeu a été tué de force, ou un ancien fichier a été remis.	Danach waren Verluste von %s weg. Also wurde das Spiel gewaltsam beendet, oder eine alte Datei zurückgeholt.	Después de eso habían desaparecido pérdidas de %s. Así que el juego se cerró a la fuerza, o se puso un archivo antiguo.
+Either the game crashed, or it was ended by force after a loss.	Soit le jeu a planté, soit il a été tué de force après une perte.	Entweder ist das Spiel abgestürzt, oder es wurde nach einem Verlust gewaltsam beendet.	O el juego se cerró solo, o lo cerraron a la fuerza después de una pérdida.
+%s heard this:	%s l'ont entendu :	%s haben das gehört:	%s lo oyeron:
+other player	autre joueur	anderer Spieler	otro jugador
+%d other player	%d autre joueur	%d anderer Spieler	%d jugador más
+%d other players	%d autres joueurs	%d andere Spieler	%d jugadores más
+In a party or raid it waits until everybody is out. Only the leader can do it.	En groupe ou en raid, ça attend que tout le monde soit sorti. Seul le chef peut le faire.	In einer Gruppe oder im Schlachtzug wartet es, bis alle draußen sind. Nur der Anführer kann das.	En grupo o en banda espera a que todos hayan salido. Solo el líder puede hacerlo.
+I ask you everything again.	Je te repose toutes les questions.	Ich frage dich wieder alles.	Vuelvo a preguntártelo todo.
+Bring the questions back	Ramener les questions	Die Fragen zurückholen	Traer de vuelta las preguntas
+All of those that you've ticked off with "Never ask this again".	Toutes celles que tu as cochées avec « Ne plus jamais demander ».	Alle, die du mit "Nie wieder fragen" abgehakt hast.	Todas las que has marcado con "No volver a preguntar".
+Bring %d questions back	Ramener %d questions	%d Fragen zurückholen	Traer %d preguntas de vuelta
+not asked	pas demandé	nicht gefragt	sin preguntar
+ read	 lus	 gelesen	 leídas
+Do it	Le faire	Machen	Hacerlo
+What you have	Ce que tu as	Was du hast	Lo que tienes
+Never ask this again	Ne plus jamais demander	Nie wieder fragen	No volver a preguntar
+Your answer counts from then on, whichever button you click.	Ta réponse compte à partir de là, quel que soit le bouton que tu cliques.	Deine Antwort gilt ab dann, egal, welchen Knopf du klickst.	Tu respuesta vale desde entonces, sea cual sea el botón que pulses.
+It's always done from then on, right after your click.	C'est toujours fait à partir de là, juste après ton clic.	Es wird ab dann immer gemacht, direkt nach deinem Klick.	Desde entonces se hace siempre, justo después de tu clic.
+The settings have a button that brings all questions back.	Les réglages ont un bouton qui ramène toutes les questions.	In den Einstellungen holt ein Knopf alle Fragen zurück.	Los ajustes tienen un botón que trae de vuelta todas las preguntas.
+Module	Module	Modul	Módulo
+Guide	Guide	Ratgeber	Guía
+Setting	Réglage	Einstellung	Ajuste
+Build	Build	Build	Build
+Echo	Écho	Echo	Eco
+Walkthrough	Visite guidée	Rundgang	Recorrido
 ]]

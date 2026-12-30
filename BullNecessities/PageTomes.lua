@@ -164,7 +164,7 @@ local function Import()
 
       -- talents alone may belong to the build that's open
       if own and mine and build.talents and #build.echoes + #build.affixes + #build.stats == 0 and build.class == mine.class then
-        UI.Ask("Where do these talents go?", format("%s. They can go into %s, or become a new build.", (Talents.Short(build.talents)), mine.name), "Into this build", function()
+        UI.Ask({ false, "Where do these talents go?" }, format("%s. They can go into %s, or become a new build.", (Talents.Short(build.talents)), mine.name), "Into this build", function()
           mine.talents = build.talents
           BN.Touch(mine)
           Pick(mine)
@@ -482,6 +482,9 @@ local function Others()
     table.insert(list, 1, { own = true, name = "Moophisto's pick", class = Whose(), key = "moo", text = "put together for you", tipTitle = "Moophisto's pick", tip = format("Puts a build together: Echoes "
       .. "that most of the others have, without rare tomes, and the stats and gear of the ten highest ranked players of the class.%s", about.poor > 0 and format("\n\n%s with a Moo rating of 4 "
       .. "or less %s left out here.", BN.Plural(about.poor, "build"), about.poor == 1 and "is" or "are") or ""), run = function() LookAt((BN.Know.Make(Whose())), "moo") end })
+    table.insert(list, 2, { own = true, name = "Farm alt", class = Whose(), key = "farmalt", text = "Lifeburn first, no tomes", tipTitle = "Farm alt", tip = "For a hero that farms, one for each class: many "
+      .. "small creatures quickly, and quickly on to the next ones. Lifeburn comes first and is locked by itself, and none of its Echoes needs a tome. So it works from level 1 on.",
+      run = function() LookAt((BN.Know.Make(Whose(), nil, nil, true)), "farmalt") end })
   end
 
   return list
@@ -1182,9 +1185,9 @@ local function SwapAll()
   elseif why then
     BN.Say(why)
   else
-    UI.Ask("Swap them all?", format("I forget what isn't in your build, the poorest first, and take what your build wants out of each new choice. That goes on until your build is complete or %s "
-      .. "are spent. What's forgotten is gone for good.%s", BN.Plural(BN.Swap.Left(), "orb"), UnitLevel("player") < BN.Swap.TOP and format("\n\nYou're level %d. Up to level %d every level "
-      .. "brings a new choice for nothing, so most players keep their orbs until then.", UnitLevel("player"), BN.Swap.TOP) or ""), "Swap them all", function()
+    UI.Ask("Swap them all?", BN.Speak("I forget what isn't in your build, the poorest first and many at once, and take what your build wants out of each new choice. That goes on until your build is complete or %s "
+      .. "are spent. What's forgotten is gone for good.%s", BN.Tongue(BN.Plural(BN.Swap.Left(), "orb")), UnitLevel("player") < BN.Swap.TOP and BN.Speak("\n\nYou're level %d. Up to level %d every level "
+      .. "brings a new choice for nothing, so most players keep their orbs until then.", UnitLevel("player"), BN.Swap.TOP) or "") .. BN.Swap.Pace(), "Swap them all", function()
         FollowIt()
         BN.Swap.Start()
       end, "Not now")
@@ -1952,6 +1955,23 @@ function BN.TomesSide(side)
 
     BN.Changed()
   end
+end
+
+-- one of your own builds, for the search
+function BN.OpenOwnBuild(build)
+  BN.OpenPage("tomes")
+  Pick(build)
+  BN.Changed()
+end
+
+-- the build for a hero that farms, for your class
+function BN.TomesFarm()
+  BN.OpenPage("tomes", "others")
+  source, preview, previewOf = "all", nil, nil
+  LookAt((BN.Know.Make(BN.class, nil, nil, true)), "farmalt")
+  tab = "echoes"
+  Write()
+  BN.Changed()
 end
 
 -- a tab with something in it: the build that shows, the one that you follow, or Moophisto's pick

@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-29",
+ "updated": "2026-12-30",
  "counted": "2026-12-28",
  "launcher": {
   "version": "1.4.0"
@@ -111,27 +111,10 @@
    "repo": "AxFeed-Wow/EbonTomeHunter",
    "folder": "EbonTomeHunter",
    "post": "1552432081462755429",
-   "needs": [
-    "ebonapi"
-   ],
    "comments": 30,
    "reactions": 1,
    "tag": "292287594539253760",
    "downloads": 384
-  },
-  {
-   "id": "ebonapi",
-   "name": "EbonAPI",
-   "by": "Siphelis",
-   "about": "Shared base for other addons. Has AutoCallboard, EbonBuilds, Skill Tree Autoload and action bars built in.",
-   "cat": "Builds and automation",
-   "repo": "Siphelis/EbonAPI",
-   "folder": "EbonAPI",
-   "post": "1553580369654063146",
-   "comments": 426,
-   "reactions": 8,
-   "tag": "204871397623857152",
-   "downloads": 2357
   },
   {
    "id": "affixlens",

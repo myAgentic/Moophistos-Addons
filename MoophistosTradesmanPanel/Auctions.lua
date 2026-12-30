@@ -348,10 +348,12 @@ end
 local function ReadWhole(job)
   local best, again = {}, {}
   local at, pass, all, lately = 1, 1, 0, GetTime()
+  -- what your contracts want is written down with its place, so that one click can buy it, see Basket.lua
+  local names, caught = not job.guest and TP.Basket.Names() or nil, {}
 
   local function One(index)
     -- asking for it also makes the game get what it doesn't know yet
-    local _, _, count, _, _, _, _, _, buyout = GetAuctionItemInfo("list", index)
+    local name, _, count, _, _, _, _, _, buyout = GetAuctionItemInfo("list", index)
     local link = GetAuctionItemLink("list", index)
     local key, affix, chance = TP.Key(link)
 
@@ -366,6 +368,10 @@ local function ReadWhole(job)
 
       if affix then
         Note(best, affix, unit)
+      end
+
+      if names and names[name or ""] then
+        caught[#caught + 1] = index
       end
     end
 
@@ -418,6 +424,25 @@ local function ReadWhole(job)
 
     job.best, job.count, job.holes = best, all, gone or #again > 0 or shown < total
     reading, used, TP.realm.trying = nil, true, nil
+
+    if names and not gone then
+      local rows, found = {}, {}
+
+      for _, index in ipairs(caught) do
+        local row = ReadRow("list", index)
+
+        if row then
+          rows[#rows + 1], found[row.name] = row, true
+        end
+      end
+
+      for name in pairs(names) do
+        TP.NoteSeller(name, found[name] or job.holes)
+      end
+
+      TP.Safe(TP.Basket.Caught, rows)
+    end
+
     Finish(job)
   end
 
@@ -855,6 +880,13 @@ function TP.ScanAgain()
     TP.UI.Time(after)) or ""
 end
 
+-- The client gets rid of the long list when it shows another one. Not while it waits for a click, see Basket.lua.
+function TP.DropWhole()
+  if open and not Turn() and not guest and not reading and not TP.Basket.Holds() and (GetNumAuctionItems("list")) > PAGE then
+    TP.Search({ name = "xxxx", only = true, slow = true })
+  end
+end
+
 -- what a scan has found: job.best has the lowest price and the number of auctions of each item
 function TP.SaveWhole(job, why)
   local best, keys, rest = job.best or {}, {}, {}
@@ -889,9 +921,8 @@ function TP.SaveWhole(job, why)
       whole = (job.whole or job.guest) and time() or TP.realm.scan and TP.realm.scan.whole or nil }
     TP.Turn()
 
-    -- the client gets rid of the long list when it shows another one
-    if (job.whole or job.guest) and open and not Turn() and not guest then
-      TP.Search({ name = "xxxx", only = true, slow = true })
+    if job.whole or job.guest then
+      TP.DropWhole()
     end
 
     if job.after then
@@ -1070,6 +1101,108 @@ function TP.BuyNow(row, done)
   end)
 
   return true
+end
+
+-- While several purchases are on their way: what the server has said to them, one after the other. true: it's yours.
+local answers
+local REFUSED = {}
+
+for _, name in ipairs({ "ERR_NOT_ENOUGH_MONEY", "ERR_AUCTION_HIGHER_BID", "ERR_AUCTION_BID_OWN", "ERR_AUCTION_DATABASE_ERROR", "ERR_ITEM_NOT_FOUND", "ERR_AUCTION_MIN_BID", "ERR_RESTRICTED_ACCOUNT" }) do
+  REFUSED[_G[name] or name] = true
+end
+
+local function Answer(text)
+  if answers and (text == ERR_AUCTION_BID_PLACED or REFUSED[text or ""]) then
+    answers[#answers + 1] = text == ERR_AUCTION_BID_PLACED
+  end
+end
+
+TP.On("CHAT_MSG_SYSTEM", Answer)
+TP.On("UI_ERROR_MESSAGE", Answer)
+
+-- Buys several auctions in the moment of one click, all of them from the list that the client shows right now. Only straight from a click! rows: from a search or a scan, each with its place on that
+-- list. done(bought, lost, late): two lists of rows, and whether the server has kept quiet about some of them. Returns how many it has asked for.
+function TP.BuyMany(rows, done)
+  if not open or bidding or reading then
+    return 0
+  end
+
+  local shown, list, taken = (GetNumAuctionItems("list")), {}, {}
+  local money, before = GetMoney(), GetMoney()
+
+  -- one that has gone up a few places on a page is still the same one
+  local function Find(row)
+    local own = row.index or 0
+
+    if own > 0 and own <= shown and not taken[own] and Same(row, (ReadRow("list", own))) then
+      return own
+    end
+
+    for index = 1, shown <= PAGE and shown or 0 do
+      if not taken[index] and Same(row, (ReadRow("list", index))) then
+        return index
+      end
+    end
+  end
+
+  for _, row in ipairs(rows) do
+    local index = row.buyout <= money and Find(row)
+
+    if index then
+      taken[index], money = true, money - row.buyout
+      list[#list + 1] = { row = row, index = index }
+    end
+  end
+
+  if #list == 0 then
+    return 0
+  end
+
+  -- from the end of the list to its start, so that nothing moves up in between
+  table.sort(list, function(a, b) return a.index > b.index end)
+  answers, bidding, blocked, used = {}, true, false, true
+
+  if asked then
+    asked.used = true
+  end
+
+  for _, one in ipairs(list) do
+    PlaceAuctionBid("list", one.index, one.row.buyout)
+  end
+
+  local sum, mine, seen, quiet = before - money, answers, 0, GetTime()
+
+  TP.Wait(30, function()
+    if #mine > seen then
+      seen, quiet = #mine, GetTime()
+    end
+
+    -- all of them have an answer, all of the gold is gone, or nothing more comes
+    return (#mine >= #list or GetMoney() <= before - sum or GetTime() - quiet > (blocked and 1.5 or 6)) and true or nil
+  end, function()
+    local bought, lost, late = {}, {}, false
+    local all = GetMoney() <= before - sum
+
+    answers, bidding = nil, false
+
+    for at, one in ipairs(list) do
+      if all or mine[at] then
+        bought[#bought + 1] = one.row
+        TP.realm.spent = (TP.realm.spent or 0) + one.row.buyout
+        TP.Expect(one.row.name, one.row.count)
+      elseif mine[at] == false then
+        lost[#lost + 1] = one.row
+      elseif blocked then
+        TP.realm.single = true          -- this game only lets one of them through for each click
+      else
+        late = true
+      end
+    end
+
+    done(bought, lost, late)
+  end)
+
+  return #list
 end
 
 -- Gets the page with an auction. row: from a search. fresh: ask the server, even if it seems to be there. done(ok, why, gone)

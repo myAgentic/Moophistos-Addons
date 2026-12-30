@@ -239,6 +239,11 @@ function TP.NobodySells(name)
   return nobody[name] ~= nil
 end
 
+-- a scan of everything has looked for it, too. there: somebody sells it
+function TP.NoteSeller(name, there)
+  nobody[name] = not there and GetTime() or nil
+end
+
 -- Looks up what is on the list, one after the other, as long as somebody looks at the page. again: also what was looked up just now.
 function TP.CheckQuestItems(again)
   if again then
@@ -307,6 +312,18 @@ function TP.CheckQuestItems(again)
   Next()
 
   return searching
+end
+
+-- The most that you'd pay for one piece: what you've typed for it, what its lasso has, or what's recommended. nil when nobody knows a price.
+function TP.WareMost(item)
+  local ware = TP.WareLasso(item.name)
+
+  return tonumber(TP.realm.mosts[item.name]) or ware and ware.most or (TP.WarePrice(item))
+end
+
+-- copper: your own Max price for one piece of it, from now on. nil: the recommended one again.
+function TP.SetMost(name, copper)
+  TP.realm.mosts[name] = copper and copper > 0 and copper or nil
 end
 
 -- What to pay for one at the most: a fifth above the usual price. It's for today, so waiting for a bargain doesn't help. Returns it and why,

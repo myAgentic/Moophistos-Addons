@@ -69,7 +69,7 @@ function TP.LootOf(item)
   return loot[Base(item)]
 end
 
--- "sell", "dust" or nil. A copy of a Torment counts like the item itself.
+-- "sell", "dust", "trash" (see Trash.lua) or nil. A copy of a Torment counts like the item itself.
 function TP.Auto(item)
   local id = TP.realm and Base(item)
 
@@ -147,7 +147,7 @@ local function Better(bag, slot, link)
 end
 
 -- in one of the game's own equipment sets?
-local function InSet(id)
+function TP.InSet(id)
   for index = 1, GetNumEquipmentSets and GetNumEquipmentSets() or 0 do
     for _, item in pairs(GetEquipmentSetItemIDs(GetEquipmentSetInfo(index)) or {}) do
       if item == id then
@@ -177,7 +177,7 @@ local function Stays(bag, slot, link, key, what)
 
   if choice == "keep" then
     return "kept"
-  elseif InSet(id) then
+  elseif TP.InSet(id) then
     return "set"
   elseif choice ~= "free" then
     if guard == "protected" or guard == "own" or guard == "board" then
@@ -211,7 +211,7 @@ function TP.AutoFind()
     local what = List()[Base(id)]
     local name, _, quality, level, _, _, _, _, place, texture = GetItemInfo(link)
 
-    if not what or not name or locked then
+    if not what or what == "trash" or not name or locked then
       return
     end
 

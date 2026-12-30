@@ -137,6 +137,13 @@ local function Piece(link, picture)
   return one
 end
 
+-- the family of the affix that a thing has, and its rank, or nil
+function Gear.AffixOf(link)
+  local one = Piece(link)
+
+  return one and one.affix or nil, one and one.rank or nil
+end
+
 -- What you wear there, or nil: what Piece says, and empty = sockets without a gem
 function Gear.Worn(slot)
   if wornAt ~= GetTime() and (wornAt < 0 or GetTime() - wornAt > 2) then
@@ -803,7 +810,7 @@ function Gear.AskPut(one)
   -- whoever puts something else there should know it
   local other = wish and wish ~= affix.family and BN.Affix(wish)
 
-  BN.UI.Ask("Enhance this item?", format("%s goes on your %s for %s.%s", BN.Kind(affix.sort, affix.name .. " " .. (BN.ROMAN[affix.rank] or affix.rank)), one.worn.name, BN.Money(affix.cost), old and
+  BN.UI.Ask({ "enhance", "Enhance this item?" }, format("%s goes on your %s for %s.%s", BN.Kind(affix.sort, affix.name .. " " .. (BN.ROMAN[affix.rank] or affix.rank)), one.worn.name, BN.Money(affix.cost), old and
     old ~= affix.family and format(" It takes the place of %s.", (BN.Affix(old) or {}).name or "the old one") or "") .. (other and " " .. BN.UI.EMBER .. BN.Speak("Your build has %s there.", other.name) .. "|r" or ""), "Enhance it", function()
       local done, no = Gear.Put(one)
 
@@ -935,7 +942,7 @@ function Gear.AskAll(build)
   -- so that one can hold it next to the build
   local how = build.spots and "Each piece gets the affix that your build has on the same one:" or "Nobody has seen which piece of this build has which affix, so each one goes where it fits best:"
 
-  BN.UI.Ask(#list == 1 and "Enhance this item?" or format("Enhance %d items?", #list), BN.Tongue(how) .. "\n\n" .. table.concat(lines, "\n") .. "\n\n" .. BN.Speak("All of it costs %s.", BN.Money(sum))
+  BN.UI.Ask({ "enhance", #list == 1 and "Enhance this item?" or format("Enhance %d items?", #list) }, BN.Tongue(how) .. "\n\n" .. table.concat(lines, "\n") .. "\n\n" .. BN.Speak("All of it costs %s.", BN.Money(sum))
     .. (BN.CanPay(sum) and "" or " " .. BN.Tongue("You don't have that much, so I do as many as it's enough for.")), "Enhance them", function() Gear.PutAll(list) end, "Not now")
 end
 
