@@ -147,6 +147,14 @@ function TP.OpenPart(what, alone)
   return false, "That can't be opened from here."
 end
 
+-- Items that you've marked with an alt-click, so that Ebonhold writes "Always sold with junk" about them
+function TP.SoldWithJunk(id)
+  local db = _G.ProjectEbonholdDB
+  local list = type(db) == "table" and type(db.scrap) == "table" and db.scrap.alwaysSell
+
+  return type(list) == "table" and list[id] and true or false
+end
+
 -- Items that you have protected with an alt-click, for Ebonhold's own scrap button. This panel leaves them alone, too.
 function TP.Protected(item)
   local scrap = type(_G.ProjectEbonholdDB) == "table" and _G.ProjectEbonholdDB.scrap

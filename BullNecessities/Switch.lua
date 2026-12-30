@@ -10,7 +10,7 @@ BN.Switch = Switch
 -- what the ticks in the settings belong to: with its module off none of them does anything
 local OF = {
   board = "routes", claim = "routes", raids = "routes", dungeons = "routes", other = "routes", once = "routes", again = "routes", outgrown = "routes",
-  take = "level", aim = "level", aimtop = "level", travel = "level", home = "level", find = "level", pause = "level", boardtoo = "level", giveup = "level", quests = "level", ward = "level",
+  take = "level", travel = "level", home = "level", find = "level", pause = "level", boardtoo = "level", giveup = "level", quests = "level", ward = "level",
   outdoors = "level", grace = "tomes", keep = "tomes", tree = "tree",
   echoes = "tomes", talents = "tomes", swap = "tomes", tomes = "tomes", locks = "tomes", banish = "tomes", special = "tomes", tips = "tomes", got = "tomes", dice = "tomes", tally = "tomes",
   ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",

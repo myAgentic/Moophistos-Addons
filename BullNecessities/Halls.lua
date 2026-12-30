@@ -33,6 +33,8 @@ local spots = {}                        -- creatures in rooms next to the ways: 
 local steps                             -- yours: { points = { { x, y, z, floor } }, pairs = { { a, b } } }, first = where they begin in the net
 local far, to, which = {}, {}, {}       -- from each point to the goal that's nearest: how far, the next point, and which goal it is
 local goals, aimed = {}, nil            -- where it goes: { x, y, z, boss, edge, part, gap }, and for what that was worked out
+local aimedWith, aimedAt = 0, 0         -- with which ways, and when
+local LEARNS = 3                        -- seconds until new ways of yours count for that
 local changed = 0                       -- goes up whenever there's a new way
 local tour = {}                         -- the set way: key = for which bosses it was worked out, next = the one that comes now, rest = the others behind him in their order, at = when it was looked at
 local WHERE
@@ -152,19 +154,27 @@ local function Saved()
   return BN.Under(BN.Under(BN.db, "steps"), file)
 end
 
--- { points = "x,y,z,floor;...", pairs = "a,b;..." }
+-- { points = "x,y,z,floor;...", pairs = "a,b;..." }. The first time all of it is written down, and from then on only what's new.
 local function Save()
   local saved, points, pairs_ = Saved(), {}, {}
+  local first, second = steps.saved and steps.saved[1] or 0, steps.saved and steps.saved[2] or 0
 
-  for index, one in ipairs(steps.points) do
-    points[index] = format("%d,%d,%d,%d", one[1], one[2], one[3], one[4])
+  for index = first + 1, #steps.points do
+    local one = steps.points[index]
+
+    points[#points + 1] = format("%d,%d,%d,%d", one[1], one[2], one[3], one[4])
   end
 
-  for index, one in ipairs(steps.pairs) do
-    pairs_[index] = one[1] .. "," .. one[2]
+  for index = second + 1, #steps.pairs do
+    pairs_[#pairs_ + 1] = steps.pairs[index][1] .. "," .. steps.pairs[index][2]
   end
 
-  saved.points, saved.pairs = table.concat(points, ";"), table.concat(pairs_, ";")
+  local function With(before, list, known)
+    return known > 0 and (list[1] and before .. ";" .. table.concat(list, ";") or before) or table.concat(list, ";")
+  end
+
+  saved.points, saved.pairs = With(saved.points, points, first), With(saved.pairs, pairs_, second)
+  steps.saved = { #steps.points, #steps.pairs }
 end
 
 -- Gets the ways of a map. false when nobody knows anything about it yet.
@@ -531,17 +541,18 @@ end
 
 -- Where it should go: to the nearest one of these bosses, on foot. That's worked out once, from all of them outward, and then every place knows its way until something changes.
 function Halls.Aim(bosses)
-  local key = tostring(changed)
+  local key = ""
 
   for _, boss in ipairs(bosses) do
     key = key .. ";" .. boss.name
   end
 
-  if key == aimed then
+  -- where you find new ways there's one every second, and they don't change where it goes
+  if key == aimed and (changed == aimedWith or GetTime() - aimedAt < LEARNS) then
     return
   end
 
-  aimed, goals = key, {}
+  aimed, aimedWith, aimedAt, goals = key, changed, GetTime(), {}
 
   for _, boss in ipairs(bosses) do
     goals[#goals + 1] = Beside(boss)
@@ -848,19 +859,21 @@ end
 
 -- What belongs to the dungeon
 
--- from where to where a row lies within so many yards of a piece of a way
+-- From where to where a row lies within so many yards of a piece of a way. It's asked thousands of times for one picture, so it doesn't make any lists.
 local function Band(row, a, b, wide)
-  local low, high
+  local low, high = 1e9, -1e9
+  local up, over = row - a[1], row - b[1]
 
-  for side = 1, 2 do
-    local one = side == 1 and a or b
-    local up = row - one[1]
+  if up * up < wide * wide then
+    local half = sqrt(wide * wide - up * up)
 
-    if up * up < wide * wide then
-      local half = sqrt(wide * wide - up * up)
+    low, high = a[2] - half, a[2] + half
+  end
 
-      low, high = min(low or 1e9, one[2] - half), max(high or -1e9, one[2] + half)
-    end
+  if over * over < wide * wide then
+    local half = sqrt(wide * wide - over * over)
+
+    low, high = min(low, b[2] - half), max(high, b[2] + half)
   end
 
   local ux, uy = b[1] - a[1], b[2] - a[2]
@@ -869,35 +882,45 @@ local function Band(row, a, b, wide)
   if long > 0.1 then
     ux, uy = ux / long, uy / long
 
-    -- the four sides of the piece: along * (row - a) + across * (y - a) between two numbers, twice
-    local from, till, up = -1e9, 1e9, row - a[1]
+    -- the four sides of the piece: how far along it, from 0 to its length, and how far to its side
+    local from, till, along, side = -1e9, 1e9, ux * up, uy * up
 
-    for _, side in ipairs({ { ux, uy, 0, long }, { -uy, ux, -wide, wide } }) do
-      if math.abs(side[2]) < 1e-6 then
-        if side[1] * up < side[3] or side[1] * up > side[4] then
-          from, till = 1, 0
-        end
-      else
-        local one, two = (side[3] - side[1] * up) / side[2], (side[4] - side[1] * up) / side[2]
+    if uy > 1e-6 or uy < -1e-6 then
+      local one, two = -along / uy, (long - along) / uy
 
-        from, till = max(from, min(one, two) + a[2]), min(till, max(one, two) + a[2])
-      end
+      from, till = min(one, two), max(one, two)
+    elseif along < 0 or along > long then
+      from, till = 1, 0
+    end
+
+    if ux > 1e-6 or ux < -1e-6 then
+      local one, two = (side - wide) / ux, (side + wide) / ux
+
+      from, till = max(from, min(one, two)), min(till, max(one, two))
+    elseif side < -wide or side > wide then
+      from, till = 1, 0
     end
 
     if from < till then
-      low, high = min(low or 1e9, from), max(high or -1e9, till)
+      low, high = min(low, from + a[2]), max(high, till + a[2])
     end
   end
 
-  return low, high
+  if low < high then
+    return low, high
+  end
 end
 
 -- The rooms and corridors of a floor around you, as rows from north to south: { { north, height, { { east, west }, ... } }, ... }. x, y and z: where you are, high and wide: how many yards of it are needed to
 -- the north and the south, and to both sides, less: so many yards narrower. nil when nobody knows them.
-function Halls.Rooms(level, x, y, z, high, wide, less)
+-- rest: it's a lot of work, so it asks again and again whether it's time for a break, see Over.lua.
+function Halls.Rooms(level, x, y, z, high, wide, less, rest)
   if not edges[1] or not Halls.Scale(level) then
     return nil
   end
+
+  -- during a break another map may come up
+  local net, edges, spots, data = net, edges, spots, data
 
   local rows = {}
   local all = not data or data.many < 2
@@ -928,11 +951,19 @@ function Halls.Rooms(level, x, y, z, high, wide, less)
     if Here(net[edge[1]]) and Here(net[edge[2]]) then
       Add(net[edge[1]], net[edge[2]], WIDE)
     end
+
+    if rest then
+      rest()
+    end
   end
 
   for _, spot in ipairs(spots) do
     if Here(spot) then
       Add(spot, spot, CREATURE)
+    end
+
+    if rest then
+      rest()
     end
   end
 
@@ -958,6 +989,10 @@ function Halls.Rooms(level, x, y, z, high, wide, less)
     end
 
     list[#list + 1] = { (row + 1) * ROW, ROW, whole }
+
+    if rest then
+      rest()
+    end
   end
 
   table.sort(list, function(one, two) return one[1] > two[1] end)

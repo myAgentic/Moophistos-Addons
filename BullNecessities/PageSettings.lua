@@ -36,9 +36,9 @@ local SELF = { {
     .. "you're where they can be done." },
 }, {
   "Moovelong",
-  { "aim", "Auto target and boss scan in dungeons below level 80", "An attack without a living target takes the nearest enemy first. It's your key that does it, because the game doesn't let an addon target anybody, and it only goes for attacks, never for heals. "
-    .. "When a boss is close, a note comes up, and a click on it targets him. There's a key for that, too, in the game's key bindings." },
-  { "aimtop", "The same at level 80", "In dungeons and raids. It's off at first, because there one often picks the target oneself." },
+  { "aimwhere", "Auto target", "An attack without a living target takes the nearest enemy in front of you first. It's your key that does it, because the game doesn't let an addon target anybody, so there are no macros to make. It only "
+    .. "goes for attacks, never for heals. /bull target does the same as this list.", drop = function() return BN.Aim.WHERE end, set = function(where) BN.Aim.SetWhere(where) end },
+  { "scanwhere", "Boss scan", "A note comes up when a boss is within 30 yards, once for each of them, and a click on it targets him. There's a key for that, too, in the game's key bindings.", drop = function() return BN.Aim.SCAN end },
   { "travel", "Teleport to the Spirit Healer when a contract is done", "Out of the finder's dungeon, too. You have two seconds for a No, or more with the slider below, and it waits while you walk, loot or fight." },
   { "home" },
   { "take", "Take the best contract at the Spirit Healer", "One at a time, the one that you've chosen on the page or the one with the highest bonus. As soon as the healer's window opens." },
@@ -244,7 +244,7 @@ local function High(list)
   local high = 0
 
   for index, one in ipairs(list) do
-    high = high + (type(one) == "string" and (index > 1 and 20 or 17) or one.step and 20 or one[1] == "says" and 30 or (one[1] == "home" or one[1] == "looks" or one[1] == "ways") and 20 or 18)
+    high = high + (type(one) == "string" and (index > 1 and 20 or 17) or (one.step or one.drop) and 20 or one[1] == "says" and 30 or (one[1] == "home" or one[1] == "looks" or one[1] == "ways") and 20 or 18)
   end
 
   return high
@@ -283,6 +283,14 @@ local function Column(frame, list, x, y, width, less)
       says.text:SetTextColor(0.75, 0.7, 0.77)
       UI.Tip(says, "What everybody shares", one[3])
       y = y - 30
+    elseif one.drop then
+      UI.Line(frame, "GameFontHighlightSmall", x + IN, y - 4, width - IN - 164):SetText(one[2])
+      parts[one[1]] = UI.Drop(frame, x + width - 162, y, 162, one.drop(), function() return BN.opt[one[1]] end, one.set or function(value)
+        BN.opt[one[1]] = value
+        BN.Changed()
+      end, 18)
+      UI.Tip(parts[one[1]], one[2], one[3])
+      y = y - 20
     elseif one[1] == "looks" then
       UI.Line(frame, "GameFontHighlightSmall", x + IN, y - 4, width - IN - 164):SetText("Tabs of the bars")
       parts.looks = UI.Drop(frame, x + width - 162, y, 162, BN.BARLOOKS, BN.BarLook, BN.SetBarLook, 18)

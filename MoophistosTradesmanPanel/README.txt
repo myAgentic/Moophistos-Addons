@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.11
+Moophisto's Tradesman Panel 1.5.12
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,15 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.5.12
+
+Selling
+- What's on your auto-sell list gets sold, also when it's one of Ebonhold's own things, like the Tormented recipes, or a material for
+  contracts. Until now those stayed with you all the same.
+- What you've marked with an alt-click in your bags ("Always sold with junk") is sold in the same way, as soon as it comes into your bags. For
+  that you need the Toolbelt's vendor. Without it the next vendor gets it.
 
 
 NEW IN 1.5.11

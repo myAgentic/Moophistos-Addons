@@ -535,7 +535,7 @@ local function BuildSmall()
 
   local back = small:CreateTexture(nil, "BACKGROUND")
 
-  back:SetTexture(0.045, 0.04, 0.05, 0.95)
+  back:SetTexture(0.045, 0.04, 0.05, 1)
   back:SetAllPoints()
   small.icon = UI.Icon(small, 8, -8, 20)
   small.name = UI.Label(small, "GameFontHighlightSmall", 34, -12, 226)

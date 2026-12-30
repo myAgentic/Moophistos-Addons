@@ -928,7 +928,7 @@ local HELP = {
   { "farm", "shows where to get cloth, ore, herbs and tomes. /bull farm silk looks for silk" },
   { "frost", "leads you to Frostveil Gifts and Presents, or stops that" },
   { "portal", "leads you to the nearest open Demonic Portal, or stops that. /bull portal here stays in the zone that you're in, /bull portal icecrown only goes to that one" },
-  { "map", "shows the map over the screen in dungeons and raids, or hides it. /bull map reset puts it back into the middle" },
+  { "map", "shows the map over the screen in dungeons and raids, or hides it. /bull map reset puts it back into the middle, /bull map look opens the small window with its sliders" },
   { "ranks", "opens MooRanks, for guild leaders and officers" },
   { "artisan", "shows how to become a Tormented Artisan" },
   { "cooldowns", "shows what can only be made once a day, for all of your characters, and what can be taken apart" },
@@ -970,6 +970,8 @@ local HELP = {
   { "macros", "your macros, to share one of them in the chat" },
   { "meter", "shows the bars of the damage meter, or hides them" },
   { "dps", "a clean test of your own damage, for a minute" },
+  { "reports", "what you've reported about the map over the screen, ready to copy" },
+  { "target", "auto target: attacks take the nearest enemy by themselves. Each time it goes on to the next: nowhere, dungeons below 80, all dungeons and raids, everywhere" },
   { "scan", "with a name: a note comes up as soon as somebody with that name is close" },
   { "settings", "opens the settings" },
   { "tour", "goes once through all modules, one short stop each" },
@@ -1198,6 +1200,8 @@ local COMMANDS = {
   map = function(word)
     if lower(word or "") == "reset" then
       BN.Over.Reset()
+    elseif lower(word or "") == "look" then
+      BN.Over.ToggleSet()
     else
       BN.Over.Switch(not BN.opt.over)
     end
@@ -1205,6 +1209,26 @@ local COMMANDS = {
   overlay = function() BN.Over.Switch(not BN.opt.over) end,
   instances = function() BN.ResetAll() end,
   scan = function(name) BN.Spotter.Command(name) end,
+  reports = function() BN.MapBug.Show() end,
+  target = function(word)
+    local at = 1
+
+    for index, one in ipairs(BN.Aim.WHERE) do
+      if one[1] == BN.Aim.Where() then
+        at = index
+      end
+    end
+
+    word = lower(word or "")
+    -- a word for one of them, or the next one
+    BN.Aim.SetWhere(({ off = "off", leveling = "level", level = "level", dungeons = "dungeons", raids = "dungeons", everywhere = "all", all = "all", on = "all" })[word] or BN.Aim.WHERE[at % #BN.Aim.WHERE + 1][1])
+
+    for _, one in ipairs(BN.Aim.WHERE) do
+      if one[1] == BN.Aim.Where() then
+        BN.Say("Auto target: %s.", BN.Tongue(one[2]))
+      end
+    end
+  end,
   picker = function() BN.Picker.Open() end,
   meter = function(word)
     if word and word ~= "" then

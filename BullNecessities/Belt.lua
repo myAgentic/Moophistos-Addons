@@ -700,6 +700,23 @@ local function SellAway()
   end
 end
 
+-- Is something in your bags that's on the list "Always"? That goes right away and doesn't wait until enough has come together.
+local function Marked()
+  local always = List("always")
+
+  if always and next(always) then
+    for bag = 0, 4 do
+      for slot = 1, GetContainerNumSlots(bag) or 0 do
+        if always[tonumber(match(GetContainerItemLink(bag, slot) or "", "item:(%d+)"))] then
+          return true
+        end
+      end
+    end
+  end
+
+  return false
+end
+
 local due = false                       -- it looks at your bags in a moment
 local AutoSell
 
@@ -732,7 +749,7 @@ function AutoSell()
 
   local count, sum = Belt.Taken()
 
-  if count < BN.opt.sellmany and not (count > 0 and tight) then
+  if count < BN.opt.sellmany and not (count > 0 and (tight or Marked())) then
     return
   elseif BN.opt.sellwait <= 0 and not BN.opt.ask and not UnitIsAFK("player") then
     SellAway()

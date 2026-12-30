@@ -169,8 +169,9 @@ local function Suite(what, ...)
 end
 
 -- Why a thing on the list stays all the same, a key of TP.STAYS, or nil. Bull Necessities by Moophisto puts a lot on Ebonhold's list of what's never sold, and says what for: what binds when it's equipped, what
--- waits for the disenchanter. A line on this list here is a wish for just that one thing, so it goes first.
-local function Stays(bag, slot, link, key, what)
+-- waits for the disenchanter. A line on this list here is a wish for just that one thing, so it goes first: also before what Bull Necessities saves of all kinds, like Ebonhold's own items and materials
+-- for contracts (a player's Tormented recipes stayed for that). marked: Ebonhold's own list says it, there's no line for it here.
+local function Stays(bag, slot, link, key, what, marked)
   local id, choice = TP.Id(key), TP.Choice(key)
   local look, guard = TP.Look(bag, slot), TP.Guard(id)
   local _, _, quality, level = GetItemInfo(link)
@@ -180,7 +181,7 @@ local function Stays(bag, slot, link, key, what)
   elseif TP.InSet(id) then
     return "set"
   elseif choice ~= "free" then
-    if guard == "protected" or guard == "own" or guard == "board" then
+    if guard == "protected" then
       return "protected"
     elseif TP.IsWished(id) then
       return "wish"
@@ -193,7 +194,7 @@ local function Stays(bag, slot, link, key, what)
     end
   end
 
-  if TP.opt.autodear and not look.bound and TP.Dear(link, GetItemCount(id), what == "dust" and TP.CanDust() and TP.DustWorth(quality, level) or nil) then
+  if TP.opt.autodear and not marked and not look.bound and TP.Dear(link, GetItemCount(id), what == "dust" and TP.CanDust() and TP.DustWorth(quality, level) or nil) then
     return "auction"
   elseif what == "dust" and not TP.CanDust() and not look.bound then
     return "skill"
@@ -208,7 +209,9 @@ function TP.AutoFind()
   TP.EachItem(function(bag, slot, link, count, locked)
     local key = TP.Key(link)
     local id = TP.Id(key)
-    local what = List()[Base(id)]
+    local mine, marked = List()[Base(id)], TP.SoldWithJunk(id)
+    -- what you've marked with an alt-click in a bag gets sold as well as what's on the list here
+    local what = mine or marked and "sell"
     local name, _, quality, level, _, _, _, _, place, texture = GetItemInfo(link)
 
     if not what or what == "trash" or not name or locked then
@@ -218,7 +221,7 @@ function TP.AutoFind()
     local one = { bag = bag, slot = slot, link = link, key = key, id = id, base = Base(id), name = name, count = count, quality = quality, level = level or 0, texture = texture,
       value = TP.Vendor(link) * count }
 
-    one.why = Stays(bag, slot, link, key, what)
+    one.why = Stays(bag, slot, link, key, what, marked and not mine)
 
     if one.why then
       stays[#stays + 1] = one

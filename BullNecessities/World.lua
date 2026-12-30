@@ -94,13 +94,43 @@ function BN.Where(spot)
   return format("%s %.1f, %.1f", zone.name, BN.Percent(zone, spot.x, spot.y))
 end
 
+-- Which map you're on is something that the game only says for the map that it would show, so its map has to be put there first. Each time it tells everybody that the world map has changed, and then the list of your quests
+-- and every addon with something on that map work all of it out again. That's a short stop, and with one each second the game stutters. So nobody hears of it, except when it really is another map.
+local MAP = "WORLD_MAP_UPDATE"
+local told                              -- the map that everybody has heard of: its name and its floor
+
+function BN.AskMap()
+  local list = GetFramesRegisteredForEvent and { GetFramesRegisteredForEvent(MAP) } or {}
+
+  for _, frame in ipairs(list) do
+    frame:UnregisterEvent(MAP)
+  end
+
+  local ok, problem = pcall(SetMapToCurrentZone)
+
+  for _, frame in ipairs(list) do
+    frame:RegisterEvent(MAP)
+  end
+
+  if not ok then
+    geterrorhandler()(problem)
+  end
+
+  local now = format("%s:%d", GetMapInfo() or "", GetCurrentMapDungeonLevel and GetCurrentMapDungeonLevel() or 0)
+
+  if now ~= told then
+    told = now
+    SetMapToCurrentZone()
+  end
+end
+
 -- Which zone the game shows. The map has to stand on your zone for this, so it waits while you're looking at it.
 local function Look()
   if WorldMapFrame:IsShown() and WorldMapFrame:GetAlpha() > 0.05 then
     return
   end
 
-  SetMapToCurrentZone()
+  BN.AskMap()
 
   local file = GetMapInfo()
   local zone = byKey[file or ""]

@@ -26,7 +26,10 @@ local GAP, SPEED = 34, 26               -- dots between two of the running arrow
 local THICK, THIN, ARROW = 5, 2.5, 11   -- how wide the way to the next boss is, the rest of it, and an arrow
 local BEND, STRAIGHT = 3, 0.3           -- so many yards of a corner are cut off, so that the way has no edges, and so far off a point still lies on a straight line
 local FADES = { { 0, 0.3 }, { 2.5, 0.65 }, { 5, 1 } }  -- the rooms fade out at their edge: so many yards further in they're that much of the picture
-local MARGIN = 40                       -- so many yards more than one sees are cut out, so that it needn't be done with every step
+local MARGIN = 50                       -- so many yards more than one sees are cut out, so that it needn't be done with every step
+local SOON = 0.5                        -- after such a part of those yards the next cut begins
+local LEARNS = 6                        -- seconds until new ways of yours are cut out, too, when you stay in the same place
+local SLICE, HURRY = 1.5, 6             -- so many milliseconds of a picture of the game cutting may take, and so many when there's nothing to be seen yet
 local CELLS = { VioletHold = true }     -- where the bosses come out one by one, wherever you are: no way leads to them
 local BESIDE = 0.6                      -- so far outside of its picture a place still belongs to a map, as a part of its size
 -- Ways in that lie outside of their picture, out of data/doors.py: name of the map -> { floor, x, y }. Whoever has just come in is there, even when the game doesn't say it.
@@ -37,14 +40,17 @@ local Over = {}
 
 BN.Over = Over
 
-local frame, clip, child, ground, board, me, words, note   -- the game's picture lies on the ground, and everything else on the board above it
-local tiles, extras, lines, rests, arrows, pins, friends = {}, {}, {}, {}, {}, {}, {}
+local frame, clip, child, board, me, words, note   -- the game's picture lies on one of the grounds, and everything else on the board above it
+-- There are two grounds: one is shown, and on the other one the next picture is put together, a little with each picture of the game. Doing it at once made the game stutter while one walks (Moophisto, December 30, 2026).
+local grounds, front = {}, 1            -- { frame, tiles, extras }
+local job, slice, since, jobClear       -- the one that's being put together: a coroutine, how long it may take each time, since when it's at it, and how clear it's made
+local lines, rests, arrows, pins, friends = {}, {}, {}, {}, {}
 local file, level = "", 0               -- the map that is shown, and its floor
 local yards = UNKNOWN                   -- how wide it is in yards
 local zoom = 1                          -- dots on the screen for a dot of the game's picture
 local route = {}                        -- points { x, y, guess } from you to where it goes
 local trail, behind = {}, 0             -- the rest of the set way up to the last boss, piece by piece as far as it's on this floor, and a number that goes up when it's another one
-local cutAt                             -- where you were when the rooms were cut out last: { north, west }
+local cutAt                             -- where you were when the rooms were cut out last: { north, west, with how many ways, when, how wide and how high the map was on the screen }
 local goal                              -- { name, yards, floor }
 local living                            -- a boss of this map that's alive, wherever he is
 local dead = {}                         -- bosses that have died while you were there
@@ -135,6 +141,22 @@ end
 -- The bosses of this map: { name, floor, x, y, icon }, out of Ebonhold's journal
 local bossesOf = {}
 
+-- The pins in the journal are only set roughly, and some lie somewhere else altogether. Where the ways know his place better it's that one, so that the mark is where the way ends.
+local function Pinned(name, floor_, x, y)
+  local known = BN.HALLS[file]
+  local at, scale = known and known.bosses[name], known and known.floors[floor_]
+
+  if at and scale then
+    local px, py = (scale[1] - at[2]) / scale[3], (scale[2] - at[1]) / (scale[3] / 1.5)
+
+    if abs(px - x) + abs(py - y) > 0.04 and px > 0 and px < 1 and py > 0 and py < 1 then
+      return px, py
+    end
+  end
+
+  return x, y
+end
+
 local function Bosses()
   if bossesOf[file] then
     return bossesOf[file]
@@ -158,9 +180,22 @@ local function Bosses()
         local pin = boss.pin
 
         if type(pin) == "table" and tonumber(pin[2]) and tonumber(pin[3]) then
-          list[#list + 1] = { name = boss.name or "?", floor = tonumber(pin[1]) or 0, x = pin[2], y = pin[3], icon = boss.icon and "Interface\\Icons\\" .. boss.icon or nil }
+          local x, y = Pinned(boss.name or "?", tonumber(pin[1]) or 0, pin[2], pin[3])
+
+          list[#list + 1] = { name = boss.name or "?", floor = tonumber(pin[1]) or 0, x = x, y = y, icon = boss.icon and "Interface\\Icons\\" .. boss.icon or nil }
         end
       end
+    end
+  end
+
+  -- and those that it leaves out, although they have to be beaten to get on, like the six trolls in the Sunken Temple
+  local known = list[1] and BN.HALLS[file]
+
+  for _, name in ipairs(known and known.more or {}) do
+    local x, y = Pinned(name, list[1].floor, -1, -1)
+
+    if x > 0 then
+      list[#list + 1] = { name = name, floor = list[1].floor, x = x, y = y, more = true }
     end
   end
 
@@ -181,6 +216,8 @@ for _, one in ipairs({ { "Skarvold & Dalronn", "Skarvald & Dalronn", "Skarvald t
   end
 end
 
+local STANDS = 6                        -- so many yards from his place are right there
+
 -- Is he dead? The server's own list says it where it has one, and otherwise the fight log.
 local function Dead(boss)
   local names = ALSO[BN.Plain(boss.name)] or { boss.name }
@@ -192,6 +229,16 @@ local function Dead(boss)
 
   if all then
     return true
+  end
+
+  -- Nobody says whether one of those is still alive that the journal leaves out. When you stand in his place and nobody fights you he's gone.
+  if boss.more and not dead[BN.Plain(boss.name)] and not UnitAffectingCombat("player") then
+    local north, west, high = World()
+    local a, b, c = BN.Halls.Place(boss)
+
+    if north and a and (north - a) ^ 2 + (west - b) ^ 2 < STANDS ^ 2 and abs((high or c) - c) < STANDS then
+      dead[BN.Plain(boss.name)] = true
+    end
   end
 
   for _, name in ipairs(names) do
@@ -209,6 +256,36 @@ local function Dead(boss)
   end
 
   return false
+end
+
+-- where you are in yards of the world, and whether it's a dungeon or a raid, for others
+Over.World, Over.Inside = World, Inside
+
+local LOCATES = 20                      -- seconds until it looks again which dungeon this is while the map is switched off
+local locatedAt = -999
+
+-- Where one of the server's bosses stands: north, west and how high in yards of the world, or nil when nobody knows it
+function Over.Place(name)
+  local plain = BN.Plain(name)
+
+  if not Inside() then
+    return
+  elseif not Over.Shown() and GetTime() - locatedAt > LOCATES then
+    locatedAt = GetTime()
+    Over.Locate()
+  end
+
+  for _, boss in ipairs(file and Bosses() or {}) do
+    local names = ALSO[BN.Plain(boss.name)] or { boss.name }
+
+    for _, list in ipairs({ names, names.all or {} }) do
+      for _, one in ipairs(list) do
+        if BN.Plain(one) == plain then
+          return BN.Halls.Place(boss)
+        end
+      end
+    end
+  end
 end
 
 -- The ways
@@ -435,11 +512,12 @@ local function Dots(x, y)
   return (x - 0.5) * WIDE * zoom, (0.5 - y) * HIGH * zoom
 end
 
+-- one picture out of a pool, and whether it's a new one
 local function Texture(pool, index, layer, path, on)
-  local one = pool[index]
+  local one, new = pool[index], false
 
   if not one then
-    one = (on or board):CreateTexture(nil, layer)
+    one, new = (on or board):CreateTexture(nil, layer), true
     pool[index] = one
 
     if path then
@@ -449,7 +527,7 @@ local function Texture(pool, index, layer, path, on)
 
   one:Show()
 
-  return one
+  return one, new
 end
 
 local function HideFrom(pool, index)
@@ -458,8 +536,30 @@ local function HideFrom(pool, index)
   end
 end
 
+local Clock = debugprofilestop or function() return 0 end
+
+-- is it time for a break? Whatever is left goes on with the next picture of the game.
+local function Rest()
+  if slice and Clock() - since > slice then
+    coroutine.yield()
+  end
+end
+
+-- How clear a piece is. The rooms lie on top of each other, narrower each time: together they're as clear as the picture should be, and at the edge there are only the lower ones.
+local function Clearly(fade)
+  local alpha = BN.opt.overalpha / 100
+
+  if not fade then
+    return alpha
+  end
+
+  return 1 - (1 - alpha * FADES[fade][2]) / max(0.001, 1 - alpha * (fade > 1 and FADES[fade - 1][2] or 0))
+end
+
+local LAYERS = { "BACKGROUND", "BORDER", "ARTWORK" }
+
 -- One rectangle of the game's picture, from left to right and top to bottom in its own dots. It can lie on several of its twelve tiles. Gives back how many pieces there are by now.
-local function Patch(used, name, left, right, top, bottom, alpha, layer)
+local function Patch(ground, used, name, left, right, top, bottom, fade, alpha)
   left, right, top, bottom = max(0, left), min(WIDE, right), max(0, top), min(HIGH, bottom)
 
   if right - left < 0.5 or bottom - top < 0.01 then
@@ -472,10 +572,21 @@ local function Patch(used, name, left, right, top, bottom, alpha, layer)
 
       used = used + 1
 
-      local piece = Texture(tiles, used, layer, nil, ground)
+      local layer, number = LAYERS[fade or 1], row * 4 + column + 1
+      local piece = Texture(ground.tiles, used, layer, nil, ground.frame)
 
-      piece:SetDrawLayer(layer)
-      piece:SetTexture(name .. row * 4 + column + 1)
+      -- most of them get the same picture as the last time
+      if piece.layer ~= layer then
+        piece.layer = layer
+        piece:SetDrawLayer(layer)
+      end
+
+      if piece.name ~= name or piece.number ~= number then
+        piece.name, piece.number = name, number
+        piece:SetTexture(name .. number)
+      end
+
+      piece.fade = fade
       piece:SetTexCoord(x1 / 256 - column, x2 / 256 - column, y1 / 256 - row, y2 / 256 - row)
       piece:SetWidth((x2 - x1) * zoom)
       piece:SetHeight((y2 - y1) * zoom)
@@ -489,38 +600,38 @@ local function Patch(used, name, left, right, top, bottom, alpha, layer)
 end
 
 -- The game's picture of this map. In a dungeon only its rooms and corridors, as many thin strips that are cut out of it, and out in the world all of it with what you've discovered.
-local function Tiles(north, west, high)
+local function Tiles(ground, north, west, high)
   local name = format("Interface\\WorldMap\\%s\\%s", file, level > 0 and file .. level .. "_" or file)
-  local used, alpha = 0, BN.opt.overalpha / 100
+  local used = 0
   local rooms
 
   if north then
     local dot = 1 / (zoom * WIDE / Size(level))
     local up, side = frame:GetHeight() / 2 * dot + MARGIN, frame:GetWidth() / 2 * dot + MARGIN
 
-    -- one on top of the other they're as clear as the picture should be, and at the edge there are only the lower ones
     for index, look in ipairs(FADES) do
-      local below = index > 1 and FADES[index - 1][2] or 0
+      local alpha = Clearly(index)
 
-      rooms = BN.Halls.Rooms(level, north, west, high, up, side, look[1])
+      rooms = BN.Halls.Rooms(level, north, west, high, up, side, look[1], Rest)
 
       for _, row in ipairs(rooms or {}) do
         local _, top = BN.Halls.OnMap(row[1], 0, level)
         local _, bottom = BN.Halls.OnMap(row[1] - row[2], 0, level)
 
         for _, part in ipairs(row[3]) do
-          used = Patch(used, name, BN.Halls.OnMap(0, part[2], level) * WIDE, BN.Halls.OnMap(0, part[1], level) * WIDE, top * HIGH, bottom * HIGH, 1 - (1 - alpha * look[2]) / max(0.001, 1 - alpha * below),
-            index == 1 and "BACKGROUND" or index == 2 and "BORDER" or "ARTWORK")
+          used = Patch(ground, used, name, BN.Halls.OnMap(0, part[2], level) * WIDE, BN.Halls.OnMap(0, part[1], level) * WIDE, top * HIGH, bottom * HIGH, index, alpha)
         end
+
+        Rest()
       end
     end
   end
 
   if not rooms then
-    used = Patch(0, name, 0, WIDE, 0, HIGH, alpha, "BACKGROUND")
+    used = Patch(ground, 0, name, 0, WIDE, 0, HIGH, nil, Clearly())
   end
 
-  HideFrom(tiles, used + 1)
+  HideFrom(ground.tiles, used + 1)
   used = 0
 
   for index = 1, not Inside() and GetNumMapOverlays and GetNumMapOverlays() or 0 do
@@ -533,7 +644,7 @@ local function Tiles(north, west, high)
         for column = 0, across - 1 do
           used = used + 1
 
-          local piece = Texture(extras, used, "BORDER", nil, ground)
+          local piece = Texture(ground.extras, used, "BORDER", nil, ground.frame)
           local w, h = min(256, width - column * 256), min(256, height - row * 256)
           -- their pictures are as big as the next power of two
           local fullW, fullH = 16, 16
@@ -541,7 +652,7 @@ local function Tiles(north, west, high)
           while fullW < w do fullW = fullW * 2 end
           while fullH < h do fullH = fullH * 2 end
 
-          piece:SetAlpha(alpha)
+          piece:SetAlpha(Clearly())
           piece:SetTexture(texture .. (row * across + column + 1))
           piece:SetTexCoord(0, w / fullW, 0, h / fullH)
           piece:SetWidth(w * zoom)
@@ -553,7 +664,62 @@ local function Tiles(north, west, high)
     end
   end
 
-  HideFrom(extras, used + 1)
+  HideFrom(ground.extras, used + 1)
+end
+
+-- Goes on with the picture that's being put together. When it's done it takes the place of the old one.
+local function Work()
+  since = Clock()
+
+  local ok, problem = coroutine.resume(job)
+
+  if not ok then
+    job = nil
+    geterrorhandler()(problem)
+  elseif coroutine.status(job) == "dead" then
+    job = nil
+    grounds[front].frame:Hide()
+    front = 3 - front
+    grounds[front].frame:Show()
+
+    if jobClear ~= BN.opt.overalpha then
+      Over.Fade()
+    end
+  end
+end
+
+-- Another picture is needed. fresh: the one that's shown is of another map or of another size, so it goes away right now. north and west: only the rooms around that place
+local function Begin(fresh, north, west, high)
+  local ground = grounds[3 - front]
+
+  job, jobClear = coroutine.create(function() Tiles(ground, north, west, high) end), BN.opt.overalpha
+
+  if fresh then
+    grounds[front].frame:Hide()
+    slice = HURRY
+  else
+    slice = SLICE
+  end
+
+  -- the whole map is only a few pieces
+  if not north then
+    slice = nil
+  end
+
+  Work()
+end
+
+-- only how clear it is has changed
+function Over.Fade()
+  for _, ground in ipairs(grounds) do
+    for _, piece in ipairs(ground.tiles) do
+      piece:SetAlpha(Clearly(piece.fade))
+    end
+
+    for _, piece in ipairs(ground.extras) do
+      piece:SetAlpha(Clearly())
+    end
+  end
 end
 
 -- how clear everything is that lies on the map
@@ -710,13 +876,15 @@ local function Run()
         if there and before + at > GAP / 2 then
           used = used + 1
 
-          local arrow = Texture(arrows, used, "OVERLAY", BN.ART .. "Chevron")
+          local arrow, new = Texture(arrows, used, "OVERLAY", BN.ART .. "Chevron")
 
-          arrow:SetWidth(ARROW)
-          arrow:SetHeight(ARROW)
-          arrow:ClearAllPoints()
+          if new then
+            arrow:SetWidth(ARROW)
+            arrow:SetHeight(ARROW)
+            arrow:SetVertexColor(1, 0.97, 0.88)
+          end
+
           arrow:SetPoint("CENTER", board, "CENTER", x1 + c * at, y1 + s * at)
-          arrow:SetVertexColor(1, 0.97, 0.88)
           arrow:SetAlpha(Faint(before))
           -- its picture points to the right
           Spin(arrow, c / 2, s / 2)
@@ -935,17 +1103,23 @@ local function Handles()
   UI.Edge(bar, 0.8)
   bar.words = UI.Line(bar, "GameFontHighlightSmall", 4, -4, 104, "CENTER")
   bar:RegisterForDrag("LeftButton")
-  bar:RegisterForClicks("RightButtonUp")
+  bar:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   bar:EnableMouseWheel(true)
   bar:SetScript("OnDragStart", function()
     pulled = true
     frame:StartMoving()
   end)
   bar:SetScript("OnDragStop", Keep)
-  bar:SetScript("OnClick", function() BN.OpenPage("settings", "look") end)
+  bar:SetScript("OnClick", function(_, which)
+    if which == "RightButton" then
+      BN.OpenPage("settings", "look")
+    else
+      Over.ToggleSet()
+    end
+  end)
   bar:SetScript("OnMouseWheel", Wheel)
-  UI.Tip(bar, "Map over the screen", "Drag it to move the map.\nTurn the wheel here to get closer or further away, and with Shift to make it more or less see-through.\nA right-click opens the settings, where you can "
-    .. "lock it, too.")
+  UI.Tip(bar, "Map over the screen", "Drag it to move the map. A click opens the small window with the sliders, or closes it.\nTurn the wheel here to get closer or further away, and with Shift to make it more or less see-through.\n"
+    .. "A right-click opens the settings. They lock it, too.")
 
   corner = CreateFrame("Button", nil, frame)
   corner:SetPoint("BOTTOMRIGHT")
@@ -1040,9 +1214,14 @@ local function Build()
   board:SetHeight(2)
   board:SetFrameLevel(child:GetFrameLevel() + 3)
   -- its pictures come first, and then what's on the board
-  ground = CreateFrame("Frame", nil, child)
-  ground:SetAllPoints(board)
-  ground:SetFrameLevel(child:GetFrameLevel() + 1)
+  for index = 1, 2 do
+    local ground = CreateFrame("Frame", nil, child)
+
+    ground:SetAllPoints(board)
+    ground:SetFrameLevel(child:GetFrameLevel() + 1)
+    ground:Hide()
+    grounds[index] = { frame = ground, tiles = {}, extras = {} }
+  end
 
   -- you, above everything
   local top = CreateFrame("Frame", nil, frame)
@@ -1078,7 +1257,7 @@ local function Layout()
   zoom = (Inside() and yards * INSIDE / WIDE or max(1, yards * OUTSIDE / WIDE)) * BN.opt.overzoom / 100
 end
 
-local drawn = ""                        -- what the tiles have been made for
+local drawn, clear = "", nil            -- what the tiles have been made for, and how clear they are
 local thoughtAt, friendsAt = 0, 0
 
 local function Draw(elapsed)
@@ -1096,16 +1275,23 @@ local function Draw(elapsed)
 
   -- only the rooms, as soon as it's known how big this map is
   local cut = Inside() and BN.opt.overcut and north and BN.Halls.Load(file) and BN.Halls.Scale(level) ~= nil
-  local now = format("%s %d %.3f %d %s %s", file, level, zoom, BN.opt.overalpha, tostring(BN.zone and BN.zone.id), cut and select(2, BN.Halls.State()) or "")
+  -- out in the world it grows with what you discover
+  local now = format("%s %d %.3f %s %s", file, level, zoom, tostring(BN.zone and BN.zone.id), cut and "cut" or not Inside() and GetNumMapOverlays and GetNumMapOverlays() or "")
+  local ways, wide, tall = cut and select(2, BN.Halls.State()) or 0, frame:GetWidth(), frame:GetHeight()
+  local gone = cut and cutAt and (north - cutAt[1]) ^ 2 + (west - cutAt[2]) ^ 2 or 0
 
-  if drawn ~= now or cut and (north - cutAt[1]) ^ 2 + (west - cutAt[2]) ^ 2 > (MARGIN * 0.7) ^ 2 then
-    drawn, cutAt = now, { north, west }
+  if drawn ~= now or gone > MARGIN ^ 2 or cut and not job and (gone > (MARGIN * SOON) ^ 2 or ways ~= cutAt[3] and GetTime() - cutAt[4] > LEARNS or wide > cutAt[5] + 1 or tall > cutAt[6] + 1) then
+    local fresh = drawn ~= now
 
-    if cut then
-      Tiles(north, west, high)
-    else
-      Tiles()
-    end
+    drawn, cutAt = now, { north, west, ways, GetTime(), wide, tall }
+    Begin(fresh, cut and north or nil, west, high)
+  elseif job then
+    Work()
+  end
+
+  if clear ~= BN.opt.overalpha then
+    clear = BN.opt.overalpha
+    Over.Fade()
   end
 
   if not x then
@@ -1162,7 +1348,7 @@ local function Where()
 
   -- out in the world World.lua does it whenever you come into another zone
   if Inside() or not BN.zone or GetMapInfo() ~= BN.zone.key then
-    SetMapToCurrentZone()
+    BN.AskMap()
   end
 
   local now, on = GetMapInfo() or "", Floor()
@@ -1182,6 +1368,8 @@ local function Where()
   end
 end
 
+Over.Locate = Where
+
 -- everything that has changed in the settings
 function Over.Look()
   if not frame then
@@ -1190,7 +1378,7 @@ function Over.Look()
 
   Where()
   Layout()
-  drawn, thoughtAt = "", 0
+  thoughtAt = 0
 
   local on = Wanted() and file ~= ""
 
@@ -1222,16 +1410,35 @@ function Over.Goal()
   return goal, route, file, level
 end
 
--- The question whether you want it: once, the first time that you're in a dungeon or a raid
+-- The question whether you want it: once, the first time that you're in a dungeon or a raid. Not in the Violet Hold, which is only one big room (Moophisto's order).
+local NOT_IN = { VioletHold = true }
+
 local function Offer()
-  if BN.opt.over or BN.db.askedOver or not Inside() or UI.Asking() or UnitAffectingCombat("player") then
+  if BN.opt.over or BN.db.askedOver or not Inside() then
+    return
+  end
+
+  BN.AskMap()
+
+  if NOT_IN[GetMapInfo() or ""] then
+    return
+  elseif UI.Asking() or UnitAffectingCombat("player") then
+    -- something else is asked right now, or there's a fight
+    BN.After(5, Offer)
     return
   end
 
   BN.db.askedOver = true
   UI.Ask({ false, "A map over your screen? (beta)" }, "It lies in the middle of the screen, see-through, like in Diablo 2: where you are, where the bosses are, and arrows along the shortest way to the nearest one. The "
-    .. "minimap is gone meanwhile.\n\nThis is a beta. Ebonhold has changed some dungeons and changes more of them over time, so some directions may be wrong. It learns from every run of yours.\n\n/bull map turns it off and on.", "Turn it on",
-    function() Over.Switch(true) end, "No, thanks", nil, function() BN.Say("Alright. /bull map turns it on whenever you want it, and the settings have it for the rest of the world, too.") end)
+    .. "minimap is gone meanwhile.\n\nThis is a beta. Ebonhold has changed some dungeons and changes more of them over time, so some directions may be wrong. It learns from every run of yours.\n\nA small window stays open next to it: one click there switches the map off "
+    .. "again, and a slider makes it more or less see-through.", "Try it",
+    function()
+      BN.opt.overset = true
+      Over.Switch(true)
+    end, "No, thanks", nil, function()
+      BN.opt.overset = false
+      BN.Say("Alright. /bull map turns it on whenever you want it, and the settings have it for the rest of the world, too.")
+    end)
 end
 
 BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, _, name)
@@ -1241,9 +1448,9 @@ BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, _, name)
 end)
 
 BN.On("PLAYER_ENTERING_WORLD", function()
-  dead, seen = {}, {}
+  dead, seen, locatedAt = {}, {}, -999
   BN.After(1.5, Over.Look)
-  BN.After(9, Offer)
+  BN.After(4, Offer)
 end)
 
 -- the minimap must not stay away when the addon is gone at the next login
@@ -1262,14 +1469,16 @@ BN.Start(function()
   Build()
   Layout()
 
-  local since = 0
+  local passed = 0
 
   frame:SetScript("OnUpdate", function(_, elapsed)
-    since = since + elapsed
+    passed = passed + elapsed
 
-    if since >= 0.03 then
-      BN.Safe(Draw, since)
-      since = 0
+    if passed >= 0.03 then
+      BN.Safe(Draw, passed)
+      passed = 0
+    elseif job then
+      BN.Safe(Work)
     end
   end)
   -- where you walk is remembered whether the map is on or not, so that it knows the way when you turn it on

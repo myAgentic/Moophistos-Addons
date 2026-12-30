@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.8 Beta
+Bull Necessities by Moophisto 1.5.9 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -31,6 +31,37 @@ Moo's Medals   every achievement that makes your Soul Ashes worth more for good,
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.9 BETA
+
+The map over your screen (beta)
+- No more stutter while you move. The map asked the game where you are in a way that made every other addon redo its work each second, and
+  it drew a new picture in one go. Both are gone.
+- The first time you're in a dungeon it asks whether you want to try it (not in the Violet Hold). A small window stays open next to the
+  map: one click switches it off or on, and sliders make it more see-through, bigger or closer. The x puts the window away, a click on the
+  bar at the top of the map or /bull map look brings it back.
+- The way is right again in Shadowfang Keep, Razorfen Downs, the Sunken Temple (with the six trolls on the balconies), Utgarde Pinnacle,
+  Gundrak and Stratholme. In ten more dungeons and raids a piece of it went through a ceiling, that's corrected, too.
+- It's still a beta. "Wrong way" and "It stutters" in the small window send a report to Moophisto with one click: the dungeon, your place,
+  the way and how fast your game runs. /bull reports has it ready to copy.
+
+Fighting
+- Auto target: an attack without a target takes the nearest enemy in front of you, with your own keys and without macros. New: a list in
+  the settings for where it does that, nowhere, dungeons below level 80, all dungeons and raids, or everywhere. /bull target does the
+  same.
+- The boss scan says it once for each boss, and only when he's within 30 yards. It can be switched off, in the settings and in the small
+  window next to the map.
+
+On the way
+- In Outland and Northrend the way goes straight through the air. When you sit on a mount that only walks it leads you along the ground,
+  around the mountains, like it does in the old world.
+
+Also
+- Moophisto's dice keep up with the rolls, however many orbs you spend in a row, and new Echoes for your build that come quickly share one
+  popup.
+- What you've put on a list to be sold gets sold, also Ebonhold's own things like the Tormented recipes. What you've marked with an
+  alt-click ("Always sold with junk") goes right away and doesn't wait for other loot.
 
 
 NEW IN 1.5.8 BETA
@@ -593,6 +624,8 @@ THE MAP OVER THE SCREEN (BETA)
 - Clicks go through it. While your mouse is on it there's a small bar at its top: drag it to move the map, turn the wheel on it to get closer
   or further away, and with Shift to make the map more or less see-through. Pull at its lower right corner for another size and shape. The
   settings can lock it, and /bull map reset puts it back into the middle.
+- A small window next to it switches the map off and on with one click and has sliders for how solid, big and close it is. A click on the
+  bar or /bull map look opens and closes it. Two buttons there report a wrong way or a game that stutters to Moophisto.
 - In a dungeon it shows where the bosses are, and the shortest way to the nearest one with moving arrows. When the last one on this floor is
   dead, it says who is still alive on another one. In the Violet Hold they come out one by one, so no way leads there.
 - Your group is there, too, each in the color of their class, and gray when they're dead. The game only knows places on the map's own picture.
@@ -1058,7 +1091,8 @@ COMMANDS
 /bull list         the small list of your build,  /bull undo  the last deleted build
 /bull echoes on    takes Echoes for you,  /bull echoes off  leaves them to you
 /bull torment 30   Torment XXX,  /bull torment normal  Normal
-/bull map          the map over the screen,  /bull map reset  puts it back into the middle
+/bull map          the map over the screen,  /bull map reset  puts it back into the middle,  /bull map look  the window with its sliders
+/bull reports      what you've reported about that map, ready to copy
 /bull modules      the bar with the modules,  /bull tools  the one with the tools,  /bull purse  the one with ashes, shards, orbs and essence
 /bull icons        how the bars look: Moophisto's pictures, simple icons, or words
 /bull ranks        MooRanks,  /bull artisan  the way to a Tormented Artisan,  /bull cooldowns  what can be made again
@@ -1074,6 +1108,7 @@ COMMANDS
 /bull picker       the Echo picker,  /bull meter  the bars of the damage meter,  /bull dps  a clean test of your own damage
 /bull instances    resets all instances, as soon as everybody is out of them
 /bull scan Hogger  a note as soon as somebody with that name is close. The same line again takes it off
+/bull target       auto target: nowhere, dungeons below level 80, all dungeons and raids, or everywhere, one after the other
 /bull raids        which raid bosses each of your characters has looted,  /bull tradebar  the bar with your professions
 /bull timer        the timer for your ten dungeons an hour
 /bull casino       the Cowsino,  /bull casino poker  goes right to the poker table. /cowsino does the same

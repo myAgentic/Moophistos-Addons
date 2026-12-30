@@ -146,7 +146,8 @@ end
 function UI.Fill(frame, red, green, blue, alpha, layer)
   local fill = frame:CreateTexture(nil, layer or "BACKGROUND")
 
-  fill:SetTexture(red, green, blue, alpha)
+  -- The back of a window is solid. With only a few percent less the bright words of a window behind it shine through.
+  fill:SetTexture(red, green, blue, not layer and (alpha or 1) >= 0.9 and 1 or alpha)
   fill:SetAllPoints()
 
   return fill
@@ -1274,6 +1275,57 @@ function UI.Stretch(line, board, x1, y1, x2, y2, wide)
   line:ClearAllPoints()
   line:SetPoint("CENTER", board, "CENTER", (x1 + x2) / 2, (y1 + y2) / 2)
   line:Show()
+end
+
+-- A slider with its words above it, and its number at the right: get() and set(number) for what it stands on. look: how the number is written, like "%d%%". slider:Refresh() takes over what has changed elsewhere.
+function UI.Slider(parent, x, y, width, words, low, high, step, get, set, look)
+  local slider = CreateFrame("Slider", nil, parent)
+  local rail = slider:CreateTexture(nil, "BACKGROUND")
+
+  local function Say(number)
+    slider.number:SetText(string.format(look or "%d%%", number))
+  end
+
+  slider:SetOrientation("HORIZONTAL")
+  slider:SetPoint("TOPLEFT", x, y - 13)
+  slider:SetWidth(width)
+  slider:SetHeight(16)
+  slider:EnableMouse(true)
+  slider:EnableMouseWheel(true)
+  slider.name = UI.Line(parent, "GameFontHighlightSmall", x, y, width - 46)
+  slider.name:SetText(words)
+  slider.number = UI.Line(parent, "GameFontHighlightSmall", x + width - 46, y, 46, "RIGHT")
+  rail:SetTexture(0.3, 0.22, 0.34, 1)
+  rail:SetPoint("LEFT")
+  rail:SetPoint("RIGHT")
+  rail:SetHeight(4)
+  slider:SetThumbTexture(BN.ART .. "Thumb")
+  slider:GetThumbTexture():SetWidth(10)
+  slider:GetThumbTexture():SetHeight(16)
+  slider:SetMinMaxValues(low, high)
+  slider:SetValueStep(step)
+  slider:SetScript("OnValueChanged", function(self, value)
+    -- the game gives numbers in between, too
+    value = BN.Clamp(floor(value / step + 0.5) * step, low, high)
+    Say(value)
+
+    if not self.quiet and value ~= get() then
+      set(value)
+    end
+  end)
+  slider:SetScript("OnMouseWheel", function(self, way)
+    set(BN.Clamp((floor(get() / step + 0.5) + way) * step, low, high))
+    self:Refresh()
+  end)
+
+  function slider:Refresh()
+    self.quiet = true
+    self:SetValue(get())
+    self.quiet = nil
+    Say(get())
+  end
+
+  return slider
 end
 
 -- three short lines across the lower right corner, to pull at

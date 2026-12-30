@@ -1,0 +1,1 @@
+-- Nothing in here yet. The game only learns of a new file when it starts, so there are a few empty ones: something new can go into one of them, and then a /reload is enough for the update.

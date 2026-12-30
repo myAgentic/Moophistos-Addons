@@ -12,6 +12,7 @@ local abs, max, min, sin, pi = math.abs, math.max, math.min, math.sin, math.pi
 local format, lower, match = string.format, string.lower, string.match
 
 local EVENT = "ADDON_ACTION_FORBIDDEN"
+local RANGE, TALL = 30, 25              -- a boss is close within so many yards, and so many up or down (Moophisto's order, December 30, 2026: once for each boss, within 30 yards)
 local EVERY = 0.25                      -- seconds between two names
 local OWN = 120                         -- seconds until somebody of your own list is worth a second note
 local WIDE, HIGH, PIC = 270, 50, 32
@@ -24,7 +25,8 @@ BN.Spotter = Spotter
 
 local listener = CreateFrame("Frame")
 local objected = false
-local seen = {}                         -- small name -> when: those that are close already
+local seen = {}                         -- small name -> when: those of your own list that are close already
+local run = {}                          -- the run through a dungeon: place, met = the bosses that there was a note for, dead = how many of them are dead
 local turn, round = 0, 0
 local note, now
 local key                               -- the button for the key that targets the boss
@@ -53,6 +55,30 @@ local function IsClose(name)
   return ok and (objected or lower(UnitName("target") or "") == lower(name))
 end
 
+-- Is a boss close to you? Whoever has him as a target can say it, and otherwise his place, as far as it's known.
+local function Near(name)
+  local raid = GetNumRaidMembers()
+
+  for index = -1, raid > 0 and raid or GetNumPartyMembers() do
+    local unit = index == -1 and "target" or index == 0 and "mouseover" or (raid > 0 and "raid" or "party") .. index .. "target"
+
+    -- that's 28 yards, and the game doesn't know any other number so close to 30
+    if UnitExists(unit) and lower(UnitName(unit) or "") == lower(name) and CheckInteractDistance(unit, 4) then
+      return true
+    end
+  end
+
+  local x, y, z = BN.Over.World()
+  local north, west, high = BN.Over.Place(name)
+
+  if x and north and (x - north) ^ 2 + (y - west) ^ 2 <= RANGE ^ 2 and (not z or not high or abs(z - high) <= TALL) then
+    -- his place is close. Now it only has to be sure that he's there, too.
+    return IsClose(name)
+  end
+
+  return false
+end
+
 -- your own names: { "Hogger", ... }
 function Spotter.Names()
   return BN.Under(BN.db, "scan")
@@ -63,7 +89,7 @@ local function Bosses()
   local _, list = BN.BossList()
   local names = {}
 
-  for _, boss in ipairs(BN.Aim.Here() and list or {}) do
+  for _, boss in ipairs(BN.Aim.Here("scanwhere") and list or {}) do
     if not boss.dead and boss.name and boss.name ~= "" then
       names[#names + 1] = strtrim(boss.name)
     end
@@ -199,13 +225,34 @@ function Spotter.Command(name)
   BN.Say("Looking out for %s. A note comes up as soon as somebody with that name is close.", name)
 end
 
+-- Is it still the same run? Another dungeon, a reset, or bosses that are alive again make it a new one, and then each of them counts once more.
+local function SameRun()
+  local place, list = BN.BossList()
+  local dead = 0
+
+  for _, boss in ipairs(list or {}) do
+    dead = dead + (boss.dead and 1 or 0)
+  end
+
+  if place and (run.place ~= place or dead < run.dead) then
+    run = { place = place, met = {}, dead = dead }
+  elseif place then
+    run.dead = dead
+  end
+end
+
 local function Look()
-  if UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then
+  local own = Spotter.Names()
+
+  -- switched off, or nowhere near a dungeon: nothing at all is done
+  if not own[1] and not BN.Aim.Here("scanwhere") or UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then
     return
   end
 
-  local bosses, own = Bosses(), Spotter.Names()
-  local count = #bosses + #own
+  SameRun()
+
+  local bosses = Bosses()
+  local count = #own
 
   round = round + 1
 
@@ -213,31 +260,44 @@ local function Look()
     Prepare(bosses)
   end
 
-  if count == 0 then
-    return
+  for _, name in ipairs(bosses) do
+    if run.met and not run.met[lower(name)] and Near(name) then
+      run.met[lower(name)] = true
+
+      -- whoever has him as a target already doesn't need a note
+      if lower(UnitName("target") or "") ~= lower(name) then
+        Show(name, true)
+        return
+      end
+    end
   end
 
-  -- one after the other, those that aren't close yet
+  -- of your own names one after the other, and those from as far away as the game sees them
   for _ = 1, count do
     turn = turn % count + 1
 
-    local boss = turn <= #bosses
-    local name = boss and bosses[turn] or own[turn - #bosses]
+    local name = own[turn]
     local at = seen[lower(name)]
 
-    if not at or not boss and GetTime() - at > OWN then
+    if not at or GetTime() - at > OWN then
       if lower(UnitName("target") or "") == lower(name) then
         -- you've found him yourself
         seen[lower(name)] = GetTime()
       elseif IsClose(name) then
         seen[lower(name)] = GetTime()
-        Show(name, boss)
+        Show(name)
       end
 
       return
     end
   end
 end
+
+BN.On("CHAT_MSG_SYSTEM", function(text)
+  if INSTANCE_RESET_SUCCESS and match(text or "", BN.Pattern(INSTANCE_RESET_SUCCESS)) then
+    run = {}
+  end
+end)
 
 BN.On("PLAYER_ENTERING_WORLD", function()
   local names = {}

@@ -1,4 +1,4 @@
--- The way there. In the old world nobody flies, and in Outland and Northrend only later on, so a place behind a mountain can be far away although it looks close on the map. Data\Ways.lua has a net of points for
+-- The way there. In the old world nobody flies, so a place behind a mountain can be far away although it looks close on the map. Data\Ways.lua has a net of points for
 -- each continent along which one can ride. This file works out how long a ride is, and where Moophisto has to point so that he leads through the pass and not into the rock.
 
 local _, BN = ...
@@ -97,23 +97,40 @@ end
 
 -- Flying
 
-local FLIGHT = { 34090, 34091 }         -- Expert and Artisan Riding
-local COLD = 54197                      -- Cold Weather Flying
+-- In the old world nobody does. In Outland and Northrend it counts on that you fly, and then every straight line is the way, unless you sit on a mount without a bonus for it (Moophisto's order, December 30,
+-- 2026). Then it stays on the ground, also when you've climbed down for a fight, until you sit on one that flies.
+local AIR = { [530] = true, [571] = true }
 
--- Can you fly on this continent? Then every straight line is the way.
-function Ways.Flies(map)
-  if map ~= 530 and map ~= 571 then
-    return false
-  end
-
-  local can = false
-
-  for _, id in ipairs(FLIGHT) do
-    can = can or IsSpellKnown(id) and true or false
-  end
-
-  return can and (map == 530 or IsSpellKnown(COLD) and true or false)
+local function Walks()
+  return BN.Under(BN.me, "walks")
 end
+
+function Ways.Flies(map)
+  return AIR[map] and not Walks()[map] and true or false
+end
+
+BN.Start(function()
+  local mounted                         -- what it was the last time: false, or true with a mount that's known
+
+  BN.Every(0.5, function()
+    local on = (IsMounted() or IsFlying()) and not UnitOnTaxi("player") and true or false
+
+    if not on then
+      mounted = false
+    elseif not mounted then
+      local map, flies = BN.map, BN.Stable.Flies()
+
+      if AIR[map] and flies ~= nil then
+        mounted = true
+
+        if Walks()[map] ~= (not flies or nil) then
+          Walks()[map] = not flies or nil
+          BN.Changed()
+        end
+      end
+    end
+  end)
+end)
 
 -- The point of the net that's closest to a place, and how far off that is. z: the height, when it's known: then a point on top of the cliff isn't one at its foot.
 local function Close(net, x, y, z)

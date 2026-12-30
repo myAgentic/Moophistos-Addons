@@ -659,7 +659,8 @@ local function Build()
     end
   end)
   UI.Tip(strip, function() return view and view.title end, function()
-    return (view and view.line and view.line .. "\n\n" or "") .. (BN.AimHow() == "road" and BN.Tongue("Along the road, there's a mountain in between") .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick: opens the window. Drag: moves it. In the settings you can lock it or make it small."
+    return (view and view.line and view.line .. "\n\n" or "") .. (BN.AimHow() == "road" and BN.Tongue("Along the road, there's a mountain in between") .. "\n\n"
+      or view and view.target and BN.Ways.Flies(view.target.map) and BN.Tongue("Straight through the air. On a mount that only walks he leads you along the ground.") .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick: opens the window. Drag: moves it. In the settings you can lock it or make it small."
   end)
 
   -- What is about to happen by itself. It's on top of everything, and it shows even when the pointer is hidden.

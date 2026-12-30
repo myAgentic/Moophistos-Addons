@@ -2,7 +2,7 @@
 -- a click more: "/targetenemy [noexists][dead]", and right behind it the same button as always. Only keys with an attack on them, never one that also heals or helps on another page of the bar, and as soon as you
 -- have a living target nothing is different at all.
 --
--- It's there for leveling, so it's on in dungeons below level 80. At 80 there's a tick for it.
+-- It's there for leveling, so it's on in dungeons below level 80. The settings have a list with where else it should be: in all dungeons and raids, everywhere, or nowhere.
 
 local _, BN = ...
 local CreateFrame = MooSize.Frame
@@ -10,7 +10,7 @@ local CreateFrame = MooSize.Frame
 local format, match, tonumber = string.format, string.match, tonumber
 
 local TOP = 80
-local FIND = "/targetenemy [noexists][dead]"
+local FIND = "/targetenemy [noexists][dead][help]"
 local AGAIN = 6                         -- seconds until it looks at the keys again in any case
 -- the bars of the game: what their keys are called, their buttons, and the first place of each bar. Bar 1 has other pages.
 local BARS = { { "ACTIONBUTTON", "ActionButton", 0 }, { "MULTIACTIONBAR1BUTTON", "MultiBarBottomLeftButton", 60 }, { "MULTIACTIONBAR2BUTTON", "MultiBarBottomRightButton", 48 },
@@ -26,20 +26,33 @@ local buttons = {}
 local before = {}                       -- key -> what it did before this addon had it
 local given, dirty, lookedAt = "", true, 0
 
--- does it count where you are? About the scan for bosses it's the same answer.
-function Aim.Here()
-  local inside, kind = IsInInstance()
+Aim.WHERE = { { "off", "Nowhere" }, { "level", "Dungeons below level 80" }, { "dungeons", "All dungeons and raids" }, { "all", "Everywhere" } }
+Aim.SCAN = { { "off", "Nowhere" }, { "level", "Dungeons below level 80" }, { "dungeons", "All dungeons and raids" } }
 
-  if not inside or kind ~= "party" and kind ~= "raid" then
-    return false
-  elseif UnitLevel("player") >= TOP then
-    return BN.Does("aimtop") and true or false
+-- Does it count where you are? which: "aimwhere", or "scanwhere" for the scan for bosses, which has a list of its own
+function Aim.Here(which)
+  local where, inside, kind = BN.opt[which or "aimwhere"], IsInInstance()
+
+  inside = inside and (kind == "party" or kind == "raid")
+
+  if where == "level" then
+    return inside and kind == "party" and UnitLevel("player") < TOP and BN.Switch.On("level") and true or false
   end
 
-  return kind == "party" and BN.Does("aim") and true or false
+  return where == "all" or where == "dungeons" and inside or false
 end
 
--- "harm" for an attack, "help" for a heal or a buff, nil for anything else
+function Aim.Where()
+  return BN.opt.aimwhere
+end
+
+function Aim.SetWhere(where)
+  BN.opt.aimwhere = where
+  Aim.Look()
+  BN.Changed()
+end
+
+-- "harm" for an attack, "help" for a heal or a buff, nil for anything else. What's good for both, like a priest's Penance, counts as help.
 local function Kind(place)
   local kind, id, _, spell = GetActionInfo(place)
   local name
@@ -50,7 +63,7 @@ local function Kind(place)
     name = GetMacroSpell(id)
   end
 
-  if name and IsHarmfulSpell and IsHarmfulSpell(name) then
+  if name and IsHarmfulSpell and IsHarmfulSpell(name) and not (IsHelpfulSpell and IsHelpfulSpell(name)) then
     return "harm"
   elseif name and (not IsHelpfulSpell or IsHelpfulSpell(name)) then
     return "help"
@@ -189,7 +202,7 @@ local function Apply()
 
   if list[1] and not BN.db.toldAim then
     BN.db.toldAim = true
-    BN.Say("Auto target is on in here: an attack without a target takes the nearest enemy. The settings have a tick for it, below \"Moovelong\".")
+    BN.Say("Auto target is on: an attack without a target takes the nearest enemy in front of you. The settings have a list for where it should do that, or /bull target.")
   end
 end
 

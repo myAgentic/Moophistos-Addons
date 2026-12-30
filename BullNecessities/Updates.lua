@@ -16,7 +16,7 @@ end
 
 local function Connect()
   -- a version that isn't out yet says what the one is that you can download
-  local api, version = _G[BN.OTHER], Three(GetAddOnMetadata(ADDON, "X-Public") or BN.VERSION)
+  local api, version = _G[BN.OTHER], Three(BN.PUBLIC or BN.VERSION)
 
   if type(api) == "table" and type(api.NewAddon) == "function" and version then
     -- the same handle also opens the door in Api.lua

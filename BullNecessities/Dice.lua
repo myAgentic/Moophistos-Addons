@@ -18,7 +18,8 @@ local SHAKE, FLY = 0.55, 0.65           -- seconds that he shakes them, and that
 local STAY, SHORT = 3.5, 1.1            -- seconds that one sees how it went: the last time, and when the next orb is spent already
 local COMES, GOES = 0.12, 0.6           -- seconds until all of it is there, and until it's gone
 local LOST = 9                          -- so many without a new choice, and it ends without a word
-local MOST = 2                          -- so many rolls wait for him at most. What had nothing for the build is left out first.
+local MOST = 3                          -- so many rolls wait for him at most. What had nothing for the build is left out first.
+local FAST, FASTEST = 1.7, 7            -- with others waiting he's so many times as fast as there are rolls, never faster than that, and doesn't shake them before: so he keeps up with twenty orbs in a row
 local LINE = 8                          -- and that's done already while he's still busy, when so many come in the meantime
 
 local UP, DOWN, THROW, GLAD, GLADLOW, SAD, SHUT = 1, 2, 3, 4, 5, 6, 7     -- his pictures in Data/Dice.lua
@@ -29,7 +30,7 @@ local Dice = {}
 BN.Dice = Dice
 
 local window, him, bones
-local rounds = {}                       -- { since = when the orb was spent, at = when he began to shake, good = nil until it's known, name, icon, fell = when one saw it }
+local rounds = {}                       -- { since = when the orb was spent, age = how long he's at it, good = nil until it's known, name, icon, fell = when one saw it }
 
 -- Whoever has an arrow instead of Moophisto on the pointer doesn't want to see him here either
 local function On()
@@ -112,15 +113,16 @@ local function Next()
   end
 
   if rounds[1] then
-    rounds[1].at = GetTime()
+    -- it has waited for its turn, so he throws right away
+    rounds[1].age = SHAKE
     Words(rounds[1])
   else
     window:Hide()
   end
 end
 
--- the dice fly, and turn on the spot until it's known how it went
-local function Fly(age)
+-- the dice fly, and turn on the spot until it's known how it went. now: they turn by the clock, also when he's in a hurry.
+local function Fly(age, now)
   for index = 1, 2 do
     local part = (age - SHAKE - (index - 1) * 0.05) / FLY
 
@@ -129,9 +131,9 @@ local function Fly(age)
     elseif part < 1 then
       local way = 1 - (1 - part) * (1 - part)
 
-      Bone(index, floor(age * 22 + index * 3) % 8 + 1, HAND[1] + (LAND[1] + (index - 1) * NEXT - HAND[1]) * way, HAND[2] + (LAND[2] - HAND[2]) * part + Height(part))
+      Bone(index, floor(now * 22 + index * 3) % 8 + 1, HAND[1] + (LAND[1] + (index - 1) * NEXT - HAND[1]) * way, HAND[2] + (LAND[2] - HAND[2]) * part + Height(part))
     else
-      Bone(index, floor(age * 12 + index * 3) % 8 + 1, LAND[1] + (index - 1) * NEXT, LAND[2] + 3 * abs(sin(age * 9 + index)))
+      Bone(index, floor(now * 12 + index * 3) % 8 + 1, LAND[1] + (index - 1) * NEXT, LAND[2] + 3 * abs(sin(now * 9 + index)))
     end
   end
 end
@@ -153,7 +155,7 @@ local function Show(one, past)
   end
 end
 
-local function Live(self)
+local function Live(self, elapsed)
   local now, one = GetTime(), rounds[1]
 
   if not one then
@@ -161,26 +163,33 @@ local function Live(self)
     return
   end
 
-  local age = now - one.at
+  -- the more rolls wait, the faster he is
+  local pace = rounds[2] and min(FASTEST, #rounds * FAST) or 1
+
+  one.age = max(rounds[2] and SHAKE or 0, one.age) + elapsed * pace
+
+  local age = one.age
 
   self:SetAlpha(min(1, max(0.05, (now - self.came) / COMES)))
 
-  if one.good == nil and age > LOST then
+  if one.good == nil and now - one.since > LOST then
     Next()
   elseif age < SHAKE then
-    Him(floor(age * 11) % 2 == 0 and UP or DOWN, 0, 1)
+    Him(floor(now * 11) % 2 == 0 and UP or DOWN, 0, 1)
     bones[1]:Hide()
     bones[2]:Hide()
   elseif one.good == nil or age < SHAKE + FLY + 0.05 then
     Him(THROW, 0, 1 + 0.012 * sin(age * 3))
-    Fly(age)
+    Fly(age, now)
   else
     if not one.fell then
-      one.fell = now
+      one.fell = 0
       Words(one)
+    else
+      one.fell = one.fell + elapsed * pace
     end
 
-    local past = now - one.fell
+    local past = one.fell
 
     Show(one, past)
 
@@ -190,7 +199,7 @@ local function Live(self)
       end
     elseif MouseIsOver(self) then
       -- it's being read
-      one.fell = now - min(past, STAY)
+      one.fell = min(past, STAY)
     elseif past >= STAY + GOES then
       Next()
     elseif past > STAY then
@@ -261,7 +270,7 @@ function Dice.Roll()
     Build()
   end
 
-  local one = { since = GetTime() }
+  local one = { since = GetTime(), age = 0 }
 
   for index = 2, #rounds > LINE and #rounds or 0 do
     if not rounds[index].good then
@@ -278,7 +287,7 @@ function Dice.Roll()
       table.remove(rounds, 1)
     end
 
-    one.at, window.came = GetTime(), GetTime()
+    window.came = GetTime()
     Words(one)
     window:SetAlpha(0)
     window:Show()

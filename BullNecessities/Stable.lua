@@ -71,6 +71,60 @@ local function Entry(kind, id, info)
     or type_ == 0 }
 end
 
+-- how the game's four languages write about a mount that flies, like "Increases flight speed by 280%."
+local AIRY = { "flight speed", "flying speed", "fluggeschwindigkeit", "vitesse de vol", "vitesse en vol", "velocidad de vuelo" }
+
+-- is there a bonus for flying in what the game writes about a buff of yours?
+local function Airy(index)
+  local text = string.lower(table.concat((BN.TipLines(function(tip) tip:SetUnitBuff("player", index) end)), " "))
+
+  for _, words in ipairs(AIRY) do
+    if string.find(text, words, 1, true) then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Does the mount fly that you sit on? true or false, or nil when you sit on none, or when nobody knows it.
+function Stable.Flies()
+  if IsFlying() then
+    return true
+  elseif not IsMounted() then
+    return nil
+  end
+
+  local all, mine = Catalog("mounts"), nil
+
+  for index = 1, GetNumCompanions(KINDS.mounts) or 0 do
+    local _, _, id, _, on = GetCompanionInfo(KINDS.mounts, index)
+
+    if on and id then
+      local type_ = type(all[id]) == "table" and tonumber(all[id][2]) or 0
+
+      if type_ > 0 then
+        return Has(type_, FLIES) or Has(type_, BOTH)
+      end
+
+      mine = GetSpellInfo(id)
+    end
+  end
+
+  -- Ebonhold's list doesn't have it, so it's what the game writes about the buff
+  for index = 1, 40 do
+    local name = UnitBuff("player", index)
+
+    if not name then
+      break
+    elseif name == mine then
+      return Airy(index)
+    elseif not mine and Airy(index) then
+      return true
+    end
+  end
+end
+
 -- Every mount or companion, yours first: { id = its spell, name, icon, creature, index = yours, by the game's number, on = it's here right now, flies, walks, source, about }
 function Stable.List(kind)
   if lists[kind] then

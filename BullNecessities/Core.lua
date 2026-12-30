@@ -10,7 +10,9 @@ local format, gsub, reverse = string.format, string.gsub, string.reverse
 
 BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
-BN.VERSION = GetAddOnMetadata(ADDON, "Version")
+-- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
+-- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
+BN.VERSION, BN.PUBLIC = "1.5.9", nil
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
 BN.ART = "Interface\\AddOns\\" .. ADDON .. "\\Art\\"
 -- Another addon that many players have, by the name that it has in the game. What its players tell each other can be heard, see Api.lua, Ear.lua and Heard.lua, and for some
@@ -92,8 +94,9 @@ local DEFAULTS = {
   sound = true,                         -- a sound when the hand goes on to the next place
   ask = false,                          -- whatever it does for you waits for your click
   resetleft = false,                    -- also after a dungeon that isn't done
-  aim = true,                           -- auto target and the scan for bosses in dungeons below level 80, see Aim.lua and Spotter.lua
-  aimtop = false,                       -- the same at level 80
+  overset = true,                       -- the small window with the sliders for the map over the screen, see ViewOver.lua
+  aimwhere = "level",                   -- where attacks take the nearest enemy by themselves: "off", "level" for dungeons below 80, "dungeons" or "all", see Aim.lua
+  scanwhere = "level",                  -- where it looks out for bosses, see Spotter.lua
   reset = true,                         -- all instances are reset by itself once every boss of a dungeon is dead and you've left it
   -- Moo's Routes
   again = true,                         -- take a contract again until its tally is full
@@ -441,6 +444,13 @@ local function Load()
 
   BN.opt.asked = nil
 
+  -- there were two ticks for auto target and the scan for bosses, one for below level 80 and one for 80
+  if type(BN.opt.aim) == "boolean" or type(BN.opt.aimtop) == "boolean" then
+    BN.opt.aimwhere = BN.opt.aimwhere or BN.opt.aimtop and "dungeons" or BN.opt.aim == false and "off" or "level"
+    BN.opt.scanwhere = BN.opt.scanwhere or BN.opt.aimwhere
+    BN.opt.aim, BN.opt.aimtop = nil, nil
+  end
+
   for name, value in pairs(DEFAULTS) do
     if type(BN.opt[name]) ~= type(value) then
       BN.opt[name] = value
@@ -487,7 +497,7 @@ BN.On("PLAYER_LOGIN", function()
     BullNecessitiesDB.herd = {}
   end
 
-  MooHerd:Join(BN.LETTER, BN.TITLE, BN.VERSION, BullNecessitiesDB.herd, GetAddOnMetadata(ADDON, "X-Public"))
+  MooHerd:Join(BN.LETTER, BN.TITLE, BN.VERSION, BullNecessitiesDB.herd, BN.PUBLIC)
   MooHerd.addons[BN.LETTER].other = BN.OTHER
   MooHerd:Note(BN.LETTER, BN.Notes)
 

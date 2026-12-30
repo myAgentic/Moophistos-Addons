@@ -12,6 +12,8 @@ local WIDE, HIGH, PIC = 286, 60, 42
 local STAY, SHORT = 5, 1.8              -- seconds that it stays, and that it stays when the next one waits already
 local COMES, GOES = 0.15, 0.6           -- seconds until it's all there, and until it's gone
 local MANY = 3                          -- more than so many at once is a login or a new life, and no pick
+local QUICK = 2.2                       -- seconds: the next one that comes so soon goes into the same popup, so that twenty orbs in a row don't make twenty of them
+local ROW, SMALL = 9, 20                -- so many small pictures lie next to each other there, and pixels for each one
 
 local Got = {}
 
@@ -19,7 +21,41 @@ BN.Got = Got
 
 local popup, now                        -- the frame, and what it shows
 local line = {}                         -- those that wait for their turn
+local cameAt = -99                      -- when the last one came
 local before                            -- { build, list, all, counts, ids } what you had at the last look
+
+-- several of them in one: { all = { ... }, the best one gives the color and the big picture }
+local function Best(list)
+  local best = list[1]
+
+  for _, one in ipairs(list) do
+    if (one.quality or 0) >= (best.quality or 0) then
+      best = one
+    end
+  end
+
+  return best
+end
+
+local function PaintMany(one)
+  local list = one.many
+
+  for index = 1, ROW do
+    local icon = popup.row[index]
+    -- the newest ones when there isn't room for all of them
+    local this = list[max(0, #list - ROW) + index]
+
+    UI.Show(icon, this)
+
+    if this then
+      icon:SetTexture(this.icon or select(3, GetSpellInfo(this.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+    end
+  end
+
+  popup.what:SetText(BN.Speak("For your build: %d Echoes", #list))
+  popup.name:SetText("")
+  popup.count:SetText("")
+end
 
 local function Paint(one)
   local red, green, blue = match(one.medal and UI.GOLD or Echoes.Color("", one.quality), "^|cff(%x%x)(%x%x)(%x%x)")
@@ -31,11 +67,32 @@ local function Paint(one)
   end
 
   popup.icon:SetTexture(one.icon or select(3, GetSpellInfo(one.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
-  popup.what:SetText(one.what or format("For your build, %s", one.place))
+  popup.what:SetText(one.what or one.many and "" or format("For your build, %s", one.place or ""))
   popup.name:SetText(one.medal and UI.GOLD .. one.name .. "|r" or Echoes.Color(one.name, one.quality))
   popup.count:SetText(one.most > 1 and format("%d of %d", min(one.have, one.most), one.most) or "")
   popup.bar:Set(one.done / max(1, one.want))
   popup.all:SetText(one.all or format("%d of %d", one.done, one.want))
+
+  for _, icon in ipairs(popup.row) do
+    icon:Hide()
+  end
+
+  if one.many then
+    PaintMany(one)
+  end
+end
+
+-- One more for the popup that's up already. The bar goes on with it.
+local function Join(one)
+  local list = now.many or { now }
+
+  list[#list + 1] = one
+
+  local best = Best(list)
+
+  now = { many = list, id = best.id, name = best.name, quality = best.quality, icon = best.icon, have = 1, most = 1, done = one.done, want = one.want, at = GetTime() - COMES }
+  Paint(now)
+  popup:SetAlpha(1)
 end
 
 local function Next()
@@ -86,11 +143,28 @@ local function Build()
   popup.name = UI.Line(popup, "GameFontHighlight", PIC + 18, -23, WIDE - PIC - 82)
   popup.count = UI.Line(popup, "GameFontHighlight", WIDE - 66, -23, 56, "RIGHT")
   popup.bar = UI.Bar(popup, PIC + 18, -44, WIDE - PIC - 88, 6, 0.45, 0.8, 0.52)
+  popup.row = {}
+
+  for index = 1, ROW do
+    popup.row[index] = UI.Icon(popup, PIC + 18 + (index - 1) * (SMALL + 3), -21, SMALL)
+    popup.row[index]:Hide()
+  end
+
   popup.all = UI.Line(popup, "GameFontHighlightSmall", WIDE - 66, -41, 56, "RIGHT")
   popup.all:SetTextColor(0.76, 0.7, 0.78)
   popup:SetScript("OnUpdate", Live)
   popup:SetScript("OnEnter", function(self)
-    if now and now.medal then
+    if now and now.many then
+      GameTooltip:SetOwner(self, "ANCHOR_TOP")
+      GameTooltip:SetText(BN.Speak("For your build: %d Echoes", #now.many), 1, 0.83, 0.45)
+
+      for _, one in ipairs(now.many) do
+        GameTooltip:AddDoubleLine(Echoes.Color(one.name, one.quality), one.place, 1, 1, 1, 0.76, 0.7, 0.78)
+      end
+
+      GameTooltip:AddLine(BN.Tongue("Click: away with it. Drag: another place for it. The settings have a tick for these."), 0.8, 0.74, 0.8, true)
+      GameTooltip:Show()
+    elseif now and now.medal then
       BN.Medals.Tip(self, now.medal, "Click: away with it. Drag: another place for it. The page Moo's Medals has a tick for these.")
     else
       UI.SpellTip(self, now and now.id, "Click: away with it. Drag: another place for it. The settings have a tick for these.")
@@ -111,6 +185,15 @@ end
 function Got.Show(one)
   if not popup then
     Build()
+  end
+
+  local soon = GetTime() - cameAt < QUICK
+
+  cameAt = GetTime()
+
+  if soon and popup:IsShown() and now and not line[1] and not now.what and not one.what and not now.medal and not one.medal then
+    Join(one)
+    return
   end
 
   line[#line + 1] = one
