@@ -362,7 +362,7 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **You want something from the shop?** Pick the items, how many of each, and what you pay for one DP. Order them from a DP seller, or put up a request and let sellers come to you.
 - **You have Donation Points?** Say how many you'd spend for others and how much gold you want for one. A shopping list shows what to buy for whom, with a button that opens each item's page in your browser.
 - **Nobody pays in advance.** The seller buys the items, you meet, and gold and items change hands in the trade window. The panel puts your side in and says if theirs is right. It never accepts for you. "TP to Dalaran" takes you to the meeting.
-- **A deal is a deal.** Before every offer, order and yes the terms come up, with links to the GMs' posts: whoever backs out of an agreed trade gets punished like a thief, up to a ban. Both panels write down what was agreed on and what has changed hands. If something goes wrong, "Report" turns that into a ticket for the GMs.
+- **Fair for both sides.** Until something has changed hands, both of you can still back out, and that's not against any rule. What isn't allowed is a scam: somebody takes your gold or your item and doesn't do his part of the trade. Both panels write down what was agreed on and what has changed hands, and if that ever happens, "Report" turns it into a ticket for the GMs.
 - **Reviews:** after an order both can review each other, and everybody with the panel sees that.
 
 ### 🐂 Everything else
