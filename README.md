@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.8 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.9 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -19,7 +19,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 |---|---|---|---|
 | **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.0.5 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.6 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.11 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.12 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.9 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
@@ -65,10 +65,10 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 - **Moo's Routes** farms the call board of your zone: it takes the contracts, leads you to the creatures by the shortest way, turns in and takes them again until the tallies are full, and goes on in the next zone.
 - **Moovelong** is the way from level 1 to 80, one step at a time, with the full contract bonus or only fast. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder on your Torment until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%. Once a dungeon is cleared and you're out of it, all instances are reset, so the next one is new.
 - **After level 80:** a guide by Redox with your own numbers in it. It says what to do right now, how far the Endless steps of the ash tree and your 16th prestige are, when raids are worth it, and what the next ten ranks of Endless Harvest cost. One click leads you to the places for the slayer achievements.
-- **Auto target in dungeons below level 80:** when an attack key of yours has no living target, it takes the nearest enemy first. When a boss is close, a note comes up, and a click on it targets him. At level 80 that's off until you want it.
+- **Auto target:** when an attack key of yours has no living target, it takes the nearest enemy in front of you first. You choose where: nowhere, dungeons below level 80, all dungeons and raids, or everywhere. When a boss is within 30 yards, a note comes up once, and a click on it targets him.
 - **Moo's Portals** shows the Demonic Portals that are open right now, leads you from one to the next, or only to those in your zone, and counts down while you survive the horde.
 - **Moo's Farm** knows where to get cloth, leather, ore, herbs, tomes, affixes and Ebonhold's own materials, which creatures drop them, on which Torment and how often. Moophisto leads you from group to group.
-- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and one set route from the door to the last one, along the corridors and over stairs and lifts. It shows everybody in your group with their name. Drag it anywhere, pull it to any size. Off until you want it.
+- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and one set route from the door to the last one, along the corridors and over stairs and lifts. It shows everybody in your group with their name. Drag it anywhere, pull it to any size. A small window next to it has a switch and sliders for how solid, big and close it is. It asks at your first dungeon, and it's still a beta: two buttons report a wrong way or a stutter with one click.
 
 ![A guide for after level 80: seven goals with your own numbers, and what to do right now at the top](docs/bull-after-80.png)
 
@@ -169,7 +169,7 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 ### Good to know
 
 - Echoes and contracts are taken at once, and the chat says which. Everything else that it does by itself is announced first, with a bar that runs down and a No. Want to decide each time? Tick "Wait for my click before each step". `/bull stop` stops everything.
-- It never fights or walks for you, never spends gold without asking, and never offers your ashes. Auto target only works with your own key press, and has a tick. Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard.
+- It never fights or walks for you, never spends gold without asking, and never offers your ashes. Auto target only works with your own key press, and can be switched off. Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard.
 - Buying the skill tree, learning talents and selling between fights are off until you switch them on. Torment contracts always ask, because each one works only once per account.
 - You don't want Moophisto on your screen? The settings have a simple arrow, with horns or plain.
 - It needs Ebonhold's own addon, which comes with the game. Your other addons can stay. If one of them wants to take Echoes or buy the skill tree, too, it asks which one stays.
