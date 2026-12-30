@@ -1,6 +1,7 @@
 -- The open Demonic Portals on the world map. Ebonhold's own map shows a portal only when you've been close to it. A click on one sends Moophisto there.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local SIZE = 20
 

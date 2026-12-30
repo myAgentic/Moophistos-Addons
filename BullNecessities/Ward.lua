@@ -2,6 +2,7 @@
 -- the contract bonus stays. Without it one mistake costs the whole bonus. This says when it isn't on you, with a button that casts it.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = nil                          -- comes later than this file
 local format = string.format

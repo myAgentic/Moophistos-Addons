@@ -1,6 +1,7 @@
 -- The page Player market: who wants what, who sells what, and your own posts
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format, gsub = string.format, string.gsub

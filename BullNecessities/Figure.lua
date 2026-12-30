@@ -8,6 +8,7 @@
 -- art/clay, and where they are in the big pictures is in Data/Mini.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, MINI = BN.UI, BN.MINI
 local cos, exp, floor, max, min, pi, sin = math.cos, math.exp, math.floor, math.max, math.min, math.pi, math.sin

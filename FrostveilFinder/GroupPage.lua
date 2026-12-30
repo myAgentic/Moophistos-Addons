@@ -2,6 +2,7 @@
 -- for somebody who wants to join. What happens behind it is in Group.lua and Torment.lua.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format

@@ -2,6 +2,7 @@
 -- most. What counts for them is in Riches.lua. Moophisto begins a contest here, and he sees more about each player, so that he knows who has really won.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Doll, Floor, Riches, Tokens, Wardrobe = BN.UI, BN.Casino, BN.Doll, BN.Floor, BN.Riches, BN.Tokens, BN.Wardrobe
 

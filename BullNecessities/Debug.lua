@@ -2,6 +2,7 @@
 -- This window shows all of them that you're in, live. It only listens while it's open.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local date, find, format, gsub, lower, match, sub = date, string.find, string.format, string.gsub, string.lower, string.match, string.sub

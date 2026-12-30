@@ -1,6 +1,7 @@
 -- The blackjack table of the Cowsino: Moophisto deals, and he has something to say. The rules are in Blackjack.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Cards, Blackjack = BN.UI, BN.Casino, BN.Cards, BN.Blackjack
 local max, min, random = math.max, math.min, math.random

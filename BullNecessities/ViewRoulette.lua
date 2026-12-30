@@ -1,6 +1,7 @@
 -- The roulette table of the Cowsino: the wheel with its ball at the left, the fields for the chips at the right. The rules are in Roulette.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Roulette = BN.UI, BN.Casino, BN.Roulette
 local cos, floor, max, min, pi, sin = math.cos, math.floor, math.max, math.min, math.pi, math.sin

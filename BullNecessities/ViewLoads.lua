@@ -1,6 +1,7 @@
 -- The loadouts on the page My Echoes: which ones there are, what's in each of them, and one golden button to play another one. Below them are Ebonhold's wishlists.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Loads = BN.UI, BN.Echoes, BN.Loads
 local format = string.format

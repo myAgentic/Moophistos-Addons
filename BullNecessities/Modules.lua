@@ -2,6 +2,7 @@
 -- up to a small piece, unfolds in the direction that you like, can be dragged anywhere, and goes away with a right-click (Strip.lua).
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local format, gsub = string.format, string.gsub

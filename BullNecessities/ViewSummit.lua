@@ -2,6 +2,7 @@
 -- Summit.lua for where those come from.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Summit, Mint, Tree = BN.UI, BN.Summit, BN.Mint, BN.Tree
 local ceil, max, min = math.ceil, math.max, math.min

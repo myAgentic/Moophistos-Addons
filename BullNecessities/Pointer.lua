@@ -2,6 +2,7 @@
 -- anywhere, made smaller, or hidden without switching anything off. Who points is in Figure.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local atan2, ceil, floor, max, min = math.atan2, math.ceil, math.floor, math.max, math.min

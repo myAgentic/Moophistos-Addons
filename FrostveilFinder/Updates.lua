@@ -3,6 +3,7 @@
 -- happens here, and Channel.lua has a line in chat for that.
 
 local ADDON, FF = ...
+local CreateFrame = MooSize.Frame
 
 local format, match = string.format, string.match
 

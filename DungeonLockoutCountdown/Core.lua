@@ -3,6 +3,7 @@
 -- This file: settings, events, timers and numbers in words.
 
 local ADDON, BN = ...
+local CreateFrame = MooSize.Frame
 
 local floor, max, min = math.floor, math.max, math.min
 local format, gsub, reverse = string.format, string.gsub, string.reverse

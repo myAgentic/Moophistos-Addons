@@ -3,6 +3,7 @@
 -- life is over. Drag the bar anywhere. A click on a number opens the page for it, and a right-click shows what else the bar can do.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Tree, Echoes = BN.UI, BN.Tree, BN.Echoes
 local format, gmatch, match = string.format, string.gmatch, string.match

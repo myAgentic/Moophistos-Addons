@@ -4,6 +4,7 @@
 -- art/dolls/doll.py puts them together in the same way, to look at them while they're being made. All that it needs to know is in Data/Dolls.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Dolls = BN.UI, BN.Dolls
 local abs, atan2, cos, floor, max, min, pi, sin, sqrt = math.abs, math.atan2, math.cos, math.floor, math.max, math.min, math.pi, math.sin, math.sqrt

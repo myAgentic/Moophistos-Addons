@@ -7,6 +7,7 @@
 -- Where the bosses are comes from Ebonhold's own Adventure Journal, and where one can walk from Halls.lua. Only the rooms and corridors of a dungeon are shown, not the empty picture around them.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local abs, cos, floor, max, min, sin, sqrt = math.abs, math.cos, math.floor, math.max, math.min, math.sin, math.sqrt

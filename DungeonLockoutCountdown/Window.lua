@@ -1,6 +1,7 @@
 -- The two windows: the Cowsino, and the settings. They look like those of Bull Necessities by Moophisto, only without its other modules.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local lower, match = string.lower, string.match

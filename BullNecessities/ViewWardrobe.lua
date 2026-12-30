@@ -3,6 +3,7 @@
 -- the mouse, and it turns around.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Doll, Dolls, Wardrobe = BN.UI, BN.Casino, BN.Doll, BN.Dolls, BN.Wardrobe
 local abs, floor, max, min = math.abs, math.floor, math.max, math.min

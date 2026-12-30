@@ -2,6 +2,7 @@
 -- Nothing moves before you've said so. All of it can be changed later on the pages of Moo's Piggy Bank, and the button "Set it up" there brings these questions back.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local min = math.min

@@ -2,6 +2,7 @@
 -- And the small window for a test of your own damage.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Meter = BN.UI, BN.Meter
 local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min

@@ -3,6 +3,7 @@
 -- shows its catch in here, too, and rings.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format = string.format

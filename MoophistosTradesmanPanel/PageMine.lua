@@ -1,6 +1,7 @@
 -- The page My auctions: what's up right now, everything that you've sold and bought before, and the sums for each item.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local min = math.min

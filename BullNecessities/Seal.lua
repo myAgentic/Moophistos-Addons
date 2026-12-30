@@ -5,6 +5,7 @@
 -- pasted) = the key, or nil when it's none. Seal.Pack(bytes) and Seal.Unpack(letters) are for the way through the chat.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local byte, char, concat, find, gsub, match, rep, sub = string.byte, string.char, table.concat, string.find, string.gsub, string.match, string.rep, string.sub
 local band, bxor = bit.band, bit.bxor

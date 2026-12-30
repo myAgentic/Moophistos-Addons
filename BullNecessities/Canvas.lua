@@ -2,6 +2,7 @@
 -- of a skill tree. Up is up: y grows to the top, and 0, 0 is the middle.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local abs, floor, max, min, sqrt = math.abs, math.floor, math.max, math.min, math.sqrt

@@ -5,6 +5,7 @@
 --
 -- The same file is in all of the addons that have it. The newest one counts, like with Herd.lua, and it belongs to that one: what it changes there are herd:Trouble, herd:Report and herd:Ideas.
 
+local CreateFrame = MooSize.Frame
 local VERSION = 1
 local herd = _G.MooHerd
 

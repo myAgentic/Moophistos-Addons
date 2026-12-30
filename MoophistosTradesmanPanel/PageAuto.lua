@@ -2,6 +2,7 @@
 -- what's in your bags right now. What happens to all of that is in AutoList.lua. And the small window with the button for the next thing to disenchant, because the game wants a click for each one.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format, lower, match = string.format, string.lower, string.match

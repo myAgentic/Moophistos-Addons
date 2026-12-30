@@ -3,6 +3,7 @@
 -- Affixes, see PageAnvil.lua and PageBelt.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Gear = BN.UI, BN.Gear
 local format, lower = string.format, string.lower

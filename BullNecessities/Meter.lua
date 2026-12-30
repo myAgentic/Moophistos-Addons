@@ -6,6 +6,7 @@
 -- A test of your own damage has a clean start: the clock begins with your first blow after the button, only your blows count, and it ends to the second.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local band = bit.band
 local floor, max, min = math.floor, math.max, math.min

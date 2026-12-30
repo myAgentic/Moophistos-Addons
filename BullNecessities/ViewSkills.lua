@@ -2,6 +2,7 @@
 -- really presses, with his skill bar, and for everything else a suggestion, see Skills.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Skills = BN.UI, BN.Skills
 local format = string.format

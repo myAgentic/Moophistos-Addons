@@ -1,18 +1,18 @@
 ## Interface: 30300
-## Title: Frostveil Finder 2.3.4
+## Title: Frostveil Finder 2.3.5
 ## Notes: Finds Frostveil Gifts and Presents, scans for the event's world bosses, says when they come back and finds groups for them. Counts the finds of all your characters. Everything is shared live. Type /fv.
 ## Author: Moophisto
-## Version: 2.3.4
+## Version: 2.3.5
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
 ## SavedVariables: FrostveilFinderDB
 
+Size.lua
 Zones.lua
 Spots.lua
 Likely.lua
 Npcs.lua
 Herd.lua
 Ladder.lua
-Size.lua
 Code.lua
 Bundle.lua
 Core.lua

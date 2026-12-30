@@ -2,6 +2,7 @@
 -- of the Enchanted Anvil, see Instead.lua, and does the same, with the wishes of your build on top. Also what that one has for legendaries: making them stronger with Marks of Torment.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Gear = BN.UI, BN.Gear
 local format, find, lower, floor = string.format, string.find, string.lower, math.floor

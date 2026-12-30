@@ -10,6 +10,7 @@
 -- for the list. And one with roams = true goes through many windows, so it doesn't wait for one that's closed.
 
 local _, NS = ...
+local CreateFrame = MooSize.Frame
 
 local cos, max, min, sin = math.cos, math.max, math.min, math.sin
 local format = string.format
@@ -244,7 +245,7 @@ function NS.NewWalk(own)
   -- over the window that the step is about
   local function Seat(window)
     spot.window = window
-    spot:SetParent(window)
+    MooSize.Under(spot, window)
     spot:ClearAllPoints()
     spot:SetAllPoints(window)
     spot:SetFrameLevel(window:GetFrameLevel() + 60)     -- above all of the window
@@ -774,7 +775,7 @@ function NS.NewWalk(own)
     end
 
     -- below the button of the window that has the page
-    hint:SetParent(button)
+    MooSize.Under(hint, button)
     hint:SetFrameLevel(button:GetFrameLevel() + 50)
     hint:ClearAllPoints()
     hint:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -6)

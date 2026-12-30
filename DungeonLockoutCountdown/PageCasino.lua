@@ -2,6 +2,7 @@
 -- Moophisto behind tabs of their own, and at the right side what everybody says.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Guests, Tokens = BN.UI, BN.Casino, BN.Guests, BN.Tokens
 local floor, format = math.floor, string.format

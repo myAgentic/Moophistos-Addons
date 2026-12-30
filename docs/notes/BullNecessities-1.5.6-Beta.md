@@ -2,16 +2,21 @@
 
 | File | What it is |
 |---|---|
-| **`BullNecessities.zip`** | **The suite, 1.5.5 Beta.** The all-in-one addon. The four addons below are in it already, so most people only need this one |
-| `BullNecessities-1.5.5-Beta.zip` | The same file, with the version in its name |
-| `DungeonLockoutCountdown.zip` | Only Dungeon Lockout Countdown 1.0.2 Beta: the timer for your ten dungeons an hour, your raid lockouts, and the Cowsino as a time killer |
-| `MoophistosTradesmanPanel.zip` | Only Moophisto's Tradesman Panel 1.5.9: auction house, tomes, mail, banks, DP market |
-| `FrostveilFinder.zip` | Only Frostveil Finder 2.3.4: Gifts, Presents and world bosses of the Frostveil event |
-| `MooRanks.zip` | Only MooRanks 1.2.7: ranks for guild leaders and officers |
+| **`BullNecessities.zip`** | **The suite, 1.5.6 Beta.** The all-in-one addon. The four addons below are in it already, so most people only need this one |
+| `BullNecessities-1.5.6-Beta.zip` | The same file, with the version in its name |
+| `DungeonLockoutCountdown.zip` | Only Dungeon Lockout Countdown 1.0.3 Beta: the timer for your ten dungeons an hour, your raid lockouts, and the Cowsino as a time killer |
+| `MoophistosTradesmanPanel.zip` | Only Moophisto's Tradesman Panel 1.5.10: auction house, tomes, mail, banks, DP market |
+| `FrostveilFinder.zip` | Only Frostveil Finder 2.3.5: Gifts, Presents and world bosses of the Frostveil event |
+| `MooRanks.zip` | Only MooRanks 1.2.8: ranks for guild leaders and officers |
 
 "Source code" isn't for the game. The launcher that installs and updates all of them has a page of its own: **[EbonForge 1.4.0 for Windows and Linux](https://github.com/myAgentic/Moophistos-Addons/releases/tag/EbonForge-v1.4.0)**.
 
 ---
+
+## New in 1.5.6: no more empty windows
+
+- **The affix forge, the ash tree, the settings and other pages** could come up with nothing in them, above all after you had opened a lot of windows. They were there, but behind the window's own background, and only `/reload` helped. Now everything lies in front of it, in all of Moophisto's addons. A player tracked this one down, thank you!
+- **Friends and guild:** the page Gear broke when your game had never seen one of the items that somebody wears.
 
 ## New in 1.5.5
 

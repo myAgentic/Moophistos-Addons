@@ -1,6 +1,7 @@
 -- The window of the Echo picker, see Picker.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Picker, Swap = BN.UI, BN.Echoes, BN.Picker, BN.Swap
 local floor, max, min = math.floor, math.max, math.min

@@ -3,6 +3,7 @@
 -- This file: settings, events, timers, money in words, and what is in the bags.
 
 local ADDON, TP = ...
+local CreateFrame = MooSize.Frame
 
 local floor, max = math.floor, math.max
 local format, gsub, match, reverse = string.format, string.gsub, string.match, string.reverse

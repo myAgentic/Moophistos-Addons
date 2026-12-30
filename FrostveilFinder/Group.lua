@@ -16,6 +16,7 @@
 --   cancel;<grouped>                        I don't want to any more, or I'm in another group by now
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local concat, insert, remove, sort = table.concat, table.insert, table.remove, table.sort
 local floor, max, min = math.floor, math.max, math.min

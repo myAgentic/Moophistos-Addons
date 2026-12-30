@@ -2,6 +2,7 @@
 -- that's all in Job.lua.
 
 local _, MR = ...
+local CreateFrame = MooSize.Frame
 
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format

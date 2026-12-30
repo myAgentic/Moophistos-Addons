@@ -2,6 +2,7 @@
 -- that was clicked last. And the Endless ones, which have a list of their own instead of a map.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Tree = BN.UI, BN.Tree
 local format = string.format

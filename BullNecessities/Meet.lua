@@ -4,6 +4,7 @@
 -- whisper that nobody sees. The question is for a shared build with a number that nobody has, and every version since the first one answers that with "none". No answer means that he doesn't have it.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local Meet = {}
 

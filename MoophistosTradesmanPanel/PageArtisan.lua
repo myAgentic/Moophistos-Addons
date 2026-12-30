@@ -1,6 +1,7 @@
 -- The third view of the page Professions: how to become a Tormented Artisan, step by step, for each profession. See Artisan.lua.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format = string.format

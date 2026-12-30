@@ -2,6 +2,7 @@
 -- window Affix forge.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Belt = BN.UI, BN.Belt
 local format = string.format

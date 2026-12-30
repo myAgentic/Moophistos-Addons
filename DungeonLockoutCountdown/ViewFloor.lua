@@ -2,6 +2,7 @@
 -- around, too, says things and pulls faces. Where they are comes from Guests.lua, and how they look from Doll.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Doll, Emote, Floor, Guests, Tokens, Wardrobe = BN.UI, BN.Casino, BN.Doll, BN.Emote, BN.Floor, BN.Guests, BN.Tokens, BN.Wardrobe
 local abs, floor, max, min, random = math.abs, math.floor, math.max, math.min, math.random

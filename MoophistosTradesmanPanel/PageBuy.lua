@@ -4,6 +4,7 @@
 -- the same way, so they share their frame.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local min = math.min

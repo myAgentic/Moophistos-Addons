@@ -1,6 +1,7 @@
 -- The slot machine of the Cowsino: three reels that run and stop one after the other, and next to them what each hat pays. The rules are in Slots.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Slots = BN.UI, BN.Casino, BN.Slots
 local floor, max, min = math.floor, math.max, math.min

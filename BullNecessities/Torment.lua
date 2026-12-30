@@ -5,6 +5,7 @@
 -- until you're in an inn, and then it's announced, with a No.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local max, min = math.max, math.min

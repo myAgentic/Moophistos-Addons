@@ -1,6 +1,7 @@
 -- Writing a letter and reading one, on the page Mail in the place of its list. With these two nobody needs the game's own mail window any more.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local max, min = math.max, math.min

@@ -3,6 +3,7 @@
 -- Tours.lua.
 
 local ADDON, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local cos, max, min, sin = math.cos, math.max, math.min, math.sin

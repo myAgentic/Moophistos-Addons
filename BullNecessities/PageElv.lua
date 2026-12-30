@@ -1,6 +1,7 @@
 -- The page ElvUI: whether it's there, a switch for it, and what this addon adds to it: texts for its bars, and Torment and prestige on its frames. See Elv.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Elv = BN.UI, BN.Elvui
 

@@ -2,6 +2,7 @@
 -- this switches off what the build doesn't want, and the right ones come more often. The second: a small list with the Echoes of the build, to have on the screen while you level.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local Echoes = BN.Echoes

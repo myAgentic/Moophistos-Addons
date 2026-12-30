@@ -2,6 +2,7 @@
 -- account is and what's near you, and the hand leads from one Gift or Present to the next. Its own window has the rest: world bosses, groups for them, codes.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local format = string.format

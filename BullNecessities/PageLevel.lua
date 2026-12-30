@@ -1,6 +1,7 @@
 -- The page Moovelong: the road to level 80 at the left, what comes next, and the Spirit Healer's contracts.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Level, Healer, Tree = BN.UI, BN.Level, BN.Healer, BN.Tree
 local format = string.format

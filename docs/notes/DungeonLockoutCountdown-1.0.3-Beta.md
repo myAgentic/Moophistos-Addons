@@ -8,12 +8,14 @@ And to kill the time until then, there's the **Cowsino For Moogenerates**.
 
 | File | What it is |
 |---|---|
-| **`DungeonLockoutCountdown.zip`** | **The addon, 1.0.2 Beta** |
-| `DungeonLockoutCountdown-1.0.2-Beta.zip` | The same file, with the version in its name |
+| **`DungeonLockoutCountdown.zip`** | **The addon, 1.0.3 Beta** |
+| `DungeonLockoutCountdown-1.0.3-Beta.zip` | The same file, with the version in its name |
 
 You have [Bull Necessities by Moophisto](https://github.com/myAgentic/Moophistos-Addons/releases/latest)? Then you have all of this already, and don't need this one. "Source code" isn't for the game.
 
 ---
+
+**New in 1.0.3:** a window could come up with nothing in it after a lot of windows had been open. Its page was behind the window's own background. Now everything lies in front of it.
 
 **New in 1.0.2: raid lockouts, and net winnings on the leaderboard**
 

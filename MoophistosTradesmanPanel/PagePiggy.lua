@@ -3,6 +3,7 @@
 -- (the gold) and from PageStorage.lua (what goes in, and the search).
 
 local ADDON, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local floor, max = math.floor, math.max

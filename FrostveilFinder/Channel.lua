@@ -26,6 +26,7 @@
 -- Sharing has no switch: whoever uses what others find shares what he finds.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local concat, insert, remove = table.concat, table.insert, table.remove
 local find, format, gmatch, gsub, lower, match, sub = string.find, string.format, string.gmatch, string.gsub, string.lower,

@@ -2,6 +2,7 @@
 -- the download. It does all of that itself, it only has to know our version and where to get the new one. Without it nothing happens here.
 
 local ADDON, MR = ...
+local CreateFrame = MooSize.Frame
 
 local format, match = string.format, string.match
 

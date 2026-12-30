@@ -2,6 +2,7 @@
 -- stays in view in a small window on the screen, with your tries, and so do the reagents that you track. An addon that knows the way can lead you there.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format, gsub, max = string.format, string.gsub, math.max

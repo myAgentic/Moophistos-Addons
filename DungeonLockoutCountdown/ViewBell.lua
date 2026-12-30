@@ -4,6 +4,7 @@
 -- None of it comes up during a fight, and the note and the window go away when one begins. Afterwards they come back.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local Bell = BN.Bell
@@ -315,7 +316,7 @@ local function Mark()
 
   if mark.home ~= home then
     mark.home = home
-    mark:SetParent(home)
+    MooSize.Under(mark, home)
     mark:SetFrameLevel(home:GetFrameLevel() + 12)
     mark:ClearAllPoints()
     mark:SetPoint("CENTER", home, "TOPLEFT", 3, -3)

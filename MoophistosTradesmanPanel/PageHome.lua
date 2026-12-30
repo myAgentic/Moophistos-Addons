@@ -1,6 +1,7 @@
 -- The first page: what's worth doing right now, and the Toolbelt. And the settings.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format = string.format

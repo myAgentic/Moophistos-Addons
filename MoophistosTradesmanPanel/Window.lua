@@ -2,6 +2,7 @@
 -- lies on top of the game's own window, with three tabs below. The pages themselves are in the files that start with "Page".
 
 local ADDON, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format, gsub, lower = string.format, string.gsub, string.lower
@@ -580,7 +581,7 @@ local function BuildOut(name)
 
     -- its page belongs to the panel again
     page.frame:Hide()
-    page.frame:SetParent(content)
+    MooSize.Under(page.frame, content)
     page.frame:ClearAllPoints()
     page.frame:SetPoint("TOPLEFT", content, "TOPLEFT", 0, 0)
     TP.Changed()
@@ -656,7 +657,7 @@ function TP.PopOut(name)
 
   local one = outs[name]
 
-  page.frame:SetParent(one.content)
+  MooSize.Under(page.frame, one.content)
   page.frame:ClearAllPoints()
   page.frame:SetPoint("TOPLEFT", one.content, "TOPLEFT", 0, 0)
   page.frame:Show()

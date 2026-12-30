@@ -23,6 +23,7 @@
 -- What's saved with an addon's settings, for EbonForge to show: sketch2 = the numbers for all players so far (sketch without the 2 is from the first version),
 -- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
+local CreateFrame = MooSize.Frame
 local VERSION = 8
 
 local old = _G.MooHerd

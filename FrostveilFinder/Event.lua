@@ -5,6 +5,7 @@
 -- players met them is from the post "Christmas World bosses" in #players-forum on Discord.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local ceil, floor = math.ceil, math.floor
 local find, format, match = string.find, string.format, string.match

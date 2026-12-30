@@ -2,6 +2,7 @@
 -- fromStart), and grid.selected for the one with the golden background.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min

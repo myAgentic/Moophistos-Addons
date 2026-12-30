@@ -1,6 +1,7 @@
 -- The settings, behind the wheel at the top. The first page of them says which modules are on and whose windows open, see Switch.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local format = string.format

@@ -1,6 +1,7 @@
 -- The building blocks of the window: boxes, texts, buttons, inputs, lists and questions. All of them look the same everywhere.
 
 local ADDON, TP = ...
+local CreateFrame = MooSize.Frame
 
 local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
 local format, gsub, match, sub = string.format, string.gsub, string.match, string.sub

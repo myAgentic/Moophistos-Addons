@@ -2,6 +2,7 @@
 -- places are from Ebonhold's player guide and its changelogs. Where you stand is read from the game, so the steps tick themselves off.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local format = string.format
 

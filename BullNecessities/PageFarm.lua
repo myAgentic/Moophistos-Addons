@@ -2,6 +2,7 @@
 -- hand there.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Farm = BN.UI, BN.Farm
 local format, gsub = string.format, string.gsub

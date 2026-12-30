@@ -1,6 +1,7 @@
 -- The how-to: one card at the very first time, and a card for each page behind the question mark, a click on Moophisto's head and /mtp help.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format = string.format

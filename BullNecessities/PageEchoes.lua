@@ -3,6 +3,7 @@
 -- several, bring it to a better quality, or put it on your build. It opens in the place of Ebonhold's own window for Echoes, see Instead.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Know = BN.UI, BN.Echoes, BN.Know
 local format, find, lower = string.format, string.find, string.lower

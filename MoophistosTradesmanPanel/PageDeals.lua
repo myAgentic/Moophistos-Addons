@@ -1,6 +1,7 @@
 -- The pages Clean up and Deals
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local min = math.min

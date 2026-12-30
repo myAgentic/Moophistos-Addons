@@ -2,6 +2,7 @@
 -- that comes next.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local abs, ceil, floor, max, min, sqrt = math.abs, math.ceil, math.floor, math.max, math.min, math.sqrt
 local gsub = string.gsub

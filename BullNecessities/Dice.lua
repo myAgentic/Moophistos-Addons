@@ -2,6 +2,7 @@
 -- an Echo for the build that you follow, and he's sad when it hasn't. That's a small window of its own, so the one on the pointer goes on leading you meanwhile.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, DICE = BN.UI, BN.DICE
 local Echoes = BN.Echoes

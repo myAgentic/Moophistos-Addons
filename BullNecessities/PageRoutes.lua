@@ -1,6 +1,7 @@
 -- The page Moo's Routes: the contracts of a zone with their tallies, and at the right which zones bring the most.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Routes = BN.UI, BN.Routes
 local format, gsub = string.format, string.gsub

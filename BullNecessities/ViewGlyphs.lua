@@ -2,6 +2,7 @@
 -- says so, and below that it shows what others of the same class and role really have in, with how many of them have each one. See Glyphs.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Glyphs = BN.UI, BN.Glyphs
 local min = math.min

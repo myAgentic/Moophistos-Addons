@@ -3,6 +3,7 @@
 -- shows them, too.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local ceil, floor = math.ceil, math.floor

@@ -2,6 +2,7 @@
 -- its addon does the prestige itself, after two questions.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Tree = BN.UI, BN.Tree
 local format, max, min = string.format, math.max, math.min
@@ -189,7 +190,7 @@ function Prestige.Show(parent)
     Build(part.front)
   end
 
-  home:SetParent(parent)
+  MooSize.Under(home, parent)
   home:ClearAllPoints()
   home:SetPoint("TOPLEFT")
   home:Show()

@@ -3,6 +3,7 @@
 -- what was there, and open it again when you click on something in them.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Belt = BN.UI, BN.Belt
 local format = string.format

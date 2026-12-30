@@ -2,6 +2,7 @@
 -- show a web page inside of the game, so this one stays open in the game while the shop is open in your browser next to it.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local max, min = math.max, math.min

@@ -2,6 +2,7 @@
 -- opens the list of all emotes that the game knows, by the game's own words for them, and you pick what belongs there. The line above them folds the bar up to one small button, and that opens it again.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local format, gsub, lower, sub, upper = string.format, string.gsub, string.lower, string.sub, string.upper

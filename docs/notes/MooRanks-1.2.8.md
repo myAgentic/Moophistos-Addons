@@ -1,11 +1,12 @@
 | File | What it is |
 |---|---|
-| **`MooRanks-1.2.7.zip`** | MooRanks alone. If you have Bull Necessities by Moophisto, you don't need it: MooRanks is in there |
+| **`MooRanks-1.2.8.zip`** | MooRanks alone. If you have Bull Necessities by Moophisto, you don't need it: MooRanks is in there |
 
 "Source code" isn't for the game.
 
-**New in 1.2.7**
+**New in 1.2.8**
 
+- **A window could come up empty** after a lot of other windows had been open. Everything in it lies in front of its background now.
 - **Next to ElvUI,** and other addons that change the game's letters, all words keep their size and stay in their places.
 - **A window that would be outside of the screen,** because the interface has another size now, comes back in.
 

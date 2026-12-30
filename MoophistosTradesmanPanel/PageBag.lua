@@ -2,6 +2,7 @@
 -- takes a stack out or puts it away. At a bank it comes up by itself, in the place of the game's window. See Storage.lua for what's in the banks and how it moves.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format, lower, min, ceil = string.format, string.lower, math.min, math.ceil

@@ -3,6 +3,7 @@
 -- offer public, with its exact price, see Public.lua.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local ceil, floor, max = math.ceil, math.floor, math.max
 local format, gsub, lower, match, sub = string.format, string.gsub, string.lower, string.match, string.sub

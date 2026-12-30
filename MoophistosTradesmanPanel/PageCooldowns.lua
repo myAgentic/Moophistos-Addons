@@ -1,6 +1,7 @@
 -- A view of the page Professions: what has a cooldown, for all of your characters, and what can be taken apart or opened. See Cooldowns.lua.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format = string.format

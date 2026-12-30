@@ -1,6 +1,7 @@
 -- Stats: their names on Ebonhold, how much you have of each, and where a text talks about one. And the type of armor that a build wears.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local find, floor, format, lower = string.find, math.floor, string.format, string.lower
 

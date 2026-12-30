@@ -2,6 +2,7 @@
 -- can't. Both say what they cost and what you can lose, and whatever spends an orb asks once more before it begins. The sums are in Grades.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Grades, Swap = BN.UI, BN.Echoes, BN.Grades, BN.Swap
 local floor, max, min = math.floor, math.max, math.min

@@ -14,8 +14,9 @@
 -- MooSize.Fit(window) after its limits have changed. MooSize.Refresh() after the size of all windows has changed.
 -- MooSize.Inside(x, y) = the same place, or the nearest one that's still on the screen.
 -- MooSize.Font(name) = our copy of one of the game's fonts, MooSize.Text(parent, name, layer) = a line of words in it.
+-- MooSize.Frame(...) = CreateFrame(...), but always in front of its parent. MooSize.Under(frame, parent) = SetParent, the same way. MooSize.Lift(frame, level) = at least as high as that.
 
-local VERSION = 2
+local VERSION = 3
 
 local old = _G.MooSize
 
@@ -79,6 +80,41 @@ function Size.Text(parent, name, layer)
   end
 
   return text
+end
+
+-- The game never lifts a frame by more than 128 levels at once, and a new one begins at zero. A window that has come to the front many times is higher than that, so whatever was made in it after that lay behind
+-- its background, and the page looked empty. Here everything goes up as often as it takes.
+function Size.Lift(frame, level)
+  local parent = frame:GetParent()
+
+  level = level or parent and parent:GetFrameLevel() + 1
+
+  if not level or frame:GetFrameLevel() >= level or InCombatLockdown() and frame.IsProtected and frame:IsProtected() then
+    return
+  end
+
+  for _ = 1, 9 do
+    frame:SetFrameLevel(level)
+
+    if frame:GetFrameLevel() >= level then
+      return
+    end
+  end
+end
+
+function Size.Frame(kind, name, parent, ...)
+  local frame = CreateFrame(kind, name, parent, ...)
+
+  if parent then
+    Size.Lift(frame)
+  end
+
+  return frame
+end
+
+function Size.Under(frame, parent)
+  frame:SetParent(parent)
+  Size.Lift(frame)
 end
 
 function Size.K(frame)
@@ -277,7 +313,7 @@ end)
 
 -- six dots in the lower right corner
 local function Dots(parent)
-  local grip = CreateFrame("Button", nil, parent)
+  local grip = Size.Frame("Button", nil, parent)
 
   grip:SetPoint("BOTTOMRIGHT", -2, 2)
   grip:SetWidth(GRIP)

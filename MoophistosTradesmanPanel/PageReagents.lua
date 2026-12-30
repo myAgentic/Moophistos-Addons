@@ -2,6 +2,7 @@
 -- one. A click tracks it, and then it stays in view on the screen while you farm. See Reagents.lua.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format, gsub, max, min = string.format, string.gsub, math.max, math.min

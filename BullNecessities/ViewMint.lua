@@ -2,6 +2,7 @@
 -- numbers at the top can be changed, so that one can see what would be.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Mint = BN.UI, BN.Mint
 local format, gsub = string.format, string.gsub

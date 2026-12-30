@@ -2,6 +2,7 @@
 -- changelogs, the bosses from its journal in the game, and the places in the world from Places.lua. An addon that knows the way can lead you there.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local floor, max, min = math.floor, math.max, math.min

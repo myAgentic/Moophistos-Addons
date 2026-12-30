@@ -2,6 +2,7 @@
 -- and repairs. See Trader.lua for how it's done and Instead.lua for how it takes the game's place.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Belt, Trader = BN.UI, BN.Belt, BN.Trader
 local lower, gsub, format = string.lower, string.gsub, string.format

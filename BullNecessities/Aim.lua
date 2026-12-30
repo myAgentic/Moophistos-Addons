@@ -5,6 +5,7 @@
 -- It's there for leveling, so it's on in dungeons below level 80. At 80 there's a tick for it.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local format, match, tonumber = string.format, string.match, tonumber
 

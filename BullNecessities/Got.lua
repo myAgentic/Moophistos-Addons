@@ -2,6 +2,7 @@
 -- tooltip of the Echo, and can be dragged to another place. It goes by what the server says that you have, so it doesn't matter who has picked.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local Echoes = BN.Echoes

@@ -6,6 +6,7 @@
 -- finds rare monsters, too.
 
 local NAME, FF = ...
+local CreateFrame = MooSize.Frame
 
 local abs, sin, pi = math.abs, math.sin, math.pi
 local format, lower = string.format, string.lower

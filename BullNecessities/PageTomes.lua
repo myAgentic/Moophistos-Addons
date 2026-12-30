@@ -2,6 +2,7 @@
 -- armor. One reads it first. What changes a build only shows after a click on Edit. The tabs Gear and Skills are in ViewGear.lua and ViewSkills.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Grades, Share, Talents = BN.UI, BN.Echoes, BN.Grades, BN.Share, BN.Talents
 local floor = math.floor

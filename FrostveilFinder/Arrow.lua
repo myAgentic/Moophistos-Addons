@@ -1,4 +1,5 @@
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local atan2, cos, min, sin = math.atan2, math.cos, math.min, math.sin
 local floor, format = math.floor, string.format

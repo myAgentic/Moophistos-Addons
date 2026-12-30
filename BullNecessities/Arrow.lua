@@ -2,6 +2,7 @@
 -- the screen, with addons or without. So a flat picture takes its place, which can't do that.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local SIZE = 26
 

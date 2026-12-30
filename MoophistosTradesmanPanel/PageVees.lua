@@ -1,6 +1,7 @@
 -- On the page Player market: the box for V affixes. With yours in it you offer all of them with one click, and with somebody else's you see which ones he knows. See Vees.lua.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format, gsub = string.format, string.gsub

@@ -3,6 +3,7 @@
 -- window where it was opened last. The overview is exactly as big as the window of Moophisto's Tradesman Panel, because that one takes its place when its door is clicked, see Panel.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match
@@ -253,6 +254,7 @@ local function Seat(page, window)
   page.window = window
   page.frame:ClearAllPoints()
   page.frame:SetPoint("TOPLEFT", window.body, "TOPLEFT", window.key == "all" and LEFT or SIDE, -TOP)
+  MooSize.Lift(page.frame)
   page.frame:Show()
 end
 
@@ -283,7 +285,7 @@ local function Enter(window, name, more)
   end
 
   if page.frame:GetParent() ~= window.body then
-    page.frame:SetParent(window.body)
+    MooSize.Under(page.frame, window.body)
   end
 
   Seat(page, window)

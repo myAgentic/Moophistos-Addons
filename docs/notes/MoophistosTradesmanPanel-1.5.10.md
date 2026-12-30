@@ -1,8 +1,12 @@
 | File | What it is |
 |---|---|
-| **`MoophistosTradesmanPanel-1.5.9.zip`** | Moophisto's Tradesman Panel alone. If you have Bull Necessities by Moophisto, you don't need it: the panel is in there |
+| **`MoophistosTradesmanPanel-1.5.10.zip`** | Moophisto's Tradesman Panel alone. If you have Bull Necessities by Moophisto, you don't need it: the panel is in there |
 
 "Source code" isn't for the game.
+
+**New in 1.5.10:** a page could come up with nothing in it after a lot of windows had been open. It was behind the window's own background. Now everything lies in front of it.
+
+## New in 1.5.9
 
 **Selling**
 

@@ -4,6 +4,7 @@
 -- convenience, and how much of it they get.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local floor, max, min = math.floor, math.max, math.min

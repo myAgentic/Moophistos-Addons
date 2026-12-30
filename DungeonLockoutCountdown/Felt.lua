@@ -1,6 +1,7 @@
 -- What lies on the tables of the Cowsino: cards, chips, and the row in which one picks how much a chip is worth. The pictures are in Cards.tga, and the tables in Table.tga.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Cards = BN.UI, BN.Cards
 local format = string.format

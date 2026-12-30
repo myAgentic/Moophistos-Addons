@@ -2,6 +2,7 @@
 -- a build, the enchant, the gems and the affix, with a button for everything that can be done right here.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Gear = BN.UI, BN.Gear
 local format, lower = string.format, string.lower

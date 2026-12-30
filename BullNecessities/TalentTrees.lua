@@ -1,6 +1,7 @@
 -- The three talent trees, small enough for the window: a picture for each talent, and next to it how many points a build wants there.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local floor, max, min = math.floor, math.max, math.min

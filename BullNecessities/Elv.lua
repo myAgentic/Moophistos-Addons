@@ -2,6 +2,7 @@
 -- Torment and the prestige of players onto its frames. The texts are made for LibDataBroker, which ElvUI brings along, so other bars that know that one can show them, too.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local format, match = string.format, string.match
 local floor = math.floor

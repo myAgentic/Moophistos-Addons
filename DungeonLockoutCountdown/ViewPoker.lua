@@ -2,6 +2,7 @@
 -- and what happens at the table in PokerTable.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Cards, Poker, Wardrobe = BN.UI, BN.Casino, BN.Cards, BN.Poker, BN.Wardrobe
 local floor, max, min = math.floor, math.max, math.min

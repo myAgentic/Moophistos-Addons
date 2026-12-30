@@ -1,6 +1,7 @@
 -- The page Services: what other players offer for gold or for things from the shop, by category, and your own posts
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local format = string.format

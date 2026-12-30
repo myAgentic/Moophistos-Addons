@@ -2,6 +2,7 @@
 -- the arrow there.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local abs = math.abs
 

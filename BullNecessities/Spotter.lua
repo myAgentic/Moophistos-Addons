@@ -5,6 +5,7 @@
 -- unitscan finds rare creatures, too.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local abs, max, min, sin, pi = math.abs, math.max, math.min, math.sin, math.pi

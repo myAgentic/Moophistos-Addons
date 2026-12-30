@@ -2,6 +2,7 @@
 -- Those four can leave the page and get a window, too, see Tools.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Belt, Tools = BN.UI, BN.Belt, BN.Tools
 local format = string.format
@@ -501,7 +502,7 @@ function Belt.TakeView(name, window)
   frame:ClearAllPoints()
 
   if home then
-    frame:SetParent(home)
+    MooSize.Under(frame, home)
     frame:SetPoint("TOPLEFT", home, "TOPLEFT", window and 10 or 0, window and -42 or DOWN)
   end
 

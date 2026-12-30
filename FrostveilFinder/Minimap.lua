@@ -2,6 +2,7 @@
 -- They show what is on the list. The game doesn't tell an addon about objects nobody has reported.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local cos, max, sin, sqrt = math.cos, math.max, math.sin, math.sqrt
 local find = string.find

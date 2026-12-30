@@ -4,6 +4,7 @@
 -- The tab Builds has everybody who plays with this addon, whether one knows them or not: each of them shares what he plays, see Setups.lua. One can search it for a name, a class, an Echo or an affix, and sort it.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Folk, Live = BN.UI, BN.Folk, BN.Live
 local format, find, lower = string.format, string.find, string.lower

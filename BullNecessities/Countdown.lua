@@ -4,6 +4,7 @@
 -- The note is for the Cowsino as well, see Casino.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Hour = BN.UI, BN.Hour
 local floor, max, min = math.floor, math.max, math.min

@@ -1,6 +1,7 @@
 -- The page Moo's Stable: mounts and companions, each with a picture that turns and the place where it comes from, and the third tab is the prestige. What it knows is in Stable.lua and PagePrestige.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Stable = BN.UI, BN.Stable
 local floor = math.floor

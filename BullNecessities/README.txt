@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.5 Beta
+Bull Necessities by Moophisto 1.5.6 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -29,6 +29,14 @@ Moo's Stable   your mounts and companions, where the missing ones come from, and
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.6 BETA
+
+- Empty windows: the affix forge, the ash tree, the settings and other pages could come up with nothing in them, above all after you had
+  opened a lot of windows. They were there, but behind the window's own background. Now everything lies in front of it, in all of
+  Moophisto's addons.
+- Friends and guild: the page Gear broke when your game had never seen one of the items that somebody wears.
 
 
 NEW IN 1.5.5 BETA

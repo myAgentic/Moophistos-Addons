@@ -3,6 +3,7 @@
 -- Both bars have the same look, and there are three: Moophisto's pictures, simple icons that each have a color of their own, or words.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local ceil, floor, max = math.ceil, math.floor, math.max

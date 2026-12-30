@@ -1,6 +1,7 @@
 -- What somebody plays, to look at and nothing more: Echoes, affixes, gear, stats, talents and glyphs, each on a tab. The page Friends and guild shows it for whoever you pick.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Gear = BN.UI, BN.Gear
 local format, floor = string.format, math.floor

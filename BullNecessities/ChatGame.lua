@@ -2,6 +2,7 @@
 -- chat windows are hidden. They go on listening meanwhile, because that's where the tab "Game" has its lines from.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local Chat = BN.Chat
 local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match

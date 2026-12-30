@@ -1,6 +1,7 @@
 -- A window with a text box, to copy a code out of or to paste one into, and one that asks a question.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local floor = math.floor
 

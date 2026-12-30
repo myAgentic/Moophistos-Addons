@@ -3,6 +3,7 @@
 -- to hear a price. One click, one line, and one sees it before. The same chat only gets the next one after a while, because Ebonhold doesn't allow spam. In the world chat everybody has to write in English.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local ceil, max = math.ceil, math.max

@@ -2,6 +2,7 @@
 -- you pick. The cards of Ebonhold's own window get the same words, so nobody has to look at two places. The window is in ViewPicker.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local Echoes = BN.Echoes
 local format, max, min = string.format, math.max, math.min

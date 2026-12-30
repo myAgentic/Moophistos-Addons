@@ -2,6 +2,7 @@
 -- blinks, his nose ring swings, and now and then he snorts. For every part of Bull Necessities he puts something else on.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local cos, exp, max, min, random, sin, sqrt = math.cos, math.exp, math.max, math.min, math.random, math.sin, math.sqrt

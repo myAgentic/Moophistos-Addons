@@ -5,6 +5,7 @@
 -- Gift that a character on the other realm has opened before.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format

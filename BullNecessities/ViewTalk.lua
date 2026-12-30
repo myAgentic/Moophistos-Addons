@@ -1,6 +1,7 @@
 -- What's said in the Cowsino, at the right side of its page: one tab for everybody in it, and one for those at the same game. And the row of figures below a game, with everybody who's at its table.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Casino, Doll, Emote, Guests, Tokens, Wardrobe = BN.UI, BN.Casino, BN.Doll, BN.Emote, BN.Guests, BN.Tokens, BN.Wardrobe
 local floor, max, min = math.floor, math.max, math.min

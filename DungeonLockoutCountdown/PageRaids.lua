@@ -1,6 +1,7 @@
 -- The page Raid Lockouts: which bosses each of your characters has had this week, all characters next to each other. What it knows is in Week.lua. The small addon with only the timer has it, too.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Week = BN.UI, BN.Week
 local floor, max, min = math.floor, math.max, math.min

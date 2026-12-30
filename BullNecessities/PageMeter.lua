@@ -1,6 +1,7 @@
 -- The page of Moo's Meter: all fights with everybody in them and where the damage comes from, and the tests of your own damage.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Meter, Bars = BN.UI, BN.Meter, BN.MeterBars
 local floor, max, min = math.floor, math.max, math.min

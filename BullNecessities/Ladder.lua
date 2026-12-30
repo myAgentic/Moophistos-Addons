@@ -4,6 +4,7 @@
 -- The same file is in each addon that needs it, and the newest one does the work. It only shows things: which levels there are, which ones are open and what
 -- happens after a click comes from outside. Ebonhold counts from 1 for Normal, 2 is Torment I, and 255 is Torment CCLIV. That number is called tier here.
 
+local CreateFrame = MooSize.Frame
 local VERSION = 2
 
 local old = _G.MooLadder

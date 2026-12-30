@@ -2,6 +2,7 @@
 -- and the button at the minimap. The pages for the bosses and their groups are in Event.lua and GroupPage.lua.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local atan2, cos, floor, rad, sin = math.atan2, math.cos, math.floor, math.rad, math.sin
 local format = string.format

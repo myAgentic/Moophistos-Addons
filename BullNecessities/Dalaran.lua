@@ -1,6 +1,7 @@
 -- One key that takes you to Dalaran, with its waystone: Ctrl-T, as long as that one does nothing else for you. The game's own list of keys has room for any other one.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local GetTime, InCombatLockdown = GetTime, InCombatLockdown
 

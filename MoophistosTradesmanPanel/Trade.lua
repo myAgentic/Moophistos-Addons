@@ -2,6 +2,7 @@
 -- your side in with a click, says whether theirs is right, and writes down what has changed hands. It never accepts a trade for you.
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local floor, max, min = math.floor, math.max, math.min
 local format, gsub = string.format, string.gsub

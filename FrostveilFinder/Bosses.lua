@@ -20,6 +20,7 @@
 -- who has talked to her is enough to tell everybody where she stands.
 
 local _, FF = ...
+local CreateFrame = MooSize.Frame
 
 local abs, floor, max, min, random = math.abs, math.floor, math.max, math.min, math.random
 local find, format, lower, sub = string.find, string.format, string.lower, string.sub

@@ -3,6 +3,7 @@
 -- life is the other view, and every past life can be looked at, too.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Lives, Tree = BN.UI, BN.Echoes, BN.Lives, BN.Tree
 local abs, cos, floor, max, min, pi, sin = math.abs, math.cos, math.floor, math.max, math.min, math.pi, math.sin

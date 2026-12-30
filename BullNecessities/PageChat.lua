@@ -2,6 +2,7 @@
 -- write in. The page in the big window and the small window of its own show the same. What was said is in Chat.lua, and ChatGame.lua has what it takes over from the game's own chat.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Chat = BN.UI, BN.Chat
 local floor, max, min = math.floor, math.max, math.min

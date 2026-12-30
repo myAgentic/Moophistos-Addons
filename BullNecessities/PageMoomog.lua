@@ -2,6 +2,7 @@
 -- press the big button. It opens in the place of Ebonhold's page Transmogrification, see Instead.lua and Looks.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Looks = BN.UI, BN.Looks
 local format, lower, max = string.format, string.lower, math.max

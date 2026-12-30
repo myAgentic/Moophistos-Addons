@@ -7,6 +7,7 @@
 -- their own rank's name and rights, so nobody has other rights than before, not even in between.
 
 local ADDON, MR = ...
+local CreateFrame = MooSize.Frame
 
 local max, min = math.max, math.min
 local format = string.format

@@ -5,6 +5,7 @@
 -- opens. Each one opens once per account, so what you opened is never shown again, and neither is a place where nothing opened for you.
 
 local ADDON, FF = ...
+local CreateFrame = MooSize.Frame
 
 FF.VERSION = GetAddOnMetadata("FrostveilFinder", "Version")
 

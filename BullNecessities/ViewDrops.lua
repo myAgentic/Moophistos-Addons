@@ -1,6 +1,7 @@
 -- The right side of Moo's Farm for an affix: how often it drops on each Torment, which raids and dungeons have it, and the button that sends the hand there. The numbers are in Drops.lua.
 
 local _, BN = ...
+local CreateFrame = MooSize.Frame
 
 local UI, Farm, Drops = BN.UI, BN.Farm, BN.Drops
 local format, gsub = string.format, string.gsub

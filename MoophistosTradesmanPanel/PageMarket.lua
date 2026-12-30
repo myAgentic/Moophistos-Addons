@@ -1,6 +1,7 @@
 -- The page DP market: who sells DP for gold, who needs something from the shop, and your orders
 
 local _, TP = ...
+local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
 local floor = math.floor
