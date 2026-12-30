@@ -83,7 +83,9 @@ function UI.Place(frame, name, x, y)
   frame:ClearAllPoints()
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1] / k, at[2] / k)
+    local left, low = MooSize.Inside(at[1], at[2])
+
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", left / k, low / k)
   else
     frame:SetPoint("CENTER", UIParent, "CENTER", (x or 0) / k, (y or 0) / k)
   end
@@ -165,12 +167,12 @@ function UI.Box(parent, x, y, width, height, shade, edge)
 end
 
 function UI.Label(parent, font, x, y, width, justify)
-  local text = parent:CreateFontString(nil, "OVERLAY", font)
+  local text = MooSize.Text(parent, font)
 
   text:SetPoint("TOPLEFT", x, y)
   text:SetWidth(width)
   text:SetJustifyH(justify or "LEFT")
-  text.base = _G[font]
+  text.base = MooSize.Font(font)
 
   return BN.Reads(text)
 end
@@ -196,7 +198,8 @@ function UI.Tip(frame, title, text)
     frame:SetMotionScriptsWhileDisabled(true)
   end
 
-  frame:SetScript("OnEnter", function(self)
+  -- also for the button that lies on top of it, see UI.Cover
+  function frame.tipped(self)
     local words = type(title) == "function" and title(self) or type(title) ~= "function" and title or nil
 
     if not words then
@@ -213,7 +216,9 @@ function UI.Tip(frame, title, text)
     end
 
     GameTooltip:Show()
-  end)
+  end
+
+  frame:SetScript("OnEnter", frame.tipped)
   frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
@@ -247,7 +252,7 @@ function UI.Button(parent, text, x, y, width, onClick, look, height)
     -- Words on gold are dark, and thin dark letters are harder to read. So they're a size larger there.
     if self.large ~= large then
       self.large = large
-      self.label.full, self.label.base = nil, large and GameFontHighlight or GameFontHighlightSmall
+      self.label.full, self.label.base = nil, MooSize.Font(large and "GameFontHighlight" or "GameFontHighlightSmall")
       self.label:SetFontObject(self.label.base)
       self.label:SetJustifyH("CENTER")
       self.label:SetHeight(large and 14 or 12)
@@ -308,6 +313,8 @@ function UI.Button(parent, text, x, y, width, onClick, look, height)
 
   button:SetScript("OnClick", function(self, which)
     PlaySound("igMainMenuOptionCheckBoxOn")
+    -- for a report, in case that something breaks: only the words that it was made with, there's never a name in those
+    BN.Step("click", text)
     onClick(self, which)
     BN.Changed()
   end)
@@ -340,10 +347,10 @@ function UI.Art(parent, name, x, y, width, height, layer)
   return art
 end
 
--- Another one of the small pictures of Moophisto: 1 to 8 are in Moos.tga, four in a row, 9 to 16 in Moos2.tga, and 17 and 18 side by side in Moos3.tga. top, low: only a part of its height, from 0 to 1
+-- Another one of the small pictures of Moophisto: 1 to 8 are in Moos.tga, four in a row, 9 to 16 in Moos2.tga, and 17 to 24 in Moos3.tga. top, low: only a part of its height, from 0 to 1
 function UI.MooAt(art, place, top, low)
   local sheet = floor((place - 1) / 8) + 1
-  local columns, rows = sheet == 3 and 2 or 4, sheet == 3 and 1 or 2
+  local columns, rows = 4, 2
   local column, row = (place - 1) % columns, floor((place - 1) / columns) % rows
 
   if art.sheet ~= sheet then
@@ -425,7 +432,7 @@ function UI.Input(parent, x, y, width, letters, hint, onChange, onEnter)
   box:SetHeight(20)
   box:SetAutoFocus(false)
   box:SetMaxLetters(letters)
-  box:SetFontObject(ChatFontSmall)
+  box:SetFontObject(MooSize.Font("ChatFontSmall"))
   box:SetTextInsets(6, 6, 0, 0)
   UI.Fill(box, 0.03, 0.02, 0.05, 0.85)
   UI.Edge(box, 0.45)
@@ -481,7 +488,7 @@ function UI.Code(parent, x, y, width, height, letters, onType)
   note:SetMultiLine(true)
   note:SetAutoFocus(false)
   note:SetMaxLetters(letters)
-  note:SetFontObject(ChatFontSmall)
+  note:SetFontObject(MooSize.Font("ChatFontSmall"))
   note:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   note:SetScript("OnTextChanged", function(self)
     if self:GetText() ~= self.own then
@@ -1148,23 +1155,35 @@ local function Lay()
     return
   end
 
-  local text = under.macro()
+  local text, other = under.macro(), under.other and under.other()
 
-  if not text then
+  if not text and not other then
     return Uncover()
   elseif not cover then
     cover = CreateFrame("Button", "DungeonLockoutCountdownCover", UIParent, "SecureActionButtonTemplate")
-    cover:RegisterForClicks("LeftButtonUp")
+    cover:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     cover:SetAttribute("type1", "macro")
+    cover:SetAttribute("type2", "macro")
+    -- the button below it has lost the mouse, and its tooltip with it
+    cover:SetScript("OnEnter", function(self)
+      if self.button and self.button.tipped then
+        self.button:tipped()
+      end
+    end)
     cover:SetScript("OnLeave", Uncover)
-    cover:HookScript("OnClick", function(self)
+    cover:HookScript("OnClick", function(self, which)
       local after = self.clicked
+
+      -- only those that say so do something with a right-click
+      if which == "RightButton" and not self.right then
+        return
+      end
 
       Uncover()
       since = 0
 
       if after then
-        after()
+        after(which)
       end
 
       BN.After(0.5, BN.Changed)
@@ -1176,8 +1195,9 @@ local function Lay()
   local scale = button:GetEffectiveScale() / UIParent:GetEffectiveScale()
   local x, y = button:GetCenter()
 
-  cover.clicked = under.clicked
+  cover.clicked, cover.right, cover.button = under.clicked, under.other ~= nil, button
   cover:SetAttribute("macrotext1", text)
+  cover:SetAttribute("macrotext2", other)
   cover:SetFrameStrata("TOOLTIP")
   cover:SetWidth(button:GetWidth() * scale)
   cover:SetHeight(button:GetHeight() * scale)
@@ -1205,9 +1225,9 @@ watch:SetScript("OnUpdate", function(self, elapsed)
   end
 end)
 
--- clicked(): what to do when that has happened.
-function UI.Cover(button, macro, clicked)
-  local one = { button = button, macro = macro, clicked = clicked }
+-- clicked(which): what to do when that has happened. other(): the same as macro for a right-click, when that does something, too.
+function UI.Cover(button, macro, clicked, other)
+  local one = { button = button, macro = macro, clicked = clicked, other = other }
 
   button:HookScript("OnEnter", function()
     under, since = one, 0

@@ -3,6 +3,8 @@
 
 local _, BN = ...
 
+local max, min = math.max, math.min
+
 -- the number of the tab in Ebonhold's window -> the page here, and its option
 local TABS = {
   [1] = { page = "echoes", opt = "ownechoes" },
@@ -160,9 +162,11 @@ local function Friends()
   end
 end
 
--- The game's window at a vendor. Everything else asks it whether a vendor is there, and closing it says goodbye to him. So it stays open, but out of sight and out of the place at the left that the game
+-- The game's window at a vendor. Everything else asks it whether a vendor is there, and closing it says goodbye to him. So it stays open, but out of sight and out of the places that the game
 -- keeps for its windows.
-local stall = {}                        -- hidden = it's open where nobody sees it, theirs = somebody wants to see the game's one, until it closes
+local stall = { visit = 0, at = 0 }     -- hidden = it's open where nobody sees it, theirs = somebody wants to see the game's one, until it closes, coming = ours opens in a moment, at = when it
+                                        -- has opened, tries = how often it has come back by itself, spot = where the game had its one, visit = a number for each vendor that opens or closes
+local LOOK, QUICK = 0.4, 0.5            -- seconds until it's looked at whether there's something to see, and what closes faster than this wasn't a hand
 
 -- does something with the window that neither says goodbye to the vendor nor greets him again
 local function Quietly(frame, run)
@@ -175,21 +179,62 @@ local function Quietly(frame, run)
   frame:SetScript("OnShow", show)
 end
 
+-- Is a window there to be seen? Shown, not see-through, and a good part of it is on the screen.
+local function Seen(frame)
+  if type(frame) ~= "table" or not frame:IsVisible() then
+    return false
+  end
+
+  local alpha, one = 1, frame
+
+  while one do
+    alpha, one = alpha * (one:GetAlpha() or 1), one:GetParent()
+  end
+
+  local left, low, right, top = MooSize.Rect(frame)
+
+  return alpha > 0.15 and left ~= nil and min(right, UIParent:GetWidth()) - max(left, 0) > 60 and min(top, UIParent:GetHeight()) - max(low, 0) > 20
+end
+
+-- the game's window back to where it was
+local function Back(frame)
+  local spot = stall.spot
+
+  frame:SetAlpha(1)
+
+  if spot then
+    stall.spot = nil
+    frame:ClearAllPoints()
+    frame:SetPoint(spot[1], spot[2], spot[3], spot[4], spot[5])
+  end
+end
+
 local function Merchant()
   local frame = _G.MerchantFrame
 
-  if stall.hidden or stall.theirs or not frame:IsShown() then
+  stall.coming = nil
+
+  if stall.theirs or not frame:IsShown() then
+    -- he's gone already, or another addon shows him in its own way
+    frame:SetAlpha(1)
     return
   end
 
-  stall.hidden = true
-  Quietly(frame, function()
-    HideUIPanel(frame)
-    frame:SetClampedToScreen(false)
-    frame:ClearAllPoints()
-    frame:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 1000, -1000)
-    frame:Show()
-  end)
+  if not stall.hidden then
+    local point, on, other, x, y = frame:GetPoint(1)
+
+    stall.spot = stall.spot or { point or "TOPLEFT", on or UIParent, other or "TOPLEFT", x or 16, y or -116 }
+    stall.hidden = true
+    Quietly(frame, function()
+      HideUIPanel(frame)
+      frame:SetClampedToScreen(false)
+      frame:ClearAllPoints()
+      frame:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 1000, -1000)
+      frame:Show()
+    end)
+  end
+
+  stall.at = GetTime()
   Open("vendor")
 end
 
@@ -201,27 +246,78 @@ local function Vendor()
   if stall.hidden then
     stall.hidden = nil
     Quietly(frame, function() frame:Hide() end)
-    frame:SetAlpha(1)
+    Back(frame)
     ShowUIPanel(frame)
+
+    -- the game has no place for it, or another addon has put it away
+    if stall.visit % 2 == 1 and not Seen(frame) then
+      frame:SetAlpha(1)
+      frame:ClearAllPoints()
+      frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 16, -116)
+      frame:Show()
+    end
   end
 
   BN.ClosePage("vendor")
 end
 
+-- With a vendor there one of the two windows can always be seen, whatever has gone wrong or got in the way. First ours opens again, and when it was there but out of sight it comes to the middle of the
+-- screen in its usual size. When that isn't enough it's the game's one.
+local function Look(visit)
+  BN.After(LOOK, function()
+    local window = BN.WindowOf("vendor", true)
+
+    if stall.visit ~= visit or stall.theirs or stall.coming or Seen(window) then
+      return
+    elseif stall.tries < 1 then
+      stall.tries = stall.tries + 1
+
+      if window then
+        BN.ResetWindow("vendor")
+      end
+
+      Merchant()
+      Look(visit)
+      return
+    end
+
+    if MooHerd then
+      local frame = _G.MerchantFrame
+
+      MooHerd:Trouble(BN.LETTER, string.format("The vendor's window can't be seen: page %s, visible %s, the game's one %s, alpha %s", tostring(window ~= nil), tostring(window and window:IsVisible()),
+        tostring(frame:IsShown()), tostring(frame:GetAlpha())))
+    end
+
+    stall.hidden = true
+    Give("vendor")
+  end)
+end
+
 BN.On("MERCHANT_SHOW", function()
   local frame = _G.MerchantFrame
 
+  stall.visit = stall.visit + (stall.visit % 2 == 1 and 2 or 1)
+
   if frame and BN.ready and not stall.theirs and BN.Does("ownvendor") and BN.HasPage("vendor") then
     -- the game isn't done with opening it yet, and nobody has to see that
+    stall.coming, stall.tries = true, 0
     frame:SetAlpha(0)
     BN.After(0.01, Merchant)
+    Look(stall.visit)
   end
 end)
 BN.On("MERCHANT_CLOSED", function()
-  stall.hidden, stall.theirs = nil, nil
+  local frame = _G.MerchantFrame
 
-  if _G.MerchantFrame then
-    _G.MerchantFrame:SetAlpha(1)
+  stall.visit = stall.visit + (stall.visit % 2 == 1 and 1 or 2)
+  stall.hidden, stall.theirs, stall.coming = nil, nil, nil
+
+  if frame then
+    frame:SetAlpha(1)
+
+    if not frame:IsShown() then
+      Back(frame)
+    end
   end
 
   if BN.ready then
@@ -264,6 +360,7 @@ function BN.Original(what)
   end
 end
 
+-- Every window for itself: trouble with one of them doesn't stop the others.
 BN.Start(function()
   -- a page that has been drawn with an error
   BN.View(function()
@@ -275,7 +372,9 @@ BN.Start(function()
       end
     end
   end)
+end)
 
+BN.Start(function()
   local journal = Journal()
 
   if journal and type(_G.CollectionsJournal_SetTab) == "function" then
@@ -292,7 +391,9 @@ BN.Start(function()
     end)
     journal:HookScript("OnHide", function() theirs = false end)
   end
+end)
 
+BN.Start(function()
   local forge = Forge()
 
   if forge then
@@ -329,16 +430,24 @@ BN.Start(function()
       end
     end)
   end
+end)
 
+BN.Start(function()
   if type(_G.MerchantFrame) == "table" then
-    -- whoever closes ours is done with the vendor
+    -- Whoever closes ours is done with the vendor. When the next one is there already, ours is only about to open again. And when it closes at once, without a click on its cross, that was something else.
     BN.View(function()
-      if stall.hidden and not BN.PageThere("vendor") then
+      if not stall.hidden or stall.coming or BN.PageThere("vendor") then
+        return
+      elseif GetTime() - stall.at < QUICK and not BN.ClosedByHand("vendor", stall.at) then
+        Look(stall.visit)
+      else
         BN.Trader.Leave()
       end
     end)
   end
+end)
 
+BN.Start(function()
   if type(_G.FriendsFrame) == "table" and type(_G.ToggleFriendsFrame) == "function" then
     hooksecurefunc("ToggleFriendsFrame", Friends)
     _G.FriendsFrame:HookScript("OnHide", function() folk = false end)

@@ -429,6 +429,12 @@ end
 local function Pick(aims, x, y)
   local best, cost, now, nowCost
   local mine = run.target and SpotKey(run.target)
+  local _, _, z, map = BN.Here()
+
+  -- by road, because the nearest one on the map can lie behind a mountain
+  local function Far(aim, straight)
+    return map == aim.map and BN.Ways.Ride(map, x, y, z, aim, straight * 6 + 1500) or straight * 6 + 1500
+  end
 
   for _, aim in ipairs(aims) do
     local far = BN.Yards(x, y, aim.x, aim.y) + 25
@@ -436,7 +442,7 @@ local function Pick(aims, x, y)
 
     -- the ones that are too far away to win don't need a closer look
     if (same or not best or far / (1 + MORE * MOST) < cost) and not Resting(aim) then
-      local this = far / (1 + MORE * Around(aim, aims))
+      local this = max(far, Far(aim, far) + 25) / (1 + MORE * Around(aim, aims))
 
       if not best or this < cost then
         best, cost = aim, this
@@ -778,7 +784,7 @@ function Routes.Show()
     -- a long way that a waystone makes short
     local stone, far = BN.Trip(target)
 
-    if stone and (BN.Far(target) or 0) > far + SHORTCUT then
+    if stone and BN.Far(target) and (BN.Ride(target, (far + SHORTCUT) * 4) or 99999) > far + SHORTCUT then
       view.button = { "Teleport", function() BN.Go(stone) end, format("To %s, only %d yards from there.", stone.name, far) }
     end
   elseif state == "busy" then

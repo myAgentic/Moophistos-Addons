@@ -18,13 +18,13 @@ local R, G, B = 0.91, 0.6, 0.27         -- the color of all edges
 -- Two fonts of its own: dark words on something golden, and the words on a button that's off. Those often say why, so they stay readable. Dark words have no shadow, because
 -- right behind them it only smears them.
 UI.DARK, UI.OFF = CreateFont("TradesmanPanelDark"), CreateFont("TradesmanPanelOff")
-UI.DARK:SetFontObject(GameFontNormalSmall)
+UI.DARK:SetFontObject(MooSize.Font("GameFontNormalSmall"))
 UI.DARK:SetTextColor(0.16, 0.07, 0.02)
 UI.DARK:SetShadowColor(0, 0, 0, 0)
-UI.OFF:SetFontObject(GameFontDisableSmall)
+UI.OFF:SetFontObject(MooSize.Font("GameFontDisableSmall"))
 UI.OFF:SetTextColor(0.62, 0.59, 0.56)
 UI.DARKBIG = CreateFont("TradesmanPanelDarkBig")
-UI.DARKBIG:SetFontObject(GameFontNormal)
+UI.DARKBIG:SetFontObject(MooSize.Font("GameFontNormal"))
 UI.DARKBIG:SetTextColor(0.16, 0.07, 0.02)
 UI.DARKBIG:SetShadowColor(0, 0, 0, 0)
 
@@ -249,7 +249,9 @@ function UI.Place(frame, name, x, y)
   frame:ClearAllPoints()
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1] / k, at[2] / k)
+    local left, low = MooSize.Inside(at[1], at[2])
+
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", left / k, low / k)
   else
     frame:SetPoint("CENTER", UIParent, "CENTER", (x or 0) / k, (y or 0) / k)
   end
@@ -291,7 +293,7 @@ function UI.Sizable(window, name, more)
 end
 
 function UI.Label(parent, font, x, y, width, justify)
-  local text = parent:CreateFontString(nil, "OVERLAY", font)
+  local text = MooSize.Text(parent, font)
 
   text:SetPoint("TOPLEFT", x, y)
   text:SetWidth(width)
@@ -384,6 +386,8 @@ function UI.Push(parent, text, x, y, width, onClick)
   Face(button, "Disabled"):SetTexture(0.13, 0.115, 0.11, 0.95)
   Face(button, "Highlight"):SetTexture(1, 0.92, 0.75, 0.16)
   button:SetScript("OnClick", function(self, which)
+    -- for a report, in case that something breaks: only the words that it was made with, there's never a name in those
+    TP.Step("click", text)
     onClick(self, which)
     TP.Changed()
   end)
@@ -405,8 +409,8 @@ end
 local function Words(button)
   local dark = button.look == "main" or button.look == "golden"
 
-  button:SetNormalFontObject(button.big and (dark and UI.DARKBIG or GameFontNormal) or dark and UI.DARK or GameFontNormalSmall)
-  button:SetHighlightFontObject(button.big and (dark and UI.DARKBIG or GameFontHighlight) or dark and UI.DARK or GameFontHighlightSmall)
+  button:SetNormalFontObject(dark and (button.big and UI.DARKBIG or UI.DARK) or MooSize.Font(button.big and "GameFontNormal" or "GameFontNormalSmall"))
+  button:SetHighlightFontObject(dark and (button.big and UI.DARKBIG or UI.DARK) or MooSize.Font(button.big and "GameFontHighlight" or "GameFontHighlightSmall"))
 end
 
 function UI.Look(button, look)
@@ -548,7 +552,7 @@ function UI.Cell(parent, x, y, width, digits, onType, onDone)
   cell:SetAutoFocus(false)
   cell:SetNumeric(true)
   cell:SetMaxLetters(digits)
-  cell:SetFontObject(ChatFontSmall)
+  cell:SetFontObject(MooSize.Font("ChatFontSmall"))
   cell:SetTextInsets(3, 3, 0, 0)
   cell:SetJustifyH("RIGHT")
   back:SetTexture(0, 0, 0, 0.75)
@@ -751,7 +755,7 @@ function UI.Input(parent, x, y, width, letters, hint, onChange, onEnter)
   box:SetPoint("TOPLEFT", x, y)
   box:SetAutoFocus(false)
   box:SetMaxLetters(letters)
-  box:SetFontObject(ChatFontSmall)
+  box:SetFontObject(MooSize.Font("ChatFontSmall"))
   box.hint = UI.Label(box, "GameFontDisableSmall", 2, -5, width - 6)
   box.hint:SetText(hint or "")
   box:SetScript("OnTextChanged", function(self)
@@ -794,7 +798,7 @@ function UI.Note(parent, x, y, width, height, letters, onType, long)
   note:SetMultiLine(true)
   note:SetAutoFocus(false)
   note:SetMaxLetters(letters)
-  note:SetFontObject(ChatFontSmall)
+  note:SetFontObject(MooSize.Font("ChatFontSmall"))
   note:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   note:SetScript("OnTextChanged", function(self)
     -- only what somebody types himself counts, not a text from this panel
@@ -877,7 +881,7 @@ function UI.Tick(parent, x, y, width, text, onClick, round)
   tick:SetHeight(size)
   tick:SetPoint("TOPLEFT", x, y)
   tick:SetHitRectInsets(0, -width, 0, 0)
-  tick.label = tick:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  tick.label = MooSize.Text(tick, "GameFontHighlightSmall")
   tick.label:SetPoint("LEFT", tick, "RIGHT", 3, 0)
   tick.label:SetWidth(width)
   tick.label:SetJustifyH("LEFT")
@@ -1271,8 +1275,8 @@ UI.asking = {}
 -- A question with two buttons
 local question
 
--- about: what the question is about, for UI.CloseQuestion
-function UI.Ask(title, text, yes, run, no, about)
+-- about: what the question is about, for UI.CloseQuestion. other: what the second button does, when that's more than nothing
+function UI.Ask(title, text, yes, run, no, about, other)
   if not question then
     question = CreateFrame("Frame", "TradesmanPanelQuestion", UIParent)
     question:SetWidth(420)
@@ -1296,14 +1300,20 @@ function UI.Ask(title, text, yes, run, no, about)
       question:Hide()
       question.run()
     end)
-    question.no = UI.Quiet(UI.Push(question, "", 0, 0, 180, function() question:Hide() end))
+    question.no = UI.Quiet(UI.Push(question, "", 0, 0, 180, function()
+      question:Hide()
+
+      if question.other then
+        question.other()
+      end
+    end))
     question.yes:ClearAllPoints()
     question.yes:SetPoint("BOTTOMLEFT", 20, 16)
     question.no:ClearAllPoints()
     question.no:SetPoint("BOTTOMRIGHT", -20, 16)
   end
 
-  question.run, question.about = run, about
+  question.run, question.about, question.other = run, about, other
   question.title:SetText(title)
   question.text:SetText(text)
   question.yes:SetText(yes)

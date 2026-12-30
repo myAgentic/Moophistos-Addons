@@ -22,6 +22,9 @@ local function Told(item)
 
   if ware and item.key and TP.Caught() == item.key then
     return UI.GREEN .. "Caught some! It's waiting for your click.|r"
+  elseif ware and ware.short and TP.opt.wholeonly then
+    return UI.ORANGE .. format("%d more are needed for a whole turn-in, and only %d are for sale up to %s each. It buys nothing until all of them are there.|r", ware.short.need, ware.short.there,
+      TP.Coins(ware.most))
   elseif ware then
     local no = TP.LassoNo(item.name)
 
@@ -201,9 +204,21 @@ local function Build(page)
   UI.Quiet(view.scan)
   UI.Tip(view.scan, "Scan", "Looks up what these things cost at the auction house right now.")
 
-  local box = UI.Box(page, 0, -30, TP.WIDE, 206)
+  local box = UI.Box(page, 0, -30, TP.WIDE, 184)
 
   view.box = box
+  view.turns = UI.Tick(page, 0, -214, 300, "For all turn-ins of the day", function(on)
+    TP.opt.allturns = on
+    TP.Turn()
+  end)
+  UI.Tip(view.turns, "For all turn-ins of the day", "A profession contract can be turned in several times a day. With this the list has what you need for all turn-ins that are left, and also for the contracts that "
+    .. "you haven't taken from the board yet. Without it, it's only one turn-in for each contract in your quest log.")
+  view.whole = UI.Tick(page, 330, -214, 340, "The lasso only buys whole turn-ins", function(on)
+    TP.opt.wholeonly = on
+    TP.Turn()
+  end)
+  UI.Tip(view.whole, "Only whole turn-ins", "First it adds up how many are for sale within your price. When a contract wants 10 and there are only 8, it buys none of them and waits, so that you don't sit on 8 that are "
+    .. "good for nothing.")
 
   for _, one in ipairs({ { "Item", 10, 170 }, { "Missing", 186, 62, "RIGHT" }, { "For", 262, 140 }, { "Lowest", 402, 82, "RIGHT" },
     { "Max price", 492, 86 }, { "Lasso", 595, 36 } }) do
@@ -214,14 +229,14 @@ local function Build(page)
     .. "Click one and type your own.")
   UI.Hint(box, 631, -6, "What does a lasso do?", TP.LASSO .. "For quest items it goes on until nothing is missing, and what lies in your mailbox "
     .. "counts. Then it's off.")
-  view.list = UI.List(box, 1, -23, TP.WIDE - 2, 9, 20, { { 24, 160 }, { 185, 62, "RIGHT" }, { 261, 142 }, { 401, 82, "RIGHT" } },
+  view.list = UI.List(box, 1, -23, TP.WIDE - 2, 8, 20, { { 24, 160 }, { 185, 62, "RIGHT" }, { 261, 142 }, { 401, 82, "RIGHT" } },
     function(row, item)
       local quest = item.quests[1]
 
       row.icon:SetTexture(item.key and TP.Icon(item.key) or "Interface\\Icons\\INV_Misc_Bag_08")
       row.text[1]:SetText(item.name)
       row.text[2]:SetText(item.missing > 0 and format("%d of %d", item.missing, item.need) or UI.GREEN .. "in the mail|r")
-      row.text[3]:SetText(format("%s%s|r %s", quest.when == "Quest" and UI.GREY or UI.GOLD, quest.when, #item.quests > 1
+      row.text[3]:SetText(format("%s%s%s|r %s", quest.when == "Quest" and UI.GREY or UI.GOLD, quest.when, #item.quests == 1 and quest.turns > 1 and format(" x%d", quest.turns) or "", #item.quests > 1
         and TP.Plural(#item.quests, "quest") or quest.title))
       row.text[4]:SetText(item.price and item.price.low and (item.price.count > 0 and TP.Exact(item.price.low) or UI.GREY .. "none for sale|r")
         or TP.NobodySells(item.name) and UI.GREY .. "none for sale|r" or UI.GREY .. "?|r")
@@ -281,6 +296,7 @@ local function Refresh()
   view.list:Set(items)
   view.head:SetText(folded and UI.ORANGE .. "Parts of your quest log are folded up, and I can't look in there.|r" or not TP.Board()
     and next(TP.realm.contracts) == nil and "Open the call board once, then I know which of your quests are its contracts."
+    or open > 0 and TP.opt.allturns and format("What today's profession contracts still want. %s not taken yet.", TP.Plural(open, "of them is", "of them are"))
     or open > 0 and format("%s still on the call board. Take %s, then the items show up here.", TP.Plural(open, "profession contract is",
       "profession contracts are"), open == 1 and "it" or "them") or "What your call board contracts still need." .. (#items > 0 and not there
     and not TP.Owns("auction") and " You see the prices at any auctioneer." or ""))
@@ -292,6 +308,8 @@ local function Refresh()
   UI.Enable(view.stop, out > 0)
   UI.Show(view.bank, TP.HasWarband())
   view.draw:SetChecked(TP.opt.draw)
+  view.turns:SetChecked(TP.opt.allturns)
+  view.whole:SetChecked(TP.opt.wholeonly)
 
   local item = view.chosen
 
@@ -304,14 +322,16 @@ local function Refresh()
   local titles, copper = {}, 0
 
   for index, quest in ipairs(item.quests) do
-    titles[index] = quest.title
+    local more = (quest.turns or 1) > 1 and format("%s left", TP.Plural(quest.turns, "turn-in")) or nil
+
+    titles[index] = quest.title .. (more and quest.open and format(" (%s, not taken yet)", more) or more and format(" (%s)", more) or quest.open and " (not taken yet)" or "")
     copper = copper + quest.copper
   end
 
   view.square.link = item.key and TP.Link(item.key)
   view.square.icon:SetTexture(item.key and TP.Icon(item.key) or "Interface\\Icons\\INV_Misc_Bag_08")
-  view.name:SetText(format("%s  %s%d missing%s|r", item.name, UI.GREY, item.missing, item.coming > 0 and format(", %d in the mail",
-    item.coming) or ""))
+  view.name:SetText(format("%s  %s%d missing%s%s|r", item.name, UI.GREY, item.missing, item.coming > 0 and format(", %d in the mail",
+    item.coming) or "", item.stored > 0 and format(", %d in your bank", item.stored) or ""))
   view.what:SetText(format("For %s.%s", table.concat(titles, ", "), copper > 0 and format(" That pays %s.", TP.Money(copper)) or ""))
   view.words:SetText(Told(item))
 
@@ -339,7 +359,7 @@ TP.Page({
     end
 
     return { head = view.head, scan = view.scan, list = view.box, most = top and { top, low } or nil, lasso = view.lasso, stop = view.stop,
-      foot = view.foot, bank = view.bank, lassos = TP.CountLassos() }
+      foot = view.foot, bank = view.bank, turns = view.turns, whole = view.whole, lassos = TP.CountLassos() }
   end,
   news = function()
     local count = 0

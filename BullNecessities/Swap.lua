@@ -159,7 +159,7 @@ end
 -- None of the cards on the table is on the list, and this is the best one. Shall another orb roll again? One orb is one new choice of three, here or for the next Echo that goes. So a card
 -- that's better than the poorest one that you have stays, and that one goes next. A single one costs one orb and no more.
 function Swap.Again(best)
-  if not run or run.only or Swap.Left() < 1 then
+  if not run or run.only or Swap.Left() < 1 or run.most and run.used >= run.most then
     return false
   elseif run.hunt then
     return run.used < run.hunt.most
@@ -183,6 +183,19 @@ function Swap.Idle(build)
   elseif Swap.Left() < 1 then
     return Echoes.Orbs() > 0 and format("The last %s stay.", BN.Plural(Echoes.Orbs(), "orb")) or "You have no orbs left."
   end
+end
+
+-- what's still missing of those that you wanted: true when there's nothing more
+local function Reached()
+  local mine = Echoes.Mine()
+
+  for _, wish in ipairs(run.aims and run.build.echoes or {}) do
+    if run.aims[wish.g] and Echoes.Have(mine, wish) < Echoes.Asked(wish, run.build.class) then
+      return false
+    end
+  end
+
+  return run.aims ~= nil
 end
 
 -- what the chat says after drawing for better ones
@@ -305,8 +318,8 @@ function Swap.Roll()
   BN.Dice.Roll()
 end
 
--- Begins, or says why not. id: only this one goes, for one orb.
-function Swap.Start(id)
+-- Begins, or says why not. id: only this one goes, for one orb. most: so many orbs at most. aims: it's over as soon as you have these: { [group] = true, ... }
+function Swap.Start(id, most, aims)
   local build = BN.Build()
   local why = not build and "Follow a build first." or BN.Rival("echoes") and "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
     or not id and Swap.Idle(build) or Echoes.Orbs() < 1 and "You have no orbs left." or Echoes.Choice() and id and "First make the choice that's on the table."
@@ -319,7 +332,7 @@ function Swap.Start(id)
 
   -- whoever begins it himself doesn't have to be asked whether he wants it
   declined, last, BN.db.askedSwap = false, nil, true
-  run = { build = build, only = id, used = 0, got = {}, total = select(2, Echoes.Mine()), calm = 0 }
+  run = { build = build, only = id, used = 0, got = {}, total = select(2, Echoes.Mine()), calm = 0, most = most, aims = aims }
   BN.Changed()
 
   return true
@@ -459,6 +472,10 @@ local function Work()
 
   if run.hunt and (run.used >= run.hunt.most or Swap.Left() < 1) then
     return Finish()
+  elseif Reached() then
+    return Finish("You have all of those that you wanted.")
+  elseif run.most and run.used >= run.most then
+    return Finish("That was the last of the orbs that you wanted to spend.")
   end
 
   local why = not run.only and not run.hunt and Swap.Idle(build)

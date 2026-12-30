@@ -997,7 +997,7 @@ local function Follow()
 
   if BN.Build() then
     -- the pointer may speak of its talents again
-    BN.me.steps.talents = nil
+    BN.me.steps.talents, BN.me.steps.move = nil, nil
     SayFollowing()
   end
 end
@@ -1521,9 +1521,11 @@ function page.build(frame)
     part.key[index][2]:SetTextColor(0.72, 0.67, 0.74)
   end
 
-  part.auto = UI.Tick(frame, "Take Echoes for me", 0, -325, SIDE, function(on) BN.opt.echoes = on end)
+  part.auto = UI.Tick(frame, "Take Echoes for me", 0, -325, SIDE - 62, function(on) BN.opt.echoes = on end)
   UI.Tip(part.auto, "Take Echoes for me", "When a choice comes up it takes what's highest on your list, at once. The chat says which one, and why. While something on your list is missing it "
     .. "rolls again, and keeps some rerolls for later. In the settings you can have it ask about special choices, or give you a few seconds for a No.")
+  part.picker = UI.Button(frame, "Picker", SIDE - 58, -325, 58, function() BN.Picker.Open() end, "quiet", 19)
+  UI.Tip(part.picker, "Echo picker", "A small window: takes Echoes for you or shows the best one, says what's missing, and hunts for it with orbs.")
   part.autoTalents = UI.Tick(frame, "Learn talents for me", 0, -347, SIDE, function(on) BN.opt.talents = on end)
   UI.Tip(part.autoTalents, "Learn talents for me", "Puts new talent points where the build that you follow wants them. You see it a few seconds before, with a No. Without this the pointer "
     .. "has a button for it.")

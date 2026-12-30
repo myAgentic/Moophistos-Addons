@@ -132,6 +132,7 @@ local function Seat()
   local x = type(at) == "table" and tonumber(at[1]) or UIParent:GetWidth() / 2 - 120
   local y = type(at) == "table" and tonumber(at[2]) or UIParent:GetHeight() - 47
 
+  x, y = MooSize.Inside(x, y)
   bar:ClearAllPoints()
   bar:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / k, y / k)
 end

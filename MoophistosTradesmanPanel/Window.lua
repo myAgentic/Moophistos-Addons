@@ -27,6 +27,7 @@ local pages, order = {}, {}
 local current                           -- the page that shows
 local news, seen, clock = 0, 0, 0       -- news goes up with every change, so each window knows whether it's behind
 local docked = false                    -- lies on top of the auction house
+local away = false                      -- the auction house is open in the background, see "In the background" below
 local tabs = {}
 
 -- on top of the game's auction house, so that both move together
@@ -284,6 +285,10 @@ function TP.Tell(text, bad)
     told = true
   end
 
+  if window and window.folded then
+    window.said = { text = text, till = GetTime() + 12 }
+  end
+
   if not told and text ~= "" then
     TP.Say(text)
   end
@@ -431,6 +436,11 @@ function TP.IsOutOn(name)
   return TP.IsOut(name) and not outs[moved and moved[1] or name].folded and (not moved or TP.PiggyShows() == moved[2])
 end
 
+-- there, but folded up to a small bar
+function TP.IsSmall(name)
+  return TP.IsOut(name) and outs[MOVED[name] and MOVED[name][1] or name].folded or false
+end
+
 -- all windows that are open right now, the big one first
 function TP.Windows()
   local list = {}
@@ -514,7 +524,19 @@ local function BuildOut(name)
   bar:SetHeight(31)
   UI.Picture(UI.Icon(one, 8, -5, 23), page.icon)
   UI.Label(one, "GameFontNormalLarge", 40, -9, 220):SetText(page.title)
-  UI.Fold(one, 300, 32, -26, -5)
+  UI.Fold(one, 300, 32, -26, -5, function(folded)
+    UI.Show(one.mini, folded)
+    one.clock, one.seen = 1, -1
+
+    -- a click on the small bar and the mailbox is there again, wherever you are
+    if not folded and name == "mail" and not TP.AtMail() and TP.Owns("mail") then
+      TP.OpenPart("mail")
+    end
+  end)
+  -- folded up it says in a few words what's in there
+  one.mini = UI.Label(one, "GameFontHighlightSmall", 112, -11, 134)
+  one.mini:SetJustifyH("RIGHT")
+  one.mini:Hide()
 
   if tool[1] then
     one.tool = UI.Push(one, tool[2], 296, -5, 126, function()
@@ -526,6 +548,8 @@ local function BuildOut(name)
   end
 
   one.back = UI.Quiet(UI.Push(one, "Back into the panel", 484, -5, 140, function()
+    -- whoever wants the mail in the panel gets it there from now on
+    TP.opt.mailout = name ~= "mail" and TP.opt.mailout
     one:Hide()
     TP.Go(name)
   end))
@@ -562,11 +586,16 @@ local function BuildOut(name)
     TP.Changed()
   end)
   one:SetScript("OnUpdate", function(self, elapsed)
+    self.clock = self.clock + elapsed
+
     if self.folded then
+      if self.clock >= 0.5 then
+        self.clock = 0
+        self.mini:SetText(name == "mail" and TP.MailWords() or TP.Line(name) or "")
+      end
+
       return
     end
-
-    self.clock = self.clock + elapsed
 
     if self.strip.till and GetTime() > self.strip.till then
       self.strip.till = nil
@@ -682,6 +711,9 @@ local function MoveHouse()
   AuctionFrame:StartMoving()
 end
 
+-- which of the three tabs at the auction house a page belongs to
+local BELONGS = { mine = "sell", clean = "sell", auto = "sell", quests = "buy", deals = "buy", affixes = "buy", ranks = "tomes" }
+
 local function DropHouse()
   AuctionFrame:StopMovingOrSizing()
 
@@ -711,6 +743,290 @@ local function FreeHouse()
   end
 
   HoldHouse()
+end
+
+-- In the background. Folded up at the auction house, this panel is a small bar, the game's own window is gone, and the auction house itself is still open: so one can fight, quest and talk to people while it
+-- sells, scans and waits with the lasso. The game would close it together with its window, and it would push that window off the screen for nearly every other one, a quest, the quest log or the map. So with
+-- this panel on top, that window only closes the auction house when it's you who closes it. When another one takes its place, this panel folds up by itself.
+local BAR = 380                         -- how wide the bar is
+local AGAIN = { 3, 6, 12, 25, 50 }      -- seconds until the Toolbelt opens it once more, when it has closed in the background and it wasn't you
+local STAYED = 120                      -- after so many seconds the next time is the first one again
+local LATE = 6                          -- seconds for it to open
+
+local forced = false                    -- another window has pushed it there, it wasn't your click
+local hush = false                      -- it's this file that hides the game's window
+local pushed = false                    -- that window is gone, and nobody knows yet what for
+local quietly = false                   -- a click on a tab that's only for the game
+local returning                         -- the way back that's on: { tries }
+local called = -99                      -- when the Toolbelt was asked for it, for the background
+local openedAt = -99
+
+local function Special(on)
+  for index = #UISpecialFrames, 1, -1 do
+    if UISpecialFrames[index] == "TradesmanPanelWindow" then
+      table.remove(UISpecialFrames, index)
+    end
+  end
+
+  -- Escape closes the window, but not the bar: in a fight that key is for other things
+  if on then
+    tinsert(UISpecialFrames, "TradesmanPanelWindow")
+  end
+end
+
+-- what else the game puts away together with its window
+local function Tidy()
+  if type(StaticPopup_Hide) == "function" then
+    StaticPopup_Hide("BUYOUT_AUCTION")
+    StaticPopup_Hide("CANCEL_AUCTION")
+  end
+
+  if AuctionDressUpFrame then
+    HideUIPanel(AuctionDressUpFrame)
+  end
+
+  -- a right-click in the bags uses things again
+  if type(SetAuctionsTabShowing) == "function" then
+    SetAuctionsTabShowing(false)
+  end
+end
+
+local function HideHouse()
+  hush = true
+  HideUIPanel(AuctionFrame)
+  hush = false
+
+  if AuctionFrame:IsShown() then
+    hush = true
+    AuctionFrame:Hide()
+    hush = false
+  end
+end
+
+-- the game shows how many of a series are up in the middle of the screen
+local function Progress(on)
+  if AuctionProgressFrame and AuctionProgressFrame.SetAlpha then
+    AuctionProgressFrame:SetAlpha(on and 1 or 0)
+  end
+end
+
+-- into the background
+local function PutAway(byItself)
+  if away or not window or not TP.AtAuction() then
+    return
+  end
+
+  away, docked, forced, returning, openedAt = true, false, byItself and true or false, nil, GetTime()
+  HideHouse()
+  -- until it's back nobody else's window has to make room for it
+  AuctionFrame:SetAttribute("UIPanelLayout-area", nil)
+  Special(false)
+  Progress(false)
+  window:Fold(true)
+  MooSize.Fit(window)
+
+  local at, k = TP.opt.places.bar, MooSize.K(window)
+
+  if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
+    local right, top = MooSize.Inside(at[1], at[2])
+
+    window:ClearAllPoints()
+    window:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", right / k, top / k)
+  end
+
+  TP.Changed()
+end
+
+-- no background any more. The auction house may still be open.
+local function Forget()
+  away, forced, returning = false, false, nil
+  AuctionFrame:SetAttribute("UIPanelLayout-area", "doublewide")
+  Special(true)
+  Progress(true)
+end
+
+-- a tab of ours, without going to its page
+local function PickTab(name)
+  for index, tab in ipairs(tabs) do
+    if tab.page == (BELONGS[name or ""] or name) or index == #tabs then
+      quietly = true
+      AuctionFrameTab_OnClick(tab.page == (BELONGS[name or ""] or name) and tab or tabs[1])
+      quietly = false
+      return
+    end
+  end
+end
+
+-- and back on the screen, with this panel on top again
+local function ComeOut()
+  Forget()
+
+  if not TP.AtAuction() then
+    MooSize.Fit(window)
+    UI.Place(window, "window", 0, 40)
+    return
+  end
+
+  ShowUIPanel(AuctionFrame)
+
+  if AuctionFrame:IsShown() then
+    PickTab(current)
+    docked = true
+    MooSize.Fit(window)
+    Attach()
+  end
+end
+
+-- your own click: the auction house closes, wherever it is
+local function Leave()
+  if away then
+    Forget()
+
+    if TP.AtAuction() then
+      CloseAuctionHouse()
+    end
+  elseif docked and AuctionFrame then
+    docked = false
+    HideUIPanel(AuctionFrame)
+  end
+end
+
+TP.LeaveHouse = Leave
+
+-- Is it only open in the background, and nothing goes up for sale right now? Then other things may go on as if it was shut.
+function TP.HouseAway()
+  return away and TP.AtAuction() and not TP.PostingAll() and not TP.Posting() and true or false
+end
+
+function TP.InBackground()
+  return away
+end
+
+-- It has closed in the background, and it wasn't you: a loading screen, or the server. At an auctioneer that means that you've walked away. The Toolbelt opens it again, a few times at most.
+local Lost
+
+local function Return(mine)
+  if returning ~= mine or not away or TP.AtAuction() then
+    return
+  end
+
+  local ok, _, rest = TP.OpenPart("auction", true)
+
+  if ok then
+    called = GetTime()
+    TP.After(LATE, function()
+      if returning == mine and away and not TP.AtAuction() then
+        Lost()
+      end
+    end)
+  else
+    -- dead, or the Toolbelt has just done something else
+    TP.After(rest or 4, function() Return(mine) end)
+  end
+end
+
+function Lost()
+  local tries = (returning or GetTime() - openedAt > STAYED) and (returning and returning.tries or 0) + 1 or (window.tries or 0) + 1
+
+  window.tries = tries
+
+  if not TP.Owns("auction") or not AGAIN[tries] then
+    TP.Say(TP.Owns("auction") and "The auction house doesn't stay open here. A click on the bull at the minimap opens it again." or "The auction house has closed, because its auctioneer is too far away now. With the "
+      .. "Toolbelt's one it stays open wherever you go.")
+    window.tries = 0
+    TP.Close()
+    return
+  end
+
+  local mine = { tries = tries }
+
+  returning = mine
+  TP.After(AGAIN[tries], function() Return(mine) end)
+  TP.Changed()
+end
+
+-- the game closes the auction house together with its window. This way it only does when it's meant.
+local function KeepOpen()
+  local close = AuctionFrame:GetScript("OnHide")
+
+  AuctionFrame:SetScript("OnHide", function(self, ...)
+    if hush then
+      Tidy()
+    elseif docked then
+      local more = { ... }
+
+      pushed = true
+      Tidy()
+      -- Another window says in the same moment that it's there, see below. If none does, it was you.
+      TP.After(0, function()
+        if pushed then
+          pushed = false
+
+          if close then
+            close(self, unpack(more))
+          end
+        end
+      end)
+    elseif close then
+      close(self, ...)
+    end
+  end)
+  hooksecurefunc("ShowUIPanel", function()
+    if pushed then
+      pushed = false
+      PutAway(true)
+    end
+  end)
+end
+
+-- What goes on, for the bar: a line, and whether the button "Next" has something to do
+local function Doing()
+  local run = TP.PostingAll()
+
+  if run and run.wait then
+    return format("%s is next, %d of %d", run.name or "One more", math.min(run.at, run.all), run.all), true
+  elseif run then
+    return format("Selling %s, %d of %d", run.name or "", math.min(run.at, run.all), run.all) .. (TP.HandsFull() and ". " .. TP.HandsFull() or "")
+  elseif away and not TP.AtAuction() then
+    return "The auction house opens again in a moment"
+  elseif TP.ScanBusy() then
+    local job = TP.ScanBusy()
+
+    if job ~= true and job.part and job.part > 0 then
+      return format("Scanning the auction house, %d%%", job.part * 100)
+    elseif job ~= true and job.pages and (job.page or 0) > 1 and job.first then
+      return format("Scanning the auction house, %s left", UI.Time((GetTime() - job.first) / job.page * (job.pages - job.page)))
+    end
+
+    return "Scanning the auction house"
+  elseif window.said and GetTime() < window.said.till then
+    -- there's only room for the first sentence
+    return string.match(window.said.text, "^(.-)%. ") or window.said.text
+  elseif away then
+    local count = TP.CountLassos()
+
+    return count > 0 and format("The lasso watches %s", TP.Plural(count, "thing")) or "The auction house stays open in the background"
+  end
+end
+
+local function Small(elapsed)
+  clock = clock + elapsed
+
+  if clock < 0.2 then
+    return
+  end
+
+  clock = 0
+
+  local words, click = Doing()
+
+  UI.Show(window.doing, words)
+  UI.Show(window.next, click)
+  window.doing:SetText(words or "")
+  window.doing:SetWidth(BAR - 48 - 56 - (click and 70 or 0))
+  window.title:ClearAllPoints()
+  window.title:SetPoint("TOPLEFT", 48, words and -4 or -10)
+  window.title:SetFontObject(MooSize.Font(words and "GameFontNormal" or "GameFontNormalLarge"))
 end
 
 function Build()
@@ -747,7 +1063,18 @@ function Build()
     end
 
     self:StopMovingOrSizing()
-    UI.Keep(self, "window")
+
+    if away then
+      -- the bar has a place of its own: its upper right corner
+      local k = MooSize.K(self)
+
+      if self:GetRight() then
+        TP.opt.places.bar = { math.floor(self:GetRight() * k + 0.5), math.floor(self:GetTop() * k + 0.5) }
+      end
+    else
+      UI.Keep(self, "window")
+    end
+
     self.face:Fit()
   end)
   window:Hide()
@@ -776,20 +1103,39 @@ function Build()
   icon:SetWidth(29)
   icon:SetHeight(29)
 
-  local title = window:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  local title = MooSize.Text(window, "GameFontNormalLarge")
 
   title:SetPoint("TOPLEFT", 48, -10)
   title:SetText("Moophisto's Tradesman Panel")
+  window.title = title
+  -- the bar says what goes on
+  window.doing = UI.Label(window, "GameFontHighlightSmall", 48, -20, BAR - 104)
+  window.doing:SetHeight(12)
+  window.doing:Hide()
 
-  local version = window:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+  local version = MooSize.Text(window, "GameFontDisableSmall")
 
   version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 1)
   version:SetText(TP.VERSION)
-  UI.Fold(window, 380, 36, -27, -7, function(folded)
-    -- at the auction house it belongs on top of the game's window again, so that both move together
-    if docked and not folded then
+  UI.Fold(window, BAR, 36, -27, -7, function(folded)
+    if folded and docked then
+      PutAway()
+    elseif not folded and away then
+      ComeOut()
+    elseif not folded and docked then
+      -- at the auction house it belongs on top of the game's window again, so that both move together
       Attach()
     end
+
+    if not folded then
+      window.doing:Hide()
+      window.next:Hide()
+      title:ClearAllPoints()
+      title:SetPoint("TOPLEFT", 48, -10)
+      title:SetFontObject(MooSize.Font("GameFontNormalLarge"))
+    end
+
+    UI.Show(version, not folded)
 
     UI.Show(window.sky, TP.opt.cow and not folded)
     UI.Show(window.plain, not TP.opt.cow or folded)
@@ -800,8 +1146,27 @@ function Build()
     end
   end)
 
+  window.next = UI.Push(window, "Next", BAR - 56 - 66, -7, 64, function()
+    local run = TP.PostingAll()
+
+    if run and run.wait then
+      run.wait()
+    end
+  end)
+  window.stay[window.next] = true
+  window.next:Hide()
+  UI.Tip(window.next, "Post the next one", "The game wants a click from you for each auction.")
+  UI.Tip(window.fold, function() return window.folded and "Open it again" or "Fold it up" end, function()
+    return window.folded and (away and "The auction house has been open all the time." or "Everything is still there.") or docked and "Only a small bar stays, and the auction house stays open in the background: selling, scanning and "
+      .. "the lasso go on while you fight, quest or talk to people. Drag the bar wherever you like. The cross closes the auction house.\n\nA double-click on the title does the same." or "Only the title bar stays, and "
+      .. "everything goes on. A double-click on the bar does the same."
+  end)
+
   window.gold = UI.Label(window, "GameFontHighlight", 434, -12, 150, "RIGHT")
-  window.pop = UI.Quiet(UI.Push(window, "", 592, -7, 36, function() TP.PopOut(current) end))
+  window.pop = UI.Quiet(UI.Push(window, "", 592, -7, 36, function()
+    TP.opt.mailout = current == "mail" or TP.opt.mailout
+    TP.PopOut(current)
+  end))
 
   -- two small windows, one behind the other
   for index, at in ipairs({ { 16, -4 }, { 10, -8 } }) do
@@ -839,10 +1204,7 @@ function Build()
   close:SetPoint("TOPRIGHT", 0, -2)
   close:SetScript("OnClick", function()
     -- at the auction house the cross closes all of it. The game's own window is one tab away.
-    if docked then
-      HideUIPanel(AuctionFrame)
-    end
-
+    Leave()
     TP.Close()
   end)
 
@@ -995,8 +1357,14 @@ function Build()
     TP.LassoGo()
     TP.CountBuilds()
   end)
-  window:SetScript("OnHide", function()
+  window:SetScript("OnHide", function(self)
     GameTooltip:Hide()
+
+    -- the big map hides everything for a while, and after that this window is there again
+    if self:IsShown() and (docked or away) then
+      return
+    end
+
     UI.CloseQuestion()
     TP.DropPurchase()
 
@@ -1004,7 +1372,13 @@ function Build()
       TP.Safe(pages[current].hide)
     end
 
-    gone = { page = current, house = docked, at = GetTime() }
+    gone = { page = current, house = docked or away, at = GetTime() }
+
+    -- nobody can see the bar any more, so nothing goes on behind it
+    if away then
+      self.folded = self.folded
+      Leave()
+    end
 
     -- without this panel on top of it, the auction house shows its own first page again
     if docked then
@@ -1019,7 +1393,7 @@ function Build()
   end)
   window:SetScript("OnUpdate", function(_, elapsed)
     if window.folded then
-      return
+      return Small(elapsed)
     end
 
     local asked = false
@@ -1051,12 +1425,10 @@ function Build()
   end)
 end
 
--- which of the three tabs at the auction house a page belongs to
-local BELONGS = { mine = "sell", clean = "sell", auto = "sell", quests = "buy", deals = "buy", affixes = "buy", ranks = "tomes" }
-
 -- shows a page
 function TP.Go(name)
   name = Real(name)
+  TP.Step("page", name)
 
   if not pages[name] then
     return
@@ -1207,8 +1579,8 @@ end
 
 function TP.Toggle(name)
   if window and window:IsShown() and not window.folded and (not name or current == name) then
-    if docked and ours and AuctionFrame then
-      HideUIPanel(AuctionFrame)
+    if docked and ours then
+      Leave()
     end
 
     TP.Close()
@@ -1248,7 +1620,7 @@ function TP.ComeBack(page, house)
     end)
   end
 
-  if page and TP.Current() ~= page then
+  if page and (TP.Current() ~= page or forced) then
     TP.Go(page)
   end
 end
@@ -1270,6 +1642,10 @@ local function AddTabs()
   end
 
   hooksecurefunc("AuctionFrameTab_OnClick", function(self)
+    if quietly or away then
+      return
+    end
+
     for _, tab in ipairs(tabs) do
       if self == tab or self and self.GetID and self:GetID() == tab:GetID() then
         Dock(tab.page)
@@ -1287,6 +1663,25 @@ local function AddTabs()
 end
 
 TP.On("AUCTION_HOUSE_SHOW", function()
+  openedAt = GetTime()
+
+  if away and GetTime() - called < 2 * LATE then
+    -- the Toolbelt has opened it for the background, so nobody sees anything of it
+    called, returning = -99, nil
+    HideHouse()
+    TP.After(0, function()
+      if away then
+        HideHouse()
+        TP.LassoGo()
+      end
+    end)
+    TP.Changed()
+    return
+  elseif away then
+    -- you've gone to an auctioneer, or it's your click on the Toolbelt
+    Forget()
+  end
+
   -- the game builds its window with the same event
   TP.After(0, function()
     if not TP.AtAuction() or not AuctionFrame or not AuctionFrame:IsShown() then
@@ -1302,6 +1697,7 @@ TP.On("AUCTION_HOUSE_SHOW", function()
     if #tabs == 0 then
       AddTabs()
       FreeHouse()
+      KeepOpen()
     end
 
     local was = window and window:IsShown() and current or nil
@@ -1323,7 +1719,9 @@ end)
 TP.On("AUCTION_HOUSE_CLOSED", function()
   shutAt, ours = GetTime(), false
 
-  if docked and window then
+  if away and window then
+    Lost()
+  elseif docked and window then
     TP.Close()
   end
 end)
@@ -1412,6 +1810,8 @@ SlashCmdList.TRADESMAN = function(text)
     TP.Toggle()
   elseif word == "help" or word == "guide" or word == "?" then
     TP.Guide()
+  elseif word == "sort" then
+    TP.ShowSort()
   elseif word == "orders" or word == "order" then
     TP.GoOrders()
   elseif word == "shopping" or word == "list" then

@@ -226,7 +226,7 @@ BN.SPOTS = {
     { 2081, -219, 25, 22, 24, 300, "Shadethicket Raincaller and Shadethicket Wood Shaper" },
   },
   [61] = { -- Thousand Needles
-    { -4972, -2315, 65, 24, 30, 300, "Galak Mauler" },
+    { -4925, -2330, 41, 26, 28, 300, "Galak Mauler and Galak Marauder", 0, name = "Splithoof Hold" },
     { -5038, -1974, 34, 25, 29, 300, "Boiling Elemental and Grimtotem Stomper" },
     { -6555, -3875, 31, 32, 35, 300, "Saltstone Crystalhide and Saltstone Gazer" },
     { -6455, -3489, 28, 32, 35, 300, "Silithid Hive Drone" },

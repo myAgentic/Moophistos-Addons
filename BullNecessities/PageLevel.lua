@@ -2,7 +2,7 @@
 
 local _, BN = ...
 
-local UI, Level, Healer = BN.UI, BN.Level, BN.Healer
+local UI, Level, Healer, Tree = BN.UI, BN.Level, BN.Healer, BN.Tree
 local format = string.format
 
 local ROAD, SIDE = 244, 398
@@ -17,6 +17,7 @@ local page = { name = "level", title = "Moovelong", plain = "level 1 to 80", moo
   "From level 1 to 80, with up to 400% contract bonus on the way. There's always one thing to do next, and Moophisto points to it." }
 
 local part = { steps = {}, extras = {} }
+local turned                            -- the other side of the page, Redox's guide for after level 80. nil: whatever fits your level.
 
 page.running = Level.On
 
@@ -51,10 +52,34 @@ local function Back(name)
   Level.offering = nil
 end
 
-function page.build(frame)
+local function After()
+  if turned == nil then
+    return UnitLevel("player") >= 80 and not Level.On()
+  end
+
+  return turned
+end
+
+-- turns to the guide for after level 80, or back
+function Level.Turn(on)
+  turned = on and true or false
+  BN.Changed()
+end
+
+function page.build(whole)
+  local frame = CreateFrame("Frame", nil, whole)
+
+  part.whole, part.front = whole, frame
+  frame:SetPoint("TOPLEFT")
+  frame:SetWidth(BN.WIDE)
+  frame:SetHeight(BN.HIGH)
+
   local road = UI.Box(frame, 0, 0, ROAD, 306)
 
   part.road = road
+
+  part.later = UI.Button(road, "After level 80, by Redox", 8, -278, ROAD - 16, function() Level.Turn(true) end, "plain", 22)
+  UI.Tip(part.later, "After level 80", "Redox's guide to farming, with your own numbers in it: ashes, shards, prestiges, portals and raids, and what to do right now.")
 
   UI.Line(frame, "GameFontNormalSmall", 4, -315, ROAD):SetText("Your way to level 80")
   part.way = UI.Choice(frame, 0, -332, { { "bonus", "Full bonus", 120, "With contracts from the Spirit Healer on the way up, for up to +400% on the ashes that you offer. That takes trips to the healer and "
@@ -230,7 +255,8 @@ local function Contracts()
   return list
 end
 
-local function Road()
+-- gap: between two steps
+local function Lay(gap)
   local at, y = Level.At(), -1
   local level = UnitLevel("player")
   local passed = true
@@ -273,11 +299,41 @@ local function Road()
       row.dot:SetVertexColor(0.36, 0.3, 0.42)
     end
 
-    y = y - high - 5
+    y = y - high - gap
+  end
+
+  return y
+end
+
+-- with a long step in it they move together, so that the button below them keeps its place
+local function Road()
+  if Lay(5) < -276 and Lay(2) < -276 then
+    Lay(0)
   end
 end
 
 function page.refresh()
+  local after = After()
+
+  if after and not part.after then
+    part.after = BN.Summit.View(part.whole)
+    Tree.Wake()
+    BN.AskDungeonHour()
+    BN.Call(BN.Part("PrestigeService", "RequestPrestigeData"))
+  end
+
+  UI.Show(part.front, not after)
+
+  if part.after then
+    UI.Show(part.after, after)
+  end
+
+  if after then
+    BN.Summit.Refresh()
+    BN.HeadLine(format("Level %d", UnitLevel("player")))
+    return
+  end
+
   local now = Level.Now()
   local bonus = Healer.Bonus()
   local left, ashes = Healer.Offerings()
@@ -331,7 +387,19 @@ function page.refresh()
   BN.HeadLine(format("Level %d", UnitLevel("player")))
 end
 
-function page.show()
+-- more: "after" or "way", which side of it
+function page.show(more)
+  if more == "after" or more == "way" then
+    turned = more == "after"
+  end
+
+  if After() then
+    Tree.Wake()
+    BN.AskDungeonHour()
+    BN.Week.Ask()
+    BN.Call(BN.Part("PrestigeService", "RequestPrestigeData"))
+  end
+
   Level.Look()
   Healer.Ask()
   BN.AskBoard()
@@ -345,7 +413,9 @@ page.parts = function()
     ticks[#ticks + 1] = tick
   end
 
-  return setmetatable({ extras = ticks }, { __index = part })
+  local after = BN.Summit.Parts()
+
+  return setmetatable({ extras = ticks, now80 = after.now, goals = after.goals, goal = after.goal }, { __index = part })
 end
 
 BN.Page(page)

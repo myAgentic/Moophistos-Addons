@@ -33,7 +33,7 @@ local SLOTS = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = {
   INVTYPE_RELIC = { 18 } }
 
 TP.STAYS = { kept = "you keep it", protected = "on the Never list", wish = "on your wishlist", build = "your build wants it", affix = "it has a V affix",
-  better = "better than yours", set = "in an equipment set", skill = "for a disenchanter" }
+  better = "better than yours", set = "in an equipment set", skill = "for a disenchanter", auction = "worth an auction" }
 
 local loot                              -- number of an item -> its line in Loot.lua
 local refused = {}                      -- number of an item -> how often the server hasn't taken it
@@ -168,28 +168,34 @@ local function Suite(what, ...)
   end
 end
 
--- Why a thing on the list stays all the same, a key of TP.STAYS, or nil
+-- Why a thing on the list stays all the same, a key of TP.STAYS, or nil. Bull Necessities by Moophisto puts a lot on Ebonhold's list of what's never sold, and says what for: what binds when it's equipped, what
+-- waits for the disenchanter. A line on this list here is a wish for just that one thing, so it goes first.
 local function Stays(bag, slot, link, key, what)
-  local id, kept = TP.Id(key), TP.Kept(key)
-  local why = kept == "protected" and Suite("Saves", id)
+  local id, choice = TP.Id(key), TP.Choice(key)
+  local look, guard = TP.Look(bag, slot), TP.Guard(id)
+  local _, _, quality, level = GetItemInfo(link)
 
-  -- Bull Necessities puts a lot on that list by itself: what binds when it's equipped, what brings more at the auction house, what waits for the disenchanter. A line on this list here is a wish for just
-  -- that one thing, so it goes first. What's better than yours and what has a new affix stays for as long as the two ticks for that are set.
-  if why == "better" and TP.opt.autobetter or why == "affix" and TP.opt.autoaffix then
-    return why
-  elseif why and why ~= "own" and why ~= "board" then
-    kept = nil
-  end
-
-  if kept then
-    return kept
-  elseif TP.opt.autoaffix and TP.Affix(key) then
-    return "affix"
-  elseif TP.opt.autobetter and Better(bag, slot, link) then
-    return "better"
+  if choice == "keep" then
+    return "kept"
   elseif InSet(id) then
     return "set"
-  elseif what == "dust" and not TP.CanDust() and not TP.Look(bag, slot).bound then
+  elseif choice ~= "free" then
+    if guard == "protected" or guard == "own" or guard == "board" then
+      return "protected"
+    elseif TP.IsWished(id) then
+      return "wish"
+    elseif TP.BuildWants(key) == "new" then
+      return "build"
+    elseif TP.opt.autoaffix and (guard == "affix" or TP.Affix(key)) then
+      return "affix"
+    elseif TP.opt.autobetter and (guard == "better" or Better(bag, slot, link)) then
+      return "better"
+    end
+  end
+
+  if TP.opt.autodear and not look.bound and TP.Dear(link, GetItemCount(id), what == "dust" and TP.CanDust() and TP.DustWorth(quality, level) or nil) then
+    return "auction"
+  elseif what == "dust" and not TP.CanDust() and not look.bound then
     return "skill"
   end
 end
@@ -234,7 +240,7 @@ local tried                             -- what the last click was for: { base, 
 local clickedAt = -99
 
 function TP.DustMacro()
-  if UnitCastingInfo("player") or LootFrame and LootFrame:IsShown() or UnitAffectingCombat("player") or GetTime() - clickedAt < BEGINS then
+  if UnitCastingInfo("player") or (GetNumLootItems() or 0) > 0 or UnitAffectingCombat("player") or GetTime() - clickedAt < BEGINS then
     return nil
   end
 
@@ -281,6 +287,17 @@ for _, pair in ipairs({ { "MAIL_SHOW", "MAIL_CLOSED" }, { "AUCTION_HOUSE_SHOW", 
     open[pair[1]] = nil
     TP.AutoSoon()
   end)
+end
+
+-- Is something open that this has to wait for? The auction house in the background isn't in the way, as long as nothing goes up for sale there.
+local function Blocked()
+  for what in pairs(open) do
+    if what ~= "AUCTION_HOUSE_SHOW" or not TP.HouseAway() then
+      return true
+    end
+  end
+
+  return false
 end
 
 local function Names(list)
@@ -331,7 +348,7 @@ function TP.AutoSell(byHand)
     return false, "Not while you're dead."
   elseif Fighting() then
     return false, "Not while you fight."
-  elseif not byHand and next(open) then
+  elseif not byHand and Blocked() then
     return false, "One moment."
   end
 
@@ -430,7 +447,7 @@ function TP.AutoSoon(seconds)
   TP.After(max(SETTLED, seconds or 0), function()
     waits = false
 
-    if not next(open) and TP.Owns("vendor") and not Fighting() then
+    if not Blocked() and TP.Owns("vendor") and not Fighting() then
       TP.AutoSell()
     end
   end)

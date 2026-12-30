@@ -22,6 +22,9 @@ local known                             -- the points that you have, read once a
 local state                             -- how it stands with the build that was asked for last
 local sent                              -- what the server was asked for: { at, spent, ranks, words }
 local refused                           -- so many points were left to you, by a "No" or by the server
+local wish                              -- a build whose points are moved as soon as the fight is over
+local trouble                           -- { build, line }: the server didn't move them, and that's said once
+local last                              -- how the last move went, for a report
 local loggedAt = 0
 
 local function Group()
@@ -479,14 +482,21 @@ end
 
 -- Points that are in other talents go to where the build wants them. The game itself can't do that, but Ebonhold's server can: it takes a whole
 -- plan, and sets it in one go or not at all. That's what "Apply Changes" in its talent window does.
+-- Whatever comes of it: for the same build nobody asks a second time by itself. The button on the page By the Tomes stays.
 local function Move(build)
   local now = not sent and Talents.State(build)
   local send, number = BN.Part("sendToServer"), BN.Part("CS", "REQUEST_APPLY_TALENT_PLAN")
 
   if not now then
     return
-  elseif UnitAffectingCombat("player") then
-    BN.Say("Talents can't be changed during a fight.")
+  end
+
+  BN.me.steps.move, wish, trouble = build.id, nil, nil
+
+  if UnitAffectingCombat("player") then
+    wish = build
+    BN.Say("Talents can't be changed during a fight. I do it as soon as it's over.")
+    BN.Changed()
     return
   end
 
@@ -516,25 +526,61 @@ local function Move(build)
     end
   end
 
+  local whole = true
+
   for tab, tree in ipairs(Talents.Trees()) do
     for place, talent in ipairs(tree) do
-      local id = plan[tab][place] ~= now.ranks[tab][place] and match(GetTalentLink(tab, talent.index, false, false, Group()) or "", "talent:(%d+)")
+      if plan[tab][place] ~= now.ranks[tab][place] then
+        local id = match(GetTalentLink(tab, talent.index, false, false, Group()) or "", "talent:(%d+)")
 
-      if id then
-        changes[#changes + 1] = id .. ":" .. plan[tab][place]
+        -- the server checks the whole plan, so half of one would only be refused
+        whole = whole and id ~= nil
+        changes[#changes + 1] = (id or "0") .. ":" .. plan[tab][place]
       end
     end
   end
 
-  if type(send) ~= "function" or not number or not changes[1] then
+  if type(send) ~= "function" or not number or not changes[1] or not whole then
+    last = { at = time(), text = format("%d changes, not sent, all known: %s", #changes, tostring(whole)) }
+    trouble = { build = build, line = "I can't move points that are spent already." }
     BN.Say("I can't move points here. Take them back in the talent window, then I put them where %s wants them.", build.name)
+    BN.Changed()
     return
   end
 
+  sent = { at = GetTime(), ranks = plan, all = now.now.spent + now.free, words = Talents.Short(Write(plan)), build = build, changes = #changes }
   BN.Call(send, number, table.concat(changes, ","))
-  sent = { at = GetTime(), ranks = plan, all = now.now.spent + now.free, words = Talents.Short(Write(plan)) }
   BN.Changed()
 end
+
+-- What the server says about it: "OK", or "FAIL,why,number of the talent". What we've sent comes back, too, and that's nothing of the kind.
+local WHY = { required = "another talent needs %s", tier = "a talent deeper in the tree needs %s", combat = "you're in a fight", points = "that takes more talent points than you have",
+  learn = "it took the points back, but %s didn't go in, so they're free now", invalid = "%s doesn't fit" }
+
+BN.Hear("1301", function(text)
+  local why, id = match(text or "", "^FAIL,(%a+),?(%d*)")
+
+  if not sent or not sent.ranks then
+    return
+  elseif why then
+    local name = "a talent"
+
+    for tab, tree in ipairs(Talents.Trees()) do
+      for _, talent in ipairs(tree) do
+        if id ~= "" and match(GetTalentLink(tab, talent.index, false, false, Group()) or "", "talent:(%d+)") == id then
+          name = talent.name
+        end
+      end
+    end
+
+    sent.why = format(BN.Tongue(WHY[why] or WHY.invalid), BN.Tongue(name))
+    sent.code = why .. " " .. id
+  elseif match(text or "", "^OK") then
+    sent.ok, known = GetTime(), nil
+  end
+
+  BN.Changed()
+end)
 
 -- how many points a move is about
 local function Moves(now)
@@ -568,6 +614,19 @@ end
 -- what the pointer says while there are points for the build that you follow
 function Talents.Show()
   local build = BN.Build()
+
+  -- once, with the way that's left
+  if trouble and trouble.build == build then
+    return { title = "Your talents stayed as they are", line = trouble.line, sign = "Head", button = { "Talent window", function()
+      trouble = nil
+      BN.Call(_G.ToggleTalentFrame)
+      BN.Changed()
+    end, "Take them all back in there with Reset Talents. Then I put them where this build wants them, with one click." }, other = { "OK", function()
+      trouble = nil
+      BN.Changed()
+    end, "I don't ask again for this build. The button on the page By the Tomes tries it once more." } }
+  end
+
   local now = build and not sent and BN.me.steps.talents ~= build.id and Talents.State(build)
 
   if not now then
@@ -582,7 +641,7 @@ function Talents.Show()
   if now.next[1] and not BN.opt.talents then
     return { title = format("%s to spend", BN.Plural(#now.next, "talent point")), line = Words(now.next), sign = "Head", button = { #now.next > 1 and "Learn them" or "Learn it",
       function() Talents.Learn(build) end, format("Puts them where %s wants them.", build.name) }, other = later }
-  elseif not now.next[1] and Moves(now) > 0 then
+  elseif not now.next[1] and Moves(now) > 0 and BN.me.steps.move ~= build.id then
     return { title = format("%s elsewhere", BN.Plural(Moves(now), "talent point")), line = format("%s wants %s", build.name, (Talents.Short(build.talents))), sign = "Head",
       button = { "Move them", function() Talents.AskMove(build) end, "Takes them back and puts them where this build wants them. It asks first." }, other = later }
   end
@@ -602,24 +661,47 @@ local function Check()
     done = now.spent >= sent.spent
   end
 
-  if done then
+  -- when the server has said yes, the game itself can take a moment longer
+  if done or sent.ok and GetTime() - sent.ok > 2 then
     BN.Say(sent.ranks and "Your talents are %s now." or "Learned: %s.", sent.words)
-  elseif GetTime() - sent.at > PATIENCE then
+  elseif sent.ranks and (sent.why or not sent.ok and GetTime() - sent.at > PATIENCE) then
+    refused = sent.all
+    trouble = { build = sent.build, line = sent.why and BN.Speak("Ebonhold says: %s", sent.why) or "Ebonhold hasn't answered. Maybe it doesn't allow that right now." }
+    BN.Say("Your talents stayed as they are. %s", BN.Tongue(trouble.line))
+  elseif not sent.ranks and GetTime() - sent.at > PATIENCE then
     refused = sent.all
     BN.Say("Ebonhold hasn't taken that. Try it in its talent window.")
   else
     return
   end
 
+  if sent.ranks then
+    last = { at = time(), text = format("%d changes, %s", sent.changes, done and "done" or sent.ok and "OK, but the game shows others" or sent.code or "no answer") }
+  end
+
   sent = nil
   BN.Changed()
 end
+
+-- for a report: how the last move of talents went
+BN.Noted(function()
+  return last and format("talents moved %s ago: %s", BN.Long(time() - last.at), last.text) or nil
+end)
 
 -- by itself, when you want that
 local function Work()
   if sent then
     Check()
     return
+  elseif wish and not UnitAffectingCombat("player") then
+    local build = wish
+
+    wish = nil
+
+    if BN.Build() == build then
+      Move(build)
+      return
+    end
   end
 
   local build = BN.opt.talents and GetTime() - loggedAt > CALM and not BN.HasSoon("talents") and BN.Build()

@@ -34,7 +34,7 @@ end
 -- what quests in the log and the queue of the page Professions want: item -> how many stay here
 local function Needed()
   local needed = {}
-  local items, folded = TP.QuestItems(true)
+  local items, folded = TP.QuestItems(true, true)
 
   for _, item in ipairs(items) do
     local id = item.key and TP.Id(item.key)
@@ -289,7 +289,7 @@ end
 function TP.StoreBulk(done)
   local _, count = TP.Bulk()
 
-  if job or TP.Fetching() then
+  if job or TP.Fetching() or TP.Sorting() then
     return false, "One moment, something is already on its way."
   elseif count == 0 then
     return false, "There's nothing to put there."
@@ -318,6 +318,13 @@ local function ByItself(tries)
         TP.Tell(why, true)
       end
     end)
+  end
+end
+
+-- what goes there by itself, right now
+function TP.BulkNow()
+  if TP.opt.bulk and TP.AtBank() then
+    ByItself(0)
   end
 end
 

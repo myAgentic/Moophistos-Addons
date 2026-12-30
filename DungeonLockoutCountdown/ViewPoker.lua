@@ -187,6 +187,12 @@ local function BuildSeat(felt, place)
   seat.name = UI.Line(front, "GameFontNormal", 52, -7, BOX - 55)
   seat.chips = UI.Line(front, "GameFontHighlightSmall", 52, -22, BOX - 55)
   seat.did = UI.Line(front, "GameFontHighlightSmall", 52, -35, BOX - 55)
+  -- somebody whose window is closed
+  seat.away = front:CreateTexture(nil, "OVERLAY")
+  seat.away:SetTexture(BN.ART .. "Away")
+  seat.away:SetWidth(22)
+  seat.away:SetHeight(22)
+  seat.away:SetPoint("BOTTOMLEFT", front, "TOPLEFT", 15, 22)
   -- how much time is left, along its lower edge
   seat.time = front:CreateTexture(nil, "OVERLAY")
   seat.time:SetTexture(1, 0.78, 0.3, 1)
@@ -487,6 +493,10 @@ local function Seat(view, place)
 
   box.index = index
   UI.Show(box.doll, seat)
+
+  local guest = seat and seat.kind ~= "me" and seat.kind ~= "cow" and BN.Guests.Get(seat.name)
+
+  UI.Show(box.away, guest and guest.away)
 
   if seat then
     local cow = seat.kind == "cow" and Poker.Cow(seat.name)

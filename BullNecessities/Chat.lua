@@ -161,6 +161,7 @@ end
 -- What the server says about a player with everything that he says: the mark of his prestige, "PR07", for which Ebonhold has a picture, and in front of his words the Torment that he's on. Both belong to his
 -- name and not to what he has said.
 local ranks = {}                        -- name -> that mark
+local levels = {}                       -- name -> the Torment that he was on when he has said something the last time
 
 -- his words without the Torment in front of them, and its number, or nil
 local function Bare(text)
@@ -176,7 +177,11 @@ local function Bare(text)
 end
 
 -- flag: what the game says about him with a line. While he's away it says that instead.
-local function Standing(name, flag)
+local function Standing(name, flag, text)
+  local _, torment = Bare(text or "")
+
+  levels[name] = torment or levels[name]
+
   if type(flag) == "string" and (flag == "" or find(flag, "^PR")) then
     ranks[name] = find(flag, "^PR%a*%d%d$") and flag or nil
 
@@ -184,6 +189,11 @@ local function Standing(name, flag)
       Store()[name].rank = ranks[name]
     end
   end
+end
+
+-- the Torment that he was on when he has spoken the last time, or nil
+function Chat.Torment(name)
+  return levels[name]
 end
 
 -- the picture of his prestige, with a space behind it, or ""
@@ -218,9 +228,12 @@ function Chat.Lines(key)
   end
 
   -- what goes out as soon as he's online (Later.lua) stands below everything else
+  local how = BN.Later.How(key)
+
   for _, one in ipairs(BN.Later.For(key)) do
-    list[#list + 1] = { at = one.at, who = "game", kind = "raw", name = key, text = format("|cffa79cae%s|r |cff8fc7ff|Hbnlater:%s:%d|h[%s]|h|r", BN.Speak("Goes out when %s is online: %s", key, one.text), key, one.at,
-      BN.Tongue("Take it back")) }
+    list[#list + 1] = { at = one.at, who = "game", kind = "raw", name = key, text = format("|cffa79cae%s|r |cff8fc7ff|Hbnlater:%s:%d|h[%s]|h|r", BN.Speak(how == "soon" and
+      "%s is in a loading screen or so. This goes out in a moment: %s" or how == "carry" and "Whispers don't reach %s, so this goes through the hidden channel, locked: %s" or "Goes out when %s is online: %s",
+      BN.People.Called(key), one.text), key, one.at, BN.Tongue("Take it back")) }
   end
 
   -- somebody asks whether you two want to reach each other on all characters
@@ -387,7 +400,8 @@ function Chat.List(words)
 
   for name, talk in pairs(Store()) do
     if type(talk) == "table" and type(talk.lines) == "table" and (talk.lines[1] or talk.open) then
-      local has = words == "" or find(lower(name), words, 1, true) ~= nil
+      local called = BN.People.Called(name)
+      local has = words == "" or find(lower(name), words, 1, true) ~= nil or find(lower(called), words, 1, true) ~= nil
 
       for index = #talk.lines, 1, -1 do
         if has then
@@ -398,7 +412,7 @@ function Chat.List(words)
       end
 
       if has then
-        people[#people + 1] = { key = name, title = name, class = Chat.Class(name), unread = talk.unread or 0, at = talk.at or 0, last = (Bare(match(talk.lines[#talk.lines] or "", "^%d+|%d[^|]*|(.*)$") or "")) }
+        people[#people + 1] = { key = name, title = called, class = Chat.Class(name), unread = talk.unread or 0, at = talk.at or 0, last = (Bare(match(talk.lines[#talk.lines] or "", "^%d+|%d[^|]*|(.*)$") or "")) }
       end
     end
   end
@@ -546,6 +560,15 @@ function Chat.Note(name, text)
   Write(name, "2", text)
 end
 
+-- A line that hasn't come as a whisper but through the hidden channel (Carry.lua), and one of yours that has gone out like that. who: the character of theirs
+function Chat.Came(key, text, who)
+  Write(key, "0", text, nil, who)
+end
+
+function Chat.Went(key, text, who)
+  Write(key, "1", text, nil, who)
+end
+
 -- there's something new in a talk, though nobody has said a word
 function Chat.Poke(name)
   local talk = Talk(name)
@@ -688,6 +711,8 @@ function Chat.Send(key, text)
 
   if BN.People.Of(key) then
     Chat.SendTo(key, Cut(text))
+  elseif not group[key] and BN.Later.Busy(key) then
+    BN.Later.Soon(key, Cut(text))
   else
     Line(Cut(text), key)
   end
@@ -697,11 +722,20 @@ end
 
 -- For a talk with all characters of a player: to the one that's online. When none is, it asks whether it should wait.
 function Chat.SendTo(key, list)
+  -- the ones before this one aren't there yet, or they had to take another way
+  if BN.Carry.Apart(key) then
+    return BN.Later.Around(key, list)
+  elseif BN.Later.Busy(key) then
+    return BN.Later.Soon(key, list)
+  end
+
   BN.People.Reach(key, function(name)
     if name then
       Line(list, key, nil, name)
+    elseif BN.Later.Lately(key) then
+      BN.Later.Soon(key, list)
     else
-      Chat.Note(key, format("%s isn't online with any character.", key))
+      Chat.Note(key, format("%s isn't online with any character.", BN.People.Called(key)))
       BN.Later.Offer(key, list)
     end
   end)
@@ -724,6 +758,13 @@ end
 
 -- Other addons get every line before the game shows it. Some hide it, a filter against gold sellers for example, and then it isn't shown here, either. Others change its words: Ebonhold's own one makes links
 -- out of codes like {boss:12}. Returns the words, or nil when nobody should see them.
+-- ElvUI's own ones only dress the words up, with links and smileys out of its own folder, so they're left out.
+local function Dresses(filter, event)
+  local chat = BN.Elv("Chat")
+
+  return chat ~= nil and (filter == chat[event] or filter == chat.FindURL)
+end
+
 local function Sift(event, text, ...)
   local filters = ChatFrame_GetMessageEventFilters and ChatFrame_GetMessageEventFilters(event)
 
@@ -736,7 +777,11 @@ local function Sift(event, text, ...)
   filtering = true
 
   for _, filter in ipairs(filters) do
-    local ok, hide, words = pcall(filter, DEFAULT_CHAT_FRAME, event, text, ...)
+    local ok, hide, words = false, nil, nil
+
+    if not Dresses(filter, event) then
+      ok, hide, words = pcall(filter, DEFAULT_CHAT_FRAME, event, text, ...)
+    end
 
     if ok and hide then
       gone = true
@@ -750,6 +795,11 @@ local function Sift(event, text, ...)
   return not gone and text or nil
 end
 
+-- is Moo Chat asking the filters right now? What it writes down are the words, not how they look.
+function Chat.Filtering()
+  return filtering
+end
+
 BN.On("CHAT_MSG_WHISPER", function(text, name, ...)
   text = BN.Does("chat") and name and name ~= "" and Sift("CHAT_MSG_WHISPER", text, name, ...)
 
@@ -757,7 +807,7 @@ BN.On("CHAT_MSG_WHISPER", function(text, name, ...)
     local flag = select(4, ...)
 
     away[name] = nil
-    Standing(name, flag)
+    Standing(name, flag, text)
     Write(BN.People.Key(name), "0", (flag == "GM" and "|cff56a3ff<GM>|r " or "") .. text, ClassOf(select(10, ...)), name)
   end
 end)
@@ -784,7 +834,7 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
   local name = BN.Does("chat") and BN.Channel.NotThere(text)
 
   -- a player with several characters can still be there with another one, see Later.lua
-  if name and GetTime() - (wrote[lower(name)] or -99) < ANSWER and not BN.Later.Looking(name) and not BN.People.Of(name) then
+  if name and GetTime() - (wrote[lower(name)] or -99) < ANSWER and not BN.Later.Looking(name) and not BN.Later.Lately(name) and not BN.People.Of(name) then
     for known in pairs(Store()) do
       if lower(known) == lower(name) then
         Write(known, "2", known .. " isn't online.")
@@ -800,7 +850,7 @@ for _, one in ipairs(GROUPS) do
       text = BN.Does("chat") and BN.opt.chatgroups and name and name ~= "" and Sift(event, text, name, ...)
 
       if text then
-        Standing(name, (select(4, ...)))
+        Standing(name, (select(4, ...)), text)
         WriteGroup(one[1], name, text, ClassOf(select(10, ...)), KIND[event])
       end
     end)
@@ -819,7 +869,7 @@ BN.On("CHAT_MSG_CHANNEL", function(...)
       return
     end
 
-    Standing(name, (select(6, ...)))
+    Standing(name, (select(6, ...)), text)
 
     if world then
       WriteGroup("#world", name, text, ClassOf(guid))

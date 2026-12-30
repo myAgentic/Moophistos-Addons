@@ -249,6 +249,8 @@ TP.TOURS = {
     { page = "piggy", at = { "places" }, title = "Or only one of them", start = function() TP.SetPiggy("bag") end, text = "And the search next to it finds a thing by its name." },
     { page = "piggy", at = { "bags" }, title = "Your own bags", start = function() TP.SetPiggy("bag") end, text = "A click here puts a stack away." },
     { page = "piggy", at = { "into" }, title = "Pick where it goes", start = function() TP.SetPiggy("bag") end, text = "What's in the Piggy Bank, all of your characters can take out again." },
+    { page = "piggy", at = { "sort" }, title = "Sort all banks at once", start = function() TP.SetPiggy("bag") end,
+      text = "Ore lies in a normal bag of one bank, and the mining bag is in another one? This brings them together, for herbs, gems and the others, too. It shows first what would move." },
     { page = "piggy", at = { "always" }, title = "It comes up by itself", start = function() TP.SetPiggy("bag") end,
       text = "At every bank, in the place of the game's window. Without the tick you get the old windows back." },
   } },

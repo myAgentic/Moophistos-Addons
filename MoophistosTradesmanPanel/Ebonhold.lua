@@ -5,6 +5,7 @@
 local _, TP = ...
 
 local find, format, gsub, lower, match = string.find, string.format, string.gsub, string.lower, string.match
+local max = math.max
 
 local OFFSET = 100000                   -- a tome's item number is its Echo's number plus this
 local DALARAN = 310                     -- the number of its waystone
@@ -565,6 +566,11 @@ end
 
 -- What the board has today, by the number of the quest: { title, cadence: 0 daily, 1 weekly, 2 once, profession, copper: what it pays,
 -- taken, done }. nil as long as the server hasn't sent it. The numbers are remembered, so a contract in the log is known as one later, too.
+-- "Dragonbreath Chili to the Call Board" is "Dragonbreath Chili"
+function TP.Asked(words)
+  return (gsub(words, " to the .+$", ""))
+end
+
 function TP.Board()
   local quests = Part("Callboard", "board", "quests")
 
@@ -580,15 +586,19 @@ function TP.Board()
     if id then
       local cadence, state = tonumber(one.cadence) or 0, tonumber(one.state) or 0
 
+      -- left: how many more times it can be turned in until the day or the week is over, with the one that you're at
       board[id] = { title = tostring(one.title or ""), cadence = cadence, profession = one.category == PROFESSION,
-        copper = tonumber(one.copper) or 0, taken = state == 1 or state == 2, done = state == 3 }
+        copper = tonumber(one.copper) or 0, taken = state == 1 or state == 2, done = state == 3, left = max(0, (tonumber(one.max) or 1) - (tonumber(one.done) or 0)) }
       TP.realm.contracts[id] = cadence
 
-      -- "Collect 40 Icethorn.": what profession contracts have ever asked for, see Bulk.lua. The item that the board sends along is what it pays.
-      local asks = one.category == PROFESSION and match(tostring(one.objectives or ""), "^%a+ %d+ (.-)%.?%s*$")
+      -- "Deliver 10 Dragonbreath Chili to the Call Board.": what profession contracts have ever asked for, see Bulk.lua. The item that the board sends along is what it pays.
+      local amount, asks = match(one.category == PROFESSION and tostring(one.objectives or "") or "", "^%S+ (%d+) (.-)%.?%s*$")
 
-      if asks then
+      if asks and asks ~= "" then
+        asks = TP.Asked(asks)
+        board[id].asks, board[id].amount = asks, tonumber(amount)
         TP.realm.wants[asks] = true
+        TP.LearnAmount(asks, amount)
       end
     end
   end

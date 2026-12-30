@@ -11,7 +11,7 @@ local _, BN = ...
 
 local UI = BN.UI
 local floor, max, min = math.floor, math.max, math.min
-local format = string.format
+local format, match = string.format, string.match
 
 local START = 1000                      -- the cowpies that everybody begins with
 local LAUNCH = 2000                     -- and once more so many, because the Cowsino has opened
@@ -32,8 +32,8 @@ local alive                             -- there was still a boss alive in the d
 local news                              -- { text, at }: what the page says about your cowpies
 
 -- BN.db.casino = { chips = your cowpies, peak = the most that there ever were, runs, gifts = what dungeons have brought since your last visit, and more in Tokens.lua,
--- owed = { roulette = what a round would still bring }, ante = { roulette = what was put in for that }, tenth = when there were some for a full hour, asked = when the note has come, no = when you've said no to it, launch = when the first gift was shown, minted = what
--- Moophisto has taken for himself, ever = you've been in here, mark and rich: see Riches.lua, games = { roulette = { rounds, staked, back, best } } }
+-- owed = { roulette = what a round would still bring }, ante = { roulette = "what was put in for that.what the round brings.1 against other players" }, tenth = when there were some for a full hour, asked = when the note has come, no = when you've said no to it, launch = when the first gift was shown, minted = what
+-- Moophisto has taken for himself, ever = you've been in here, mark and rich: see Riches.lua, games = { roulette = { rounds, staked, back, best, others = { rounds, staked, back } } } }
 local function Store()
   local store = BN.Under(BN.db, "casino")
 
@@ -77,10 +77,12 @@ function Casino.Stake(amount)
   return true
 end
 
--- What's still on its way to you from a game: whoever logs out in the middle of a round gets that at the next login. stake: what was put in, as soon as it's certain how the round ends. Then it also counts.
-function Casino.Owe(game, amount, stake)
+-- What's still on its way to you from a game: whoever logs out in the middle of a round gets that at the next login. stake: what was put in, as soon as it's certain how the round ends for somebody who leaves
+-- now, and back: what it brings, when that isn't the same (at poker the cowpies in front of you come back as well). Then the round counts, too. others: other players sit at that table.
+function Casino.Owe(game, amount, stake, back, others)
   BN.Under(Store(), "owed")[game] = amount > 0 and floor(amount) or nil
-  BN.Under(Store(), "ante")[game] = amount > 0 and stake or nil
+  BN.Under(Store(), "ante")[game] = stake and stake > 0 and format("%.0f.%.0f.%d", stake, back or amount, others and 1 or 0) or nil
+  BN.Safe(BN.Riches.Risk, game, stake or 0, others)
 end
 
 -- cowpies come back from a game, with or without more of them
@@ -95,8 +97,11 @@ function Casino.Back(amount, game)
   store.peak = max(store.peak, store.chips)
 end
 
--- One round of a game is over: what was on the table, and what came back
-function Casino.Count(game, stake, back)
+-- One round of a game is over: what was on the table, and what came back. others: against other players, that's written down once more. They can lose to each other on purpose.
+function Casino.Count(game, stake, back, others)
+  -- a contest that's over by now doesn't get this round any more
+  BN.Safe(BN.Riches.CupEnds)
+
   local one = BN.Under(BN.Under(BN.db, "casino"), "games")
 
   one = BN.Under(one, game)
@@ -104,6 +109,13 @@ function Casino.Count(game, stake, back)
   one.staked = (one.staked or 0) + stake
   one.back = (one.back or 0) + back
   one.best = max(one.best or 0, back - stake)
+
+  if others then
+    local theirs = BN.Under(one, "others")
+
+    theirs.rounds, theirs.staked, theirs.back = (theirs.rounds or 0) + 1, (theirs.staked or 0) + stake, (theirs.back or 0) + back
+  end
+
   BN.Safe(BN.Riches.Round)
 end
 
@@ -282,15 +294,20 @@ end)
 BN.Start(function()
   settled = GetTime()
 
-  for game, amount in pairs(BN.Under(Store(), "owed")) do
-    local stake = tonumber(BN.Under(Store(), "ante")[game])
+  -- what was still on its way when you left
+  local owed, ante = BN.Under(Store(), "owed"), BN.Under(Store(), "ante")
 
-    Store().owed[game], Store().ante[game] = nil, nil
+  Store().owed, Store().ante = {}, {}
+
+  for _, amount in pairs(owed) do
     Casino.Back(tonumber(amount) or 0)
+  end
 
-    if stake then
-      Casino.Count(game, stake, tonumber(amount) or 0)
-    end
+  for game, text in pairs(ante) do
+    local stake, back, others = match(tostring(text), "^(%d+)%.(%d+)%.(%d)$")
+
+    -- up to 1.5.4 it was only the stake
+    Casino.Count(game, tonumber(stake or text) or 0, tonumber(back or owed[game]) or 0, others == "1")
   end
 
   BN.Every(2, function()

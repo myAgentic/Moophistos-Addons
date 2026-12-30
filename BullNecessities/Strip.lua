@@ -40,7 +40,10 @@ local SIGNS = {
   crafts = { 12, 0.25, 0.37, 0.77, "Crafts" },
   panel = { 13, 0.88, 0.65, 0.15, "Trade" },
   casino = { 26, 0.09, 0.45, 0.28, "Casino" },
-  stable = { 27, 0.78, 0.38, 0.47, "Stable" },
+  stable = { 27, 0.78, 0.38, 0.47, "Mounts" },
+  raids = { 28, 0.36, 0.43, 0.74, "Raids" },
+  meter = { 29, 0.75, 0.27, 0.21, "Meter" },
+  elv = { 33, 0.29, 0.53, 0.79, "ElvUI" },
   torment = { 14, 0.48, 0.12, 0.09, "" },
   more = { 16, 0.17, 0.14, 0.2, "More" },
   board = { 17, 0.73, 0.54, 0.29, "Board" },
@@ -64,7 +67,7 @@ function UI.Flat(parent, place, x, y, size, layer)
   local art = UI.Art(parent, "Flat", x, y, size, size, layer)
   local column, row = (place - 1) % 8, floor((place - 1) / 8)
 
-  art:SetTexCoord(column / 8, (column + 1) / 8, row / 4, (row + 1) / 4)
+  art:SetTexCoord(column / 8, (column + 1) / 8, row / 8, (row + 1) / 8)
 
   return art
 end
@@ -105,13 +108,19 @@ end
 
 -- Gives a tab its simple looks. pictures: what it only shows with Moophisto's pictures.
 -- tab:Say(more, red, green, blue) writes something behind its word and gives it a color, and tab.short() is there when its word changes.
+-- name: one of those above, or a table like theirs with the path of an icon of the game's: { icon = path, nil, red, green, blue, word }
 function UI.Signs(tab, name, pictures)
-  local sign = SIGNS[name]
+  local sign = type(name) == "table" and name or SIGNS[name]
 
   tab.sign = name
   tab.tile = UI.Flat(tab, TILE, 1, -1, FLAT - 2, "BORDER")
   tab.tile:SetVertexColor(sign[2], sign[3], sign[4])
-  tab.glyph = UI.Flat(tab, sign[1], 1, -1, FLAT - 2, "ARTWORK")
+  tab.glyph = sign.icon and UI.Icon(tab, 4, -4, FLAT - 8, "ARTWORK") or UI.Flat(tab, sign[1], 1, -1, FLAT - 2, "ARTWORK")
+
+  if sign.icon then
+    tab.glyph:SetTexture(sign.icon)
+  end
+
   tab.word = UI.Line(tab, "GameFontHighlightSmall", 7, -(TEXT - 11) / 2, 0)
 
   function tab:Dress(look, high)
@@ -205,7 +214,7 @@ function UI.Strip(one)
     local at, k = BN.Place(one.place .. "at"), MooSize.K(bar)
 
     if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-      return at[1], at[2]
+      return MooSize.Inside(at[1], at[2])
     end
 
     -- older versions knew the middle of the whole bar, and the button that folds it was at its right end

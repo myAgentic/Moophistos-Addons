@@ -68,7 +68,7 @@ function Little.Switch(build)
 
   line = list
   Work()
-  BN.Say(off == #list + 1 and BN.Speak("%s off for this life, because your build doesn't want them. Until you're level 2 Ebonhold's Echo journal can switch them on again.", BN.Plural(off, "tome is", "tomes are")) or BN.Speak(
+  BN.Say(off == #list + 1 and BN.Speak("%s off for this life, because your build doesn't want them. Until you're level 2 Ebonhold's Echo journal can switch them on again.", BN.Tongue(BN.Plural(off, "tome is", "tomes are"))) or BN.Speak(
     "%d tomes off and %d on for this life, the way your build wants it. Until you're level 2 Ebonhold's Echo journal can change that.", off, #list + 1 - off))
 end
 

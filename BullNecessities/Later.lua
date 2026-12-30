@@ -1,11 +1,14 @@
 -- Messages that wait for somebody. When a whisper comes back because the player isn't online, Moo Chat asks whether it should go out as soon as he's back, as it is or with other words. Nothing is
 -- ever sent that you haven't said yes to. To find out whether he's back it sends a whisper that nobody sees, the kind that addons use among themselves, every now and then: as long as he isn't
 -- there the server says so, and that answer is kept out of the chat. A friend who comes online, or a line of his anywhere in the chat, is as good.
+--
+-- The server also says "not online" while somebody is in a loading screen, and that happens whenever he changes his Torment or goes into a dungeon. So when he was there a moment ago nobody gets asked:
+-- the message goes out again every few seconds for a while. When whispers don't get through at all, it goes another way, see Carry.lua. Only after that he really isn't there.
 
 local _, BN = ...
 
 local Chat = BN.Chat
-local format, lower, match = string.format, string.lower, string.match
+local format, lower, match, min = string.format, string.lower, string.match, math.min
 
 local PREFIX = "BNMooLater"
 local GAP, EACH = 12, 20                -- seconds between two looks, and until the same player is looked for again
@@ -16,13 +19,18 @@ local SURE = 8                          -- seconds for the server to say that a 
 local KEEP = 14 * 86400                 -- how long one waits
 local PEOPLE, MOST = 20, 12             -- for so many players, and so many for each
 local SHOWN = 500                       -- letters of it that the question shows
+local LATELY = 900                      -- whoever was there so many seconds ago is in a loading screen, until it takes too long
+local TRIES = { 2, 2, 3, 4, 6, 8 }      -- seconds until each new try then
 
 local Later = {}
 
 BN.Later = Later
 
 local sent = {}                         -- small name -> what you've written, as long as nobody knows whether it has arrived: { { text, at }, ... }
-local looks = {}                        -- small name -> { til = the end of a look that's on, hide = until when the server's answer stays out of the chat, next = the next one, fails }
+-- small name -> { til = the end of a look that's on, hide = until when the server's answer stays out of the chat, next = the next one, fails, who = the character that it goes to,
+-- soon = which of the TRIES comes next, open = true: you haven't been asked yet whether it should wait, carry = true: it's on its way through the hidden channel }
+local looks = {}
+local there = {}                        -- small name -> when he was there for sure the last time
 local going = {}                        -- small name -> { one = the message that's on its way, til }
 local lookedAt = -99
 local mine = false                      -- it's this file that sends right now
@@ -60,6 +68,22 @@ function Later.For(name)
   return select(2, Known(name)) or {}
 end
 
+-- how it waits: "soon", "carry" while it goes through the hidden channel, or "later"
+function Later.How(name)
+  local one = looks[Key(name)]
+
+  return one and Known(name) and (one.carry and "carry" or one.soon and "soon") or "later"
+end
+
+local function Seen(name)
+  there[Key(name)] = GetTime()
+end
+
+-- was he there a moment ago?
+function Later.Lately(name)
+  return GetTime() - (there[Key(name)] or -LATELY) < LATELY
+end
+
 -- Is this answer of the server only about one of these looks?
 function Later.Looking(name)
   local one = looks[Key(name)]
@@ -77,14 +101,14 @@ function Later.Drop(name, at)
   end
 
   if known and not list[1] then
-    Store()[known] = nil
+    Store()[known], About(name).open, About(name).soon = nil, nil, nil
   end
 
   BN.ChatRefill(known)
 end
 
--- texts: what should go out as soon as he's online
-function Later.Keep(name, texts)
+-- onto the list. Returns the name that it's under, or nil when there's no room.
+local function Put(name, texts)
   local known = Known(name)
   local list = known and Store()[known] or {}
   local people = 0
@@ -94,7 +118,8 @@ function Later.Keep(name, texts)
   end
 
   if not known and people >= PEOPLE or #list + #texts > MOST then
-    return BN.Say(#list + #texts > MOST and "More than twelve messages don't wait for one player." or "Messages for twenty players wait already.")
+    BN.Say(#list + #texts > MOST and "More than twelve messages don't wait for one player." or "Messages for twenty players wait already.")
+    return nil
   end
 
   for index, text in ipairs(texts) do
@@ -103,10 +128,71 @@ function Later.Keep(name, texts)
   end
 
   Store()[known or name] = list
-  About(name).next = GetTime() + EACH
   Chat.Begin(known or name)
-  BN.Say("Your message goes out as soon as %s is online. The talk in Moo Chat takes it back.", known or name)
-  BN.ChatRefill(known or name)
+
+  return known or name
+end
+
+-- He's there, or he was a moment ago: tries it again and again, and doesn't wait for a look first
+local function Wake(name, after)
+  local one = About(name)
+
+  Seen(name)
+
+  if Known(name) and not going[Key(name)] and not one.carry then
+    one.soon, one.til, one.next, one.fails = 1, nil, GetTime() + after, 0
+    BN.ChatRefill((Known(name)))
+  end
+end
+
+local function Told(name)
+  BN.Say("Your message goes out as soon as %s is online. The talk in Moo Chat takes it back.", name)
+end
+
+-- texts: what should go out as soon as he's online
+function Later.Keep(name, texts)
+  local known = Put(name, texts)
+
+  if not known then
+    return
+  end
+
+  About(known).open, About(known).next = nil, GetTime() + EACH
+
+  -- while you've read the question he has come back
+  if BN.People.Where(known) then
+    Wake(known, 0.5)
+  else
+    Told(known)
+  end
+
+  BN.ChatRefill(known)
+end
+
+-- the same for somebody who is most likely in a loading screen. who: the character that it was for.
+function Later.Soon(name, texts, who)
+  local waited = Known(name) ~= nil
+  local known = Put(name, texts)
+  local one = known and About(known)
+
+  if not known then
+    return
+  elseif not waited then
+    one.open = true
+  end
+
+  one.who = who or one.who
+
+  if not one.soon and not one.carry and not going[Key(known)] then
+    one.soon, one.til, one.next, one.fails = 1, nil, GetTime() + TRIES[1], 0
+  end
+
+  BN.ChatRefill(known)
+end
+
+-- Is something for him on its way right now? Then the next one goes behind it.
+function Later.Busy(name)
+  return Known(name) ~= nil and Later.How(name) ~= "later"
 end
 
 -- The question
@@ -159,10 +245,90 @@ function Later.Offer(name, texts)
   end
 end
 
--- one of his characters has just come online
+-- one of his characters is there
 function Later.Here(name)
-  if Known(name) then
-    About(name).next, lookedAt = GetTime() + 2, -99
+  if Later.How(name) == "soon" then
+    Seen(name)
+    About(name).next = min(About(name).next, GetTime() + 0.5)
+  else
+    Wake(name, 1)
+  end
+end
+
+-- It was no loading screen: the question whether it should wait, or what you've chosen for that
+local function Settle(name)
+  local known, list = Known(name)
+  local one = About(name)
+
+  one.soon, one.carry, there[Key(name)] = nil, nil, nil
+
+  if not known then
+    return
+  elseif not one.open or BN.opt.offline == "keep" then
+    one.next = GetTime() + EACH * 2 ^ min(4, one.fails)
+    one.fails = one.fails + 1
+
+    if one.open then
+      one.open = nil
+      Told(known)
+    end
+
+    BN.ChatRefill(known)
+    return
+  end
+
+  local texts = {}
+
+  for index, message in ipairs(list) do
+    texts[index] = message.text
+  end
+
+  Later.Drop(known)
+  Chat.Note(known, format("%s isn't online.", known))
+  Ask(known, texts, GetTime())
+end
+
+-- Whispers don't get through: one after the other through the hidden channel, if that can be done
+local function Around(name)
+  local known, list = Known(name)
+  local one = About(name)
+
+  if not known then
+    one.carry = nil
+    return
+  elseif not BN.Carry.Can(known, not BN.People.Where(known) and one.who or nil) then
+    return Settle(known)
+  end
+
+  local message, fresh = list[1], not one.carry
+
+  one.soon, one.carry = nil, true
+
+  if fresh then
+    BN.ChatRefill(known)
+  end
+
+  BN.Carry.Give(known, message.text, function(ok, who)
+    if not ok then
+      return Settle(known)
+    end
+
+    Seen(known)
+    Later.Drop(known, message.at)
+    Chat.Went(known, message.text, who)
+    Around(known)
+  end)
+end
+
+-- For somebody whom whispers haven't reached a moment ago, but the hidden channel has
+function Later.Around(name, texts)
+  local waited, known = Known(name) ~= nil, Put(name, texts)
+
+  if known and not About(known).carry then
+    About(known).open = not waited or About(known).open
+    Around(known)
+  elseif known then
+    BN.ChatRefill(known)
   end
 end
 
@@ -197,7 +363,7 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
     local friend = ERR_FRIEND_ONLINE_SS and type(text) == "string" and match(text, "|Hplayer:([^:|]+)")
 
     if friend and Known(friend) and string.find(text, match(ERR_FRIEND_ONLINE_SS, "|h ?([^|%%]+)$") or "\1", 1, true) then
-      About(friend).next, lookedAt = GetTime() + 5, -99
+      Wake(friend, 4)
     end
 
     return
@@ -207,10 +373,18 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
 
   if one and one.til then
     one.til, one.next, one.hide = nil, GetTime() + EACH, GetTime() + 1
+  elseif way and one.soon then
+    -- still in there
+    going[key], one.soon, one.hide = nil, one.soon + 1, GetTime() + 1
+    one.next = GetTime() + (TRIES[one.soon] or 0)
+
+    if not TRIES[one.soon] then
+      Around(name)
+    end
   elseif way then
     -- gone again in the same moment
     going[key], one.fails = nil, one.fails + 1
-    one.next, one.hide = GetTime() + math.min(600, 60 * one.fails), GetTime() + 1
+    one.next, one.hide = GetTime() + min(600, 60 * one.fails), GetTime() + 1
   elseif Fresh(name)[1] and not sent[small].asked then
     -- of a very long one the last parts haven't gone out yet, and now they don't
     local rest = Chat.Unsent(BN.People.Key(name))
@@ -225,7 +399,19 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
 
       sent[small] = nil
 
-      if list[1] and BN.Does("chat") then
+      if not list[1] or not BN.Does("chat") then
+        return
+      elseif Later.Lately(name) then
+        local known = BN.People.Of(name) and BN.People.Key(name) or Chat.Name(name) or name
+
+        Later.Soon(known, list, name)
+        BN.People.Instead(name, function(other)
+          if other and lower(other) ~= lower(name) then
+            About(known).who = other
+            Later.Here(known)
+          end
+        end)
+      else
         -- is he there with another character?
         BN.People.Instead(name, function(other)
           if other then
@@ -244,17 +430,25 @@ BN.On("CHAT_MSG_WHISPER_INFORM", function(_, name)
   local key, small = Key(name or ""), lower(name or "")
   local way = going[key]
 
+  Seen(name or "")
+
   if way then
+    local open = About(name).open
+
     going[key] = nil
     Later.Drop(name, way.one.at)
-    About(name).fails, About(name).next = 0, GetTime() + 1
+    About(name).fails, About(name).next = 0, GetTime() + 0.4
+    About(name).soon = Known(name) and 1 or nil
 
-    if not Known(name) then
+    -- after a loading screen nobody needs to hear about it
+    if not Known(name) and not open then
       BN.Say("%s is online, and your message has gone out.", name)
     end
   elseif sent[small] then
     table.remove(sent[small], 1)
   end
+
+  BN.Carry.Fine(name)
 end)
 
 local function Go(name)
@@ -272,13 +466,14 @@ end
 
 -- a line of his: he's there
 BN.On("CHAT_MSG_WHISPER", function(_, name)
-  if name and Known(name) then
-    About(name).next, lookedAt = 0, -99
+  if name and name ~= "" then
+    Wake(name, 0)
+    BN.Carry.Fine(name)
   end
 end)
 Chat.OnLine(function(_, line)
-  if line.who == "them" and line.name and line.name ~= "" and Known(line.name) then
-    About(line.name).next, lookedAt = 0, -99
+  if line.who == "them" and line.name and line.name ~= "" and (Known(line.name) or line.from and not Chat.IsGroup(line.from)) then
+    Wake(line.name, 0)
   end
 end)
 
@@ -297,10 +492,16 @@ local function Look()
 
     if not list[1] then
       Store()[name] = nil
+    elseif one.carry then
+      -- the hidden channel has it
     elseif going[key] and now > going[key].til then
       -- neither a yes nor a no. It isn't sent twice.
       Later.Drop(name, going[key].one.at)
       going[key] = nil
+    elseif one.soon then
+      if not going[key] and now >= one.next then
+        Go(name)
+      end
     elseif one.til and now > one.til then
       Go(name)
     elseif not one.til and not going[key] and now >= one.next and (not best or one.next < About(best).next) then
@@ -309,11 +510,11 @@ local function Look()
   end
 
   if best and now - lookedAt >= GAP then
-    local one, list = About(best), BN.People.All(best)
+    local one, list = About(best), BN.People.Last(best)
 
-    -- of a player with several characters another one each time
-    one.turn = list[1] and (one.turn or 0) % #list + 1 or nil
-    one.who = BN.People.Where(best) or one.turn and list[one.turn].name or best
+    -- of a player with several characters: the one that he has played last every other time, and in between one of the others
+    one.turn = (one.turn or 0) + 1
+    one.who = BN.People.Where(best) or #list > 1 and (one.turn % 2 == 1 and list[1] or list[(one.turn / 2 - 1) % (#list - 1) + 2]) or list[1] or best
     lookedAt, one.til, one.hide, one.next = now, now + QUIET, now + QUIET + 5, now + EACH
     SendAddonMessage(PREFIX, "?", "WHISPER", one.who)
   end
@@ -323,7 +524,8 @@ BN.Start(function()
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, text)
     local name = BN.Channel.NotThere(text)
 
-    return name ~= nil and Later.Looking(name)
+    -- or it's about somebody in a loading screen, and the talk says how it goes on
+    return name ~= nil and (Later.Looking(name) or Fresh(name)[1] ~= nil and Later.Lately(name)) and BN.Does("chat")
   end)
-  BN.After(15, function() BN.Every(1, Look) end)
+  BN.After(5, function() BN.Every(0.5, Look) end)
 end)

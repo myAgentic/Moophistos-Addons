@@ -67,7 +67,7 @@ local function Frame(frame, alpha)
 end
 
 local function Text(parent, font, x, y, wide)
-  local text = parent:CreateFontString(nil, "OVERLAY", font)
+  local text = MooSize.Text(parent, font)
 
   text:SetPoint("TOPLEFT", x, y)
   text:SetWidth(wide)

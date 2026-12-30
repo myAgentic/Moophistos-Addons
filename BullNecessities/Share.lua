@@ -276,6 +276,11 @@ local function Give(name, number)
   local count = code and floor((#code - 1) / PIECE) + 1 or 0
 
   if count == 0 or count > MOST then
+    -- somebody only wants to know whether this addon is here (Meet.lua), and which one it is
+    if number == BN.Meet.ASKS then
+      Whisper(name, "ver;" .. BN.Meet.Mine())
+    end
+
     return Whisper(name, format("none;%d", number))
   end
 
@@ -289,6 +294,13 @@ end
 function Share.GetSetup(name, run)
   asked[name .. ":0"] = { til = GetTime() + WAIT + MOST, parts = {}, raw = run }
   Whisper(name, "get;0")
+end
+
+-- have the first pieces of that arrived?
+function Share.Coming(name)
+  local wait = asked[name .. ":0"]
+
+  return wait ~= nil and next(wait.parts) ~= nil
 end
 
 -- there won't be an answer

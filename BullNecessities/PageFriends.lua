@@ -231,7 +231,7 @@ local function Known(player)
   if live and lower(live.name) == lower(player.name) then
     local build, real = Live.Build()
 
-    if live.state == "asking" then
+    if live.state == "asking" or live.state == "far" then
       return build, live.setup, BN.Speak("Asking %s...", player.name)
     elseif live.state == "all" then
       return build, live.setup, UI.GREEN .. BN.Tongue("Real: told by this player's own addon, just now.") .. "|r"
@@ -247,7 +247,7 @@ local function Known(player)
   elseif build then
     return build, nil, UI.EMBER .. BN.Tongue("Put together from what this player has told, and what others have seen.") .. "|r"
   elseif live and lower(live.name) == lower(player.name) then
-    return nil, nil, live.state == "none" and BN.Speak("%s has Bull Necessities by Moophisto, but doesn't share.", player.name) or live.state == "gone" and BN.Speak("%s isn't online any more.", player.name) or
+    return nil, nil, live.state == "none" and BN.Speak("%s has Bull Necessities by Moophisto, but doesn't share.", player.name) or live.state == "gone" and BN.Speak("%s can't be reached right now, not even through the hidden channel.", player.name) or
       BN.Tongue("No answer. Only players who have Bull Necessities by Moophisto, too, can tell what they play. Of all others you see the gear when they stand near you.")
   end
 
@@ -504,7 +504,7 @@ function page.refresh()
 
   local motd = view == "guild" and GetGuildRosterMOTD and GetGuildRosterMOTD() or ""
 
-  part.sum:SetText(view == "builds" and BN.Speak("%s, %d online", BN.Tongue(BN.Plural(#list, "build")), count) or view == "find" and (#list > 0 and BN.Speak("%s found", BN.Plural(#list, "player")) or "") or BN.Speak("%d of %d online", count, #all) .. (motd ~= "" and UI.GREY .. "   " .. motd .. "|r" or ""))
+  part.sum:SetText(view == "builds" and BN.Speak("%s, %d online", BN.Tongue(BN.Plural(#list, "build")), count) or view == "find" and (#list > 0 and BN.Speak("%s found", BN.Tongue(BN.Plural(#list, "player"))) or "") or BN.Speak("%d of %d online", count, #all) .. (motd ~= "" and UI.GREY .. "   " .. motd .. "|r" or ""))
   UI.Show(part.add, view == "friends" or view == "guild" and CanGuildInvite and CanGuildInvite())
   part.add:Words(view == "guild" and "Invite" or "Add")
   UI.Show(part.ranks, view == "guild" and BN.HasPage("ranks"))

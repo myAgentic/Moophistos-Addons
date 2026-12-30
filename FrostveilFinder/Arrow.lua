@@ -144,7 +144,7 @@ function FF.ShowArrow(on)
 end
 
 local function Text(font, above, r, g, b)
-  local text = frame:CreateFontString(nil, "OVERLAY", font)
+  local text = MooSize.Text(frame, font)
 
   text:SetPoint("TOP", above, "BOTTOM", 0, -2)
   text:SetTextColor(r, g, b)

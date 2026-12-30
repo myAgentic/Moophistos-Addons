@@ -23,7 +23,7 @@ local OPENS = { roulette = "roulette", blackjack = "blackjack", poker = "poker",
 local SIGNS = {
   roulette = { "Roulette", "A click walks you to the table and opens it." }, blackjack = { "Blackjack", "A click walks you to the table and opens it." }, poker = { "Poker", "A click walks you to the table and opens it." },
   slots = { "Slots", "A click walks you to this one and opens it." }, bar = { "Moo Bar", "Milk, fresh from the owner. On the house." }, shop = { "Moodiste's shop", "Hats, capes, necklaces and little pets for cowpies. Trying on costs nothing." }, wardrobe = { "Wardrobe", "Who do you want to be, and what do you wear?" },
-  podium = { "The richest three", "Who has the most cowpies. A click shows the whole list." },
+  podium = { "The best three", "Who has won the most at the tables, all losses taken off. A click shows the whole list." },
   desk = { "Moophisto's desk", "Ask him for cowpies, pay back what you owe, and see who owes the most." }, jukebox = { "Jukebox", "Music on, or off again." }, portal = { "To the dungeons", "Closes the Cowsino. Moovelong goes on by itself, and without it the dungeon finder opens." },
 }
 
@@ -90,6 +90,11 @@ local function Tag(one)
   tag.title = UI.Line(tag, "GameFontHighlightSmall", 0, -12, 150, "CENTER")
   tag.title:SetTextColor(0.98, 0.72, 0.86)
   tag:Hide()
+
+  -- a sleeping screen above the head of somebody who has closed the window
+  one.away = part.over:CreateTexture(nil, "OVERLAY")
+  one.away:SetTexture(BN.ART .. "Away")
+  one.away:Hide()
 
   return tag
 end
@@ -210,6 +215,7 @@ local function Remove(name)
       end
 
       one.tag:Hide()
+      one.away:Hide()
       one.bubble:Hide()
       spare[#spare + 1] = one
       break
@@ -251,7 +257,7 @@ local function Says(one, text, own)
   if own then
     bubble.text:SetText(text)
   else
-    BN.Verbatim(bubble.text, text)
+    BN.Verbatim(bubble.text, BN.Emojis and BN.opt.emojis and BN.Emojis.Dress(text) or text)
   end
 
   bubble.text:SetWidth(BUBBLE - 14)
@@ -289,7 +295,7 @@ local function Fill()
   end
 end
 
--- The three with the most cowpies stand on the podium, also when they aren't here
+-- The three who have won the most stand on the podium, also when they aren't here
 local function Winners()
   local top = BN.Riches.Top()
 
@@ -308,6 +314,7 @@ local function Winners()
         old.doll:Hide()
         old.shadow:Hide()
         old.tag:Hide()
+        old.away:Hide()
         old.haspet = nil
 
         if old.pet then
@@ -831,6 +838,20 @@ local function Tick(_, seconds)
       one.tag:SetPoint("TOP", part.child, "TOPLEFT", vx, -vy - 5 * zoom)
     end
 
+    local away = seen and one.kind == "guest" and Guests.Get(one.name)
+
+    away = away and away.away
+
+    UI.Show(one.away, away)
+
+    if away then
+      local size = max(16, 24 * zoom)
+
+      one.away:SetWidth(size)
+      one.away:SetHeight(size)
+      one.away:SetPoint("BOTTOM", part.child, "TOPLEFT", vx, -vy + (TALL * BASE + (one.lift or 0) * BASE + 4 + math.sin(now * 2) * 1.5) * zoom)
+    end
+
     local speaks = seen and now < one.till
 
     UI.Show(one.bubble, speaks)
@@ -962,7 +983,7 @@ local function Build(frame)
     local board = BOARDS[stand[1]]
 
     if board then
-      local words = thing:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+      local words = MooSize.Text(thing, "GameFontNormalLarge")
 
       words:SetPoint("CENTER", world, "TOPLEFT", px, -(py - board[2] * BASE * Doll.CE))
       words:SetText(BN.Tongue(board[1]))
@@ -1028,6 +1049,12 @@ local function Build(frame)
   part.shade:SetPoint("TOPLEFT", 0, 0)
   part.shade:SetHeight(24)
   part.count = UI.Line(part.over, "GameFontHighlightSmall", 10, -7, WIDE - 60)
+  -- a click on it shows them all
+  part.who = CreateFrame("Button", nil, part.over)
+  part.who:SetPoint("TOPLEFT", part.shade)
+  part.who:SetPoint("BOTTOMRIGHT", part.shade)
+  part.who:SetScript("OnClick", function() Casino.WhosHere(true) end)
+  UI.Tip(part.who, "Who's here", "A click shows the list of everybody who's in the Cowsino right now, and what they're at.")
   part.emotes = {}
 
   local ORDER = { "wave", "cheer", "dance", "laugh", "clap", "flex", "love", "cry", "rage", "sit", "sleep", "moo" }
@@ -1075,8 +1102,15 @@ local function Refresh()
   end
 
   local others, trouble = Guests.Count(), Guests.Trouble()
+  local away = 0
 
-  part.count:SetText(trouble or others == 0 and "Nobody else is here right now" or others == 1 and "One other player is here" or BN.Speak("%d other players are here", others))
+  for _, guest in pairs(Guests.All()) do
+    away = away + (guest.away and 1 or 0)
+  end
+
+  part.count:SetText((trouble or others == 0 and "Nobody else is here right now" or others == 1 and BN.Tongue("One other player is here") or BN.Speak("%d other players are here", others)) ..
+    (not trouble and away > 0 and ", " .. (away == others and others > 1 and BN.Tongue("all with a closed window") or away == 1 and BN.Tongue(others == 1 and "with a closed window" or "one with a closed window")
+    or BN.Speak("%d with a closed window", away)) or ""))
   part.count:SetTextColor(trouble and 1 or 0.86, trouble and 0.6 or 0.82, trouble and 0.4 or 0.88)
   part.shade:SetWidth(min(WIDE - 40, part.count:GetStringWidth() + 20))
 end

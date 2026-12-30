@@ -14,6 +14,7 @@ local page = { name = "prestige", label = "Prestige", moo = 4, big = { BN.WIDE +
 local Prestige = {}
 local part = {}
 local home                              -- the frame with all of it: there's only one, and it goes where it's shown
+local turned = false                    -- its other side, the table of all prestiges
 
 BN.Prestige = Prestige
 
@@ -46,6 +47,8 @@ local function Rewards(milestone)
 
   return table.concat(list, ", ")
 end
+
+Prestige.Rewards = Rewards
 
 -- does the saved tree that you follow have everything that's in your skill tree?
 local function Saved()
@@ -113,6 +116,8 @@ local function Build(frame)
 
   part.icon = UI.Icon(head, 14, -14, 58)
   part.title = UI.Line(head, "GameFontNormalLarge", 86, -13, 400)
+  part.table = UI.Button(head, "Table of all 75", BN.WIDE - 142, -9, 130, function() Prestige.Turn(true) end, "plain", 22)
+  UI.Tip(part.table, "Table of all 75", "What each prestige takes and gives, from the first to the 75th: ashes, Soul Shards and Soul Essence, and how much of it you still need.")
   part.next = UI.Label(head, "GameFontHighlightSmall", 86, -33, BN.WIDE - 106)
   part.next:SetHeight(24)
   part.ranks = UI.Bar(head, 86, -62, BN.WIDE - 104, 16, 0.44, 0.3, 0.58)
@@ -177,7 +182,11 @@ function Prestige.Show(parent)
     home = CreateFrame("Frame", nil, parent)
     home:SetWidth(BN.WIDE)
     home:SetHeight(388)
-    Build(home)
+    part.front = CreateFrame("Frame", nil, home)
+    part.front:SetPoint("TOPLEFT")
+    part.front:SetWidth(BN.WIDE)
+    part.front:SetHeight(388)
+    Build(part.front)
   end
 
   home:SetParent(parent)
@@ -188,8 +197,35 @@ function Prestige.Show(parent)
   BN.Call(BN.Part("PrestigeService", "RequestPrestigeData"))
 end
 
+-- turns to the table of all prestiges, or back
+function Prestige.Turn(on)
+  turned = on and true or false
+
+  if turned then
+    BN.Mint.Fresh()
+  end
+
+  BN.Changed()
+end
+
 function Prestige.Refresh()
   if not home then
+    return
+  end
+
+  if turned and not part.back then
+    part.back = BN.Mint.View(home)
+  end
+
+  UI.Show(part.front, not turned)
+
+  if part.back then
+    UI.Show(part.back, turned)
+  end
+
+  if turned then
+    BN.Mint.Refresh()
+    BN.HeadLine("")
     return
   end
 
@@ -204,12 +240,12 @@ function Prestige.Refresh()
   local there = type(BN.Part("PrestigeService")) == "table"
 
   part.icon:SetTexture(rank > 0 and Data("GetRankIcon", rank) or "Interface\\Icons\\inv_misc_supersoulash")
-  part.title:SetText(total == 0 and "No prestige yet" or rank > 0 and BN.Speak("%s, rank %d", BN.Plural(total, "prestige", "prestiges"), rank) or BN.Plural(total, "prestige", "prestiges"))
+  part.title:SetText(total == 0 and "No prestige yet" or rank > 0 and BN.Speak("%s, rank %d", BN.Tongue(BN.Plural(total, "prestige", "prestiges")), rank) or BN.Plural(total, "prestige", "prestiges"))
 
   if type(coming) == "table" then
     local left = max(0, (coming.totalPrestiges or 0) - total)
 
-    part.next:SetText(BN.Speak("%s for rank %d: %s", BN.Plural(left, "more prestige", "more prestiges"), index or rank + 1, UI.GOLD .. Rewards(coming) .. "|r"))
+    part.next:SetText(BN.Speak("%s for rank %d: %s", BN.Tongue(BN.Plural(left, "more prestige", "more prestiges")), index or rank + 1, UI.GOLD .. Rewards(coming) .. "|r"))
     part.ranks:Set((total - from) / max(1, coming.totalPrestiges - from), BN.Speak("%d of %d", total, coming.totalPrestiges))
   else
     part.next:SetText(there and total > 0 and "That's the highest rank. More prestiges still bring Soul Essence." or "")
@@ -222,7 +258,7 @@ function Prestige.Refresh()
   part.gates[2].bar:Set(rate > 0 and min(1, (tonumber(shards) or 0) / rate) or 0, rate > 0 and BN.Speak("%s of %s for the first one", BN.Number(tonumber(shards) or 0), BN.Number(rate)) or "")
   part.gates[2].text:SetText(missing > 0 and format("%s missing. Shards come from Demonic Portals, contracts and high Torment.", BN.Plural(missing, "shard is", "shards are")) or rate > 0 and format(
     "This prestige turns %s into %s. It buys the Prestige branch of the tree, and no prestige takes that back.", BN.Plural(used, "shard"), BN.Speak("%s Soul Essence", UI.GREEN .. (tonumber(essence) or 0) .. "|r")) or "")
-  part.goes:SetText(UI.EMBER .. BN.Tongue("All Soul Ashes") .. "\n" .. BN.Speak("%s shards", BN.Number(used)) .. "\n" .. (tonumber(lost) and BN.Speak("%s of your skill tree", BN.Plural(tonumber(lost), "step")) or BN.Tongue(
+  part.goes:SetText(UI.EMBER .. BN.Tongue("All Soul Ashes") .. "\n" .. BN.Speak("%s shards", BN.Number(used)) .. "\n" .. (tonumber(lost) and BN.Speak("%s of your skill tree", BN.Tongue(BN.Plural(tonumber(lost), "step"))) or BN.Tongue(
     "Your skill tree")) .. "|r")
 
   local list = Advice()
@@ -246,8 +282,8 @@ function Prestige.Refresh()
 
   part.auto:Set(Tree.Buys())
   part.go:Look(can and "danger" or "off")
-  part.go:Words(can and "Prestige now" or not there and "Ebonhold hasn't told me yet" or have < need and BN.Speak("%s ashes missing", BN.Short(need - have)) or missing > 0 and BN.Speak("%s missing", BN.Plural(missing,
-    "shard")) or "Not yet")
+  part.go:Words(can and "Prestige now" or not there and "Ebonhold hasn't told me yet" or have < need and BN.Speak("%s ashes missing", BN.Short(need - have)) or missing > 0 and BN.Speak("%s missing", BN.Tongue(BN.Plural(missing,
+    "shard"))) or "Not yet")
   part.go:Usable(can)
   BN.HeadLine("")
 end

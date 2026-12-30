@@ -144,13 +144,40 @@ function api.HasWindow(page)
   return TP.IsOut(page)
 end
 
+-- The recipes of one profession, like "alchemy": in the panel when its page Professions is open there, or else in a window of their own. Asked for again they go away.
+function api.Trade(name)
+  if not TP.Trade(name) then
+    return false
+  elseif TP.ShowsTrade(name) then
+    if TP.IsOut("crafts") then
+      TP.PutBack("crafts")
+    else
+      TP.Close()
+    end
+
+    return false
+  end
+
+  TP.ShowRecipes(name)
+
+  if TP.Shows("crafts") and not TP.IsOut("crafts") then
+    TP.Go("crafts")
+  else
+    TP.PopOut("crafts")
+  end
+
+  return true
+end
+
+-- are the recipes of this profession on the screen?
+function api.TradeShown(name)
+  return TP.ShowsTrade(name)
+end
+
 -- The panel at the auction house: opens it, through the Toolbelt when no auctioneer is near, or closes it. Returns whether it's open or on its way.
 function api.House(on)
   if on == false or on == nil and TP.Docked() then
-    if TP.Docked() and AuctionFrame then
-      HideUIPanel(AuctionFrame)
-    end
-
+    TP.LeaveHouse()
     TP.Close()
 
     return false
@@ -163,6 +190,11 @@ end
 
 function api.AtHouse()
   return TP.Docked()
+end
+
+-- Is the auction house only open in the background, behind the folded panel, and nothing goes up for sale right now? Then others may go on as if it was shut.
+function api.HouseAway()
+  return TP.HouseAway()
 end
 
 -- How many you have of an item, by its number: in this character's bags, and in all of your banks
@@ -221,6 +253,11 @@ function api.Worth(link)
   local key = TP.realm and TP.Key(link)
 
   return key and (TP.Fair(key)) or nil
+end
+
+-- Does it bring so much more at the auction house that no vendor should get it by itself? count: how many of them there are
+function api.Dear(link, count)
+  return TP.realm and TP.Key(link) and TP.Dear(link, count) or false
 end
 
 -- Gold for something that costs this much copper. What's missing comes out of the Warband bank, if its owner lets this panel do that: at a bank, or with the

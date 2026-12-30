@@ -18,7 +18,10 @@ local part = { tools = {}, frames = {} }
 local view, shelf = nil, "next"         -- board, vendor, loot or salvage. shelf: which list the vendor shows
 
 Belt.VIEWHIGH = HIGH
-local affixes = "all"                   -- what the tool Affixes shows: all of them, or learn
+local affixes = "known"                 -- what the tool Affixes shows: known, unknown, or learn
+-- when the vendor sells by itself, and how long the bar runs before that
+local WHEN = { { 1, "from 1 thing on" }, { 3, "from 3 things on" }, { 5, "from 5 things on" }, { 8, "from 8 things on" }, { 12, "from 12 things on" }, { 20, "from 20 things on" }, { "full", "bags nearly full" } }
+local WAIT = { { 0, "at once" }, { 1, "after 1 s" }, { 2, "after 2 s" }, { 3, "after 3 s" }, { 4, "after 4 s" }, { 6, "after 6 s" }, { 8, "after 8 s" }, { 10, "after 10 s" } }
 
 function page.running()
   return Belt.SellsItself() and Belt.Owns("vendor") or Belt.Looting()
@@ -128,14 +131,20 @@ local function BuildVendor(frame)
   end
 
   vendor.sells = UI.Tick(left, "Sell by itself", 12, -154, 98, function(on) Belt.SetSelling(on) end)
-  UI.Tip(vendor.sells, "Sell by itself", "What's on the list at the right is sold while you fight or right after it, when eight things have come together, and whenever your bags are nearly full, also without a fight. You see "
-    .. "it four seconds before, with a No. What's on Never stays. For that you need the Vendor book from Ebonhold's shop.")
-  vendor.full = UI.Tick(left, "only when my bags are nearly full", 122, -154, 184, function(on)
-    BN.opt.sellfull = on
+  UI.Tip(vendor.sells, "Sell by itself", "What's on the list at the right is sold while you fight or right after it, as soon as enough has come together, and whenever your bags are nearly full, also without a fight. The two "
+    .. "lists next to this say how much is enough, and how long you see it before, with a No. What's on Never stays. For that you need the Vendor book from Ebonhold's shop.")
+  vendor.when = UI.Drop(left, 112, -156, 116, WHEN, function() return BN.opt.sellfull and "full" or BN.opt.sellmany end, function(value)
+    BN.opt.sellfull = value == "full"
+    BN.opt.sellmany = tonumber(value) or BN.opt.sellmany
     BN.Changed()
-  end)
-  UI.Tip(vendor.full, "Only when my bags are nearly full", "It waits until no more than six places are free in your bags, and sells then, after a fight or without one. Not while your mail, a bank, a trade, "
-    .. "the auction house or a merchant is open.")
+  end, 16)
+  UI.Tip(vendor.when, "When it sells", "As soon as so many things have come together, in a fight or right after one. Or only when no more than six places are free in your bags, after a fight or without one. Never while your mail, a "
+    .. "bank, a trade, the auction house or a merchant is open.")
+  vendor.wait = UI.Drop(left, 231, -156, 75, WAIT, function() return BN.opt.sellwait end, function(value)
+    BN.opt.sellwait = value
+    BN.Changed()
+  end, 16)
+  UI.Tip(vendor.wait, "How long it waits for your No", "The bar at the pointer says what it's going to sell, and for how much. When it has run down, it sells. \"At once\" sells without a bar, so there's no No either.")
   vendor.repairs = UI.Tick(left, "Repair by itself when a fight ends", 12, -170, 290, function(on) Belt.SetRule("vendorAutoRepair", on) end)
   vendor.saves = Saves(left, 12, -186, 294)
   vendor.saveboe = UI.Tick(left, "Save BoEs, blue or better", 12, -235, 186, function(on) Belt.SetSave("saveboe", on) end)
@@ -244,11 +253,13 @@ local function RefreshVendor()
   vendor.dusts:Refresh()
   vendor.most:Words(BN.Dust.Quality())
   vendor.sells:Set(mine and Belt.SellsItself())
-  vendor.full:Set(mine and BN.opt.sellfull)
+  vendor.when:Refresh()
+  vendor.wait:Refresh()
   vendor.repairs:Set(mine and Belt.Rule("vendorAutoRepair"))
   -- what needs the book is gray without it
   vendor.sells:Usable(mine)
-  vendor.full:Usable(mine and Belt.SellsItself())
+  vendor.when:Usable(mine and Belt.SellsItself())
+  vendor.wait:Usable(mine and Belt.SellsItself())
   vendor.repairs:Usable(mine)
   vendor.shelves:Refresh()
   vendor.shelves.buttons[2]:Words(format("Never (%d)", #Belt.Listed("never")))
@@ -324,9 +335,10 @@ local function RefreshVendor()
   vendor.repair:Usable(Belt.CanRepair())
   vendor.open:Usable(mine)
   UI.Show(vendor.epics, all)
-  vendor.note:SetText(all and UI.EMBER .. "\"Sell EVERYTHING\" is on in Ebonhold's merchant window.|r Epics go, too." or (good and format("Your gear is at %d%%.%s ", good, cost > 0 and " A repair costs " ..
-    BN.Money(cost) .. "." or "") or "") .. (mine and "Epics are never sold." or not Belt.Ready() and "Asking the server what you own..." or
-    UI.EMBER .. "No Vendor book.|r Your rules work at every merchant, with \"Sell now\"."))
+  -- sentences that stand together are each said in the player's language
+  vendor.note:SetText(all and UI.EMBER .. BN.Tongue("\"Sell EVERYTHING\" is on in Ebonhold's merchant window.|r Epics go, too.") or (good and BN.Speak("Your gear is at %d%%.%s ", good, cost > 0 and
+    BN.Tongue(" A repair costs ") .. BN.Money(cost) .. "." or "") or "") .. (mine and BN.Tongue("Epics are never sold.") or not Belt.Ready() and BN.Tongue("Asking the server what you own...") or
+    UI.EMBER .. BN.Tongue("No Vendor book.|r Your rules work at every merchant, with \"Sell now\".")))
 end
 
 -- Auto loot
@@ -447,17 +459,19 @@ local function BuildSalvage(frame)
   local salvage = {}
 
   part.salvage = salvage
-  salvage.choice = UI.Choice(whole, 8, -7, { { "all", "All affixes", 110, "Every affix that your class can have, what it does, and how good you know it." }, { "learn", "Learn from old gear", 150,
-    "Gear in your bags with affixes of rank V that you can learn." } }, function() return affixes end, function(value) affixes = value end, 21, true)
+  salvage.choice = UI.Choice(whole, 8, -7, { { "known", "Known", 84, "All affixes that you've learned, what they do, and what they can go on." }, { "unknown", "Unknown", 92,
+    "All affixes that you're still missing: where they drop, what they cost, and who has them." }, { "learn", "From old gear", 98, "Gear in your bags with affixes of rank V that you can learn." } }, function() return affixes end, function(value) affixes = value end, 21, true)
   salvage.view = BN.AffixView(whole, BN.WIDE, HIGH)
   salvage.learn = BN.LearnView(whole, BN.WIDE, HIGH)
 end
 
 local function RefreshSalvage()
   part.salvage.choice:Refresh()
-  UI.Show(part.salvage.view, affixes == "all")
+  UI.Show(part.salvage.view, affixes ~= "learn")
   UI.Show(part.salvage.learn, affixes == "learn")
-  part.salvage[affixes == "all" and "view" or "learn"]:Refresh()
+  part.salvage.choice.buttons[1]:Words(BN.Speak("Known (%d)", BN.AffixCount("known")))
+  part.salvage.choice.buttons[2]:Words(BN.Speak("Unknown (%d)", BN.AffixCount("unknown")))
+  part.salvage[affixes ~= "learn" and "view" or "learn"]:Refresh(affixes)
 end
 
 local BUILD = { board = BN.BuildBoardView, vendor = BuildVendor, loot = BuildLoot, salvage = BuildSalvage }

@@ -1222,7 +1222,7 @@ end
 
 -- is there anything on the screen that needs the mailbox? Without the game's window nobody else would close it.
 local function Seen()
-  return MailFrame and MailFrame:IsShown() or TP.Visible() or #TP.Windows() > 0 or _G.MooHerdTip and _G.MooHerdTip:IsShown() or false
+  return MailFrame and MailFrame:IsShown() or TP.Visible() or TP.IsOut("mail") or #TP.Windows() > 0 or _G.MooHerdTip and _G.MooHerdTip:IsShown() or false
 end
 
 local function Watch()
@@ -1276,8 +1276,13 @@ TP.On("MAIL_SHOW", function()
   end
 
   if TP.opt.post and not (_G.MooHerdTip and _G.MooHerdTip:IsShown()) then
-    came = came and again or not TP.Visible() and not TP.IsOut("mail")
-    TP.Go("mail")
+    if TP.IsOut("mail") or TP.opt.mailout and not TP.Shows("mail") then
+      came = came or not TP.IsOut("mail")
+      TP.PopOut("mail")
+    else
+      came = came and again or not TP.Visible() and not TP.IsOut("mail")
+      TP.Go("mail")
+    end
 
     -- nobody may stand in front of a mailbox without a window for it
     if not TP.MailShows() then
@@ -1293,9 +1298,19 @@ TP.On("MAIL_CLOSED", function()
     return
   end
 
-  local alone = came and open and TP.Current() == "mail" and not TP.IsOut("mail")
+  local alone, out = came and open and TP.Current() == "mail" and not TP.IsOut("mail"), TP.IsOut("mail")
 
-  open, came = false, false
+  open = false
+
+  -- the small bar stays for whoever can open the mailbox with it
+  if out and TP.IsSmall("mail") and TP.Owns("mail") then
+    TP.Changed()
+    return
+  elseif out and came then
+    TP.PutBack("mail")
+  end
+
+  came = false
   TP.Changed()
 
   if alone then

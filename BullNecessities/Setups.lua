@@ -267,6 +267,27 @@ function Setups.Of(name, class)
   end
 end
 
+-- The last thing that a player has told, whatever class that was with: the code, and when. nil when nothing is known.
+function Setups.Told(name)
+  local code, last
+
+  name = string.lower(name)
+
+  for _, store in ipairs({ Store(), Small() }) do
+    for _, list in pairs(store) do
+      for who, kept in pairs(type(list) == "table" and list or {}) do
+        local at = type(kept) == "table" and type(kept[2]) == "string" and string.lower(who) == name and tonumber(kept[1])
+
+        if at and at > (last or 0) then
+          code, last = kept[2], at
+        end
+      end
+    end
+  end
+
+  return code, last
+end
+
 function Setups.Count(class)
   return #Setups.List(class or BN.class)
 end

@@ -461,7 +461,7 @@ local function Shape(label, font, size, flags)
   end
 
   label.stiff = true
-  label:SetFontObject(label.base or GameFontHighlightSmall)
+  label:SetFontObject(label.base or MooSize.Font("GameFontHighlightSmall"))
 
   return false
 end
@@ -537,7 +537,7 @@ local function SetText(self, text)
   end
 
   if not Try(self.Write, self, said) then
-    self:SetFontObject(self.base or GameFontHighlightSmall)
+    self:SetFontObject(self.base or MooSize.Font("GameFontHighlightSmall"))
     Try(self.Write, self, text)
   end
 

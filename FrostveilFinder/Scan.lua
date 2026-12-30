@@ -88,7 +88,7 @@ local function Build()
   button:SetHeight(24)
   button:SetFrameStrata("HIGH")
   button:SetAttribute("type", "macro")
-  button.text = button:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  button.text = MooSize.Text(button, "GameFontNormal")
   button.text:SetPoint("CENTER")
   FF.Background(button, 0.9)
 

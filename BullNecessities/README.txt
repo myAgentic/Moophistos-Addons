@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.4 Beta
+Bull Necessities by Moophisto 1.5.5 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -21,11 +21,102 @@ Professions    all recipes, one queue, the materials out of your banks, and what
 Moophisto's Tradesman Panel   buying, selling, tomes, the player market, mail, Moo's Piggy Bank and DP trades
 Dungeon Lockout Countdown   a timer on your screen for the ten dungeons an hour, and when the next one lets you in
 Cowsino For Moogenerates    kills the time until then: a casino floor with everybody else, for free cowpies. Can be switched off
+Raid Lockouts  which raid bosses each of your characters has looted this week
+Moo's Meter    who does how much damage, and which of your Echoes carry you. With a clean test of your DPS
+ElvUI          a switch for it, texts for its bars, and Torment on its frames
 Moo's Stable   your mounts and companions, where the missing ones come from, and your prestige
 
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.5 BETA
+
+Dungeons and leveling
+- Reset after a clear: as soon as every boss of a dungeon is dead and you've left it, all instances are reset, so you get a new one the next
+  time you walk in. A bar says it before, with a No. It keeps trying until all of them are new, also while somebody is still in there, and
+  says which one is still full. When another dungeon isn't done yet it waits for your click, because that one starts over, too.
+  /bull instances does it at any time, and so does "Reset all instances" in the timer's right-click menu.
+- Auto target in dungeons below level 80: when an attack key of yours has no living target, it takes the nearest enemy first. The game
+  doesn't let an addon target anybody, so it's still your key that does it. Keys with a heal on them stay as they are. When a boss is close
+  a note comes up, and a click on it targets him. /bull scan and a name looks out for anybody else. At level 80 there's a tick of its own
+  for it, and that one is off.
+- Every queue that you start is on the Torment that you're on right now. The raid finder follows it now, too, because on its own it's on
+  Normal after every login. When you pick another one in Ebonhold's window yourself, it counts for that queue, and afterwards yours is back.
+- The map over the screen has one set route for each dungeon now, from the door to the last boss. It follows the corridors instead of going
+  through walls, shows the stairs and lifts, and learns from your steps where Ebonhold has changed a dungeon. The empty picture around the
+  rooms is cut away.
+- Moovelong doesn't lead over mountains any more: without flying it follows the roads of Kalimdor and the Eastern Kingdoms.
+- Uldaman stays open after Archaedas for the quest of the discs, which is worth a lot, and it talks to the keeper for you. The rest of it is
+  only talking, in Ironforge. "Leave without it" goes on at once.
+- The Ring of Blood in Nagrand says that both twins have to die, although your quest is complete after one. Splithoof Hold in Thousand
+  Needles is a place to level now, with a lot of creatures close together.
+- The call board has a tick for taking everything from its page "Other" by itself.
+
+Prestige, and after level 80
+- A guide by Redox for farming after level 80, with your own numbers in it: when the Endless steps of the ash tree open, how far the 16th
+  prestige is, dungeons and portals, when raids are worth it, and what the next ten ranks of Endless Harvest cost. At the top it says what to
+  do right now, and one click leads you to the places for the slayer achievements. It's the other side of Moovelong's page, or /bull after.
+- A table of all 75 prestiges: the ashes that each one takes, how many Soul Shards make one Soul Essence, the most that you get out of it, and
+  how much you still need until then. Type in other numbers to see what would be. It's on the page Prestige, or /bull prestige table.
+
+Echoes, talents and affixes
+- The Echo picker, a small window next to the cards. "Takes them" does it for you like before. "Shows me" leaves the choice to you and says
+  which card is best for your build, and why, on Ebonhold's own cards, too. It has what's still missing, and it hunts for it with orbs: for
+  everything, or only for those that you click, with as many orbs as you allow. It stops as soon as you have them. With a tick the space
+  bar takes the golden card. Coming from EchoPicker? One click makes a build out of your lists. /bull picker opens it.
+- "Move 30 talent points?" is asked once for each build, and not again and again. When Ebonhold says no, you see why, and what to do.
+- Affixes have a library: "Known" is what you've learned, "Unknown" is what's missing, with where it drops, what it costs and who has it.
+- "Their build" in Moo Chat also works with players that a hidden whisper doesn't reach, like somebody on a very different Torment. Then the
+  question goes through the hidden channel. When their addon is too old for that, others say what they know, and the window says how old it is.
+
+Moo's Meter, a damage meter made for Ebonhold
+- Damage, DPS, healing, damage taken, deaths and kicks for your whole group, fight by fight, each with its Torment. The game only names what
+  an Echo sets off. Here that counts for the Echo, so you see which of them carry you, and the same goes for affixes.
+- "Test my DPS" is a clean test at a training dummy: it begins with your first blow, ends to the second, only counts your own damage, and
+  says how much better you are than the last time.
+- One click puts a result into any chat. The bars on the screen come up in dungeons and raids, unless you have another meter.
+
+Raid Lockouts
+- Which raid bosses each of your characters has looted this week, all of them next to each other, and when it all starts over. The padlock
+  at the right end of the dungeon timer opens it, too.
+
+Moo Chat and the Cowsino
+- Emojis: 32 little taurens for :) ;) =P XD and many more, with a list to click them. They show up in the game's own chat, too, if you like.
+- Share your macros: the button with the open book has your build and now your macros, too, and dragging one onto the line does the same.
+  The others see a link, read the whole text first, and add it with one click. What runs code is marked in red. For players without this
+  addon its text goes into the line instead. /bull macros opens the list.
+- A name of your own for somebody whose talk goes on with all characters.
+- A message no longer waits "until somebody is online" while they are, only on another Torment or in a loading screen.
+- Mouse over a player, and the tooltip says whether they use this addon, and which version.
+- The Cowsino has a list of everybody who's in there and what they're at. Whoever has closed the window has a small sleeping screen above
+  the head, on the floor, at the games and at the poker table.
+- The leaderboard goes by net winnings now: what you've won at the tables, less what you've lost there. Gifts, dungeons and what's borrowed
+  don't count. Everybody begins at zero with this version. Moophisto can start a contest, and its tab says until when and for what.
+- "Biggest Moogenerates": whoever gets cowpies from Moophisto, or pays some back, is on everybody's list within a minute. That could take
+  20 minutes before, and whoever logged out until then wasn't on it at all.
+
+Bars, windows, and other addons
+- A bar with your professions, and with Disenchant, Prospecting and Milling. It's off at first: /bull tradebar shows it.
+- The tab for mounts on the small bar opens your collections. A right-click gets on a mount that you like.
+- The two gryphons at the game's action bar are gone. A tick in the settings brings them back.
+- Vendors: with some setups no window came up at all. Now there's always one.
+- Toolbelt, Vendor: two small lists next to "Sell by itself". One says from how many things on it sells, or only with nearly full bags. The
+  other one says how long it waits for your No, from "at once" to ten seconds. It's two seconds now, it was four. Loot that comes a few
+  seconds after a fight counts, too.
+- Moomog has Ebonhold's Tormented sets among the full sets.
+- ElvUI: everything works next to it now. The bank opens in one window and not in two, all of our windows keep their letters, Moo Chat can
+  take the place of its chat, and auto target knows its bars. The new page ElvUI switches it on and off, has eight texts for its bars, like
+  your Torment, your Soul Ashes and the dungeon lockout, and puts the Torment of other players onto its frames. ElvUI itself isn't in here,
+  it belongs to its own makers. EbonForge installs it.
+- When something breaks, a small note says so, never during a fight. A click on it, or "Ideas or bugs?", makes a text with everything that
+  Moophisto needs to fix it: the error, your versions, and which other addons are on. Copy it into Discord. It has no chat, no names of
+  players and nothing about your account in it. A page that breaks says so, too, and leads to Ebonhold's own window meanwhile.
+- French, German and Spanish: some last words on the page Toolbelt that were still in English.
+
+Moophisto's Tradesman Panel 1.5.9 has a lot of new things, too: sorting all of your banks, a mail window of its own, trade goods in the
+amounts that call board contracts ask for, and an auction house that stays open while you quest. Its own README has all of it.
 
 
 NEW IN 1.5.4 BETA
@@ -81,8 +172,8 @@ NEW IN 1.5.0 BETA
 - What he gives you goes on your tab with him. Every 15,000 that you owe him make you a level more of a Moogenerate, with a title below your
   name that everybody sees. Pay it back, and you're out of it again. All of this is only for fun: there's no gold in it anywhere, and nobody
   can buy, sell or trade cowpies.
-- Leaderboard: who has the most cowpies, with the first three on a podium, who had the biggest win, and who owes Moophisto the most. What's
-  borrowed doesn't count.
+- Leaderboard: who has won the most at the tables, all losses taken off, with the first three on a podium, who had the biggest win, and who
+  owes Moophisto the most. Gifts, what dungeons pay and what's borrowed don't count.
 - Wild cards at the poker table: one to three of the cows there are quite mad now. Mad Maddie goes all in without a look at her cards,
   Moojito has had one too many, Count Brisket takes every raise as an insult, Mrrgl is a murloc and bets like one, Fizzle asks his die, and
   Bony Tony never folds. They say what they think, and they take it badly when they lose.
@@ -304,7 +395,8 @@ Yes. In the game's key bindings you can set a key for Yes and one for No.
 
 A No counts: a contract that you've refused or given up stays away, and doesn't come back a minute later. /bull stop stops everything.
 
-It never fights, walks or targets for you, never spends gold without asking, and never offers your ashes.
+It never fights or walks for you, never spends gold without asking, and never offers your ashes. In a dungeon below level 80 an attack key
+of yours takes the nearest enemy when you have no target, but nothing happens without your key.
 
 
 THE POINTER
@@ -376,8 +468,9 @@ that shows the game's or Ebonhold's own window, and the first page of the settin
   who don't have this addon you see what others have seen or told. "Follow this build" plays what they play. It also finds players, whispers,
   invites, and changes notes and ranks. /bull friends, /bull guild.
 - Moomog. Pick a place, click a look to try it on, drag the character to turn it around. The button says what all changes cost together.
-  "Whole sets" has the armor sets of the game, and a click puts all of one on. "Save what you see as a set" keeps your own ones under a name,
-  up to 60, for all of your characters. /bull moomog.
+  "Whole sets" has the armor sets of the game, and a click puts all of one on. The red ones are Ebonhold's Tormented sets: hold your mouse
+  over one, and it says which raid brings it. "Save what you see as a set" keeps your own ones under a name, up to 60, for all of your
+  characters. /bull moomog.
 - My Echoes: what you have in this life, how far your build is, every Echo of your class, and your loadouts. Click one to see each of its
   qualities, to lock it for your next life, to put it on your build, or to swap or upgrade it with orbs. /bull mine.
 - Ash tree: whole branches with one round end each. A click on the end picks everything that's missing on it, a click in the list next to the
@@ -388,7 +481,7 @@ that shows the game's or Ebonhold's own window, and the first page of the settin
   Marks of Torment. "Ask for affixes" writes to the world chat or your guild for the ones that your build wants and you don't know. Somebody
   who knows one can engrave it on a BoE of yours for 200g, you take it out again for 1,000g, and then you know it, too. When a player
   offers one already, his name and price stand next to it. "Sell mine" offers all of your own to the others. /bull anvil.
-- Prestige: your rank, what the next one brings, what to do before, and what stays. A tick buys your skill tree back afterwards. It's a tab of
+- Prestige: your rank, what the next one brings, what to do before, what stays, and a table of all 75 of them with what's still missing. A tick buys your skill tree back afterwards. It's a tab of
   Moo's Stable, next to your mounts and companions. /bull prestige.
 
 
@@ -609,15 +702,17 @@ TOOLBELT
 - "Vendor" says what gets sold: only junk, junk and old gear, all gear up to blue, or whatever you choose. The list at the right shows
   what would go right now and what it brings. A click puts something on the list "Never", a right-click on "Always". The rules work with
   every merchant, and with the Vendor book from anywhere. With the tick "Sell by itself" it sells while you fight or right after it, when
-  eight things have come together, and whenever your bags are nearly full, also without a fight. You see it four seconds before, with a No.
+  as many things have come together as you want, and whenever your bags are nearly full, also without a fight. A bar says it before, with a No.
   Should the server buy nothing during a fight, it notices that and waits for the end. The tick next to it leaves only full bags as a reason. Never while your mail, a bank, a trade, the auction house or a merchant is open. It repairs, too.
 - "Auto loot" is for Scavenger's Eye: for each quality leave, take, disenchant or destroy, and which kinds of things. Before it destroys
   anything better than gray it asks.
-- "Affixes" has two lists. "All affixes" is what your class can have, with your rank, dropdowns and a search, "Enhance" for the gear
-  that you wear, and "Buy V" for what you don't know yet. "Learn from old gear" shows the gear in your bags that has an affix, whether you
-  know it already, and what the thing brings
-  at the auction house. Learning an affix destroys the item, so it always asks first, with the names of everything that would go, eight at
-  once at most. What's in one of the game's equipment sets is never in the big button.
+- "Affixes" is your library, in two tabs. "Known" has every affix that you've learned, with your rank, where you wear it, and "Enhance" for
+  the gear that you wear. "Unknown" has all that you're still missing: where they drop, what rank V costs at the auction house, which of
+  your other characters knows it, "Buy V", the way there, and "Ask for it" for the world chat or your guild. A gold dot marks what your
+  build wants. Dropdowns pick a class and a kind, and the search looks through all of them.
+- "From old gear" shows the gear in your bags that has an affix, whether you know it already, and what the thing brings at the auction
+  house. Learning an affix destroys the item, so it always asks first, with the names of everything that would go, eight at once at most.
+  What's in one of the game's equipment sets is never in the big button.
 - Four ticks save things for good: one for Ebonhold's own items, like Tormented Cloth and tomes, one for materials that contracts can ask
   for, like linen, wool, silk, leather, ore and herbs, one for BoEs, blue or better: gear that binds when it's equipped and that nobody has
   equipped yet, and one for good gear: upgrades, affixes of rank V that you don't know yet, and what the auction house pays three times as
@@ -735,7 +830,7 @@ DUNGEON LOCKOUT COUNTDOWN, AND COWSINO FOR MOOGENERATES
 - The Cowsino: /bull casino, or the note after the tenth dungeon. The big clock at the top is the same timer. "To the dungeons" closes the
   page and goes on. In a dungeon or in a fight nothing ever comes up.
 - The floor: click to walk, click a table to play, the mouse wheel zooms, and the right mouse button pulls the picture. The bar has milk,
-  the jukebox music, the shop is in the upper left corner, and the three with the most cowpies stand on the podium. Players have white
+  the jukebox music, the shop is in the upper left corner, and the three who have won the most stand on the podium. Players have white
   names, those of the house green ones.
 - Chat: "Everybody" is for the whole Cowsino, and each game has a chat of its own for those who are there. Nothing of it shows up in your
   normal chat. /wave, /dance, /laugh and the other emotes work in there, too.
@@ -756,6 +851,37 @@ DUNGEON LOCKOUT COUNTDOWN, AND COWSINO FOR MOOGENERATES
   somebody who can program could still give himself what he wants. He'd only fool himself, and Moophisto can take him off the leaderboard.
 - While its window is open it uses one more hidden chat channel, MooCowsino, and leaves it again after you close it. The game only allows
   ten channels. When you're in ten already it says so, and you play without seeing the others.
+
+
+RAID LOCKOUTS
+
+- On Ebonhold raids have no ID. You can go along with any group at any time, but each of your characters gets the loot of each boss only once
+  a week. The page has all of your characters next to each other, and the top line says when it all starts over.
+- A number says how many bosses of a raid are looted. Green: none yet. Orange: some of them. Gray: all of them. With your mouse over it you
+  see which ones.
+- A character is on the list after its first login with this addon, from level 80 on. A right-click takes a deleted one off.
+
+
+MOO'S METER
+
+- Fights: everybody in your group, the longest bar on top. A click on somebody shows where it comes from: own skills, Echoes, affixes, pets.
+  For yourself it knows your Echoes, for others it does when they have this addon, too.
+- The last 14 fights stay, and the last 14 against bosses. The sum of all begins at zero in every new dungeon.
+- Bars on the screen: in dungeons and raids, always, or never. Pull at the corner for more of them. A click on a bar shows that player's
+  sources, a right-click goes back. /bull meter shows or hides them.
+- Test my DPS: go to a training dummy, pick how long, press Start and hit it. Your tests stay on the list, so you see what a new Echo or
+  affix has brought. It says when somebody else's buff was on you. /bull dps begins one, /bull dps 180 one of three minutes.
+- Share puts it into party, raid, guild or a whisper, and one line into the world chat. Those lines are in English.
+
+
+ELVUI
+
+- ElvUI belongs to its own makers, so it isn't in this addon. EbonForge has it in its list as ElvUI_Ebonhold. When it's installed the page
+  switches it on and off, and the game loads its interface again for that.
+- Eight texts for its bars: your Torment, Soul Ashes, Soul Shards, orbs, Soul Essence, the dungeon lockout, your build and your DPS. Pick a
+  place for each of them, or let one click put the best three below its right chat. What stood there before comes back when you take them
+  away. Other bars that know LibDataBroker can show them, too.
+- Torment and prestige stand on its frames for your target, your focus and your group, as soon as they're known.
 
 
 MOO'S STABLE
@@ -821,6 +947,10 @@ COMMANDS
 /bull show         the pointer, or not.  /bull arrow  an arrow instead of Moophisto,  /bull reset  puts it into the middle
 /bull where        where you are and where Moophisto points. If he ever points the wrong way, send Moophisto that line.
 /bull bell         Moophisto's last messages
+/bull picker       the Echo picker,  /bull meter  the bars of the damage meter,  /bull dps  a clean test of your own damage
+/bull instances    resets all instances, and tries until it has worked
+/bull scan Hogger  a note as soon as somebody with that name is close. The same line again takes it off
+/bull raids        which raid bosses each of your characters has looted,  /bull tradebar  the bar with your professions
 /bull timer        the timer for your ten dungeons an hour
 /bull casino       the Cowsino,  /bull casino poker  goes right to the poker table. /cowsino does the same
 /bull dalaran      takes you to Dalaran with its waystone, like Ctrl-T
@@ -832,10 +962,12 @@ CONTRIBUTORS
 
 Alandessa: goals for the skill tree (from CherryPicker), and in Moophisto's Tradesman Panel cooldowns, prospecting, opening prisms and
 transmuting in several steps (from TransmuteHelper and IcyPrismHelper).
+Redox: the guide for farming after level 80.
 
 
 LICENSE
 
 GNU General Public License, version 2. See LICENSE.txt. The places of creatures, doors and quests come from AzerothCore's database (GNU GPL
-v2). The English words that Moo Chat knows are from SCOWL by Kevin Atkinson, his notice is in Data/Spelling.lua. Fan-made, not affiliated
+v2). The dungeon routes were worked out from the travel nodes of mod-playerbots, another part of AzerothCore's world (GNU GPL v2): thanks to
+everybody who has walked them. The English words that Moo Chat knows are from SCOWL by Kevin Atkinson, his notice is in Data/Spelling.lua. Fan-made, not affiliated
 with Project Ebonhold or Blizzard Entertainment.

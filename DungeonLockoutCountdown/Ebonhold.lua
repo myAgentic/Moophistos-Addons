@@ -80,6 +80,7 @@ local PREFIX = "AAM0x9"
 local pieces = {}
 local hour, bonus                       -- the dungeons of your account in the last hour, and what the finder still has for you
 local level, most                       -- the Torment that the dungeon finder is on, as a tier, and the highest one that it takes from you
+local raiding                           -- the raid finder: 0 nothing, 1 you wait for a raid, 2 it has invited you, 3 you're in a raid that it has made
 local enteredAt = 0
 local bosses                            -- of the dungeon that you're in, as the server says them: { place = its name, cleared, { name, dead }, ... }
 
@@ -118,6 +119,10 @@ local READ = {
       bonus = { day = day == "0", week = week == "0" }
       BN.Changed()
     end
+  end,
+  -- "1|603|11|2|3|9|14|...": the first number says where you are with the raid finder
+  ["1259"] = function(text)
+    raiding = tonumber(match(text, "^(%d+)")) or raiding
   end,
   -- "OK,11": the finder is on that tier from now on. "FAIL,why". Your own question has the same number, and that's only the tier.
   ["1251"] = function(text)
@@ -360,6 +365,10 @@ end
 -- the tier that the dungeon finder is on, 1 is Normal, and the highest one that it takes from you. nil when it isn't known.
 function BN.FinderLevel()
   return level, most
+end
+
+function BN.RaidQueue()
+  return raiding
 end
 
 -- what the first run with the finder still brings at level 80: ten times the orbs today, and a cache this week. Both false when it isn't known.

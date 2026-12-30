@@ -75,13 +75,18 @@ local function Read(hex)
 
   -- and how much room there is: a line of ten bytes for each bag in it, the last one is its size
   if kind == 0 then
-    local room = 0
+    local room, shelves = 0, {}
 
     for index = 0, bags - 1 do
-      room = room + (Long(hex, 9 + index * 20) ~= 0 and Byte(hex, 25 + index * 20) or 0)
+      local bag, size = Long(hex, 9 + index * 20), Byte(hex, 25 + index * 20)
+
+      if bag ~= 0 then
+        room = room + size
+        shelves[Byte(hex, 7 + index * 20)] = { id = bag, size = size }
+      end
     end
 
-    TP.SaveRoom(shown, room)
+    TP.SaveRoom(shown, room, shelves)
   end
 
   local copper = 0
@@ -171,6 +176,13 @@ function TP.MoveGold(put, copper, done)
   end)
 end
 
+-- so little that it's time to fill it up, in copper: never more than what it keeps
+function TP.FillAt()
+  local keep = TP.me.keep or TP.opt.keep
+
+  return min(keep, TP.opt.fillat or keep) * 10000
+end
+
 -- What should go in (more than 0) or come out (less than 0) so that this character has what you want it to keep
 function TP.Surplus()
   return GetMoney() - TP.Keep()
@@ -193,7 +205,7 @@ local function Level(asked, done)
     return asked
   elseif more >= LEAST and (asked or TP.opt.deposit) then
     TP.MoveGold(true, more, Moved)
-  elseif more <= -LEAST and (bank.gold or 0) >= LEAST and (asked or TP.opt.fill) then
+  elseif more <= -LEAST and (bank.gold or 0) >= LEAST and (asked or TP.opt.fill and GetMoney() < TP.FillAt()) then
     TP.MoveGold(false, -more, Moved)
   elseif asked then
     done(false, more < 0 and "Moo's Piggy Bank has nothing to give." or "This character already has what you want it to keep.")
@@ -232,11 +244,52 @@ function TP.Settle()
   end
 end
 
+-- the same for this visit once more, after the rules have changed
+function TP.SettleAgain()
+  settled = false
+  TP.Settle()
+end
+
 -- The bank's own window doesn't come up as long as it doesn't hear that a bank has opened. An addon for bags may have done the same to it for
 -- good, and then it has to stay like that.
 local hushed = false
 
+-- ElvUI has a window of its own for the bank, which would come up together with this one. It's kept from doing that in the same places as the game's.
+local quiet = false
+local theirs                            -- { bags = the part of ElvUI that looks after bags, open = its own way to open the bank }
+
+local function Theirs()
+  local core = type(_G.ElvUI) == "table" and _G.ElvUI[1]
+  local ok, bags = pcall(function() return type(core) == "table" and core:GetModule("Bags", true) end)
+
+  if theirs or not ok or type(bags) ~= "table" or type(bags.OpenBank) ~= "function" then
+    return
+  end
+
+  local show, shut = bags.OpenBank, bags.CloseBank
+
+  theirs = { bags = bags, open = show }
+
+  bags.OpenBank = function(...)
+    if not quiet then
+      return show(...)
+    end
+  end
+
+  -- when its bank wasn't up there's nothing to close, and your bags stay open
+  if type(shut) == "function" then
+    bags.CloseBank = function(self, ...)
+      if type(self) ~= "table" or type(self.BankFrame) ~= "table" or self.BankFrame:IsShown() then
+        return shut(self, ...)
+      end
+    end
+  end
+end
+
 local function Hush(on)
+  quiet = on and true or false
+  Theirs()
+
   if not BankFrame then
     return
   elseif on and BankFrame:IsEventRegistered("BANKFRAME_OPENED") then
@@ -257,7 +310,9 @@ end
 
 -- the game's window after all, for bags in the bank and more room
 function TP.GameBank()
-  if BankFrame and open then
+  if open and theirs and type(theirs.bags.BagFrame) == "table" then
+    TP.Safe(theirs.open, theirs.bags)
+  elseif BankFrame and open then
     if type(BankFrame_OnEvent) == "function" then
       TP.Safe(BankFrame_OnEvent, BankFrame, "BANKFRAME_OPENED")
     end

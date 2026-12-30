@@ -120,7 +120,7 @@ end
 
 -- the macro for your click on the button: the next one of them, or nil while the last one is still going on
 function Dust.Macro()
-  if UnitCastingInfo("player") or LootFrame and LootFrame:IsShown() or UnitAffectingCombat("player") or GetTime() - clickedAt < BEGINS then
+  if UnitCastingInfo("player") or (GetNumLootItems() or 0) > 0 or UnitAffectingCombat("player") or GetTime() - clickedAt < BEGINS then
     return nil
   end
 

@@ -36,6 +36,38 @@ function Blackjack.Sum()
   return sum
 end
 
+-- how a hand ends against these cards of Moophisto's, and what it brings
+local function Ends(hand, dealer)
+  local sum, his = Cards.Sum(hand.cards), Cards.Sum(dealer)
+  local own, natural = Cards.Blackjack(hand.cards) and not hand.split, Cards.Blackjack(dealer)
+  local result = hand.result or own and (natural and "push" or "blackjack") or natural and "lose" or (his > 21 or sum > his) and "win" or sum == his and "push" or "lose"
+
+  return result, result == "blackjack" and floor(hand.bet * 2.5) or result == "win" and hand.bet * 2 or result == "push" and hand.bet or 0
+end
+
+-- Whoever leaves in the middle of a hand stands on what he has. Moophisto's cards are the next ones of the stack then, so nobody gets a better hand by leaving.
+local function Leaves()
+  local his, at, alive, back = {}, #stack, false, 0
+
+  for index, card in ipairs(Blackjack.dealer) do
+    his[index] = card
+  end
+
+  for _, hand in ipairs(Blackjack.hands) do
+    alive = alive or not hand.result
+  end
+
+  while alive and Cards.Sum(his) < STANDS do
+    his[#his + 1], at = stack[at], at - 1
+  end
+
+  for _, hand in ipairs(Blackjack.hands) do
+    back = back + select(2, Ends(hand, his))
+  end
+
+  BN.Casino.Owe("blackjack", back, Blackjack.Sum())
+end
+
 -- everybody has what he wants: Moophisto plays, and it's counted
 local function Finish()
   local alive, back = false, 0
@@ -48,18 +80,8 @@ local function Finish()
     Blackjack.dealer[#Blackjack.dealer + 1] = Draw()
   end
 
-  local his = Cards.Sum(Blackjack.dealer)
-  local natural = Cards.Blackjack(Blackjack.dealer)
-
   for _, hand in ipairs(Blackjack.hands) do
-    local sum = Cards.Sum(hand.cards)
-    local own = Cards.Blackjack(hand.cards) and not hand.split
-
-    if not hand.result then
-      hand.result = own and (natural and "push" or "blackjack") or natural and "lose" or (his > 21 or sum > his) and "win" or sum == his and "push" or "lose"
-    end
-
-    hand.back = hand.result == "blackjack" and floor(hand.bet * 2.5) or hand.result == "win" and hand.bet * 2 or hand.result == "push" and hand.bet or 0
+    hand.result, hand.back = Ends(hand, Blackjack.dealer)
     back = back + hand.back
   end
 
@@ -72,6 +94,7 @@ local function Next()
   for index, hand in ipairs(Blackjack.hands) do
     if not hand.done then
       Blackjack.at = index
+      Leaves()
 
       return
     end
@@ -86,7 +109,6 @@ function Blackjack.Deal(bet)
     return false
   end
 
-  BN.Casino.Owe("blackjack", bet)
   Blackjack.hands = { { cards = { Draw() }, bet = bet } }
   Blackjack.dealer = { Draw() }
   Blackjack.hands[1].cards[2] = Draw()
@@ -96,6 +118,8 @@ function Blackjack.Deal(bet)
   -- he looks under his card when the open one makes a blackjack possible
   if Cards.Blackjack(Blackjack.hands[1].cards) or Cards.Blackjack(Blackjack.dealer) then
     Finish()
+  else
+    Leaves()
   end
 
   return true
@@ -127,6 +151,8 @@ function Blackjack.Hit()
 
     if hand.done then
       Next()
+    else
+      Leaves()
     end
   end
 end
@@ -156,7 +182,6 @@ function Blackjack.Double()
 
   if hand and BN.Casino.Stake(hand.bet) then
     hand.bet, hand.doubled = hand.bet * 2, true
-    BN.Casino.Owe("blackjack", Blackjack.Sum())
     hand.cards[3] = Draw()
     hand.done = true
     hand.result = Cards.Sum(hand.cards) > 21 and "bust" or nil
@@ -178,7 +203,6 @@ function Blackjack.Split()
     local aces = Cards.Rank(hand.cards[1]) == 1
 
     Blackjack.hands = { { cards = { hand.cards[1], Draw() }, bet = hand.bet, split = true }, { cards = { hand.cards[2], Draw() }, bet = hand.bet, split = true } }
-    BN.Casino.Owe("blackjack", Blackjack.Sum())
 
     for _, one in ipairs(Blackjack.hands) do
       one.done = aces or Cards.Sum(one.cards) == 21

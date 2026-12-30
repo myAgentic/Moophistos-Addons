@@ -137,6 +137,7 @@ end
 -- the queue on the page Professions needs it.
 local function Left(name)
   local ware = TP.me.wares[name]
+  local own
 
   if ware.craft then
     return TP.QueueWants(name) and ware.want - ware.got or 0
@@ -147,11 +148,11 @@ local function Left(name)
 
   for _, item in ipairs(items) do
     if item.name == name then
-      missing = item.missing
+      missing, own = item.missing, item
     end
   end
 
-  return min(ware.want - ware.got, missing)
+  return min(ware.want - ware.got, missing), own
 end
 
 -- A no counts for everything that isn't cheaper. Otherwise the next seller would ring right away, and then the one after that.
@@ -178,17 +179,40 @@ end
 
 -- the cheapest auction that fits, or nil
 local function Pick(job, rows)
-  local most, left
+  local most, left, item
+  local ware = job.ware and TP.me.wares[job.ware]
 
   if job.item then
     most, left = TP.me.lasso[job.item], 1
-  elseif TP.me.wares[job.ware] then
-    most, left = TP.me.wares[job.ware].most, Left(job.ware)
+  elseif ware then
+    most = ware.most
+    left, item = Left(job.ware)
+  end
+
+  local function Fits(row)
+    return not row.mine and not Refused(job, row) and (job.item or row.name == job.ware)
+  end
+
+  -- For a contract only whole turn-ins count: with 8 of 10 it waits until the other two are there, too. All that fits is added up before anything gets bought.
+  if ware and item and item.contract and TP.opt.wholeonly and left > 0 then
+    local there, after = 0, nil
+
+    for _, row in ipairs(rows) do
+      if Fits(row) and row.buyout <= most * min(row.count, left) then
+        there = there + row.count
+      end
+    end
+
+    local whole
+
+    whole, after = TP.WholeTurns(item, there)
+    ware.short = whole == 0 and there > 0 and after and { there = there, need = after } or nil
+    left = min(left, whole)
   end
 
   for _, row in ipairs(most and left > 0 and rows or {}) do
     -- a bigger stack is fine, as long as all of it costs no more than the missing pieces may
-    if not row.mine and not Refused(job, row) and (job.item or row.name == job.ware) and row.buyout <= most * min(row.count, left) then
+    if Fits(row) and row.buyout <= most * min(row.count, left) then
       return row
     end
   end

@@ -35,6 +35,9 @@ local DEFAULTS = {
   modules = true,                       -- the bar with a tab for every module
   modfold = false,                      -- folded up
   modway = "left",
+  tradebar = false,                     -- the bar with your professions
+  tradefold = false,
+  tradeway = "right",
   barlook = "moo",                      -- how the bars look: "moo" with pictures, "plain" with simple icons, "text" with words
   purse = true,                         -- the small bar with ashes, shards, orbs and essence
   purseup = false,                      -- one below the other
@@ -67,6 +70,8 @@ local DEFAULTS = {
   savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
   autosell = false,                     -- the vendor's list gets sold by itself, with a bar and a No
   sellfull = false,                     -- only when your bags are nearly full
+  sellmany = 8,                         -- or as soon as so many things have come together
+  sellwait = 2,                         -- seconds that you have to say no. With 0 it sells at once
   winsize = 100,                        -- how big windows are that have no size of their own, in percent
   barsize = 100,                        -- the same for the two bars
   scale = 100,                          -- its size in percent
@@ -75,7 +80,9 @@ local DEFAULTS = {
   over = false,                         -- show it
   overworld = false,                    -- also out in the world, and not only in dungeons and raids
   overmini = true,                      -- the minimap goes away meanwhile
-  overroute = true,                     -- with the way to the nearest boss
+  overroute = true,                     -- with the way to the next boss
+  overtour = true,                      -- and from there to all the others, as a thin line
+  overcut = true,                       -- only the rooms and corridors of a dungeon, without the empty picture around them
   overalpha = 30, oversize = 241, overzoom = 130,  -- in percent, the way Moophisto plays with it. It's smaller on a screen where that wouldn't fit.
   overshape = 1.92,                     -- how much wider than high it is
   overlock = false,                     -- nothing on it to move it or to change its size
@@ -83,12 +90,17 @@ local DEFAULTS = {
   overbig = false,                      -- and the first size, which was small?
   sound = true,                         -- a sound when the hand goes on to the next place
   ask = false,                          -- whatever it does for you waits for your click
+  resetleft = false,                    -- also after a dungeon that isn't done
+  aim = true,                           -- auto target and the scan for bosses in dungeons below level 80, see Aim.lua and Spotter.lua
+  aimtop = false,                       -- the same at level 80
+  reset = true,                         -- all instances are reset by itself once every boss of a dungeon is dead and you've left it
   -- Moo's Routes
   again = true,                         -- take a contract again until its tally is full
   board = true,                         -- turn in and take by itself at a board
   claim = true,                         -- turn in whatever is done, also when nothing is on
   raids = true,                         -- take the daily and weekly contracts for a raid by itself, once you're in it
   dungeons = true,                      -- and those for dungeons
+  other = false,                        -- and everything on the board's page "Other", wherever you are
   once = true,                          -- ask before the ones that work once for the whole account, like those for a Torment
   outgrown = 40,                        -- leave out contracts that pay less than this many percent because you're past their level
   forty = false,                        -- has the first number for that, 60, been put away?
@@ -117,6 +129,10 @@ local DEFAULTS = {
   -- By the Tomes
   ear = true,                           -- listen to what other players tell each other about their builds
   echoes = true,                        -- take the Echoes of the build that you follow
+  elvframes = true,                     -- Torment and prestige on the frames of ElvUI, see Elv.lua
+  picks = "show",                       -- while Echoes aren't taken for you: "show" says which one is best, "off" says nothing, see Picker.lua
+  pickerwin = true,                     -- the picker's window comes up by itself when a choice is yours
+  pickspace = false,                    -- the space bar takes the best one then
   grace = 0,                            -- seconds that you have to say no before an Echo is taken. With 0 it's taken at once
   bell = true,                          -- a small note when Moophisto has a message for everybody
   got = true,                           -- a small popup for each Echo of your build that you get
@@ -126,6 +142,7 @@ local DEFAULTS = {
   timeridle = false,                    -- also when there was none in the last hour
   timernote = true,                     -- a small note says when the next one is free
   timerlock = false,                    -- it can't be moved
+  timerraids = true,                    -- with a button for the raid lockouts of all characters
   casinooffer = true,                   -- after the last dungeon of an hour a small note offers the Cowsino
   casinosound = true,                   -- cowpies and cards can be heard there
   petalong = false,                     -- one of your companions comes along by itself
@@ -150,8 +167,15 @@ local DEFAULTS = {
   chatgroups = true,                    -- guild, group, raid and world chat, too
   chatworld = true,                     -- the world chat is in the tab "Main", too, and not only in its own
   chatenter = true,                     -- Enter writes in here, in the talk that you had last
+  nogryphons = true,                    -- the two at the ends of the game's action bar are hidden, see Gryphons.lua
+  emojis = true,                        -- little taurens for :) ;) =P and the like, see Emojis.lua
+  emojisgame = true,                    -- in the game's own chat, too
   chatall = false,                      -- talks with players who have this addon, too, go on by themselves with all characters of both, see People.lua
   chatonly = false,                     -- the game's own chat is hidden, this one takes its place
+  -- Moo's Meter
+  meterbars = "auto",                   -- "auto" = in dungeons and raids, when there's no other meter, "on", or "off"
+  metermode = "damage",                 -- what the bars show, see Meter.MODES
+  meterfresh = true,                    -- the sum begins at zero in every new dungeon
   -- the Toolbelt
   belt = true,                          -- its page takes the place of Ebonhold's own two windows
 }
@@ -160,22 +184,34 @@ BN.DEFAULTS = DEFAULTS
 
 local failed = {}
 
--- an error, for the game's own window and for "Ideas or bugs?". Each one only once.
+-- an error, for the game's own window (each one only once) and for "Ideas or bugs?" (which counts them)
 local function Trouble(problem)
+  if MooHerd then
+    MooHerd:Trouble(BN.LETTER, problem)
+  end
+
   if not failed[problem] then
     failed[problem] = true
-
-    if MooHerd then
-      MooHerd:Trouble(BN.LETTER, problem)
-    end
-
     geterrorhandler()(problem)
   end
 end
 
--- An error in one part must not stop the others, and the game should still show it.
+-- An error in one part must not stop the others, and the game should still show it. The way to an error is only there as long as it's happening, so Report.lua looks at it right then. The game's xpcall can't hand
+-- anything on, that's what the hand is for.
+local task, many, hand = nil, 0, {}
+
+local function Go()
+  return task(unpack(hand, 1, many))
+end
+
 local function Safe(run, ...)
-  local ok, problem = pcall(run, ...)
+  task, many = run, select("#", ...)
+
+  for index = 1, many do
+    hand[index] = (select(index, ...))
+  end
+
+  local ok, problem = xpcall(Go, MooHerd and MooHerd.Catch or tostring)
 
   if not ok then
     Trouble(problem)
@@ -185,6 +221,32 @@ local function Safe(run, ...)
 end
 
 BN.Safe, BN.Trouble = Safe, Trouble
+
+-- What a module wants to add to a report. run returns a few words in English, or nil.
+local notes = {}
+
+function BN.Noted(run)
+  notes[#notes + 1] = run
+end
+
+function BN.Notes()
+  local list = {}
+
+  for _, run in ipairs(notes) do
+    local ok, words = pcall(run)
+
+    list[#list + 1] = ok and words or nil
+  end
+
+  return table.concat(list, "; ")
+end
+
+-- What's done, for a report: "page tomes", "click Lock"
+function BN.Step(what, name)
+  if MooHerd and MooHerd.Step and type(name) == "string" and name ~= "" then
+    MooHerd:Step(what .. " " .. name)
+  end
+end
 
 function BN.Say(text, ...)
   DEFAULT_CHAT_FRAME:AddMessage("|cffffb347[" .. BN.TITLE .. "]|r " .. BN.Tongue(select("#", ...) > 0 and format(text, ...) or text))
@@ -204,7 +266,22 @@ function BN.On(event, run)
   handlers[event][#handlers[event] + 1] = run
 end
 
+-- in a raid hundreds of these come in a second, so they take the short way
+local LOG = "COMBAT_LOG_EVENT_UNFILTERED"
+
 frame:SetScript("OnEvent", function(_, event, ...)
+  if event == LOG then
+    for _, run in ipairs(handlers[LOG]) do
+      local ok, problem = pcall(run, ...)
+
+      if not ok then
+        Trouble(problem)
+      end
+    end
+
+    return
+  end
+
   for _, run in ipairs(handlers[event]) do
     Safe(run, ...)
   end
@@ -407,6 +484,8 @@ BN.On("PLAYER_LOGIN", function()
   end
 
   MooHerd:Join(BN.LETTER, BN.TITLE, BN.VERSION, DungeonLockoutCountdownDB.herd, GetAddOnMetadata(ADDON, "X-Public"))
+  MooHerd.addons[BN.LETTER].other = BN.OTHER
+  MooHerd:Note(BN.LETTER, BN.Notes)
 
   for _, run in ipairs(starts) do
     Safe(run)

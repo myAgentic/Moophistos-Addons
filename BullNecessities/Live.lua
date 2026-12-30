@@ -24,6 +24,7 @@ local Live = {}
 
 BN.Live = Live
 
+local LOST = 8                          -- seconds without an answer of somebody who has this addon
 local now                               -- the one you've asked for, see Live.Ask
 local look                              -- whose gear is on its way: { unit, name, class, level, at, quiet }
 local lookedAt = -99
@@ -265,8 +266,8 @@ BN.On("PLAYER_TARGET_CHANGED", function() Quiet("target") end)
 
 -- Asks for everything that a player has. what: a name, or nil for your target. Returns false and why when that doesn't work.
 -- The answer comes into Live.Now(): { name, class, level = the gear's, char = his level, at, state = "asking", "all" (his addon has told everything), "none" (he has it,
--- but doesn't tell), "silent" (no answer) or "gone" (not online), setup, gear, affixes, near = could his gear be looked at?, casts, echoes, talents = what has been
--- seen in fights, theirs = his Echo builds that are known }
+-- but doesn't tell), "silent" (no answer), "far" (a whisper doesn't get there, so the hidden channel is asked, see Far.lua), "old" (he can't be reached, and it's what he has told before) or "gone" (nobody
+-- knows anything), told = when that was, setup, gear, affixes, near = could his gear be looked at?, casts, echoes, talents = what has been seen in fights, theirs = his Echo builds that are known }
 function Live.Ask(what)
   local name, unit = what and Clean(what), nil
 
@@ -296,20 +297,66 @@ function Live.Ask(what)
     Look(unit)
   end
 
-  BN.Share.GetSetup(name, function(code, why)
+  local function Take(code, state, at)
     local setup = code and BN.Setups.Read(code)
 
-    one.state = setup and "all" or why or "silent"
-    one.setup = setup
+    one.state, one.setup, one.told = setup and state or state ~= "all" and state ~= "old" and state or "silent", setup, setup and at or nil
 
     if setup then
       one.class, one.char, one.level = setup.build.class, setup.char, setup.level
-      setup.by, setup.at = name, time()
-      one.whole = BN.Setups.Keep(name, one.class, time(), code)
+      setup.by, setup.at = name, at
     end
 
     if one == now then
       BN.Changed()
+    end
+  end
+
+  local done, far = false, false
+
+  -- the other way, see Far.lua
+  local function Around()
+    if done or far then
+      return
+    end
+
+    far = true
+    Take(nil, "far")
+    BN.Beyond.Ask(name, function(told, at, by)
+      if done then
+        return
+      end
+
+      done = true
+
+      if told then
+        Take(told, by and lower(by) == lower(name) and "all" or "old", at)
+      else
+        local before, last = BN.Setups.Told(name)
+
+        Take(before, before and "old" or "gone", last)
+      end
+    end)
+  end
+
+  BN.Share.GetSetup(name, function(code, why)
+    if done then
+      return
+    elseif code then
+      done = true
+      Take(code, "all", time())
+      one.whole = one.setup and BN.Setups.Keep(name, one.class, time(), code)
+    elseif why == "gone" then
+      Around()
+    elseif why or not far then
+      done = true
+      Take(nil, why or "silent")
+    end
+  end)
+  -- a whisper may also get lost without a word from the server
+  BN.After(LOST, function()
+    if not BN.Share.Coming(name) and type(_G.MooHerd) == "table" and MooHerd.Uses and MooHerd:Uses("B", name) then
+      Around()
     end
   end)
   BN.Changed()
@@ -514,8 +561,16 @@ local WORDS = {
   all = "%s has Bull Necessities by Moophisto, too, and shares everything.",
   none = "%s has Bull Necessities by Moophisto, but doesn't share.",
   silent = "%s doesn't answer. Everything only comes from players who have Bull Necessities by Moophisto, too.",
-  gone = "%s isn't online.",
+  far = "A whisper from here doesn't reach %s. Asking through the hidden channel now, that takes up to half a minute...",
+  old = "%s can't be reached right now. This is what this player's addon has told %s.",
+  gone = "%s can't be reached right now, not even through the hidden channel.",
 }
+
+local function Ago(at)
+  local seconds = at and max(0, time() - at) or 0
+
+  return seconds < 3600 and BN.Speak("%d min ago", max(1, seconds / 60)) or seconds < 86400 and BN.Speak("%d h ago", seconds / 3600) or BN.Speak("%d days ago", seconds / 86400)
+end
 
 -- what this player has told before: "Known so far: 2 Echo builds, talents 0/13/58 and glyphs. "
 local function Known(one)
@@ -533,7 +588,7 @@ local function Refresh()
   local one = Live.Now()
   local build = one and Live.Build()
 
-  window.lines[1]:SetText(one and format(WORDS[one.state], one.name) or
+  window.lines[1]:SetText(one and BN.Speak(WORDS[one.state], one.name, one.told and Ago(one.told) or "") or
     "Type a name, or target a player. Their own addon is asked for everything: Echoes, talents, glyphs, affixes, gear, stats and skills.")
   window.lines[2]:SetText(not one and "" or one.setup and format("Level %d%s, Torment %d, prestige %d, gear level %d. %s, %s.", one.setup.char, one.class and " " .. BN.CLASSES[one.class] or "",
     one.setup.torment, one.setup.prestige, one.setup.level, BN.Plural(#one.setup.build.echoes, "Echo", "Echoes"), one.setup.build.talents and "talents " .. BN.Talents.Short(

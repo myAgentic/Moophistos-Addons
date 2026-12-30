@@ -619,6 +619,11 @@ function TP.ShowRecipes(name, filter)
   TP.Changed()
 end
 
+-- are these the recipes that one sees right now?
+function TP.ShowsTrade(name)
+  return (TP.IsOutOn("crafts") or not TP.IsOut("crafts") and TP.Shows("crafts")) and shown == "recipes" and trade == name and true or false
+end
+
 TP.Lines.crafts = function()
   local queue, ready = #TP.Queue(), #TP.ReadyCrafts()
 

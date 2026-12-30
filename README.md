@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.4 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.5 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -17,10 +17,10 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. Until then there's the Cowsino For Moogenerates | 1.0.1 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.3 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.8 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.6 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
+| **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.0.2 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.4 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.9 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.7 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
 
@@ -52,16 +52,21 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 ### 🧭 Where to go
 
 - **Moo's Routes** farms the call board of your zone: it takes the contracts, leads you to the creatures by the shortest way, turns in and takes them again until the tallies are full, and goes on in the next zone.
-- **Moovelong** is the way from level 1 to 80, one step at a time, with the full contract bonus or only fast. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder on your Torment until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%.
+- **Moovelong** is the way from level 1 to 80, one step at a time, with the full contract bonus or only fast. It takes the contract with the highest bonus at the Spirit Healer, joins the dungeon finder on your Torment until it's the right dungeon, says which bosses are still alive, and teleports to the next Spirit Healer. At 80 it fills the bonus to 400%. Once a dungeon is cleared and you're out of it, all instances are reset, so the next one is new.
+- **After level 80:** a guide by Redox with your own numbers in it. It says what to do right now, how far the Endless steps of the ash tree and your 16th prestige are, when raids are worth it, and what the next ten ranks of Endless Harvest cost. One click leads you to the places for the slayer achievements.
+- **Auto target in dungeons below level 80:** when an attack key of yours has no living target, it takes the nearest enemy first. When a boss is close, a note comes up, and a click on it targets him. At level 80 that's off until you want it.
 - **Moo's Portals** shows the Demonic Portals that are open right now, leads you from one to the next, and counts down while you survive the horde.
 - **Moo's Farm** knows where to get cloth, leather, ore, herbs, tomes, affixes and Ebonhold's own materials, which creatures drop them, on which Torment and how often. Moophisto leads you from group to group.
-- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and the way to the nearest one. It shows everybody in your group with their name. Drag it anywhere, pull it to any size. Off until you want it.
+- **A map over the screen,** see-through like in Diablo 2, with the bosses of a dungeon and one set route from the door to the last one, along the corridors and over stairs and lifts. It shows everybody in your group with their name. Drag it anywhere, pull it to any size. Off until you want it.
+
+![A guide for after level 80: seven goals with your own numbers, and what to do right now at the top](docs/bull-after-80.png)
 
 ![Moo's Portals: how it works, and a list with the portals that are open, their waystone and how far it is](docs/bull-portals.png)
 
 ### 📖 Your character
 
 - **By the Tomes:** whole builds with Echoes, talents, skills, gear, affixes and stats, and the glyphs of those who have told theirs, with a rating for pushing and for farming. Follow one, and it takes the Echoes for you when you level up, banishes what you don't want, and locks the important ones for your next life. Share yours with a code, or ask a player nearby what they play. It also shows what you've banished and what you've forgotten with orbs in this life.
+- **The Echo picker,** a small window next to the cards, when you'd rather choose yourself: it says which card is best for your build, and why, and has what's still missing. It hunts for that with orbs, as many as you allow, and it asks first.
 - **Affixes with a button on every line:** "Enhance" puts one that you know on your item in the same slot that the build shows, "Learn" takes it from a piece in your bags, and "Buy" opens the auction house and shows everything that has it at rank V. "Enhance all" does it for everything that you know. It always asks first, with the item and the price.
 - **Builds of real players:** 507 of them come along, for all ten classes, with a list of the ten best of each class. Newer ones come in while you play.
 - **My Echoes:** what you have in this life, how far your build is, and every Echo of your class, with a search that also knows what an Echo does. A click on one shows each of its qualities and where its tome drops. There you lock it for your next life, put it on your build, or switch its tome off. Ebonhold's loadouts are there, too: play another one, rename it, or open one more.
@@ -70,13 +75,16 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 - **Real talents and glyphs:** many level 80 players tell each other theirs through a hidden channel. This addon listens, and players pass on what they've heard. You see them by name, for every class, in their builds and when you ask about a player. When nobody has told the glyphs of a build, it says so.
 - **Skill tree:** remembers the order in which you've built it, and buys it back after a prestige as far as your ashes go. Pick goals by name, and it saves up for them.
 - **Ash tree, one click per branch:** each branch has one round end, and a click on it picks everything that's still missing on the way there. "Max all" buys as much as you can pay, the cheapest step first, after a question. Soul Essence and Artisan Souls have a map of their own, and the endless ones a list. The whole web is still there for those who like it.
-- **Affix forge:** every affix with your rank, where you wear it and where it drops. Enhance and learn in the same window.
+- **Affix forge:** enhance and learn in the same window, with a library of all affixes: "Known" is what you've learned, "Unknown" is what's missing, with where it drops, what it costs and who has it.
+- **Every prestige in one table:** all 75, with the ashes that each one takes, how many Soul Shards make one Soul Essence, the most that you get out of it, and how much you still need. Type in other numbers to see what would be.
 - **Pick your modules:** each one can be switched off, and for each window you choose between Moophisto's and Ebonhold's own.
 - **Ask for affixes:** for what your build is missing, a question in the world chat or to your guild. Say how much gold you pay, or leave it empty and they tell you a price. You see the line before, and one click sends it. When a player offers one already, his name and price stand next to it.
 - **Sell your V affixes:** "Sell mine" in the affix forge offers all that you know at rank V, with one click, on the player market and in the world chat. Say what you want for each one, or let people ask.
 - **Moo's Web:** all Echoes of a life as a spider web, with the choices that you passed over, and all of your past lives: how they ended, and who killed you.
 
 ![By the Tomes: a list of builds, and one of them with its Echoes and its ratings](docs/bull-tomes.png)
+
+![The Echo picker: three cards, the best one in gold, what the build is still missing, and a hunt with orbs that asks first](docs/bull-picker.png)
 
 ![Upgrade Echoes: the Echoes of a build that are still white or green, and below them a random draw and a certain upgrade side by side, each with its price](docs/bull-upgrade.png)
 
@@ -85,6 +93,8 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 ![Moo's Web: every Echo from level 2 to 80 as a knot on a spider web, and past lives in a list](docs/bull-web.png)
 
 ![My Echoes: what this life has, which of it the build wants, and what one Echo does in each of its qualities](docs/bull-echoes.png)
+
+![The table of all 75 prestiges: ashes, shards for one essence, the most of both, what's still missing, and the rewards](docs/bull-prestige.png)
 
 ![The ash tree as whole branches: a round end for each one, how many of its steps you have, and the same branches as a list with the cheapest one first](docs/bull-ash.png)
 
@@ -95,7 +105,7 @@ They come up by themselves. Each has a button that shows the old one, and a tick
 - **Vendor:** what he sells with a search, how many you want, your bags with what each thing is worth, one click for everything that your rules sell, buying back, and repairs, also with your guild's gold.
 - **One bag for all banks:** the game's bank, the Extended bank and Moo's Piggy Bank as one sorted bag, next to your own ones.
 - **Friends and guild:** who's online, and what each of them plays: Echoes, affixes, gear, stats, talents and glyphs. One click follows their build.
-- **Moomog:** the looks of your gear in a mirror. Try on as many as you like, whole armor sets of the game with one click, or sets that you've saved yourself, and then put them all on with one button.
+- **Moomog:** the looks of your gear in a mirror. Try on as many as you like, whole armor sets of the game with one click, Ebonhold's Tormented ones, too, or sets that you've saved yourself, and then put them all on with one button.
 - **Moo's Stable:** your mounts and companions, where the missing ones come from, a horseshoe for those that you like most, and one button or macro for any of them. Your prestige is there, too.
 
 ![Vendor: what he sells, how many you want, your bags, and what your rules sell](docs/bull-vendor.png)
@@ -114,23 +124,36 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 
 ### 🧰 Tools
 
+- **Moo's Meter,** a damage meter made for Ebonhold: damage, DPS, healing, deaths and kicks for your whole group, fight by fight, each with its Torment. What an Echo sets off counts for the Echo, so you see which of them carry you. "Test my DPS" is a clean test at a training dummy, to the second, and one click puts the result into any chat.
+- **Raid Lockouts:** which raid bosses each of your characters has looted this week, all of them next to each other, and when it all starts over.
 - **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes and valuable things from being sold. It can sell by itself, also during a fight, or only when your bags are nearly full.
 - **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back. It counts the letters while you type, and what's too long for one message goes out as two, or as many as it takes.
+- **Little taurens for :) ;) =P and XD,** 32 of them, with a list to click them, also in the game's own chat if you like.
+- **Share a macro:** the others see a link, read the whole text first, and add it with one click. What runs code is marked in red.
 - **One talk with a player on all of their characters:** messages find the character that's online, on both sides. With players who have this addon, too, it goes by itself as soon as both of you have said "Yes, always" once. Nobody hears the names of your characters without your yes.
-- **See who has this addon, too:** a small Moophisto at the end of the line when you whisper somebody, and a line in a player's tooltip.
+- **See who has this addon, too:** a small Moophisto at the end of the line when you whisper somebody, and a line in every player's tooltip that says whether, and which version.
 - **Every window as big as you like:** pull at its lower right corner. The settings have one size for all of them, too.
 - **The small bars in three looks:** Moophisto's pictures, simple icons, or just words. A right-click on the bull at the end of one switches between them.
+- **A bar with your professions,** and with Disenchant, Prospecting and Milling. It's off until you want it: `/bull tradebar`.
 - **What you can spend, always in sight:** a small bar with your ashes, shards, orbs and essence. Drag it anywhere, and click a number to spend it.
 - **Builds of everybody:** whoever plays with this addon shares what they play, and sees what all the others play. Moo Chat has a tab for them, with a search by name, class, Echo or affix. "Link in chat" puts a short link like `[Build: Milkshake, Fire Mage #K7F3QM]` into any chat.
 - **Ctrl-T takes you to Dalaran,** as long as that key does nothing else for you. The game's Key Bindings have room for any other one.
+- **ElvUI?** Everything here works next to it. A page of its own switches it on and off, has eight texts for its bars, like your Torment, your Soul Ashes and the dungeon lockout, and puts the Torment of other players onto its frames. ElvUI itself isn't in here, EbonForge installs it.
+- **When something breaks,** a small note says so, never during a fight. A click on it makes a text for Discord with the error, your versions, and which other addons are on. It has no chat and no names of players in it.
 - **Modules:** [Dungeon Lockout Countdown](#dungeon-lockout-countdown), [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
+
+![Moo's Meter: the fights on the left, who did how much damage, what came from skills and what from Echoes, the bars on the screen, and the result of a DPS test](docs/bull-meter.png)
+
+![Moo Chat: a talk with little tauren emojis and the link of a macro, the list with all emojis, and a macro that somebody shares](docs/bull-chat.png)
+
+![Raid Lockouts: seven raids in rows, six characters in columns, and how many bosses each of them has looted](docs/bull-raids.png)
 
 ![The small bars with Moophisto's pictures, with simple icons and with words, and the one with ashes, shards, orbs and essence](docs/bull-bars.png)
 
 ### Good to know
 
 - Echoes and contracts are taken at once, and the chat says which. Everything else that it does by itself is announced first, with a bar that runs down and a No. Want to decide each time? Tick "Wait for my click before each step". `/bull stop` stops everything.
-- It never fights, walks or targets for you, never spends gold without asking, and never offers your ashes. Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard.
+- It never fights or walks for you, never spends gold without asking, and never offers your ashes. Auto target only works with your own key press, and has a tick. Automatic Echo picks are fine on Ebonhold, its own addon has an option for them, too. Bots are banned, so stay at your keyboard.
 - Buying the skill tree, learning talents and selling between fights are off until you switch them on. Torment contracts always ask, because each one works only once per account.
 - You don't want Moophisto on your screen? The settings have a simple arrow, with horns or plain.
 - It needs Ebonhold's own addon, which comes with the game. Your other addons can stay. If one of them wants to take Echoes or buy the skill tree, too, it asks which one stays.
@@ -143,6 +166,8 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 ### Thanks to
 
 Alandessa, a contributor: the ideas for goals in the skill tree, and for cooldowns, prospecting, prisms and transmuting in the Tradesman Panel come from the addons CherryPicker, TransmuteHelper and IcyPrismHelper
+
+Redox: the guide for farming after level 80
 
 ---
 
@@ -160,8 +185,11 @@ At level 80, ten dungeons an hour are all that your account can do on Ebonhold. 
 - **Ten marks** show how many dungeons you've done in the last hour, with all of your characters together. When all ten are taken, big numbers count down.
 - **A small note with a sound** says when the next one lets you in, never in a fight.
 - Drag it anywhere, hold your mouse over it to see each of your runs, and right-click it to lock it, make it bigger or smaller, or hide it.
+- **Raid lockouts for your whole account:** which raid bosses each of your characters has looted this week, and when everything is open again. Click the padlock at the right end of the timer, or type `/lockout raids`.
 
 ![The timer three times: ten dungeons left, three left, and none left with 24 minutes and 10 seconds to go](docs/lockout-timer.jpg)
+
+![Raid lockouts: seven raids in rows, four characters in columns, and how many bosses each of them has looted](docs/lockout-raids.png)
 
 ### 🐄 The Cowsino For Moogenerates
 
@@ -169,7 +197,7 @@ At level 80, ten dungeons an hour are all that your account can do on Ebonhold. 
 - **Your own figure:** one of 40 races, also those that nobody can play. It's happy about a good hand, sweats when it's all in, and falls to pieces when everything is gone. All eyes follow your mouse.
 - **Roulette, blackjack, slots, and poker** with cows or with real players. Some of the cows are quite mad: Mad Maddie goes all in without a look at her cards, Fizzle asks his die, and Bony Tony never folds. With real players everybody helps to shuffle, so whoever deals can't choose the cards.
 - **You play for cowpies, never for gold.** Everybody begins with 3,000. Dungeons, raids and a full hour of ten bring more. Nobody can buy, sell or trade them.
-- **A shop** with 102 hats, clothes, wings, auras and pets, and **a leaderboard** with a podium for the three richest.
+- **A shop** with 102 hats, clothes, wings, auras and pets, and **a leaderboard** with a podium for the three with the highest net winnings: what they've won at the tables, less what they've lost there.
 - **Broke?** Only Moophisto hands out more. It goes on your tab with him, and the more you owe, the higher your level as a Moogenerate. Everybody can see that.
 - **You only want the timer?** Take away one tick, in the settings or with a right-click on the timer, and the Cowsino is gone completely.
 
@@ -177,7 +205,7 @@ At level 80, ten dungeons an hour are all that your account can do on Ebonhold. 
 
 ![The shop: a figure in front of a mirror, and things like fairy wings, a pirate hat and a rocket for cowpies](docs/cowsino-shop.jpg)
 
-![The leaderboard: the three richest on a podium, and the list below them](docs/cowsino-leaderboard.jpg)
+![The leaderboard: the first three on a podium, and the list below them](docs/cowsino-leaderboard.jpg)
 
 ### Good to know
 
@@ -339,24 +367,24 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 
 ### 🐂 Everything else
 
-- **Sell:** every item in your bags with what it brings after the auction house's 15%, or the word "Vendor" if a vendor pays more. The price is filled in, and one click posts it. Or tick as many things as you like, or all of them, and one button puts them up for sale, one after the other. What doesn't bring at least 15% more than a vendor pays stays in your bags, and what's protected only goes when you tick it yourself.
+- **Sell:** every item in your bags with what it brings after the auction house's 15%, or the word "Vendor" if a vendor pays more. The price is filled in, and one click posts it. Or tick as many things as you like, or all of them, and one button puts them up for sale, one after the other. What doesn't bring at least 15% more than a vendor pays stays in your bags, and what's kept because it could be worth something only goes after a question. Trade goods go up in the amounts that call board contracts ask for.
 - **Auto-sell list:** what you never want to keep is sold as soon as you've picked it up, also during a fight, or at the next vendor. What's for disenchanting waits for one click. The loot of the Violet Hold is ready for a tick, and anything else can go on it. What has a V affix or is better than what you wear stays.
 - **Offers that stay:** what players want and sell on the player market, the services list and the DP market stays for three days after they've logged off. Leave them a message, and it goes out by itself as soon as they're back.
-- **Buy:** the auction house sorted the way people look for things, like all one-handed weapons together. "Scan all" takes some seconds.
+- **Buy:** the auction house sorted the way people look for things, like all one-handed weapons together. "Scan all" takes some seconds. Fold the panel up, and a small bar goes on scanning and posting while you fight and quest.
 - **Affixes:** only rank V counts, and it has its own search and its own price. What your build in Bull Necessities by Moophisto wants stands out. From item level 200 on, the panel looks at both, the item and its affix, and takes the higher price.
 - **TomeSearch:** your wishlist for Echo tomes, for all your characters. It goes by the build that you follow in Bull Necessities by Moophisto. Builds in other addons come in by themselves, too, and "Import build" takes a code or a link from Ebonhold's Echo Builder. The tooltip of a tome says which of your characters still need it, and for which build.
 - **Lasso Tome:** set your max price for a tome. While the panel is open at the auction house it looks again and again, and rings when one is cheap enough. One click, and it's yours.
 - **TomeRanks:** all tomes by price, and which ones are overpriced because a boss drops them every time.
-- **Quest items:** what your contracts from the call board still need, what that costs, and one lasso for all of it.
+- **Quest items:** what your contracts from the call board need for all turn-ins of the day, what that costs, and one lasso for all of it that only buys whole turn-ins.
 - **Professions:** the recipes of all your professions in one list, what they cost and bring, and one queue. The materials come straight out of your banks, and "Craft next" makes one thing after the other.
 - **Tormented Artisan:** how to get there with each of the nine professions, step by step. It sees your Artisan Souls, your skill and your recipes, and shows each Torment Master on the map of Dalaran.
 - **Call board dailies:** the 32 things that the daily profession contracts are known to ask for, how many you have, and which of your characters can make them.
 - **Cooldowns:** transmutes, Icy Prisms and everything else that can only be made once a day or less often, for all of your characters. Prospecting, milling and opening with a click each, and the queue makes one material out of another.
-- **Moo's Piggy Bank:** all of your banks as one sorted bag, next to your own ones, and everything about the Warband bank. Gold goes in and out with a click, tomes and materials that your other characters need go in by themselves if you want that, and a search finds everything you have, on all of your characters.
+- **Moo's Piggy Bank:** all of your banks as one sorted bag, next to your own ones, and everything about the Warband bank. Gold goes in and out with a click, tomes and materials that your other characters need go in by themselves if you want that, and a search finds everything you have, on all of your characters. "Sort" puts ore into mining bags, herbs into herb bags and so on, in whichever bank they are.
 - **Player market:** WTB and WTS without the chat, for rare tomes and other valuable things. Whoever has what you want gets told, and one click prepares the whisper.
 - **V affixes for sale:** "My V affixes" on the player market offers everything that you've learned at rank V at once. You put one onto the gear of somebody else, as often as you like, and he takes it out again and knows it, too. Everybody with the panel sees how many of yours their build wants.
 - **Find it yourself:** who drops a tome, how often, and about how many runs that is. It stays in view and counts your tries.
-- **Mail and gold:** one click takes everything out of all mails, more than 50 as well, or only one kind, like sales. When you write a letter, Ctrl-click puts all stacks of a thing into it.
+- **Mail and gold:** one click takes everything out of all mails, more than 50 as well, or only one kind, like sales. When you write a letter, Ctrl-click puts all stacks of a thing into it. The mailbox has a small window of its own that you can minimize.
 - **Direct deals:** ask a seller if they'd skip the auction house. You split the 15% that it would keep.
 - **Services:** players offer runs, Torment unlocks and crafting, for gold or for things from the shop, up to three posts each. "Send to /world" writes the ad for the world chat, for things that you sell, too.
 - **Clean up:** gray items, tomes you know, quest items from below level 80, and everything that a vendor pays more for.

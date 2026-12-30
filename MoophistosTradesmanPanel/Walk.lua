@@ -375,7 +375,7 @@ end
 
 local function Build()
   bubble = UI.Popup("TradesmanPanelWalk", WIDE, 140, "", nil, true)     -- it has a light of its own
-  bubble.title:SetFontObject(GameFontNormal)
+  bubble.title:SetFontObject(MooSize.Font("GameFontNormal"))
   bubble.title:ClearAllPoints()
   bubble.title:SetPoint("TOPLEFT", 14, -14)
   bubble.title:SetWidth(WIDE - 50)

@@ -339,6 +339,8 @@ function Healer.Rate(one)
       bonus, note = bonus + GEM, "Do this one for the green gem in there!"
     elseif BN.Gem.Early(dungeon) then
       note = "At level 48 its green gem is worth a lot."
+    elseif BN.Discs.For(dungeon) then
+      note = note or "The quest of the discs at its end is worth a lot."
     end
   else
     local zone = BN.ZoneByArea(one.zoneId)

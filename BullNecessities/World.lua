@@ -11,6 +11,7 @@ local CONTINENTS = { Azeroth = 0, Kalimdor = 1, Expansion01 = 530, Northrend = 5
 local ACHERUS = 315                     -- hangs high up in the air, nothing is near it
 local AGAIN = 3                         -- seconds between two trips
 local WORTH = 120                       -- yards that a trip has to save
+local LONG = 2500                       -- a place is worth half as much when it's so many yards from the next waystone
 local SHUT = 7 * 86400                  -- so long it's remembered that waystones don't answer inside of a dungeon
 
 local byKey, byArea = {}, {}            -- the zones by the name of their pictures, and by the number that the contracts use
@@ -157,6 +158,13 @@ function BN.Far(spot)
   return x and spot and spot.map == map and BN.Yards(x, y, spot.x, spot.y) or nil
 end
 
+-- How many yards it is to ride to a spot, around the mountains, see Ways.lua. nil when it's on another continent, or nobody can ride there. most: farther than that doesn't matter.
+function BN.Ride(spot, most)
+  local x, y, z, map = BN.Here()
+
+  return x and spot and spot.map == map and BN.Ways.Ride(map, x, y, z, spot, most) or nil
+end
+
 -- Waystones. Ebonhold's own: your account finds one by walking onto it, and from then on you can go there from anywhere.
 
 local function Service()
@@ -225,17 +233,46 @@ function BN.StoneById(id)
   end
 end
 
--- The waystone nearest to a spot that you can use, and a nearer one that you haven't found yet. Both know how many yards it is.
+local near, nearFrom, nearLevel = {}, nil, nil -- what has been worked out already: place -> { waystone, yards, the other one, yards }
+
+-- The waystone with the shortest ride to a spot that you can use, and one with a shorter ride that you haven't found yet. Both know how many yards it is. Where you can fly it's the nearest one.
 function BN.StoneNear(spot)
   local best, bestFar, other, otherFar
   local own = spot.stone and BN.StoneById(spot.stone)
 
   -- the guide knows which one has the better way
   if own and own.open then
-    return own, BN.Yards(spot.x, spot.y, own.x, own.y)
+    return own, BN.Ways.Yards(spot.map, own.x, own.y, spot.x, spot.y) or BN.Yards(spot.x, spot.y, own.x, own.y)
   end
 
-  for _, stone in ipairs(BN.Stones()) do
+  local list, level = BN.Stones(), UnitLevel("player")
+  -- Dalaran hangs in the air above Crystalsong Forest, so no road leads there
+  local flies = BN.Ways.Flies(spot.map) or spot.map == 571 and (not spot.zone or spot.zone.key == "Dalaran") and BN.Yards(spot.x, spot.y, 5804, 624) < 420
+
+  if not flies then
+    local key = format("%d:%d:%d:%s", spot.map, floor(spot.x / 8), floor(spot.y / 8), tostring(own and own.id))
+
+    if nearFrom ~= list or nearLevel ~= level then
+      near, nearFrom, nearLevel = {}, list, level
+    end
+
+    if not near[key] then
+      local function Counts(stone)
+        return stone.id ~= PINNACLE or stone == own
+      end
+
+      best, bestFar = BN.Ways.StoneNear(spot, list, function(stone) return stone.open and Counts(stone) end)
+      other, otherFar = BN.Ways.StoneNear(spot, list, function(stone) return not stone.open and Counts(stone) end)
+      near[key] = { best, bestFar, other and (not best or otherFar < bestFar) and other or nil, otherFar }
+    end
+
+    -- where nobody can ride to, like up on a plateau, no waystone helps either
+    if near[key][1] or near[key][3] or BN.Ways.Knows(spot) then
+      return unpack(near[key], 1, 4)
+    end
+  end
+
+  for _, stone in ipairs(list) do
     if stone.map == spot.map and (stone.id ~= PINNACLE or stone == own) then
       local far = BN.Yards(spot.x, spot.y, stone.x, stone.y)
 
@@ -372,7 +409,7 @@ function BN.Trip(spot)
     return nil
   end
 
-  local now = BN.Far(spot)
+  local now = BN.Far(spot) and BN.Ride(spot, (far + WORTH) * 4)
 
   if now and now < far + WORTH and not Above(spot, stone) then
     return nil
@@ -384,8 +421,8 @@ end
 -- How many yards are left to walk to a spot: from here, or from the best waystone that you have. nil when there's no way, because it's on another
 -- continent and you have no waystone there.
 function BN.Walk(spot)
-  local far = BN.Far(spot)
   local stone, from = BN.StoneNear(spot)
+  local far = BN.Ride(spot, stone and Service() and from * 4 or nil)
 
   if stone and Service() and (not far or from < far) then
     return from
@@ -698,7 +735,8 @@ function BN.SpawnsLike(map, name)
 end
 
 -- The best place in a zone for killing many creatures at your level: { map, x, y, count, low, high, back, who, own, door }, or nil. It wants many of
--- them close together, not above your level, and those that are back soon count more. Moophisto's own places come first. door: the way into a mine.
+-- them close together, not above your level, a short way from a waystone, and those that are back soon count more. Moophisto's own places come first. door: the way into a mine.
+-- plain: for comparing zones, so the way doesn't count yet.
 function BN.Crowd(zone, level, choice, plain)
   local list = zone and BN.SPOTS[zone.id]
   local ranked = {}
@@ -717,8 +755,14 @@ function BN.Crowd(zone, level, choice, plain)
       score = score * 0.7
     end
 
-    ranked[#ranked + 1] = { map = zone.map, x = x, y = y, count = count, low = low, high = high, back = back, who = who, own = own and true,
+    local one = { map = zone.map, x = x, y = y, name = spot.name, count = count, low = low, high = high, back = back, who = who, own = own and true,
       stone = stone, zone = zone, score = score, door = doorX and { map = zone.map, x = doorX, y = doorY, zone = zone, stone = stone, who = who, reach = 10 } or nil }
+
+    if not own and not plain then
+      one.score = score / (1 + (select(2, BN.StoneNear(one)) or LONG) / LONG)
+    end
+
+    ranked[#ranked + 1] = one
   end
 
   table.sort(ranked, function(a, b)

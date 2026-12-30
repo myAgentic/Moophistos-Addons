@@ -9,10 +9,15 @@ local format, gsub = string.format, string.gsub
 local NAMES = { cowsino = "Everybody", roulette = "Roulette", blackjack = "Blackjack", slots = "Slots", poker = "Poker" }
 local ROW, UNIT = 84, 37                -- the row with the figures: how high it is, and how big one of them
 local SEATS = 8                         -- so many are in it
+local LINE = 31                         -- somebody in the list of all who are here
+local CLOSED = "Has closed the window, but is still in here."
+local AT = { roulette = "At the roulette table", blackjack = "At the blackjack table", slots = "At the slots", poker = "At the poker table", bar = "At the bar", shop = "In the shop", wardrobe = "At the wardrobe",
+  podium = "At the podium", desk = "At Moophisto's desk", jukebox = "At the jukebox", portal = "At the portal" }
 
 local talk = {}                         -- the box
 local room = "cowsino"                  -- what one reads in it right now
 local near                              -- the game that you're at, or nil
+local listed = false                    -- the list of all who are here takes the place of the talk
 local unread = {}
 
 local function Line(name, text)
@@ -21,6 +26,11 @@ local function Line(name, text)
   end
 
   local title = Tokens.Of(name)
+
+  -- little taurens for :) and the like. The small addon with only the timer and the Cowsino doesn't have them.
+  if BN.Emojis and BN.opt.emojis then
+    text = BN.Emojis.Dress(text)
+  end
 
   return format("%s|Hplayer:%s|h|cff%s%s|r|h: %s", title and format("|cfffab8dc%s|r ", BN.Tongue(title)) or "", name, name == BN.name and "ffd473" or "9ad8ff", name, text)
 end
@@ -34,6 +44,46 @@ local function Read()
     end
 
     unread[room] = nil
+  end
+end
+
+-- Everybody who's in the Cowsino right now: you first, then those who look at it, then those whose window is closed
+local function Here()
+  local list = { { name = BN.name, me = true, walker = BN.Floor.Me() } }
+
+  for name, guest in pairs(Guests.All()) do
+    list[#list + 1] = { name = name, away = guest.away, walker = guest.walker, debt = guest.debt }
+  end
+
+  table.sort(list, function(a, b)
+    if a.me or b.me then
+      return a.me and not b.me or false
+    elseif (a.away ~= nil) ~= (b.away ~= nil) then
+      return b.away ~= nil
+    end
+
+    return a.name < b.name
+  end)
+
+  return list
+end
+
+local function Where(one)
+  if one.away then
+    return BN.Speak("Window closed, %s", BN.Tongue(GetTime() - one.away < 60 and "just now" or BN.Long(GetTime() - one.away)))
+  end
+
+  return BN.Tongue(AT[one.walker.place or ""] or "Walking around")
+end
+
+-- a click in the list writes to somebody
+local function Write(one)
+  if one.me then
+    return
+  elseif BN.OpenTalk and BN.Switch.On("chat") and BN.opt.chat then
+    BN.OpenTalk(one.name)
+  else
+    ChatFrame_SendTell(one.name, DEFAULT_CHAT_FRAME)
   end
 end
 
@@ -58,23 +108,45 @@ end
 function Casino.Talk(frame, x, y, wide, high)
   local box = UI.Box(frame, x, y, wide, high, 0.8, 0.3)
 
-  talk.box = box
+  talk.box, talk.wide = box, wide
   talk.tabs = {}
 
-  for index = 1, 2 do
-    talk.tabs[index] = UI.Button(box, "", 6 + (index - 1) * (wide - 10) / 2, -6, (wide - 14) / 2, function()
-      room = index == 1 and "cowsino" or near or room
-      Read()
+  for index = 1, 3 do
+    talk.tabs[index] = UI.Button(box, "", 6, -6, (wide - 14) / 2, function()
+      listed = index == 3
+
+      if not listed then
+        room = index == 1 and "cowsino" or near or room
+        Read()
+      end
+
       BN.Changed()
     end, "quiet", 22)
   end
+
+  UI.Tip(talk.tabs[3], "Who's here", "Everybody who's in the Cowsino right now, and what they're at. The small sleeping screen means that somebody has closed the window.")
+  talk.list = UI.List(box, 4, -34, wide - 8, floor((high - 42) / LINE), LINE, function(row)
+    row.dot = row:CreateTexture(nil, "ARTWORK")
+    row.dot:SetPoint("TOPLEFT", 6, -8)
+    row.dot:SetWidth(14)
+    row.dot:SetHeight(14)
+    row.name = UI.Line(row, "GameFontHighlight", 26, -3, wide - 48)
+    row.where = UI.Line(row, "GameFontHighlightSmall", 26, -17, wide - 48)
+    row.where:SetTextColor(0.72, 0.67, 0.74)
+  end, function(row, one)
+    row.dot:SetTexture(BN.ART .. (one.away and "Away" or "Dot"))
+    row.dot:SetVertexColor(one.away and 1 or 0.45, one.away and 1 or 0.9, one.away and 1 or 0.5)
+    BN.Verbatim(row.name, one.name)
+    row.name:SetTextColor(one.me and 1 or one.away and 0.66 or 1, one.me and 0.83 or one.away and 0.62 or 1, one.me and 0.45 or one.away and 0.68 or 1)
+    row.where:SetText(Where(one))
+  end, Write)
 
   local lines = CreateFrame("ScrollingMessageFrame", nil, box)
 
   lines:SetPoint("TOPLEFT", 8, -34)
   lines:SetWidth(wide - 16)
   lines:SetHeight(high - 72)
-  lines:SetFontObject(GameFontHighlightSmall)
+  lines:SetFontObject(MooSize.Font("GameFontHighlightSmall"))
   lines:SetJustifyH("LEFT")
   lines:SetFading(false)
   lines:SetMaxLines(150)
@@ -115,23 +187,52 @@ function Casino.At(game)
   end
 end
 
+-- shows the list of all who are here, or the talk again
+function Casino.WhosHere(on)
+  listed = on and true or false
+  BN.Changed()
+end
+
 function Casino.TalkRefresh()
   local others = near and NAMES[near]
+  local count = others and 3 or 2
+  local wide = (talk.wide - 10 - 4 * count) / count
 
-  talk.tabs[1]:Words((unread.cowsino or 0) > 0 and room ~= "cowsino" and BN.Speak("%s (%d)", BN.Tongue(NAMES.cowsino), unread.cowsino) or NAMES.cowsino)
-  talk.tabs[1]:Look(room == "cowsino" and "on" or "quiet")
+  for index, tab in ipairs(talk.tabs) do
+    local at = index == 3 and count or index
+
+    tab:Wide(wide, 22)
+    tab:ClearAllPoints()
+    tab:SetPoint("TOPLEFT", 6 + (at - 1) * (wide + 4), -6)
+  end
+
+  talk.tabs[1]:Words((unread.cowsino or 0) > 0 and (listed or room ~= "cowsino") and BN.Speak("%s (%d)", BN.Tongue(NAMES.cowsino), unread.cowsino) or NAMES.cowsino)
+  talk.tabs[1]:Look(not listed and room == "cowsino" and "on" or "quiet")
   UI.Show(talk.tabs[2], others)
 
   if others then
-    talk.tabs[2]:Words((unread[near] or 0) > 0 and room ~= near and BN.Speak("%s (%d)", BN.Tongue(others), unread[near]) or others)
-    talk.tabs[2]:Look(room == near and "on" or "quiet")
+    talk.tabs[2]:Words((unread[near] or 0) > 0 and (listed or room ~= near) and BN.Speak("%s (%d)", BN.Tongue(others), unread[near]) or others)
+    talk.tabs[2]:Look(not listed and room == near and "on" or "quiet")
+  end
+
+  talk.tabs[3]:Words(BN.Speak("Here: %d", Guests.Count() + 1))
+  talk.tabs[3]:Look(listed and "on" or "quiet")
+  UI.Show(talk.lines, not listed)
+  UI.Show(talk.input, not listed)
+  UI.Show(talk.count, not listed)
+  UI.Show(talk.list, listed)
+
+  if listed then
+    talk.list:Set(Here())
   end
 end
 
 Guests.On("chat", function(where, name, text)
   if where == room and talk.lines then
     talk.lines:AddMessage(Line(name, text))
-  elseif name then
+  end
+
+  if name and (where ~= room or listed) then
     unread[where] = (unread[where] or 0) + 1
     BN.Changed()
   end
@@ -181,10 +282,15 @@ function Casino.Row(frame, place, x, y, wide)
     seat.over:SetHeight(12)
     seat.over:SetFrameLevel(child:GetFrameLevel() + 40)
     seat.name = UI.Line(seat.over, "GameFontHighlightSmall", 0, 0, (wide - 4) / SEATS, "CENTER")
+    seat.away = seat.over:CreateTexture(nil, "OVERLAY")
+    seat.away:SetTexture(BN.ART .. "Away")
+    seat.away:SetWidth(20)
+    seat.away:SetHeight(20)
+    seat.away:SetPoint("BOTTOM", seat.over, "TOP", 22, ROW - 42)
     seat.doll:Do("hold")
     seat.doll:Hide()
     row.seats[index] = seat
-    UI.Tip(seat.over, function() return seat.who end, function() return seat.who and Tokens.Of(seat.who) end)
+    UI.Tip(seat.over, function() return seat.who end, function() return seat.who and (Guests.Get(seat.who) and Guests.Get(seat.who).away and CLOSED or Tokens.Of(seat.who)) end)
   end
 
   rows[place] = row
@@ -225,6 +331,7 @@ function Casino.RowRefresh(place)
 
     UI.Show(seat.doll, name)
     UI.Show(seat.over, name)
+    UI.Show(seat.away, name and Guests.Get(name) and Guests.Get(name).away)
 
     if name then
       seat.doll:Letters(house[name] or name == BN.name and Wardrobe.Write(Casino.Looks()) or Wardrobe.Of(name))
@@ -253,6 +360,8 @@ function Casino.RowMood(name, which, seconds)
 end
 
 Guests.On("mood", function(guest, which) Casino.RowMood(guest.name, which, 5) end)
+Guests.On("away", function() BN.Changed() end)
+Guests.On("walk", function() BN.Changed() end)
 Guests.On("emote", function(guest, which)
   for _, row in pairs(rows) do
     for _, seat in ipairs(row.seats) do

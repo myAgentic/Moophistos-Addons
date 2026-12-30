@@ -362,20 +362,41 @@ function BN.LineOver(view)
   ground:Show()
 end
 
+-- ElvUI has a panel behind the chat at the left, and one at the right for a second window. What's behind the chat goes with it, the line with its numbers below stays.
+local function Panel(side)
+  local panel = _G[side .. "ChatPanel"]
+
+  if type(panel) == "table" then
+    Move(panel.backdrop, away)
+    Move(_G[side .. "ChatTab"], away)
+  end
+end
+
 local function Look()
   local want = BN.ChatOnly()
 
   if want then
+    local right = _G.RightChatPanel
+
     for _, name in ipairs(CHAT_FRAMES or {}) do
       local tab = _G[name .. "Tab"]
 
       Line(name)
+
+      if right and _G[name] and _G[name]:GetParent() == right then
+        Panel("Right")
+      end
+
       Move(_G[name], away)
 
       -- the tabs of docked windows belong to the dock
-      if tab and tab:GetParent() == UIParent then
+      if tab and (tab:GetParent() == UIParent or right and tab:GetParent() == right) then
         Move(tab, away)
       end
+    end
+
+    if _G.ElvUI then
+      Panel("Left")
     end
 
     Move(_G.GeneralDockManager, away)

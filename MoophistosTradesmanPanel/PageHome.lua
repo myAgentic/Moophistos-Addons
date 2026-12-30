@@ -434,6 +434,7 @@ local TICKS = {
   { "Mail" },
   { "pending", "Throw away the auction house's notes about pending sales" },
   { "post", "The page Mail in place of the game's mail window" },
+  { "mailout", "In a small window of its own, not in the panel" },
 }
 
 local STEP = 19
@@ -487,21 +488,27 @@ local function BuildSettings(page)
   set.ticks.scan = UI.Tick(right, 12, -158, 240, "Scan it by itself when many prices are missing", function(on) TP.opt.scan = on end)
   UI.Tip(set.ticks.scan, "Scan by itself", "Only the quick scan of some seconds, and only after Scan all has worked once with one click. When your "
     .. "game closes during a scan, this turns itself off.")
-  UI.Label(right, "GameFontNormalSmall", 14, -186, 260):SetText("Things that you wanted to keep")
-  set.kept = UI.Label(right, "GameFontHighlightSmall", 14, -202, 266)
-  set.again = UI.Quiet(UI.Push(right, "Suggest them again", 14, -218, 160, function()
+  set.ticks.byamount = UI.Tick(right, 12, -178, 240, "As many in one auction as a contract asks for", function(on)
+    TP.opt.byamount = on
+    TP.Turn()
+  end)
+  UI.Tip(set.ticks.byamount, "As many as a contract asks for", "Whoever buys something for a profession contract of the call board wants exactly that many. So cloth, ore, potions and the like go up for sale by those amounts, as soon as "
+    .. "the board or your quest log has shown them once. A size that you type in yourself goes first.")
+  UI.Label(right, "GameFontNormalSmall", 14, -205, 260):SetText("Things that you wanted to keep")
+  set.kept = UI.Label(right, "GameFontHighlightSmall", 14, -220, 266)
+  set.again = UI.Quiet(UI.Push(right, "Suggest them again", 14, -236, 160, function()
     for id in pairs(TP.realm.choice) do
       TP.realm.choice[id] = nil
     end
 
     TP.Turn()
   end))
-  UI.Label(right, "GameFontNormalSmall", 14, -250, 260):SetText("Support")
-  set.give = UI.Quiet(UI.Push(right, "Tip the creator", 14, -266, 130, function() MooHerd:Tip() end))
+  UI.Label(right, "GameFontNormalSmall", 14, -266, 260):SetText("Support")
+  set.give = UI.Quiet(UI.Push(right, "Tip the creator", 14, -281, 130, function() MooHerd:Tip() end))
   UI.Tip(set.give, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
-  set.ideas = UI.Quiet(UI.Push(right, "Ideas or bugs?", 150, -266, 130, function() MooHerd:Ideas() end))
+  set.ideas = UI.Quiet(UI.Push(right, "Ideas or bugs?", 150, -281, 130, function() MooHerd:Ideas() end))
   UI.Tip(set.ideas, "Ideas or bugs?", "Message Moophisto on Discord.")
-  set.about = UI.Label(right, "GameFontHighlightSmall", 14, -300, 272)
+  set.about = UI.Label(right, "GameFontHighlightSmall", 14, -310, 272)
 end
 
 local function RefreshSettings()
@@ -509,15 +516,11 @@ local function RefreshSettings()
     tick:SetChecked(TP.opt[name])
   end
 
-  local kept = 0
+  local kept, free = TP.Choices()
 
-  for _ in pairs(TP.realm.choice) do
-    kept = kept + 1
-  end
-
-  set.kept:SetText(kept == 0 and "None. A right-click in My bags keeps something." or TP.Plural(kept, "thing") .. ".")
-  UI.Enable(set.again, kept > 0)
-  set.about:SetText(format("%sVersion %s. Prices for %s, all of them only on your computer. The auction house keeps %d%% of a sale%s.\n\n/mtp help explains the page that you're on, "
+  set.kept:SetText((kept == 0 and "None. A right-click in My bags keeps something." or TP.Plural(kept, "thing") .. ".") .. (free > 0 and format(" You've let go of %d.", free) or ""))
+  UI.Enable(set.again, kept + free > 0)
+  set.about:SetText(format("%sVersion %s. Prices for %s, all of them only on your computer. The auction house keeps %d%% of a sale%s.\n/mtp help explains the page that you're on, "
     .. "/mtp walkthrough has the tours.|r", UI.GREY, TP.VERSION, TP.Plural(TP.CountPrices(), "item"), TP.Cut() * 100 + 0.5, TP.realm.cut and ", that's from your own sales" or ""))
 end
 

@@ -10,7 +10,7 @@ BN.TITLE, BN.LETTER = "Dungeon Lockout Countdown by Moophisto", "C"
 BN.TOURS = {}
 
 -- its own settings, out of all those that the suite has
-local KEEP = { "lang", "winsize", "barsize", "bell", "timer", "timeridle", "timernote", "timerlock", "casinooffer", "casinosound" }
+local KEEP = { "lang", "winsize", "barsize", "bell", "timer", "timeridle", "timernote", "timerlock", "timerraids", "casinooffer", "casinosound" }
 local options = {}
 
 for _, name in ipairs(KEEP) do

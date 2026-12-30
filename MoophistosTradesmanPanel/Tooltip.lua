@@ -99,6 +99,20 @@ local function Add(tooltip)
     Line("Vendor", TP.Money(vendor))
   end
 
+  -- what every raid boss drops on Ebonhold, and nobody explains
+  local part = TP.Fragment(id)
+
+  if part then
+    Line("Drops from", table.concat(part.from, ", "))
+    Line("Chance", "40% on Normal, 60% from Torment I,")
+    Line(" ", "80% from IV, 90% from VIII, 100% from X")
+    Line(format("%d make a relic", part.need), format("you have %d", part.have))
+
+    if part.ring then
+      Line("Good for", "|cffff8000a legendary ring|r: with an epic titanium ring, on the affix anvil")
+    end
+  end
+
   if TP.Auto(id) then
     Line("Auto-sell list", TP.Auto(id) == "sell" and "a vendor gets it" or "it gets disenchanted")
   end

@@ -380,7 +380,7 @@ function TP.ShowOnMap(place, words)
     marks.frame = CreateFrame("Frame", nil, WorldMapButton)
     marks.frame:SetAllPoints()
     marks.frame:SetFrameStrata("FULLSCREEN")
-    marks.words = marks.frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    marks.words = MooSize.Text(marks.frame, "GameFontNormalLarge")
     WorldMapButton:HookScript("OnUpdate", function() UI.Show(marks.frame, marked and GetMapInfo() == marked.file) end)
     WorldMapFrame:HookScript("OnHide", function() marked = nil end)
   end

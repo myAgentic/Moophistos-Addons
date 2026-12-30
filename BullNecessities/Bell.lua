@@ -7,7 +7,7 @@
 -- In the channel:
 --   bell;529300;1.5;<letters>;?      the first of five pieces of the message with this number
 --   hi;...;b529300.529100;?          behind the greeting: those that this player has already
--- What's in a message: format, kind ("m", "x": takes another one back, "g": cowpies for everybody, their number is the title, or "o": who's off the leaderboard of the Cowsino), number, until when, for whom, title, text and address, and then the 128 bytes of the seal.
+-- What's in a message: format, kind ("m", "x": takes another one back, "g": cowpies for everybody, their number is the title, "o": who's off the leaderboard of the Cowsino, or "c": a contest there), number, until when, for whom, title, text and address, and then the 128 bytes of the seal.
 
 local _, BN = ...
 
@@ -221,6 +221,8 @@ local function Take(raw, own)
     BN.Safe(BN.Tokens.Gift, bell.number, tonumber(bell.title), bell.text)
   elseif bell.kind == "o" then
     BN.Safe(BN.Riches.Out, bell.number, bell.text)
+  elseif bell.kind == "c" then
+    BN.Safe(BN.Riches.CupBegins, bell.number, bell.text)
   elseif not own then
     for _, run in ipairs(news) do
       BN.Safe(run, bell)
@@ -480,6 +482,17 @@ function Bell.Out(marks, done)
   if Bell.CanRing() then
     Ring("o", time() + 7 * 86400, "", "out", marks, "", done)
   end
+end
+
+-- A contest in the Cowsino. It travels around until a day after its end, so that everybody has the same list. Versions before 1.5.5 don't know this kind and pass it on.
+function Bell.Cup(til, text, done)
+  if not Bell.CanRing() then
+    return false
+  end
+
+  Ring("c", til + 86400, "", "contest", text, "", done or function() end)
+
+  return true
 end
 
 -- Whoever hasn't got it yet doesn't get it any more, and with the others it goes away.

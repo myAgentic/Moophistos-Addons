@@ -1121,7 +1121,7 @@ function Echoes.Show()
 
   if plan.act == "ask" then
     return { title = "Your choice", line = plan.why, sign = "Head" }
-  elseif Auto() and not plan.yours then
+  elseif Auto() and not plan.yours or BN.Picker.Shown() then
     return BN.Swap.Show()
   end
 
@@ -1271,6 +1271,66 @@ local function Work()
     end
   end })
 end
+
+-- For the picker's window: every card on the table with what it's worth, and the plan for all of them. { { index, card, points, why, wanted, never, full, best = this one, act = "take", "banish", ... }, ... }
+function Echoes.Verdicts(cards, build)
+  local mine, plan, list = Echoes.Mine(), Echoes.Decide(cards, build), {}
+
+  for index, card in ipairs(cards) do
+    local points, why, wanted, never, full = Judge(card, build, mine)
+
+    list[index] = { index = index, card = card, points = points, why = why, wanted = wanted, never = never, full = full, best = plan.index == index, act = plan.index == index and plan.act or nil }
+  end
+
+  return list, plan
+end
+
+-- What you do yourself with a card: "take", "banish" or "freeze", or "reroll" for all of them. Returns false when that isn't possible.
+function Echoes.ByHand(act, index)
+  local service, cards = BN.Part("PerkService") or {}, Echoes.Choice()
+  local card = cards and cards[index or 1]
+  local rerolls, banishes, freezes = Echoes.Tools()
+
+  if not card or next(locks) or act == "reroll" and (rerolls < 1 or OrbOffer()) or act == "banish" and (banishes < 1 or Kept(card)) or act == "freeze" and (freezes < 1 or Kept(card)) then
+    return false
+  end
+
+  BN.StopSoon("echo")
+
+  if act == "take" then
+    BN.Call(service.SelectPerk, card.spellId)
+    Remember(format("%s, %s", CardName(card), "picked by you"), cards, card)
+  elseif act == "reroll" then
+    BN.Call(service.RequestReroll)
+    Remember("Rolled again by you")
+  elseif act == "banish" then
+    BN.Call(service.BanishPerk, index - 1)
+    Remember(format("Banished %s", CardName(card)))
+  elseif act == "freeze" then
+    BN.Call(service.FreezePerk, index - 1)
+    Remember(format("Froze %s", CardName(card)))
+  end
+
+  BN.Changed()
+
+  return true
+end
+
+-- the best thing to do right now, with one key or one click
+function Echoes.DoBest()
+  local cards, build = Echoes.Choice(), BN.Build()
+  local plan = cards and build and Echoes.Decide(cards, build)
+
+  if not plan or plan.act == "ask" then
+    return false
+  end
+
+  Do(plan)
+
+  return true
+end
+
+Echoes.OrbOffer = OrbOffer
 
 BN.Start(function()
   Watch()

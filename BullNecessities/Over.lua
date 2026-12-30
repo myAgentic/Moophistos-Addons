@@ -4,14 +4,13 @@
 --
 -- Clicks go through it. Only while the mouse is at its edge there's a small bar at its top to drag it with, and a corner to pull at.
 --
--- Where the bosses are comes from Ebonhold's own Adventure Journal. Where one can walk comes from Data\Paths.lua as a start, and from every step that
--- you take: Ebonhold has changed some dungeons and changes more of them over time, so the ways that you've walked yourself count more.
+-- Where the bosses are comes from Ebonhold's own Adventure Journal, and where one can walk from Halls.lua. Only the rooms and corridors of a dungeon are shown, not the empty picture around them.
 
 local _, BN = ...
 
 local UI = BN.UI
-local cos, floor, max, min, sin, sqrt = math.cos, math.floor, math.max, math.min, math.sin, math.sqrt
-local byte, format, sub = string.byte, string.format, string.sub
+local abs, cos, floor, max, min, sin, sqrt = math.abs, math.cos, math.floor, math.max, math.min, math.sin, math.sqrt
+local format = string.format
 
 local WIDTH, HEIGHT = 560, 420          -- so much room is 100%
 local LEAST, LOW = 180, 130             -- how big it is at least
@@ -22,14 +21,11 @@ local WIDE, HIGH = 1002, 668            -- the part of the game's map pictures t
 local INSIDE, OUTSIDE = 1.5, 0.32       -- dots on the screen for a yard, in dungeons and out in the world. A city's map is at least as big as the game's own.
 local BELOW = 563                       -- the Underbelly is smaller than the city above it
 local UNKNOWN = 700                     -- yards from one side to the other for a map that nobody has measured
-local STEP = 7                          -- yards between two points that are learned from your steps
-local JOIN = 5                          -- a point that's this close counts as the same one
-local LEAP = 40                         -- further than this in one go was no walk
-local MOST = 700                        -- points that are learned for one map
-local OWN, SURE = 0.6, 0.8              -- how long a yard counts on a way that you've walked, and on one that creatures walk
-local STAIRS = 15                       -- yards from one floor to the next
-local GAP, SPEED = 26, 34               -- dots between two of the running arrows, and how fast they are
-local NEAR = 70                         -- further away from every known way than this it only points
+local GAP, SPEED = 34, 26               -- dots between two of the running arrows, and how fast they are
+local THICK, THIN, ARROW = 5, 2.5, 11   -- how wide the way to the next boss is, the rest of it, and an arrow
+local BEND, STRAIGHT = 3, 0.3           -- so many yards of a corner are cut off, so that the way has no edges, and so far off a point still lies on a straight line
+local FADES = { { 0, 0.3 }, { 2.5, 0.65 }, { 5, 1 } }  -- the rooms fade out at their edge: so many yards further in they're that much of the picture
+local MARGIN = 40                       -- so many yards more than one sees are cut out, so that it needn't be done with every step
 local CELLS = { VioletHold = true }     -- where the bosses come out one by one, wherever you are: no way leads to them
 local BESIDE = 0.6                      -- so far outside of its picture a place still belongs to a map, as a part of its size
 -- Ways in that lie outside of their picture, out of data/doors.py: name of the map -> { floor, x, y }. Whoever has just come in is there, even when the game doesn't say it.
@@ -40,17 +36,17 @@ local Over = {}
 
 BN.Over = Over
 
-local frame, clip, child, board, me, words, note
-local tiles, extras, lines, arrows, pins, friends = {}, {}, {}, {}, {}, {}
+local frame, clip, child, ground, board, me, words, note   -- the game's picture lies on the ground, and everything else on the board above it
+local tiles, extras, lines, rests, arrows, pins, friends = {}, {}, {}, {}, {}, {}, {}
 local file, level = "", 0               -- the map that is shown, and its floor
 local yards = UNKNOWN                   -- how wide it is in yards
 local zoom = 1                          -- dots on the screen for a dot of the game's picture
-local net, netFile                      -- the ways of this map: { x, y, floor, next = { { point, yards } } }
-local route = {}                        -- points { x, y } from you to where it goes
+local route = {}                        -- points { x, y, guess } from you to where it goes
+local trail, behind = {}, 0             -- the rest of the set way up to the last boss, piece by piece as far as it's on this floor, and a number that goes up when it's another one
+local cutAt                             -- where you were when the rooms were cut out last: { north, west }
 local goal                              -- { name, yards, floor }
 local living                            -- a boss of this map that's alive, wherever he is
 local dead = {}                         -- bosses that have died while you were there
-local last                              -- the learned point where you were last
 local seen = {}                         -- where the game has said last that you are: { file, level, x, y }
 local hidden = false                    -- have we hidden the minimap?
 local shownAt = -99                     -- since when it's on the screen
@@ -85,32 +81,41 @@ local function MapOpen()
   return WorldMapFrame:IsShown() and WorldMapFrame:GetAlpha() > 0.05
 end
 
+-- where you are in the world, in yards: north, west and how high, or nil
+local function World()
+  if type(_G.EbonholdGetPlayerPosition) == "function" then
+    local north, west, high = _G.EbonholdGetPlayerPosition()
+
+    if type(north) == "number" and type(west) == "number" and (north ~= 0 or west ~= 0) then
+      return north, west, type(high) == "number" and high or nil
+    end
+  end
+end
+
 -- Where you are on the map that's shown, both from 0 to 1, or nil. Less than 0 or more than 1 is a place beside its picture, like the way in of the Violet Hold.
 -- And how it knows that: "map" when the game's map says it, "place" when it's worked out, "about" when you must be somewhere around there.
 local function Me()
   local x, y = GetPlayerMapPosition("player")
+  local north, west = World()
 
   if x and (x > 0 or y > 0) then
     seen.file, seen.level, seen.x, seen.y = file, level, x, y
+
+    if north and Inside() then
+      BN.Halls.Measure(level, x, y, north, west)
+    end
 
     return x, y, "map"
   elseif not Inside() then
     return nil
   end
 
-  local path = BN.PATHS[file]
-  local size = path and path.floors[level]
-
   -- a place that the map doesn't have, on one that we've measured
-  if size and _G.EbonholdGetPlayerPosition then
-    local north, west = _G.EbonholdGetPlayerPosition()
+  if north then
+    x, y = BN.Halls.OnMap(north, west, level)
 
-    if type(north) == "number" and type(west) == "number" then
-      x, y = (size[1] - west) / size[3], (size[2] - north) / (size[3] * HIGH / WIDE)
-
-      if x > -BESIDE and x < 1 + BESIDE and y > -BESIDE and y < 1 + BESIDE then
-        return x, y, "place"
-      end
+    if x and x > -BESIDE and x < 1 + BESIDE and y > -BESIDE and y < 1 + BESIDE then
+      return x, y, "place"
     end
   end
 
@@ -207,35 +212,20 @@ end
 
 -- The ways
 
-local WHERE
-
-local function Letters(text, at)
-  if not WHERE then
-    WHERE = {}
-
-    local abc = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
-
-    for index = 1, 64 do
-      WHERE[byte(abc, index)] = index - 1
-    end
-  end
-
-  return (WHERE[byte(text, at)] or 0) * 64 + (WHERE[byte(text, at + 1)] or 0)
-end
-
+-- how wide this map is, in yards
 local function Size(on)
-  local path = BN.PATHS[file]
-  local size = path and path.floors[on]
+  local wide
 
-  if size then
-    return size[3]
+  if Inside() then
+    wide = select(3, BN.Halls.Scale(on))
+  else
+    local zone = BN.zone
+
+    wide = zone and zone.key == file and (file == "Dalaran" and on == 2 and BELOW or zone.left - zone.right)
   end
-
-  local zone = BN.zone
-  local wide = not Inside() and zone and zone.key == file and (file == "Dalaran" and on == 2 and BELOW or zone.left - zone.right) or 0
 
   -- without a width all of its tiles would lie on top of each other
-  return wide > 0 and wide or UNKNOWN
+  return wide and wide > 0 and wide or UNKNOWN
 end
 
 -- how many yards lie between two places of this map
@@ -243,325 +233,189 @@ local function Yards(x1, y1, x2, y2, wide)
   return sqrt(((x1 - x2) * wide) ^ 2 + ((y1 - y2) * wide * HIGH / WIDE) ^ 2)
 end
 
-local function Tie(a, b, far)
-  net[a].next[#net[a].next + 1] = { b, far }
-  net[b].next[#net[b].next + 1] = { a, far }
+-- The corners of a way are cut off, twice, and only a little: behind them there's a wall.
+local function Bent(list)
+  local wide = Size(level)
+
+  for _ = 1, 2 do
+    local new = { list[1] }
+
+    for index = 2, #list - 1 do
+      local a, b, c = list[index - 1], list[index], list[index + 1]
+      local before, behind = Yards(a[1], a[2], b[1], b[2], wide), Yards(b[1], b[2], c[1], c[2], wide)
+      local one, two = min(BEND / max(before, 0.01), 0.3), min(BEND / max(behind, 0.01), 0.3)
+
+      new[#new + 1] = { b[1] + (a[1] - b[1]) * one, b[2] + (a[2] - b[2]) * one, guess = b.guess }
+      new[#new + 1] = { b[1] + (c[1] - b[1]) * two, b[2] + (c[2] - b[2]) * two, guess = c.guess and b.guess }
+    end
+
+    new[#new + 1] = list[#list]
+    list = new
+  end
+
+  -- what lies on a straight line is one piece
+  local few = { list[1] }
+
+  for index = 2, #list - 1 do
+    local a, b, c = few[#few], list[index], list[index + 1]
+    local dx, dy = (c[1] - a[1]) * wide, (c[2] - a[2]) * wide * HIGH / WIDE
+    local off = abs(dx * (b[2] - a[2]) * wide * HIGH / WIDE - dy * (b[1] - a[1]) * wide) / max(sqrt(dx * dx + dy * dy), 0.01)
+
+    if off > STRAIGHT or (b.guess or false) ~= (c.guess or false) then
+      few[#few + 1] = b
+    end
+  end
+
+  few[#few + 1] = list[#list]
+
+  return few
 end
 
-local function Learned()
-  return BN.Under(BN.Under(BN.db, "ways"), file)
+-- out in the world: straight to where the hand points
+local function Straight(x, y)
+  local target, zone = BN.Target(), BN.zone
+
+  if target and zone and zone.key == file and target.map == zone.map then
+    local px, py = BN.Percent(zone, target.x, target.y)
+
+    if px > 0 and px < 100 and py > 0 and py < 100 then
+      goal = { yards = Yards(x, y, px / 100, py / 100, yards), floor = level, x = px / 100, y = py / 100 }
+
+      return { { x, y }, { px / 100, py / 100 } }
+    end
+  end
+
+  return {}
 end
 
-local function Far(a, b, part)
-  local one, two = net[a], net[b]
+-- The set way behind the boss that comes next, up to the last one that's alive. It's only put together again when it's another one.
+local trailed = ""
 
-  if one.floor ~= two.floor then
-    return STAIRS
-  end
+local function Trail(next)
+  local key = format("%s %d %s %s", file, level, next and next.name or "", tostring((BN.Halls.Scale(level))))
+  local list = next and BN.opt.overtour and BN.Halls.Trail() or {}
 
-  return Yards(one.x, one.y, two.x, two.y, Size(one.floor)) * part
-end
+  key = key .. " " .. #list
 
--- the net of this map: what has come with the addon, and what you've walked
-local function Net()
-  if netFile == file and net then
-    return net
-  end
-
-  net, netFile, last = {}, file, nil
-
-  local path = Inside() and BN.PATHS[file]
-
-  if path then
-    for at = 1, #path.points, 5 do
-      net[#net + 1] = { floor = tonumber(sub(path.points, at, at)) or 0, x = Letters(path.points, at + 1) / 4095, y = Letters(path.points, at + 3) / 4095, next = {} }
-    end
-
-    local count = 0
-
-    for at = 1, #path.pairs, 4 do
-      local a, b = Letters(path.pairs, at) + 1, Letters(path.pairs, at + 2) + 1
-
-      count = count + 1
-
-      if net[a] and net[b] then
-        Tie(a, b, Far(a, b, count <= path.walked and SURE or 1))
-      end
-    end
-  end
-
-  -- your own: { points = { floor * 10^8 + x * 10^4 + y }, pairs = { a * 1000 + b } }
-  local own = Inside() and Learned() or {}
-  local first = #net
-
-  net.first = first
-
-  for _, one in ipairs(type(own.points) == "table" and own.points or {}) do
-    local on = floor(one / 1e8)
-
-    net[#net + 1] = { floor = on, x = floor((one - on * 1e8) / 1e4) / 9999, y = one % 1e4 / 9999, next = {}, own = true }
-  end
-
-  for _, one in ipairs(type(own.pairs) == "table" and own.pairs or {}) do
-    local a, b = first + floor(one / 1000), first + one % 1000
-
-    if net[a] and net[b] then
-      Tie(a, b, Far(a, b, OWN))
-    end
-  end
-
-  -- both nets are one where they touch
-  for index = first + 1, #net do
-    local one, best, bestFar = net[index], nil, nil
-
-    for other = 1, first do
-      if net[other].floor == one.floor then
-        local far = Yards(one.x, one.y, net[other].x, net[other].y, Size(one.floor))
-
-        if far < 14 and (not best or far < bestFar) then
-          best, bestFar = other, far
-        end
-      end
-    end
-
-    if best then
-      Tie(index, best, bestFar)
-    end
-  end
-
-  return net
-end
-
-local function Nearest(x, y, on, own)
-  local best, bestFar
-  local wide = Size(on)
-
-  for index = own and (net.first or 0) + 1 or 1, #net do
-    local one = net[index]
-
-    if one.floor == on then
-      local far = Yards(x, y, one.x, one.y, wide)
-
-      if not best or far < bestFar then
-        best, bestFar = index, far
-      end
-    end
-  end
-
-  return best, bestFar
-end
-
--- a step of yours in a dungeon: it's remembered, for all of your characters
-local function Learn(x, y)
-  if not Inside() or UnitIsDeadOrGhost("player") or UnitOnTaxi("player") then
-    last = nil
+  if key == trailed then
     return
   end
 
-  Net()
+  trailed, trail, behind = key, {}, behind + 1
 
-  local wide = Size(level)
-  local before = last and net[last]
+  local piece
 
-  if before and before.floor == level then
-    local far = Yards(x, y, before.x, before.y, wide)
+  for index = 1, #list + 1 do
+    local one = list[index]
+    local px, py
 
-    if far < STEP then
-      return
-    elseif far > LEAP then
-      last, before = nil, nil
+    if one and one[4] == level then
+      px, py = BN.Halls.OnMap(one[1], one[2], level)
+    end
+
+    if px then
+      piece = piece or {}
+      piece[#piece + 1] = { px, py }
+    elseif piece then
+      trail[#trail + 1] = #piece > 1 and Bent(piece) or nil
+      piece = nil
     end
   end
-
-  local own = Learned()
-
-  own.points, own.pairs = type(own.points) == "table" and own.points or {}, type(own.pairs) == "table" and own.pairs or {}
-
-  local now, far = Nearest(x, y, level, true)
-
-  if not now or far > JOIN then
-    if #own.points >= MOST then
-      last = now
-      return
-    end
-
-    own.points[#own.points + 1] = level * 1e8 + floor(x * 9999 + 0.5) * 1e4 + floor(y * 9999 + 0.5)
-    net[#net + 1] = { floor = level, x = x, y = y, next = {}, own = true }
-    now = #net
-
-    local other, away = nil, nil
-
-    for index = 1, net.first do
-      if net[index].floor == level then
-        local this = Yards(x, y, net[index].x, net[index].y, wide)
-
-        if this < 14 and (not away or this < away) then
-          other, away = index, this
-        end
-      end
-    end
-
-    if other then
-      Tie(now, other, away)
-    end
-  end
-
-  if before and last ~= now then
-    for _, one in ipairs(net[last].next) do
-      if one[1] == now then
-        one[2] = min(one[2], Far(last, now, OWN))
-        last = now
-        return
-      end
-    end
-
-    own.pairs[#own.pairs + 1] = (last - net.first) * 1000 + now - net.first
-    Tie(last, now, Far(last, now, OWN))
-  end
-
-  last = now
 end
 
--- The shortest way from a point to each other one. Few hundred points, twice a second at most, so the simple way of doing it is fast enough.
-local function Spread(from)
-  local far, before, open, count = { [from] = 0 }, {}, { from }, 1
-
-  while count > 0 do
-    local at, best = 1, far[open[1]]
-
-    for index = 2, count do
-      if far[open[index]] < best then
-        at, best = index, far[open[index]]
-      end
-    end
-
-    local now = open[at]
-
-    open[at], open[count], count = open[count], nil, count - 1
-
-    for _, one in ipairs(net[now].next) do
-      local this = best + one[2]
-
-      if not far[one[1]] or this < far[one[1]] - 1e-6 then
-        if not far[one[1]] then
-          count = count + 1
-          open[count] = one[1]
-        end
-
-        far[one[1]], before[one[1]] = this, now
-      end
-    end
-  end
-
-  return far, before
-end
-
--- Works out where the way goes: in a dungeon to the boss that's nearest on foot, out in the world to where the hand points.
+-- Works out where the way goes: in a dungeon to the boss that comes next on the set way, out in the world to where the hand points.
 local function Way(x, y)
-  local list = {}
+  local alive, dead = {}, {}
 
   goal, living = nil, nil
 
   if not Inside() then
-    local target = BN.Target()
-    local zone = BN.zone
+    Trail()
 
-    if target and zone and zone.key == file and target.map == zone.map then
-      local px, py = BN.Percent(zone, target.x, target.y)
-
-      if px > 0 and px < 100 and py > 0 and py < 100 then
-        goal = { yards = Yards(x, y, px / 100, py / 100, yards), floor = level, x = px / 100, y = py / 100 }
-        list = { { x, y }, { px / 100, py / 100 } }
-      end
-    end
-
-    return list
+    return Straight(x, y)
   elseif not BN.opt.overroute then
-    return list
+    Trail()
+
+    return {}
   end
 
-  Net()
-
-  local alive = {}
-
   for _, boss in ipairs(Bosses()) do
-    if not Dead(boss) then
-      alive[#alive + 1] = boss
-    end
+    local list = Dead(boss) and dead or alive
+
+    list[#list + 1] = boss
   end
 
   living = alive[1]
 
   if not living or CELLS[file] then
-    return list
+    Trail()
+
+    return {}
   end
 
-  local from, off = Nearest(x, y, level)
-  local best, bestFar, bestAt, far, before
+  local Halls = BN.Halls
+  local north, west, high = World()
 
-  if from and off < NEAR then
-    far, before = Spread(from)
+  if not north then
+    north, west = Halls.InWorld(x, y, level)
+  end
 
-    for _, boss in ipairs(alive) do
-      local at, gap = Nearest(boss.x, boss.y, boss.floor)
-      local this = at and gap < NEAR and far[at] and far[at] + gap
+  if north and Halls.Load(file) then
+    local next = Halls.Next(alive, dead, north, west, high, level)
 
-      if this and (not best or this < bestFar) then
-        best, bestFar, bestAt = boss, this, at
+    Halls.Aim({ next })
+
+    local way, boss, far = Halls.Way(north, west, high, level)
+
+    Trail(way and next or nil)
+
+    if way then
+      local list = {}
+
+      goal = { name = boss.name, yards = far, floor = boss.floor, x = boss.x, y = boss.y }
+
+      -- only as far as it's on this floor. Where it leaves it there are stairs.
+      for index, one in ipairs(way) do
+        local px, py = Halls.OnMap(one[1], one[2], level)
+
+        if not px then
+          -- a floor that isn't measured yet: that takes a few steps
+          goal.blind = true
+          break
+        elseif one[4] ~= level and index > 2 and boss.floor ~= level then
+          goal.next = one[4]
+          break
+        end
+
+        list[#list + 1] = { px, py, guess = one.guess }
       end
-    end
-  end
 
-  if not best then
-    -- nobody knows a way: it only points to the nearest one on this floor
-    for _, boss in ipairs(alive) do
-      local this = boss.floor == level and Yards(x, y, boss.x, boss.y, yards)
-
-      if this and (not best or this < bestFar) then
-        best, bestFar = boss, this
+      if list[1] then
+        list[1] = { x, y }
       end
+
+      return #list > 1 and Bent(list) or {}
     end
+  end
 
-    if best then
-      goal = { name = best.name, yards = bestFar, floor = level, x = best.x, y = best.y, guess = true }
-      list = { { x, y }, { best.x, best.y } }
+  -- nobody knows a way: it only points to the nearest one on this floor
+  local best, bestFar
+
+  for _, boss in ipairs(alive) do
+    local this = boss.floor == level and Yards(x, y, boss.x, boss.y, yards)
+
+    if this and (not best or this < bestFar) then
+      best, bestFar = boss, this
     end
-
-    return list
   end
 
-  goal = { name = best.name, yards = bestFar + off, floor = best.floor, x = best.x, y = best.y }
+  if best then
+    goal = { name = best.name, yards = bestFar, floor = level, x = best.x, y = best.y, guess = true }
 
-  local back, at = {}, bestAt
-
-  while at do
-    back[#back + 1] = at
-    at = before[at]
+    return { { x, y }, { best.x, best.y, guess = true } }
   end
 
-  list[1] = { x, y }
-
-  -- only as far as it's on this floor. Where it leaves it there are stairs.
-  for index = #back, 1, -1 do
-    local one = net[back[index]]
-
-    if one.floor ~= level then
-      goal.stairs = list[#list]
-      goal.next = one.floor
-      return list
-    end
-
-    list[#list + 1] = { one.x, one.y }
-  end
-
-  list[#list + 1] = { best.x, best.y }
-
-  -- you're already past the first points: it doesn't send you back to them
-  while #list > 2 and Yards(x, y, list[2][1], list[2][2], yards) + 2 > Yards(x, y, list[3][1], list[3][2], yards) do
-    table.remove(list, 2)
-  end
-
-  return list
+  return {}
 end
 
 -- Drawing
@@ -580,11 +434,11 @@ local function Dots(x, y)
   return (x - 0.5) * WIDE * zoom, (0.5 - y) * HIGH * zoom
 end
 
-local function Texture(pool, index, layer, path)
+local function Texture(pool, index, layer, path, on)
   local one = pool[index]
 
   if not one then
-    one = board:CreateTexture(nil, layer)
+    one = (on or board):CreateTexture(nil, layer)
     pool[index] = one
 
     if path then
@@ -603,22 +457,70 @@ local function HideFrom(pool, index)
   end
 end
 
--- the game's picture of this map: twelve tiles, and out in the world what you've discovered of it
-local function Tiles()
-  local name = level > 0 and file .. level .. "_" or file
+-- One rectangle of the game's picture, from left to right and top to bottom in its own dots. It can lie on several of its twelve tiles. Gives back how many pieces there are by now.
+local function Patch(used, name, left, right, top, bottom, alpha, layer)
+  left, right, top, bottom = max(0, left), min(WIDE, right), max(0, top), min(HIGH, bottom)
 
-  for index = 1, 12 do
-    local tile = Texture(tiles, index, "BACKGROUND")
-    local column, row = (index - 1) % 4, floor((index - 1) / 4)
-
-    tile:SetTexture(format("Interface\\WorldMap\\%s\\%s%d", file, name, index))
-    tile:SetWidth(256 * zoom)
-    tile:SetHeight(256 * zoom)
-    tile:ClearAllPoints()
-    tile:SetPoint("TOPLEFT", board, "CENTER", (column * 256 - WIDE / 2) * zoom, (HIGH / 2 - row * 256) * zoom)
+  if right - left < 0.5 or bottom - top < 0.01 then
+    return used
   end
 
-  local used = 0
+  for row = floor(top / 256), floor((bottom - 0.001) / 256) do
+    for column = floor(left / 256), floor((right - 0.001) / 256) do
+      local x1, x2, y1, y2 = max(left, column * 256), min(right, (column + 1) * 256), max(top, row * 256), min(bottom, (row + 1) * 256)
+
+      used = used + 1
+
+      local piece = Texture(tiles, used, layer, nil, ground)
+
+      piece:SetDrawLayer(layer)
+      piece:SetTexture(name .. row * 4 + column + 1)
+      piece:SetTexCoord(x1 / 256 - column, x2 / 256 - column, y1 / 256 - row, y2 / 256 - row)
+      piece:SetWidth((x2 - x1) * zoom)
+      piece:SetHeight((y2 - y1) * zoom)
+      piece:SetAlpha(alpha)
+      piece:ClearAllPoints()
+      piece:SetPoint("TOPLEFT", board, "CENTER", (x1 - WIDE / 2) * zoom, (HIGH / 2 - y1) * zoom)
+    end
+  end
+
+  return used
+end
+
+-- The game's picture of this map. In a dungeon only its rooms and corridors, as many thin strips that are cut out of it, and out in the world all of it with what you've discovered.
+local function Tiles(north, west, high)
+  local name = format("Interface\\WorldMap\\%s\\%s", file, level > 0 and file .. level .. "_" or file)
+  local used, alpha = 0, BN.opt.overalpha / 100
+  local rooms
+
+  if north then
+    local dot = 1 / (zoom * WIDE / Size(level))
+    local up, side = frame:GetHeight() / 2 * dot + MARGIN, frame:GetWidth() / 2 * dot + MARGIN
+
+    -- one on top of the other they're as clear as the picture should be, and at the edge there are only the lower ones
+    for index, look in ipairs(FADES) do
+      local below = index > 1 and FADES[index - 1][2] or 0
+
+      rooms = BN.Halls.Rooms(level, north, west, high, up, side, look[1])
+
+      for _, row in ipairs(rooms or {}) do
+        local _, top = BN.Halls.OnMap(row[1], 0, level)
+        local _, bottom = BN.Halls.OnMap(row[1] - row[2], 0, level)
+
+        for _, part in ipairs(row[3]) do
+          used = Patch(used, name, BN.Halls.OnMap(0, part[2], level) * WIDE, BN.Halls.OnMap(0, part[1], level) * WIDE, top * HIGH, bottom * HIGH, 1 - (1 - alpha * look[2]) / max(0.001, 1 - alpha * below),
+            index == 1 and "BACKGROUND" or index == 2 and "BORDER" or "ARTWORK")
+        end
+      end
+    end
+  end
+
+  if not rooms then
+    used = Patch(0, name, 0, WIDE, 0, HIGH, alpha, "BACKGROUND")
+  end
+
+  HideFrom(tiles, used + 1)
+  used = 0
 
   for index = 1, not Inside() and GetNumMapOverlays and GetNumMapOverlays() or 0 do
     local texture, width, height, left, top = GetMapOverlayInfo(index)
@@ -630,7 +532,7 @@ local function Tiles()
         for column = 0, across - 1 do
           used = used + 1
 
-          local piece = Texture(extras, used, "BORDER")
+          local piece = Texture(extras, used, "BORDER", nil, ground)
           local w, h = min(256, width - column * 256), min(256, height - row * 256)
           -- their pictures are as big as the next power of two
           local fullW, fullH = 16, 16
@@ -638,6 +540,7 @@ local function Tiles()
           while fullW < w do fullW = fullW * 2 end
           while fullH < h do fullH = fullH * 2 end
 
+          piece:SetAlpha(alpha)
           piece:SetTexture(texture .. (row * across + column + 1))
           piece:SetTexCoord(0, w / fullW, 0, h / fullH)
           piece:SetWidth(w * zoom)
@@ -681,7 +584,7 @@ local function Pins()
         pin.cross:SetTexture(BN.ART .. "Cross")
         pin.cross:SetVertexColor(0.95, 0.3, 0.2)
         pin.cross:SetAllPoints()
-        pin.name = pin:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        pin.name = MooSize.Text(pin, "GameFontNormalSmall")
         pin.name:SetPoint("TOP", pin, "BOTTOM", 0, -1)
         pins[used] = pin
       end
@@ -704,31 +607,94 @@ local function Pins()
   HideFrom(pins, used + 1)
 end
 
--- the way itself, a dark line below a golden one
+-- how clear a piece of the way is: what's far away steps back, and what's only a guess is hardly there
+local function Faint(long, guess)
+  return Clear() * max(0.45, 1 - long / 900) * (guess and 0.35 or 1)
+end
+
+-- the part of a line that lies in the window, or nil. x and y: the middle of it, in dots of the board
+local function Seen(x1, y1, x2, y2, x, y)
+  local wide, high = frame:GetWidth() / 2 + 60, frame:GetHeight() / 2 + 60
+
+  return max(x1, x2) > x - wide and min(x1, x2) < x + wide and max(y1, y2) > y - high and min(y1, y2) < y + high
+end
+
+-- The way itself, a dark line below a golden one
 local function Lines()
-  local used = 0
+  local used, long = 0, 0
+  local x, y = 0, 0
+
+  if route[1] then
+    x, y = Dots(route[1][1], route[1][2])
+  end
 
   for index = 1, #route - 1 do
     local x1, y1 = Dots(route[index][1], route[index][2])
     local x2, y2 = Dots(route[index + 1][1], route[index + 1][2])
+    local guess = route[index + 1].guess
 
-    for _, look in ipairs({ { 9, 0.12, 0.05, 0.02, 0.8 }, { 4, 1, 0.74, 0.22, 0.95 } }) do
-      used = used + 1
+    if Seen(x1, y1, x2, y2, x, y) then
+      local alpha = Faint(long, guess)
 
-      local line = Texture(lines, used, look[1] == 9 and "BORDER" or "ARTWORK", BN.ART .. "Thread")
+      for _, look in ipairs({ { THICK + 4, 0.1, 0.045, 0.02, 0.85, "BORDER" }, { THICK, 1, 0.76, 0.28, 1, "ARTWORK" } }) do
+        used = used + 1
 
-      line:SetDrawLayer(look[1] == 9 and "BORDER" or "ARTWORK")
-      line:SetVertexColor(look[2], look[3], look[4], look[5] * Clear())
-      UI.Stretch(line, board, x1, y1, x2, y2, look[1] * 4)
+        local line = Texture(lines, used, look[6], BN.ART .. "Path")
+
+        line:SetDrawLayer(look[6])
+        line:SetVertexColor(look[2], look[3], look[4], look[5] * alpha)
+        -- a quarter of its picture is the line, the rest around it is empty
+        UI.Stretch(line, board, x1, y1, x2, y2, look[1] * 2)
+      end
     end
+
+    long = long + sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2)
   end
 
   HideFrom(lines, used + 1)
 end
 
+-- the rest of the set way: only a thin line, without arrows. The bright one lies on top of it where both go along the same corridor.
+local shown = ""
+
+local function Behind()
+  local key = format("%d %.4f", behind, zoom)
+  local used = 0
+
+  if key == shown then
+    return
+  end
+
+  shown = key
+
+  for _, piece in ipairs(trail) do
+    for index = 1, #piece - 1 do
+      local x1, y1 = Dots(piece[index][1], piece[index][2])
+      local x2, y2 = Dots(piece[index + 1][1], piece[index + 1][2])
+
+      for _, look in ipairs({ { THIN + 3, 0.1, 0.045, 0.02, 0.4, "BACKGROUND" }, { THIN, 0.97, 0.88, 0.66, 0.5, "BORDER" } }) do
+        used = used + 1
+
+        local line = Texture(rests, used, look[6], BN.ART .. "Path")
+
+        line:SetDrawLayer(look[6])
+        line:SetVertexColor(look[2], look[3], look[4], look[5])
+        UI.Stretch(line, board, x1, y1, x2, y2, look[1] * 2)
+      end
+    end
+  end
+
+  HideFrom(rests, used + 1)
+end
+
 -- the arrows that run along it
 local function Run()
-  local used, at = 0, turn % GAP
+  local used, at, before = 0, turn % GAP, 0
+  local x, y = 0, 0
+
+  if route[1] then
+    x, y = Dots(route[1][1], route[1][2])
+  end
 
   for index = 1, #route - 1 do
     local x1, y1 = Dots(route[index][1], route[index][2])
@@ -737,23 +703,29 @@ local function Run()
 
     if long > 0.5 then
       local c, s = (x2 - x1) / long, (y2 - y1) / long
+      local there = not route[index + 1].guess and Seen(x1, y1, x2, y2, x, y)
 
       while at <= long and used < 80 do
-        used = used + 1
+        if there and before + at > GAP / 2 then
+          used = used + 1
 
-        local arrow = Texture(arrows, used, "OVERLAY", BN.ART .. "Chevron")
+          local arrow = Texture(arrows, used, "OVERLAY", BN.ART .. "Chevron")
 
-        arrow:SetWidth(13)
-        arrow:SetHeight(13)
-        arrow:ClearAllPoints()
-        arrow:SetPoint("CENTER", board, "CENTER", x1 + c * at, y1 + s * at)
-        arrow:SetAlpha(Clear())
-        -- its picture points to the right
-        Spin(arrow, c / 2, s / 2)
+          arrow:SetWidth(ARROW)
+          arrow:SetHeight(ARROW)
+          arrow:ClearAllPoints()
+          arrow:SetPoint("CENTER", board, "CENTER", x1 + c * at, y1 + s * at)
+          arrow:SetVertexColor(1, 0.97, 0.88)
+          arrow:SetAlpha(Faint(before))
+          -- its picture points to the right
+          Spin(arrow, c / 2, s / 2)
+        end
+
         at = at + GAP
       end
 
       at = at - long
+      before = before + long
     end
   end
 
@@ -774,7 +746,7 @@ local function Friend(index, unit, name, small)
     dot.full:SetTexture(BN.ART .. "Dot")
     dot.full:SetPoint("TOPLEFT", 2, -2)
     dot.full:SetPoint("BOTTOMRIGHT", -2, 2)
-    dot.name = dot:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    dot.name = MooSize.Text(dot, "GameFontNormalSmall")
     dot.name:SetPoint("TOP", dot, "BOTTOM", 0, 0)
     friends[index] = dot
   end
@@ -831,7 +803,7 @@ end
 -- how: how it knows where you are
 local function Words(how)
   if goal and goal.name then
-    local more = goal.next and BN.Speak(", first to floor %d", max(1, goal.next)) or goal.guess and BN.Tongue(", straight ahead") or ""
+    local more = goal.blind and BN.Tongue(", the way comes after a few steps") or goal.next and BN.Speak(", first to floor %d", max(1, goal.next)) or goal.guess and BN.Tongue(", straight ahead") or ""
 
     words:SetText(format("%s: %s%s", goal.name, BN.Tongue(BN.Plural(BN.Round(goal.yards), "yard")), more))
   elseif goal then
@@ -1065,6 +1037,11 @@ local function Build()
   board = CreateFrame("Frame", nil, child)
   board:SetWidth(2)
   board:SetHeight(2)
+  board:SetFrameLevel(child:GetFrameLevel() + 3)
+  -- its pictures come first, and then what's on the board
+  ground = CreateFrame("Frame", nil, child)
+  ground:SetAllPoints(board)
+  ground:SetFrameLevel(child:GetFrameLevel() + 1)
 
   -- you, above everything
   local top = CreateFrame("Frame", nil, frame)
@@ -1077,9 +1054,9 @@ local function Build()
   me:SetHeight(30)
   me:SetPoint("CENTER")
   -- at its top: a big one reaches down to your action bars, and nobody could read it there
-  words = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontNormal"))
+  words = BN.Reads(MooSize.Text(top, "GameFontNormal"))
   words:SetPoint("TOP", 0, -8)
-  note = BN.Reads(top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"))
+  note = BN.Reads(MooSize.Text(top, "GameFontHighlightSmall"))
   note:SetPoint("TOP", words, "BOTTOM", 0, -3)
   note:SetTextColor(0.85, 0.8, 0.85)
   Handles()
@@ -1110,14 +1087,23 @@ local function Draw(elapsed)
   frame:SetAlpha(UnitAffectingCombat("player") and FIGHT or 1)
   Grips()
 
-  if drawn ~= format("%s %d %.3f %d %s", file, level, zoom, BN.opt.overalpha, tostring(BN.zone and BN.zone.id)) then
-    drawn = format("%s %d %.3f %d %s", file, level, zoom, BN.opt.overalpha, tostring(BN.zone and BN.zone.id))
-    Tiles()
+  local north, west, high = World()
 
-    for _, pool in ipairs({ tiles, extras }) do
-      for _, tile in ipairs(pool) do
-        tile:SetAlpha(BN.opt.overalpha / 100)
-      end
+  if Inside() and x and not north then
+    north, west = BN.Halls.InWorld(x, y, level)
+  end
+
+  -- only the rooms, as soon as it's known how big this map is
+  local cut = Inside() and BN.opt.overcut and north and BN.Halls.Load(file) and BN.Halls.Scale(level) ~= nil
+  local now = format("%s %d %.3f %d %s %s", file, level, zoom, BN.opt.overalpha, tostring(BN.zone and BN.zone.id), cut and select(2, BN.Halls.State()) or "")
+
+  if drawn ~= now or cut and (north - cutAt[1]) ^ 2 + (west - cutAt[2]) ^ 2 > (MARGIN * 0.7) ^ 2 then
+    drawn, cutAt = now, { north, west }
+
+    if cut then
+      Tiles(north, west, high)
+    else
+      Tiles()
     end
   end
 
@@ -1127,6 +1113,8 @@ local function Draw(elapsed)
     note:SetText("")
     HideFrom(friends, 1)
     route, goal = {}, nil
+    Trail()
+    Behind()
     Lines()
     Run()
     me:Hide()
@@ -1143,6 +1131,7 @@ local function Draw(elapsed)
   if GetTime() - thoughtAt > 0.5 then
     thoughtAt = GetTime()
     route = Way(x, y)
+    Behind()
     Lines()
     Pins()
     Words(how)
@@ -1178,11 +1167,12 @@ local function Where()
   local now, on = GetMapInfo() or "", Floor()
 
   if now ~= file or on ~= level then
-    if now ~= file then
-      net, last = nil, nil
+    file, level = now, on
+
+    if Inside() then
+      BN.Halls.Load(file)
     end
 
-    file, level = now, on
     route, goal, thoughtAt, friendsAt = {}, nil, 0, 0
 
     if frame then
@@ -1250,7 +1240,7 @@ BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, _, name)
 end)
 
 BN.On("PLAYER_ENTERING_WORLD", function()
-  dead, net, last, seen = {}, nil, nil, {}
+  dead, seen = {}, {}
   BN.After(1.5, Over.Look)
   BN.After(9, Offer)
 end)
@@ -1285,11 +1275,11 @@ BN.Start(function()
   BN.Every(0.25, function()
     if Inside() and not MapOpen() and not BN.ZoneOnMap() and file ~= "" then
       local x, y, how = Me()
+      local north, west, high = World()
 
-      if how == "map" then
-        Learn(x, y)
+      if north and how == "map" and BN.Halls.State() == file then
+        BN.Halls.Step(north, west, high, level)
       elseif how == "place" then
-        last = nil
         BN.Mates.Tell(file, level, x, y)
       end
     end

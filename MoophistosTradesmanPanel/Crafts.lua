@@ -942,7 +942,7 @@ local function Contracts()
     return
   end
 
-  for _, item in ipairs((TP.QuestItems(true))) do
+  for _, item in ipairs((TP.QuestItems(true, true))) do
     local quest
 
     for _, one in ipairs(item.quests) do

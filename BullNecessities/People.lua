@@ -17,7 +17,7 @@ local _, BN = ...
 
 local Seal = BN.Seal
 local floor, max, min, random = math.floor, math.max, math.min, math.random
-local concat, find, format, gmatch, gsub, lower, match, sub = table.concat, string.find, string.format, string.gmatch, string.gsub, string.lower, string.match, string.sub
+local byte, concat, find, format, gmatch, gsub, lower, match, sub = string.byte, table.concat, string.find, string.format, string.gmatch, string.gsub, string.lower, string.match, string.sub
 
 local PREFIX = "BNMooPeople"
 local WORD, SIGN = 12, 7                -- letters of the secret word, and of a sign
@@ -28,6 +28,8 @@ local ROOM = 190                        -- letters of names in one line
 local TRIES = 14                        -- so many characters are looked for at once
 local WAIT = 3                          -- seconds until everybody who's there has answered
 local HIDE = 6                          -- so long the server's answers about that stay out of the chat
+local ATONCE, STEP = 4, 0.3             -- so many are looked for in the same moment, and seconds between the others: a lot of whispers to nobody at once, and the server throws you out
+local CALLED = 20                       -- letters of a name of your own for somebody
 local GOT = 6                           -- seconds for the other one's addon to say that it has the question
 local OPEN = 1800                       -- and for the question itself
 local NEVER = 30 * 86400                -- after a no nobody can ask again for that long
@@ -41,6 +43,7 @@ BN.People = People
 
 local whose = {}                        -- small name -> the person that it belongs to for sure
 local on = {}                           -- person -> the character that's online right now
+local met = {}                          -- person -> the character that was there last, since you've logged in
 local asked = {}                        -- small name -> { word, at, got, name }: whom you've asked
 local asks = {}                         -- small name -> { word, at, name }: who has asked you
 local offers = {}                       -- small name -> { word, at, name }: whose addon would link with yours by itself. It waits for you to write to him, and for your yes to that.
@@ -63,6 +66,7 @@ local function Sign(word, name)
 end
 
 local function Whisper(name, text)
+  looks[lower(name)] = GetTime() + HIDE
   SendAddonMessage(PREFIX, text, "WHISPER", name)
 end
 
@@ -111,6 +115,60 @@ function People.Key(name)
   local person = People.Of(name)
 
   return person and person.name or name
+end
+
+-- What you call somebody yourself, for a talk with all characters. Nobody else ever hears of it.
+function People.Called(name)
+  local person = People.Of(name)
+
+  return person and (person.called or person.name) or name
+end
+
+-- called: "" or nil gives him his own name back
+function People.Call(name, called)
+  local person = People.Of(name)
+
+  if not person then
+    return
+  end
+
+  -- codes for colors and links have no business in a name
+  called = gsub(gsub(gsub(called or "", "|H.-|h(.-)|h", "%1"), "|c%x%x%x%x%x%x%x%x", ""), "|r", "")
+  called = strtrim((gsub(gsub(called, "|", ""), "%c", " ")))
+
+  -- and no letter gets cut into halves
+  local after = byte(called, CALLED + 1)
+
+  called = sub(called, 1, CALLED)
+  called = strtrim(after and after >= 128 and after < 192 and (gsub(called, "[\192-\255][\128-\191]*$", "")) or called)
+  person.called = called ~= "" and called ~= person.name and called or nil
+  BN.ChatRefill(person.name)
+  BN.Changed()
+end
+
+-- the names of a person's characters, the one that has been there last first
+function People.Last(name)
+  local person, list, names = People.Of(name), {}, {}
+
+  for one, about in pairs(person and person.chars or {}) do
+    list[#list + 1] = { one, about.seen or 0 }
+  end
+
+  table.sort(list, function(a, b)
+    if (met[person] == a[1]) ~= (met[person] == b[1]) then
+      return met[person] == a[1]
+    elseif a[2] ~= b[2] then
+      return a[2] > b[2]
+    end
+
+    return a[1] < b[1]
+  end)
+
+  for index, one in ipairs(list) do
+    names[index] = one[1]
+  end
+
+  return names
 end
 
 -- the character of that talk that's online right now, or nil when nobody knows
@@ -311,11 +369,14 @@ end
 
 -- somebody of a person is there
 local function Here(person, name)
+  met[person] = BN.Chat.Name(name) or name
+
   if on[person] ~= name then
     on[person] = name
-    BN.Later.Here(person.name)
     BN.Changed()
   end
+
+  BN.Later.Here(person.name)
 
   if search and search.person == person then
     local one = search
@@ -379,23 +440,29 @@ function People.Reach(name, done)
     return
   end
 
-  local now, list = GetTime(), {}
+  local list = People.Last(name)
+  local count = min(TRIES, #list)
+  local mine = { person = person, til = GetTime() + WAIT + max(0, count - ATONCE) * STEP, left = {}, done = { done } }
 
-  for one, about in pairs(person.chars) do
-    list[#list + 1] = { one, about.seen or 0 }
+  search = mine
+
+  for index = 1, count do
+    mine.left[list[index]] = true
   end
 
-  table.sort(list, function(a, b) return a[2] > b[2] end)
-  search = { person = person, til = now + WAIT, left = {}, done = { done } }
-
-  for index = 1, min(TRIES, #list) do
-    local one = list[index][1]
-
-    search.left[one], looks[lower(one)] = true, now + HIDE
+  local function Look(index)
+    -- it has been found, or the server has said no to it already
+    if search == mine and mine.left[list[index]] then
+      Whisper(list[index], person.word and "who;" .. Sign(person.word, BN.name) or "?")
+    end
   end
 
-  for index = 1, min(TRIES, #list) do
-    Whisper(list[index][1], person.word and "who;" .. Sign(person.word, BN.name) or "?")
+  for index = 1, count do
+    if index <= ATONCE then
+      Look(index)
+    else
+      BN.After((index - ATONCE) * STEP, function() Look(index) end)
+    end
   end
 end
 
@@ -665,6 +732,24 @@ local function Sure(person, sender)
   Here(person, sender)
 
   return true
+end
+
+-- For Carry.lua: the secret that you share with whoever has said this sign, and the name of the talk. Or nil, when it isn't for you.
+function People.Secret(sender, sign)
+  local person = ByWord(sender, sign)
+
+  if person and Sure(person, sender) then
+    return person.word, person.name
+  end
+end
+
+-- the secret of a talk, and the sign that you say with it
+function People.Own(name)
+  local person = People.Of(name)
+
+  if person and person.word then
+    return person.word, Sign(person.word, BN.name)
+  end
 end
 
 local SAYS = {

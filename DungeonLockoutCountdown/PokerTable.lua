@@ -265,6 +265,11 @@ local function Players()
   return host.game:Count(function(seat) return seat.kind == "player" end)
 end
 
+-- What you have in the pot of a hand that isn't over yet. Whoever gets up now, or logs out, has lost that.
+local function Put(phase, seat, all)
+  return phase >= 1 and phase <= 4 and seat.cards and all or 0
+end
+
 local function Mine()
   for index, seat in pairs(host.game.seats) do
     if seat.kind == "me" then
@@ -346,7 +351,9 @@ local function Look()
   if seat and host.view.seats[index] then
     host.view.seats[index].kind = "me"
     host.view.seats[index].cards = seat.cards
-    Casino.Owe("poker", seat.chips)
+    -- once another player has sat here the table counts as one with others: he could have left his cowpies with a cow
+    host.others = host.others or Players() > 0
+    Casino.Owe("poker", seat.chips, Put(host.game.phase, seat, seat.all), 0, host.others)
   end
 end
 
@@ -364,12 +371,12 @@ local function Mind(view)
   end
 end
 
--- a hand is over: what you've put in, and what has come back. start: your chips when it began
-local function Book(view, before, start)
+-- a hand is over: what you've put in, and what has come back. start: your chips when it began, others: with other players
+local function Book(view, before, start, others)
   local seat = view.phase == 5 and before and before.phase ~= 5 and view.me and view.seats[view.me]
 
   if seat and seat.cards and start then
-    Casino.Count("poker", max(0, start - seat.chips + (seat.won or 0)), seat.won or 0)
+    Casino.Count("poker", max(0, start - seat.chips + (seat.won or 0)), seat.won or 0, others)
   end
 end
 
@@ -430,7 +437,7 @@ function Changed()
   end
 
   Look()
-  Book(host.view, before, host.start)
+  Book(host.view, before, host.start, host.others)
   Sounds(host.view, before)
   BN.Changed()
 end
@@ -608,7 +615,15 @@ local function Close(why)
     Channel.Say("pk;0;0;0;?")
   end
 
+  local put = index and Put(game.phase, game.seats[index], game.seats[index].all) or 0
+
   Casino.Back(index and game:Rise(index) or 0, "poker")
+
+  -- your part of the pot stays there
+  if put > 0 then
+    Casino.Count("poker", put, 0, host.others)
+  end
+
   host = nil
   Casino.Quiet(TURNS)
   BN.Changed()
@@ -862,9 +877,14 @@ local WHY = {
   silent = "Nobody answers at that table. It may be closed already.",
 }
 
--- it's over there: what one has goes back into the purse
-local function Up(chips, why)
+-- it's over there: what one has goes back into the purse. put: what stays in the pot
+local function Up(chips, why, put)
   Casino.Back(chips, "poker")
+
+  if put and put > 0 then
+    Casino.Count("poker", put, 0, true)
+  end
+
   guest = nil
   Casino.Quiet(TURNS)
 
@@ -995,18 +1015,18 @@ function TELLS.t(_, text)
         seat.what = view.shown and #view.board >= 3 and select(2, Cards.Best({ seat.cards[1], seat.cards[2], unpack(view.board) })) or nil
       end
 
-      Casino.Owe("poker", seat.chips)
-
       if not before or before.hand ~= view.hand then
         guest.start = seat.chips + seat.bet
       end
+
+      Casino.Owe("poker", seat.chips, Put(view.phase, seat, guest.start - seat.chips), 0, true)
     end
   end
 
   view.til = view.turn and view.left > 0 and GetTime() + view.left or nil
   view.fair = before and before.hand == view.hand and before.fair or nil
   guest.view = view
-  Book(view, before, guest.start)
+  Book(view, before, guest.start, true)
   Sounds(view, before)
   BN.Changed()
 end
@@ -1133,7 +1153,7 @@ function Poker.Leave()
     local own = Own()
 
     Whisper(guest.who, "bye")
-    Up(own and own.chips or guest.start)
+    Up(own and own.chips or guest.start, nil, own and Put(guest.view.phase, own, guest.start - own.chips))
   end
 end
 

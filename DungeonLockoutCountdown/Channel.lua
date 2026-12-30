@@ -40,6 +40,7 @@ local farewells = {}                    -- who wants to know when somebody has l
 local lines = {}                        -- what waits for its turn in the channel
 local senders = {}                      -- name -> { since, lines }
 local here = {}                         -- name -> when we've last heard from them
+local out = {}                          -- small name -> true: he has left, and hasn't been heard since
 local wanted, inside, full, tries, tryAt, startedAt = false, false, false, 0, 0, 0
 local askedAt, lineAt, channels, calm, noSuch = nil, 0, nil, 0, nil
 local shown                             -- the state that the pages have been told
@@ -134,7 +135,12 @@ function Channel.OnLeft(run)
 end
 
 function Channel.Seen(name)
-  here[name] = GetTime()
+  here[name], out[lower(name)] = GetTime(), nil
+end
+
+-- has he left the channel, and not a word of his since? Then he has logged out.
+function Channel.Gone(name)
+  return out[lower(name or "")] == true
 end
 
 -- how many others have been heard from in the last while
@@ -244,7 +250,7 @@ end
 local function Left(_, sender, _, channel, _, _, _, _, name)
   -- whoever only leaves the old one is still there
   if sender and (Is(HOME, channel, name) or Is(CHANNEL, channel, name) and not athome[sender]) then
-    athome[sender] = nil
+    athome[sender], out[lower(sender)] = nil, true
     Forget(sender)
   end
 end

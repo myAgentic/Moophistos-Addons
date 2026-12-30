@@ -186,6 +186,31 @@ function BN.Target()
   return view and view.target or nil
 end
 
+-- Where he points: at the target, or along the road when a mountain is in between, see Ways.lua. Worked out four times a second.
+local LOOKS = 0.25
+local aim = { at = -99 }                -- { target, x, y, yards, how }
+
+local function Aim(x, y, z, map, target, now)
+  if aim.target ~= target or now - aim.at >= LOOKS then
+    local before = aim.how
+
+    aim.target, aim.at = target, now
+    aim.x, aim.y, aim.yards, aim.how = BN.Ways.Aim(x, y, z, map, target)
+
+    -- another word belongs to it now
+    if aim.how ~= before then
+      BN.Changed()
+    end
+  end
+
+  return aim
+end
+
+-- "road" when he leads around something, "up" or "down" at a lift, or nil when it's straight on
+function BN.AimHow()
+  return view and view.target and GetTime() - aim.at < 1 and aim.how or nil
+end
+
 -- turns whoever points
 local function Turn(_, elapsed)
   since = since + elapsed
@@ -195,7 +220,7 @@ local function Turn(_, elapsed)
   end
 
   local now, target, step = GetTime(), view and view.target, since
-  local x, y, _, map = BN.Here()
+  local x, y, z, map = BN.Here()
   local past = BN.CheerAge()
 
   since = 0
@@ -205,8 +230,10 @@ local function Turn(_, elapsed)
     strip.far:SetText("")
   end
 
-  local yards = target and BN.Yards(x, y, target.x, target.y)
-  local close = target and yards <= (target.reach or THERE[target.how or "seen"] or 9)
+  local way = target and Aim(x, y, z, map, target, now)
+  local yards = way and (way.how and way.yards or BN.Yards(x, y, target.x, target.y))
+  -- high above it on a cliff isn't there yet
+  local close = target and not way.how and yards <= (target.reach or THERE[target.how or "seen"] or 9)
   -- those without a head have nothing to show when there's nothing to point at
   local _, name = Fits()
   local alone = name ~= "mini" and name ~= "head"
@@ -224,7 +251,10 @@ local function Turn(_, elapsed)
   elseif close then
     guide:Down(now)
   else
-    guide:Point(atan2(target.y - y, target.x - x) - GetPlayerFacing(), now, step)
+    -- along a road the place where he points can be right below your feet for a moment
+    local dx, dy = (way.how and way.x or target.x) - x, (way.how and way.y or target.y) - y
+
+    guide:Point(atan2(dy, dx) - GetPlayerFacing(), now, step)
   end
 end
 
@@ -440,7 +470,10 @@ local function Draw()
   UI.Show(strip, on and not Covered())
 
   if on then
-    local note = view.note or view.who
+    local how = BN.AimHow()
+    -- whom you're after matters more than why he points along the road. The tooltip has that, too.
+    local note = (how == "up" or how == "down") and (how == "up" and "Take the lift up" or "Take the lift down") or view.note or view.who or how == "road" and aim.yards > 250
+      and "Along the road, there's a mountain in between" or nil
     local wide, x = Room()
     local far = view.target and BN.Far(view.target) and 48 or 0
     local room = wide - x - 10
@@ -625,7 +658,7 @@ local function Build()
     end
   end)
   UI.Tip(strip, function() return view and view.title end, function()
-    return (view and view.line and view.line .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick: opens the window. Drag: moves it. In the settings you can lock it or make it small."
+    return (view and view.line and view.line .. "\n\n" or "") .. (BN.AimHow() == "road" and BN.Tongue("Along the road, there's a mountain in between") .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick: opens the window. Drag: moves it. In the settings you can lock it or make it small."
   end)
 
   -- What is about to happen by itself. It's on top of everything, and it shows even when the pointer is hidden.

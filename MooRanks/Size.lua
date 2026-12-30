@@ -12,8 +12,10 @@
 -- MooSize.Corner(window, parent, grip) puts the corner on it. grip: a button for that, when there is one already.
 -- MooSize.K(frame) = how big it is, next to the units of the screen. MooSize.Rect(frame) = its left, lower, right and upper edge in those.
 -- MooSize.Fit(window) after its limits have changed. MooSize.Refresh() after the size of all windows has changed.
+-- MooSize.Inside(x, y) = the same place, or the nearest one that's still on the screen.
+-- MooSize.Font(name) = our copy of one of the game's fonts, MooSize.Text(parent, name, layer) = a line of words in it.
 
-local VERSION = 1
+local VERSION = 2
 
 local old = _G.MooSize
 
@@ -37,8 +39,55 @@ _G.MooSize = Size
 
 local pulled                            -- { window, left, top, wide, high, far, percent } while somebody pulls at a corner
 
+-- Letters that nobody else changes. ElvUI for example gives all of the game's fonts another look and another size, and then words that fit before run out of their boxes. So what we need is copied while the game
+-- loads, before anybody gets to it, and at the size that the game has it in.
+
+local FONTS = { GameFontNormal = 12, GameFontHighlight = 12, GameFontNormalSmall = 10, GameFontHighlightSmall = 10, GameFontDisableSmall = 10, GameFontNormalLarge = 16, GameFontHighlightLarge = 16,
+  ChatFontNormal = 14, ChatFontSmall = 12, NumberFontNormalSmall = 12 }
+
+Size.fonts = type(Size.fonts) == "table" and Size.fonts or {}
+
+for name, high in pairs(FONTS) do
+  local base = _G[name]
+  local file, _, flags
+
+  if type(base) == "table" and base.GetFont and not Size.fonts[name] then
+    file, _, flags = base:GetFont()
+  end
+
+  if file then
+    local font = CreateFont("Moo" .. name)
+
+    font:SetFontObject(base)
+    font:SetFont(file, high, flags or "")
+    font:SetTextColor(base:GetTextColor())
+    font:SetShadowColor(base:GetShadowColor())
+    font:SetShadowOffset(base:GetShadowOffset())
+    Size.fonts[name] = font:GetFont() and font or nil
+  end
+end
+
+function Size.Font(name)
+  return Size.fonts[name] or _G[name] or name
+end
+
+function Size.Text(parent, name, layer)
+  local text = parent:CreateFontString(nil, layer or "OVERLAY", name)
+
+  if Size.fonts[name] then
+    text:SetFontObject(Size.fonts[name])
+  end
+
+  return text
+end
+
 function Size.K(frame)
   return frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+end
+
+-- The screen can be smaller than it was when somebody has put a window there, after a change of the size of the whole interface
+function Size.Inside(x, y)
+  return max(0, min(x, UIParent:GetWidth())), max(0, min(y, UIParent:GetHeight()))
 end
 
 function Size.Rect(frame)

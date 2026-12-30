@@ -58,8 +58,11 @@ function TP.BuildArtisan(page)
   end
 
   view.souls = UI.Label(side, "GameFontHighlightSmall", 8, -222, SIDE - 16)
-  view.souls:SetHeight(60)
+  view.souls:SetHeight(36)
   view.souls:SetJustifyV("TOP")
+  -- what players have found out about this profession
+  view.tip = UI.Push(side, "Tip: legendary ring", 6, -262, SIDE - 12, function() TP.ShowRing() end)
+  UI.Tip(view.tip, "Tip: a legendary ring", "Jewelcrafters can make one: an epic titanium ring, 40 fragments from Molten Core, and the affix anvil. A click shows the way, and how many fragments you have.")
 
   local box = UI.Box(frame, SIDE + GAP, -26, MAIN, 290)
 
@@ -111,6 +114,7 @@ function TP.RefreshArtisan(bar, main)
     .. "Open the skill tree once, then I see your Artisan Souls.|r")
   view.title:SetText(name == "gathering" and "Gathering for Tormented Artisans" or format("Tormented Artisan: %s", state.title))
   view.makes:SetText(state.info.makes)
+  UI.Show(view.tip, name == "jewelcrafting")
 
   for index, row in ipairs(view.rows) do
     local step = steps[index]

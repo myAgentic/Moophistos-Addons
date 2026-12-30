@@ -1,4 +1,4 @@
--- The affix forge: pick a piece of gear, pick what goes on it, one click. Two more tabs have the old gear that you can learn from, and all affixes. It opens in the place of Ebonhold's window
+-- The affix forge: pick a piece of gear, pick what goes on it, one click. Three more tabs have the old gear that you can learn from, and all affixes. It opens in the place of Ebonhold's window
 -- of the Enchanted Anvil, see Instead.lua, and does the same, with the wishes of your build on top. Also what that one has for legendaries: making them stronger with Marks of Torment.
 
 local _, BN = ...
@@ -123,6 +123,11 @@ end
 -- What it takes, in the order in which the server does it: marks of that step first, then higher ones. nil when the game's count isn't the server's.
 local function Spends(info)
   local base, left, seen, parts = info.tokenId % 1000000, info.needed, 0, {}
+
+  -- only what it asks for, and enough of it: a relic, for example, has no higher ones
+  if (GetItemCount(info.tokenId, true) or 0) == info.held and info.held >= info.needed then
+    return info.needed .. " " .. MarkName(info.tokenId)
+  end
 
   for step = info.bracket, STRONGEST do
     local id = base + 1000000 * step
@@ -281,8 +286,8 @@ local function BuildGear(frame)
 end
 
 function page.build(frame)
-  part.views = UI.Choice(frame, 0, 0, { { "gear", "Enhance my gear", 140 }, { "learn", "Learn from old gear", 150, "Gear in your bags with affixes of rank V that you can learn." }, { "all", "All affixes", 110,
-    "Every affix that your class can have, what it does, and how good you know it." } }, function() return view end, function(value) view = value BN.Changed() end, 22, true)
+  part.views = UI.Choice(frame, 0, 0, { { "gear", "Enhance my gear", 116 }, { "learn", "From old gear", 98, "Gear in your bags with affixes of rank V that you can learn." }, { "known", "Known", 84,
+    "All affixes that you've learned, what they do, and what they can go on." }, { "unknown", "Unknown", 92, "All affixes that you're still missing: where they drop, what they cost, and who has them." } }, function() return view end, function(value) view = value BN.Changed() end, 22, true)
   part.sell = UI.Button(frame, "", INNER - 342, 0, 104, BN.SellAffixes, "plain", 22)
   UI.Tip(part.sell, "Sell your V affixes", "All affixes that you know at rank V go up for sale on the player market, with one click. You put one onto the gear of somebody else, as often as you like. You see everything before it goes out.")
   part.asks = UI.Button(frame, "", INNER - 234, 0, 118, function() BN.AskAffixes() end, "plain", 22)
@@ -298,7 +303,7 @@ function page.build(frame)
 end
 
 function page.show(more)
-  if more == "learn" or more == "all" or more == "gear" then
+  if more == "learn" or more == "known" or more == "unknown" or more == "gear" then
     view = more
   end
 
@@ -332,7 +337,7 @@ local function RefreshGear()
   local ready = build and Gear.Ready(build) or {}
 
   part.sum:SetText(from == "bags" and "" or not build and BN.Tongue("Follow a build, and I show what goes where.") or open == 0 and UI.GREEN .. BN.Tongue("Everything is as your build wants it.") .. "|r" or
-    BN.Speak("%s not as your build wants.", BN.Plural(open, "piece is", "pieces are")))
+    BN.Speak("%s not as your build wants.", BN.Tongue(BN.Plural(open, "piece is", "pieces are"))))
   UI.Show(part.all, from == "worn" and build ~= nil and #ready > 0)
   part.all:Words(BN.Speak("Enhance all (%d)", #ready))
   part.all:Usable(BN.Belt.CanSalvage() and not Gear.Putting())
@@ -426,6 +431,8 @@ function page.refresh()
   local has = BN.AffixesFromPlayers()
 
   part.views:Refresh()
+  part.views.buttons[3]:Words(BN.Speak("Known (%d)", BN.AffixCount("known")))
+  part.views.buttons[4]:Words(BN.Speak("Unknown (%d)", BN.AffixCount("unknown")))
   UI.Show(part.sell, mine > 0)
   part.sell:Words(BN.Speak("Sell mine (%d)", mine))
   UI.Show(part.asks, missing > 0)
@@ -434,12 +441,12 @@ function page.refresh()
   UI.Show(part.gear, view == "gear")
   UI.Show(part.box, view ~= "gear")
   UI.Show(part.learn, view == "learn")
-  UI.Show(part.list, view == "all")
+  UI.Show(part.list, view == "known" or view == "unknown")
 
   if view == "gear" then
     RefreshGear()
   else
-    part[view == "learn" and "learn" or "list"]:Refresh()
+    part[view == "learn" and "learn" or "list"]:Refresh(view)
   end
 
   BN.HeadLine(BN.Belt.CanSalvage() and "" or UI.EMBER .. BN.Tongue("Only next to an Enchanted Anvil") .. "|r")

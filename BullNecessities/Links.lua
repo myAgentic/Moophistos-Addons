@@ -2,6 +2,8 @@
 -- click on it brings the whole build: his addon asks the one who has said it, and when that one is gone, everybody else in the hidden channel who has it. The six letters at the end are made out of the build, so
 -- nobody can put another one in its place. They're also a short code: in the box for pasting a build they alone are enough, as long as somebody who has it is online.
 --
+-- Macros travel the same way, as "[Macro: Charge #K7F3QM]", see Macros.lua.
+--
 -- Behind the hidden prefix:  getl;<letters>    partl;<letters>;<number>;<of so many>;<piece>    nonel;<letters>    busyl;<letters>    hasl;<letters>
 -- In the hidden channel:     lnk;<letters>;?   who has it?        lnkd;<letters>;?   somebody has answered
 
@@ -16,12 +18,13 @@ local ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"         -- without those that loo
 local LONG = 6                          -- letters of the short code
 local LETTERS = string.rep("[%u%d]", LONG)
 local PATTERN = "%[Build: ([^%[%]#]-) #(" .. LETTERS .. ")%]"
+local MACRO = "%[Macro: ([^%[%]#]-) #(" .. LETTERS .. ")%]"
 local PIECE, MOST = 200, 24             -- letters of a build in one line, and so many lines at most
 local PACE, FULL = 0.25, 160            -- seconds between two lines, and with so many waiting others are asked instead
 local WAIT, ASKS = 12, 8                -- seconds until the next piece has to be there, and for the others to say that they have it
 local KEPT, OLD = 80, 60 * 86400        -- builds that are kept for others, and for how long
 local AGAIN = 20                        -- seconds until the same player gets the same one once more
-local COLOR = "|cff7fc8ff"
+local COLOR, GOLDEN = "|cff7fc8ff", "|cffffc45c"
 local EVENTS = { "SAY", "YELL", "GUILD", "OFFICER", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "BATTLEGROUND", "BATTLEGROUND_LEADER", "WHISPER", "WHISPER_INFORM", "CHANNEL", "EMOTE" }
 
 local Links = {}
@@ -72,6 +75,11 @@ function Links.Keep(code, sign)
   end
 
   return sign
+end
+
+-- is there one of them in this text?
+local function Has(text)
+  return type(text) == "string" and (find(text, "[Build: ", 1, true) or find(text, "[Macro: ", 1, true)) ~= nil
 end
 
 -- What's in such a code: the build, and the setup that it's from, if it is one. nil when it isn't anything.
@@ -149,24 +157,26 @@ end
 
 -- the words in a line of the chat become something that one can click on. who: whoever has said it
 function Links.Dress(text, who)
-  if type(text) ~= "string" or not find(text, "[Build: ", 1, true) then
+  if not Has(text) then
     return text
   end
 
-  return (gsub(text, PATTERN, function(title, sign)
-    return format("%s|Hbnbuild:%s:%s|h[Build: %s]|h|r", COLOR, gsub(who or "", "[:|]", ""), sign, title)
-  end))
+  who = gsub(who or "", "[:|]", "")
+  text = gsub(text, PATTERN, function(title, sign) return format("%s|Hbnbuild:%s:%s|h[Build: %s]|h|r", COLOR, who, sign, title) end)
+
+  return (gsub(text, MACRO, function(title, sign) return format("%s|Hbnmacro:%s:%s|h[Macro: %s]|h|r", GOLDEN, who, sign, title) end))
 end
 
 -- And back into words. The server doesn't know this kind of link, so it may never go out as one.
 function Links.Plain(text)
-  if type(text) ~= "string" or not find(text, "|Hbnbuild:", 1, true) then
-    return text
+  for _, kind in ipairs({ "bnbuild", "bnmacro" }) do
+    if type(text) == "string" and find(text, "|H" .. kind .. ":", 1, true) then
+      text = gsub(text, "|c%x%x%x%x%x%x%x%x|H" .. kind .. ":[^:|]*:(%w+)|h%[(.-)%]|h|r", "[%2 #%1]")
+      text = gsub(text, "|H" .. kind .. ":[^:|]*:(%w+)|h%[(.-)%]|h", "[%2 #%1]")
+    end
   end
 
-  text = gsub(text, "|c%x%x%x%x%x%x%x%x|Hbnbuild:[^:|]*:(%w+)|h%[(.-)%]|h|r", "[%2 #%1]")
-
-  return (gsub(text, "|Hbnbuild:[^:|]*:(%w+)|h%[(.-)%]|h", "[%2 #%1]"))
+  return text
 end
 
 -- the letters of a short code, or of such a line, or nil
@@ -290,7 +300,7 @@ local function Piece(sender, sign, index, count, text)
   local code = concat(one.parts, "", 1, count)
 
   -- is it what the letters say?
-  if Links.Sign(code) == sign and Links.Read(code) then
+  if Links.Sign(code) == sign and (BN.Macros.Read(code) or Links.Read(code)) then
     Links.Keep(code, sign)
     Done(sign, code)
   elseif one.step == 1 then
@@ -341,12 +351,12 @@ if type(ItemRefTooltip) == "table" and ItemRefTooltip.SetHyperlink then
   local show = ItemRefTooltip.SetHyperlink
 
   ItemRefTooltip.SetHyperlink = function(self, link, ...)
-    local from, sign = match(link or "", "^bnbuild:([^:]*):(" .. LETTERS .. ")")
+    local kind, from, sign = match(link or "", "^bn(%a+):([^:]*):(" .. LETTERS .. ")")
 
-    if sign then
+    if sign and (kind == "build" or kind == "macro") then
       HideUIPanel(self)
 
-      return BN.Safe(Links.Open, sign, from)
+      return BN.Safe(kind == "build" and Links.Open or BN.Macros.Open, sign, from)
     end
 
     return show(self, link, ...)
@@ -356,7 +366,7 @@ end
 BN.Start(function()
   for _, event in ipairs(EVENTS) do
     ChatFrame_AddMessageEventFilter("CHAT_MSG_" .. event, function(_, _, text, sender, ...)
-      if type(text) == "string" and find(text, "[Build: ", 1, true) then
+      if Has(text) then
         return false, Links.Dress(text, event == "WHISPER_INFORM" and BN.name or sender), sender, ...
       end
     end)

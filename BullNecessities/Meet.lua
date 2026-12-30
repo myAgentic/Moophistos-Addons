@@ -1,4 +1,4 @@
--- Players who have this addon, too. When your mouse is over one of them the game's tooltip says so, and when you whisper somebody you see it, whether that's in Moo Chat or in the game's own line.
+-- Players who have this addon, too. When your mouse is over somebody the game's tooltip says whether he has it, and which version, and when you whisper somebody you see it, whether that's in Moo Chat or in the game's own line.
 --
 -- Who that is comes from the greetings in the hidden channel (Herd.lua), so it can take a minute after the login until somebody shows up. For a whisper that isn't enough: there his addon gets asked, with a
 -- whisper that nobody sees. The question is for a shared build with a number that nobody has, and every version since the first one answers that with "none". No answer means that he doesn't have it.
@@ -9,15 +9,20 @@ local Meet = {}
 
 BN.Meet = Meet
 
-local lower, match, min = string.lower, string.match, math.min
+local find, lower, match, min = string.find, string.lower, string.match, math.min
 
 local SIGN = "|T" .. BN.ART .. "Icon:14|t "
-local PREFIX, QUESTION = "BULLN", "get;990099"
+Meet.ASKS = 990099
+
+local PREFIX, QUESTION = "BULLN", "get;" .. Meet.ASKS
 local OURS = { BULLN = true, BNMooPeople = true, BNMooLater = true, BNCowsino = true }   -- whoever says something with one of these has it
 local ANSWER = 6                        -- seconds for the answer
+local LABEL = "Bull Necessities by Moophisto"
+local TELLS = "1.5.5"                   -- since then the answer says which version it is
+local LOOK, PAUSE = 0.4, 1.5            -- seconds with your mouse on somebody until he's asked, and between two questions like that
 local KEEP, AGAIN, MOST = 1800, 180, 3600 -- so long is a yes good for, and a no. Every further no counts twice as long as the one before, up to an hour.
 
-local known = {}                        -- small name -> { at, has = true, false or nil when he isn't there, asks = the answer is still on its way, long = for how long that's good }
+local known = {}                        -- small name -> { at, version, has = true, false or nil when he isn't there, asks = the answer is still on its way, long = for how long that's good }
 
 local function One(name)
   known[lower(name)] = known[lower(name)] or { at = -9999 }
@@ -54,17 +59,64 @@ function Meet.Has(name, ask)
   local herd = _G.MooHerd
   local has = name and name ~= "" and herd and herd.Uses and herd:Uses("B", name)
 
-  if has or not name or name == "" then
+  if type(has) == "string" or not name or name == "" then
     return has or nil
   end
 
   local one = One(name)
 
+  if one.version and (has or one.has) then
+    return one.version
+  end
+
   if ask and BN.opt.meet and not one.asks and GetTime() - one.at > (one.long or AGAIN) and name ~= BN.name then
     Ask(name)
   end
 
-  return one.has
+  return has or one.has
+end
+
+-- which version others hear of from here
+function Meet.Mine()
+  local herd = _G.MooHerd
+  local mine = herd and herd.addons and herd.addons.B
+
+  return mine and (mine.public or mine.version) or ""
+end
+
+local function Number(version)
+  local major, minor, patch = match(version or "", "^(%d+)%.?(%d*)%.?(%d*)")
+
+  return (tonumber(major) or 0) * 10000 + (tonumber(minor) or 0) * 100 + (tonumber(patch) or 0)
+end
+
+-- is there a newer one than this?
+local function Old(version)
+  local herd = _G.MooHerd
+  local news = herd and herd.News and herd:News("B")
+
+  return Number(version) < math.max(Number(news), Number(Meet.Mine()))
+end
+
+-- What the tooltip says behind the name of the addon, and its color
+local function Answer(name)
+  local has, one = Meet.Has(name), known[lower(name)]
+
+  if type(has) == "string" then
+    if Old(has) then
+      return BN.Speak("%s, an old version", has), 1, 0.6, 0.35
+    end
+
+    return has, 1, 0.82, 0.4
+  elseif has and one and one.has then
+    return BN.Speak("yes, older than %s", TELLS), 1, 0.6, 0.35
+  elseif has then
+    return BN.Tongue("yes"), 1, 0.82, 0.4
+  elseif has == false then
+    return BN.Tongue("no"), 0.62, 0.57, 0.66
+  end
+
+  return BN.Tongue(one and one.asks and "asking..." or "not known yet"), 0.62, 0.57, 0.66
 end
 
 -- the same in words, or nil
@@ -109,10 +161,13 @@ function Meet.Mark(parent, size)
   return mark
 end
 
-BN.On("CHAT_MSG_ADDON", function(prefix, _, way, who)
+BN.On("CHAT_MSG_ADDON", function(prefix, text, way, who)
   if OURS[prefix] and way == "WHISPER" and who and who ~= "" then
     local one = One(who)
     local news = not one.has
+    local version = prefix == PREFIX and match(text or "", "^ver;(%d+[%d%.]*)$")
+
+    one.version = version and #version <= 8 and version or one.version
 
     Know(one, true)
 
@@ -139,21 +194,86 @@ BN.On("CHAT_MSG_WHISPER", function(_, name)
   end
 end)
 
+local over                              -- whose tooltip is on the screen: { name, line = the number of our line in it, at = since when, words, tries }
+local askedAt = -99
+
+local function Add(tooltip)
+  local words, r, g, b = Answer(over.name)
+
+  tooltip:AddDoubleLine(SIGN .. LABEL, words, 1, 0.82, 0.4, r, g, b)
+  over.line, over.words = tooltip:NumLines(), words
+end
+
 local function OnUnit(tooltip)
   local _, unit = tooltip:GetUnit()
 
-  if not BN.ready or not BN.opt.meet or not unit or not UnitIsPlayer(unit) then
-    return
-  end
+  over = nil
 
-  local has = Meet.Has((UnitName(unit)))
-
-  if has then
-    tooltip:AddLine(SIGN .. "Bull Necessities by Moophisto" .. (type(has) == "string" and " |cff9d8fa8" .. has .. "|r" or ""), 1, 0.82, 0.4)
+  if BN.ready and BN.opt.meet and unit and UnitIsPlayer(unit) then
+    over = { name = UnitName(unit), at = GetTime(), tries = 0 }
+    Add(tooltip)
   end
 end
 
 GameTooltip:HookScript("OnTooltipSetUnit", function(self) BN.Safe(OnUnit, self) end)
+
+-- one of the lines of the game's tooltip
+local function Piece(side, index)
+  return _G["GameTooltipText" .. side .. index]
+end
+
+-- Where our line is right now. Another addon for tooltips may have moved it, or thrown it out.
+local function Find()
+  for index = GameTooltip:NumLines(), 1, -1 do
+    local left = Piece("Left", index)
+
+    if left and find(left:GetText() or "", LABEL, 1, true) then
+      return index
+    end
+  end
+end
+
+-- While your mouse stays on him: he's asked, and the answer comes into the line that's there already
+local function Watch()
+  if not over then
+    return
+  end
+
+  local _, unit = GameTooltip:GetUnit()
+
+  if not GameTooltip:IsShown() or not unit or UnitName(unit) ~= over.name then
+    over = nil
+    return
+  end
+
+  local now, has = GetTime(), Meet.Has(over.name)
+
+  if type(has) ~= "string" and now - over.at >= LOOK and now - askedAt >= PAUSE then
+    local before = One(over.name).asks
+
+    Meet.Has(over.name, true)
+    askedAt = One(over.name).asks and not before and now or askedAt
+  end
+
+  local line = Find()
+
+  if not line and over.tries < 3 then
+    over.tries = over.tries + 1
+    Add(GameTooltip)
+    GameTooltip:Show()
+  elseif line then
+    local words, r, g, b = Answer(over.name)
+    local right = Piece("Right", line)
+
+    if right and words ~= over.words then
+      over.words = words
+      right:SetText(words)
+      right:SetTextColor(r, g, b)
+      -- so that the tooltip is as wide as it has to be
+      GameTooltip:Show()
+    end
+  end
+end
 
 -- The game's own line: the small Moophisto stands at its right end while it's a whisper
 
@@ -173,6 +293,8 @@ local function Line(box)
 end
 
 BN.Start(function()
+  BN.Every(0.2, Watch)
+
   if type(_G.ChatEdit_UpdateHeader) == "function" then
     hooksecurefunc("ChatEdit_UpdateHeader", function(box)
       BN.Safe(Line, box)

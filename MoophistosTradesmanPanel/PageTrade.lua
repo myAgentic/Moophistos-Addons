@@ -65,7 +65,7 @@ local function Sellable(stay)
     item.mixed = mixed[TP.Id(item.key)]
 
     item.where = TP.Where(item.key)
-    item.learner = item.where == "vendor" and TP.Learner(TP.Id(item.key)) or nil
+    item.learner = item.where == "vendor" and TP.Choice(item.key) ~= "free" and TP.Learner(TP.Id(item.key)) or nil
     item.worth = (item.where == "auction" and TP.Net(price) or vendor) * item.count
     item.kept = TP.Kept(item.key)
     item.mark = TP.Marked(item, needed)
@@ -241,9 +241,7 @@ local function Choose(key, itself)
     return
   end
 
-  local last = TP.realm.stacks[TP.Id(key)]
-
-  sell.stack = min(last or item.stack, item.stack, item.count)
+  sell.stack = min(TP.SizeOf(item), item.count)
   sell.stacks = Most(item)
   sell.size:SetText(tostring(sell.stack))
   sell.number:SetText(tostring(sell.stacks))
@@ -410,7 +408,9 @@ function Post(sure)
   local _, index = Find(key)
   local deposit = TP.DepositFor(TP.Vendor(item.link), hours, stack)
 
-  TP.realm.stacks[TP.Id(key)] = stack ~= item.stack and stack or nil
+  -- a size of your own counts from now on, unless it's the one that it has anyway
+  TP.realm.stacks[TP.Id(key)] = nil
+  TP.realm.stacks[TP.Id(key)] = stack ~= TP.SizeOf(item) and stack ~= item.count and stack or nil
   TP.Post({ key = key, stack = stack, stacks = stacks, unit = unit, hours = hours }, function(up, why)
     if up > 0 then
       TP.Tell(format("%s: %s up for %s each, the deposit was %s.%s", item.link, TP.Plural(up, "auction"), TP.Money(unit * stack),
@@ -470,10 +470,11 @@ end
 
 -- What a thing in the bags brings: green is the auction house, after its fee. A vendor is the exception, so that's said in words, too. What has a tick goes to the auction house in any case.
 local function Brings(item)
-  if item.mark.on and (item.where == "vendor" or item.kept) then
+  if item.mark.on and (item.where == "vendor" or item.kept or item.mark.ask) then
     local price = TP.Fair(item.key)
 
-    return price and UI.GREEN .. TP.Coins(TP.Net(price) * item.mark.count) .. "|r" or UI.GREY .. "?|r"
+    -- orange: there's a question before that one goes
+    return price and (item.mark.ask and UI.ORANGE or UI.GREEN) .. TP.Coins(TP.Net(price) * item.mark.count) .. "|r" or (item.mark.ask and UI.ORANGE or UI.GREY) .. "?|r"
   elseif item.learner or item.kept == "wish" or item.kept == "build" then
     return LEARN
   elseif item.kept then
@@ -487,8 +488,41 @@ local function Brings(item)
   return (item.where == "auction" and UI.GREEN or UI.ORANGE .. "Vendor ") .. TP.Coins(item.worth) .. "|r"
 end
 
+local Keep                              -- the right-click, see below
+local NAMED = 8                         -- so many things stand in the question by name
+
+-- One question for everything that has a tick from the box at the top and could be worth keeping. go() sells what has a tick after that.
+local function AskFirst(items, count, go)
+  local lines = {}
+
+  for index, item in ipairs(items) do
+    if index <= NAMED then
+      local why = item.mark.doubt == "learner" and format("%s this tome yet", TP.Learner(TP.Id(item.key)) == TP.name and "you don't know" or (TP.Learner(TP.Id(item.key)) or "?") .. " doesn't know")
+
+      lines[index] = format("%s%s%s: %s", TP.Picture(item.key), item.link, item.mark.count > 1 and " x" .. item.mark.count or "", why or TP.DOUBTS[item.mark.doubt])
+    end
+  end
+
+  if #items > NAMED then
+    lines[#lines + 1] = format("And %d more.", #items - NAMED)
+  end
+
+  UI.Ask("Do you want to sell these?", "They may be worth keeping.\n\n" .. table.concat(lines, "\n"), count > #items and format("Yes, sell all %d", count) or "Yes, sell them", function()
+    TP.TickDoubts(items, true)
+    go()
+  end, count > #items and format("No, only the other %d", count - #items) or "No, keep them", "sell", function()
+    TP.TickDoubts(items, false)
+
+    if count > #items then
+      go()
+    end
+  end)
+end
+
 -- everything that has a tick goes up for sale, one thing after the other
-local function SellTicked()
+local SellTicked
+
+function SellTicked()
   local run = TP.PostingAll()
 
   if run and run.wait then
@@ -499,7 +533,21 @@ local function SellTicked()
     return TP.OpenAuction()
   end
 
-  local ok, why = TP.PostItems((TP.TickedSales(sell.items)), function(up, sum, stay, stopped)
+  local list, _, _, _, _, doubts = TP.TickedSales(sell.items)
+
+  if doubts[1] then
+    return AskFirst(doubts, #list, function()
+      -- the marks are new now
+      sell.turn = nil
+      Renew()
+
+      if not select(6, TP.TickedSales(sell.items))[1] then
+        SellTicked()
+      end
+    end)
+  end
+
+  local ok, why = TP.PostItems(list, function(up, sum, stay, stopped)
     TP.Tell(format("%s%s%s", up > 0 and format("%s up. When all of them sell, you get %s after the fee.", TP.Plural(up, "auction"), TP.Money(sum)) or "Nothing has gone up.",
       stay[1] and format(" %s in your bags, the chat says why.", TP.Plural(#stay, "thing stays", "things stay")) or "", stopped and " " .. stopped or ""), stopped or up == 0)
 
@@ -535,8 +583,8 @@ local function TickOf(row)
     elseif item.mark.can then
       local on = not item.mark.on
 
-      if item.mark.kept and on then
-        TP.Tell(format("%s is protected, and you've ticked it yourself. So it goes up for sale with the others, this once.", item.link))
+      if item.mark.doubt and on then
+        TP.Tell(format("%s could be worth keeping, and you've ticked it yourself. So it goes up for sale with the others, this once.", item.link))
       end
 
       TP.TickSale(item, on)
@@ -550,6 +598,17 @@ local function TickOf(row)
   row.icon:SetPoint("TOPLEFT", 24, -2)
 
   return box
+end
+
+-- keeps something, or lets go of it, whatever it was kept for
+function Keep(item)
+  if item.kept or item.mark.doubt == "learner" then
+    TP.LetGo(item.key)
+    TP.Tell(format("%s isn't kept any more, it can go up for sale like everything else. No vendor gets it by itself as long as it brings a lot more at the auction house.", item.link))
+  else
+    TP.KeepItem(TP.Id(item.key), true)
+    TP.Tell(format("I'll leave %s alone from now on. Another right-click lets go of it.", item.link))
+  end
 end
 
 local function BuildSell(page)
@@ -568,8 +627,9 @@ local function BuildSell(page)
     end
   end)
   UI.Tip(sell.every, "Tick everything", function()
-    return format("Everything that may be sold gets a tick, now and whenever something new lies in your bags. A tick that you take out again stays out.\n\nWhat's protected only gets one when you click on it "
-      .. "yourself: what you keep or still need, and what your contracts are waiting for.\n\nWhat brings less than %d%% more than a vendor pays stays in any case.", TP.opt.least)
+    return format("Everything that may be sold gets a tick, now and whenever something new lies in your bags. A tick that you take out again stays out.\n\nWhat may be worth keeping gets one, too, and its "
+      .. "price is orange: what you keep or still need, and what your contracts are waiting for. Before any of that goes up I ask you once, with all of it by name.\n\nWhat brings less than %d%% more than a "
+      .. "vendor pays stays in any case.", TP.opt.least)
   end)
   sell.title = UI.Label(box, "GameFontNormalSmall", 26, -8, 140)
   UI.Label(box, "GameFontNormalSmall", 142, -8, 130, "RIGHT"):SetText("Brings, after the fee")
@@ -578,20 +638,16 @@ local function BuildSell(page)
       local name = string.gsub(TP.ListName(item.key, item.name, item.quality), "Tome of Echo: ", "Tome: ")
 
       row.box = row.box or TickOf(row)
-      row.box.square:SetAlpha(not item.mark.can and 0.3 or item.mark.kept and not item.mark.on and 0.65 or 1)
+      row.box.square:SetAlpha(not item.mark.can and 0.3 or item.mark.doubt and not item.mark.on and 0.65 or 1)
       UI.Show(row.box.tick, item.mark.on)
       row.icon:SetTexture(item.texture)
       row.text[1]:SetText(name .. (item.count > 1 and " x" .. item.count or ""))
       row.text[2]:SetText(Brings(item))
     end, function(item, which)
-      local id = TP.Id(item.key)
-
       sell.clicks = (sell.clicks or 0) + 1
 
-      if which == "RightButton" and item.kept ~= "protected" and item.kept ~= "build" then
-        TP.KeepItem(id, TP.realm.choice[id] ~= "keep")
-        TP.Tell(format(TP.realm.choice[id] == "keep" and "I'll leave %s alone from now on. Another right-click brings it back." or "%s is back on the list.",
-          item.link))
+      if which == "RightButton" then
+        Keep(item)
       elseif not TP.Posting() and not TP.PostingAll() and (item.key ~= sell.key or not sell.busy) then
         Choose(item.key)
       end
@@ -612,7 +668,7 @@ local function BuildSell(page)
       and format(", without %s that %s no price yet", unknown, unknown == 1 and "has" or "have") or "", TP.Coins(deposit), folded
       and "\n\nA headline in your quest log is folded up, so I can't see what those contracts are waiting for." or "")
   end)
-  UI.Label(box, "GameFontHighlightSmall", 10, -299, 270):SetText(UI.GREY .. "Right-click: keep it for good.|r")
+  UI.Label(box, "GameFontHighlightSmall", 10, -299, 270):SetText(UI.GREY .. "Right-click: keep it, or let go of it.|r")
   sell.none = UI.Label(box, "GameFontHighlight", 20, -90, 250, "CENTER")
   sell.none:SetText("There is nothing in your bags that others could buy.")
 
@@ -624,6 +680,18 @@ local function BuildSell(page)
   sell.name:SetHeight(14)
   sell.verdict = UI.Label(head, "GameFontHighlight", 64, -27, 304)
   sell.reasonWhere = UI.Label(head, "GameFontHighlightSmall", 64, -44, 304)
+  sell.keep = UI.Quiet(UI.Push(head, "", 278, -22, 90, function()
+    local item = Find(sell.key)
+
+    if item then
+      Keep(item)
+    end
+  end))
+  sell.keep:SetHeight(18)
+  UI.Tip(sell.keep, function() return sell.keep.kept and "Don't keep it" or "Keep it" end, function()
+    return sell.keep.kept and "It counts like everything else from then on: it gets a tick with the others and can go up for sale. No vendor gets it by itself as long as it brings a lot more at the auction house."
+      or "It stays in your bags. The box at the top still ticks it, but I ask you before it goes up."
+  end)
 
   -- the price, how many, how long
   local form = UI.Box(page, 300, -80, 376, 106)
@@ -750,6 +818,10 @@ local function RefreshTicks()
   return #list
 end
 
+-- the line for something that's kept
+local KEPT = { kept = "Your own right-click. Another one lets go of it.", protected = "You've protected it with an alt-click, for Ebonhold's own scrap button.", own = "It's one of Ebonhold's own things.",
+  better = "It's better than what you wear.", affix = "You don't know its affix yet, the anvil can take it out.", dust = "It waits for the disenchanter." }
+
 local function RefreshSell()
   if Renew() then
     CheckBags()
@@ -768,6 +840,9 @@ local function RefreshSell()
   UI.Show(sell.none, #sell.items == 0)
   UI.Show(sell.square, item)
   UI.Show(sell.form, item)
+  UI.Show(sell.keep, item)
+  sell.keep.kept = item and (item.kept or item.mark.doubt == "learner") and true or false
+  sell.keep:SetText(sell.keep.kept and "Don't keep it" or "Keep it")
   sell.square.link = item and item.link
   sell.square.icon:SetTexture(item and item.texture or nil)
   sell.name:SetText(item and TP.Colored(item.name, item.quality) .. (item.count > 1 and format("  |cffffffffx%d|r", item.count) or "")
@@ -797,15 +872,14 @@ local function RefreshSell()
     kind, drop = TP.Worth(tome.item)
   end
 
-  local learner = where == "vendor" and TP.Learner(TP.Id(item.key))
+  local learner = where == "vendor" and TP.Choice(item.key) ~= "free" and TP.Learner(TP.Id(item.key))
   local top = TP.Affix(item.key)
 
   sell.verdict:SetText(item.kept == "wish" and "On your wishlist: |cff4fa3fflearn it!|r" or item.kept == "build" and "Your build needs it: |cff4fa3fflearn it!|r" or item.kept and "You want to keep this" or learner
     and "Better |cff4fa3fflearn it|r" or not where and top and UI.GOLD .. "Nobody else sells this V|r" or where == "auction" and "Better at the " .. UI.GREEN .. "auction house|r"
     or where == "vendor" and "Better at a " .. UI.ORANGE .. "vendor|r" or "")
   sell.reasonWhere:SetText(item.kept == "wish" and "One of your builds needs this tome." or item.kept == "build" and format("You don't know %s yet. The anvil takes it out%s and destroys the item.", TP.AffixName(top),
-    top.out and format(" for %s", TP.Coins(top.out)) or "") or item.kept == "protected" and "You've protected it with an "
-    .. "alt-click, for Ebonhold's own scrap button." or item.kept and "A right-click in the list brings it back." or not where and top
+    top.out and format(" for %s", TP.Coins(top.out)) or "") or item.kept and KEPT[item.kept] or not where and top
     and "It can be worth a lot. Type your own price below." or (learner and format("%s this tome yet, and it brings next to nothing.", learner == TP.name and "You don't know"
     or learner .. " doesn't know") or why) .. (kind == "soon" and format(" %sSell it soon: once %s opens, %s drops it %s.|r", UI.ORANGE, drop.place,
     drop.boss, TP.Often(drop)) or item.low and UI.GREY .. " Its affix isn't a V, so it doesn't count.|r"
@@ -850,7 +924,8 @@ local function RefreshSell()
   UI.Look(sell.sellOne, (where ~= "vendor" or item.kept) and "quiet" or "main")
   UI.Big(sell.sellOne)
   sell.bar:Write(sale and format("%d %s", item.count, item.name) or format("%s of %d %s", TP.Plural(stacks, "auction"), sell.stack, item.name),
-    sale and "A vendor gives back the last 12 things that you've sold." or "You only get the deposit back when it sells.",
+    sale and "A vendor gives back the last 12 things that you've sold." or TP.Amount(item.name, TP.Id(item.key)) == sell.stack and format("%d each, that's what a call board contract asks for.", sell.stack)
+    or "You only get the deposit back when it sells.",
     sale and TP.Exact(vendor * item.count) or unit and TP.Exact(net) or "", item.texture)
 
   local rows = sell.rows

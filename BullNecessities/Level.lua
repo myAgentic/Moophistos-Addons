@@ -40,7 +40,7 @@ Level.ROAD = {
   { "mines", 1, "Level to 15 in Moonbrook", "Defias Pillagers and Looters, next to the waystone of the Deadmines. Without that waystone it begins near you." },
   { "contracts", 15, "Contracts and dungeons", "The Deadmines first, then always the highest bonus. The contracts are from the Spirit Healer.", "Dungeons, one after the other",
     "With the finder, whichever comes, for experience and orbs. Creatures in between. No contracts." },
-  { "arena", 65, "Ring of Blood in Nagrand", "Six fights in a row, for a lot of experience." },
+  { "arena", 65, "Ring of Blood in Nagrand", "Six fights in a row, for a lot of experience. In the second one kill both twins: the quest is complete after one of them, but the next fight only comes when both are dead." },
   { "north", 71, "Valiance Keep and Warsong Hold", "Four short quests, all within a few steps." },
   { "dalaran", 74, "The way to Dalaran", "Two quests that are done in minutes." },
   { "last", 75, "Not 80 yet?", "A small chain right next to Warsong Hold." },
@@ -174,9 +174,11 @@ end)
 
 local OTHER = { [12791] = { "Magister Dath'omere", 571, 2273, 5194 } }  -- who gives it to the Alliance
 local WHAT = {
-  [9962] = "Defeat Brokentoe in the arena", [9967] = "Defeat the Blue Brothers in the arena", [9970] = "Defeat Rokdar in the arena",
+  [9962] = "Defeat Brokentoe in the arena", [9967] = "Defeat both Blue Brothers in the arena", [9970] = "Defeat Rokdar in the arena",
   [9972] = "Defeat Skra'gath in the arena", [9973] = "Defeat the Warmaul Champion in the arena", [9977] = "Defeat Mogor in the arena",
   [12790] = "Use the teleport crystal behind her, then the one there back to Dalaran" }
+local BROTHERS, TWIN = 9967, 18399      -- their quest is complete when one of them is dead, but the next fight only comes when both are
+local BOTH = "Kill both twins, or the next fight won't come"
 
 local function QuestDone(step)
   local mine = BN.Under(BN.me, "quests")
@@ -207,9 +209,13 @@ local function InLog(step)
   end
 end
 
--- the same for Gem.lua, whose quest isn't on the road
+-- the same for Gem.lua and Discs.lua, whose quests aren't on the road
 function Level.QuestDone(step)
   return QuestDone(step)
+end
+
+function Level.Trip(spot)
+  return (Trip(spot))
 end
 
 function Level.InLog(step)
@@ -276,6 +282,7 @@ local function ChainView(name)
   end
 
   view.button = Trip(view.target)
+  view.note = id == BROTHERS and quest and BOTH or nil
 
   if not BN.Walk(view.target) then
     return { step = name, title = "Go to " .. BN.LANDS[view.target.map], line = "You have no waystone there yet", note = "Moophisto goes on when you arrive.", other = {
@@ -294,7 +301,7 @@ local function Ours(title)
     return false
   end
 
-  local gem = BN.Gem.Is(title)
+  local gem = BN.Gem.Is(title) or BN.Discs.Is(title)
 
   if gem then
     return gem
@@ -338,7 +345,11 @@ BN.On("GOSSIP_SHOW", function()
     Each(function(index, title)
       local step = Ours(title)
 
-      if step and not QuestDone(step) then
+      if step and not QuestDone(step) and index ~= step.skip then
+        if step.open then
+          step.open(index)
+        end
+
         SelectGossipAvailableQuest(index)
         return true
       end
@@ -363,7 +374,11 @@ BN.On("QUEST_GREETING", function()
   for index = 1, GetNumAvailableQuests() do
     local step = Ours(GetAvailableTitle(index))
 
-    if step and not QuestDone(step) then
+    if step and not QuestDone(step) and index ~= step.skip then
+      if step.open then
+        step.open(index)
+      end
+
       SelectAvailableQuest(index)
       return
     end
@@ -388,7 +403,8 @@ local function QuestSoon(words, run)
 end
 
 BN.On("QUEST_DETAIL", function()
-  if Ours(GetTitleText()) then
+  -- Discs.lua may have put it back already
+  if Ours(GetTitleText()) and not BN.Discs.NotThis() then
     QuestSoon("Taking this quest", AcceptQuest)
   end
 end)
@@ -406,9 +422,9 @@ BN.On("QUEST_COMPLETE", function()
 
   turning = step or nil
 
-  -- with a choice of things it's your turn
-  if step and GetNumQuestChoices() <= 1 then
-    QuestSoon("Turning in this quest", function() GetQuestReward(GetNumQuestChoices()) end)
+  -- with a choice of things it's your turn, unless it hardly matters
+  if step and (GetNumQuestChoices() <= 1 or step.pick) then
+    QuestSoon("Turning in this quest", function() GetQuestReward(GetNumQuestChoices() > 1 and step.pick or GetNumQuestChoices()) end)
   end
 end)
 
@@ -425,6 +441,20 @@ BN.On("QUEST_FINISHED", function()
         BN.Changed()
       end
     end)
+  end
+end)
+
+local twins, twinAt = 0, -999           -- how many of them are dead, and when the last one died
+
+BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, guid)
+  if on and event == "UNIT_DIED" and type(guid) == "string" and tonumber(guid:sub(9, 12), 16) == TWIN and BN.Quest(BROTHERS) then
+    -- the fight can begin again, then they're alive again, too
+    twins = GetTime() - twinAt < 180 and twins % 2 + 1 or 1
+    twinAt = GetTime()
+
+    if twins == 1 then
+      BN.Say("That was one of the twins. Your quest says complete, but kill the other one, too: only then the next fight comes.")
+    end
   end
 end)
 
@@ -546,6 +576,11 @@ local function Elsewhere(count)
   BN.Changed()
 end
 
+-- "Splithoof Hold: Galak Mauler and Galak Marauder"
+local function Whom(spot)
+  return spot.name and spot.name .. ": " .. BN.Both(spot.who) or nil
+end
+
 -- somewhere outdoors with many creatures
 local function Crowd(zone, title, line, key)
   local spot, count = BN.Crowd(zone, UnitLevel("player"), choice)
@@ -566,7 +601,7 @@ local function Crowd(zone, title, line, key)
   local far = spot.door and BN.Far(spot)
 
   -- a mine lies behind rock, so the way leads to its entrance first
-  return { title = title, line = line, target = spot.door and (not far or far > INSIDE) and spot.door or spot, button = button, stone = key and stone or nil, more = count > 1 and function() Elsewhere(count) end or nil, who = BN.Both(spot.who),
+  return { title = title, line = line, target = spot.door and (not far or far > INSIDE) and spot.door or spot, button = button, stone = key and stone or nil, more = count > 1 and function() Elsewhere(count) end or nil, who = Whom(spot) or BN.Both(spot.who),
     note = key and held.idle >= IDLE and "Nothing counts here. Try another place?" or nil, other = count > 1 and { "Another place", function()
       Elsewhere(count)
       BN.Level.Look()
@@ -920,9 +955,10 @@ local function Near()
   for id, spots in pairs(BN.SPOTS) do
     for _, spot in ipairs(spots) do
       local x, y, count, low, high, _, who = unpack(spot)
-      local far = low <= level + 2 and high <= level + 3 and BN.Far({ map = BN.ZONES[id].map, x = x, y = y })
+      local place = low <= level + 2 and high <= level + 3 and { map = BN.ZONES[id].map, x = x, y = y } or nil
+      local far = place and (BN.Far(place) or 99999) <= AROUND and BN.Ride(place, AROUND * 2)
 
-      if far and far <= AROUND then
+      if far and far <= AROUND * 1.5 then
         list[#list + 1] = { map = BN.ZONES[id].map, x = x, y = y, count = count, low = low, high = high, who = who, far = far, zone = BN.ZONES[id], how = "crowd" }
       end
     end
@@ -991,6 +1027,8 @@ end
 
 local anywhere                          -- the best place for your level: { spot, level, zone, at }. Looking through all zones takes a moment, so it's kept.
 local KEPT = 30                         -- seconds
+local MOST = 14                         -- so many places are looked at closely
+local FAR_OUT = 2500                    -- yards to ride after which a place is worth half as much
 
 local function Best(level)
   if anywhere and anywhere.level == level and anywhere.zone == BN.zone and GetTime() - anywhere.at < KEPT then
@@ -998,12 +1036,38 @@ local function Best(level)
   end
 
   local best
+  local list = {}
 
   for id in pairs(BN.SPOTS) do
     local spot = BN.Crowd(BN.ZONES[id], level, 1, true)
 
-    if spot and spot.high <= level + 1 and spot.low >= level - 8 and (BN.Trip(spot) or BN.Far(spot)) and (not best or spot.score > best.score) then
-      best = spot
+    if spot and spot.high <= level + 1 and spot.low >= level - 8 then
+      list[#list + 1] = spot
+    end
+  end
+
+  table.sort(list, function(a, b)
+    if a.score ~= b.score then
+      return a.score > b.score
+    end
+
+    return a.x < b.x
+  end)
+
+  -- of the first ones the way there counts, too: nobody likes to ride for ten minutes
+  local looked = 0
+
+  for _, spot in ipairs(list) do
+    local walk = looked < MOST and BN.Walk(spot)
+
+    looked = looked + 1
+
+    if walk then
+      spot.score = spot.score / (1 + walk / FAR_OUT)
+
+      if not best or spot.score > best.score then
+        best = spot
+      end
     end
   end
 
@@ -1047,7 +1111,7 @@ local function Grind()
 
   if best then
     best.how = "crowd"
-    view.target, view.button, view.other, view.who = best, Trip(best), find, "Many here: " .. BN.Both(best.who)
+    view.target, view.button, view.other, view.who = best, Trip(best), find, Whom(best) or "Many here: " .. BN.Both(best.who)
   else
     view.button = find
   end
@@ -1181,7 +1245,7 @@ local function Top()
 
   if list[#list] and not list[#list].left and list[#list].name == hold.name then
     view.title, view.line = "Reset the Violet Hold", format("%d of %d this hour", runs, RUNS)
-    view.button = { "Reset", function() ResetInstances() end, "Gives you a new one. That only works outside of it." }
+    view.button = { "Reset", function() BN.ResetAll() end, "Gives you a new one, and tries until it has worked. That only works outside of it." }
   end
 
   return view
@@ -1229,8 +1293,8 @@ local function Now()
     return BN.DeadView()
   end
 
-  -- the one quest that's worth a stop in a dungeon
-  local gem = BN.Gem.View()
+  -- the two quests that are worth a stop in a dungeon
+  local gem = BN.Gem.View() or BN.Discs.View()
 
   if gem then
     return gem
@@ -1242,6 +1306,12 @@ local function Now()
     search.step = "contracts"
     search.bonus = taken and taken.bonus
     return search
+  end
+
+  local discs = BN.Discs.Carry()
+
+  if discs then
+    return discs
   end
 
   if taken then

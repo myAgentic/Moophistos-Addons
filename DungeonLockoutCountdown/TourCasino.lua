@@ -25,7 +25,14 @@ table.insert(BN.TOURS, { name = "casino", title = "Cowsino For Moogenerates, and
   { at = { "list", "leave" }, title = "With other players", text = "Everybody with this addon can open a table, and the open ones are listed here. Who sits down gets the seat of a cow. With others at the table each of you has 25 seconds for a move." },
   { at = { "kinds", "stage" }, start = Bet("shop"), title = "Moodiste's shop", text = "Hats, necklaces, capes, little pets and more. A click tries something on, and it only costs cowpies when you buy it. Three things cost less every day." },
   { at = { "stage" }, start = Bet("wardrobe"), title = "Your figure", text = "One of 40 races, with hair, beard, and everything that you've bought. Pull it with the mouse to turn it around. Everybody sees you like this." },
-  { at = { "lists" }, start = Bet("riches"), title = "Leaderboard", text = "Who has the most cowpies, who had the biggest win, and who owes Moophisto the most. What's borrowed from him doesn't count." },
+  { at = { "lists" }, start = Bet("riches"), title = "Leaderboard", text = "Who has won the most at the tables, all losses taken off, who had the biggest win, and who owes Moophisto the most. Gifts, dungeons and what's borrowed don't count." },
   { at = { "ask", "requests" }, start = Bet("tab"), title = "Out of cowpies?", text = "Only Moophisto hands out more. He sees who asks him, and it goes on your tab. Every 15,000 that you owe him make you a level more of a Moogenerate." },
   { at = { "pay", "board" }, title = "Getting out of it", text = "What you pay back makes your debt smaller, and your level, too, until you're out of it." },
+} })
+
+table.insert(BN.TOURS, { name = "raids", title = "Raid Lockouts", page = "raids", steps = {
+  { at = { "top" }, title = "Once a week", text = "On Ebonhold raids have no ID. You can go along with any group at any time, but each of your characters gets the loot of each boss only once a week. Here you see when it all starts over." },
+  { at = { "heads" }, title = "All of your characters", text = "Each one is there after its first login with this addon, from level 80 on. The small number says how many raids still have something for it. A right-click takes a deleted one off the list." },
+  { at = { "list" }, title = "Who can still go?", text = "Green: nothing looted yet. Orange: some of the bosses. Gray: all done. Hold your mouse over a field, and it lists the bosses." },
+  { at = { "timer", "top" }, title = "Quick to open", text = "The padlock at the right end of the dungeon timer opens this page, too. Hold your mouse over it for the raids of the character that you play." },
 } })

@@ -203,7 +203,8 @@ end
 local function Last(text, mark)
   local head, word = match(text, "^(.-)([%a']+)$")
 
-  if not word or sub(text, 1, 1) == "/" or not (head == "" or match(head, "[%s%(\"%-]$")) then
+  -- a macro stays the way it is
+  if not word or sub(text, 1, 1) == "/" or sub(text, 1, 7) == "Macro \"" or not (head == "" or match(head, "[%s%(\"%-]$")) then
     return nil
   end
 

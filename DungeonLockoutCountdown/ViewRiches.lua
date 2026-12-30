@@ -1,5 +1,5 @@
--- Who has the most cowpies: the first three stand on a podium, all others are in the list next to it. Two more lists are for the biggest win, and for those who owe Moophisto the most. Who's on them and why
--- nothing borrowed counts, see Riches.lua.
+-- Who has the most net winnings: the first three stand on a podium, all others are in the list next to it. Three more lists are for a contest, for the biggest win, and for those who owe Moophisto the
+-- most. What counts for them is in Riches.lua. Moophisto begins a contest here, and he sees more about each player, so that he knows who has really won.
 
 local _, BN = ...
 
@@ -15,11 +15,14 @@ local GLAD = { "win", "good", "good" }
 Riches.STEPS = STEPS
 
 local part = { seats = {} }
-local by = "own"
+local by                                -- one of the lists. The contest comes first, as long as there is one.
+local HOUR = 7                          -- a contest ends at this hour, when he doesn't say another one
+local PRIZES = { 100, 50, 25 }
+local form                              -- the small window in which he begins one
 
--- Moophisto's side: with his key he can take somebody off all three lists, and let them back in
+-- Moophisto's side: with his key he can take somebody off all lists, and let them back in
 local function Throw(one)
-  UI.Ask("Take somebody off the leaderboard", BN.Speak("%s isn't on any of the three lists any more, on nobody's screen. The cowpies stay. You can let them back in at any time.", one.name), "Take off", function()
+  UI.Ask("Take somebody off the leaderboard", BN.Speak("%s isn't on any of these lists any more, on nobody's screen. The cowpies stay. You can let them back in at any time.", one.name), "Take off", function()
     Riches.Throw(one.mark, one.name)
   end, "Cancel", true)
 end
@@ -30,6 +33,125 @@ local function Back(mark)
       UI.Ask("Back on the leaderboard", BN.Speak("%s is on the lists again, as soon as the others have heard of it.", one[2]), "Let back in", function() Riches.Throw(mark, nil) end, "Cancel")
     end
   end
+end
+
+-- what one sees about a player: how many rounds that were, and for how many cowpies
+local function Rounds(item)
+  if by == "cup" then
+    if item.me then
+      return select(2, Riches.CupNet()), select(3, Riches.CupNet())
+    end
+
+    return item.his and item.his.rounds, item.his and item.his.staked
+  elseif item.me then
+    return select(2, Riches.Net()), select(3, Riches.Net())
+  end
+
+  return item.all and item.all.rounds, item.all and item.all.staked
+end
+
+-- And what only Moophisto sees: whether that can be true. Everybody's own addon counts, so whoever changes it can say what he likes.
+local ODD = 3                           -- hardly anybody wins so many times what he has put in
+
+local function Details(item)
+  local rounds, staked = Rounds(item)
+
+  if not rounds or by ~= "cup" and by ~= "net" then
+    return nil
+  end
+
+  local text = BN.Speak("%s, %s put in, biggest win %s", BN.Tongue(BN.Plural(rounds, "round")), BN.Number(staked), BN.Number(item.best))
+  local all = item.all
+
+  if not all or not BN.Bell.CanRing() then
+    return text
+  end
+
+  if item.value > staked * ODD then
+    text = text .. "\n" .. UI.EMBER .. BN.Tongue("A lot for so little put in. One lucky number can do that, or a changed addon.") .. "|r"
+  end
+
+  for _, line in ipairs(Riches.Doubts(item.mark)) do
+    text = text .. "\n" .. UI.EMBER .. line .. "|r"
+  end
+
+  for index = math.max(1, #(all.steps or {}) - 11), #(all.steps or {}) do
+    local one, before = all.steps[index], all.steps[index - 1]
+
+    text = text .. "\n" .. date("%d %b %H:%M", one[1]) .. "  " .. BN.Speak("%s after %s", BN.Number(one[3]), BN.Tongue(BN.Plural(one[2], "round"))) .. (before and ("  (%+d)"):format(one[3] - before[3]) or "")
+  end
+
+  return text
+end
+
+-- what the list is about. In a contest that's how long it still goes on.
+local function What()
+  local cup, left = Riches.Cup(true)
+
+  if by ~= "cup" then
+    part.what:SetText(by == "net" and "What you've won at the tables, less what you've lost there. Cowpies from Moophisto, dungeons and raids don't count." or by == "best" and "The most that one single round has brought."
+      or "What one owes to Moophisto. Only a number, no gold.")
+  elseif not cup then
+    part.what:SetText("")
+  else
+    part.what:SetText((left > 0 and BN.Speak("Most net winnings until %s realm time, that's in %s.", Riches.CupTime(cup), BN.Clock(left)) or BN.Tongue("It's over, and this is how it ended.")) .. "\n"
+      .. BN.Speak("1st: %d DP, 2nd: %d DP, 3rd: %d DP of shop items, whatever they want", cup.prizes[1], cup.prizes[2], cup.prizes[3]))
+  end
+end
+
+-- He begins a contest
+local function Contest()
+  if not form then
+    local draft = {}
+
+    form = UI.Popup("DungeonLockoutCountdownCup", 380, 236)
+    UI.Line(form, "GameFontNormal", 20, -16, 320):SetText("A contest in the Cowsino")
+
+    local cross = UI.Button(form, "", 0, 0, 22, function() form:Hide() end, "quiet", 22)
+
+    UI.Art(cross, "Cross", 4, -4, 14, 14, "OVERLAY")
+    UI.Corner(cross, -10, -10)
+    UI.Label(form, "GameFontHighlightSmall", 20, -42, 340):SetText("From now on everybody's net winnings count from zero for it, without poker against other players, and at the end they stay where they are. The list can be read for a week after that. Versions before 1.5.5 can't take part.")
+
+    for index = 1, 3 do
+      local x = 20 + (index - 1) * 116
+
+      UI.Line(form, "GameFontNormalSmall", x, -94, 100):SetText(({ "DP for the 1st", "DP for the 2nd", "DP for the 3rd" })[index])
+      form[index] = UI.Input(form, x, -110, 100, 6, "0", function(text) draft[index] = tonumber(text) or 0 end)
+      form[index]:Write(tostring(PRIZES[index]))
+      draft[index] = PRIZES[index]
+    end
+
+    local hours = {}
+
+    for hour = 0, 23 do
+      hours[hour + 1] = { hour, ("%d:00 %s"):format((hour + 11) % 12 + 1, hour < 12 and "AM" or "PM") }
+    end
+
+    draft.hour = HOUR
+    UI.Line(form, "GameFontNormalSmall", 20, -146, 150):SetText("Ends at, realm time")
+    form.hour = UI.Drop(form, 170, -142, 120, hours, function() return draft.hour end, function(value)
+      draft.hour = value
+      form.hour:Refresh()
+    end)
+    form.word = UI.Line(form, "GameFontHighlightSmall", 20, -172, 340)
+    form.go = UI.Button(form, "Start it for everybody", 20, -194, 220, function()
+      form.word:SetText("One moment, it gets its seal...")
+      Riches.StartCup(draft.hour, draft, function(fine)
+        form.word:SetText(fine and "" or "That didn't work. Try again.")
+
+        if fine then
+          form:Hide()
+          by = "cup"
+          BN.Changed()
+        end
+      end)
+    end, "main", 26)
+  end
+
+  form.word:SetText("")
+  form.hour:Refresh()
+  form:Show()
 end
 
 local function Scene(box)
@@ -69,7 +191,7 @@ local function Scene(box)
 end
 
 local function Build(frame)
-  part.lists = UI.Choice(frame, 0, 0, { { "own", "Most cowpies", 150 }, { "best", "Biggest win", 150 }, { "debt", "Biggest Moogenerates", 180 } }, function() return by end, function(value) by = value end, 24, true)
+  part.lists = UI.Choice(frame, 0, 0, { { "cup", "Contest", 110 }, { "net", "Net winnings", 130 }, { "best", "Biggest win", 130 }, { "debt", "Biggest Moogenerates", 180 } }, function() return by end, function(value) by = value end, 24, true)
 
   local box = UI.Box(frame, 0, -TOP, LEFT, HIGH, 1, 0.4)
 
@@ -77,6 +199,13 @@ local function Build(frame)
   part.mine = UI.Label(box, "GameFontHighlight", 14, -SCENE - 58, LEFT - 28, "CENTER")
   part.what = UI.Label(box, "GameFontHighlightSmall", 14, -SCENE - 80, LEFT - 28, "CENTER")
   part.what:SetTextColor(0.72, 0.67, 0.74)
+  BN.Every(1, function()
+    if by == "cup" and part.what:IsVisible() then
+      What()
+    end
+  end)
+  part.begin = UI.Button(box, "Start a contest", LEFT / 2 - 90, -HIGH + 34, 180, Contest, "main", 24)
+  UI.Tip(part.begin, "Start a contest", "Only you see this button. Everybody's net winnings count from zero, until the hour that you pick, and the list stays for a week.")
 
   local list = UI.Box(frame, LEFT + 12, -TOP, RIGHT, HIGH, 1, 0.4)
 
@@ -91,12 +220,13 @@ local function Build(frame)
     row.pie = UI.Art(row, "Cowpie", 277, -10, 16, 16)
   end, function(row, item)
     local title = Tokens.Title(Tokens.Level(item.debt))
+    local rounds = (by == "cup" or by == "net") and Rounds(item)
 
     row.place:SetText(tostring(item.place))
     row.bust:Letters(item.looks)
     BN.Verbatim(row.name, item.name)
     row.name:SetTextColor(1, item.me and 0.83 or 1, item.me and 0.45 or 1)
-    row.title:SetText(title or "")
+    row.title:SetText(rounds and BN.Plural(rounds, "round") or title or "")
     row.value:SetText(BN.Number(item.value))
   end, function(item, which, row)
     if which ~= "RightButton" or item.me then
@@ -132,7 +262,10 @@ local function Build(frame)
 end
 
 local function Refresh()
+  by = by or Riches.Cup(true) and "cup" or "net"
+
   local list, mine = Riches.List(by)
+  local cup, left = Riches.Cup(true)
 
   part.lists:Refresh()
 
@@ -168,14 +301,26 @@ local function Refresh()
   elseif Riches.IsOut() then
     part.mine:SetText("Moophisto has taken you off this list")
   elseif not mine then
-    part.mine:SetText(by == "own" and "Nothing of what you have is really yours" or by == "best" and "You haven't won anything yet" or "You owe him nothing")
+    local net = by == "cup" and (Riches.CupNet()) or by == "net" and (Riches.Net()) or 0
+
+    part.mine:SetText(by == "cup" and not cup and "" or net < 0 and BN.Speak("You're at -%s. Above zero you're on the list.", BN.Number(-net)) or by ~= "debt" and "You haven't won anything yet" or "You owe him nothing")
   elseif mine.place == 1 then
     part.mine:SetText(by == "debt" and "Nobody owes him more than you" or "You're at the top!")
   else
     part.mine:SetText(BN.Speak("You're number %d. %s more, and you pass the next one.", mine.place, BN.Number(mine.more)))
   end
 
-  part.what:SetText(by == "own" and "What's borrowed from Moophisto doesn't count, and neither does what you've spent." or by == "best" and "The most that one single round has brought." or "What one owes to Moophisto. Only a number, no gold.")
+  What()
+
+  for _, one in ipairs(list) do
+    local text = Details(one)
+
+    one.hover = text and function(tip)
+      tip:SetText(one.name, 1, 0.82, 0.4)
+      tip:AddLine(text, 1, 1, 1, 1)
+    end or nil
+  end
+
   part.list:Set(list)
 
   -- Moophisto's own line below the list
@@ -183,11 +328,13 @@ local function Refresh()
   local thrown = boss and #Riches.Thrown() or 0
 
   part.foot:SetWidth(RIGHT - (thrown > 0 and 160 or 24))
-  part.foot:SetText(boss and "A right-click takes somebody off all of these lists." or "Everybody that you've heard of in the last three weeks.")
+  part.foot:SetText(boss and "A right-click takes somebody off all of these lists." or by == "cup" and "Poker against other players doesn't count for a contest." or "Everybody that you've heard of in the last three weeks.")
   UI.Show(part.back, thrown > 0)
   part.back:Words(BN.Speak("Taken off: %d", thrown))
   UI.Show(part.empty, not list[1])
-  part.empty:SetText(by == "debt" and "Nobody owes him anything. That can't stay like this." or "Nobody yet")
+  part.empty:SetText(by == "debt" and "Nobody owes him anything. That can't stay like this." or by == "cup" and not cup and "No contest right now. Moophisto starts one now and then: whoever wins the most until it ends gets a prize."
+    or "Nobody yet")
+  UI.Show(part.begin, boss and by == "cup" and (not cup or left <= 0))
 end
 
 Casino.Views = Casino.Views or {}

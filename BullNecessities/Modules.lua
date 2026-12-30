@@ -37,9 +37,30 @@ function Modules.Click(page)
   BN.Changed()
 end
 
+-- The way to your mounts and companions: Moo's Stable, or Ebonhold's Collections for those who like that window better
+local function Collections(page)
+  if BN.opt.ownstable or Modules.IsOpen(page) then
+    Modules.Click(page)
+  else
+    PlaySound("igCharacterInfoTab")
+    BN.Original("mounts")
+  end
+end
+
+local HORSE = "Interface\\Icons\\Ability_Mount_RidingHorse"
+
 local function Tab(parent, page)
+  -- the one for your mounts does more than opening its page
+  local rides = page.name == "stable"
+
   local tab = UI.Button(parent, "", 0, 0, SIZE, function(_, which)
-    if which == "RightButton" then
+    if rides and which == "RightButton" then
+      BN.Stable.Ride()
+    elseif rides and IsShiftKeyDown() then
+      BN.Stable.Macro("mounts")
+    elseif rides then
+      Collections(page)
+    elseif which == "RightButton" then
       GameTooltip:Hide()
       BN.Switch.Ask(page.name, false)
     else
@@ -49,7 +70,13 @@ local function Tab(parent, page)
 
   tab:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 
-  tab.icon = UI.Moo(tab, page.moo, 1, -1, SIZE - 2, "ARTWORK")
+  if rides then
+    tab.icon = UI.Icon(tab, 2, -2, SIZE - 4, "ARTWORK")
+    tab.icon:SetTexture(HORSE)
+  else
+    tab.icon = UI.Moo(tab, page.moo, 1, -1, SIZE - 2, "ARTWORK")
+  end
+
   UI.Signs(tab, page.name, { tab.icon })
 
   -- open: a golden line below it, like at the bar of the Toolbelt
@@ -76,7 +103,12 @@ local function Tab(parent, page)
   tab.count = UI.Line(top, "GameFontHighlightSmall", SIZE - 18, -1, 18, "CENTER")
   tab.count:ClearAllPoints()
   tab.count:SetPoint("CENTER", tab.badge)
-  UI.Tip(tab, page.title .. (page.second and " " .. page.second or ""), function()
+  UI.Tip(tab, rides and "Mounts and companions" or page.title .. (page.second and " " .. page.second or ""), function()
+    if rides then
+      return BN.Tongue("Click: your collections, with a picture of each mount and companion.") .. "\n" .. BN.Tongue("Right-click: up on one of the mounts that you like, or down from it.") .. "\n" ..
+        BN.Tongue("Shift-click: a macro for that, for your action bar.")
+    end
+
     return BN.Tongue(page.tip) .. (page.has and "\n\n" .. BN.Tongue(page.has()) or "") .. (page.running and page.running() and "\n\n" .. UI.GREEN .. BN.Tongue("It's on right now.") .. "|r" or "") .. "\n\n" .. BN.Tongue(Modules.IsOpen(page) and
       "Click: closes it again." or "Click: opens it.") .. "\n" .. BN.Tongue("Right-click: switches this module off.")
   end)
@@ -161,6 +193,7 @@ end
 local MORE = {
   { "friends", "Friends and guild", "Who's online, and what each of them plays. It also comes with the game's key for friends." },
   { "moomog", "Moomog", "The looks of your gear, with a mirror." },
+  { "picker", "Echo picker", "A small window: takes Echoes for you or shows the best one, says what's missing, and hunts for it with orbs." },
   { "echoes", "My Echoes", "What you have, what your build still lacks, and all that there are." },
   { "ash", "Ash tree", "The whole skill tree as a map, to spend your ashes on." },
   { "anvil", "Affix forge", "Put affixes on your gear, or learn new ones." },
@@ -181,14 +214,16 @@ function Modules.Dots(parent, x, y, size)
     local list = {}
 
     for _, one in ipairs(MORE) do
-      list[#list + 1] = (one.panel and Panel() or not one.panel and BN.HasPage(one[1])) and one or nil
+      list[#list + 1] = (one.panel and Panel() or not one.panel and (one[1] == "picker" and BN.Switch.On("tomes") or BN.HasPage(one[1]))) and one or nil
     end
 
     UI.Menu(self, list, nil, 150)
   end, "quiet", size)
 
   function dots.set(name)
-    if name == "bag" then
+    if name == "picker" then
+      BN.Picker.Open(true)
+    elseif name == "bag" then
       BN.Call(Panel().Window, name, true)
     else
       BN.OpenPage(name)

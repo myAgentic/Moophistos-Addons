@@ -174,6 +174,21 @@ function Raids.Dungeons()
   return list
 end
 
+-- Everything on the board's page "Other", when you want that. Not inside of a dungeon or a raid, because there it's about those of that place.
+function Raids.Others()
+  local board, list = BN.Board(), {}
+
+  for _, one in ipairs(not IsInInstance() and board and board.quests or {}) do
+    if one.category == OTHER and not BN.OnlyOnce(one) and (one.payPct or 100) >= BN.opt.outgrown and Open(one) and Fresh(one) then
+      list[#list + 1] = one
+    end
+  end
+
+  table.sort(list, ByPay)
+
+  return list
+end
+
 -- Those that work once for your account and have nothing to do with a Torment, as far as now is the time for them
 function Raids.Single()
   local board, list = BN.Board(), {}
@@ -265,6 +280,10 @@ local function TakeDaily()
   local list = BN.Does("raids") and Raids.Open() or {}
 
   for _, one in ipairs(BN.Does("dungeons") and Raids.Dungeons() or {}) do
+    list[#list + 1] = one
+  end
+
+  for _, one in ipairs(BN.Does("other") and Raids.Others() or {}) do
     list[#list + 1] = one
   end
 

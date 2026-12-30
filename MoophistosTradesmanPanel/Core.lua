@@ -26,7 +26,8 @@ local DEFAULTS = {
   tips = true,                          -- prices in tooltips
   keep = 1000,                          -- gold that stays on a character
   deposit = false,                      -- put the rest into the Warband bank whenever a bank opens
-  fill = false,                         -- get gold from there when there is less than that
+  fill = false,                         -- get gold from there when there is less than that, or less than fillat when that's a number
+  piggyasked = false,                   -- at the first bank it asks how all of this should be, see PiggyAsk.lua
   shut = false,                         -- close a bank that you've opened yourself after that
   anywhere = false,                     -- with the Toolbelt's bank: also after collecting mail
   grey = true,                          -- sell gray items whenever a vendor opens
@@ -35,6 +36,7 @@ local DEFAULTS = {
   dustask = true,                       -- a small window asks for a click when there's something to disenchant
   autoaffix = true,                     -- but nothing with an affix of rank V
   autobetter = true,                    -- and nothing that's better than what one wears
+  autodear = true,                      -- and nothing that brings a lot more at the auction house
   tomes = 25,                           -- those are the ones that bring less than this many gold
   spare = true,                         -- keep tomes that another character of yours could learn
   pending = true,                       -- throw away the auction house's "sale pending" notes
@@ -52,14 +54,22 @@ local DEFAULTS = {
   all = true,                           -- a new offer or service is one of all of your characters, not only of the one that you play
   mine = false,                         -- the page Buy only shows what this character can use
   sellall = false,                      -- on the page Sell everything has a tick from the start, see SellAll.lua
+  allturns = true,                      -- quest items: for all turn-ins of the day, and for the profession contracts on the board that you haven't taken yet
+  wholeonly = true,                     -- and the lasso only buys them when there are enough for a whole turn-in
+  byamount = true,                      -- things that call board contracts ask for go up for sale in exactly the amount that they want, see Asks.lua
   least = 15,                           -- what's sold like that has to bring so many percent more than a vendor pays, after the fee
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
   offline = true,                       -- the lists also show offers and requests of players who are offline, see Held.lua
   terms = 1,                            -- the version of the terms for trading DP that you've agreed to, see Kin.lua
   post = true,                          -- at a mailbox the page Mail opens, and the game's own window stays shut
+  mailout = true,                       -- and that in a window of its own, next to everything else
   where = true,                         -- tooltips say where you have more of a thing
   onebag = true,                        -- One bag comes up at a bank, in the place of the game's window, see PageBag.lua
   bulk = false,                         -- the Warband bank is filled by itself whenever a bank opens, see Bulk.lua
+  sorthome = true,                      -- what Sort does: ore into a mining bag and so on, in whichever bank that is, see Sort.lua
+  sortfull = true,                      -- half-full stacks go together
+  sortkind = true,                      -- one kind next to each other
+  sortmine = false,                     -- also what's in your own bags
   bulktomes = true,                     -- with tomes that another character still needs
   bulkown = true,                       -- with Ebonhold's own items
   bulkgoods = true,                     -- and with materials for profession contracts
@@ -91,17 +101,29 @@ end
 
 local failed = {}
 
--- An error in one part must not stop the others, and the game should still show it.
+-- An error in one part must not stop the others, and the game should still show it. The way to an error is only there as long as it's happening, so Report.lua looks at it right then. The game's xpcall can't hand
+-- anything on, that's what the hand is for.
+local task, many, hand = nil, 0, {}
+
+local function Go()
+  return task(unpack(hand, 1, many))
+end
+
 local function Safe(run, ...)
-  local ok, problem = pcall(run, ...)
+  task, many = run, select("#", ...)
+
+  for index = 1, many do
+    hand[index] = (select(index, ...))
+  end
+
+  local ok, problem = xpcall(Go, MooHerd and MooHerd.Catch or tostring)
+
+  if not ok and MooHerd then
+    MooHerd:Trouble("T", problem)
+  end
 
   if not ok and not failed[problem] then
     failed[problem] = true
-
-    if MooHerd then
-      MooHerd:Trouble("T", problem)
-    end
-
     geterrorhandler()(problem)
   end
 
@@ -109,6 +131,13 @@ local function Safe(run, ...)
 end
 
 TP.Safe = Safe
+
+-- What's done, for a report: "page tomes", "click Sort it"
+function TP.Step(what, name)
+  if MooHerd and MooHerd.Step and type(name) == "string" and name ~= "" then
+    MooHerd:Step(what .. " " .. name)
+  end
+end
 
 -- A whisper that's ready to go out, and you only have to send it: in Moo Chat when Bull Necessities by Moophisto is there and its key for writing is on, or else in the game's own line.
 function TP.Whisper(name, text)
@@ -300,6 +329,25 @@ function TP.Load()
   Under(me, "orders")                   -- your orders on the DP market, see Orders.lua
   Under(me, "stays")                    -- items that this character doesn't put into the Warband bank: item -> true, see Bulk.lua
   Under(realm, "wants")                 -- what profession contracts have ever asked for: name -> true
+  Under(realm, "amounts")               -- and how many of it: name -> { [amount] = day }, see Asks.lua
+  Under(realm, "toldamounts")           -- the same from other players: item -> { [amount] = how many have said it }
+
+  -- Up to 1.5.8 the end of the board's sentence was a part of the names.
+  for _, list in ipairs({ realm.wants, realm.amounts }) do
+    local wrong = {}
+
+    for name in pairs(list) do
+      if type(name) == "string" and string.find(name, " to the ", 1, true) then
+        wrong[#wrong + 1] = name
+      end
+    end
+
+    for _, name in ipairs(wrong) do
+      local right = TP.Asked(name)
+
+      list[right], list[name] = list[right] or list[name], nil
+    end
+  end
 
   -- Up to 1.2 those names stood in the list of the direct deals, which broke every page of the panel. They move over once.
   for key, deal in pairs(realm.asked) do
@@ -743,6 +791,7 @@ TP.On("PLAYER_LOGIN", function()
   TP.Load()
   CountGold()
   MooHerd:Join("T", "Moophisto's Tradesman Panel", TP.VERSION, Under(TradesmanPanelDB, "herd"), GetAddOnMetadata(ADDON, "X-Public"))
+  MooHerd.addons.T.other = TP.OTHER
   MooHerd:Note("T", TP.CraftTrail)
 
   -- the other files get going in the order of the list

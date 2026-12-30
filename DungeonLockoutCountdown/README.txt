@@ -1,7 +1,24 @@
-Dungeon Lockout Countdown 1.0.1 Beta
+Dungeon Lockout Countdown 1.0.2 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
-A timer for Ebonhold's ten dungeons an hour, with a casino to kill the time until the next one lets you in.
+A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
+lets you in.
+
+
+NEW IN 1.0.2 BETA
+
+- Raid lockouts for your whole account: which raid bosses each of your characters has looted this week, all of them next to each other, and
+  when everything is open again. The padlock at the right end of the timer opens it, and so does /lockout raids.
+- The Cowsino's leaderboard goes by net winnings now: everything won at the tables, all losses taken off. Gifts, what dungeons pay and what's
+  borrowed don't count. It starts at 0 for everybody with this version.
+- "Biggest Moogenerates": whoever gets cowpies from Moophisto, or pays some back, is on everybody's list within a minute. That could take
+  20 minutes before, and whoever logged out until then wasn't on it at all.
+- Contests: when Moophisto starts one, a tab of the leaderboard has the prizes, the time that's left, and how everybody stands.
+- A list of everybody who's in the Cowsino right now, and what they're at. Whoever has closed the window has a small sleeping screen above
+  the head, on the floor, at the games and at the poker table. "Here" at the top opens the list.
+- When something breaks, a small note says so, never during a fight, and a click on it makes a text for Discord with everything that
+  Moophisto needs to fix it.
+- Next to ElvUI all words keep their size and stay in their places.
 
 
 NEW IN 1.0.1 BETA
@@ -24,6 +41,15 @@ THE TIMER
   /lockout brings it back.
 
 
+RAID LOCKOUTS
+
+- On Ebonhold raids have no ID: you can go along with any group at any time, but each of your characters gets the loot of each boss only
+  once a week. The padlock at the right end of the timer opens a table with all raids and all of your characters. Green is open, orange says
+  how many bosses are looted, gray is done. Hold your mouse over a field, and it lists the bosses.
+- A character is in there after its first login with this addon, from level 80 on. A right-click on a name takes a deleted one off the list.
+- Don't need it? The timer's right-click menu takes the padlock away.
+
+
 THE COWSINO FOR MOOGENERATES
 
 - The time killer until then: a casino floor that you walk around on with everybody else who has this addon or Bull Necessities by
@@ -41,7 +67,8 @@ THE COWSINO FOR MOOGENERATES
   for fun: nobody can buy, sell or trade them, and there's no way to play for gold.
 - Out of cowpies? Only Moophisto hands out more. "Ask Moophisto" sends him your question, and what he gives you goes on your tab. Every
   15,000 that you owe him make you a level more of a Moogenerate, and everybody sees it. Pay it back, and you're out of it.
-- The leaderboard shows who has the most, who had the biggest win, and who owes the most. The first three stand on a podium on the floor.
+- The leaderboard shows who has won the most at the tables, all losses taken off, who had the biggest win, and who owes the most. The first
+  three stand on a podium on the floor. Gifts, what dungeons pay and what's borrowed don't count.
 - What's said in there is only seen in there. It uses a hidden chat channel, MooCowsino, only while its window is open. The game allows ten
   channels. When you're in ten already it says so, and you play without seeing the others.
 
@@ -55,6 +82,7 @@ YOU ONLY WANT THE TIMER?
 COMMANDS
 
 /lockout            shows or hides the timer
+/lockout raids      the raid lockouts of all your characters
 /cowsino            opens the Cowsino. /cowsino poker goes right to the poker table
 /lockout settings   the settings: the timer, the Cowsino, the size of the windows, and the language (English, French, German, Spanish)
 

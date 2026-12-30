@@ -17,6 +17,7 @@ local SMALLEST, BIGGEST, STEP = 60, 250, 10     -- how big it can be, in percent
 local DIGIT, BIG = 17, 24               -- a number of it
 local HOME = 350                        -- so far above the middle of the screen it is at first
 local WORTH = 20                        -- shorter waits than that don't need a note
+local RAIDS = 28                        -- the button for the raid lockouts at its right end
 
 local Countdown = {}
 
@@ -192,10 +193,36 @@ local function Tip(self)
   GameTooltip:Show()
 end
 
+-- the button at its right end: how far the character that you play is with its raids this week
+local function TipRaids(self)
+  local Week = BN.Week
+  local me = Week.People()[1]
+  local reset = Week.Reset()
+
+  GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+  GameTooltip:SetText(BN.Tongue("Raid Lockouts"), 1, 0.82, 0.4)
+
+  if me and me.me and me.at then
+    for _, raid in ipairs(Week.Raids()) do
+      local done, all = Week.Count(me, raid)
+      local left = done < all
+
+      GameTooltip:AddDoubleLine(raid.title, done == 0 and BN.Tongue("open") or left and BN.Speak("%d of %d", done, all) or BN.Tongue("done"), left and 0.92 or 0.6, left and 0.9 or 0.57, left and 0.86 or 0.62,
+        done == 0 and 0.5 or left and 1 or 0.6, done == 0 and 0.87 or left and 0.72 or 0.57, done == 0 and 0.58 or left and 0.35 or 0.62)
+    end
+  end
+
+  GameTooltip:AddLine(BN.Speak("Open again in %s", BN.Tongue(BN.Long(reset - time()))), 0.8, 0.78, 0.74)
+  GameTooltip:AddLine(BN.Tongue("Click: all of your characters"), 0.56, 0.86, 0.6)
+  GameTooltip:Show()
+end
+
 local function Menu()
   local on = BN.Switch.On("casino")
 
-  UI.Menu(timer, {
+  local list = {
+    { "raids", "Raid lockouts of all characters", "Which raid bosses each of them has looted this week.", BN.PageOpen("raids") },
+    { "timerraids", "Button for the raid lockouts", "At the right end of the timer.", BN.opt.timerraids },
     { "timeridle", "Show it without a dungeon, too", "Otherwise it's only there when you've done one in the last hour.", BN.opt.timeridle },
     { "timernote", "Say when the next one is free", "With a small note, never in a fight.", BN.opt.timernote },
     { "timerlock", "Lock it where it is", nil, BN.opt.timerlock },
@@ -203,12 +230,32 @@ local function Menu()
     { "smaller", "Smaller", nil, false },
     { "casino", "Cowsino For Moogenerates", "The time killer until the next dungeon. Without the tick it's completely gone, and only the timer stays.", on },
     { "hide", "Hide the timer", "The settings bring it back, and so does /lockout.", false },
-  })
+  }
+
+  -- the small addon with only the timer doesn't have that
+  if BN.ResetAll then
+    table.insert(list, 1, { "instances", "Reset all instances", "It tries until all of them are new. In a group only the leader can do it." })
+  end
+
+  UI.Menu(timer, list)
+end
+
+-- opens the page with the raid lockouts, or closes it
+local function Raids()
+  if BN.PageOpen("raids") then
+    BN.ClosePage("raids")
+  else
+    BN.OpenPage("raids")
+  end
 end
 
 local function Picked(value)
   if value == "casino" then
     BN.Switch.Set("casino", not BN.Switch.On("casino"))
+  elseif value == "instances" then
+    BN.ResetAll()
+  elseif value == "raids" then
+    Raids()
   elseif value == "hide" then
     BN.opt.timer = false
     BN.Say("The timer is gone. /lockout brings it back.")
@@ -256,6 +303,25 @@ local function Make()
   timer.time = UI.Clocks(timer, 0, -11, DIGIT, BIG)
   timer.left = UI.Line(timer, "GameFontNormal", 0, -16, 78, "RIGHT")
   timer.left:SetTextColor(0.42, 0.95, 0.5)
+  timer.raids = CreateFrame("Button", nil, timer)
+  timer.raids:SetWidth(RAIDS)
+  timer.raids:SetHeight(TALL - 2)
+  timer.raids:SetPoint("RIGHT", -1, 0)
+  UI.Fill(timer.raids, 0.16, 0.13, 0.22, 1)
+  timer.raids.sign = UI.Art(timer.raids, "Lock", 5, -(TALL - 2 - RAIDS + 10) / 2, RAIDS - 10, RAIDS - 10, "ARTWORK")
+  timer.raids:SetScript("OnClick", function()
+    GameTooltip:Hide()
+    Raids()
+  end)
+  timer.raids:SetScript("OnEnter", function(self)
+    self.sign:SetVertexColor(1, 0.86, 0.5)
+    BN.Safe(TipRaids, self)
+  end)
+  timer.raids:SetScript("OnLeave", function(self)
+    self.sign:SetVertexColor(0.72, 0.68, 0.86)
+    GameTooltip:Hide()
+  end)
+  timer.raids.sign:SetVertexColor(0.72, 0.68, 0.86)
   timer:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   timer:SetScript("OnClick", function(_, button)
     GameTooltip:Hide()
@@ -276,17 +342,18 @@ local function Make()
 end
 
 -- its pieces: without the Cowsino there's no Moophisto on it either, and it's shorter
-local function Lay(cows)
-  if timer.cows == cows then
+local function Lay(cows, raids)
+  if timer.cows == cows and timer.with == raids then
     return
   end
 
-  timer.cows = cows
+  timer.cows, timer.with = cows, raids
 
   local left = cows and 44 or 10
 
   UI.Show(timer.moo, cows)
-  timer:SetWidth(BOX - 44 + left)
+  UI.Show(timer.raids, raids)
+  timer:SetWidth(BOX - 44 + left + (raids and RAIDS + 1 or 0))
   timer.title:SetPoint("TOPLEFT", left, -7)
 
   for index, mark in ipairs(timer.marks) do
@@ -301,7 +368,7 @@ end
 local function Draw(count, all, wait)
   local now = GetTime()
 
-  Lay(BN.Switch.On("casino"))
+  Lay(BN.Switch.On("casino"), BN.opt.timerraids and BN.Switch.On("raids") and true or false)
 
   for index, mark in ipairs(timer.marks) do
     if index <= (count or 0) then

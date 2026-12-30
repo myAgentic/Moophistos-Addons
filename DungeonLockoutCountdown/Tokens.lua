@@ -321,7 +321,12 @@ function Tokens.Give(name, amount)
   end
 
   asks[name] = nil
-  jobs[#jobs + 1] = { id = one.id, amount = max(0, min(floor(amount), MOST)) }
+  amount = max(0, min(floor(amount), MOST))
+  jobs[#jobs + 1] = { id = one.id, amount = amount }
+
+  if amount > 0 then
+    BN.Riches.Given(name, (one.debt or 0) + amount)
+  end
 
   if not working then
     Work()

@@ -1,9 +1,9 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.5.4 Beta
+## Title: |cffffb347Bull Necessities by Moophisto|r 1.5.5 Beta
 ## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.5.4
+## Version: 1.5.5
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -12,6 +12,7 @@
 
 Data\Zones.lua
 Data\Creatures.lua
+Data\Ways.lua
 Data\Spots.lua
 Data\Places.lua
 Data\Farms.lua
@@ -23,11 +24,13 @@ Data\Paths.lua
 Data\Mini.lua
 Data\Dice.lua
 Data\Sets.lua
+Data\Torments.lua
 Data\Words.lua
 Data\Spelling.lua
 Data\Dolls.lua
 Data\Floor.lua
 Herd.lua
+Report.lua
 Ladder.lua
 Size.lua
 Core.lua
@@ -35,7 +38,9 @@ Lang.lua
 Pieces.lua
 Ebonhold.lua
 Hour.lua
+Week.lua
 Switch.lua
+Ways.lua
 World.lua
 Log.lua
 Board.lua
@@ -51,7 +56,10 @@ Chosen.lua
 Limbs.lua
 Level.lua
 Gem.lua
+Discs.lua
 Leave.lua
+Reset.lua
+Aim.lua
 Raids.lua
 Ward.lua
 Belt.lua
@@ -82,7 +90,9 @@ Heard.lua
 Ear.lua
 Relay.lua
 Feats.lua
+Meter.lua
 Setups.lua
+Far.lua
 Links.lua
 Skills.lua
 Know.lua
@@ -92,6 +102,7 @@ Looks.lua
 Stable.lua
 Trader.lua
 People.lua
+Carry.lua
 Chat.lua
 Widgets.lua
 Strip.lua
@@ -109,6 +120,7 @@ TourCasino.lua
 Window.lua
 Tools.lua
 Mates.lua
+Halls.lua
 Over.lua
 Arrow.lua
 Pins.lua
@@ -121,6 +133,10 @@ ViewAffix.lua
 ViewLearn.lua
 ViewSkills.lua
 PageRoutes.lua
+Mint.lua
+ViewMint.lua
+Summit.lua
+ViewSummit.lua
 PageLevel.lua
 PageTomes.lua
 PageWeb.lua
@@ -147,14 +163,21 @@ Later.lua
 Invite.lua
 Spelling.lua
 Emotes.lua
+Emojis.lua
+Macros.lua
+Gryphons.lua
 PageChat.lua
 ChatGame.lua
 Debug.lua
 Panel.lua
 Little.lua
+Picker.lua
+ViewPicker.lua
 Got.lua
+Spotter.lua
 Dice.lua
 Modules.lua
+Trades.lua
 Purse.lua
 Cards.lua
 Countdown.lua
@@ -186,6 +209,11 @@ ViewWardrobe.lua
 ViewRiches.lua
 ViewTab.lua
 PageCasino.lua
+PageRaids.lua
+MeterBars.lua
+PageMeter.lua
+Elv.lua
+PageElv.lua
 PageStable.lua
 ViewBell.lua
 PageSettings.lua

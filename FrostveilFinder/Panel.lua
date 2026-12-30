@@ -45,7 +45,7 @@ end
 -- dark words for the gold button
 local dark = CreateFont("FrostveilFinderDark")
 
-dark:SetFontObject(GameFontHighlightSmall)
+dark:SetFontObject(MooSize.Font("GameFontHighlightSmall"))
 dark:SetTextColor(0.13, 0.07, 0.02)
 dark:SetShadowColor(0, 0, 0, 0)
 
@@ -64,13 +64,13 @@ function FF.Flat(parent, look)
   lit:SetTexture(1, 0.9, 0.7, 0.14)
   lit:SetAllPoints()
 
-  local words = made:CreateFontString(nil, "OVERLAY", one[5])
+  local words = MooSize.Text(made, one[5])
 
   words:SetPoint("CENTER")
   made:SetFontString(words)
-  made:SetNormalFontObject(one[5])
-  made:SetHighlightFontObject(one[5])
-  made:SetDisabledFontObject("GameFontDisableSmall")
+  made:SetNormalFontObject(MooSize.Font(one[5]))
+  made:SetHighlightFontObject(MooSize.Font(one[5]))
+  made:SetDisabledFontObject(MooSize.Font("GameFontDisableSmall"))
 
   return made
 end
@@ -87,7 +87,7 @@ function FF.Explain(frame, title, text)
 end
 
 local function Text(parent, font, x, y, width, justify)
-  local text = parent:CreateFontString(nil, "OVERLAY", font)
+  local text = MooSize.Text(parent, font)
 
   text:SetPoint("TOPLEFT", x, y)
   text:SetWidth(width)
@@ -377,7 +377,7 @@ local function Tab(name, text, x, width)
   tab.under:SetPoint("BOTTOMRIGHT")
   tab.under:SetWidth(1)
   tab.under:SetHeight(2)
-  tab.text = tab:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  tab.text = MooSize.Text(tab, "GameFontHighlightSmall")
   tab.text:SetPoint("CENTER")
   tab.text:SetText(text)
   tab:SetScript("OnClick", function() ShowPage(name) end)
@@ -427,7 +427,7 @@ function FF.SetHost(one)
     back.picture:SetPoint("LEFT", 5, 0)
     back.picture:SetWidth(16)
     back.picture:SetHeight(16)
-    back.text = back:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    back.text = MooSize.Text(back, "GameFontHighlightSmall")
     back.text:SetPoint("LEFT", 26, 0)
     back:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 0.82, 0) end)
     back:SetScript("OnLeave", function(self) self.text:SetTextColor(1, 1, 1) end)

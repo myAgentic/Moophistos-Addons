@@ -263,17 +263,23 @@ local function Build(page)
   view.on = UI.Tick(page, 0, -306, 70, "By itself", function(on) TP.opt.autosell = on end)
   UI.Tip(view.on, "By itself", "What's on the list goes without a click: with the Toolbelt's vendor from anywhere, a moment after each fight, and without it at the next vendor. Never while your mail, a bank, a trade "
     .. "or the auction house is open. The chat says what has been sold.")
-  view.affix = UI.Tick(page, 100, -306, 110, "Keep V affixes", function(on)
+  view.affix = UI.Tick(page, 74, -306, 104, "Keep V affixes", function(on)
     TP.opt.autoaffix = on
     TP.Turn()
   end)
   UI.Tip(view.affix, "Keep V affixes", "A thing with an affix of rank V stays, also when it's on the list. The affix can be worth a lot more than the thing.")
-  view.better = UI.Tick(page, 234, -306, 150, "Keep what's better than mine", function(on)
+  view.better = UI.Tick(page, 182, -306, 160, "Keep what's better than mine", function(on)
     TP.opt.autobetter = on
     TP.Turn()
   end)
   UI.Tip(view.better, "Keep what's better than mine", "Gear that this character can wear, with a higher item level than what's worn there, stays, also when it's on the list. The copies from a higher Torment often are.")
-  view.way = UI.Label(page, "GameFontHighlightSmall", 410, -312, 262, "RIGHT")
+  view.dear = UI.Tick(page, 346, -306, 146, "Keep what's worth an auction", function(on)
+    TP.opt.autodear = on
+    TP.Turn()
+  end)
+  UI.Tip(view.dear, "Keep what's worth an auction", "A thing that brings a lot more at the auction house than a vendor pays or its dust is worth stays, also when it's on the list. That's 20g more and three times as much, or 50g more. "
+    .. "What's soulbound can't be sold there, so that goes.")
+  view.way = UI.Label(page, "GameFontHighlightSmall", 494, -312, 178, "RIGHT")
 
   view.all = UI.Label(page, "GameFontNormalSmall", 2, -343, 60)
   view.all:SetText("All of these:")
@@ -334,6 +340,7 @@ local function Refresh()
   view.on:SetChecked(TP.opt.autosell)
   view.affix:SetChecked(TP.opt.autoaffix)
   view.better:SetChecked(TP.opt.autobetter)
+  view.dear:SetChecked(TP.opt.autodear)
   UI.Show(view.none, #view.items == 0)
   view.none:SetText(tab == "mine" and "Nothing yet.\n\nPut on it what you never want to keep: click something with Shift while the cursor is in the line above, drop it here, or tick it under The Violet Hold or My bags."
     or "Nothing in your bags that a vendor would take.")

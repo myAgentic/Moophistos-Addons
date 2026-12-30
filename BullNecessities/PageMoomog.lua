@@ -136,12 +136,15 @@ local function Row(row)
   UI.Tip(row.drop, "Delete this set", "It asks first.")
 end
 
+-- Torment's red for the Tormented ones, all others like the game colors them
+local function Hue(set) return set.torment and UI.EMBER or COLORS[set.quality] or "" end
+
 local function PaintSet(row, set)
   local all = set.have >= set.all
 
   row.icon:SetTexture(set.icon or "Interface\\Icons\\INV_Chest_Cloth_17")
   row.icon:SetAlpha(set.have > 0 and 1 or 0.45)
-  row.name:SetText((COLORS[set.quality] or "") .. Looks.SetName(set) .. "|r" .. (set.several and UI.GREY .. "  " .. set.level .. "|r" or ""))
+  row.name:SetText(Hue(set) .. Looks.SetName(set) .. "|r" .. (set.several and UI.GREY .. "  " .. set.level .. "|r" or ""))
   row.name:SetAlpha(set.have > 0 and 1 or 0.7)
   row.state:SetText((all and UI.GREEN or set.have > 0 and UI.GOLD or UI.GREY) .. BN.Speak("%d of %d", set.have, set.all) .. "|r")
 end
@@ -150,9 +153,9 @@ local ARMOR = { "cloth", "leather", "mail", "plate" }
 
 -- its tooltip: what it is, and which pieces you have
 local function TellSet(tip, set)
-  tip:SetText((COLORS[set.quality] or "") .. Looks.SetName(set) .. "|r")
+  tip:SetText(Hue(set) .. Looks.SetName(set) .. "|r")
 
-  if not set.own then
+  if not set.own and not set.torment then
     tip:AddLine(BN.Speak("item level %d", set.level) .. (ARMOR[set.armor] and ", " .. BN.Tongue(ARMOR[set.armor]) or ""), 0.66, 0.62, 0.68)
   end
 
@@ -160,6 +163,21 @@ local function TellSet(tip, set)
     local name = piece[2] == "none" and UI.GREY .. BN.Tongue("shows nothing") .. "|r" or Name(piece[2])
 
     tip:AddDoubleLine(name, piece[2] == "none" and "" or piece[4] and UI.GREEN .. BN.Tongue("you have it") .. "|r" or UI.GREY .. BN.Tongue("not yet") .. "|r")
+  end
+
+  -- a Tormented one: what it takes
+  local deeds = Looks.Deeds(set)
+
+  if deeds[1] then
+    tip:AddLine(" ")
+    tip:AddLine(BN.Speak("Comes with these achievements, for your whole account:"), 1, 0.82, 0, true)
+
+    for _, deed in ipairs(deeds) do
+      tip:AddDoubleLine(deed[1], (deed[2] and UI.GREEN or UI.GREY) .. BN.Plural(deed[3], "piece") .. "|r")
+    end
+  elseif set.torment then
+    tip:AddLine(" ")
+    tip:AddLine(BN.Speak("Comes with clearing its raid on Torment XX or higher."), 1, 0.82, 0, true)
   end
 end
 
@@ -185,7 +203,7 @@ local function Paint(row, item)
   row.icon:SetAlpha(item.has and 1 or 0.45)
   row.name:SetText(name)
   row.name:SetAlpha(item.has and 1 or 0.6)
-  row.state:SetText(item.on and UI.GREEN .. BN.Tongue("on it") .. "|r" or item.try and coins and UI.GOLD .. BN.Speak("get it: %s", BN.Plural(coins, "coin")) .. "|r" or item.try and UI.GOLD .. BN.Tongue("you try it") .. "|r" or coins and UI.EMBER .. BN.Plural(coins, "coin") .. "|r" or not item.has and UI.GREY .. BN.Tongue(
+  row.state:SetText(item.on and UI.GREEN .. BN.Tongue("on it") .. "|r" or item.try and coins and UI.GOLD .. BN.Speak("get it: %s", BN.Tongue(BN.Plural(coins, "coin"))) .. "|r" or item.try and UI.GOLD .. BN.Tongue("you try it") .. "|r" or coins and UI.EMBER .. BN.Plural(coins, "coin") .. "|r" or not item.has and UI.GREY .. BN.Tongue(
     "not yet") .. "|r" or "")
 end
 
@@ -377,7 +395,7 @@ function page.build(frame)
   part.apply = UI.Button(frame, "", INNER - 246, -444, 246, function()
     local cost, count = Looks.Cost()
 
-    UI.Ask("Put these looks on?", BN.Speak("%s for %s.", BN.Plural(count, "look"), BN.Money(cost)), "Put them on", function()
+    UI.Ask("Put these looks on?", BN.Speak("%s for %s.", BN.Tongue(BN.Plural(count, "look")), BN.Money(cost)), "Put them on", function()
       -- the gold may be in the Warband bank
       BN.Pay(cost, cost, function(paid)
         if paid then
@@ -515,7 +533,7 @@ function page.refresh()
   part.apply:Words(count > 0 and BN.Speak("Put it on for %s", (string.gsub(string.gsub(BN.Money(cost), "|c%x%x%x%x%x%x%x%x", ""), "|r", ""))) or "Nothing to change")
   part.apply:Usable(count > 0 and BN.CanPay(cost))
   part.cost:SetText(count == 0 and (not owned and UI.EMBER .. BN.Tongue("You don't have the looks that you try on. Look at them, but they can't be put on yet.") .. "|r" or UI.GREY .. BN.Tongue(
-    "Click a look to try it on. Nothing costs anything before you press the button.") .. "|r") or BN.Speak("%s would change.", BN.Plural(count, "place")) .. (not owned and " " .. UI.EMBER .. BN.Tongue("The looks that you don't have stay off.") ..
+    "Click a look to try it on. Nothing costs anything before you press the button.") .. "|r") or BN.Speak("%s would change.", BN.Tongue(BN.Plural(count, "place"))) .. (not owned and " " .. UI.EMBER .. BN.Tongue("The looks that you don't have stay off.") ..
     "|r" or "") .. (BN.CanPay(cost) and "" or " " .. UI.EMBER .. BN.Tongue("You don't have enough gold for it.") .. "|r"))
   Dress()
   BN.HeadLine(#list_ > 0 and BN.Speak("%d of %d outfits", #list_, max(most, #list_)) or "")

@@ -60,7 +60,9 @@ function FF.Drag(frame, name, point, x, y)
   local k = MooSize.K(frame)
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1] / k, at[2] / k)
+    local left, low = MooSize.Inside(at[1], at[2])
+
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", left / k, low / k)
   else
     frame:SetPoint(point, UIParent, point, (x or 0) / k, (y or 0) / k)
   end
@@ -85,10 +87,10 @@ local function Build()
   FF.Drag(window, "code", "CENTER")
   tinsert(UISpecialFrames, "FrostveilFinderWindow")
 
-  window.title = window:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  window.title = MooSize.Text(window, "GameFontNormal")
   window.title:SetPoint("TOP", 0, -18)
 
-  window.note = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  window.note = MooSize.Text(window, "GameFontHighlightSmall")
   window.note:SetPoint("TOP", window.title, "BOTTOM", 0, -6)
   window.note:SetWidth(410)
 
@@ -102,7 +104,7 @@ local function Build()
   box:SetMultiLine(true)
   box:SetMaxLetters(0)
   box:SetAutoFocus(false)
-  box:SetFontObject(ChatFontNormal)
+  box:SetFontObject(MooSize.Font("ChatFontNormal"))
   box:SetWidth(390)
   box:SetHeight(180)
   box:SetScript("OnEscapePressed", function() window:Hide() end)
@@ -149,8 +151,8 @@ local function BuildQuestion()
   FF.Drag(question, "question", "CENTER", -120, 120)
   tinsert(UISpecialFrames, "FrostveilFinderQuestion")
 
-  question.title = question:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-  question.text = question:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  question.title = MooSize.Text(question, "GameFontNormal")
+  question.text = MooSize.Text(question, "GameFontHighlight")
   question.title:SetPoint("TOP", 0, -20)
   question.text:SetPoint("TOP", question.title, "BOTTOM", 0, -12)
   question.text:SetWidth(364)

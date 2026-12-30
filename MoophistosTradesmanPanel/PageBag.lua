@@ -233,6 +233,8 @@ local function Build(page)
   end)
   UI.Tip(view.tick, "Open this at every bank", "In the place of the game's window and Ebonhold's two. The button next to it shows the game's one, for bags in the bank and more room.")
   view.theirs = UI.Quiet(UI.Push(page, "The game's window", 200, -ROWS * STEP - 54, 130, function() TP.GameBank() end))
+  view.sort = UI.Push(page, "Sort", 338, -ROWS * STEP - 54, 80, function() TP.ShowSort() end)
+  UI.Tip(view.sort, "Sort all banks", "Ore into a mining bag, herbs into a herb bag and so on, in whichever bank that bag is. Half-full stacks go together, and one kind lies next to each other. It shows first what would move.")
 end
 
 local function Refresh()
@@ -272,7 +274,7 @@ local function Refresh()
 end
 
 TP.PiggyView({ name = "bag", title = "One bag", wide = 76, build = Build, refresh = Refresh, hide = function() view.input:ClearFocus() end, parts = function()
-  return { banks = view.box, bags = view.bags, search = view.input, places = { view.page, 0, 2, 300, 24 }, into = { view.page, LEFT - 54, -ROWS * STEP - 48, 250, 26 }, always = view.tick }
+  return { banks = view.box, bags = view.bags, search = view.input, places = { view.page, 0, 2, 300, 24 }, into = { view.page, LEFT - 54, -ROWS * STEP - 48, 250, 26 }, always = view.tick, sort = view.sort }
 end })
 
 -- At a bank that you've opened yourself. What this panel does there for a moment on its own doesn't bring anything up.

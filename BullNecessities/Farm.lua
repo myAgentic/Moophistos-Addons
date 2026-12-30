@@ -608,11 +608,11 @@ function Farm.Begin(thing, place, goal)
     -- into the round where you are
     run.spots, run.at = place.stops, 1
 
-    local x, y, _, map = BN.Here()
+    local x, y, z, map = BN.Here()
     local best
 
     for index, stop in ipairs(x and map == place.map and place.stops or {}) do
-      local far = BN.Yards(x, y, stop.x, stop.y)
+      local far = BN.Ways.Ride(map, x, y, z, { x = stop.x, y = stop.y }) or 99999
 
       if not best or far < best then
         best, run.at = far, index
@@ -883,7 +883,7 @@ function Farm.Show()
     stone, far = BN.Trip(target)
   end
 
-  if stone and ((BN.Far(target) or 99999) > far + SHORTCUT) then
+  if stone and (BN.Ride(target, (far + SHORTCUT) * 4) or 99999) > far + SHORTCUT then
     view.button = { "Teleport", function() BN.Go(stone) end, format("To %s, only %d yards from there.", stone.name, far) }
   end
 

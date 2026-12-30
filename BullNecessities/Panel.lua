@@ -77,6 +77,17 @@ function BN.BuyAffix(family)
   Shopping("BuyAffix", family)
 end
 
+-- the cheapest thing with this affix at rank V when somebody last looked at the auction house, in copper. nil when nobody has seen one, or without the panel.
+function BN.AffixPrice(family)
+  local panel, ok, price = There(), false, nil
+
+  if panel and type(panel.AffixPrice) == "function" then
+    ok, price = pcall(panel.AffixPrice, family)
+  end
+
+  return ok and tonumber(price) or nil
+end
+
 -- any item by its name, for example a glyph
 function BN.BuyNamed(name)
   Shopping("BuyNamed", name)
@@ -238,6 +249,26 @@ function ranks.shut()
   end
 
   BN.ClosePage("ranks")
+end
+
+-- can the panel show the recipes of one profession?
+function BN.CanTrade()
+  local panel = There()
+
+  return panel ~= nil and type(panel.Trade) == "function"
+end
+
+-- the recipes of a profession, by its name in English and in one word: opens them in a window of their own, or closes that when they're there
+function BN.ShowTrade(name)
+  if BN.CanTrade() then
+    BN.Safe(There().Trade, name)
+  end
+end
+
+function BN.TradeShown(name)
+  local panel = There()
+
+  return panel ~= nil and type(panel.TradeShown) == "function" and BN.Call(panel.TradeShown, name) and true or false
 end
 
 -- the guide to a Tormented Artisan, on the panel's page Professions

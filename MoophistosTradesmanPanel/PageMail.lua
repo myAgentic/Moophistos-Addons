@@ -442,6 +442,20 @@ TP.On("MAIL_SHOW", function()
     .. "you stays where it is.")
 end)
 
+-- the same for the small bar, in a few words
+function TP.MailWords()
+  local box, work = TP.Mailbox(), TP.Mailing()
+  local count = box and box.ready + box.behind or 0
+
+  if work then
+    return UI.GOLD .. format("%d left", box and box.todo or 0) .. "|r"
+  elseif box then
+    return count > 0 and UI.GREEN .. TP.Plural(count, "mail") .. "|r" or "Empty"
+  end
+
+  return HasNewMail() and UI.GREEN .. "New mail|r" or "Nothing new"
+end
+
 TP.Lines.mail = function()
   local box = TP.Mailbox()
   local count = box and box.ready + box.behind or 0

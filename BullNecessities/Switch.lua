@@ -9,17 +9,18 @@ BN.Switch = Switch
 
 -- what the ticks in the settings belong to: with its module off none of them does anything
 local OF = {
-  board = "routes", claim = "routes", raids = "routes", dungeons = "routes", once = "routes", again = "routes", outgrown = "routes",
-  take = "level", travel = "level", home = "level", find = "level", findlevel = "level", pause = "level", boardtoo = "level", giveup = "level", quests = "level", ward = "level",
+  board = "routes", claim = "routes", raids = "routes", dungeons = "routes", other = "routes", once = "routes", again = "routes", outgrown = "routes",
+  take = "level", aim = "level", aimtop = "level", travel = "level", home = "level", find = "level", pause = "level", boardtoo = "level", giveup = "level", quests = "level", ward = "level",
   outdoors = "level", grace = "tomes", keep = "tomes", tree = "tree",
   echoes = "tomes", talents = "tomes", swap = "tomes", tomes = "tomes", locks = "tomes", banish = "tomes", special = "tomes", tips = "tomes", got = "tomes", dice = "tomes", tally = "tomes",
-  ownechoes = "tomes",
+  ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",
   ownash = "tree", ownprestige = "tree",
   autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt",
   portaltrip = "portal", portalmap = "portal",
   chat = "chat",
   casinooffer = "casino", casinosound = "casino",
   petalong = "stable", ownstable = "stable",
+  elvframes = "elv",
 }
 
 -- the modules that are addons of their own: the game only switches those when it loads the interface again

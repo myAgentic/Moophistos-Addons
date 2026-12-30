@@ -1,0 +1,257 @@
+-- When every boss of a dungeon is dead and you've left it, all instances are reset by itself, so that you get a new one the next time you walk in. It's the same as "Reset all instances" on your own portrait. The
+-- dungeon finder makes a new one every time, so after one of its dungeons there's nothing to do.
+--
+-- It goes on until all of them are new. The server answers for each dungeon on its own, and it refuses one as long as somebody is still in there, offline or just going in. Then it's tried again, every ten seconds
+-- at first and every half a minute later. What ends it: success, your No, the door of the next dungeon, or an hour. /bull instances begins it by hand, whenever you want.
+--
+-- A reset starts all of them over. So when you've begun with another one that isn't done yet, it only happens with your click. In a group only the leader can do it.
+
+local _, BN = ...
+
+local format, match = string.format, string.match
+
+local OLD = 3600                        -- so many seconds after you've left one nobody asks about it any more
+local GAP, SLOW, QUICK = 10, 30, 18     -- seconds between two tries, and between two later ones, after so many quick ones
+local ANSWER, MORE = 4, 1               -- seconds for the server to say something, and after each word of it until there are no others
+local AFTER = 30                        -- so many seconds long everything else goes first: contracts that have to be given up, the way to the Spirit Healer
+local CALM = 1.2                        -- seconds after the door, so that those are there before this one
+local LEFT = 8                          -- seconds for a No when the dungeon wasn't done
+local SILENT = 2                        -- so often it's tried when the server doesn't say a word
+
+local tried, again, silent = 0, 0, 0    -- how often it has tried, when the next time is, and how often there was no answer
+local waiting                           -- until when the server may answer
+local fresh, refused = 0, {}            -- what it has said to this try: so many are new, and the names of the others -> why
+local problem                           -- the same in words
+local outside                           -- since when you've been outside
+local hand                              -- { at } when you've started it yourself
+local within                            -- the dungeon that you're in, for the moment when you leave it
+local mute = {}                         -- name -> true: it hasn't said a word to that one, so it's one that can't be reset, like a heroic one
+
+-- what the server says to it, and what that means
+local REFUSED = { { "INSTANCE_RESET_FAILED", "Somebody is still in %s" }, { "INSTANCE_RESET_FAILED_OFFLINE", "Somebody in your group is offline" },
+  { "INSTANCE_RESET_FAILED_ZONING", "Somebody is just going into %s" } }
+
+-- BN.me.cleared = { name, at, left }: the dungeon that's done, and when you've been in it the last time. left: it isn't done, but you want new ones after each of them. BN.me.begun = { [name] = when }: those where
+-- one boss is dead and another one isn't.
+
+-- the game's own rules for it, see its menu on your portrait
+local function May()
+  local alone = GetNumPartyMembers() == 0 and GetNumRaidMembers() == 0
+
+  return (alone or IsPartyLeader()) and not (HasLFGRestrictions and HasLFGRestrictions()) and true or false
+end
+
+-- one that you've begun with and that isn't done
+local function Other(name)
+  local begun = BN.Under(BN.me, "begun")
+
+  for other, at in pairs(begun) do
+    if time() - at > OLD then
+      begun[other] = nil
+    elseif other ~= name then
+      return other
+    end
+  end
+end
+
+-- from the beginning
+local function Fresh()
+  tried, again, silent, waiting, problem, fresh, refused = 0, 0, 0, nil, nil, 0, {}
+end
+
+local function Inside()
+  local _, list = BN.BossList()
+  local name = GetInstanceInfo()
+
+  BN.StopSoon("reset")
+  Fresh()
+  hand, within = nil, nil
+
+  -- the server hasn't said anything yet, or it's one of the finder's
+  if not list or not name or name == "" or IsPartyLFG and IsPartyLFG() then
+    return
+  end
+
+  local begun, dead, alive = BN.Under(BN.me, "begun"), 0, 0
+
+  for _, boss in ipairs(list) do
+    dead, alive = dead + (boss.dead and 1 or 0), alive + (boss.dead and 0 or 1)
+  end
+
+  within = name
+
+  if list.cleared or alive == 0 then
+    BN.me.cleared, begun[name] = { name = name, at = time() }, nil
+  else
+    begun[name] = dead > 0 and time() or nil
+
+    if BN.me.cleared and BN.me.cleared.name == name then
+      BN.me.cleared = nil
+    end
+  end
+end
+
+local function Run()
+  tried, waiting, problem, fresh, refused = tried + 1, GetTime() + ANSWER, nil, 0, {}
+  ResetInstances()
+end
+
+local function Can()
+  if UnitIsDeadOrGhost("player") then
+    return false, "When you're alive again"
+  end
+
+  return GetTime() >= again, problem or "One moment"
+end
+
+local function Done()
+  BN.me.cleared, hand = nil, nil
+  BN.StopSoon("reset")
+  Fresh()
+end
+
+-- everything that the server has to say to a try is there
+local function Judge()
+  local name, why = next(refused)
+
+  waiting = nil
+
+  if name then
+    problem, again, silent = BN.Speak(why, name), GetTime() + (tried < QUICK and GAP or SLOW), 0
+  elseif fresh > 0 then
+    if hand or tried > 1 then
+      BN.Say(fresh == 1 and "Your dungeon is a new one now." or "All %d dungeons are new ones now.", fresh)
+    end
+
+    BN.me.begun = {}
+    Done()
+  else
+    -- Not a word. Maybe it has got lost, so one more time. After that there was nothing to reset.
+    silent = silent + 1
+
+    if silent < SILENT then
+      again = GetTime() + GAP
+    else
+      if hand then
+        BN.Say("There's nothing to reset.")
+      elseif BN.me.cleared then
+        mute[BN.me.cleared.name] = true
+      end
+
+      Done()
+    end
+  end
+end
+
+local function Stop()
+  Done()
+  BN.Say("They stay as they are. /bull instances resets them later, or \"Reset all instances\" in the menu on your portrait.")
+end
+
+local function Offer()
+  if waiting and GetTime() < waiting then
+    return
+  elseif waiting then
+    Judge()
+  end
+
+  local done = BN.me.cleared
+
+  if done and time() - done.at > OLD then
+    BN.me.cleared, done = nil, nil
+  end
+
+  if hand and GetTime() - hand.at > OLD then
+    hand = nil
+  end
+
+  if not hand and (not done or not BN.opt.reset or mute[done.name]) or not May() then
+    BN.StopSoon("reset")
+    return
+  end
+
+  local other = not hand and Other(done.name)
+  local text = tried > 0 and BN.Speak("Resetting all instances, try %d", tried + 1) or "Resetting all instances"
+  local why = other and format("%s isn't done and starts over, too", other) or hand and "Until all of them are new" or format(done.left and "You've left %s" or "%s is done", done.name)
+
+  if BN.HasSoon("reset") then
+    BN.SoonText("reset", text, why)
+    return
+  elseif BN.SoonNow() or GetTime() - (outside or 0) < CALM then
+    return
+  end
+
+  BN.Soon({ key = "reset", text = text, why = why, seconds = (tried > 0 or hand) and 0 or done.left and math.max(LEFT, BN.opt.pause) or BN.opt.pause, click = other and tried == 0 or nil, lazy = AFTER, can = Can, run = Run,
+    stop = Stop })
+end
+
+-- By hand: /bull instances, the menu on the timer, or the pointer's button. It tries until all of them are new.
+function BN.ResetAll()
+  if IsInInstance() then
+    BN.Say("That only works outside of a dungeon.")
+  elseif not May() then
+    BN.Say("In a group only the leader can do that.")
+  else
+    Done()
+    hand = { at = GetTime() }
+    Offer()
+  end
+end
+
+local function Look()
+  local inside, kind = IsInInstance()
+
+  outside = not inside and (outside or GetTime()) or nil
+
+  if not inside then
+    -- Out of one that isn't done, and you want new ones in any case. A ghost only runs back to its body.
+    if within and BN.opt.resetleft and not BN.me.cleared and not UnitIsDeadOrGhost("player") then
+      BN.me.cleared, BN.Under(BN.me, "begun")[within] = { name = within, at = time(), left = true }, nil
+    end
+
+    within = not UnitIsDeadOrGhost("player") and nil or within
+    Offer()
+  elseif kind == "party" then
+    Inside()
+  end
+end
+
+BN.On("CHAT_MSG_SYSTEM", function(text)
+  local done = BN.me.cleared
+  local name = INSTANCE_RESET_SUCCESS and match(text or "", BN.Pattern(INSTANCE_RESET_SUCCESS))
+
+  if name then
+    BN.Under(BN.me, "begun")[name], mute[name], refused[name] = nil, nil, nil
+    fresh = fresh + 1
+
+    -- more of them can follow. When it was somebody else who has done it, there's nothing left to do.
+    if waiting then
+      waiting = GetTime() + MORE
+    elseif done and done.name == name then
+      Done()
+    end
+
+    return
+  end
+
+  for _, one in ipairs(waiting and REFUSED or {}) do
+    name = _G[one[1]] and match(text or "", BN.Pattern(_G[one[1]]))
+
+    if name then
+      refused[name], waiting = one[2], GetTime() + MORE
+
+      return
+    end
+  end
+end)
+
+-- right after the loading screen, because the door is only a step away
+BN.On("PLAYER_ENTERING_WORLD", function()
+  outside = nil
+  BN.After(0.5, Look)
+  BN.After(0.6 + CALM, Look)
+end)
+
+BN.Start(function()
+  BN.Every(1, Look)
+end)

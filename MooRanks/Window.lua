@@ -53,7 +53,7 @@ local function Back(frame, r, g, b, a, edge)
 end
 
 local function Label(parent, font, x, y, width, justify)
-  local text = parent:CreateFontString(nil, "OVERLAY", font)
+  local text = MooSize.Text(parent, font)
 
   text:SetPoint("TOPLEFT", x, y)
   text:SetWidth(width)
@@ -103,7 +103,7 @@ local LOOKS = {
 -- dark words for the golden ones, without the game's shadow, because right behind dark letters that only smears them
 local DARK = CreateFont("MooRanksDark")
 
-DARK:SetFontObject(GameFontNormalSmall)
+DARK:SetFontObject(MooSize.Font("GameFontNormalSmall"))
 DARK:SetTextColor(0.13, 0.07, 0.02)
 DARK:SetShadowColor(0, 0, 0, 0)
 
@@ -142,7 +142,7 @@ local function Style(button, look)
 
     Face(button, "Disabled"):SetTexture(0.12, 0.1, 0.12, 0.95)
     Face(button, "Highlight"):SetTexture(1, 0.92, 0.75, 0.16)
-    button:SetDisabledFontObject(GameFontDisableSmall)
+    button:SetDisabledFontObject(MooSize.Font("GameFontDisableSmall"))
     button.edge = Edge(button, 1, 1, 1, 1, "OVERLAY")
   end
 
@@ -150,8 +150,8 @@ local function Style(button, look)
     line:SetTexture(edge[1], edge[2], edge[3], edge[4])
   end
 
-  button:SetNormalFontObject(dark and DARK or GameFontHighlightSmall)
-  button:SetHighlightFontObject(dark and DARK or GameFontHighlightSmall)
+  button:SetNormalFontObject(dark and DARK or MooSize.Font("GameFontHighlightSmall"))
+  button:SetHighlightFontObject(dark and DARK or MooSize.Font("GameFontHighlightSmall"))
 
   return button
 end
@@ -196,7 +196,7 @@ local function Input(name, parent, x, y, width, letters, numbers, onChange)
   box:SetPoint("TOPLEFT", x, y)
   box:SetAutoFocus(false)
   box:SetMaxLetters(letters)
-  box:SetFontObject(ChatFontSmall)
+  box:SetFontObject(MooSize.Font("ChatFontSmall"))
 
   if numbers then
     box:SetNumeric(true)
@@ -226,7 +226,7 @@ local function Tick(parent, x, y, width, round, onClick)
   tick:SetHeight(round and 16 or 20)
   tick:SetPoint("TOPLEFT", x, y)
   tick:SetHitRectInsets(0, -width, 0, 0)
-  tick.label = tick:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  tick.label = MooSize.Text(tick, "GameFontHighlightSmall")
   tick.label:SetPoint("LEFT", tick, "RIGHT", 3, 0)
   tick.label:SetWidth(width)
   tick.label:SetJustifyH("LEFT")
@@ -369,7 +369,9 @@ local function Drag(frame, name, x, y)
   local k = MooSize.K(frame)
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", at[1] / k, at[2] / k)
+    local left, low = MooSize.Inside(at[1], at[2])
+
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", left / k, low / k)
   else
     frame:SetPoint("CENTER", UIParent, "CENTER", x / k, y / k)
   end
@@ -1616,8 +1618,8 @@ if GuildFrame then
   button:SetHeight(20)
   button:SetPoint("TOPLEFT", 70, -39)
   button:SetText("MooRanks")
-  button:SetNormalFontObject(GameFontNormalSmall)
-  button:SetHighlightFontObject(GameFontHighlightSmall)
+  button:SetNormalFontObject(MooSize.Font("GameFontNormalSmall"))
+  button:SetHighlightFontObject(MooSize.Font("GameFontHighlightSmall"))
   button:SetScript("OnClick", MR.Toggle)
   Tip(button, "MooRanks", "New ranks anywhere in the list, and promoting or demoting many members at once.")
 

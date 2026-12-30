@@ -113,7 +113,7 @@ local function Make(page)
   UI.Art(window.wheel, "Wheel", 3, -3, 16, 16, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
   UI.Tip(window.wheel, "Settings")
 
-  if page.name == "casino" then
+  if page.name ~= "settings" then
     window.walk = UI.Button(body, "Walkthrough", at - 6 - WALK, -9, WALK, function() BN.Tour:Menu(page.name) end, "plain", 22)
     UI.Tip(window.walk, "Walkthrough", "Moophisto shows you this page step by step, or any other one.")
   end
@@ -209,6 +209,8 @@ SlashCmdList.DUNGEONLOCKOUT = function(text)
 
   if word == "settings" or word == "options" then
     BN.OpenPage("settings")
+  elseif word == "raids" or word == "raid" then
+    BN.OpenPage("raids")
   elseif word == "cowsino" or word == "casino" or GAMES[word] then
     BN.OpenPage("casino", GAMES[word] and word or nil)
   elseif word == "bell" then
@@ -218,7 +220,7 @@ SlashCmdList.DUNGEONLOCKOUT = function(text)
   elseif word == "" or word == "timer" then
     BN.Countdown.Switch()
   else
-    BN.Say("/lockout shows or hides the timer, /cowsino opens the Cowsino, and /lockout settings the settings.")
+    BN.Say("/lockout shows or hides the timer, /lockout raids has the raids of all characters, /cowsino opens the Cowsino, and /lockout settings the settings.")
   end
 end
 

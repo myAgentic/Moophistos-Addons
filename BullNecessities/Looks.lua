@@ -272,7 +272,7 @@ local WEARS = { WARRIOR = 4, PALADIN = 4, DEATHKNIGHT = 4, HUNTER = 3, SHAMAN = 
 local FRESH = 8                         -- seconds until it counts again what you have
 local MOST = 60                         -- so many sets of your own
 
-Looks.SETS = { { "class", "For my class" }, { 0, "Any armor" }, { 1, "Cloth" }, { 2, "Leather" }, { 3, "Mail" }, { 4, "Plate" } }
+Looks.SETS = { { "class", "For my class" }, { "torment", "Tormented, my class" }, { "torments", "Tormented, all" }, { 0, "Any armor" }, { 1, "Cloth" }, { 2, "Leather" }, { 3, "Mail" }, { 4, "Plate" } }
 
 local sets, countedAt = nil, -99
 local places                            -- Ebonhold's kind of looks -> the number of the place
@@ -323,8 +323,8 @@ local function AllSets()
 
     sets = {}
 
-    for _, one in ipairs(BN.SETS) do
-      local set = { name = one[1], quality = one[2], armor = one[3], classes = one[4], level = one[5], pieces = {} }
+    local function Put(one, torment)
+      local set = { name = one[1], quality = one[2], armor = one[3], classes = one[4], level = one[5], pieces = {}, torment = torment, normal = one[7] }
 
       for id in string.gmatch(one[6], "%d+") do
         local row = BN.Call(store.GetAppearanceSourceRow, store, tonumber(id))
@@ -337,14 +337,25 @@ local function AllSets()
 
       -- what Ebonhold doesn't have the looks of
       if #set.pieces >= 3 then
+        local key = (torment and "+" or "") .. set.name
+
         sets[#sets + 1] = set
 
-        if names[set.name] then
-          names[set.name].several, set.several = true, true
+        if names[key] then
+          names[key].several, set.several = true, true
         end
 
-        names[set.name] = set
+        names[key] = set
       end
+    end
+
+    for _, one in ipairs(BN.SETS) do
+      Put(one)
+    end
+
+    -- the same clothes in Ebonhold's Torment colors
+    for _, one in ipairs(BN.TORMENTS) do
+      Put(one, true)
     end
   end
 
@@ -364,13 +375,13 @@ function Looks.Recount()
   countedAt = -99
 end
 
--- What the game calls it in your language stands in the tooltip of its pieces, as soon as the game knows one of them
-function Looks.SetName(set)
+-- What the game calls it in your language stands in the tooltip of its pieces, as soon as the game knows one of them. A Tormented set is called like the normal one that it's made from.
+local function SetName(set)
   if set.own or set.told or string.sub(GetLocale() or "enUS", 1, 2) == "en" then
     return set.told or set.name
   end
 
-  for _, piece in ipairs(set.pieces) do
+  for _, piece in ipairs(set.normal and { { 0, set.normal } } or set.pieces) do
     if GetItemInfo(piece[2]) then
       for _, line in ipairs(BN.TipLines(function(tip) tip:SetHyperlink("item:" .. piece[2] .. ":0:0:0:0:0:0:0") end) or {}) do
         local name = string.match(line, "^(.+) %(%d+/%d+%)$")
@@ -389,13 +400,45 @@ function Looks.SetName(set)
   return set.name
 end
 
+function Looks.SetName(set)
+  return set.torment and BN.Speak("Tormented %s", SetName(set)) or SetName(set)
+end
+
+-- What brings the looks of a Tormented set: { { name of the achievement, done, how many of its pieces }, ... }. The server gives all looks of a raid at once, for clearing it on Torment XX.
+function Looks.Deeds(set)
+  local store, list, at = Store(), {}, {}
+
+  if set.torment and Looks.Ready() and type(store.GetVisualUnlockAchievement) == "function" then
+    for _, piece in ipairs(set.pieces) do
+      local id = tonumber(BN.Call(store.GetVisualUnlockAchievement, store, piece[3]) or nil)
+      local _, name, _, done = nil, nil, nil, nil
+
+      if id then
+        _, name, _, done = GetAchievementInfo(id)
+      end
+
+      if name and not at[id] then
+        at[id] = { name, done and true or false, 0 }
+        list[#list + 1] = at[id]
+      end
+
+      if name then
+        at[id][3] = at[id][3] + 1
+      end
+    end
+  end
+
+  return list
+end
+
 -- { class, or 1 to 4 for the armor, 0 for any }, words, whole: only those that you have all of. What you have most of comes first.
 function Looks.Sets(kind, words, whole)
   local list = {}
   local mine, wears = CLASSES[BN.class] or 0, WEARS[BN.class] or 1
 
   for _, set in ipairs(AllSets()) do
-    local fits = kind == 0 or kind == "class" and (set.classes == 0 and set.armor == wears or bit.band(set.classes, mine) ~= 0) or set.armor == kind
+    local own = set.classes == 0 and set.armor == wears or bit.band(set.classes, mine) ~= 0
+    local fits = kind == 0 or kind == "class" and own or set.armor == kind or set.torment and (kind == "torments" or kind == "torment" and own)
 
     if fits and (not whole or set.have >= set.all) and (words == "" or find(lower(set.name), words, 1, true) or find(lower(Looks.SetName(set)), words, 1, true)) then
       list[#list + 1] = set
@@ -411,6 +454,8 @@ function Looks.Sets(kind, words, whole)
       return a.level > b.level
     elseif a.name ~= b.name then
       return a.name < b.name
+    elseif a.torment ~= b.torment then
+      return b.torment == true
     end
 
     return a.pieces[1][2] < b.pieces[1][2]

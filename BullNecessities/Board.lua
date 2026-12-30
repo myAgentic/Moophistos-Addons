@@ -26,7 +26,7 @@ local GRACE = 12                        -- seconds after turning one in, in whic
 local LATER = 300                       -- seconds until something that you've said no to is offered again
 local THINGS = 4                        -- seconds to say no when turning in takes something out of your bags
 local SETTLE = 2.5                      -- so long after turning one in the quest log may still have the old one
-local DAILY = { [1] = true, [2] = true }        -- the board's numbers for dungeons and raids
+local DAILY = { [1] = true, [2] = true, [6] = true } -- the board's numbers for dungeons, raids and its page "Other"
 local TODAY = 20 * 3600                 -- so long a No to one of those counts
 
 BN.BOARD_NAMES = { ["Hero's Call Board"] = true, ["Objectives Board"] = true }
@@ -82,12 +82,12 @@ function BN.Contract(id)
   return byId[id]
 end
 
--- "Collect 40 Icethorn." is what a contract for a profession says: 40, "Icethorn". The item that the board sends along is what it pays.
+-- "Deliver 10 Dragonbreath Chili to the Call Board." is what a contract for a profession says: 10, "Dragonbreath Chili". The item that the board sends along is what it pays.
 function BN.Asks(one)
   local count, name = string.match(one.objectives or "", "^%a+ (%d+) (.-)%.?%s*$")
 
   if one.category == 4 and count then
-    return tonumber(count), name
+    return tonumber(count), (string.gsub(name, " to the .+$", ""))
   end
 end
 

@@ -4,7 +4,7 @@
 -- The same file is in each addon that needs it, and the newest one does the work. It only shows things: which levels there are, which ones are open and what
 -- happens after a click comes from outside. Ebonhold counts from 1 for Normal, 2 is Torment I, and 255 is Torment CCLIV. That number is called tier here.
 
-local VERSION = 1
+local VERSION = 2
 
 local old = _G.MooLadder
 
@@ -139,7 +139,7 @@ local function Say(text)
 end
 
 local function Line(parent, font, x, y, width, side)
-  local line = parent:CreateFontString(nil, "OVERLAY", font)
+  local line = MooSize.Text(parent, font)
 
   line:SetPoint("TOPLEFT", x, y)
   line:SetWidth(width)
@@ -354,7 +354,7 @@ local function Build()
   list.box:SetAutoFocus(false)
   list.box:SetNumeric(true)
   list.box:SetMaxLetters(3)
-  list.box:SetFontObject(ChatFontSmall)
+  list.box:SetFontObject(MooSize.Font("ChatFontSmall"))
   list.box:SetTextInsets(6, 4, 0, 0)
   Shade(list.box, 0.02, 0.015, 0.03, 1)
   Edge(list.box, 0.7)

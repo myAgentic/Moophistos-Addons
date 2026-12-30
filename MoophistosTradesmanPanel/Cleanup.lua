@@ -162,7 +162,7 @@ function TP.Suggest()
 
   TP.EachItem(function(bag, slot, link, count, locked)
     local key = TP.Key(link)
-    local choice = TP.realm.choice[TP.Id(key)]
+    local choice = TP.Choice(key)
 
     if locked or choice == "keep" then
       return
@@ -196,18 +196,80 @@ function TP.Suggest()
   return list
 end
 
--- Something that you want to keep: "kept" (a right-click on the pages My bags or Clean up), "protected" (an alt-click for Ebonhold's own scrap
--- button), "wish" (a tome from your wishlist), "build" (it has a V that your build is missing), or nil
-function TP.Kept(key)
-  local id = TP.Id(key)
+-- Why something is on Ebonhold's list of what's never sold: the reason that Bull Necessities by Moophisto has put it there for, "protected" when you've done that yourself with an alt-click, or nil
+function TP.Guard(id)
+  if not TP.Protected(id) then
+    return nil
+  end
 
-  return TP.realm.choice[id] == "keep" and "kept" or TP.Protected(id) and "protected" or TP.IsWished(id) and "wish" or TP.BuildWants(key) == "new" and "build" or nil
+  local suite = _G.BullNecessities
+
+  return type(suite) == "table" and type(suite.Saves) == "function" and suite.Saves(id) or "protected"
+end
+
+-- These reasons only speak against a vendor. For the auction house they're just the right things: it brings more there, somebody else can still wear it, or contracts are known to ask for it.
+local GOES = { auction = true, boe = true, board = true, new = true }
+
+-- What you've decided about a thing: "keep", "free" (you've let go of something that would be kept by itself), or nil. One with a V is a thing of its own.
+function TP.Choice(key)
+  return TP.realm.choice[key] or TP.realm.choice[TP.Id(key)]
+end
+
+-- Something that you want to keep: "kept" (a right-click on the pages My bags or Clean up), "protected" (an alt-click for Ebonhold's own scrap button), "own", "better", "affix" or "dust" (Bull Necessities
+-- by Moophisto saves it from the vendor for that), "wish" (a tome from your wishlist), "build" (it has a V that your build is missing), or nil
+function TP.Kept(key)
+  local id, choice = TP.Id(key), TP.Choice(key)
+
+  if choice then
+    return choice == "keep" and "kept" or nil
+  end
+
+  local guard = TP.Guard(id)
+
+  return guard and not GOES[guard] and guard or TP.IsWished(id) and "wish" or TP.BuildWants(key) == "new" and "build" or nil
 end
 
 -- never suggest this one again, or do so again
 function TP.KeepItem(id, on)
   TP.realm.choice[id] = on and "keep" or nil
   TP.Turn()
+end
+
+-- Lets go of something, whatever it's kept for: it counts like everything else from now on. A vendor still doesn't get it by itself when it brings more at the auction house.
+function TP.LetGo(key)
+  local id = TP.Id(key)
+
+  TP.realm.choice[id], TP.realm.choice[key] = nil, nil
+
+  if TP.Kept(key) or TP.Learner(id) then
+    TP.realm.choice[tonumber(key) or key] = "free"
+  end
+
+  TP.Turn()
+end
+
+-- how many you keep yourself, and how many you've let go of
+function TP.Choices()
+  local kept, free = 0, 0
+
+  for _, choice in pairs(TP.realm.choice) do
+    kept, free = kept + (choice == "keep" and 1 or 0), free + (choice == "free" and 1 or 0)
+  end
+
+  return kept, free
+end
+
+-- Does it bring so much more at the auction house that no vendor should ever get it by itself? Twice as much of nearly nothing is still nothing, so for a small difference it has to be a lot more, and for a big
+-- one a bit is enough. count: how many of them there are. instead: what else it would bring, when that's more than the vendor pays.
+local SOME, MUCH, TIMES = 200000, 500000, 3
+
+function TP.Dear(link, count, instead)
+  local price = TP.Fair(TP.Key(link))
+  local vendor = math.max(TP.Vendor(link), instead or 0)
+  local net = price and TP.Net(price) or 0
+  local more = (net - vendor) * (count or 1)
+
+  return price ~= nil and (more >= SOME and net > TIMES * vendor or more >= MUCH and TP.Pays(price, vendor))
 end
 
 -- is it still there?
@@ -271,14 +333,12 @@ function TP.Selling()
   return selling
 end
 
--- in what sizes something goes up for sale: { { pieces in each, how many of those }, ... }. The size is the one that you've used the last time, or a full stack. The rest goes up on its own.
+-- in what sizes something goes up for sale: { { pieces in each, how many of those }, ... }, see Asks.lua
 local function Sizes(item, count)
-  local id, sizes = TP.Id(item.key), {}
-  local most = item.stack or 1
-  local size = max(1, math.min(TP.realm.stacks[id] or most, most))
-
   -- The game can't tell apart several of the same thing with different endings, so those go up one at a time
-  if item.mixed or id ~= tonumber(item.key) then
+  if item.mixed or TP.Id(item.key) ~= tonumber(item.key) then
+    local sizes = {}
+
     for index = 1, count do
       sizes[index] = { 1, 1 }
     end
@@ -286,15 +346,20 @@ local function Sizes(item, count)
     return sizes
   end
 
-  if count >= size then
-    sizes[1] = { size, math.floor(count / size) }
-  end
+  return TP.SizesOf(item, count)
+end
 
-  if count % size > 0 then
-    sizes[#sizes + 1] = { count % size, 1 }
+-- Is it a bad moment to take something out of the bags? Then a line that says why, or nil. Whatever is held at the mouse would fall down, and a spell that waits for its target would hit the thing itself.
+function TP.HandsFull()
+  if UnitIsDeadOrGhost("player") then
+    return "Goes on when you're alive again"
+  elseif SpellIsTargeting and SpellIsTargeting() then
+    return "Waits for your spell"
+  elseif TP.InBackground() and GetCursorInfo() then
+    return "Waits for your mouse"
+  elseif TradeFrame and TradeFrame:IsShown() then
+    return "Waits for your trade"
   end
-
-  return sizes
 end
 
 -- Posts items at the auction house, one after the other: looks up the price of each, and leaves out what a vendor pays more for.
@@ -374,6 +439,8 @@ function TP.PostItems(list, done, ticked)
 
         if not size or posting.stop or not TP.AtAuction() then
           return TP.After(0.3, Next)
+        elseif TP.HandsFull() then
+          return TP.After(0.4, function() One(clicked) end)
         elseif clicks and not clicked then
           local mine = posting
 

@@ -50,7 +50,7 @@ local function Rows()
 
   return {
     { "deposit", "Put gold away by itself", format("%s keeps %s gold, the rest goes in when a bank opens", TP.name, keep), "Gold that you don't need on hand is safe there, and every character can get it.", "Gold", "gold" },
-    { "fill", "Fill my pockets", format("under %s gold, the bank fills it up again", keep), "When this character has less than it should keep, the bank fills it up.", "Gold", "gold" },
+    { "fill", "Fill my pockets", format("under %s gold, the bank fills it up again", TP.Number(TP.FillAt() / 10000)), "When this character has less than it should keep, the bank fills it up.", "Gold", "gold" },
     { "draw", "Pay when I'm short", TP.Owns("bank") and "at the auction house, too: it gets what's missing and goes on" or "only at a bank. At the auction house that takes the Toolbelt's bank",
       "When you buy something and the gold on hand isn't enough, the missing part comes out of Moo's Piggy Bank, and the purchase goes on. At the auction house that needs the Toolbelt's bank from "
       .. "Ebonhold's shop, because it opens anywhere." },
@@ -97,7 +97,9 @@ local function BuildHow(frame)
   local right = UI.Box(frame, 224, 0, TP.WIDE - 224, TP.HIGH - DOWN)
 
   how.right = right
-  UI.Label(right, "GameFontNormalLarge", 14, -12, 420):SetText("One bank for all of your characters")
+  UI.Label(right, "GameFontNormalLarge", 14, -12, 316):SetText("One bank for all of your characters")
+  how.setup = UI.Push(right, "Set it up", TP.WIDE - 336, -9, 100, function() TP.AskPiggy() end)
+  UI.Tip(how.setup, "Set it up", "Asks once more what Moo's Piggy Bank should do by itself, how much gold stays with you, and when it opens and closes.")
 
   local text = UI.Label(right, "GameFontHighlightSmall", 14, -34, 424)
 
@@ -247,7 +249,7 @@ local function BuildGold(page)
   -- the ones that belong to another one stand further in below it. They have the same names as on the first page.
   for index, one in ipairs({
     { "deposit", "Put gold away by itself", "Whenever a bank opens, what's more than this character keeps goes into Moo's Piggy Bank." },
-    { "fill", "Fill my pockets", "Whenever a bank opens and this character has less than it keeps, the bank fills it up." },
+    { "fill", "Fill my pockets below", "Whenever a bank opens and this character has less gold than this, the bank fills it up to what it keeps." },
     { "shut", "Then close the bank again", "After one of the two above.", 18 },
     { "anywhere", "Also after collecting mail", "With the Toolbelt's bank: it opens for a moment, takes the gold and closes again.", 18 },
     { "draw", "Pay when I'm short", "When you buy something and the gold on hand isn't enough, the missing part comes out of Moo's Piggy Bank. At the auction house that needs the Toolbelt's bank." },
@@ -259,6 +261,13 @@ local function BuildGold(page)
       TP.Turn()
     end)
     UI.Tip(gold.ticks[one[1]], one[2], one[3])
+
+    if one[1] == "fill" then
+      gold.low = UI.Count(right, 186, -196 - (index - 1) * 24, 56, 6, function(text)
+        TP.opt.fillat = tonumber(text)
+      end)
+      UI.Label(right, "GameFontHighlightSmall", 248, -201 - (index - 1) * 24, 40):SetText("gold")
+    end
   end
 end
 
@@ -301,7 +310,10 @@ local function RefreshGold()
   end
 end
 
-TP.PiggyView({ name = "gold", title = "Gold", wide = 70, build = BuildGold, refresh = RefreshGold, show = function() gold.keep:SetText(tostring(TP.me.keep or TP.opt.keep)) end, parts = function()
+TP.PiggyView({ name = "gold", title = "Gold", wide = 70, build = BuildGold, refresh = RefreshGold, show = function()
+  gold.keep:SetText(tostring(TP.me.keep or TP.opt.keep))
+  gold.low:SetText(tostring(TP.opt.fillat or TP.me.keep or TP.opt.keep))
+end, parts = function()
   return { list = gold.box, bank = { gold.right, 4, -4, 286, 72 }, keep = { gold.right, 6, -62, 282, 30 }, move = gold.move, take = { gold.right, 6, -153, 282, 32 }, ticks = { gold.right, 8, -212, 278,
     126 } }
 end })

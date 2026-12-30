@@ -88,11 +88,11 @@ local function Front()
   return under or front, under
 end
 
--- the window that shows a page right now, or nil
-function BN.WindowOf(name)
+-- the window that shows a page right now, or nil. folded: also when it's folded up.
+function BN.WindowOf(name, folded)
   local window = pages[name] and pages[name].window
 
-  return Open(window) and window.page == name and window or nil
+  return (Open(window) or folded and window and window:IsShown()) and window.page == name and window or nil
 end
 
 function BN.PageOpen(name)
@@ -105,6 +105,10 @@ function BN.PageThere(name)
   local window = pages[name] and pages[name].window
 
   return window ~= nil and window:IsShown() and window.page == name and true or false
+end
+
+function BN.PageOf(name)
+  return pages[name]
 end
 
 -- has something gone wrong with what's on it?
@@ -148,6 +152,53 @@ local function Doors(window)
   end
 end
 
+-- A page that can't be shown: what one can do instead of looking at an empty window. Whoever has read it can put it away until the next login.
+local function Explain(window, page)
+  local card = window.trouble
+  local bad = (page.failed or page.broken) and not page.fine
+
+  if not card and bad then
+    card = CreateFrame("Frame", nil, window.body)
+    window.trouble = card
+    card:SetWidth(400)
+    card:SetHeight(132)
+    card:EnableMouse(true)
+    UI.Fill(card, 0.13, 0.07, 0.07, 1)
+    UI.Edge(card, 1)
+    UI.Line(card, "GameFontNormal", 16, -14, 368, "CENTER"):SetText("This page has a problem")
+    card.text = UI.Label(card, "GameFontHighlightSmall", 16, -36, 368, "CENTER")
+    card.report = UI.Button(card, "Send a report", 16, -96, 176, function() MooHerd:Ideas() end, "main", 24)
+    card.theirs = UI.Button(card, "", 200, -96, 184, function(self)
+      if self.page and BN.Switch.Theirs then
+        BN.Switch.Theirs(self.page)
+      else
+        pages[window.page].fine = true
+      end
+    end, "plain", 24)
+  end
+
+  if not card then
+    return
+  end
+
+  if bad then
+    local whose
+
+    for _, one in ipairs(BN.Switch.WINDOWS or {}) do
+      whose = whose or one[1] == page.name and one[5] and one[3] or nil
+    end
+
+    card:SetFrameLevel(window.body:GetFrameLevel() + 40)
+    card:SetPoint("CENTER", window.body, "CENTER", 0, page.failed and 20 or -60)
+    card.text:SetText(BN.Tongue("An error keeps it from showing everything. The report says what, and Moophisto can fix it with that.") ..
+      (whose and " " .. BN.Tongue(whose == "Ebonhold's" and "Until then Ebonhold's own window does the same." or "Until then the game's own window does the same.") or ""))
+    card.theirs.page = whose and page.name or nil
+    card.theirs:Words(whose == "Ebonhold's" and "Ebonhold's window" or whose and "The game's window" or "Hide this")
+  end
+
+  UI.Show(card, bad)
+end
+
 local function Draw()
   for key, window in pairs(rooms) do
     local page = pages[window.page]
@@ -172,6 +223,8 @@ local function Draw()
       if page.failed or page.broken then
         window.note:SetText(UI.EMBER .. BN.Tongue("Something is missing here. \"Ideas or bugs?\" says what.") .. "|r")
       end
+
+      Explain(window, page)
     end
   end
 
@@ -252,6 +305,7 @@ function BN.OpenPage(name, more)
   local page = pages[name] or pages[Usual()]
 
   BN.CloseGuide()
+  BN.Step("page", page.name)
 
   if not BN.ready or BN.Switch.Blocks(page.name, function() BN.OpenPage(page.name, more) end) then
     return
@@ -318,6 +372,26 @@ end
 function BN.ClosePage(name)
   if BN.WindowOf(name) then
     BN.WindowOf(name):Hide()
+  end
+end
+
+-- has somebody clicked on the cross of its window since then, or gone to another page in it?
+function BN.ClosedByHand(name, since)
+  local window = pages[name] and pages[name].window
+
+  return window ~= nil and ((window.byHand or 0) >= since or window:IsShown() and window.page ~= name)
+end
+
+-- A window that has got lost comes back to the middle of the screen, in its usual size.
+function BN.ResetWindow(name)
+  local window = pages[name] and pages[name].window
+
+  if window then
+    BN.SetPlace("big_" .. window.place, nil)
+    BN.SetPlace(window.place, nil)
+    window:SetAlpha(1)
+    MooSize.Refresh()
+    UI.Place(window, window.place, 0, 16)
   end
 end
 
@@ -410,26 +484,56 @@ end
 function BN.LayoutDoors()
   local place, count = 0, #BN.Pages()
   local far = math.min(NEXT, math.floor((LAST - TOP) / math.max(1, count)))
-  -- a gap of two pixels, and with many of them only one
-  local high = far - (far > 26 and 2 or 1)
+  -- with many of them the one whose name takes two lines gets a bit more than the others
+  local more = far < 25 and 5 or 0
+
+  if more > 0 then
+    far = math.floor((LAST - TOP - more) / math.max(1, count))
+  end
 
   for _, page in ipairs(order) do
     local tab = page.tab
 
     if tab then
       local on = BN.Switch.On(page.name)
+      -- a gap of two pixels, and with many of them only one
+      local plus = page.second and more or 0
+      local high = far - (far > 26 and 2 or 1) + plus
 
       tab:ClearAllPoints()
-      tab:SetPoint("TOPLEFT", 10, -TOP - place * far)
+      tab:SetPoint("TOPLEFT", 10, -TOP - place)
       tab:SetHeight(high)
-      tab.icon:SetWidth(high - 2)
-      tab.icon:SetHeight(high - 2)
+      tab.icon:SetWidth(high - 2 - plus)
+      tab.icon:SetHeight(high - 2 - plus)
+      tab.icon:SetPoint("TOPLEFT", 5, -1 - math.floor(plus / 2))
+
+      -- with room for two lines each says what it is. With many of them there's only the name, and the tooltip has the rest.
+      local both = high > 25 + plus or page.second
+
+      -- another font brings its own alignment
+      tab.label:SetFontObject(MooSize.Font(high <= 25 + plus and page.second and "GameFontNormalSmall" or "GameFontNormal"))
+      tab.label:SetWidth(0)
+
+      -- in other languages some names are longer
+      if tab.label:GetStringWidth() > MENU - 39 then
+        tab.label:SetFontObject(MooSize.Font("GameFontNormalSmall"))
+
+        local file, size, flags = tab.label:GetFont()
+
+        if file and tab.label:GetStringWidth() > MENU - 39 then
+          tab.label:SetFont(file, size - 1, flags)
+        end
+      end
+
+      tab.label:SetWidth(MENU - 39)
+      tab.label:SetJustifyH("LEFT")
       tab.label:ClearAllPoints()
-      tab.label:SetPoint("TOPLEFT", 37, high > 25 and -2 or -1)
+      tab.label:SetPoint("TOPLEFT", 37, (high > 25 + plus or page.second) and -2 or -math.floor((high - 13) / 2))
       tab.plain:ClearAllPoints()
-      tab.plain:SetPoint("TOPLEFT", 37, high > 25 and -14 or 12 - high)
+      tab.plain:SetPoint("TOPLEFT", 37, high > 25 + plus and -14 or 11 - high)
+      UI.Show(tab.plain, both)
       UI.Show(tab, on)
-      place = place + (on and 1 or 0)
+      place = place + (on and far + plus or 0)
     end
   end
 end
@@ -497,7 +601,7 @@ function Make(key)
     step = one == page and index % 6 or step
   end
 
-  window.key, window.left = key, all and LEFT or SIDE
+  window.key, window.left, window.place = key, all and LEFT or SIDE, place
   window:SetWidth(wide)
   window:SetHeight(high)
 
@@ -617,7 +721,10 @@ function Make(key)
   window.note = UI.Line(body, "GameFontHighlightSmall", window.left + 190, 14 - high, wide - window.left - SIDE - 390, "CENTER")
   window.note:SetTextColor(0.8, 0.74, 0.8)
 
-  local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
+  local close = UI.Button(window, "", 0, 0, 22, function()
+    window.byHand = GetTime()
+    window:Hide()
+  end, "quiet", 22)
 
   UI.Corner(close, -14, -9)
   UI.Tip(close, "Close")
@@ -787,6 +894,7 @@ local HELP = {
   { "", "opens and closes the window" },
   { "route", "begins Moo's Routes here, or ends it" },
   { "level", "begins Moovelong, or ends it" },
+  { "after", "what to do after level 80, a guide by Redox with your own numbers" },
   { "next", "goes on to the next place" },
   { "stop", "stops everything that it does for you" },
   { "where", "says where you are and where Moophisto points" },
@@ -800,9 +908,10 @@ local HELP = {
   { "tools", "shows or hides the bar with all tools of the Toolbelt" },
   { "modules", "shows or hides the bar with all modules" },
   { "purse", "shows or hides the bar with your ashes, shards, orbs and essence" },
+  { "tradebar", "shows or hides the bar with your professions" },
   { "icons", "changes how the bars look: Moophisto's pictures, simple icons, or words" },
   { "echoes on", "takes the Echoes of your build for you, /bull echoes off leaves them to you" },
-  { "prestige", "shows how far you are, and what's worth doing before a prestige" },
+  { "prestige", "shows how far you are, and what's worth doing before a prestige. /bull prestige table has all of them up to the 75th" },
   { "stable", "opens your mounts and companions" },
   { "mount", "takes one of the mounts that you like, or gets you down again. For a macro, too" },
   { "pet", "calls one of the companions that you like" },
@@ -812,6 +921,7 @@ local HELP = {
   { "anvil", "opens the affix forge: put affixes on your gear, or learn them" },
   { "friends", "opens your friends and your guild, with what each of them plays" },
   { "moomog", "opens your looks: try them on, put them on, save outfits" },
+  { "raids", "which raid bosses each of your characters has looted this week" },
   { "mine", "opens the list of your Echoes, to lock, swap or look at them" },
   { "ash", "opens the map of the ash tree, to pick what you want next" },
   { "undo", "brings back the build that you've deleted last" },
@@ -827,6 +937,12 @@ local HELP = {
   { "show", "brings the pointer back, or hides it" },
   { "arrow", "takes a simple arrow instead of Moophisto, or brings him back" },
   { "reset", "puts the pointer back into the middle" },
+  { "instances", "resets all instances, and tries until it has worked" },
+  { "picker", "the Echo picker in a small window" },
+  { "macros", "your macros, to share one of them in the chat" },
+  { "meter", "shows the bars of the damage meter, or hides them" },
+  { "dps", "a clean test of your own damage, for a minute" },
+  { "scan", "with a name: a note comes up as soon as somebody with that name is close" },
   { "settings", "opens the settings" },
   { "tour", "goes once through all modules, one short stop each" },
   { "walk", "opens the walkthroughs: Moophisto shows you a module step by step" },
@@ -850,12 +966,14 @@ local COMMANDS = {
       BN.Level.Begin()
     end
   end,
+  after = function() BN.OpenPage("level", "after") end,
   next = function() BN.SkipNow() end,
   walk = function() BN.Tour:Menu(last) end,
   tour = function() BN.TakeTour() end,
   ash = function() BN.OpenPage("ash") end,
   mine = function() BN.OpenPage("echoes") end,
   moomog = function() BN.OpenPage("moomog") end,
+  raids = function() BN.OpenPage("raids") end,
   friends = function() BN.OpenPage("friends") end,
   guild = function() BN.OpenPage("friends", "guild") end,
   undo = function()
@@ -864,7 +982,10 @@ local COMMANDS = {
     BN.Say(build and "%s is back in your list." or "There's nothing to bring back.", build and build.name)
   end,
   anvil = function() BN.OpenPage("anvil", "gear") end,
-  prestige = function() BN.OpenPage("prestige") end,
+  prestige = function(rest)
+    BN.Prestige.Turn(rest == "table")
+    BN.OpenPage("prestige")
+  end,
   stable = function() BN.OpenPage("stable") end,
   mounts = function() BN.OpenPage("stable", "mounts") end,
   pets = function() BN.OpenPage("stable", "pets") end,
@@ -882,6 +1003,8 @@ local COMMANDS = {
   end,
   all = function() BN.SetOverview(not BN.opt.overview) end,
   chat = function(name) BN.ToggleChat(name ~= "" and name or nil) end,
+  macros = function() BN.Macros.Pick() end,
+  macro = function() BN.Macros.Pick() end,
   debug = function() BN.ToggleDebug() end,
   bell = function(word) BN.Bell.Open(lower(word or "")) end,
   message = function(word) BN.Bell.Open(lower(word or "")) end,
@@ -976,6 +1099,7 @@ local COMMANDS = {
   tool = function() BN.Tools.SetBar(not BN.Tools.BarIsOn()) end,
   module = function() BN.Modules.Set(not BN.opt.modules) end,
   purse = function() BN.Purse.Set(not BN.opt.purse) end,
+  tradebar = function() BN.Trades.Set(not BN.opt.tradebar) end,
   icon = function() BN.NextBarLook() end,
   web = function() BN.OpenPage("web", "web") end,
   live = function() BN.OpenPage("web", "web") end,
@@ -1024,6 +1148,17 @@ local COMMANDS = {
     end
   end,
   overlay = function() BN.Over.Switch(not BN.opt.over) end,
+  instances = function() BN.ResetAll() end,
+  scan = function(name) BN.Spotter.Command(name) end,
+  picker = function() BN.Picker.Open() end,
+  meter = function(word)
+    if word and word ~= "" then
+      BN.OpenPage("meter")
+    else
+      BN.MeterBars.Set(BN.MeterBars.Wanted() and "off" or "on")
+    end
+  end,
+  dps = function(seconds) BN.MeterBars.Test(tonumber(seconds)) end,
   options = function() BN.OpenPage("settings") end,
   setting = function() BN.OpenPage("settings") end,
 }
@@ -1102,6 +1237,8 @@ function BN.NameKeys()
   for key, text in pairs(KEYS) do
     _G["BINDING_NAME_BULLNECESSITIES_" .. key] = BN.Tongue(text)
   end
+
+  _G["BINDING_NAME_CLICK BullNecessitiesTarget:LeftButton"] = BN.Tongue("Target the boss that's close, or the nearest enemy")
 end
 
 BN.NameKeys()

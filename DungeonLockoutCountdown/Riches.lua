@@ -1,13 +1,20 @@
--- Who has the most cowpies. Everybody who plays in the Cowsino says it behind the greeting in the hidden channel of Moophisto's addons (Herd.lua): so many are really theirs, their biggest win, and how they
--- look. The purse is one for all characters of an account, so each account has a mark of its own, five letters by chance, and is on the list once, with the character that was heard last.
+-- Who has won the most at the tables, and who's in front in a contest. Everybody who plays in the Cowsino says it behind the greeting in the hidden channel of Moophisto's addons (Herd.lua): so many are
+-- really theirs, their biggest win, and how they look. The purse is one for all characters of an account, so each account has a mark of its own, five letters by chance, and is on the list once, with the
+-- character that was heard last.
 --
--- What's borrowed from Moophisto doesn't count, and neither does what he has taken for himself as the bank. Otherwise the shortest way to the top would be to ask.
+-- The net winnings are what counts: all that has come back from the tables, less all that was put on them. So what Moophisto gives, what dungeons and raids bring, the shop and debts have nothing to do with
+-- it. They're counted from version 1.5.5 on, for everybody from zero.
 --
--- The greeting only comes every ten or twenty minutes. So those who are in the Cowsino hear of a round right after it, and of a new biggest win everybody does:
---   cowbig;<the same words as behind the greeting>;<debt>;?
+-- A contest is a stretch of time that Moophisto sets, with his seal under it, see Bell.lua. Every addon counts the net winnings from its beginning, and at its end that number stays where it is, so the list
+-- can still be read the next days. What one wins from other players at poker doesn't count for it: two friends could hand their cowpies to each other.
+--
+-- The greeting only comes every ten or twenty minutes. So those who are in the Cowsino hear of a round right after it, and of a new biggest win and of a new debt everybody does:
+--   cowbig;<the same words as behind the greeting>;<debt>;<net winnings>;?
+-- The net winnings are words of their own, because older versions don't know them: net.rounds.staked.contest.net.rounds.staked.sign, the last three numbers for that contest.
 --
 -- Nobody can look into the purse of somebody else, so the others have to believe what an addon says. Four letters behind the numbers keep lines out that somebody types by hand. Whoever has changed the addon
--- itself can still say what he likes, and for him there's Moophisto: he takes an account off the lists, and everybody's addon hears of it with his seal under it, see Bell.lua.
+-- itself can still say what he likes, and for him there's Moophisto: his addon keeps the steps of everybody's numbers and tells him what can't be right, and he takes an account off the lists. Everybody's
+-- addon hears of that with his seal under it, see Bell.lua.
 
 local _, BN = ...
 
@@ -25,16 +32,23 @@ local CALM, AGAIN = 20, 5 * 86400       -- seconds until Moophisto's addon tells
 local ROOM = 45                         -- seconds until those in the Cowsino hear of your purse again while you play. A new biggest win they hear at once.
 local NEWS, LATER, MORE = 60, 300, 1.1  -- and everybody else: at most so often when it's at least so many times the last one, and a bit later when it isn't
 local SEARCH = 30                       -- seconds between two searches for the debt of the same player, see Small
+local SHOWN = 7 * 86400                 -- so long the list of a contest that's over can be seen
+local STEPS = 40                        -- so many steps of an account Moophisto can look at
+local RACE = 300                        -- seconds between two words about your place in a contest
+local OWES = 12                         -- and between two about what you owe
+local RISK, PART, BIG = 30, 0.1, 1000   -- a round of a contest is said before it's known how it ends: at most so often, and only when it's for such a part of your cowpies, and for so many
+local SPEED, SLACK = 1, 30              -- nobody plays more rounds a second, and so many may come on top of that
 
 local Riches = {}
 
 BN.Riches = Riches
 
 -- the lists: what they go by, and their words
-Riches.LISTS = { { "own", "Most cowpies" }, { "best", "Biggest win" }, { "debt", "Biggest Moogenerates" } }
+Riches.LISTS = { { "cup", "Contest" }, { "net", "Net winnings" }, { "best", "Biggest win" }, { "debt", "Biggest Moogenerates" } }
 
 local first                             -- whose account is at the top right now, so that it can be said when somebody else is
-local room, news = { best = 0, at = -999 }, { best = 0, at = -999 }     -- the biggest win that those in the Cowsino know of, and the one that everybody else does
+local room, news = { best = 0, at = -999 }, { best = 0, at = -999, net = 0, debt = nil }     -- the biggest win that those in the Cowsino know of, and the one that everybody else does
+local risk = { at = -999 }              -- { at, game, stake }: a round that the others have heard of already
 local tried = {}                        -- name -> { words, the debt that fits to them or false, when }
 
 local function Store()
@@ -173,12 +187,158 @@ function Riches.Best()
   return best
 end
 
+-- The net winnings
+
+-- all rounds of all games: how many, what was put in and what came back. house: without those against other players
+local function Sums(house)
+  local rounds, staked, back = 0, 0, 0
+
+  for _, one in pairs(BN.Under(Store(), "games")) do
+    local theirs = house and one.others or {}
+
+    rounds = rounds + (one.rounds or 0) - (theirs.rounds or 0)
+    staked = staked + (one.staked or 0) - (theirs.staked or 0)
+    back = back + (one.back or 0) - (theirs.back or 0)
+  end
+
+  return { net = back - staked, rounds = rounds, staked = staked }
+end
+
+local function Since(from, to)
+  return to.net - (from.net or 0), to.rounds - (from.rounds or 0), to.staked - (from.staked or 0)
+end
+
+-- won minus lost, in how many rounds, and what was put in for that
+function Riches.Net()
+  local from = Store().netfrom
+
+  if type(from) ~= "table" then
+    return 0, 0, 0
+  end
+
+  return Since(from, Sums())
+end
+
+-- the contest: { number, from, til, prizes = { 100, 50, 25 }, base = what it was when it began for you, last = and when it was over }, or nil. over: also one that has ended
+function Riches.Cup(over)
+  local cup = BN.db and Store().cup
+
+  if type(cup) ~= "table" or time() > cup.til + (over and SHOWN or 0) then
+    return nil
+  end
+
+  return cup, cup.til - time()
+end
+
+-- It's over: from now on nothing counts for it any more. Asked before every round is booked, so the last one that counts is the last one before the end.
+function Riches.CupEnds()
+  local cup = Store().cup
+
+  if type(cup) == "table" and not cup.last and time() >= cup.til then
+    cup.last = Sums(true)
+    news.at = -999
+    BN.Changed()
+  end
+end
+
+-- your net winnings in the contest, rounds and what was put in
+function Riches.CupNet()
+  local cup = Riches.Cup(true)
+
+  if not cup then
+    return 0, 0, 0
+  end
+
+  return Since(cup.base, cup.last or Sums(true))
+end
+
+-- Moophisto has begun one. text: "from.until.first.second.third.hour", the hour by the clock of the realm
+function Riches.CupBegins(number, text)
+  local store = Store()
+  local from, til, one, two, three, hour = match(text or "", "^(%d+)%.(%d+)%.(%d+)%.(%d+)%.(%d+)%.(%d+)$")
+
+  if not from or number <= (type(store.cup) == "table" and tonumber(store.cup.number) or 0) then
+    return
+  end
+
+  store.cup = { number = number, from = tonumber(from), til = tonumber(til), prizes = { tonumber(one), tonumber(two), tonumber(three) }, hour = tonumber(hour) % 24, base = Sums(true) }
+  -- whoever comes online after its end hasn't won anything
+  Riches.CupEnds()
+  BN.Changed()
+end
+
+-- a note says once that there's one, but not in a fight
+local function Invite()
+  local cup = Riches.Cup()
+
+  if cup and not cup.told and Casino.Ever() and BN.Switch.On("casino") and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") then
+    cup.told = true
+
+    if not BN.Bell.Boss() then
+      Casino.Notice("A contest in the Cowsino!", BN.Speak("Most net winnings until %s realm time", Riches.CupTime(cup)), "To the Cowsino", function() BN.OpenPage("casino", "riches") end, "Later")
+    end
+  end
+end
+
+-- "7:00 AM": when it's over, by the clock of the realm
+function Riches.CupTime(cup)
+  return ("%d:00 %s"):format((cup.hour + 11) % 12 + 1, cup.hour < 12 and "AM" or "PM")
+end
+
+-- words for others, see above
+function Riches.NetWords()
+  local boss = BN.Bell.Boss()
+  local net, rounds, staked = Riches.Net()
+  local won, times, put = Riches.CupNet()
+  local cup = Riches.Cup(true)
+  local words = {}
+
+  -- a round that they've heard of, and it isn't over yet
+  if risk.stake then
+    net, rounds, staked = net - risk.stake, rounds + 1, staked + risk.stake
+
+    if cup and not cup.last then
+      won, times, put = won - risk.stake, times + 1, put + risk.stake
+    end
+  end
+
+  for index, number in ipairs(boss and { 0, 0, 0, 0, 0, 0, 0 } or { net, rounds, staked, cup and cup.number or 0, won, times, put }) do
+    words[index] = Short(number)
+  end
+
+  local text = table.concat(words, ".")
+
+  return text .. "." .. Riches.Sign(BN.name, Riches.Mark() .. "." .. text)
+end
+
 -- "mark.own.best.sign", for the lines of the Cowsino, and with your looks for the greeting
 function Riches.Words(looks)
   local boss = BN.Bell.Boss()
   local words = Riches.Mark() .. "." .. Short(boss and 0 or Riches.Own()) .. "." .. Short(boss and 0 or Riches.Best())
 
   return words .. "." .. Riches.Sign(BN.name, words .. "." .. Tokens.Debt()) .. (looks and "." .. Wardrobe.Of(BN.name) or "")
+end
+
+-- to everybody who has one of Moophisto's addons
+local function Tell()
+  news.best, news.at, news.net, news.debt = Riches.Best(), GetTime(), (Riches.CupNet()), Tokens.Debt()
+  MooHerd:Tell(function()
+    return "cowbig;" .. Channel.Sober(Riches.Words(true)) .. ";" .. Tokens.Debt() .. ";" .. Channel.Sober(Riches.NetWords()) .. ";?"
+  end)
+end
+
+-- A big round of a contest is on. The others hear of it as if it was lost, before anybody knows how it ends: whoever ends his game by force after a loss, so that nothing of it gets saved, comes back with
+-- fewer rounds than they've heard of.
+function Riches.Risk(game, stake, others)
+  local now = GetTime()
+
+  if risk.game == game then
+    risk.stake = stake > 0 and stake or nil
+    risk.game = risk.stake and game
+  elseif not others and not risk.stake and stake >= max(BIG, Riches.Own() * PART) and now - risk.at > RISK and Riches.Cup() and not BN.Bell.Boss() and MooHerd:Inside() then
+    risk.game, risk.stake, risk.at = game, stake, now
+    Tell()
+  end
 end
 
 -- A round is over. Those who are in the Cowsino with you hear of a new biggest win right away, and of what you have now and then.
@@ -195,11 +355,17 @@ end
 local function News()
   local best, now = Riches.Best(), GetTime()
 
-  if best > news.best and now - news.at > (best >= news.best * MORE and NEWS or LATER) and not BN.Bell.Boss() and Casino.Ever() and BN.Switch.On("casino") and MooHerd:Inside() and not UnitIsAFK("player") then
-    news.best, news.at = best, now
-    MooHerd:Tell(function()
-      return "cowbig;" .. Channel.Sober(Riches.Words(true)) .. ";" .. Tokens.Debt() .. ";?"
-    end)
+  -- in a contest others also hear how it stands with you
+  local race = Riches.Cup(true) and (Riches.CupNet()) ~= news.net and now - news.at > RACE
+  -- Moophisto has given you some, or you've paid something back
+  local owes = news.debt ~= nil and news.debt ~= Tokens.Debt() and now - news.at > OWES
+
+  if owes and not BN.Bell.Boss() and BN.Switch.On("casino") and MooHerd:Inside() then
+    return Tell()
+  end
+
+  if (race or best > news.best and now - news.at > (best >= news.best * MORE and NEWS or LATER)) and not BN.Bell.Boss() and Casino.Ever() and BN.Switch.On("casino") and MooHerd:Inside() and not UnitIsAFK("player") then
+    Tell()
   end
 end
 
@@ -251,7 +417,8 @@ end
 
 -- takes an account off, or lets it back in when there's no name
 function Riches.Throw(mark, name)
-  if not BN.Bell.CanRing() then
+  -- one that hasn't said a word yet has no mark that others know
+  if not BN.Bell.CanRing() or not match(mark or "", "^%w%w%w%w%w$") then
     return
   end
 
@@ -291,8 +458,89 @@ local function Ring()
   end)
 end
 
--- somebody says how much he has: the same words, and what he owes, or nil when he has said nothing about that
-function Riches.Heard(name, text, debt)
+-- Moophisto looks closer at who wins something. When the number of rounds goes back, somebody has brought an old file back, or ended the game by force after he had lost. And nobody can play as fast as he likes.
+local function Watch(one, rounds, net)
+  if one.rounds and rounds < one.rounds then
+    one.back = (one.back or 0) + 1
+  elseif one.rounds and rounds - one.rounds > (time() - (one.heard or 0)) * SPEED + SLACK then
+    one.fast = (one.fast or 0) + 1
+  end
+
+  one.heard = time()
+
+  if BN.Bell.CanRing() and (not one.rounds or rounds ~= one.rounds) then
+    one.steps = one.steps or {}
+    table.insert(one.steps, { time(), rounds, net })
+
+    if #one.steps > STEPS then
+      table.remove(one.steps, 1)
+    end
+  end
+end
+
+-- the net winnings of an account
+local function HeardNet(one, name, mark, text)
+  local a, b, c, d, e, f, g, sign = match(text or "", "^(%w+)%.(%w+)%.(%w+)%.(%w+)%.(%w+)%.(%w+)%.(%w+)%.(%w%w%w%w)$")
+
+  if not sign or #text > 60 or sign ~= Riches.Sign(name, mark .. "." .. sub(text, 1, -6)) then
+    return
+  end
+
+  Watch(one, Long(b), Long(a))
+  one.net, one.rounds, one.staked = Long(a), Long(b), Long(c)
+
+  local cup, his, known = Riches.Cup(true), Long(d) > 0 and { number = Long(d), net = Long(e), rounds = Long(f), staked = Long(g) } or nil, type(one.cup) == "table" and one.cup or nil
+
+  -- What somebody says first after the end stays. More rounds than that can only come from a clock that's wrong, or from a changed addon.
+  if his and cup and cup.number == his.number and time() > cup.til + SLACK then
+    if known and known.number == his.number and known.final then
+      known.late = known.late or his.rounds > known.rounds or nil
+      his = known
+    else
+      his.final = true
+    end
+  end
+
+  one.cup = his
+
+  if BN.PageOpen("casino") then
+    BN.Changed()
+  end
+end
+
+-- Moophisto's side: what can't be right about an account, as lines of text
+function Riches.Doubts(mark)
+  local one, list = BN.Under(Store(), "rich")[mark], {}
+  local cup = Riches.Cup(true)
+
+  if not one then
+    return list
+  end
+
+  if one.back then
+    list[#list + 1] = BN.Speak("The number of rounds has gone back %d times. An old file, or the game was ended by force after a loss.", one.back)
+  end
+
+  if one.fast then
+    list[#list + 1] = BN.Tongue("More rounds than anybody can play in that time.")
+  end
+
+  if cup and one.cup and one.cup.number == cup.number and one.cup.late then
+    list[#list + 1] = BN.Tongue("Still counted rounds after the end. They aren't in here.")
+  end
+
+  for other, his in pairs(Store().rich) do
+    if other ~= mark and his.name == one.name then
+      list[#list + 1] = BN.Tongue("This character is on the list with another saved file, too.")
+      break
+    end
+  end
+
+  return list
+end
+
+-- somebody says how much he has: the same words, what he owes, or nil when he has said nothing about that, and his net winnings
+function Riches.Heard(name, text, debt, net)
   local mark, own, best, sign, looks = match(text or "", "^(%w%w%w%w%w)%.(%w+)%.(%w+)%.(%w%w%w%w)%.?(%w*)$")
 
   if not mark or mark == Riches.Mark() or #own > 7 or #best > 7 then
@@ -312,8 +560,10 @@ function Riches.Heard(name, text, debt)
   local list = BN.Under(Store(), "rich")
   local one = list[mark] or {}
 
+  list["?" .. name] = nil
   one.name, one.own, one.best, one.at = name, Long(own), Long(best), time()
   one.debt = debt or 0
+  HeardNet(one, name, mark, net)
 
   if looks and Wardrobe.Read(looks) then
     one.looks = looks
@@ -323,20 +573,44 @@ function Riches.Heard(name, text, debt)
   list[mark] = one
 end
 
+-- Moophisto has just given somebody cowpies, so he knows what's owed before that player's own addon says it. Without a line of theirs yet they stand there under their name.
+function Riches.Given(name, debt)
+  local list = BN.Under(Store(), "rich")
+  local known = false
+
+  for mark, one in pairs(list) do
+    if one.name == name and mark ~= "?" .. name then
+      one.debt, one.at, known = debt, time(), true
+    end
+  end
+
+  if not known then
+    list["?" .. name] = { name = name, own = 0, best = 0, debt = debt, at = time() }
+  end
+
+  BN.Changed()
+end
+
 -- everybody that you've heard of, and yourself: { place, name, value, debt, looks, me }. by: one of the lists. Then your own line, also when it's far below.
 function Riches.List(by)
   local list, mine = {}, nil
   local out = Out()
 
+  local cup = Riches.Cup(true)
+
   if not Riches.IsOut() and not BN.Bell.Boss() then
-    list[1] = { name = BN.name, own = Riches.Own(), best = Riches.Best(), debt = Tokens.Debt(), looks = Wardrobe.Of(BN.name), me = true, mark = Riches.Mark() }
+    list[1] = { name = BN.name, own = Riches.Own(), best = Riches.Best(), debt = Tokens.Debt(), net = (Riches.Net()), cup = cup and (Riches.CupNet()) or 0, looks = Wardrobe.Of(BN.name), me = true,
+      mark = Riches.Mark() }
   end
 
   for mark, one in pairs(BN.Under(Store(), "rich")) do
     if time() - (one.at or 0) > KEEP then
       Store().rich[mark] = nil
     elseif not out[mark] then
-      list[#list + 1] = { name = one.name, own = one.own or 0, best = one.best or 0, debt = one.debt or 0, looks = one.looks or Wardrobe.Of(one.name), mark = mark }
+      local his = cup and type(one.cup) == "table" and one.cup.number == cup.number and one.cup or nil
+
+      list[#list + 1] = { name = one.name, own = one.own or 0, best = one.best or 0, debt = one.debt or 0, net = one.net or 0, cup = his and his.net or 0, looks = one.looks or Wardrobe.Of(one.name), mark = mark,
+        all = one, his = his }
     end
   end
 
@@ -371,7 +645,7 @@ end
 
 -- The three at the top, for the podium on the floor. As long as you know of nobody else there's no point in one.
 function Riches.Top()
-  local list = Riches.List("own")
+  local list = Riches.List("net")
 
   return #list > 2 and { list[1], list[2], list[3] } or {}
 end
@@ -381,7 +655,7 @@ local function Trim()
   local list, order = BN.Under(Store(), "rich"), {}
 
   for mark, one in pairs(list) do
-    order[#order + 1] = { mark, max(one.own or 0, one.best or 0, one.debt or 0) }
+    order[#order + 1] = { mark, max(one.own or 0, one.best or 0, one.debt or 0, one.net or 0, type(one.cup) == "table" and one.cup.net * 1000 or 0) }
   end
 
   table.sort(order, function(a, b) return a[2] > b[2] end)
@@ -397,37 +671,66 @@ local function Look()
 
   if one and one.mark ~= first then
     if first and BN.PageOpen("casino") then
-      BN.Guests.Note("cowsino", BN.Speak("%s has the most cowpies now: %s", one.name, BN.Number(one.value)))
+      BN.Guests.Note("cowsino", BN.Speak("%s has the most net winnings now: %s", one.name, BN.Number(one.value)))
     end
 
     first = one.mark
   end
 end
 
+-- Moophisto's side: he begins a contest that ends at this hour of the realm's clock, today or tomorrow. prizes: how many DP for the first three
+function Riches.StartCup(hour, prizes, done)
+  local now, minute = GetGameTime()
+  local left = (hour * 60 - now * 60 - minute) % 1440
+
+  -- in less than half an hour nobody can win anything
+  if left < 30 then
+    left = left + 1440
+  end
+
+  local til = time() + left * 60
+
+  return BN.Bell.Cup(til, ("%d.%d.%d.%d.%d.%d"):format(time(), til, prizes[1] or 0, prizes[2] or 0, prizes[3] or 0, hour), done)
+end
+
 BN.Start(function()
+  local store = Store()
+
+  -- the first time with a version that counts them
+  store.netfrom = type(store.netfrom) == "table" and store.netfrom or Sums()
+  news.debt = Tokens.Debt()
   Trim()
   MooHerd:Greet(function()
     -- only whoever has been in here
     if Casino.Ever() and BN.Switch.On("casino") then
-      news.best, news.at = Riches.Best(), GetTime()
+      news.best, news.at, news.debt = Riches.Best(), GetTime(), Tokens.Debt()
 
       return "k" .. Riches.Words(true)
     end
   end, function(sender, _, more)
-    local text, debt = match(";" .. more, ";k([%w%.]+);"), match(";" .. more, ";c(%d+);")
+    local text, debt, net = match(";" .. more, ";k([%w%.]+);"), match(";" .. more, ";c(%d+);"), match(";" .. more, ";n([%w%.]+);")
 
     if text then
-      Riches.Heard(sender, text, debt and tonumber(debt))
+      Riches.Heard(sender, text, debt and tonumber(debt), net)
     end
   end)
+  MooHerd:Greet(function()
+    if Casino.Ever() and BN.Switch.On("casino") then
+      news.net = (Riches.CupNet())
+
+      return "n" .. Riches.NetWords()
+    end
+  end, function() end)
   MooHerd:Listen("cowbig", function(rest, sender)
-    local text, debt = match(rest, "^([^;]+);(%d+);")
+    local text, debt, net = match(rest, "^([^;]+);(%d+);([^;?]*)")
 
     if text then
-      Riches.Heard(sender, Channel.Unsober(text), tonumber(debt))
+      Riches.Heard(sender, Channel.Unsober(text), tonumber(debt), Channel.Unsober(net))
     end
   end)
   BN.Every(5, function()
+    BN.Safe(Riches.CupEnds)
+    BN.Safe(Invite)
     BN.Safe(Ring)
     BN.Safe(News)
   end)

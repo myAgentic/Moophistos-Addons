@@ -162,6 +162,10 @@ function TP.SaveCells(store, whole, list)
 
   shown = store
 
+  if TP.SortSaw then
+    TP.SortSaw()
+  end
+
   for _, one in ipairs(list) do
     local at = one[1] .. ":" .. one[2]
 
@@ -199,10 +203,17 @@ function TP.SaveCells(store, whole, list)
   end)
 end
 
-local rooms = {}                        -- how many places the two of them have
+local rooms, shelves = {}, {}           -- how many places the two of them have, and the bags in them: number -> { id, size }
 
-function TP.SaveRoom(store, room)
-  rooms[store] = room
+function TP.SaveRoom(store, room, bags)
+  rooms[store], shelves[store] = room, bags
+end
+
+-- For sorting: the bags in one of the two, and what lies in them ("bag:place" -> { bag, slot, id, count, key }). nil as long as it hasn't told all of it.
+function TP.Shelves(store)
+  if full[store] and shelves[store] then
+    return shelves[store], cells[store]
+  end
 end
 
 -- which of the two the server shows right now: 0 the Extended bank, 1 the Warband bank, nil as long as it hasn't said
@@ -751,7 +762,7 @@ function TP.Fetch(want, done)
 
   table.sort(order)
 
-  if job then
+  if job or TP.Sorting() then
     return false, "One moment, something is already on its way."
   elseif not order[1] then
     return false, "There is nothing to get."

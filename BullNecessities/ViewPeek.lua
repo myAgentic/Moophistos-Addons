@@ -55,7 +55,7 @@ function Items.gear(build)
       local color = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or 1]
       local enchant = (one[2] or 0) > 0 and Gear.EnchantWords(one[2], one[1])
 
-      list[#list + 1] = { icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark", name = (color and color.hex or "|cffffffff") .. (name or Gear.Name(one) or "Item " .. one[1]) .. "|r", what = enchant or BN.Tongue(place[2]), last =
+      list[#list + 1] = { icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark", name = (color and color.hex or "|cffffffff") .. (name or Gear.Name(one[1]) or "Item " .. one[1]) .. "|r", what = enchant or BN.Tongue(place[2]), last =
         level and BN.Speak("level %d", level) or "", link = link, hover = function(tip) UI.ItemTip(tip, link or one[1]) end }
     end
   end
@@ -88,7 +88,7 @@ function Items.stats(build, _, setup)
   end
 
   if not told and count > 0 then
-    table.insert(list, 1, { name = UI.GREY .. BN.Tongue("From the items alone") .. "|r", what = BN.Speak("without gems, enchants and talents, %s", BN.Plural(count, "piece")), last = "" })
+    table.insert(list, 1, { name = UI.GREY .. BN.Tongue("From the items alone") .. "|r", what = BN.Speak("without gems, enchants and talents, %s", BN.Tongue(BN.Plural(count, "piece"))), last = "" })
   end
 
   return list, "Nobody has seen this player's gear."

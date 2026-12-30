@@ -1,9 +1,10 @@
 -- Who's in the Cowsino right now, where they stand and what they say. Everybody who opens it goes into a hidden chat channel of its own, so nobody else is bothered with who walks where, and leaves it
 -- again when it's closed. Like in the other hidden channel (Channel.lua) nothing of this ever shows up in the chat. Its lines look like this:
---   MC1 i;<how one looks>;<x>;<z>;<place>;<spot>;<debt>;<purse>;?    I've just come in. The others answer with the same behind an h. The purse: see Riches.lua
+--   MC1 i;<how one looks>;<x>;<z>;<place>;<spot>;<debt>;<purse>;<net winnings>;?    I've just come in. The others answer with the same behind an h. The purse: see Riches.lua
 --   MC1 w;<x>;<z>;<place>;<spot>;?                           I walk there
---   MC1 e;<emote>;?   MC1 m;<mood>;?   MC1 l;<how one looks>;<debt>;<purse>;?
+--   MC1 e;<emote>;?   MC1 m;<mood>;?   MC1 l;<how one looks>;<debt>;<purse>;<net winnings>;?
 --   MC1 c;<room>;<text>                                      I say something: at one of the games, or to the whole Cowsino
+--   MC1 a;<1 or 0>;?                                         my window is closed, or open again. In the lines with i and h the same number stands at the end.
 -- x and z are in tenths of a unit, see Data/Floor.lua.
 
 local _, BN = ...
@@ -16,7 +17,7 @@ local ROOM, TAG = "MooCowsino", "MC1"
 local CHANNELS = 10                     -- the game's limit
 local JOIN_AFTER = 12                   -- seconds after login, because the game brings your channels back first
 local GAP = 1.5                         -- seconds between two lines of yours
-local STAY = 45                         -- so long you stay in there after the window is closed
+local STAY = 600                        -- so long you stay in there after the window is closed, with a sign above your head. As long as you sit at a poker table you stay in any case.
 local AGAIN, GONE = 240, 640            -- seconds until you say once more that you're there, and until somebody who doesn't is forgotten
 local FAIR = 70                         -- lines a minute that are taken from one player
 local MOST = 24                         -- so many guests are shown at once
@@ -39,7 +40,7 @@ end
 local guests = {}                       -- name -> { name, letters, walker, debt, heard }
 local lines, says = {}, {}              -- what waits to be said: in this order, and what only counts in its newest form (kind -> line)
 local said = {}                         -- room -> what was said there
-local tells = { chat = {}, come = {}, go = {}, emote = {}, mood = {}, walk = {}, look = {} }
+local tells = { chat = {}, come = {}, go = {}, emote = {}, mood = {}, walk = {}, look = {}, away = {}, gone = {} }
 local senders = {}
 local open, closedAt, startedAt, tryAt, tries, inside, full = false, nil, 0, 0, 0, false, false
 local lineAt, saidAt, answerAt = 0, 0, nil
@@ -111,7 +112,7 @@ local function Mine()
   local me = Floor.Me()
   local x, z = me:Where()
 
-  return format("%s;%d;%d;%s;%d;%d;%s", Wardrobe.Of(BN.name), floor(x * 10 + 0.5), floor(z * 10 + 0.5), me.place or "-", me.spot or 0, BN.Tokens.Debt(), BN.Riches.Words())
+  return format("%s;%d;%d;%s;%d;%d;%s;%s;%d", Wardrobe.Of(BN.name), floor(x * 10 + 0.5), floor(z * 10 + 0.5), me.place or "-", me.spot or 0, BN.Tokens.Debt(), BN.Riches.Words(), BN.Riches.NetWords(), open and 0 or 1)
 end
 
 local function Queue(line)
@@ -134,7 +135,7 @@ end
 -- you look different, or owe something else
 function Guests.Look()
   if inside then
-    says.l = format("l;%s;%d;%s;?", Wardrobe.Of(BN.name), BN.Tokens.Debt(), BN.Riches.Words())
+    says.l = format("l;%s;%d;%s;%s;?", Wardrobe.Of(BN.name), BN.Tokens.Debt(), BN.Riches.Words(), BN.Riches.NetWords())
   end
 end
 
@@ -197,7 +198,7 @@ end
 
 -- somebody says that he's here
 local function Come(rest, sender)
-  local letters, x, z, place, spot, debt, purse = match(rest, "^(%w+);(%-?%d+);(%-?%d+);([%a%-]+);(%d+);(%d+);?([%w%.]*)")
+  local letters, x, z, place, spot, debt, purse, net, away = match(rest, "^(%w+);(%-?%d+);(%-?%d+);([%a%-]+);(%d+);(%d+);?([%w%.]*);?([%w%.]*);?(%d?)")
 
   if not letters or not Wardrobe.Read(letters) then
     return nil
@@ -224,12 +225,21 @@ local function Come(rest, sender)
   end
 
   one.walker.place, one.walker.spot = where, number
+  one.away = away == "1" and (one.away or GetTime()) or nil
   Wardrobe.Hear(sender, letters)
   BN.Tokens.Heard(sender, one.debt)
-  BN.Riches.Heard(sender, purse .. "." .. letters, one.debt)
+  BN.Riches.Heard(sender, purse .. "." .. letters, one.debt, net)
   Tell(new and "come" or "look", one)
 
   return new
+end
+
+-- whose window is closed. Somebody who walks around has opened it again.
+local function Away(one, away)
+  if (one.away ~= nil) ~= away then
+    one.away = away and GetTime() or nil
+    Tell("away", one)
+  end
 end
 
 local words = {}
@@ -256,7 +266,17 @@ function words.w(rest, sender)
     one.heard = GetTime()
     one.walker:Go(at and at[1] or x, at and at[2] or z, at and at[3])
     one.walker.place, one.walker.spot = where, number
+    Away(one, false)
     Tell("walk", one)
+  end
+end
+
+function words.a(rest, sender)
+  local one = guests[sender]
+
+  if one then
+    one.heard = GetTime()
+    Away(one, sub(rest, 1, 1) == "1")
   end
 end
 
@@ -280,13 +300,13 @@ end
 
 function words.l(rest, sender)
   local one = guests[sender]
-  local letters, debt, purse = match(rest, "^(%w+);(%d+);?([%w%.]*)")
+  local letters, debt, purse, net = match(rest, "^(%w+);(%d+);?([%w%.]*);?([%w%.]*)")
 
   if one and letters and Wardrobe.Read(letters) then
     one.letters, one.debt, one.heard = letters, min(tonumber(debt), 99999999), GetTime()
     Wardrobe.Hear(sender, letters)
     BN.Tokens.Heard(sender, one.debt)
-    BN.Riches.Heard(sender, purse .. "." .. letters, one.debt)
+    BN.Riches.Heard(sender, purse .. "." .. letters, one.debt, net)
     Tell("look", one)
   end
 end
@@ -306,7 +326,7 @@ function words.c(rest, sender)
 end
 
 local function Hear(text, sender, _, channel, _, _, _, _, name)
-  if not open or not Is(channel, name) or not sender or sender == "" or sender == BN.name then
+  if not (open or closedAt) or not Is(channel, name) or not sender or sender == "" or sender == BN.name then
     return
   end
 
@@ -358,24 +378,41 @@ end
 
 function Guests.Enter()
   if not open then
-    open, closedAt = true, nil
-    saidAt = 0
+    local back = closedAt and inside
 
-    if inside then
-      says.i = "i;" .. Mine() .. ";?"
+    open, closedAt = true, nil
+
+    -- only a moment away: they all still know you
+    if back then
+      says.a = "a;0;?"
+    elseif inside then
+      saidAt, says.i = 0, "i;" .. Mine() .. ";?"
     end
   end
 end
 
+-- the window has closed. The others still see you for a while, with a sign that you don't look.
 function Guests.Leave()
   if open then
     open, closedAt = false, GetTime()
-    lines, says, answerAt = {}, {}, nil
-
-    for name in pairs(guests) do
-      guests[name] = nil
-    end
+    lines, says, answerAt = {}, { a = inside and "a;1;?" or nil }, nil
   end
+end
+
+-- really gone: nobody is there any more for the next time, until they've said so again
+local function Forget()
+  closedAt, says, answerAt = nil, {}, nil
+
+  for name in pairs(guests) do
+    guests[name] = nil
+  end
+
+  Tell("gone")
+end
+
+-- since when the window is closed while you're still in there, or nil
+function Guests.Resting()
+  return not open and inside and closedAt or nil
 end
 
 local function Work()
@@ -408,10 +445,11 @@ local function Work()
     end
 
     return
-  elseif not open then
-    -- the game remembers channels, too, so after a login one is in there again
-    if now - (closedAt or startedAt) > STAY and now >= tryAt then
+  elseif not open and (not closedAt or now - closedAt > STAY and not BN.Poker.Where() or Channels() >= CHANNELS or not BN.Switch.On("casino")) then
+    -- the game remembers channels, too, so after a login one is in there again. Whoever has ten of them needs the place, and with the Cowsino switched off nobody is in there.
+    if now - (closedAt or startedAt) > 20 and now >= tryAt then
       tryAt = now + 20
+      Forget()
       LeaveChannelByName(ROOM)
     end
 
@@ -435,7 +473,7 @@ local function Work()
 
   local line
 
-  for _, kind in ipairs({ "i", "w", "l", "e", "m", "h" }) do
+  for _, kind in ipairs({ "i", "a", "w", "l", "e", "m", "h" }) do
     -- what somebody says goes out before the answers
     if kind == "e" and lines[1] then
       break

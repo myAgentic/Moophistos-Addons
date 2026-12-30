@@ -215,7 +215,42 @@ function BN.LearnedAffix(family)
         learned[one.familyId] = math.max(learned[one.familyId] or 0, tonumber(one.rank) or 0)
       end
     end
+
+    -- your other characters want to know that, too
+    local best = {}
+
+    for number, rank in pairs(learned) do
+      best[#best + 1] = rank >= TOP and number or nil
+    end
+
+    table.sort(best)
+
+    if BN.me then
+      BN.me.knows = best[1] and table.concat(best, ",") or nil
+    end
   end
 
   return learned[family]
+end
+
+local others                            -- the number of an affix -> the names of your other characters that know it at rank V
+
+function BN.KnownBy(family)
+  if not others and BN.db then
+    others = {}
+
+    for who, one in pairs(BN.db.characters) do
+      for number in string.gmatch(type(one) == "table" and one ~= BN.me and type(one.knows) == "string" and one.knows or "", "%d+") do
+        number = tonumber(number)
+        others[number] = others[number] or {}
+        others[number][#others[number] + 1] = match(who, "^[^-]+") or who
+      end
+    end
+
+    for _, list in pairs(others) do
+      table.sort(list)
+    end
+  end
+
+  return others and others[family] or {}
 end

@@ -93,13 +93,41 @@ TP.On("MAIL_INBOX_UPDATE", function()
   end
 end)
 
--- What the quests in the log want, contracts first: { name, key, need, have, coming, missing, quests = { { title, when, profession,
--- copper } }, contract, price }. Several quests can want the same thing. coming: bought, but still in the mailbox. all: also what isn't
--- worth a line. Also returns whether a part of the log is folded up, because the game doesn't tell what is in there.
-function TP.QuestItems(all)
+-- What the quests in the log want, and the profession contracts on the board, for all turn-ins that are left today, contracts first: { name, key, need, have, coming, stored, missing, steps = { how many for each
+-- turn-in }, quests = { { title, when, profession, copper, turns, open } }, contract, price }. Several quests can want the same thing. coming: bought, but still in the mailbox. stored: in your bank or
+-- Moo's Piggy Bank. all: also what isn't worth a line. mine: only what you've taken. Also returns whether a part of the log is folded up, because the game doesn't tell what is in there.
+function TP.QuestItems(all, mine)
   local board = TP.Board() or {}
   local list, byName, folded = {}, {}, false
   local bags, keys = Bags()
+  local inLog = {}
+
+  local function Item(name, have)
+    local item = byName[name]
+
+    if not item then
+      item = { name = name, key = keys[name] or TP.FindKey(name) or TP.DailyKey(name), need = 0, have = bags[name] or 0, steps = {}, quests = {} }
+      byName[name] = item
+      list[#list + 1] = item
+    end
+
+    item.have = max(item.have, have or 0)
+
+    return item
+  end
+
+  -- one contract can be turned in several times a day
+  local function Add(item, need, turns)
+    item.need = item.need + need * turns
+
+    for _ = 1, turns do
+      item.steps[#item.steps + 1] = need
+    end
+  end
+
+  local function Turns(contract)
+    return TP.opt.allturns and contract and contract.profession and max(1, contract.left) or 1
+  end
 
   for index = 1, (GetNumQuestLogEntries()) do
     local title, _, _, _, header, closed, _, _, id = GetQuestLogTitle(index)
@@ -109,6 +137,8 @@ function TP.QuestItems(all)
     else
       local contract = board[id or 0]
       local cadence = contract and contract.cadence or TP.realm.contracts[id or 0]
+
+      inLog[id or 0] = true
 
       for at = 1, GetNumQuestLeaderBoards(index) or 0 do
         local text, kind = GetQuestLogLeaderBoard(at, index)
@@ -120,28 +150,41 @@ function TP.QuestItems(all)
 
         -- without a name the game doesn't know the item yet, a moment later it does
         if name and name ~= "" then
-          local item = byName[name]
+          local item, turns = Item(name, tonumber(have)), Turns(contract)
 
-          if not item then
-            item = { name = name, key = keys[name] or TP.FindKey(name), need = 0, have = bags[name] or 0, quests = {} }
-            byName[name] = item
-            list[#list + 1] = item
+          Add(item, tonumber(need), turns)
+          item.contract = item.contract or cadence ~= nil
+
+          if cadence then
+            TP.LearnAmount(name, need)
           end
 
-          item.need, item.have = item.need + tonumber(need), max(item.have, tonumber(have))
-          item.contract = item.contract or cadence ~= nil
           item.quests[#item.quests + 1] = { title = title, when = CADENCE[cadence or ""] or "Quest", profession = contract
-            and contract.profession, copper = contract and contract.copper or 0 }
+            and contract.profession, copper = (contract and contract.copper or 0) * turns, turns = turns }
         end
       end
+    end
+  end
+
+  -- those that are still on the board
+  for id, contract in pairs(TP.opt.allturns and not mine and board or {}) do
+    if contract.profession and contract.asks and contract.left > 0 and not inLog[id] and not contract.taken and not contract.done then
+      local item = Item(contract.asks)
+
+      Add(item, contract.amount, contract.left)
+      item.contract = true
+      item.quests[#item.quests + 1] = { title = contract.title, when = CADENCE[contract.cadence] or "Quest", profession = true, copper = contract.copper * contract.left, turns = contract.left, open = true }
     end
   end
 
   for index = #list, 1, -1 do
     local item = list[index]
 
-    item.coming = Coming(item.name, bags[item.name] or 0)
-    item.missing = max(0, item.need - item.have - item.coming)
+    local _, stored = TP.Have(item.key and TP.Id(item.key) or 0)
+
+    item.coming, item.stored = Coming(item.name, bags[item.name] or 0), item.contract and stored or 0
+    item.missing = max(0, item.need - item.have - item.coming - item.stored)
+    table.sort(item.steps)
     item.price = item.key and TP.Price(item.key)
 
     -- Other quests often want things that nobody can sell. Those only show up when somebody does.
@@ -159,6 +202,24 @@ function TP.QuestItems(all)
   end)
 
   return list, folded
+end
+
+-- How many pieces it makes sense to buy when so many are for sale: as many as fill whole turn-ins, because 8 of 10 are good for nothing. Returns that, and how many are missing for the next turn-in.
+function TP.WholeTurns(item, there)
+  local own = item.have + item.coming + item.stored
+  local sum, reach, after = 0, 0, nil
+
+  for _, step in ipairs(item.steps) do
+    sum = sum + step
+
+    if sum <= own + there then
+      reach = sum
+    elseif not after then
+      after = sum
+    end
+  end
+
+  return max(0, reach - own), after and after - own or nil
 end
 
 -- profession contracts that are on the board, but not taken yet
@@ -190,18 +251,12 @@ function TP.CheckQuestItems(again)
 
   local now, names = GetTime(), {}
 
-  for index = 1, (GetNumQuestLogEntries()) do
-    local _, _, _, _, header = GetQuestLogTitle(index)
+  for _, item in ipairs((TP.QuestItems(true))) do
+    local name = item.missing > 0 and item.name
+    local price = name and TP.realm.wares[name] and TP.Price(TP.realm.wares[name])
 
-    for at = 1, not header and GetNumQuestLeaderBoards(index) or 0 do
-      local text, kind, done = GetQuestLogLeaderBoard(at, index)
-      local name = kind == "item" and not done and match(text or "", "^%s*(.-)%s*:%s*%d+%s*/%s*%d+")
-      local price = name and TP.realm.wares[name] and TP.Price(TP.realm.wares[name])
-
-      if name and name ~= "" and now - (nobody[name] or skip[name] or -FRESH) >= FRESH
-        and (again or not price or time() - price.when > FRESH) then
-        names[#names + 1] = name
-      end
+    if name and now - (nobody[name] or skip[name] or -FRESH) >= FRESH and (again or not price or time() - price.when > FRESH) then
+      names[#names + 1] = name
     end
   end
 

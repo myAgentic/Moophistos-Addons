@@ -195,12 +195,33 @@ function Torment.Command(text)
   end
 end
 
--- The dungeon finder has a Torment of its own. Somebody picks it once, and from then on every dungeon is on that one. Here it follows yours, up to XXX, which is as far as the finder goes.
--- Whoever picks another one in the finder keeps it until his own one changes.
+-- The dungeon finder and the raid finder have a Torment of their own. In the first one somebody picks it once, and from then on every dungeon is on that one. The second one begins on Normal at
+-- every login. Here both follow yours, up to XXX, which is as far as they go. One that you pick in their window yourself counts as long as that window is open, for the queue that you
+-- start with it, and a minute after.
 
 local BUSY = { queued = true, proposal = true, rolecheck = true, listed = true }  -- then it can't be changed
 local SETTLES, RETRY = 4, 300           -- seconds for the server's answer, and until it's asked again after a no
-local asked                             -- what the finder has been told: { tier, at, no = it doesn't want to }
+local STAYS = 60                        -- seconds that your own pick outlives the window and the queue
+local asked                             -- what the dungeon finder has been told: { tier, at, no = it doesn't want to }
+local rows = {}                         -- dungeon, raid = the row with the arrows there: { wants, pick = what a click on an arrow does }
+local own = {}                          -- dungeon, raid = what you've picked there yourself: { tier, since, at = it still counted then, yours = your own Torment at that moment }
+
+local function Picked(kind, tier)
+  own[kind] = tier ~= Torment.Now() and { tier = tier, since = GetTime(), at = GetTime(), yours = Torment.Now() } or nil
+end
+
+-- does your own pick still count?
+local function Still(kind, busy)
+  local one = own[kind]
+
+  if not one then
+    return
+  elseif one.yours ~= Torment.Now() or GetTime() - one.at > STAYS then
+    own[kind] = nil
+  elseif busy or _G.LFDParentFrame and _G.LFDParentFrame:IsVisible() then
+    one.at = GetTime()
+  end
+end
 
 -- the tier that dungeons should be on, or nil when nobody knows, or you don't want that
 function Torment.Goal()
@@ -210,9 +231,7 @@ function Torment.Goal()
     return nil
   end
 
-  local own = BN.me.findown             -- { the tier that you've picked in the finder, your own one at that moment }
-
-  return max(1, min(type(own) == "table" and own[2] == now and tonumber(own[1]) or now, most))
+  return max(1, min(own.dungeon and own.dungeon.tier or now, most))
 end
 
 -- is the finder on the right one, and do you know about it?
@@ -226,6 +245,9 @@ function Torment.Fit()
 
   if not goal or Torment.Fits() or BUSY[GetLFGMode() or ""] then
     return true
+  elseif own.dungeon then
+    -- Ebonhold's window sends that one itself, as soon as you've stopped clicking
+    return GetTime() - own.dungeon.since > SETTLES
   elseif asked and asked.tier == goal and GetTime() - asked.at < RETRY then
     return asked.no or GetTime() - asked.at > SETTLES
   end
@@ -242,7 +264,7 @@ function Torment.Fit()
   return false
 end
 
--- The finder's answer: the tier that it's on now, or nil when it said no. What nobody has asked for in here has been picked by hand.
+-- The finder's answer: the tier that it's on now, or nil when it said no. What nobody has asked for in here has been picked by hand, in Ebonhold's window or in one of another addon.
 function Torment.Told(tier)
   if not tier then
     if asked then
@@ -250,8 +272,56 @@ function Torment.Told(tier)
     end
   elseif asked and asked.tier == tier and GetTime() - asked.at < RETRY then
     asked = nil
-  else
-    BN.me.findown = tier ~= Torment.Now() and { tier, Torment.Now() } or nil
+  elseif not own.dungeon or own.dungeon.tier ~= tier then
+    Picked("dungeon", tier)
+  end
+end
+
+-- The raid finder's Torment is only a number in its own window, and it goes to the server with your click on Find Group. So it's picked there, the way an arrow would do it. While you wait for a
+-- raid or are in one of the finder's, it stays: that number also says for which raid others are looked for.
+local function FitRaids()
+  local row, now = rows.raid, Torment.Now()
+
+  if not row or not now or own.raid or not BN.opt.findlevel or (BN.RaidQueue() or 0) ~= 0 or not BN.Call(row.wants.CanStep) then
+    return
+  end
+
+  local goal = max(1, min(now, tonumber((BN.Call(row.wants.ShiftMax))) or now, tonumber((BN.Call(row.wants.GetMax))) or now))
+
+  if BN.Call(row.wants.GetCurrent) ~= goal then
+    BN.Call(row.pick, goal)
+  end
+end
+
+local function FitAll()
+  Still("dungeon", BUSY[GetLFGMode() or ""])
+  Still("raid", (BN.RaidQueue() or 0) ~= 0)
+
+  if not IsInInstance() then
+    Torment.Fit()
+    FitRaids()
+  end
+end
+
+-- the row in Ebonhold's own window for dungeons or raids: a click on its arrows, or in our list, is your own pick
+local function Notice(parent, wants)
+  local name = type(parent) == "table" and parent.GetName and parent:GetName() or ""
+  local kind = string.find(name, "RaidFinder") and "raid" or string.find(name, "LFD") and "dungeon"
+
+  if not kind or type(wants) ~= "table" or type(wants.OnSelect) ~= "function" then
+    return
+  end
+
+  local pick = wants.OnSelect
+
+  rows[kind] = { wants = wants, pick = pick }
+  wants.OnSelect = function(tier, ...)
+    -- one that isn't open to you can only be looked at. In the raid finder it stays there meanwhile.
+    if kind == "raid" or not wants.IsLocked or not BN.Call(wants.IsLocked, tier) then
+      Picked(kind, tier)
+    end
+
+    return pick(tier, ...)
   end
 end
 
@@ -389,6 +459,8 @@ function Torment.Dress()
 
   maker.moo = true
   maker.Create = function(parent, wants, ...)
+    BN.Safe(Notice, parent, wants)
+
     local frame = create(parent, wants, ...)
 
     BN.Safe(Attach, frame, wants)
@@ -418,9 +490,7 @@ BN.Start(function()
       BN.Changed()
     end
 
-    if not IsInInstance() then
-      Torment.Fit()
-    end
+    FitAll()
 
     if not waits then
       return

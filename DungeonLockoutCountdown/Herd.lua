@@ -1027,7 +1027,7 @@ local function Speak(text)
 end
 
 local function Label(parent, font, x, y, width, text)
-  local label = parent:CreateFontString(nil, "OVERLAY", font)
+  local label = MooSize.Text(parent, font)
 
   label:SetPoint("TOPLEFT", x, y)
   label:SetWidth(width)
@@ -1470,7 +1470,7 @@ local function Link(parent, text, color, run, title, words)
   local link = CreateFrame("Button", nil, parent)
 
   link:SetHeight(14)
-  link.label = link:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  link.label = MooSize.Text(link, "GameFontHighlightSmall")
   link.label:SetPoint("LEFT")
   link.color = color
   link:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -1513,7 +1513,7 @@ local function Alert(parent)
   alert.sign:SetWidth(15)
   alert.sign:SetHeight(15)
   alert.sign:SetPoint("LEFT")
-  alert.label = alert:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  alert.label = MooSize.Text(alert, "GameFontNormalSmall")
   alert.label:SetPoint("LEFT", 17, 0)
   alert.list = {}
   alert:SetScript("OnClick", function() herd:Update() end)
