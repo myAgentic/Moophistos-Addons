@@ -205,12 +205,10 @@ local function Theirs(id)
   end
 
   local bosses = Drops(id)
-  local hints, tome = BN.Part("PerkDropSources"), BN.Part("PerkDatabase", id - OFFSET)
+  local hints = BN.Part("PerkDropSources")
   local hint = type(hints) == "table" and hints[id - OFFSET]
 
-  tome = type(tome) == "table" and tome.isTome
-
-  if not bosses[1] and type(hint) ~= "string" and not tome then
+  if not bosses[1] and type(hint) ~= "string" then
     return nil
   end
 
@@ -227,8 +225,6 @@ local function Theirs(id)
   if type(hint) == "string" then
     thing.hint = gsub(gsub(hint, "^Can be found ", ""), "%.$", "")
     thing.places = Foes(hint) or {}
-  elseif not bosses[1] then
-    thing.words = "Nobody has written down where this one drops. Other players may sell it at the auction house, or on the Player market in Moophisto's Tradesman Panel."
   end
 
   -- a name that isn't known yet comes with the next look
@@ -279,62 +275,6 @@ function Farm.Named(name)
   return thing and Farm.Thing(thing.id) or nil
 end
 
--- The tomes in three groups: what the build that you follow still needs, what your class can use, and the rest. An Echo that comes without a tome isn't in them.
-local shelf, shelfFrom                  -- the last two groups, and the data that they're made of
-
-local function Tome(id, name, group, echo)
-  group.things[#group.things + 1] = { id = id + OFFSET, name = "Tome of Echo: " .. name, short = lower(name), group = group, echo = echo }
-end
-
-local function Named(a, b)
-  return a.short < b.short
-end
-
-local function Tomes()
-  local data, build = BN.Part("PerkDatabase"), BN.Build()
-
-  if type(data) ~= "table" then
-    return {}
-  end
-
-  if shelfFrom ~= data or not shelf[1].things[1] then
-    local mine, rest, seen = { key = "tomeclass", title = "Tomes for your class", things = {} }, { key = "tomes", title = "Tomes of other classes", things = {} }, {}
-
-    for _, echo in ipairs(BN.Echoes.All().list) do
-      if echo.tome then
-        local id = BN.Echoes.TomeOf(echo)
-
-        seen[id] = true
-        Tome(id, echo.name, mine, echo)
-      end
-    end
-
-    for id, one in pairs(data) do
-      local name = type(one) == "table" and one.isTome and not one.disabled and not seen[id] and GetSpellInfo(id)
-
-      if name then
-        Tome(id, name, rest)
-      end
-    end
-
-    table.sort(mine.things, Named)
-    table.sort(rest.things, Named)
-    shelf, shelfFrom = { mine, rest }, data
-  end
-
-  local wanted = { key = "tomebuild", title = "Tomes your build needs", things = {} }
-
-  for _, wish in ipairs(build and build.class == BN.class and build.echoes or {}) do
-    local echo = BN.Echoes.Echo(wish.g)
-
-    if echo and echo.tome and not BN.Echoes.Unlocked(echo) then
-      Tome(BN.Echoes.TomeOf(echo), echo.name, wanted, echo)
-    end
-  end
-
-  return { wanted, shelf[1], shelf[2] }
-end
-
 local own
 
 -- the groups for the page: { key, title, things }. The first one is what you need right now, the last one is Ebonhold's own.
@@ -364,9 +304,9 @@ function Farm.Groups()
 
   local list = {}
 
-  for _, from in ipairs({ groups, Tomes(), BN.Drops.Groups() }) do
+  for _, from in ipairs({ groups, BN.Drops.Groups() }) do
     for _, group in ipairs(from) do
-      list[#list + 1] = group.things[1] and group or nil
+      list[#list + 1] = group
     end
   end
 
@@ -385,8 +325,19 @@ function Farm.Search(text)
     end
   end
 
-  -- every tome begins with the same words, so it's sorted by what comes after them
-  table.sort(list, function(a, b) return (a.short or lower(a.name)) < (b.short or lower(b.name)) end)
+  if #words >= 3 then
+    for echo, entry in pairs(BN.Part("PerkDatabase") or {}) do
+      if type(entry) == "table" and entry.isTome and #list < 60 then
+        local name = GetSpellInfo(echo)
+
+        if name and find("tome of echo: " .. lower(name), words, 1, true) and Theirs(echo + OFFSET) then
+          list[#list + 1] = { id = echo + OFFSET, name = "Tome of Echo: " .. name }
+        end
+      end
+    end
+  end
+
+  table.sort(list, function(a, b) return a.name < b.name end)
 
   return list
 end

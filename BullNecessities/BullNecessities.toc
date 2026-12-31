@@ -4,7 +4,7 @@
 ## Author: Moophisto
 ## X-Contributors: Alandessa
 ## Version: 1.5.13
-## X-List: 8ae62b65
+## X-List: b35d72c7
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -32,7 +32,6 @@ Data\Spelling.lua
 Data\Dolls.lua
 Data\Floor.lua
 Size.lua
-Long.lua
 Yours.lua
 Herd.lua
 Report.lua
@@ -71,8 +70,6 @@ Dust.lua
 Farm.lua
 Lead.lua
 Portals.lua
-Data\Hordes.lua
-Hordes.lua
 Nodes.lua
 Tracks.lua
 Stats.lua

@@ -3,7 +3,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local find, floor, format, lower = string.find, math.floor, string.format, string.lower
+local find, floor, format, gmatch, gsub, lower, match = string.find, math.floor, string.format, string.gmatch, string.gsub, string.lower, string.match
 
 local function Rating(index)
   return function() return BN.Number(GetCombatRating(index) or 0) end
@@ -144,20 +144,185 @@ function BN.TipLines(fill)
   return lines, red
 end
 
--- what a spell does, in the game's own words
-function BN.SpellText(id)
-  if texts[id] then
-    return texts[id]
+-- Numbers in Ebonhold's texts
+
+-- Where a number depends on you Ebonhold's texts only have the sum: "@flat24@" is 24 for each one that you have, "@sp0.1+ap0.05@" a tenth of your spell power and a twentieth of your attack power, "@base15+sp0.04@"
+-- never less than 15, "@armor0.05LOWERintellect1.5@" the smaller one of the two, and "@ppm3@" only says how often it happens. Its own windows work that out. The game's tooltips show it as it is.
+local function Fighting(which)
+  local base, more, less = UnitAttackPower("player")
+
+  if which == "power" then
+    return base + more + less
   end
 
-  local all = table.concat(BN.TipLines(function(tip) tip:SetHyperlink("spell:" .. id) end), " ", 2)
+  -- the average of a hit: main hand, off hand, or ranged
+  local low, high, lowOff, highOff = UnitDamage("player")
 
-  -- the game may not know the text yet
-  if all ~= "" then
+  if which == "off" then
+    low, high = lowOff, highOff
+  elseif which == "ranged" then
+    low, high = select(2, UnitRangedDamage("player"))
+  end
+
+  return ((low or 0) + (high or 0)) / 2
+end
+
+local function Attribute(index)
+  return function() return (select(2, UnitStat("player", index))) end
+end
+
+local SOURCES = {
+  sp = function() return GetSpellBonusDamage(2) end,
+  ap = function() return Fighting("power") end,
+  str = Attribute(1), agi = Attribute(2), stamina = Attribute(3), int = Attribute(4), spi = Attribute(5),
+  armor = function() return (select(2, UnitArmor("player"))) end,
+  lvl = function() return UnitLevel("player") end,
+  critrating = function() return math.max(GetCombatRating(9) or 0, GetCombatRating(10) or 0, GetCombatRating(11) or 0) end,
+  wep = function() return Fighting("main") end,
+  owep = function() return Fighting("off") end,
+  rwep = function() return Fighting("ranged") end,
+}
+local ALSO = { strength = "str", agility = "agi", stam = "stamina", intellect = "int", spirit = "spi", spellpower = "sp", attackpower = "ap", level = "lvl", crit = "critrating" }
+local FORMULA = "@([%a%d%.%+ ]-)@"
+local NUMBER = "|cff7df08a"
+local WHOLE = 10                        -- from here on nobody needs what comes after the point
+
+-- one part of a sum, for so many of it. nil when nobody knows what it means.
+local function Part(word, much, count)
+  word, much = ALSO[word] or word, tonumber(much)
+
+  if not much then
+    return nil
+  elseif word == "flat" then
+    return much * count
+  elseif not SOURCES[word] then
+    return nil
+  end
+
+  local yours = SOURCES[word]() or 0
+
+  if match(word, "wep$") then
+    return floor(yours * much / 100 * count + 0.5)
+  elseif word == "critrating" then
+    -- only whole steps count: 0.0066 is one for every 150
+    local step = much > 0 and floor(1 / much / 5 + 0.5) * 5 or 0
+
+    return step > 0 and floor(yours / step) * count or 0
+  end
+
+  return yours * much * count
+end
+
+local function Sum(formula, count)
+  local sum, least = 0, nil
+
+  for part in gmatch(gsub(lower(formula), "%s", ""), "[^+]+") do
+    local word, much = match(part, "^(%a+)([%d%.]+)$")
+    local one, first, other, second = match(part, "^(%a+)([%d%.]+)lower(%a+)([%d%.]+)$")
+    local this
+
+    if word == "base" then
+      this, least = 0, math.max(least or 0, tonumber(much) or 0)
+    elseif word then
+      this = Part(word, much, count)
+    elseif one then
+      local a, b = Part(one, first, count), Part(other, second, count)
+
+      this = a and b and math.min(a, b)
+    else
+      this = tonumber(part)
+    end
+
+    if not this then
+      return nil
+    end
+
+    sum = sum + this
+  end
+
+  return least and math.max(least, sum) or sum
+end
+
+local function Shown(sum)
+  return sum >= WHOLE and tostring(floor(sum)) or (gsub(gsub(format("%.2f", sum), "0+$", ""), "%.$", ""))
+end
+
+-- A text with its numbers, for so many of it that you have. plain: without a color
+function BN.Numbers(text, count, plain)
+  if type(text) ~= "string" or not find(text, "@", 1, true) then
+    return text
+  end
+
+  local gone = false
+
+  text = gsub(text, FORMULA, function(formula)
+    if match(lower(formula), "^%s*ppm") then
+      gone = true
+      return ""
+    end
+
+    local sum = Sum(formula, count or 1)
+
+    return sum and (plain and Shown(sum) or NUMBER .. Shown(sum) .. "|r") or nil
+  end)
+
+  -- "a chance @ppm3@ to" would have two blanks now
+  return gone and gsub(gsub(text, "  +", " "), " ([,%.;:])", "%1") .. "" or text
+end
+
+local function Raw(id)
+  if not texts[id] then
+    local all = table.concat(BN.TipLines(function(tip) tip:SetHyperlink("spell:" .. id) end), " ", 2)
+
+    -- the game may not know the text yet
+    if all == "" then
+      return all
+    end
+
     texts[id] = all
   end
 
-  return all
+  return texts[id]
+end
+
+-- what a spell does, in the game's own words. count: for so many of it
+function BN.SpellText(id, count)
+  return BN.Numbers(Raw(id), count, true)
+end
+
+-- What all that you have of it come to together: "96%", "120 and 30", or nil when it's the same as for one
+function BN.Together(id, count)
+  local list, more = {}, false
+
+  for formula, percent in gmatch(Raw(id), FORMULA .. "(%%?)") do
+    local one, all = Sum(formula, 1), Sum(formula, count)
+
+    if one and all then
+      list[#list + 1], more = Shown(all) .. percent, more or all ~= one
+    end
+  end
+
+  return more and table.concat(list, BN.Tongue(" and ")) or nil
+end
+
+-- The same in a tooltip that the game has filled
+function BN.TipNumbers(tooltip)
+  local name, changed = tooltip:GetName(), false
+
+  for index = 2, name and tooltip:NumLines() or 0 do
+    local line = _G[name .. "TextLeft" .. index]
+    local text = line and line:GetText()
+    local now = text and BN.Numbers(text)
+
+    if now ~= text then
+      line:SetText(now)
+      changed = true
+    end
+  end
+
+  if changed then
+    tooltip:Show()
+  end
 end
 
 -- Armor: key, name, and its place in the game's own list, which is in the game's language
@@ -359,7 +524,9 @@ local after = CreateFrame("Frame")
 after:Hide()
 
 for _, tooltip in ipairs({ GameTooltip, ItemRefTooltip }) do
+  tooltip:HookScript("OnTooltipSetSpell", function(self) BN.Safe(BN.TipNumbers, self) end)
   tooltip:HookScript("OnTooltipSetItem", function(self)
+    BN.Safe(BN.TipNumbers, self)
     BN.Safe(OnItem, self)
     after:Show()
   end)

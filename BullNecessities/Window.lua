@@ -208,8 +208,6 @@ local function Explain(window, page)
   UI.Show(card, bad)
 end
 
-local Stretch
-
 local function Draw()
   for key, window in pairs(rooms) do
     local page = pages[window.page]
@@ -230,14 +228,6 @@ local function Draw()
       window.wheel:Look(window.page == "settings" and "on" or "quiet")
 
       page.broken = page.refresh and not BN.Safe(page.refresh) or false
-
-      -- what a page has only made now takes part in a longer window, too, and a page can get its first list later than itself
-      if window.extra > 0 and not page.long then
-        MooLong.Fresh(page.frame)
-      elseif not window.longer:IsShown() and GetTime() - (window.asked or 0) > 1 then
-        window.asked = GetTime()
-        BN.Safe(Stretch, window)
-      end
 
       if page.failed or page.broken then
         window.note:SetText(UI.EMBER .. BN.Tongue("Something is missing here. \"Ideas or bugs?\" says what.") .. "|r")
@@ -276,50 +266,6 @@ local function Seat(page, window)
   page.frame:Show()
 end
 
--- Longer windows: the tab under each of them makes its lists longer, see Long.lua. A page without a list has none, and in its window everything is as high as always.
-
--- how much longer it could be, with its upper edge there
-local function Depth(window, top)
-  return math.max(0, top - window.high - 14)
-end
-
-function Stretch(window, extra)
-  local page = pages[window.page]
-
-  if not page or not page.frame or page.failed then
-    return
-  end
-
-  extra = math.max(0, math.min(extra or tonumber(BN.Place("long_" .. window.place)) or 0, Depth(window, UIParent:GetHeight() / MooSize.K(window))))
-
-  -- whispers fit themselves into their room
-  local can = page.long and page.long(extra) or not page.long and MooLong.Set(page.frame, extra)
-
-  UI.Show(window.longer, can)
-  extra = can and extra or 0
-
-  if extra == window.extra then
-    return
-  end
-
-  local left, top = window:GetLeft(), window:GetTop()
-
-  window.extra, window.full[2] = extra, window.high + extra
-  window.body:SetHeight(window.high + extra)
-
-  -- it hangs down from its upper edge
-  if not window.folded then
-    window:SetHeight(window.high + extra)
-
-    if left then
-      window:ClearAllPoints()
-      window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-    end
-
-    window:Paper()
-  end
-end
-
 -- puts a page into a window. It leaves the one that it was in, and that one closes.
 local function Enter(window, name, more)
   local page = pages[name] or pages[window.page]
@@ -356,8 +302,6 @@ local function Enter(window, name, more)
     BN.Safe(page.show, more)
   end
 
-  BN.Safe(Stretch, window)
-  window.asked = nil
   BN.Changed()
   -- the first time somebody sees a page
   BN.After(1.5, function()
@@ -420,7 +364,7 @@ function BN.PlaceWindow(x, y)
 
     window:Fold(false)
     window:ClearAllPoints()
-    window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / k, y / k - window.extra / 2)
+    window:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x / k, y / k)
 
     if window.face then
       window.face:Fit()
@@ -459,9 +403,7 @@ function BN.ResetWindow(name)
 
   if window then
     BN.SetPlace("big_" .. window.place, nil)
-    BN.SetPlace("long_" .. window.place, nil)
     BN.SetPlace(window.place, nil)
-    Stretch(window, 0)
     window:SetAlpha(1)
     MooSize.Refresh()
     UI.Place(window, window.place, 0, 16)
@@ -679,7 +621,6 @@ function Make(key)
   end
 
   window.key, window.left, window.place = key, all and LEFT or SIDE, place
-  window.high, window.extra = high, 0
   window:SetWidth(wide)
   window:SetHeight(high)
 
@@ -786,8 +727,6 @@ function Make(key)
     window.face = UI.Face(window, 320, -10, "Click me, and I explain how everything works.", function() BN.ShowGuide() end)
     MakeDoors(body)
     window.less = UI.Button(body, "One module at a time", 10, 16 - HEIGHT, MENU, function() BN.SetOverview(false, window) end, "quiet", 13)
-    window.less:ClearAllPoints()
-    window.less:SetPoint("TOPLEFT", body, "BOTTOMLEFT", 10, 16)
     UI.Tip(window.less, "One module at a time", "Every module gets a simple window of its own, without this menu. The small bar opens them, and several can be open at once.")
   else
     at = at - 6 - ALL
@@ -797,14 +736,12 @@ function Make(key)
 
   -- how many use this, and how to reach Moophisto
   window.footer = MooHerd:Footer(body, "B")
-  window.footer:SetPoint("TOPLEFT", body, "BOTTOMLEFT", window.left, 15)
+  window.footer:SetPoint("TOPLEFT", window.left, 15 - high)
   -- the corner that makes the window bigger needs some room, too
   window.footer:SetWidth(wide - window.left - SIDE - 9)
   -- what a page says about itself, between the two
   window.note = UI.Line(body, "GameFontHighlightSmall", window.left + 190, 14 - high, wide - window.left - SIDE - 390, "CENTER")
   window.note:SetTextColor(0.8, 0.74, 0.8)
-  window.note:ClearAllPoints()
-  window.note:SetPoint("TOPLEFT", body, "BOTTOMLEFT", window.left + 190, 14)
 
   local close = UI.Button(window, "", 0, 0, 22, function()
     window.byHand = GetTime()
@@ -814,15 +751,10 @@ function Make(key)
   UI.Corner(close, -14, -9)
   UI.Tip(close, "Close")
   UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
-
-  function window:Paper()
-    map:SetWidth(self:GetWidth())
-    map:SetHeight(self:GetHeight())
-    map:SetTexCoord(0, math.min(1, self:GetWidth() / 1024), 0, math.min(1, self:GetHeight() / 512))
-  end
-
   UI.Fold(window, FOLDED, BAR, -40, -9, 22, function(folded)
-    window:Paper()
+    map:SetWidth(window:GetWidth())
+    map:SetHeight(window:GetHeight())
+    map:SetTexCoord(0, math.min(1, window:GetWidth() / 1024), 0, math.min(1, window:GetHeight() / 512))
 
     if window.face then
       UI.Show(window.face, not folded)
@@ -832,14 +764,6 @@ function Make(key)
       window.face:Fit()
     end
   end)
-  MooLong.Tab(window, body, { speak = BN.Tongue, get = function() return window.extra end, put = function(extra)
-    Stretch(window, extra)
-    BN.Changed()
-  end, keep = function()
-    BN.SetPlace("long_" .. place, window.extra > 0 and BN.Round(window.extra) or nil)
-    UI.Keep(window, place)
-  end, step = function() return MooLong.Step(pages[window.page].frame) end, room = function() return Depth(window, window:GetTop()) end })
-  window.longer:Hide()
   window.page = page and key or last
   window:Hide()
 

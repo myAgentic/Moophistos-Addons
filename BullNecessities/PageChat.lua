@@ -1167,7 +1167,6 @@ function BN.ChatView(frame, w, h, most)
 
   local side = UI.Box(frame, 0, 0, SIDE, 40)
 
-  side.box = nil                        -- the talk makes room for itself, see page.long
   view.side = side
   view.list = UI.List(side, 1, -1, SIDE - 2, floor(((most or h) - 26) / ROW), ROW, function(row)
     row.name = UI.Line(row, "GameFontHighlight", 6, -3, SIDE - 34)
@@ -1382,11 +1381,7 @@ function BN.ChatView(frame, w, h, most)
     At(self.find, 0, -top)
     At(side, 0, -top - 24)
     side:SetHeight(high - top - 24)
-
-    local rows = floor((high - top - 26) / ROW)
-
-    self.list:Rows(rows)
-    self.list:More(rows - self.list.base)
+    self.list:Rows(floor((high - top - 26) / ROW))
     At(self.title, x + 2, -top - 2)
     self.title:SetWidth(max(40, rest - 215))
     At(self.alts, x + rest - 207, -top)
@@ -1907,8 +1902,6 @@ function page.build(frame)
     ticks[#ticks + 1] = { tick, one[1] }
   end
 
-  page.view.list.still = true
-
   local small
 
   small = UI.Button(frame, "Small window", BN.WIDE - 100, -high - 8, 100, function()
@@ -1938,8 +1931,7 @@ function page.build(frame)
   tick = UI.Tick(frame, "Fix my typos while I write", 2, -high - 67, 262, function(on) BN.opt.typos = on end)
   UI.Tip(tick, "Fix my typos while I write", "In the line of Moo Chat, in English. Names, links, commands and the talk of the game stay as they are. Backspace right after it brings your own word back.")
   ticks[#ticks + 1] = { tick, "typos" }
-  page.away = UI.Line(frame, "GameFontHighlightSmall", 282, -high - 71, 170)
-  page.away:SetText("When somebody isn't online")
+  UI.Line(frame, "GameFontHighlightSmall", 282, -high - 71, 170):SetText("When somebody isn't online")
   page.offline = UI.Drop(frame, 430, -high - 67, BN.WIDE - 430, { { "ask", "Ask me", "It asks whether your message should go out as soon as the player is back, or another one." }, { "keep",
     "Send it when they're back", "Your message waits, and goes out by itself as soon as the player is online." }, { "never", "Do nothing", "Like in the game: the message is lost." } }, function() return
     BN.opt.offline end, function(value) BN.opt.offline = value end, 19)
@@ -1949,27 +1941,6 @@ function page.build(frame)
   tick = UI.Tick(frame, "In the game's own chat, too", 282, -high - 86, 262, function(on) BN.Emojis.Switch("emojisgame", on) end)
   UI.Tip(tick, "In the game's own chat, too", "For what's said from now on.")
   ticks[#ticks + 1] = { tick, "emojisgame" }
-end
-
--- A longer window has more of the talk in it, and what lies below that moves down.
-function page.long(extra)
-  local low = { page.small, page.away, page.offline }
-
-  for _, one in ipairs(ticks) do
-    low[#low + 1] = one[1]
-  end
-
-  for _, piece in ipairs(low) do
-    local point, _, _, x, y = piece:GetPoint(1)
-
-    piece.usual = piece.usual or y
-    piece:ClearAllPoints()
-    piece:SetPoint(point, x, piece.usual - extra)
-  end
-
-  page.view:Fit(BN.WIDE, BN.HIGH - 107 + extra)
-
-  return true
 end
 
 -- draws all lines again, because they look different now

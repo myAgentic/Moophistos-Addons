@@ -18,8 +18,6 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
   grid:SetWidth(width)
   grid:SetHeight(rows * height)
   grid.items, grid.first, grid.tiles, grid.columns = {}, 1, {}, columns
-  -- so many lines by itself, and a longer window adds some, see Long.lua
-  grid.base, grid.count, grid.high = rows, rows, height
   grid.empty = UI.Label(grid, "GameFontHighlightSmall", 40, -30, width - 80, "CENTER")
   grid.empty:SetTextColor(0.7, 0.65, 0.72)
 
@@ -44,7 +42,7 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
 
   local function Draw()
     for index, tile in ipairs(grid.tiles) do
-      local item = index <= columns * rows and grid.items[(grid.first - 1) * columns + index] or nil
+      local item = grid.items[(grid.first - 1) * columns + index]
 
       tile.item = item
       UI.Show(tile, item)
@@ -58,7 +56,7 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
     UI.Show(bar, Last() > 1)
   end
 
-  local function Tile(index)
+  for index = 1, columns * rows do
     local tile = CreateFrame("Button", nil, grid)
     local column, row = (index - 1) % columns, floor((index - 1) / columns)
 
@@ -78,10 +76,6 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
     grid.tiles[index] = tile
   end
 
-  for index = 1, columns * rows do
-    Tile(index)
-  end
-
   bar:SetScript("OnValueChanged", function(_, value)
     local first = floor(value + 0.5)
 
@@ -92,22 +86,6 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
   end)
   grid:EnableMouseWheel(true)
   grid:SetScript("OnMouseWheel", function(_, turn) bar:SetValue(max(1, min(Last(), grid.first - turn))) end)
-
-  -- so many lines more than it was made with
-  function grid:More(lines)
-    if rows ~= self.base + max(0, lines) then
-      rows = self.base + max(0, lines)
-      self.count = rows
-
-      for index = #self.tiles + 1, columns * rows do
-        Tile(index)
-      end
-
-      self:SetHeight(rows * height)
-      bar:SetHeight(rows * height - 2)
-      self:Set(self.items, self.empty:GetText())
-    end
-  end
 
   -- shows these. The place in the list stays as long as it is one. empty: what it says when there's nothing
   function grid:Set(items, empty, fromStart)

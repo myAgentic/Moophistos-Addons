@@ -71,6 +71,7 @@ local function Tip(button)
 
   if spell then
     GameTooltip:SetHyperlink("spell:" .. spell)
+    BN.TipNumbers(GameTooltip)
   else
     GameTooltip:SetText(name, 1, 0.82, 0.4)
   end

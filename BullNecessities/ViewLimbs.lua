@@ -117,8 +117,6 @@ function UI.Limbs(parent, x, y, width, hover, pick)
   view.parts = UI.List(UI.Box(view, 0, -under - 24, width, PARTS * STEP + 2, 0.9, 0.4), 1, -1, width - 2, PARTS, STEP, BuildPart, PaintPart, function(item, which)
     pick(item.part.ids, item.state, which)
   end)
-  -- in a longer window the list above it gets the room
-  view.parts.still = true
 
   -- fits: a branch only shows when this says so
   function view:Set(kind, fits)

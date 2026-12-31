@@ -38,14 +38,12 @@ end
 -- the middle of a window, or where that would be if it weren't folded up
 function UI.Middle(frame)
   local x, y = frame:GetCenter()
-  -- a longer window hangs down from where it is at its normal length
-  local more = (frame.extra or 0) / 2
 
   if x and frame.folded then
-    return frame:GetRight() - frame.full[1] / 2, frame:GetTop() - frame.full[2] / 2 + more
+    return frame:GetRight() - frame.full[1] / 2, frame:GetTop() - frame.full[2] / 2
   end
 
-  return x, y and y + more
+  return x, y
 end
 
 -- Remembers where it is: its middle, in the units of the screen, because its own ones change with its size
@@ -82,16 +80,15 @@ end
 -- puts it where you've left it, or else so far from the middle of the screen. It has its size already.
 function UI.Place(frame, name, x, y)
   local at, k = BN.Place(name), MooSize.K(frame)
-  local more = (frame.extra or 0) / 2
 
   frame:ClearAllPoints()
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
     local left, low = MooSize.Inside(at[1], at[2])
 
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", left / k, low / k - more)
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", left / k, low / k)
   else
-    frame:SetPoint("CENTER", UIParent, "CENTER", (x or 0) / k, (y or 0) / k - more)
+    frame:SetPoint("CENTER", UIParent, "CENTER", (x or 0) / k, (y or 0) / k)
   end
 end
 
@@ -162,7 +159,6 @@ function UI.Box(parent, x, y, width, height, shade, edge)
   box:SetPoint("TOPLEFT", x, y)
   box:SetWidth(width)
   box:SetHeight(height)
-  box.box = true                        -- in a longer window it can grow along, see Long.lua
   box.back = UI.Fill(box, 0.07, 0.055, 0.095, shade or 0.72)
 
   if edge ~= 0 then
@@ -591,6 +587,7 @@ function UI.SpellTip(owner, id, note)
   if id then
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     GameTooltip:SetHyperlink("spell:" .. id)
+    BN.TipNumbers(GameTooltip)
 
     if note then
       GameTooltip:AddLine(BN.Tongue(note), 1, 0.7, 0.28, 1)
@@ -609,12 +606,7 @@ end
 -- item.hover(tooltip) or item.tip.
 function UI.Mouse(row, onClick)
   row:SetScript("OnClick", function(self, which)
-    local item, list = self.item, self:GetParent()
-
-    -- the end of a drag isn't a click
-    if list and list.let and GetTime() - list.let < 0.1 then
-      return
-    end
+    local item = self.item
 
     if item and item.echoid and BN.LinkEcho(item.echoid, item.quality) then
       return
@@ -664,10 +656,6 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
   list:SetWidth(width)
   list:SetHeight(count * height)
   list.items, list.first, list.rows, list.count = {}, 1, {}, count
-  -- so many rows by itself, and a longer window adds some
-  list.base, list.high = count, height
-
-  local made, more = count, 0
 
   local bar = CreateFrame("Slider", nil, list)
 
@@ -704,7 +692,7 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
     UI.Show(bar, long)
   end
 
-  local function Row(index)
+  for index = 1, count do
     local row = CreateFrame("Button", nil, list)
 
     row:SetPoint("TOPLEFT", 0, -(index - 1) * height)
@@ -726,14 +714,6 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
     UI.Mouse(row, onClick)
     row:Hide()                          -- until there's something to put into it
     list.rows[index] = row
-
-    if list.onRow then
-      list.onRow(row)
-    end
-  end
-
-  for index = 1, count do
-    Row(index)
   end
 
   bar:SetScript("OnValueChanged", function(_, value)
@@ -752,40 +732,16 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
     self.first = max(1, first)
   end
 
-  local function Count()
-    local rows = list.base + more
-
-    if rows ~= count then
-      for index = #list.rows + 1, rows do
-        Row(index)
-      end
-
-      count, list.count = rows, rows
-      list:SetHeight(rows * height)
-      bar:SetHeight(rows * height - 2)
-      list:Set(list.items, list.empty:GetText())
-    end
-  end
-
   -- so many rows from now on, but not more than it was made with
   function list:Rows(rows)
-    self.base = max(1, min(made, rows))
-    Count()
-  end
+    rows = max(1, min(#self.rows, rows))
 
-  -- and so many more than that in a longer window
-  function list:More(rows)
-    more = max(0, rows)
-    Count()
-  end
-
-  -- so many rows down, or up when it's less than 0. Returns whether there was anything left.
-  function list:Scroll(rows)
-    local before = self.first
-
-    bar:SetValue(before + rows)
-
-    return self.first ~= before
+    if rows ~= count then
+      count, self.count = rows, rows
+      self:SetHeight(rows * height)
+      bar:SetHeight(rows * height - 2)
+      self:Set(self.items, self.empty:GetText())
+    end
   end
 
   -- shows these items. The place in the list stays as long as it is one. empty: what it says when there's nothing
@@ -803,149 +759,6 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
   end
 
   return list
-end
-
--- Rows that one can take with the mouse and put somewhere else in their list. may(item) = its place in the order that this is about, or nil when it stays where it is. drop(from, to) puts what has the place from
--- to where the one with the place to is now, and the others move on. A line shows where it goes, and at the upper and lower edge the list scrolls.
-local EDGE, HURRY = 9, 0.09             -- so close to an edge, and so many seconds between two rows
-local hand                              -- { list, item, from, to, icon, words }, while somebody has one
-
-local ghost                             -- the row at the pointer, and the line in the list
-
-local function Aim()
-  local list = hand.list
-  local x, y = GetCursorPosition()
-  local k = list:GetEffectiveScale()
-
-  x, y = x / k, y / k
-
-  local line = (list:GetTop() - y) / list.high
-  local place = max(0, min(list.count, floor(line + 0.5)))
-  local above, below = list.items[list.first + place - 1], list.items[list.first + place]
-
-  -- far away from the list it stays where it was
-  if x < list:GetLeft() - 60 or x > list:GetRight() + 60 or line < -3 or line > list.count + 3 then
-    hand.to = nil
-  else
-    above, below = above and hand.may(above), below and hand.may(below)
-    -- in the order without itself
-    hand.to = below and (below > hand.from and below - 1 or below) or above and (above < hand.from and above + 1 or above) or nil
-    hand.edge = hand.to and place or nil
-  end
-
-  return line
-end
-
-local function Follow(self, elapsed)
-  if not hand then
-    return self:Hide()
-  elseif not hand.list:IsVisible() then
-    hand.to = nil
-
-    return UI.LetGo()
-  elseif not IsMouseButtonDown("LeftButton") then
-    return UI.LetGo()
-  end
-
-  local list, line = hand.list, Aim()
-  local x, y = GetCursorPosition()
-  local k = self:GetEffectiveScale()
-
-  self.wait = (self.wait or 0) - elapsed
-
-  if self.wait <= 0 and (line * list.high < EDGE or line * list.high > list.count * list.high - EDGE) and hand.to then
-    self.wait = HURRY
-    list:Scroll(line * list.high < EDGE and -1 or 1)
-    Aim()
-  end
-
-  self:ClearAllPoints()
-  self:SetPoint("LEFT", UIParent, "BOTTOMLEFT", x / k + 12, y / k)
-  UI.Show(self.line, hand.to)
-
-  if hand.to then
-    self.line:ClearAllPoints()
-    self.line:SetPoint("TOPLEFT", list, "TOPLEFT", 2, 1 - hand.edge * list.high)
-    self.line:SetWidth(list:GetWidth() - 14)
-  end
-end
-
--- the mouse has let go of it. Returns whether it has moved.
-function UI.LetGo()
-  local one = hand
-
-  hand = nil
-
-  if ghost then
-    ghost:Hide()
-    ghost.line:Hide()
-  end
-
-  if one then
-    one.list.let = GetTime()
-
-    if one.to and one.to ~= one.from then
-      one.drop(one.from, one.to)
-      BN.Changed()
-
-      return true
-    end
-  end
-
-  return false
-end
-
-function UI.Holding()
-  return hand ~= nil
-end
-
-local function Take(row, list, may, drop)
-  local from = row.item and may(row.item)
-
-  if not from then
-    return
-  end
-
-  if not ghost then
-    ghost = CreateFrame("Frame", nil, UIParent)
-    ghost:SetFrameStrata("TOOLTIP")
-    ghost:SetWidth(180)
-    ghost:SetHeight(20)
-    ghost:SetClampedToScreen(true)
-    UI.Fill(ghost, 0.13, 0.1, 0.17, 0.94)
-    UI.Edge(ghost, 0.9)
-    ghost.icon = UI.Icon(ghost, 3, -2, 16)
-    ghost.words = UI.Line(ghost, "GameFontHighlightSmall", 24, -4, 152)
-    ghost.line = CreateFrame("Frame", nil, UIParent)
-    ghost.line:SetHeight(2)
-    ghost.line:SetWidth(10)
-    UI.Fill(ghost.line, 1, 0.76, 0.3, 1)
-    ghost:SetScript("OnUpdate", Follow)
-  end
-
-  hand = { list = list, item = row.item, from = from, may = may, drop = drop }
-  GameTooltip:Hide()
-  ghost:SetScale(list:GetEffectiveScale() / UIParent:GetEffectiveScale())
-  MooSize.Under(ghost.line, list)
-  ghost.line:SetFrameLevel(list:GetFrameLevel() + 12)
-  ghost.icon:SetTexture(row.item.icon)
-  UI.Show(ghost.icon, row.item.icon)
-  BN.Verbatim(ghost.words, row.name and row.name:GetText() or "")
-  ghost.wait = 0.3
-  ghost:Show()
-  Aim()
-end
-
-function UI.Sortable(list, may, drop)
-  list.onRow = function(row)
-    row:RegisterForDrag("LeftButton")
-    row:SetScript("OnDragStart", function() Take(row, list, may, drop) end)
-    row:SetScript("OnDragStop", UI.LetGo)
-  end
-
-  for _, row in ipairs(list.rows) do
-    list.onRow(row)
-  end
 end
 
 -- A row of buttons of which one is on: { value, text, width, tip }, ... get(), set(value)

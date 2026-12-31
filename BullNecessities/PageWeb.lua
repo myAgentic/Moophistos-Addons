@@ -323,6 +323,7 @@ local function Tip(node)
   if item.step then
     if item.spell then
       GameTooltip:SetHyperlink("spell:" .. item.spell)
+      BN.TipNumbers(GameTooltip)
     else
       GameTooltip:SetText(item.step, 1, 0.82, 0.4)
     end
@@ -333,6 +334,7 @@ local function Tip(node)
   end
 
   GameTooltip:SetHyperlink("spell:" .. (item.perm or pick.id))
+  BN.TipNumbers(GameTooltip)
 
   if item.perm then
     GameTooltip:AddLine(BN.Tongue("Permanent, it was there before this life."), 1, 0.7, 0.28, 1)

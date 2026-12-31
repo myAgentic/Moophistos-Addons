@@ -7,6 +7,7 @@
 ## New in 1.5.16
 
 - **Professions:** when the game wants a click for each of them, the panel waits for yours now, and remembers that. Until now it asked without one each time, and the game wrote an error.
+- **The window "New versions" stays out of your fights.** It waits until you've been out of combat for a while and aren't in a dungeon or raid. When a fight begins while it's open it goes away, and comes back when it's quiet again.
 
 ## New in 1.5.15
 
@@ -59,6 +60,6 @@
 
 **New in 1.5.9:** the auction house stays open while you fight and quest, the mailbox has a small window of its own, and "Sort" puts everything in your banks where it belongs.
 
-**Update:** close the game first, because there are new files. Put the new folder over the old one and start the game. Your settings and prices stay. [EbonForge](https://github.com/myAgentic/Moophistos-Addons#ebonforge) does it by itself.
+**Update:** put the new folder over the old one, and type `/reload` in the game. Coming from 1.5.14 or older, close the game first and start it again. Your settings and prices stay. [EbonForge](https://github.com/myAgentic/Moophistos-Addons#ebonforge) does it by itself.
 
 It's being actively updated, and some info might be wrong.

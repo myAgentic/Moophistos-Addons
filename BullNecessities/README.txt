@@ -35,34 +35,15 @@ This is a beta: it's new, it's being actively updated, and some info might be wr
 https://github.com/myAgentic/Moophistos-Addons
 
 
-NEW IN 1.5.13 BETA
+NEW IN 1.5.13 BETA: A QUICK FIX
 
-Windows that show more
-- There's a small tab under this addon's windows now. Pull it down, and the lists in the window show more lines, while all words and
-  pictures stay as big as they are. The mouse wheel on the tab does it line by line, and a right-click brings the normal length back.
-  Each window remembers it. The corner still makes everything bigger. A player's wish.
-
-Your builds
-- With Edit you can take an Echo with the mouse and pull it to where you want it, also farther than you can see: at the upper and lower
-  edge the list moves on. Affixes and stats, too.
-- Shift-click on an arrow sends it all the way to the top or the bottom.
-- Click the number and type how many you want, from 1 to 80. Tab goes to the next line, Shift-click is one more, Ctrl-click one less, and
-  a right-click is "all".
-
-Moo's Farm
-- Three lists of tomes, for whoever doesn't know their names: those your build still needs, those for your class, and those of other
-  classes. The ones that you know already are marked. "Buy it" looks for one at the auction house.
-
-Moo's Portals
-- The list says who comes out of a portal, and how many of them are humanoids: those carry about ten times the gold. With a tick Moophisto
-  only leads you to portals with many of them. At first it's a guess, from who lives around there. After a fight, everybody with this
-  addon tells the others who really came.
-
-Repaired
-- Professions: when the game wants a click for each of them, the panel waits for yours now. Until now it asked without one each time, and
-  the game wrote an error.
-- An heirloom in your bags broke the list of what your vendor rules sell, and the tooltip of "Teleport" on Moo's Farm broke when a nearer
-  waystone was still locked. From a player's bug report. Thank you!
+- Inspecting somebody: the item tooltips and the item level stay. The game only knows the gear of one player at a time, and pointing at
+  anybody else on the way to that window was enough to lose it. Now the one in the window is asked for again right after.
+- The tooltips of Echoes have their real numbers. Some of Ebonhold's texts came up with pieces like "@flat24@%" in them.
+- The window "New versions" stays out of your fights. It waits until you've been out of combat for a while and aren't in a dungeon or raid.
+  When a fight begins while it's open it goes away, and comes back when it's quiet again.
+- Three error messages are gone: a heirloom in the list of what a vendor gets, the tooltip of "Teleport" in Moo's Farm, and opening a
+  profession when the game wants a click for that.
 
 
 NEW IN 1.5.12 BETA
@@ -674,9 +655,6 @@ THE WINDOWS
   line says what it is, another click or Enter goes there.
 - Every window can be dragged with the mouse and stays where you've put it, also after a logout. The small minus next to the cross folds a
   window up to its title, and so does a double-click on its bar. Everything goes on meanwhile.
-- The tab under a window makes it longer: pull it down, and its lists show more lines, while words and pictures stay as big as they are.
-  The mouse wheel does it line by line, a right-click brings the normal length back. The corner at the lower right makes everything in the
-  window bigger instead.
 
 
 MOO SCHOOL
@@ -886,9 +864,7 @@ BY THE TOMES
   get.
 - "Edit" changes a build: Echoes in the order that you want them, with how many of each, Echoes that you never want, talents by clicking
   the trees, affixes, stats and armor. A hunter who likes agility and stamina more than intellect picks leather instead of mail, and then
-  the tooltip of every item says whether it fits. "Copy" makes a second one. "What I have" makes one out of what you have right now. Pull
-  a line up or down with the mouse, the one at the top counts most. A Shift-click on an arrow goes all the way. A click on the number lets
-  you type how many you want, from 1 to 80, and empty means as many as you can get.
+  the tooltip of every item says whether it fits. "Copy" makes a second one. "What I have" makes one out of what you have right now.
 - "Talents" shows the three trees with what the build wants and what you have. One button puts your free points there, and points that are
   somewhere else can be moved. With the tick at "Learn talents for me" it does that by itself when you level up, with a No.
 - "Skills" shows what players with this build press most, against bosses and against many creatures. When nobody knows that, it suggests an
@@ -1018,8 +994,6 @@ MOO'S FARM
   fish are less certain than the rest.
 - Tomes: the search finds them, too. Some have a boss, then you see the chance and about how many runs that is, and Moophisto goes to the
   door. Others come from a kind of enemy, like "Mage-type enemies". Then the places are those with many creatures that look like it.
-- Three groups in the list have all tomes: what your build still needs, what's for your class, and what's for others. "known" means that
-  this character has learned it. When nobody has written down where one drops it says so, and "Buy it" looks for it at the auction house.
 - Affixes: pick one of your class, of your build, or one that everyone can use. You see how often it drops on each Torment, which raids and
   dungeons have it, and the chance for any rank and for rank V. "Where" on the page Affixes, or a click on an affix of a build, opens the same
   page. The numbers are those of Ebonhold's player guide: for everyone     5% of all gear on Normal, 5% more with each Torment, 55% from
@@ -1062,11 +1036,8 @@ MOO'S PORTALS
   one counts.
 - At the top right you pick where: all of the continent, the zone that you're in, or one by its name. /bull portal here and /bull portal
   icecrown do the same.
-- The column "Humanoids" says how many of a horde are humanoids, because those carry about ten times the gold of all others. With a ~ it's
-  a guess by who lives around the portal. Without it, players with this addon have seen it: each fight is counted and told to the others.
-  The tooltip has the names.
-- Four ticks: only zones for your level, teleport to the next one by itself (with a bar and a No, and off until you want it), all open ones on
-  the world map, and only portals with many humanoids.
+- Three ticks: only zones for your level, teleport to the next one by itself (with a bar and a No, and off until you want it), and all open ones
+  on the world map.
 
 
 FROSTVEIL FINDER

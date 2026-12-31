@@ -31,6 +31,8 @@ NEW IN 1.5.16
 
 - Professions: when the game wants a click for each of them, the panel waits for yours now, and remembers that. Until now it asked without
   one each time, and the game wrote an error. From a player's bug report.
+- The window "New versions" stays out of your fights. It waits until you've been out of combat for a while and aren't in a dungeon or raid.
+  When a fight begins while it's open it goes away, and comes back when it's quiet again.
 
 
 NEW IN 1.5.15

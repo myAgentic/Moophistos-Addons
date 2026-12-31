@@ -198,6 +198,47 @@ local function Busy()
   return _G.InspectFrame ~= nil and _G.InspectFrame:IsShown() and true or false
 end
 
+-- The game's own window for that.
+-- The game only knows the gear of the player who has been asked for last. Somebody else gets asked for as soon as you point at him (Ebonhold's own line with the gear score in the tooltip does that), and then the
+-- window still has its pictures, but no tooltips and an item level of 0. So as long as it's open, its player is asked for again right after.
+local waiting = false
+
+local function Watched()
+  local unit = Busy() and _G.InspectFrame.unit
+
+  return unit and UnitExists(unit) and not UnitIsUnit(unit, "player") and unit or nil
+end
+
+local function Again()
+  local unit = Watched()
+
+  waiting = false
+
+  if not unit or not CanInspect(unit) then
+    return
+  end
+
+  for slot = 1, 19 do
+    if GetInventoryItemLink(unit, slot) then
+      return
+    end
+  end
+
+  NotifyInspect(unit)
+end
+
+local function Lost(unit)
+  local watched = not waiting and Watched()
+
+  if watched and not (unit and UnitIsUnit(unit, watched)) then
+    waiting = true
+    BN.After(0.3, Again)
+  end
+end
+
+hooksecurefunc("NotifyInspect", Lost)
+hooksecurefunc("ClearInspectPlayer", function() Lost() end)
+
 local function CanLook(unit)
   return unit and UnitExists(unit) and UnitIsPlayer(unit) and not UnitIsUnit(unit, "player") and CanInspect(unit) and CheckInteractDistance(unit, 1) and not Busy() and true or false
 end

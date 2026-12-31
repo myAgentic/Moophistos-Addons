@@ -279,15 +279,6 @@ function BN.Move(list, index, way)
   end
 end
 
--- what has the place from gets the place to, and the others move on
-function BN.MoveTo(list, from, to)
-  to = max(1, min(#list, to))
-
-  if list[from] and from ~= to then
-    table.insert(list, to, table.remove(list, from))
-  end
-end
-
 -- The Echoes that are kept for the next life are the most important ones, so they come first, and the rest stays in its order.
 function BN.KeptFirst(build)
   local list = {}
