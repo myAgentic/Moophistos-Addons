@@ -28,13 +28,15 @@ local VIOLET, GOLD, PALE, DARK = { 0.54, 0.45, 0.74 }, { 0.92, 0.74, 0.3 }, { 0.
 local LOOKS = { player = { GREEN }, target = { RED }, tot = { GRAY }, focus = { GRAY }, pet = { { 0.5, 0.6, 0.36 } }, party = { GREEN, 4 }, boss = { RED, 4 }, cast = { ORANGE }, targetcast = { ORANGE },
   focuscast = { ORANGE }, points = { RED, 0, 5 }, swing = { PALE }, effects = { VIOLET, 6 }, procs = { GOLD, 0, 8 }, xp = { VIOLET }, line = { DARK }, menu = { { 0.42, 0.33, 0.24 }, 0, 9 } }
 
-local function Preview(parent, x, y, width)
+local function Preview(parent, x, y, width, most)
   local wide, high = My.Screen()
   local view = CreateFrame("Frame", nil, parent)
   local boxes, used = {}, 0
-  local scale = width / wide
+  -- a screen that's higher than 16:9 gets a narrower picture in the middle of its place, and not one that hides the name below it
+  local scale = min(width / wide, (most or high) / high)
 
-  view:SetPoint("TOPLEFT", x, y)
+  view:SetPoint("TOPLEFT", x + (width - wide * scale) / 2, y)
+  width = wide * scale
   view:SetWidth(width)
   view:SetHeight(floor(high * scale + 0.5))
   view.sky = UI.Fill(view, 0.36, 0.41, 0.47, 1)
@@ -302,7 +304,7 @@ local function Styles(frame)
     card:SetHeight(162)
     card.back = UI.Fill(card, 0.13, 0.1, 0.17, 0.9)
     card.edge = UI.Edge(card, 0.35)
-    card.view = Preview(card, 4, -4, CARD - 8)
+    card.view = Preview(card, 4, -4, CARD - 8, 118)
     card.name = UI.Line(card, "GameFontNormal", 6, -126, CARD - 12, "CENTER")
     card.name:SetText(style.title)
     card.fits = UI.Line(card, "GameFontHighlightSmall", 6, -142, CARD - 12, "CENTER")

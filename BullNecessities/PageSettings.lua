@@ -556,18 +556,17 @@ function page.build(frame)
       UI.Line(part, "GameFontHighlightSmall", 78, low - 1, 242):SetText("American made, in plain English")
       parts.tongues = BN.LanguageChoice(part, 4, low - 17)
 
-      local foot = UI.Label(part, "GameFontHighlightSmall", 4, low - 52, 316)
-
-      foot:SetText(format("Version %s. /bull help shows all commands.", (BN.VERSION or "") .. (BN.BETA and " " .. BN.BETA or "")))
-      foot:SetTextColor(0.6, 0.55, 0.62)
-      foot:SetHeight(13)
-
       y = y - 8
       UI.Line(part, "GameFontNormal", 344, y, 304):SetText("Help")
       UI.Button(part, "How it works", 344, y - 18, 96, function() BN.ShowGuide() end, "quiet", 22)
       UI.Button(part, "Walkthroughs", 444, y - 18, 96, function() BN.Tour:Menu(BN.LastPage()) end, "quiet", 22)
       parts.hidden = UI.Button(part, "Hidden channels", 544, y - 18, 103, function() BN.ToggleDebug() end, "quiet", 22)
       UI.Tip(parts.hidden, "Hidden channels", "Shows what addons say to each other in channels that your chat doesn't show. /moo debug does the same.")
+
+      local foot = UI.Label(part, "GameFontHighlightSmall", 344, y - 48, 304)
+
+      foot:SetText(format("Version %s. /bull help shows all commands.", (BN.VERSION or "") .. (BN.BETA and " " .. BN.BETA or "")))
+      foot:SetTextColor(0.6, 0.55, 0.62)
     end
   end
 end
