@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.6.0 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.6.1 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -19,7 +19,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 |---|---|---|---|
 | **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.0.7 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.8 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.6.0 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.6.1 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, promotes or demotes many members at once, and finds those who don't come any more | 1.2.11 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
@@ -141,6 +141,8 @@ It's off until you switch it on, and one click brings the old look back.
 - **What matters in a fight stands out:** little health, an effect that's about to run out and a skill that's too far away are red, and a cast that you can interrupt is yellow.
 - **One menu instead of twenty buttons:** your favorite modules, a search, and everything that belongs to MooUI.
 - **Move everything** with the mouse, or take a layout from the marketplace: other players share theirs there, you try one with a click, and you see how many like it and use it. A layout can also be copied as a code.
+- **Room for the chat:** put your chat where you like it, as big as you like it, and one click moves whatever lies on it out of the way. A small button on every bar leaves it out, hides it until the mouse is there, or changes how many buttons stand side by side.
+- **In the game's own menu:** Escape has "Edit MooUI" and "Bull Necessities" now.
 
 ![MooUI for casters: your health bar and your target's below your character, a large cast bar in the middle, your short buffs with their seconds, your effects on the target, and one line with your numbers at the bottom](docs/bull-mooui.png)
 
@@ -203,6 +205,8 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 ![Disenchant with one key: what it takes at the left, and at the right what goes, what stays and why](docs/bull-disenchant.png)
 
 ![The Macro Maker: four skills in a list, each with a word for how it goes with the one before, whom it goes to and an "if", and below that what the macro does in plain words and its text](docs/bull-macro-maker.png)
+
+![Moo Chat's small window: with the names at the left, with the names folded away, and as small as a talk with one player](docs/bull-chat-small.png)
 
 ![Moo Chat: a talk with one player, above it the last lines of the world chat and the guild, and names and tabs with something new light up](docs/bull-chat-talk.png)
 
@@ -432,6 +436,15 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **Nobody pays in advance.** The seller buys the items, you meet, and gold and items change hands in the trade window. The panel puts your side in and says if theirs is right. It never accepts for you. "TP to Dalaran" takes you to the meeting.
 - **Fair for both sides.** Until something has changed hands, both of you can still back out, and that's not against any rule. What isn't allowed is a scam: somebody takes your gold or your item and doesn't do his part of the trade. Both panels write down what was agreed on and what has changed hands, and if that ever happens, "Report" turns it into a ticket for the GMs.
 - **Reviews:** after an order both can review each other, and everybody with the panel sees that.
+
+### 💰 MooMoney: gold while you farm
+
+![MooMoney: a small bar asks once for each new thing where it should go, and the page has the rules, what's waiting, and what it brought](docs/tradesman-panel-moomoney.png)
+
+- **A small bar asks once for each new thing** that's worth it: auction house, bank, vendor or not now? It says what the auction house would leave you after its fee, and what a vendor pays. "Always do that with this one" remembers it. It works during a fight, too.
+- **What has your yes goes in one trip,** and the gold of your sales comes out of the mail by itself.
+- **Each part needs one of the books from Ebonhold's shop:** auction house, bank, guild bank, mail or vendor. The page says which ones you have. Without a book that part waits until you're there yourself.
+- What was in your bags before stays, and so does what your contracts, your build or your wishlist want. `/mtp money`
 
 ### 🐂 Everything else
 
