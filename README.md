@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.6.2 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.6.3 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -19,18 +19,18 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 |---|---|---|---|
 | **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.0.8 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.9 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.6.2 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.6.3 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, promotes or demotes many members at once, and finds those who don't come any more | 1.2.12 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
 
-**[EbonForge](#ebonforge)** installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along. Version 1.4.3, take the file for your computer:
+**[EbonForge](#ebonforge)** installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along. Version 1.4.4, take the file for your computer:
 
 | Your computer | Download |
 |---|---|
-| **Windows** 10 or 11 | **[EbonForge-1.4.3-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.3/EbonForge-1.4.3-Windows.zip)** |
-| **Linux with Flatpak,** like Fedora, Linux Mint or the Steam Deck | **[EbonForge-1.4.3-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.3/EbonForge-1.4.3-Linux.flatpak)** |
-| **Linux without Flatpak** | **[EbonForge-1.4.3-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.3/EbonForge-1.4.3-Linux.tar.gz)** |
+| **Windows** 10 or 11 | **[EbonForge-1.4.4-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.4/EbonForge-1.4.4-Windows.zip)** |
+| **Linux with Flatpak,** like Fedora, Linux Mint or the Steam Deck | **[EbonForge-1.4.4-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.4/EbonForge-1.4.4-Linux.flatpak)** |
+| **Linux without Flatpak** | **[EbonForge-1.4.4-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.4/EbonForge-1.4.4-Linux.tar.gz)** |
 
 Use the download links in these tables, not the green Code button. That one gives you the whole project.
 
@@ -162,7 +162,7 @@ They come up by themselves, and nothing opens behind them. Each has a button tha
 - **One bag:** your bags, the game's bank, the Extended bank and Moo's Piggy Bank in one window, each with a color of its own. A click takes a stack from one to the other, and one more puts on a bigger bag.
 - **Friends and guild:** who's online, and what each of them plays: Echoes, affixes, gear, stats, talents and glyphs. One click follows their build.
 - **Moomog:** the looks of your gear in a mirror. Try on as many as you like, whole armor sets of the game with one click, Ebonhold's Tormented ones, too, or sets that you've saved yourself, and then put them all on with one button.
-- **Moo's Stable:** your mounts and companions, where the missing ones come from, a horseshoe for those that you like most, and one button or macro for any of them. Your prestige is there, too.
+- **Moo's Stable:** your mounts and companions, where the missing ones come from, a horseshoe for those that you like most, and one button or macro for any of them. A skill gets you off your mount, in the air only after you've said yes to that once. Your prestige is there, too.
 
 ![Vendor: what he sells, how many you want, your bags, and what your rules sell](docs/bull-vendor.png)
 
@@ -186,7 +186,7 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 - **Raid Lockouts:** which raid bosses each of your characters has looted this week, all of them next to each other, and when it all starts over.
 - **Wintergrasp:** how long until the next battle, whether you can sign up, and how it is with the queue. The mages who sign you up are on the maps of Dalaran and the large cities, and Moophisto leads you there. It can ask you 15 minutes before a battle.
 - **Toolbelt:** call board, vendor, auto loot, banks, auction house, affixes and forge, each in a window of its own, next to each other. It keeps upgrades, new V affixes, valuable things, and what came by mail or from a vendor from being sold. The tooltip of each thing says why it's kept, or that it goes. It can sell by itself, also during a fight, or only when your bags are nearly full.
-- **Moo Chat:** every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. While you're in a talk with one player, the last lines of your guild, your group, the world chat and nearby stay above it, names and tabs with something new light up, and if you like it goes back to the main chat by itself. A button with a letter writes mail to whoever you're talking to. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back. It counts the letters while you type, and what's too long for one message goes out as two, or as many as it takes. A small button makes any talk a text to mark and copy, and texts with several lines can be pasted.
+- **Moo Chat:** low and wide in the lower left corner of your screen, next to your bars, and wherever else you drag it. Every whisper gets a talk of its own, and there are tabs for your guild, your group, World, Trade and your other channels. Enter opens it in the tab that you were in last, R answers the last whisper, and with a tick it takes the place of the game's own chat. While you're in a talk with one player, the last lines of your guild, your group, the world chat and nearby stay above it, names and tabs with something new light up, and if you like it goes back to the main chat by itself. A button with a letter writes mail to whoever you're talking to. Quick emotes at its side, typos that fix themselves, and a message for somebody who's offline waits until they're back. It counts the letters while you type, and what's too long for one message goes out as two, or as many as it takes. A small button makes any talk a text to mark and copy, and texts with several lines can be pasted.
 - **Little taurens for :) ;) =P and XD,** 32 of them, with a list to click them, also in the game's own chat if you like.
 - **Macro Maker:** macros without typing. Drag your skills in, say whether they go all at once, one after the other, or the first that fits, and give each one an "if": a key that you hold, fight or no fight, enemy or friend, joined with "and" and "or". It says in plain words what your macro does and what's wrong with it, and one click puts it on your bar. `/bull maker`
 - **One key for milling, and one for prospecting:** tick the herbs or ores that may go, with one button for all or none, and each press takes the next five. `/bull mill`, `/bull prospect`
@@ -210,6 +210,8 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 ![Disenchant with one key: what it takes at the left, and at the right what goes, what stays and why](docs/bull-disenchant.png)
 
 ![The Macro Maker: four skills in a list, each with a word for how it goes with the one before, whom it goes to and an "if", and below that what the macro does in plain words and its text](docs/bull-macro-maker.png)
+
+![Moo Chat the way you get it: in the lower left corner of the screen, with a narrow list of names and a wide chat](docs/bull-chat-corner.png)
 
 ![Moo Chat's small window: with the names at the left, with the names folded away, and as small as a talk with one player](docs/bull-chat-small.png)
 
@@ -565,7 +567,7 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 ### 🚀 Start on Windows
 
-1. Download **[EbonForge-1.4.3-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.3/EbonForge-1.4.3-Windows.zip)** and unzip it wherever you like.
+1. Download **[EbonForge-1.4.4-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.4/EbonForge-1.4.4-Windows.zip)** and unzip it wherever you like.
 2. Start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway".
 3. Read the warning, accept it, and pick your game folder, the one with `Wow.exe` in it.
 
@@ -573,8 +575,8 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 Take one of the two:
 
-- **With Flatpak,** which Fedora, Linux Mint and the Steam Deck have already: download **[EbonForge-1.4.3-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.3/EbonForge-1.4.3-Linux.flatpak)** and open it with your app store, or type `flatpak install --user ./EbonForge-1.4.3-Linux.flatpak` in the folder that it's in. The first time it also gets the GNOME runtime from Flathub, which is a few hundred megabytes. After that EbonForge is in your app menu.
-- **Without Flatpak:** download **[EbonForge-1.4.3-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.3/EbonForge-1.4.3-Linux.tar.gz)**, unpack it anywhere and start `EbonForge` in it. The Settings can put it into your app menu. The window uses Chrome, Chromium, Brave, Edge or Vivaldi, or WebKitGTK, or else a tab in your browser.
+- **With Flatpak,** which Fedora, Linux Mint and the Steam Deck have already: download **[EbonForge-1.4.4-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.4/EbonForge-1.4.4-Linux.flatpak)** and open it with your app store, or type `flatpak install --user ./EbonForge-1.4.4-Linux.flatpak` in the folder that it's in. The first time it also gets the GNOME runtime from Flathub, which is a few hundred megabytes. After that EbonForge is in your app menu.
+- **Without Flatpak:** download **[EbonForge-1.4.4-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.4/EbonForge-1.4.4-Linux.tar.gz)**, unpack it anywhere and start `EbonForge` in it. The Settings can put it into your app menu. The window uses Chrome, Chromium, Brave, Edge or Vivaldi, or WebKitGTK, or else a tab in your browser.
 
 It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those are Flatpaks, and Play starts it the same way as you do. For anything else the Settings have a line for a command of your own.
 
@@ -623,7 +625,7 @@ It reads the files of all addons in your game and tells you what doesn't go toge
 ### Good to know
 
 - It only writes to `Interface\AddOns`. Your settings in the game (`WTF`) are never touched. It only connects to GitHub.
-- A newer `EbonForge.exe` takes over from an older one that's still open.
+- A newer `EbonForge.exe` takes over from an older one that's still open. It also finds older copies on your computer, asks once if it may remove them, and makes shortcuts lead to the new one. Your addons, settings and saved copies stay.
 - To get rid of EbonForge, choose **Uninstall** at the end of the Settings. It deletes the program, its settings and the saved copies (`%LOCALAPPDATA%\EbonForge` on Windows, `~/.local/share/EbonForge` on Linux, all of its own data with the Flatpak). Your game stays, and so do your addons, unless you say otherwise. On Windows a program can't delete itself while it runs, so a copy in the temp folder does that. You can delete that copy, too.
 - A shortcut to `EbonForge.exe -play` updates your addons and starts the game without opening the window. `EbonForge.exe -update` only updates.
 - **You made one of the addons?** Everybody gets it from your own GitHub page, with your name next to it. The [list](EbonForge/addons.json) is about addons that work on the Fresh server. Yours is missing, or something about it should change? Open an [issue](https://github.com/myAgentic/Moophistos-Addons/issues).
