@@ -1,11 +1,11 @@
-EbonForge 1.4.2
+EbonForge 1.4.3
 
 Installs addons for Project Ebonhold, keeps them up to date and starts the game.
 It is being actively updated, and some info might be wrong.
 
 GETTING STARTED ON WINDOWS
 
-1. Unzip EbonForge-1.4.2-Windows.zip and put EbonForge.exe wherever you like, for
+1. Unzip EbonForge-1.4.3-Windows.zip and put EbonForge.exe wherever you like, for
    example on your desktop.
 2. Start it. Windows will say that it doesn't know this program, because it has no
    paid signature. Choose "More info", then "Run anyway".
@@ -19,12 +19,12 @@ GETTING STARTED ON LINUX
 
 It runs natively, without Wine. There are two ways, take one of them:
 
-- The Flatpak, EbonForge-1.4.2-Linux.flatpak. Open it with your app store (Discover or
+- The Flatpak, EbonForge-1.4.3-Linux.flatpak. Open it with your app store (Discover or
   GNOME Software), or type this in the folder that it's in:
-      flatpak install --user ./EbonForge-1.4.2-Linux.flatpak
+      flatpak install --user ./EbonForge-1.4.3-Linux.flatpak
   The first time it also gets the GNOME runtime from Flathub, which is a few hundred
   megabytes. After that EbonForge is in your app menu.
-- Without Flatpak, EbonForge-1.4.2-Linux.tar.gz. Unpack it anywhere and start EbonForge
+- Without Flatpak, EbonForge-1.4.3-Linux.tar.gz. Unpack it anywhere and start EbonForge
   in it. Settings can put it into your app menu. The window uses Chrome, Chromium,
   Brave, Edge or Vivaldi, or WebKit (gjs with WebKitGTK), or else a tab in your browser.
 
@@ -109,7 +109,7 @@ GOOD TO KNOW
   that share a name don't always get in each other's way.
 - EbonForge only writes to Interface\AddOns. Your settings in the game (WTF) are never
   changed. It only reads the player numbers there that Moophisto's addons have saved.
-- It only connects to GitHub.
+- It only connects to GitHub. A download that breaks off goes on where it stopped.
 - A newer EbonForge takes over from an older one that's still open.
 - To get rid of EbonForge, choose Uninstall at the end of the Settings. It deletes the
   program, its settings and the saved copies (%LOCALAPPDATA%\EbonForge, on Linux

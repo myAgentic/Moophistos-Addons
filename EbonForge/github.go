@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"net/http"
 	"net/url"
@@ -31,11 +32,12 @@ type github struct {
 	web, api, code, raw string // where to ask; tests put their own server here
 	trusted             func(*url.URL) bool
 	client              *http.Client
+	stall               time.Duration // a download without a single byte for so long has died
 }
 
 func newGithub() *github {
 	g := &github{web: "https://github.com", api: "https://api.github.com", code: "https://codeload.github.com",
-		raw: "https://raw.githubusercontent.com"}
+		raw: "https://raw.githubusercontent.com", stall: 25 * time.Second}
 	g.trusted = func(u *url.URL) bool {
 		host := strings.ToLower(u.Hostname())
 		return u.Scheme == "https" && (host == "github.com" || strings.HasSuffix(host, ".github.com") ||
@@ -48,15 +50,30 @@ func newGithub() *github {
 func (g *github) start() {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.ResponseHeaderTimeout = 30 * time.Second
+	transport.IdleConnTimeout = 30 * time.Second
+	// A connection can die without anybody hearing of it, for example when a router forgets it. HTTP/2 sends all requests
+	// over the same one, so each of them would wait there in vain. A ping finds out, and then it's given up.
+	transport.HTTP2 = &http.HTTP2Config{SendPingTimeout: 8 * time.Second, PingTimeout: 5 * time.Second}
 	g.client = &http.Client{Transport: transport, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) > 6 {
-			return errors.New("GitHub sent this download in circles")
+			return refusal("GitHub sent this download in circles")
 		}
 		if !g.trusted(r.URL) {
-			return fmt.Errorf("GitHub sent this download on to %s, which EbonForge doesn't use", r.URL.Host)
+			return refusal(fmt.Sprintf("GitHub sent this download on to %s, which EbonForge doesn't use", r.URL.Host))
 		}
 		return nil
 	}}
+}
+
+// refusal is an error of our own, asking again doesn't change it.
+type refusal string
+
+func (r refusal) Error() string { return string(r) }
+
+// dropped says whether the connection was at fault, so that a new one can help.
+func dropped(ctx context.Context, err error) bool {
+	var no refusal
+	return err != nil && ctx.Err() == nil && !errors.As(err, &no) && !strings.Contains(err.Error(), "lookup ") && !strings.Contains(err.Error(), "certificate")
 }
 
 // version is something that can be installed. id tells two versions apart, label is for people.
@@ -77,22 +94,37 @@ func (e busyError) Error() string {
 var errGone = errors.New("the author's GitHub page is gone or private")
 
 func (g *github) get(ctx context.Context, address string, follow bool) (*http.Response, error) {
+	return g.ask(ctx, address, follow, 0)
+}
+
+// ask gets a page or a file, the latter from a certain byte on. It asks once more, over a new connection, when the first
+// one was at fault.
+func (g *github) ask(ctx context.Context, address string, follow bool, from int64) (*http.Response, error) {
 	u, err := url.Parse(address)
 	if err != nil || !g.trusted(u) {
 		return nil, errors.New("that isn't a GitHub address")
 	}
-	r, err := http.NewRequestWithContext(ctx, "GET", address, nil)
-	if err != nil {
-		return nil, err
-	}
-	r.Header.Set("User-Agent", agent)
 	client := *g.client
 	if !follow {
 		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	}
-	resp, err := client.Do(r)
-	if err != nil {
-		return nil, plainNetError(err)
+	var resp *http.Response
+	for try := 1; ; try++ {
+		r, err := http.NewRequestWithContext(ctx, "GET", address, nil)
+		if err != nil {
+			return nil, err
+		}
+		r.Header.Set("User-Agent", agent)
+		if from > 0 {
+			r.Header.Set("Range", fmt.Sprintf("bytes=%d-", from))
+		}
+		if resp, err = client.Do(r); err == nil {
+			break
+		}
+		g.client.CloseIdleConnections()
+		if try == 2 || !dropped(ctx, err) {
+			return nil, plainNetError(err)
+		}
 	}
 	switch resp.StatusCode {
 	case 403, 429:
@@ -129,6 +161,10 @@ func plainNetError(err error) error {
 	}
 	if errors.Is(err, context.DeadlineExceeded) || strings.Contains(text, "timeout") || strings.Contains(text, "Timeout") {
 		return errors.New("GitHub didn't answer in time")
+	}
+	if strings.Contains(text, "connection lost") || strings.Contains(text, "connection reset") || strings.Contains(text, "forcibly closed") || strings.Contains(text, "broken pipe") ||
+		errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) {
+		return errors.New("the connection to GitHub broke off. Try again")
 	}
 	return err
 }
@@ -292,6 +328,63 @@ func pick(files []asset, want, folder string) *asset {
 	return &zips[0]
 }
 
+// part downloads from a certain byte on, until the end or until the connection breaks. Returns how many bytes there are
+// now, and whether it broke off.
+func (g *github) part(ctx context.Context, from string, file *os.File, sum hash.Hash, done int64, progress func(done, total int64)) (int64, bool, error) {
+	reading, cancel := context.WithCancel(ctx) // when only this one is over, nothing came any more
+	defer cancel()
+	resp, err := g.ask(reading, from, true, done)
+	if err != nil {
+		return done, done > 0 && dropped(ctx, err), err
+	}
+	defer resp.Body.Close()
+	total := resp.ContentLength
+	if resp.StatusCode == http.StatusPartialContent && strings.HasPrefix(resp.Header.Get("Content-Range"), fmt.Sprintf("bytes %d-", done)) {
+		if total >= 0 {
+			total += done
+		}
+	} else if done > 0 { // it can't begin in the middle, so all of it once more
+		if _, err := file.Seek(0, io.SeekStart); err != nil {
+			return done, false, err
+		}
+		if err := file.Truncate(0); err != nil {
+			return done, false, err
+		}
+		sum.Reset()
+		done = 0
+	}
+	if total > maxDownload {
+		return done, false, fmt.Errorf("this download has %d MB, that can't be an addon", total>>20)
+	}
+	stalled := time.AfterFunc(g.stall, cancel)
+	defer stalled.Stop()
+	buffer := make([]byte, 64<<10)
+	for {
+		n, readErr := resp.Body.Read(buffer)
+		if n > 0 {
+			stalled.Reset(g.stall)
+			done += int64(n)
+			sum.Write(buffer[:n])
+			if _, err := file.Write(buffer[:n]); err != nil {
+				return done, false, err
+			}
+			progress(done, total)
+		}
+		if done > maxDownload {
+			return done, false, fmt.Errorf("this download is larger than %d MB, that can't be an addon", maxDownload>>20)
+		}
+		if readErr == io.EOF {
+			return done, false, nil
+		}
+		if ctx.Err() != nil { // somebody has stopped it
+			return done, false, ctx.Err()
+		}
+		if readErr != nil {
+			return done, true, errors.New("the download broke off. Try again")
+		}
+	}
+}
+
 type download struct {
 	path   string // temporary file, the caller removes it
 	from   string
@@ -314,41 +407,28 @@ func (g *github) fetch(ctx context.Context, v version, want, folder, dir string,
 	} else {
 		from = g.code + "/" + v.Repo + "/zip/" + v.sha
 	}
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	resp, err := g.get(ctx, from, true)
-	if err != nil {
-		return nil, err
-	}
-	defer resp.Body.Close()
-	if resp.ContentLength > maxDownload {
-		return nil, fmt.Errorf("this download has %d MB, that can't be an addon", resp.ContentLength>>20)
-	}
 	file, err := os.CreateTemp(dir, "download-*.zip")
 	if err != nil {
 		return nil, err
 	}
-	sum := sha256.New()
-	stalled := time.AfterFunc(45*time.Second, cancel)
-	defer stalled.Stop()
-	buffer, done := make([]byte, 64<<10), int64(0)
+	sum, done, stopped := sha256.New(), int64(0), 0
 	for {
-		n, readErr := resp.Body.Read(buffer)
-		if n > 0 {
-			stalled.Reset(45 * time.Second)
-			done += int64(n)
-			sum.Write(buffer[:n])
-			_, err = file.Write(buffer[:n])
-			progress(done, resp.ContentLength)
-		}
-		if err == nil && done > maxDownload {
-			err = fmt.Errorf("this download is larger than %d MB, that can't be an addon", maxDownload>>20)
-		}
-		if err == nil && readErr != nil && readErr != io.EOF {
-			err = errors.New("the download broke off. Try again")
-		}
-		if err != nil || readErr == io.EOF {
+		before, broke := done, false
+		done, broke, err = g.part(ctx, from, file, sum, done, progress)
+		if !broke {
 			break
+		}
+		// It goes on where it broke off. Only when nothing at all has come several times in a row it's given up.
+		if stopped++; done > before+1<<20 {
+			stopped = 0
+		}
+		g.client.CloseIdleConnections()
+		if stopped >= 4 {
+			break
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(time.Duration(stopped) * g.stall / 25):
 		}
 	}
 	if closed := file.Close(); err == nil {
