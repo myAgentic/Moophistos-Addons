@@ -128,6 +128,8 @@ local function Add(tooltip)
 
   if TP.Auto(id) then
     Line("Auto-sell list", TP.Auto(id) == "sell" and "a vendor gets it" or "it gets disenchanted")
+  elseif TP.MooMoney.Rule(id) then
+    Line("MooMoney", ({ house = "goes up for sale", store = "goes to your bank", leave = "stays with you" })[TP.MooMoney.Rule(id)])
   end
 
   if price and not bound then

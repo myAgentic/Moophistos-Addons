@@ -67,6 +67,7 @@ Seek.KINDS = KINDS
 local PANEL = {
   { "sell", "Sell what's in my bags", "Post things at the auction house, with a price that brings more than a vendor pays." }, { "mine", "My auctions", "What's up for sale, what has been undercut, and take it back." },
   { "sold", "Sold at the auction house", "A log of everything that you've sold, with the day and the price." }, { "clean", "Clean up", "Junk, old quest items and what's better at a vendor." },
+  { "money", "MooMoney", "While you farm: what you pick up goes up for sale, into a bank or to a vendor, also during a fight." },
   { "auto", "Auto-sell list", "Things that you never keep: sold or disenchanted by themselves. The loot of the Violet Hold is ready for a tick." },
   { "delete", "Moo Delete", "Things that get deleted as soon as you've looted them, like Dream Shards and Infinite Dust." }, { "buy", "Buy at the auction house", "Search, prices, and one click to buy." },
   { "affixes", "Affixes for sale", "Everything with an affix of rank V, and what it costs." }, { "tomes", "TomeSearch", "Tomes at the auction house, your wishlist, and Lasso Tome, which buys one as soon as it's cheap enough." },

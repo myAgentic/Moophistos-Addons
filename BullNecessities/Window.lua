@@ -529,6 +529,17 @@ function BN.SetOverview(on, window)
   end
 end
 
+-- is one of its windows open?
+function BN.AnyOpen()
+  for _, window in pairs(rooms) do
+    if Open(window) then
+      return true
+    end
+  end
+
+  return false
+end
+
 -- Opens and closes: everything that was open comes back together.
 function BN.Toggle()
   local open = {}
@@ -1155,6 +1166,7 @@ local HELP = {
   { "ai", "a text about your character to copy, for a question to an AI outside of the game" },
   { "route", "begins Moo's Routes here, or ends it" },
   { "local", "picks up every call board quest of the zone where you are" },
+  { "money", "MooMoney: what you pick up while you farm goes where it brings the most" },
   { "level", "begins Moovelong, or ends it" },
   { "school", "the guide to Ebonhold, by topic. /bull school torment opens the one about Torment" },
   { "new", "asks you again how well you know Ebonhold, and how you want to learn it" },
@@ -1477,6 +1489,8 @@ local COMMANDS = {
   panel = function() BN.OpenPage("panel") end,
   crafts = function() BN.OpenPage("crafts") end,
   professions = function() BN.OpenPage("crafts") end,
+  money = function() BN.OpenPage("money") end,
+  moomoney = function() BN.OpenPage("money") end,
   artisan = function() BN.OpenArtisan() end,
   rank = function() BN.OpenPage("ranks") end,
   cooldown = function()
@@ -1549,7 +1563,7 @@ local COMMANDS = {
 
 -- the module that a command belongs to, when that one isn't the word itself. If it's off it asks first whether it should come back.
 local MODULE = { route = "routes", level = "level", echoes = "tomes", list = "tomes", swap = "tomes", undo = "tomes", chat = "chat", tool = "belt", board = "belt", artisan = "crafts",
-  cooldown = "crafts" }
+  cooldown = "crafts", moomoney = "money" }
 
 local function List()
   for _, line in ipairs(HELP) do

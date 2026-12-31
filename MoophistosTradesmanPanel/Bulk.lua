@@ -399,6 +399,15 @@ function TP.StoreBulk(done)
   return TP.AtTheBank(function(back) Start({ (TP.Bulk()) }, back) end, done)
 end
 
+-- The same for other things, like those of MooMoney: rows like the ones of TP.Bulk, each with to = the bank. done(ok, why, how many, where to). Returns false and why not, and in how many seconds it can.
+function TP.StoreRows(rows, done)
+  if job or TP.Fetching() or TP.Sorting() then
+    return false, BUSY
+  end
+
+  return TP.AtTheBank(function(back) Start({ rows }, back) end, done)
+end
+
 -- what went where, in words
 local function Told(into)
   local words = {}

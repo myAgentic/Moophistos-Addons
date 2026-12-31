@@ -48,7 +48,7 @@ local HOUSE = {
   tip = "The auction house the way the game shows it. The last three tabs below it bring this panel back.",
 }
 
-for _, name in ipairs({ "sell", "mine", "clean", "auto", "buy", "deals", "affixes", "quests", "tomes", "ranks" }) do
+for _, name in ipairs({ "sell", "mine", "clean", "auto", "money", "buy", "deals", "affixes", "quests", "tomes", "ranks" }) do
   HOUSE[name] = true
 end
 
@@ -132,7 +132,7 @@ local DOORS = {
   { "INV_Misc_Map_01", "Home", { "home" } },
   { "*Coin", "DP market", { "market" } },
   { "INV_Misc_GroupLooking", "Player market", { "peers", "services" } },
-  { "INV_Misc_Coin_02", "Sell", { "sell", "mine", "clean", "auto" } },
+  { "INV_Misc_Coin_02", "Sell", { "sell", "mine", "clean", "auto", "money" } },
   { "INV_Misc_Bag_10_Green", "Buy", { "buy", "quests", "deals" } },
   { "INV_Misc_Book_09", "Echo tomes", { "tomes", "ranks" } },
   { "Trade_BlackSmithing", "V affixes", { "affixes" }, "purple" },
@@ -218,8 +218,8 @@ local function Layout(open)
     door.button:SetPoint("TOPLEFT", 10, -top)
     top = top + door.button:GetHeight()
 
-    -- four of them only fit when they're a bit lower
-    local less = #door[3] > 3 and 1 or 0
+    -- four of them only fit when they're a bit lower, and five when they're lower than that
+    local less = #door[3] > 4 and 2 or #door[3] > 3 and 1 or 0
 
     for _, name in ipairs(#door[3] > 1 and door[3] or {}) do
       local line = pages[name].button
@@ -228,8 +228,10 @@ local function Layout(open)
 
       if door == open then
         line:ClearAllPoints()
-        line:SetPoint("TOPLEFT", 10 + IN, -top - NEAR + less)
-        line:SetHeight(LOW - 2 * less)
+        line:SetPoint("TOPLEFT", 10 + IN, -top - math.max(1, NEAR - less))
+        line:SetHeight(math.min(LOW - 2 * less, NEAR + LOW - 3 * less - 1))
+        line.label:SetPoint("TOPLEFT", 9, less - 4)
+        line.news:SetPoint("TOPLEFT", MENU - IN - 36, less - 4)
         top = top + NEAR + LOW - 3 * less
       end
     end
@@ -878,7 +880,7 @@ local function MoveHouse()
 end
 
 -- which of the three tabs at the auction house a page belongs to
-local BELONGS = { mine = "sell", clean = "sell", auto = "sell", quests = "buy", deals = "buy", affixes = "buy", ranks = "tomes" }
+local BELONGS = { mine = "sell", clean = "sell", auto = "sell", money = "sell", quests = "buy", deals = "buy", affixes = "buy", ranks = "tomes" }
 
 local function DropHouse()
   AuctionFrame:StopMovingOrSizing()
@@ -1818,6 +1820,63 @@ function TP.ComeBack(page, house)
   end
 end
 
+-- To the Toolbelt's auction house for a moment, and nobody sees anything of it: run(back) does something there, and back(...) closes it again. It's for MooMoney, while somebody is out farming. When the
+-- auction house is open anyway, it stays open. Then done(...). Returns false and why not, and in how many seconds it can.
+local trip                              -- { at, shown = the game has said that it's open, meant = you've opened it yourself in the meantime }
+
+function TP.HouseTrip(run, done)
+  if trip then
+    return false, "One moment, something is already on its way."
+  elseif TP.AtAuction() then
+    run(done)
+    return true
+  end
+
+  local ok, why, wait = TP.OpenPart("auction", true)
+
+  if not ok then
+    return false, why, wait
+  end
+
+  local mine = { at = GetTime() }
+
+  trip = mine
+  -- its window must be there, because other addons ask for it as soon as they hear of an auction house, but nobody shows it
+  UIParent:UnregisterEvent("AUCTION_HOUSE_SHOW")
+
+  if not AuctionFrame and type(AuctionFrame_LoadUI) == "function" then
+    TP.Safe(AuctionFrame_LoadUI)
+  end
+
+  TP.Wait(8, function()
+    return TP.AtAuction() or nil
+  end, function(there)
+    UIParent:RegisterEvent("AUCTION_HOUSE_SHOW")
+
+    if not there then
+      trip = nil
+      return done(false, "The auction house didn't open.")
+    end
+
+    run(function(...)
+      trip = nil
+
+      if TP.AtAuction() and not mine.meant then
+        CloseAuctionHouse()
+      end
+
+      done(...)
+    end)
+  end)
+
+  return true
+end
+
+-- is it open only for such a trip?
+function TP.HouseTripping()
+  return trip ~= nil and not trip.meant
+end
+
 -- three tabs next to the game's own ones
 local function AddTabs()
   for _, one in ipairs({ { "sell", "Moo: Sell" }, { "buy", "Moo: Buy" }, { "tomes", "Moo: Tomes" } }) do
@@ -1857,6 +1916,15 @@ end
 
 TP.On("AUCTION_HOUSE_SHOW", function()
   openedAt = GetTime()
+
+  if trip and not trip.shown then
+    trip.shown = true
+    TP.Changed()
+    return
+  elseif trip and not trip.meant then
+    -- a second one: that was your own click, so it stays open and shows
+    trip.meant = true
+  end
 
   if away and GetTime() - called < 2 * LATE then
     -- the Toolbelt has opened it for the background, so nobody sees anything of it
@@ -2034,6 +2102,8 @@ SlashCmdList.TRADESMAN = function(text)
   elseif word == "delete" or word == "trash" or word == "moodelete" then
     TP.ShowTrash()
     TP.Go("auto")
+  elseif word == "money" or word == "moomoney" or word == "farming" then
+    TP.MooMoney.Command()
   elseif word == "expired" or word == "returns" then
     TP.Returns.Click()
   elseif word == "tip" then

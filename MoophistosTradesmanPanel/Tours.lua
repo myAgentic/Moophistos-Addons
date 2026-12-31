@@ -5,6 +5,8 @@
 
 local _, TP = ...
 
+local format = string.format
+
 -- the first step of everything that needs an auctioneer
 local function House(page, button)
   return { page = page, at = { button }, title = "Open the auction house", skip = TP.AtAuction, done = TP.AtAuction, anywhere = true, wait = true,
@@ -291,6 +293,29 @@ TP.TOURS = {
       text = "At the auction house this puts up everything with a tick, each one just below the cheapest." },
     { page = "clean", at = { "delete" }, title = "Throw old quest items away",
       text = "Only things for quests below level 80 that you don't have any more. You tick them yourself, and it asks you once more." },
+  } },
+  { name = "money", title = "Make gold while you farm", icon = "INV_Misc_Coin_16", page = "money", steps = {
+    { page = "money", at = { "go" }, title = "MooMoney", text = "This button begins and ends it. While it's on, a small bar stays on your screen, and you can put it where you want it." },
+    { page = "money", at = { "bar", "go" }, title = "One question for each new thing", text = "As soon as something is worth it, the bar asks: auction house, bank, vendor or not now? It says what the auction house would "
+      .. "leave you after its fee, and what a vendor pays. You can click it during a fight, too." },
+    { page = "money", at = { "ways", "list" }, title = "Always the same answer?", text = "Tick \"Always do that with this one\" in the bar, or make a mark here. Then it happens without a question. A mark at Ask brings the "
+      .. "question back." },
+    { page = "money", at = { "from" }, title = "Only what's worth your time", text = "It asks about things that bring at least this much. Everything below that stays in your bags." },
+    { page = "money", at = { "stores" }, title = "Where things to keep go", text = "Moo's Piggy Bank is there for all of your characters. Your own bank and the one of your guild work, too. They go there when your bags get full, or "
+      .. "with a click on the bank in the bar." },
+    { page = "money", at = { "mail" }, title = "The gold of your sales", text = "When something has sold, it fetches the gold out of your mailbox by itself, also while you fight." },
+    { page = "money", at = { "books" }, title = "Which books it needs", text = function()
+      local missing = {}
+
+      for _, one in ipairs(TP.MooMoney.BOOKS) do
+        if TP.Owns(one[1]) == false and one[1] ~= "guildBank" then
+          missing[#missing + 1] = one[2]
+        end
+      end
+
+      return "Each part of it needs one of the books from Ebonhold's shop. " .. (missing[1] and format("You don't have: %s. Without those, things wait until you're there yourself.", table.concat(missing, ", ")) or "You have all that it "
+        .. "needs.")
+    end },
   } },
   { name = "auto", title = "Let loot go by itself", icon = "INV_Enchant_ShardPrismaticLarge", page = "auto", steps = {
     { page = "auto", at = { "violet" }, title = "The Violet Hold is ready", text = "Everything that its bosses drop, on Normal and heroic, with what a vendor pays and what the materials bring when it's "

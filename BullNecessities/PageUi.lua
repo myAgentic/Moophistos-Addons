@@ -192,9 +192,14 @@ function My.Ask(title, text, first)
         My.Move(true)
       end
     end, "plain", 22)
-    ask.chat = UI.Line(ask, "GameFontHighlightSmall", 62, -57, 232)
-    ask.chat:SetText("Your chat reaches under your health bar.")
+    ask.chat = UI.Line(ask, "GameFontHighlightSmall", 14, -57, 142)
+    ask.chat:SetText("It lies on your chat.")
     ask.chat:SetTextColor(1, 0.83, 0.45)
+    ask.room = UI.Button(ask, "Room for the chat", 157, -52, 138, function()
+      My.MakeRoom()
+      ask:Fit()
+    end, "plain", 22)
+    UI.Tip(ask.room, "Room for the chat", "Your chat stays where it is, and as big as it is. The bars go next to it, and your health bar comes closer to your target's.")
     ask.aside = UI.Button(ask, "Move my chat", 302, -52, 138, function()
       BN.Safe(My.MoveChat)
       ask:Fit()
@@ -214,11 +219,13 @@ function My.Ask(title, text, first)
 
   -- the line about the chat is only there as long as it's in the way
   function ask:Fit()
-    local touches = My.ChatTouches()
+    local touches = My.InTheWay()
     local down = touches and -88 or -62
 
     UI.Show(self.chat, touches)
-    UI.Show(self.aside, touches)
+    UI.Show(self.room, touches)
+    -- Moo Chat's window has its size and its place from you
+    UI.Show(self.aside, touches and not BN.ChatWindow())
     self:SetHeight(touches and 118 or 92)
     self.keep:SetPoint("TOPLEFT", 12, down)
     self.show:SetPoint("TOPLEFT", 157, down)

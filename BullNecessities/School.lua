@@ -350,6 +350,8 @@ local COMES = {
   farm = function() return UnitLevel("player") >= 25 end,
   elv = function() return IsAddOnLoaded("ElvUI") and true or false end,
   mooui = function() return UnitLevel("player") >= 15 end,
+  -- it does its work with the books from the shop
+  money = function() return BN.Belt.Owns("auction") or BN.Belt.Owns("mail") or BN.Belt.Owns("vendor") end,
 }
 
 -- what the game says by itself

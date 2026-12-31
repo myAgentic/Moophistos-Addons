@@ -296,7 +296,7 @@ BN.TOURS = {
   } },
   { name = "chat", title = "Moo Chat: whispers, guild, world", page = "chat", steps = {
     { at = { "tabs" }, title = "The tabs", text = "Main has all of it in one, the world chat, too. Trade and other channels have a tab of their own. A number says how many lines are new." },
-    { at = { "side" }, title = "One talk per player", text = "The newest on top, kept for 30 days. Type a name above the list to write to somebody new." },
+    { at = { "side" }, title = "One talk per player", text = "The newest on top, kept for 30 days. Type a name above the list to write to somebody new. Pull at the line next to the names for more or less room, and a click on it folds them away." },
     { at = { "talk" }, title = "What was said", text = "A click on a name opens the talk with that player. When somebody isn't online, your message can wait until he's back. The small button in the corner lets you mark and copy the text." },
     { at = { "alts", "talk" }, title = "All of their characters", text = "The button with the two heads makes it one talk with all characters of that player. They're asked first. Then your messages find the one that's online, and all characters of yours have the talk. With players who have this addon it goes by itself: you both say yes once, for all talks." },
     { at = { "write", "talk" }, title = "Write", text = "Enter brings you here, in the tab that you were in last. The number at the end counts the letters, and a long text goes out as two messages, or as many as it takes. Typos are fixed while you write, and Backspace brings your own word back. Commands like /roll work here, too. Tab takes the next one who's going to read it. The small Moophisto at the end shows whether that player has this addon." },
@@ -394,6 +394,8 @@ BN.TOURS = {
     BN.WalkElsewhere("MooRanks") end },
   { name = "crafts", title = "Professions", page = "crafts", about = "Moophisto's Tradesman Panel has this one: recipes, the queue, what your alts can make, cooldowns and the Tormented Artisan guide.", run = function()
     BN.WalkElsewhere("crafts") end },
+  { name = "money", title = "MooMoney: gold while you farm", page = "money", about = "Moophisto's Tradesman Panel has this one: a small bar that asks what to do with your loot, and which of the shop's books it works with.", run = function()
+    BN.WalkElsewhere("money") end },
   { name = "panel", title = "Moophisto's Tradesman Panel", page = "panel", about = "It has a list of its own with a walkthrough for every job: buying and selling, affixes, tomes, DP market, services, gold and mail.", run = function()
     BN.WalkElsewhere("panel") end },
 }

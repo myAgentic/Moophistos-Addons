@@ -8,7 +8,10 @@ local UI, Chat = BN.UI, BN.Chat
 local abs, floor, max, min = math.abs, math.floor, math.max, math.min
 local date, find, format, gsub, lower, match, sub, upper = date, string.find, string.format, string.gsub, string.lower, string.match, string.sub, string.upper
 
-local SIDE, ROW = 142, 30               -- how wide the list is, and how high one of its lines
+local SIDE, ROW, LOWROW = 142, 30, 17     -- how wide the list of names is at first, how high one of its lines, and one that only has the name
+local GAP, STRIP = 7, 13                -- the line between the names and the talk that one can pull at, and what's left of the names when they're folded away
+local LEASTNAMES, LEASTTALK = 54, 150   -- neither of them gets narrower than that
+local AIR, LESS = 15, 9                 -- the room around the word on a tab, and what's left of it when they'd need a second line
 local COUNT = 52                        -- how much room the number of letters takes at the end of the line
 local NEARLY, FULL = 200, 2500          -- from here on that number is golden, and so many letters fit into the line
 local PLAIN, WARM = { 0.62, 0.57, 0.65 }, { 1, 0.82, 0.45 }
@@ -688,7 +691,7 @@ end
 
 -- The tabs, as many lines of them as they need. Returns how high all of them are.
 local function Tabs(view, list)
-  local x, lines, sign = 0, 1, tostring(view.wide)
+  local sign = tostring(view.wide)
 
   for _, one in ipairs(list) do
     sign = sign .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. ";"
@@ -696,6 +699,8 @@ local function Tabs(view, list)
 
   if view.sign ~= sign then
     view.sign = sign
+
+    local widths = {}
 
     for index, one in ipairs(list) do
       local tab = view.tabs[index]
@@ -732,6 +737,13 @@ local function Tabs(view, list)
         UI.Tip(tab, function() return tab.key == BUILDS and "Builds" or Chat.Title(tab.key) end, function()
           return tab.key == BUILDS and "What everybody plays who has this addon: search it, sort it, and look at each of them." or Chat.About(tab.key)
         end)
+
+        -- in the small window they're where other windows have their bar, so one can take it by them
+        if view.bar then
+          tab:RegisterForDrag("LeftButton")
+          tab:SetScript("OnDragStart", function() window:GetScript("OnDragStart")(window) end)
+          tab:SetScript("OnDragStop", function() window:GetScript("OnDragStop")(window) end)
+        end
       end
 
       tab.key = one.key
@@ -744,19 +756,44 @@ local function Tabs(view, list)
         tab:Words(one.title)
       end
 
-      local wide = floor(tab.label:GetStringWidth() + 15)
-
-      if x > 0 and x + wide > view.wide then
-        x, lines = 0, lines + 1
-      end
-
-      tab:Wide(wide, TAB)
-      tab:ClearAllPoints()
-      tab:SetPoint("TOPLEFT", x, (1 - lines) * (TAB + 2))
-      x = x + wide + 2
+      widths[index] = tab.label:GetStringWidth()
     end
 
-    view.lines = list[1] and lines or 0
+    -- puts them next to each other, with so much room around each word, and says how many lines it took
+    local function Lay(air)
+      local left, right = view.bar and view.bar[1] or 0, view.bar and view.bar[2] or 0
+      local x, lines = left, 1
+
+      for index = 1, #list do
+        local wide = floor(widths[index] + air)
+
+        if x + wide > view.wide - right and x > left then
+          x, lines, left, right = 0, lines + 1, 0, 0
+        end
+
+        view.tabs[index]:Wide(wide, TAB)
+        view.tabs[index]:ClearAllPoints()
+        view.tabs[index]:SetPoint("TOPLEFT", x, (1 - lines) * (TAB + 2))
+        x = x + wide + 2
+      end
+
+      return lines
+    end
+
+    local lines = Lay(AIR)
+
+    if lines > 1 then
+      local fewer = Lay(LESS)
+
+      if fewer == lines then
+        Lay(AIR)
+      end
+
+      lines = fewer
+    end
+
+    -- the small window has its buttons in that line, so it's there without any tab, too
+    view.lines = (list[1] or view.bar) and lines or 0
   end
 
   for index, tab in ipairs(view.tabs) do
@@ -871,34 +908,41 @@ local function Refresh(view)
   end
 
   local high = Tabs(view, tabs)
+  local group, target = current and Chat.IsGroup(current), Target()
+  local player = current ~= nil and not group
+  -- the last lines of Main, for whoever is in a talk with one player. Not in a window that's too low for both.
+  local peeks = player and BN.opt.chatpeek and BN.opt.chatgroups and view.high - high > 170 or false
 
-  if high ~= view.top then
-    view.top = high
+  -- The line with a name and what one can do there is only for a talk with a player. Which tab is open, the tab itself says.
+  if high ~= view.top or player ~= view.headed or peeks ~= view.peeks then
+    view.top, view.headed, view.peeks = high, player, peeks
     view:Fit(view.wide, view.high)
+  end
+
+  -- what a low window leaves out comes with the mouse
+  for _, one in ipairs(view.low and not view.thin and list or {}) do
+    if not one.fresh and (one.last or "") ~= "" then
+      one.hover = function(tooltip)
+        local as = not one.group and BN.People.As(one.key) or ""
+
+        tooltip:SetText(one.title, 1, 0.82, 0.4)
+
+        if as ~= "" then
+          tooltip:AddLine(as, 0.56, 0.86, 0.6)
+        end
+
+        tooltip:AddLine(Short(Links(one.last), 220), 0.9, 0.87, 0.82, 1)
+      end
+    end
   end
 
   view.list.selected = chosen
   view.list:Set(list, searching and "Nobody by that name, and nobody said that." or "Nobody has written to you yet.")
-
-  local group, target = current and Chat.IsGroup(current), Target()
-  local player = current ~= nil and not group
-
+  view.split:Tell(list)
+  UI.Show(view.title, player)
   UI.Show(view.box, target)
   UI.Show(view.send, target)
   UI.Show(view.own, target)
-  UI.Show(view.invite, player)
-  UI.Show(view.build, player)
-  UI.Show(view.forget, player)
-  UI.Show(view.mail, player)
-
-  -- the last lines of Main, for whoever is in a talk with one player. Not in a window that's too low for both.
-  local peeks = player and BN.opt.chatpeek and BN.opt.chatgroups and view.high - view.top > 170 or false
-
-  if peeks ~= (view.peeks or false) then
-    view.peeks = peeks
-    view:Fit(view.wide, view.high)
-  end
-
   UI.Show(view.peek, peeks)
 
   if peeks then
@@ -913,7 +957,6 @@ local function Refresh(view)
       label:SetTextColor(info and (info.r or info[1]) or 0.9, info and (info.g or info[2]) or 0.86, info and (info.b or info[3]) or 0.8)
     end
   end
-  UI.Show(view.alts, player)
   view.alts:Look(player and BN.People.Of(current) and "on" or "quiet")
 
   local where = player and BN.People.Where(current)
@@ -952,6 +995,12 @@ local function Refresh(view)
 
   local uses = view.mark:IsShown() and (view.mark.has and UI.GREEN .. BN.Tongue("has this addon, too") or UI.GREY .. BN.Tongue("doesn't have this addon")) .. "|r"
   view.box.hint:SetText(not target and "" or where and where ~= target and BN.Speak("Goes to %s", where) or uses or BN.Does("chat") and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
+
+  -- half a hint is worse than none
+  if view.box.hint:GetStringWidth() > view.box.hint:GetWidth() then
+    view.box.hint:SetText("")
+  end
+
   view.gone:SetText(current and not target and "You aren't in this group any more." or "")
 
   if view.key ~= current or not view.filled then
@@ -1322,11 +1371,141 @@ local function Copying(view)
   end)
 end
 
--- Builds all of it into a frame. w, h: how much room there is, and most: how high it can get
-function BN.ChatView(frame, w, h, most)
-  local view = { frame = frame, words = "", tabs = {}, top = 0, lines = 0, wide = w, high = h }
+-- The line between the names and the talk. Pull at it, and one of them gets what the other one loses. A click folds the names away, or brings them back. What's left of them then lights up when somebody has
+-- written. (Moophisto's wish)
+local function Split(view, place)
+  local split = CreateFrame("Button", nil, view.frame)
+  local kept = BN.Place(place)
+
+  kept = type(kept) == "table" and kept or {}
+  view.names, view.thin = BN.Clamp(tonumber(kept[1]) or SIDE, LEASTNAMES, 400), kept[2] and true or false
+  view.split = split
+  split.back = UI.Fill(split, 0.2, 0.15, 0.25, 0.85)
+  split.glow = UI.Fill(split, 1, 0.52, 0.16, 1, "BORDER")
+  split.glow:SetAlpha(GLOW)
+  -- two short lines, so that one sees where to pull
+  split.lines = {}
+
+  for index = 1, 2 do
+    split.lines[index] = split:CreateTexture(nil, "ARTWORK")
+    split.lines[index]:SetTexture(0.86, 0.58, 0.3, 0.7)
+    split.lines[index]:SetWidth(1)
+    split.lines[index]:SetHeight(24)
+    split.lines[index]:SetPoint("CENTER", index * 3 - 4, 0)
+  end
+
+  split.arrow = UI.Flat(split, 48, 0, 0, STRIP, "OVERLAY")
+  split.arrow:ClearAllPoints()
+  split.arrow:SetPoint("CENTER")
+  split.arrow:SetVertexColor(1, 0.82, 0.5)
+  split.count = UI.Line(split, "GameFontHighlightSmall", -3, -4, STRIP + 6, "CENTER")
+
+  local lit = split:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(1, 0.8, 0.42, 0.3)
+  lit:SetAllPoints()
+
+  UI.Tip(split, function() return view.thin and "Bring the names back" or "More room for the chat" end, function()
+    return (split.new or 0) > 0 and BN.Speak("%d new from players.", split.new) or view.thin and "Click, or pull it to the right." or
+      "Pull this line to the left or to the right. A click folds the names away, and one more brings them back."
+  end)
+
+  local function Let(self)
+    if not self.from then
+      return
+    elseif not self.moved then
+      view.thin = not view.thin
+    elseif view.thin then
+      -- pulled all the way: when they come back, they're as wide as before
+      view.names = self.had > 0 and self.had or view.names
+    end
+
+    self.from = nil
+    BN.SetPlace(place, { view.names, view.thin })
+    view:Fit(view.wide, view.high)
+    BN.Changed()
+  end
+
+  -- what a click does
+  function split:Turn()
+    self.from, self.moved = 0, nil
+    Let(self)
+  end
+
+  split:SetScript("OnMouseDown", function(self, which)
+    if which == "LeftButton" then
+      self.from, self.had, self.moved = GetCursorPosition() / self:GetEffectiveScale(), view.thin and 0 or view.names, nil
+      GameTooltip:Hide()
+    end
+  end)
+  split:SetScript("OnMouseUp", Let)
+  split:SetScript("OnHide", Let)
+  split:SetScript("OnUpdate", function(self)
+    if not self.from then
+      return
+    elseif not IsMouseButtonDown("LeftButton") then
+      return Let(self)
+    end
+
+    local by = floor(GetCursorPosition() / self:GetEffectiveScale() - self.from + 0.5)
+
+    if by ~= self.moved and (self.moved or abs(by) > 3) then
+      self.moved = by
+
+      local wide = self.had + by
+
+      view.thin = wide < LEASTNAMES - 16
+      view.names = view.thin and view.names or BN.Clamp(wide, LEASTNAMES, max(LEASTNAMES, view.wide - GAP - LEASTTALK))
+      view:Fit(view.wide, view.high)
+      BN.Changed()
+    end
+  end)
+
+  -- how many lines of players are new, for as long as their names are folded away
+  function split:Tell(list)
+    local count, at = 0, 0
+
+    for _, one in ipairs(list) do
+      if not one.group then
+        count, at = count + one.unread, one.unread > 0 and max(at, one.at or 0) or at
+      end
+    end
+
+    local on, moves = Lights(view.thin and count or 0, at)
+
+    self.new = count
+    self.count:SetText(view.thin and count > 0 and (count > 99 and "99" or count) or "")
+    UI.Show(self.glow, on)
+    UI.Pulse(self.glow, moves, 0.12, 0.62, GLOW)
+  end
+end
+
+BN.CHATLETTERS = { { -2, "Small letters", "More of the talk fits in." }, { 0, "Normal letters", "As big as in the game." }, { 2, "Big letters", "Easier to read from farther away." } }
+
+-- How big the letters of the talks are, so many more or fewer than the game's own
+function BN.ChatLetters(more)
+  if more then
+    BN.opt.chatletters = more
+  end
+
+  for _, view in ipairs(views) do
+    -- the ones that it has had at first
+    view.letters = view.letters or { view.talk:GetFont() }
+
+    if view.letters[1] and (BN.opt.chatletters ~= 0 or view.lettered) then
+      view.lettered = true
+      view.talk:SetFont(view.letters[1], view.letters[2] + BN.opt.chatletters, view.letters[3])
+    end
+  end
+end
+
+-- Builds all of it into a frame. w, h: how much room there is, and most: how high it can get. place: where it remembers how wide the names are. bar: the first line of the tabs is the bar of its window, with so much room
+-- at the left and at the right for what's there already.
+function BN.ChatView(frame, w, h, most, place, bar)
+  local view = { frame = frame, words = "", tabs = {}, top = 0, lines = 0, wide = w, high = h, bar = bar, headed = false, peeks = false, shown = SIDE }
 
   views[#views + 1] = view
+  Split(view, place)
   view.find = UI.Input(frame, 0, 0, SIDE, 40, "Search, or a new name", function(text) view.words = strtrim(text) end, function(text)
     -- Enter takes the first one that was found, and only when there's none it's somebody new
     local found = strtrim(text) ~= "" and Chat.List(strtrim(text))[1]
@@ -1370,7 +1549,11 @@ function BN.ChatView(frame, w, h, most)
     -- who somebody is on right now, as long as he hasn't written anything new
     local as = one.unread == 0 and not one.group and BN.People.As(one.key) or ""
 
-    BN.Verbatim(row.last, as ~= "" and UI.GREEN .. Short(as, 24) .. "|r" or Short(Links(one.last or ""), 22))
+    row.name:SetWidth(view.shown - (one.unread > 0 and 40 or 14))
+    row.last:SetWidth(view.shown - 16)
+    UI.Show(row.last, not view.low)
+    row.spot:SetPoint("TOPRIGHT", -12, view.low and -2 or -4)
+    BN.Verbatim(row.last, as ~= "" and UI.GREEN .. Short(as, floor(view.shown / 6)) .. "|r" or Short(Links(one.last or ""), floor(view.shown / 6.4)))
     row.count:SetText(one.unread > 0 and (one.unread > 99 and "99" or one.unread) or "")
 
     local on, moves = Lights(one.group and 0 or one.unread, one.at)
@@ -1416,14 +1599,21 @@ function BN.ChatView(frame, w, h, most)
   end)
   view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() BN.Invite(BN.People.Where(current) or current, current) end, "quiet", 20)
   UI.Tip(view.invite, "Invite", "Into your group. What becomes of it stands here in the talk, and you hear it.")
+  view.invite.art = UI.Flat(view.invite, 44, 3, -2, 16, "OVERLAY")
+  view.invite.art:SetVertexColor(0.93, 0.86, 0.78)
   view.build = UI.Button(frame, "Their build", 0, 0, 74, function() BN.Live.Open(BN.People.Where(current) or current) end, "quiet", 20)
   UI.Tip(view.build, "Their build", "Asks what they play: Echoes, talents, gear. Players with Bull Necessities by Moophisto tell everything.")
+  view.build.art = UI.Flat(view.build, 45, 3, -2, 16, "OVERLAY")
+  view.build.art:SetVertexColor(0.93, 0.86, 0.78)
   view.mail = UI.Button(frame, "", 0, 0, 22, function() BN.MailTo(BN.People.Where(current) or current) end, "quiet", 20)
   UI.Icon(view.mail, 3, -2, 16):SetTexture("Interface\\Icons\\INV_Letter_15")
   UI.Tip(view.mail, "Mail", function() return current and BN.Speak("Write a letter to %s, with gold or things in it if you like.", BN.People.Where(current) or current) or "" end)
   view.forget = UI.Button(frame, "", 0, 0, 20, function() Leave() end, "quiet", 20)
   UI.Art(view.forget, "Cross", 6, -6, 8, 8, "OVERLAY"):SetVertexColor(0.86, 0.72, 0.62)
   UI.Tip(view.forget, "Out of this talk", "It stays at the left. A right-click on the name there deletes it.")
+
+  -- from the right to the left, with how wide each of them is with its word
+  view.deeds = { { view.forget, 20 }, { view.build, 74 }, { view.invite, 52 }, { view.mail, 22 }, { view.alts, 22 } }
 
   -- the last lines of Main, above a talk with one player. A click goes there.
   view.peek = CreateFrame("Button", nil, frame)
@@ -1569,6 +1759,9 @@ function BN.ChatView(frame, w, h, most)
     view.box:ClearFocus()
     Send(view)
   end, "main", 22)
+  view.send.art = UI.Flat(view.send, 46, 5, -3, 16, "OVERLAY")
+  view.send.art:SetVertexColor(0.2, 0.12, 0.05)
+  UI.Tip(view.send, "Send", "Enter does the same.")
 
   -- everything to its place, for this much room
   function view:Fit(wide, high)
@@ -1576,61 +1769,118 @@ function BN.ChatView(frame, w, h, most)
     self.peekrows = high - self.top >= LOFTY and MANY or PEEKS
     self.peek:SetHeight(self.peekrows * PEEK + 6)
 
-    local top, x = self.top, SIDE + 8
+    local top, head = self.top, self.headed and 24 or 0
+    local names = not self.thin and max(LEASTNAMES, min(self.names, wide - GAP - LEASTTALK)) or 0
+    local x = names > 0 and names + GAP or STRIP + 3
     local rest = wide - x
     -- room for the line that says how many messages it takes, and for the one that says who somebody is on
     -- and for the last lines of Main
     local low, as = self.many and 14 or 0, (self.under and 13 or 0) + (self.peeks and self.peekrows * PEEK + 9 or 0)
+    local tall = high - top - head - 26 - low - as
 
     local function At(what, left, down)
       what:ClearAllPoints()
       what:SetPoint("TOPLEFT", left, down)
     end
 
-    At(self.find, 0, -top)
-    At(side, 0, -top - 24)
-    side:SetHeight(high - top - 24)
+    -- the names, and in a low window each of them takes only one line
+    UI.Show(self.find, names > 0)
+    UI.Show(side, names > 0)
 
-    local rows = floor((high - top - 26) / ROW)
+    if names > 0 then
+      self.shown, self.low = names, names < 100 or high - top - 24 < 5 * ROW
+      At(self.find, 0, -top)
+      self.find:SetWidth(names)
+      self.find.hint:SetWidth(0)
+      self.find.hint:SetText("Search, or a new name")
 
-    self.list:Rows(rows)
-    self.list:More(rows - self.list.base)
+      if self.find.hint:GetStringWidth() > names - 12 then
+        self.find.hint:SetText("Search")
+      end
+
+      self.find.hint:SetWidth(names - 12)
+      At(side, 0, -top - 22)
+      side:SetWidth(names)
+      side:SetHeight(high - top - 22)
+      self.list:Shape(names - 2, self.low and LOWROW or ROW)
+
+      local rows = max(1, floor((high - top - 24) / self.list.high))
+
+      self.list:Rows(rows)
+      self.list:More(rows - self.list.base)
+    end
+
+    At(self.split, names, -top)
+    self.split:SetWidth(names > 0 and GAP or STRIP)
+    self.split:SetHeight(high - top)
+    UI.Show(self.split.back, names == 0)
+    UI.Show(self.split.arrow, names == 0)
+
+    for _, line in ipairs(self.split.lines) do
+      UI.Show(line, names > 0)
+    end
+
+    -- What one can do with the player: in words when there's room for them, else as signs. What doesn't fit even so comes back in a wider window.
+    local right, worded = x + rest, rest >= 330
+
+    for _, one in ipairs(self.deeds) do
+      local button, much = one[1], worded and one[2] or min(one[2], 22)
+      local fits = head > 0 and right - much >= x + 70
+
+      UI.Show(button, fits)
+
+      if fits then
+        button:Wide(much, 20)
+        At(button, right - much, -top)
+        right = right - much - 3
+      end
+
+      if button.art then
+        UI.Show(button.art, not worded)
+        UI.Show(button.label, worded)
+      end
+    end
+
     At(self.title, x + 2, -top - 2)
-    self.title:SetWidth(max(40, rest - 210))
-    At(self.alts, x + rest - 202, -top)
-    At(self.mail, x + rest - 177, -top)
-    At(self.invite, x + rest - 152, -top)
-    At(self.build, x + rest - 97, -top)
-    At(self.forget, x + rest - 20, -top)
-    At(self.peek, x, -top - 24 - (self.under and 13 or 0))
+    self.title:SetWidth(max(40, right - x - 6))
+    At(self.peek, x, -top - head - (self.under and 13 or 0))
     self.peek:SetWidth(rest)
 
     for _, line in ipairs(self.peek.lines) do
       line:SetWidth(rest - 14)
     end
-    At(back, x, -top - 24 - as)
+
+    At(back, x, -top - head - as)
     back:SetWidth(rest)
-    back:SetHeight(high - top - 50 - low - as)
-    self.none:SetWidth(rest - 48)
+    back:SetHeight(tall)
+    self.none:SetWidth(max(1, rest - 48))
     talk:SetWidth(rest - 14)
-    talk:SetHeight(high - top - 62 - low - as)
-    At(self.down, rest - 24, 28 - (high - top - 50 - low - as))
+    talk:SetHeight(max(1, tall - 12))
+    At(self.down, rest - 24, 28 - tall)
     At(self.copy, rest - 23, -3)
 
     if self.sheet then
       self.sheet:Fit()
     end
 
+    -- the line to write in, and what's behind it. In the small window the corner that one pulls at has its place next to that.
+    local slim, more = rest < 300, BN.opt.emojis and 54 or 30
+    local send = slim and 26 or 58
+    local till = rest - send - (self.bar and 9 or 0)
+
     At(self.goes, x + 2, 37 - high)
-    self.goes:SetWidth(max(1, rest - 66))
+    self.goes:SetWidth(max(1, till - 8))
     At(self.box, x, 22 - high)
-    self.box:SetWidth(rest - (BN.opt.emojis and 112 or 88))
-    At(self.faces, x + rest - 108, 22 - high)
+    self.box:SetWidth(till - more)
+    At(self.faces, x + till - 50, 22 - high)
     UI.Show(self.faces, BN.opt.emojis)
-    At(self.own, x + rest - 84, 22 - high)
+    At(self.own, x + till - 26, 22 - high)
     At(self.gone, x + 2, 16 - high)
     self.gone:SetWidth(rest)
-    At(self.send, x + rest - 58, 22 - high)
+    At(self.send, x + till, 22 - high)
+    self.send:Wide(send, 22)
+    UI.Show(self.send.art, slim)
+    UI.Show(self.send.label, not slim)
     -- the words in front of the line have to be made anew
     self.aimed = nil
   end
@@ -1659,6 +1909,7 @@ function BN.ChatView(frame, w, h, most)
   end
 
   view:Fit(w, h)
+  BN.ChatLetters()
 
   return view
 end
@@ -1763,8 +2014,9 @@ end)
 
 -- The small window. It's as big as you've pulled it, and when it takes the place of the game's own chat it's always there.
 
-local WIDE, HIGH, FOLDED, BAR = 494, 244, 250, 34
-local LEAST, LOW, MOST, TALL = 380, 180, 1100, 760      -- how small and how big it can get
+local WIDE, HIGH, FOLDED, BAR = 494, 244, 250, 27
+local LEAST, LOW, MOST, TALL = 250, 108, 1100, 760      -- how small and how big it can get
+local ROUND, OVER = 5, 4                -- room around the inside, and above it
 local CALM = 8                          -- seconds until it steps back while nobody uses it
 
 local usedAt = 0
@@ -1775,9 +2027,22 @@ local function Arrange(wide, high)
   window.full = { wide, high }
   window.body:SetWidth(wide)
   window.body:SetHeight(high)
-  window.inside:SetWidth(wide - 16)
-  window.inside:SetHeight(high - BAR - 8)
-  window.view:Fit(wide - 16, high - BAR - 8)
+  window.inside:SetWidth(wide - 2 * ROUND)
+  window.inside:SetHeight(high - OVER - ROUND)
+  window.view:Fit(wide - 2 * ROUND, high - OVER - ROUND)
+end
+
+-- what the small bull at the upper left corner of the small window offers
+local function Looks()
+  local list = { { "names", window.view.thin and "Bring the names back" or "Fold the names away", "The players at the left. The line next to them does the same, and one can pull at it." } }
+
+  for _, one in ipairs(BN.CHATLETTERS) do
+    list[#list + 1] = one
+  end
+
+  list[#list + 1] = { "all", "All choices", "What's in Moo Chat, what opens by itself, and how you get out of a talk. In the big window." }
+
+  return list
 end
 
 local function Pulled()
@@ -1834,13 +2099,43 @@ local function Build()
 
   local body = UI.Body(window)
 
-  UI.Moo(window, 12, 6, -4, 26)
-  window.words = UI.Line(window, "GameFontNormal", 38, -11, 190)
-  window.wide = UI.Button(body, "Big window", 0, 0, 82, function()
+  -- All in one line: the bull, the tabs and the buttons, so that the talk has the room (Moophisto's wish). Folded up it says how many are new.
+  UI.Moo(window, 12, 5, -4, 19)
+  window.words = UI.Line(window, "GameFontNormal", 30, -8, 160)
+  window.looks = CreateFrame("Button", nil, body)
+  window.looks:SetPoint("TOPLEFT", 4, -3)
+  window.looks:SetWidth(21)
+  window.looks:SetHeight(21)
+  window.looks:RegisterForDrag("LeftButton")
+  window.looks:SetScript("OnDragStart", function() window:GetScript("OnDragStart")(window) end)
+  window.looks:SetScript("OnDragStop", function() window:GetScript("OnDragStop")(window) end)
+  window.looks:SetScript("OnClick", function(self) UI.Menu(self, Looks(), BN.opt.chatletters, 150) end)
+
+  local lit = window.looks:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(1, 0.9, 0.7, 0.2)
+  lit:SetAllPoints()
+  UI.Tip(window.looks, "Moo Chat", "Click: smaller or bigger letters, the names at the left, and all choices.\n\nTake the window by this line to move it, and pull at its lower right corner for another size.")
+
+  function window.looks.set(what)
+    if what == "names" then
+      window.view.split:Turn()
+    elseif what == "all" then
+      window:Hide()
+      BN.OpenPage("chat")
+      BN.ChatChoices(true)
+    else
+      BN.ChatLetters(what)
+    end
+  end
+
+  window.wide = UI.Button(body, "", 0, 0, 20, function()
     window:Hide()
     BN.OpenPage("chat")
   end, "quiet", 20)
-  UI.Corner(window.wide, -60, -7)
+  UI.Corner(window.wide, -51, -4)
+  UI.Flat(window.wide, 43, 4, -4, 12, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Tip(window.wide, "Big window", "The same with more room, and with everything that one can choose.")
 
   local close = UI.Button(window, "", 0, 0, 20, function(_, which)
     if BN.ChatOnly() then
@@ -1857,19 +2152,19 @@ local function Build()
   end, "quiet", 20)
 
   close:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  UI.Corner(close, -7, -7)
+  UI.Corner(close, -5, -4)
   UI.Tip(close, "Close", function()
     return BN.ChatOnly() and "It's your only chat right now, so its bar stays." or
       "What was said stays. /bull chat opens it again. For ten minutes the next whisper only brings the bar at the top.\n\nRight-click: it doesn't open by itself any more."
   end)
   UI.Art(close, "Cross", 4, -4, 12, 12, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
-  UI.Fold(window, FOLDED, BAR, -31, -7, 20)
+  UI.Fold(window, FOLDED, BAR, -28, -4, 20)
 
   local inside = CreateFrame("Frame", nil, body)
 
-  inside:SetPoint("TOPLEFT", 8, -BAR)
+  inside:SetPoint("TOPLEFT", ROUND, -OVER)
   window.inside = inside
-  window.view = BN.ChatView(inside, wide - 16, high - BAR - 8, TALL)
+  window.view = BN.ChatView(inside, wide - 2 * ROUND, high - OVER - ROUND, TALL, "chatside", { 23, 70 })
 
   window.emotes = BN.EmoteBar(body, window, 0)
 
@@ -1895,6 +2190,7 @@ local function Build()
   window:SetScript("OnSizeChanged", function(_, now, tall)
     if window.pulled then
       Arrange(now, tall)
+      BN.Changed()                      -- the tabs may need another line now
     end
   end)
   Arrange(wide, high)
@@ -1970,6 +2266,11 @@ function BN.ChatOnly()
   return BN.Does("chat") and BN.opt.chatgroups and BN.opt.chatonly and true or false
 end
 
+-- the small window itself, as long as it's there
+function BN.ChatWindow()
+  return window and window:IsShown() and not window.folded and window or nil
+end
+
 -- the line that one writes in, for the game's own line, which comes to the same place when there's no other chat
 function BN.ChatLine()
   return window and window.view
@@ -2020,6 +2321,11 @@ local function Calm()
     window:SetFrameStrata(strata)
   end
 
+  -- the small button over the words is only there while the mouse is
+  if not MouseIsOver(view.copy) then
+    view.copy:SetAlpha(MouseIsOver(window) and 0.5 or 0)
+  end
+
   if not standing or window.folded or window.pulled or writing or MouseIsOver(window) or window.emotes:IsVisible() and MouseIsOver(window.emotes) then
     usedAt = GetTime()
   end
@@ -2038,7 +2344,7 @@ local function Calm()
     line:SetAlpha(calm and 0.3 or 1)
   end
 
-  for _, part in ipairs({ view.side, view.find, view.box, view.send, view.title, view.invite, view.build, view.forget, window.wide, window.emotes }) do
+  for _, part in ipairs({ view.side, view.find, view.split, view.box, view.send, view.title, view.invite, view.build, view.forget, view.mail, view.alts, window.wide, window.looks, window.emotes }) do
     part:SetAlpha(calm and 0.45 or 1)
   end
 
@@ -2082,6 +2388,7 @@ BN.View(function()
 
   if window and window:IsShown() then
     window.words:SetText("Moo Chat" .. (count > 0 and UI.EMBER .. format("  %d new|r", count) or ""))
+    UI.Show(window.words, window.folded or not BN.opt.chatgroups)
   end
 end)
 
@@ -2119,7 +2426,7 @@ local TICKS = { { "chat", "Moo Chat is on", "Without the tick nothing is written
 -- how many are new, for the door
 page.badge = Chat.Unread
 
-local ROOM, CHOICES = 26, 122             -- below the talk: the line with the two buttons, and all that one can choose
+local ROOM, CHOICES = 26, 141             -- below the talk: the line with the two buttons, and all that one can choose
 
 -- What one can choose is folded away most of the time, so that the talk has the room (all of the outside reviewers have asked for that). on: true or false, nil turns it around.
 function BN.ChatChoices(on)
@@ -2134,7 +2441,7 @@ end
 function page.build(frame)
   local outer, high = frame, BN.HIGH - ROOM - CHOICES
 
-  page.view = BN.ChatView(frame, BN.WIDE, BN.HIGH - ROOM, BN.HIGH - ROOM)
+  page.view = BN.ChatView(frame, BN.WIDE, BN.HIGH - ROOM, BN.HIGH - ROOM, "chatsidebig")
   page.more = UI.Button(frame, "", 0, -BN.HIGH + ROOM - 5, 130, function() BN.ChatChoices() end, "quiet", 20)
   UI.Tip(page.more, "Choices", "When Moo Chat opens by itself, what's in it, which chats have a tab, and how you get out of a talk.")
   page.small = UI.Button(frame, "Small window", BN.WIDE - 110, -BN.HIGH + ROOM - 5, 110, function()
@@ -2227,7 +2534,10 @@ function page.build(frame)
     touched = GetTime()
     BN.Changed()
   end, 19)
-  tick = UI.Tick(frame, "Light up", BN.WIDE - 100, -high - 48, 100, function(on) BN.opt.chatflash = on end)
+  page.size = UI.Line(frame, "GameFontHighlightSmall", 2, -high - 128, 130)
+  page.size:SetText("Letters of the talks")
+  page.letters = UI.Drop(frame, 134, -high - 124, 130, BN.CHATLETTERS, function() return BN.opt.chatletters end, function(value) BN.ChatLetters(value) end, 19)
+  tick = UI.Tick(frame, "Light up", BN.WIDE - 100, -high - 86, 100, function(on) BN.opt.chatflash = on end)
   UI.Tip(tick, "Light up", "Tabs and names with something new light up until you've read it. Without the tick there's only the number.")
   ticks[#ticks + 1] = { tick, "chatflash" }
 end
@@ -2304,6 +2614,7 @@ function page.refresh()
 
   page.offline:Refresh()
   page.back:Refresh()
+  page.letters:Refresh()
 
   for _, one in ipairs(ticks) do
     one[1]:Set(BN.opt[one[2]] and (one[2] ~= "chatonly" or only))
@@ -2328,7 +2639,7 @@ page.parts = function()
     marks[index] = one[1]
   end
 
-  return view and { tabs = view.tabs, side = { view.find, view.side }, talk = view.back, alts = view.alts:IsShown() and view.alts or nil, write = { view.box, view.send }, emotes = page.emotes, ticks = marks, small = page.small, share = view.own, peek = view.peek:IsShown() and view.peek or nil } or {}
+  return view and { tabs = view.tabs, side = view.thin and view.split or { view.find, view.side }, split = view.split, talk = view.back, alts = view.alts:IsShown() and view.alts or nil, write = { view.box, view.send }, emotes = page.emotes, ticks = marks, small = page.small, share = view.own, peek = view.peek:IsShown() and view.peek or nil } or {}
 end
 
 BN.Page(page)

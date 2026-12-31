@@ -137,6 +137,7 @@ local ROOMS = { {
   { "norun", "Hide Ebonhold's Torment window", "The small one with your Torment, your ashes and your shards. The bar with ashes, shards, orbs and essence has all of that, too. Without the tick it's back at its place.",
     function(on) BN.HideRunWindow(on) end },
   { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
+  { "gamemenu", "Two buttons in the game's menu", "The menu that Escape opens: \"Bull Necessities\" opens the window, and with \"MooUI\" you move the pieces of your own layout.", function() BN.LayoutGameMenu() end },
   { "bell", "Messages from Moophisto", "When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself. "
     .. "/bull bell shows the last ones again." },
 }, {

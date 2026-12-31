@@ -814,6 +814,26 @@ function UI.List(parent, x, y, width, count, height, build, paint, onClick)
     Count()
   end
 
+  -- a list of another width, with rows of another height
+  function list:Shape(wide, tall)
+    if wide == width and tall == height then
+      return
+    end
+
+    width, height, self.high = wide, tall, tall
+    self:SetWidth(wide)
+    self:SetHeight(count * tall)
+    self.empty:SetWidth(max(1, wide - 28))
+    bar:SetHeight(count * tall - 2)
+
+    for index, row in ipairs(self.rows) do
+      row:SetPoint("TOPLEFT", 0, -(index - 1) * tall)
+      row:SetHeight(tall)
+    end
+
+    Draw()
+  end
+
   -- so many rows down, or up when it's less than 0. Returns whether there was anything left.
   function list:Scroll(rows)
     local before = self.first
@@ -1137,6 +1157,11 @@ end
 
 -- Shows a list below a button, or closes it again: { { value, words, tip, on }, ... }. value: what's chosen now, if there's such a thing, and with "on" it can be several.
 -- owner.set(value) gets what's clicked.
+-- is its list open right now?
+function UI.MenuOf(owner)
+  return menu and menu:IsShown() and menu.drop == owner or false
+end
+
 function UI.Menu(owner, list, value, width)
   if not menu then
     BuildMenu()

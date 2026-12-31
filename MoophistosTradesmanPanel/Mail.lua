@@ -1146,6 +1146,65 @@ function TP.MailFromHere(onDone, what)
   return ok, why
 end
 
+-- The same without anything on the screen, for MooMoney: opens the Toolbelt's mailbox, takes what's meant, and closes it again. done(work or nil, why). Returns false and why not, and in how many seconds it can.
+local trip                              -- { meant = you've gone to a mailbox yourself in the meantime }
+
+function TP.MailTrip(what, done)
+  if open or work or trip then
+    return false, "One moment, your mailbox is open."
+  end
+
+  local ok, why, wait = TP.OpenPart("mail", true)
+
+  if not ok then
+    return false, why, wait
+  end
+
+  local mine, theirs = {}, MailFrame and MailFrame:IsEventRegistered("MAIL_SHOW")
+
+  local function Back(...)
+    trip = nil
+
+    if theirs then
+      MailFrame:RegisterEvent("MAIL_SHOW")
+    end
+
+    done(...)
+  end
+
+  if theirs then
+    MailFrame:UnregisterEvent("MAIL_SHOW")
+  end
+
+  trip = mine
+  wanted = { at = GetTime(), what = what, onDone = function(one, problem)
+    if not mine.meant then
+      CloseMail()
+    end
+
+    Back(one, problem)
+
+    if mine.meant then
+      TP.Go("mail")
+    end
+  end }
+  TP.Wait(8, function()
+    return open or nil
+  end, function(there)
+    if not there then
+      wanted = nil
+      Back(nil, "The mailbox didn't open.")
+    end
+  end)
+
+  return true
+end
+
+-- is it open only for such a trip?
+function TP.MailTripping()
+  return trip ~= nil and not trip.meant
+end
+
 -- The game hands out the next mails a minute after the last list. When the interface has been loaded anew it has no list at all, so it gets one right away. It goes on by itself after that, with the
 -- Toolbelt's mailbox, and for everybody else with a click on the mailbox.
 function TP.MailReload()
@@ -1245,7 +1304,10 @@ TP.On("MAIL_SHOW", function()
   open, opened, listed, behind, wanted, list, unseen = true, GetTime(), nil, 0, nil, nil, 0
   TP.Changed()
 
-  if not TP.opt.post and hushed then
+  if trip then
+    trip.meant = again and true or trip.meant
+    CheckInbox()
+  elseif not TP.opt.post and hushed then
     -- the tick has gone since the last time
     TP.HushMail()
     TP.GameMail(1)

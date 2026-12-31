@@ -379,20 +379,6 @@ local function Lies(chat)
   return { chat:GetLeft() or 0, chat:GetBottom() or 0, chat:GetWidth(), chat:GetHeight() }
 end
 
--- does it?
-function My.ChatTouches()
-  local chat, frame = _G.ChatFrame1, frames.player
-
-  if not chat or not frame or My.At("player").off or not chat:IsVisible() or not frame:GetLeft() or not chat:GetLeft() then
-    return false
-  end
-
-  local scale = frame:GetEffectiveScale() / chat:GetEffectiveScale()
-  local left, low, right, up = frame:GetLeft() * scale, frame:GetBottom() * scale, frame:GetRight() * scale, frame:GetTop() * scale
-
-  return chat:GetLeft() < right and chat:GetRight() > left and chat:GetBottom() < up and chat:GetTop() > low
-end
-
 local function PutChat(chat, point, to, x, y, wide, high)
   chat:ClearAllPoints()
   chat:SetPoint(point, UIParent, to, x, y)

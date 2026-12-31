@@ -212,7 +212,8 @@ local function Stays(bag, slot, link, key, what, marked)
     end
   end
 
-  if TP.opt.autodear and not marked and not look.bound and TP.Dear(link, GetItemCount(id), what == "dust" and TP.CanDust() and TP.DustWorth(quality, level) or nil) then
+  -- a click on "Vendor" in MooMoney has seen both prices
+  if TP.opt.autodear and not marked and not look.bound and not (what == "sell" and TP.MooMoney.Rule(id) == "sell" and TP.realm.money[Base(id)]) and TP.Dear(link, GetItemCount(id), what == "dust" and TP.CanDust() and TP.DustWorth(quality, level) or nil) then
     return "auction"
   elseif what == "dust" and not TP.CanDust() and not look.bound then
     return "skill"

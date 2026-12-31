@@ -31,7 +31,7 @@ local NEEDS = { localquests = "board", boardway = "board", claim = "board", raid
 local FOLDERS = { frost = "FrostveilFinder", ranks = "MooRanks", panel = "MoophistosTradesmanPanel" }
 
 -- a page of another module
-local PART = { crafts = "panel" }
+local PART = { crafts = "panel", money = "panel" }
 
 -- The windows that take the place of others: { its page, what it is, whose the other one is, its option, what BN.Original calls that one, panel = it's one of the Tradesman Panel, tip }
 Switch.WINDOWS = {

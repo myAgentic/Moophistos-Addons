@@ -404,6 +404,7 @@ end
 local SIGN = "|T" .. BN.ART .. "Icon:14|t "     -- so that the eye finds this addon's line
 local PLACES = { "1st", "2nd", "3rd", "4th", "5th" }
 local EACH = 3                          -- so many stats in one line
+local NEARLY = 4                        -- a difference of fewer percent isn't one
 local FAR = 12                          -- more units than this between two lines, and the lower one is lost
 local moved = {}                        -- line -> where the game had it
 
@@ -500,6 +501,18 @@ local function Tell(tooltip)
 
   if not found[1] and #build.stats > 0 and next(has) then
     tooltip:AddDoubleLine(SIGN .. BN.Tongue("Your build wants"), BN.Tongue("none of its stats"), 1, 0.82, 0.4, 0.7, 0.65, 0.72)
+  end
+
+  local more, sockets, mine = BN.Gear.Compare(link, build)
+
+  if more then
+    local words = more >= NEARLY and BN.Speak("%d%% better", more) or more <= -NEARLY and BN.Speak("%d%% worse", -more) or BN.Tongue("about the same")
+
+    if sockets > 0 or mine > 0 then
+      words = BN.Speak("%s, %s against %d in yours", words, BN.Tongue(BN.Plural(sockets, "socket")), mine)
+    end
+
+    tooltip:AddDoubleLine(SIGN .. BN.Tongue("Against what you wear"), words, 1, 0.82, 0.4, more >= NEARLY and 0.45 or 0.7, more >= NEARLY and 0.95 or 0.65, more >= NEARLY and 0.55 or 0.72)
   end
 
   if type and type ~= build.armor then

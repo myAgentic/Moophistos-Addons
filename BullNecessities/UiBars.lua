@@ -170,6 +170,23 @@ local function Lay(piece, at)
   bar.frame:SetAlpha(at.fade and 0 or 1)
 end
 
+-- Who takes the mouse. The frames that these buttons came from are empty now, but the server's own interface lets them take the mouse whenever their bar is on, and it takes the mouse away from the buttons of a bar
+-- that's off in the game's options. Then an empty frame lies over our bars like a pane of glass: one sees the buttons and can't click on them (Moophisto's report, December 31). So whatever it says, the empty ones let
+-- the mouse through and the buttons don't.
+local function Mouse(frame, on)
+  if not frame or frame.mooMouse ~= nil then
+    return
+  end
+
+  frame.mooMouse = on
+  frame:EnableMouse(on)
+  hooksecurefunc(frame, "EnableMouse", function(self, now)
+    if (now and true or false) ~= on then
+      My.Calm(function() self:EnableMouse(on) end)
+    end
+  end)
+end
+
 local function Bar(piece, frame, buttons, size, commands)
   local bar = CreateFrame("Frame", "MooUI_" .. piece.id .. "Bar", frame, "SecureHandlerStateTemplate")
 
@@ -181,6 +198,7 @@ local function Bar(piece, frame, buttons, size, commands)
     button.mooKey = commands and commands .. index or nil
     Dress(button, size)
     Key(button)
+    Mouse(button, true)
   end
 
   return bar
@@ -209,7 +227,7 @@ local function Shrink()
   main.moo = true
   main:SetScale(0.001)
   main:SetAlpha(0)
-  main:EnableMouse(false)
+  Mouse(main, false)
 end
 
 My.Piece({ id = "bar1", letter = "q", title = "Main bar", group = "bars",
@@ -257,6 +275,7 @@ for _, one in ipairs({ { "bar2", "r", "Second bar", "MultiBarBottomLeft", 6, "MU
         button:SetParent(bar)
       end
 
+      Mouse(_G[one[4]], false)
       RegisterStateDriver(bar, "visibility", DRIVES)
     end })
 end
@@ -268,7 +287,7 @@ My.Piece({ id = "petbar", letter = "v", title = "Your pet's bar", group = "bars"
 
   -- the game slides this frame up and down, but its buttons stay on ours
   PetActionBarFrame:SetParent(bar)
-  PetActionBarFrame:EnableMouse(false)
+  Mouse(PetActionBarFrame, false)
 
   for _, name in ipairs({ "SlidingActionBarTexture0", "SlidingActionBarTexture1" }) do
     if _G[name] then
@@ -304,7 +323,7 @@ My.Piece({ id = "stance", letter = "w", title = "Stances, forms, auras and totem
   local bar = Bar(piece, frame, Named("ShapeshiftButton", 10), SMALL, "SHAPESHIFTBUTTON")
 
   ShapeshiftBarFrame:SetParent(bar)
-  ShapeshiftBarFrame:EnableMouse(false)
+  Mouse(ShapeshiftBarFrame, false)
 
   for _, name in ipairs({ "ShapeshiftBarLeft", "ShapeshiftBarMiddle", "ShapeshiftBarRight" }) do
     if _G[name] then
@@ -408,10 +427,12 @@ function My.BarClock(elapsed)
     Reach()
   end
 
-  for _, bar in pairs(bars) do
+  My.GripClock()
+
+  for id, bar in pairs(bars) do
     if bar.fade and not My.moving then
       -- something on the cursor has to be put somewhere
-      local goal = (Over(bar.frame) or GetCursorInfo and GetCursorInfo()) and 1 or 0
+      local goal = (Over(bar.frame) or My.gripped == id or GetCursorInfo and GetCursorInfo()) and 1 or 0
       local now = bar.frame:GetAlpha()
 
       if now ~= goal then

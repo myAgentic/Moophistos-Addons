@@ -130,7 +130,7 @@ function TP.Welcome()
 end
 
 -- pages without a card of their own
-local NEAR = { mine = "sell", ranks = "tomes", clean = "sell", auto = "sell", deals = "buy", settings = "home" }
+local NEAR = { mine = "sell", ranks = "tomes", clean = "sell", auto = "sell", money = "sell", deals = "buy", settings = "home" }
 
 local guide, at
 

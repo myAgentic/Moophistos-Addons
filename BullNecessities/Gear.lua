@@ -12,6 +12,7 @@ local BODY = 255                        -- what you wear is this bag for the ser
 local RARE = 3                          -- affixes only go on gear that's at least this good
 local OLD = 10000                       -- affixes have numbers from here up, smaller ones are the game's own endings
 local MORE = 1.04                       -- something in the bags has to be this much better before it's worth a word
+local SOCKET = 16                       -- what a gem for the most important stat brings, for each socket
 local PATIENCE = 6                      -- seconds for the server to answer
 local BANK = 30                         -- and for the gold to come out of the Warband bank
 
@@ -419,9 +420,26 @@ end
 
 -- Better pieces in your bags
 
--- what an item is worth for this build. Without a word from the game about its stats: nil.
+-- the same thing without its enchant and its gems, so that two of them can be compared
+local function Bare(link)
+  return (gsub(match(link or "", "item:[%-%d:]+") or "", "^(item:%d+):%-?%d*:%-?%d*:%-?%d*:%-?%d*:%-?%d*", "%1:0:0:0:0:0"))
+end
+
+-- how many sockets it has, whether there are gems in them or not
+function Gear.Sockets(link)
+  local stats, count = GetItemStats and GetItemStats(Bare(link)), 0
+
+  for name, number in pairs(type(stats) == "table" and stats or {}) do
+    count = count + (match(name, "^EMPTY_SOCKET_") and number or 0)
+  end
+
+  return count
+end
+
+-- What an item is worth for this build, without its enchant and its gems. Each socket counts as much as a good blue gem for what the build wants most (a player's wish), also when it's empty. Without a word from the
+-- game about its stats: nil.
 function Gear.Worth(link, build)
-  local stats = GetItemStats and GetItemStats(link)
+  local stats = GetItemStats and GetItemStats(Bare(link))
   local place, sum = {}, 0
 
   if type(stats) ~= "table" or not next(stats) then
@@ -437,10 +455,41 @@ function Gear.Worth(link, build)
 
     if one and one[1] ~= "armor" then
       sum = sum + count * one[2] * (place[one[1]] and WEIGHTS[place[one[1]]] or one[1] == "sta" and 0.25 or REST)
+    elseif build.stats[1] and match(name, "^EMPTY_SOCKET_") then
+      sum = sum + count * SOCKET * WEIGHTS[1]
     end
   end
 
   return sum
+end
+
+-- How it does for this build against what you wear in its place: how many percent it's better, or worse when that's below 0, how many sockets it has, and how many yours has. With two places for it, like for a ring, it's
+-- about the worse one of yours. nil when nobody can say: weapons, another type of armor, an empty place, and what you wear already.
+function Gear.Compare(link, build)
+  local kind = select(9, GetItemInfo(link or 0))
+  local armor = build.armor and BN.ArmorOf(link)
+
+  if not FITS[kind or ""] or not build.stats[1] or build.class ~= BN.class or armor and armor ~= build.armor then
+    return nil
+  end
+
+  local worth = Gear.Worth(link, build)
+  local least, mine
+
+  for _, place in ipairs(worth and FITS[kind] or {}) do
+    local now = Gear.Worn(place)
+    local value = now and Gear.Worth(now.link, build)
+
+    if now and match(now.link, "item:(%d+)") == match(link, "item:(%d+)") then
+      return nil
+    elseif value and value > 0 and (not least or value < least) then
+      least, mine = value, now
+    end
+  end
+
+  if least then
+    return floor((worth / least - 1) * 100 + 0.5), Gear.Sockets(link), Gear.Sockets(mine.link)
+  end
 end
 
 -- which stats an item has, as the game counts them: { str = true, ... }. Unlike the words in its tooltip that works in every language.

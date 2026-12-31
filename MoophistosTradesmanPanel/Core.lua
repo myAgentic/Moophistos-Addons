@@ -10,7 +10,7 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 
 TP.VERSION = GetAddOnMetadata(ADDON, "Version")
 -- which files belong to this version, the .toc has the same code, see Size.lua
-TP.LIST = "320da313"
+TP.LIST = "02d4cd8a"
 MooSize.Files(ADDON, "Moophisto's Tradesman Panel", TP.LIST)
 TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
 TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold
@@ -48,6 +48,13 @@ local DEFAULTS = {
   tomes = 25,                           -- those are the ones that bring less than this many gold
   spare = true,                         -- keep tomes that another character of yours could learn
   pending = true,                       -- throw away the auction house's "sale pending" notes
+  moneyfrom = 50,                       -- MooMoney asks about things that bring at least so much gold at the auction house, see MooMoney.lua
+  moneyfight = true,                    -- also during a fight
+  moneymine = true,                     -- and only about what's been picked up since it began
+  moneymail = true,                     -- it fetches new mail
+  moneygold = true,                     -- but only the gold in it
+  moneyto = "warband",                  -- where things to keep go: "warband", "bank" or "guild"
+  moneyroom = 6,                        -- they go there when fewer places in the bags are free
   hours = 2,                            -- how long auctions run: 1, 2 or 3 for 12, 24 or 48 hours
   way = "cod",                          -- how you like to trade: "cod" or "meet"
   button = true,                        -- button at the minimap

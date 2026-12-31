@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.6.0 Beta
+Bull Necessities by Moophisto 1.6.1 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -35,6 +35,30 @@ Macro Maker    macros without typing: drag your skills in, say how they go toget
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.6.1 BETA
+
+- MooUI: the two bars at the right take clicks again. Ebonhold's interface switches the game's own empty bars back on at every login, and
+  those lay on top of MooUI's and caught the mouse.
+- MooUI: hold the mouse still on a bar, and a small button comes up next to it: leave the bar out, show it always or only with the mouse on
+  it, and how many of its buttons stand side by side. Never in a fight.
+- MooUI: "Room for the chat". Put your chat where you like it and as big as you like it, and one click moves whatever lies on it: the bars
+  stand next to it, and the health bars go up where they have to. The page of MooUI offers it by itself when something is in the way.
+- The game's own menu, the one that Escape opens, has two buttons more: "Edit MooUI", and "Bull Necessities". A tick in the settings takes
+  them out again.
+- Moo Chat needs a lot less room. Its header, the tabs and the buttons are one thin line, the names have one line each, and you can pull the
+  line between the names and the chat, or click it to fold the names away. The window can be much smaller, letters can be small, normal or
+  big, and the small bull at its upper left corner has all of that.
+- MooMoney, for gold while you farm (/bull money, or its head on the small bar). A small bar on your screen asks once for each new thing that
+  you pick up: auction house, bank, vendor or not now? With "Always do that with this one" it knows for the next time. It works during a
+  fight, too, and it fetches the gold of your sales out of the mail. Each part needs one of the books from Ebonhold's shop, and the page says
+  which ones you have. Without a book that part waits until you're there yourself. It's in Moophisto's Tradesman Panel, whose readme has the
+  rest.
+- Gear: sockets count now when a piece gets compared with yours, each one like a good gem for what your build wants most. And every tooltip of
+  a piece says how it does for your build against what you wear: so many percent better or worse, and how many sockets both have. A player's
+  wish.
+- By the Tomes: a link to "Yours" shows your build, also when you were on "Swap" last.
 
 
 NEW IN 1.6.0 BETA
@@ -1479,6 +1503,7 @@ COMMANDS
 /bull local        takes every call board quest of the zone that you're in
 /bull web, farm, chat, gifts, board, vendor, loot, salvage, professions, settings, panel     open those pages
 /bull farm silk    looks for silk,  /bull chat Moobert  writes to Moobert,  /bull ask Moobert  asks Moobert what he plays
+/bull money        MooMoney: what you pick up while you farm goes where it brings the most
 /bull goals        what do you want to do today?  /bull ready  are you ready for the next Torment, and what's missing?
 /bull own          make your own build,  /bull own off  ends that
 /bull merchant, friends, guild, moomog, mine, ash, anvil, prestige                           the windows in the place of the old ones

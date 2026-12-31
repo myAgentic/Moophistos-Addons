@@ -14,6 +14,9 @@ local page = { name = "panel", title = "Moophisto's", second = "Tradesman Panel"
 local crafts = { name = "crafts", title = "Professions", plain = "recipes, queue", moo = 5, hat = "HatCrafts", tip =
   "All recipes of your professions in one list, and a queue that gets the materials out of your banks." }
 
+local money = { name = "money", title = "MooMoney", plain = "while farming", moo = 29, tip =
+  "While you farm, also in a fight: what you pick up goes up for sale, into a bank or to a vendor, wherever it brings the most." }
+
 local ranks = { name = "ranks", title = "MooRanks", plain = "guild ranks", moo = 14, tip =
   "For guild leaders and officers: new ranks anywhere in the list, and promoting or demoting many members at once." }
 
@@ -199,7 +202,11 @@ end
 function page.open()
   local now = Shows()
 
-  return now ~= nil and now ~= "crafts" or BN.PageOpen("panel")
+  return now ~= nil and now ~= "crafts" and now ~= "money" or BN.PageOpen("panel")
+end
+
+function money.open()
+  return Shows() == "money" or BN.PageOpen("money")
 end
 
 function crafts.open()
@@ -213,9 +220,14 @@ function page.shut()
 
   BN.ClosePage("panel")
   BN.ClosePage("crafts")
+  BN.ClosePage("money")
 end
 
-crafts.shut = page.shut
+crafts.shut, money.shut = page.shut, page.shut
+
+function money.go()
+  return BN.OpenPanel("money")
+end
 
 function crafts.go()
   return BN.OpenPanel("crafts")
@@ -285,7 +297,7 @@ local function Build(which)
 
     parts[which] = part
     UI.Moo(box, which.moo, 24, -24, 84)
-    UI.Line(box, "GameFontNormalLarge", 128, -26, 320):SetText(which == ranks and "MooRanks" or which == crafts and "Professions" or "Moophisto's Tradesman Panel")
+    UI.Line(box, "GameFontNormalLarge", 128, -26, 320):SetText(which == page and "Moophisto's Tradesman Panel" or which.title)
     part.text = UI.Label(box, "GameFontHighlightSmall", 128, -54, 310)
     part.go = UI.Button(box, "Switch it on", 128, -140, 160, function()
       EnableAddOn(which == ranks and RANKS or NAME)
@@ -299,7 +311,7 @@ local function Refresh(which)
     local off = State(which == ranks and RANKS or NAME) == "off"
 
     UI.Show(parts[which].go, off)
-    parts[which].text:SetText((which == crafts and "This one is a page of Moophisto's Tradesman Panel. " or "") .. (off and "It's switched off in the game's list of addons. This switches it on and loads "
+    parts[which].text:SetText(((which == crafts or which == money) and "This one is a page of Moophisto's Tradesman Panel. " or "") .. (off and "It's switched off in the game's list of addons. This switches it on and loads "
       .. "your interface again, which takes a few seconds." or BN.Speak("Its folder isn't there. It's in the same download as Bull Necessities by Moophisto: copy the folder %s into Interface\\AddOns, too, and "
       .. "start the game again.", which == ranks and RANKS or NAME)))
     BN.HeadLine("")
@@ -309,8 +321,10 @@ end
 page.build, page.refresh = Build(page), Refresh(page)
 crafts.build, crafts.refresh = Build(crafts), Refresh(crafts)
 ranks.build, ranks.refresh = Build(ranks), Refresh(ranks)
+money.build, money.refresh = Build(money), Refresh(money)
 
 BN.Page(ranks)
+BN.Page(money)
 BN.Page(crafts)
 BN.Page(page)
 

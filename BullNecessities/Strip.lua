@@ -39,6 +39,7 @@ local SIGNS = {
   chat = { 10, 0.85, 0.33, 0.5, "Chat" },
   ranks = { 11, 0.66, 0.29, 0.69, "Ranks" },
   crafts = { 12, 0.25, 0.37, 0.77, "Crafts" },
+  money = { 42, 0.34, 0.6, 0.3, "Money" },
   panel = { 13, 0.88, 0.65, 0.15, "Trade" },
   casino = { 26, 0.09, 0.45, 0.28, "Casino" },
   stable = { 27, 0.78, 0.38, 0.47, "Mounts" },

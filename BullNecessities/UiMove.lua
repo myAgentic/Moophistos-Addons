@@ -38,6 +38,8 @@ local function To(id, x, y)
   at.x, at.y = floor(x - column * (wide - width) / 2 + 0.5), floor(y - row * (high - height) / 2 + 0.5)
 end
 
+My.To = To
+
 local function Lay(sheet)
   local x, y, width, height = Where(sheet.id)
 
@@ -162,6 +164,7 @@ local function Rows(id, rows)
   Choose(id)
 end
 
+-- What one can do with a piece, as a list below its sheet, or below the small button that its bar shows, see below
 local function More(sheet)
   local id = sheet.id
   local piece, at = My.by[id], My.At(id)
@@ -177,7 +180,28 @@ local function More(sheet)
     end
   end
 
+  if not My.moving then
+    list[#list + 1] = { "move", "Move things" }
+  end
+
   sheet.set = function(value)
+    -- it takes a while until somebody clicks on one of them
+    if InCombatLockdown() then
+      BN.Say("Not in a fight. The game doesn't let anybody move these things then.")
+
+      return
+    elseif value == "move" then
+      My.Move(true)
+      Choose(id)
+
+      return
+    end
+
+    -- outside of the moving mode it's kept at once
+    if not My.moving then
+      BN.After(0, My.Save)
+    end
+
     if value == "off" then
       at.off = not at.off or nil
 
@@ -187,6 +211,11 @@ local function More(sheet)
 
       LayAll()
       Choose(id)
+
+      if not My.moving then
+        UI.Show(My.Frame(id), not at.off)
+        BN.Say(BN.Speak("\"%s\" is gone. Escape, \"Edit MooUI\", and a right-click on it bring it back.", BN.Tongue(piece.title)))
+      end
     elseif value == "fade" then
       at.fade = not at.fade or nil
       My.Put(id)
@@ -204,6 +233,91 @@ local function More(sheet)
     end
   end
   UI.Menu(sheet, list, piece.bar and at.rows or nil, 210)
+end
+
+-- A small button at the end of a bar, as long as the mouse is on that bar and nobody fights: a click has everything that one can do with it. (Moophisto's wish)
+local GRIP, WAITS, LINGERS = 16, 0.35, 0.5              -- how big it is, and how long it takes to come and to go
+local grip, over, came, left
+
+local function Grip(id)
+  if not grip then
+    grip = CreateFrame("Button", "MooUIGrip", UIParent)
+    grip:SetFrameStrata("MEDIUM")
+    grip:SetWidth(GRIP)
+    grip:SetHeight(GRIP)
+    grip.back = grip:CreateTexture(nil, "BACKGROUND")
+    grip.back:SetAllPoints()
+    grip.back:SetTexture(0.085, 0.065, 0.115, 0.92)
+    My.Edge(grip, 0.98, 0.72, 0.36)
+    UI.Flat(grip, 40, 2, -2, GRIP - 4, "ARTWORK"):SetVertexColor(1, 0.82, 0.5)
+
+    local lit = grip:CreateTexture(nil, "HIGHLIGHT")
+
+    lit:SetTexture(1, 0.8, 0.42, 0.35)
+    lit:SetAllPoints()
+    grip:SetScript("OnClick", More)
+    UI.Tip(grip, function() return My.by[grip.id].title end, "Click: hide this bar or keep it there, how many buttons stand side by side, and moving things.")
+  end
+
+  if id and grip.id ~= id then
+    local bar, root = My.Frame(id), My.Root()
+    local k = root:GetEffectiveScale() / UIParent:GetEffectiveScale()
+
+    grip.id = id
+    -- as big as a button's edge, however big the bar is
+    grip:SetScale(k)
+    grip:ClearAllPoints()
+
+    -- above an upright bar, beside all others, and always on the screen
+    if bar:GetHeight() > bar:GetWidth() then
+      grip:SetPoint("BOTTOM", bar, "TOP", 0, 3)
+    elseif (bar:GetLeft() or 0) > GRIP + 6 then
+      grip:SetPoint("RIGHT", bar, "LEFT", -3, 0)
+    else
+      grip:SetPoint("LEFT", bar, "RIGHT", 3, 0)
+    end
+  end
+
+  UI.Show(grip, id)
+
+  if not id then
+    grip.id = nil
+  end
+
+  -- a bar that hides stays there while the mouse is on its button
+  My.gripped = id
+end
+
+-- asked twenty times a second by the bars: which one is the mouse on?
+function My.GripClock()
+  local now = GetTime()
+  local on = nil
+
+  if not My.moving and not InCombatLockdown() then
+    if grip and grip:IsShown() and (MouseIsOver(grip, 4, -4, -4, 4) or UI.MenuOf(grip)) then
+      on = grip.id
+    else
+      for id, bar in pairs(My.bars) do
+        if bar.frame:IsVisible() and MouseIsOver(bar.frame, 2, -2, -2, 2) then
+          on = id
+          break
+        end
+      end
+    end
+  end
+
+  if on ~= over then
+    over = on
+    came, left = on and now or nil, not on and now or nil
+  end
+
+  if on and now - (came or now) >= WAITS then
+    if not grip or grip.id ~= on or not grip:IsShown() then
+      Grip(on)
+    end
+  elseif grip and grip:IsShown() and (InCombatLockdown() or My.moving or not on and now - (left or now) >= LINGERS) then
+    Grip(nil)
+  end
 end
 
 local function Sheet(piece)
@@ -299,14 +413,14 @@ end
 local function Panel()
   panel = CreateFrame("Frame", "MooUIMove", UIParent)
   panel:SetFrameStrata("DIALOG")
-  panel:SetWidth(430)
+  panel:SetWidth(590)
   panel:SetHeight(96)
   panel:SetPoint("TOP", 0, -30)
   panel:EnableMouse(true)
   UI.Fill(panel, 0.085, 0.065, 0.115, 0.96)
   UI.Edge(panel, 0.8)
-  panel.what = UI.Line(panel, "GameFontNormalLarge", 14, -12, 402)
-  panel.how = UI.Label(panel, "GameFontHighlightSmall", 14, -32, 402)
+  panel.what = UI.Line(panel, "GameFontNormalLarge", 14, -12, 562)
+  panel.how = UI.Label(panel, "GameFontHighlightSmall", 14, -32, 562)
   panel.done = UI.Button(panel, "Done", 14, -66, 130, function() My.Move(false) end, "main", 22)
   panel.undo = UI.Button(panel, "Undo all of it", 150, -66, 130, function()
     if before then
@@ -321,6 +435,12 @@ local function Panel()
     LayAll()
     Say()
   end, "quiet", 22)
+  panel.room = UI.Button(panel, "Room for the chat", 422, -66, 154, function()
+    My.MakeRoom()
+    LayAll()
+    Say()
+  end, "quiet", 22)
+  UI.Tip(panel.room, "Room for the chat", "Put your chat where you want to have it, and as big as you like. Then a click here moves whatever lies on it: the bars stand next to the chat, and your health bar comes closer to your target's.")
   panel.sheets = CreateFrame("Frame", nil, My.Root())
   panel.sheets:SetAllPoints(My.Root())
 

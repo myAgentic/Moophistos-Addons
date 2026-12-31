@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.6.0
+Moophisto's Tradesman Panel 1.6.1
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,20 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.6.1
+
+- MooMoney, for gold while you farm. "Begin" on its page (behind Sell, or /mtp money) brings up a small bar, and you put it where you want
+  it. As soon as something that you've picked up is worth it, the bar asks once: auction house, bank, vendor or not now? It says what the
+  auction house would leave you after its fee, and what a vendor pays. With "Always do that with this one" it never asks about that thing
+  again. It works during a fight, too.
+- What has your yes goes in one trip: the auction house, your bank and your mailbox open for a moment, without a window, and close again.
+  It also fetches the gold of your sales when there's new mail. For that you need the books from Ebonhold's shop: auction house, bank,
+  mailbox and vendor, and the one for the guild bank if you keep things there. The page says which ones you have. Without a book that part
+  waits until you're there yourself.
+- What was in your bags before you began stays, and so does what your contracts, your build or your wishlist want. Nothing goes by itself
+  while you're away from the keyboard. Moophisto's wish.
 
 
 NEW IN 1.6.0
@@ -438,6 +452,20 @@ Walkthrough    22 short tours through the real window: sell something, buy somet
 It also remembers which tomes each of your characters knows, and shows prices, affixes, tomes and boss drops in tooltips.
 
 Do you own parts of the Toolbelt? With its mailbox, bank, vendor or auction house the buttons work from anywhere.
+
+
+MOOMONEY
+
+/mtp money begins it, and shows its page when it's on already. The bar has four small pictures for the auction house, the bank, the mailbox
+and the vendor, with how many things wait for each. A click goes there right away. Next to them is what has just happened, and at the top
+what you make in an hour, from loot, vendors and what's up for sale.
+
+The page has a line for each thing with five marks: Ask, Auction, Bank, Vendor and Leave. "Ask" is always a click of yours, the others go
+by themselves. Below that you say from how much gold on it asks, whether it may do that during a fight, where things to keep go (Moo's Piggy
+Bank, your own bank or the one of your guild), and when: as soon as only a few places in your bags are free, or after ten minutes.
+
+It puts things up just below the cheapest one, after looking up the price. When that price looks like a mistake, the thing stays and the bar
+says why. If the server should open nothing during a fight, it notices that and waits for the end of each one.
 
 
 AFFIXES

@@ -12,10 +12,10 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.6.0", nil
+BN.VERSION, BN.PUBLIC = "1.6.1", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "c8789f2f"
+BN.LIST = "20bc3a62"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
@@ -30,6 +30,7 @@ local DEFAULTS = {
   first = true,                         -- nobody has seen the first card yet
   lang = "en",                          -- the language, see Lang.lua: en, fr, de or es
   button = true,                        -- button at the minimap
+  gamemenu = true,                      -- two buttons in the menu that Escape opens, see GameMenu.lua
   strip = true,                         -- the pointer is on the screen
   begun = false,                        -- something has been started at least once
   idle = false,                         -- the pointer stays when nothing is on
@@ -223,6 +224,7 @@ local DEFAULTS = {
   chatall = false,                      -- talks with players who have this addon, too, go on by themselves with all characters of both, see People.lua
   chatpeek = true,                      -- the last lines of Main stay above a talk with somebody
   chatback = "stay",                    -- what becomes of a talk that you're in: "stay", "sent" = back to Main as soon as you've sent something, "time" = after some quiet minutes
+  chatletters = 0,                      -- how much bigger the letters of the talks are than the game's, or smaller when it's below 0
   chatquiet = 5,                        -- so many minutes
   chatchoices = false,                  -- the choices below Moo Chat are unfolded
   chatflash = true,                     -- tabs and names with something new light up
