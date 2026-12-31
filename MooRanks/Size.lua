@@ -15,8 +15,9 @@
 -- MooSize.Inside(x, y) = the same place, or the nearest one that's still on the screen.
 -- MooSize.Font(name) = our copy of one of the game's fonts, MooSize.Text(parent, name, layer) = a line of words in it.
 -- MooSize.Frame(...) = CreateFrame(...), but always in front of its parent. MooSize.Under(frame, parent) = SetParent, the same way. MooSize.Lift(frame, level) = at least as high as that.
+-- MooSize.Front(window) = in front of all others, with everything that's in it. A window that opens or that somebody clicks into gets there by itself.
 
-local VERSION = 3
+local VERSION = 4
 
 local old = _G.MooSize
 
@@ -36,6 +37,8 @@ local Size = type(old) == "table" and old or {}
 
 Size.version = VERSION
 Size.windows = type(Size.windows) == "table" and Size.windows or {}
+Size.tops = type(Size.tops) == "table" and Size.tops or {}               -- all frames of ours that hang at nothing else
+Size.raises = type(Size.raises) == "table" and Size.raises or {}         -- and how the game lifts each of them
 _G.MooSize = Size
 
 local pulled                            -- { window, left, top, wide, high, far, percent } while somebody pulls at a corner
@@ -93,7 +96,7 @@ function Size.Lift(frame, level)
     return
   end
 
-  for _ = 1, 9 do
+  for _ = 1, 99 do
     frame:SetFrameLevel(level)
 
     if frame:GetFrameLevel() >= level then
@@ -102,8 +105,21 @@ function Size.Lift(frame, level)
   end
 end
 
+-- "To the front" for one of ours means in front of everything, see below, and not only as far as the game lifts it
+local function Lifts(frame)
+  if not Size.raises[frame] then
+    Size.raises[frame] = frame.Raise
+    frame.Raise = Size.Front
+  end
+end
+
 function Size.Frame(kind, name, parent, ...)
   local frame = CreateFrame(kind, name, parent, ...)
+
+  if parent == UIParent then
+    Size.tops[frame] = true
+    Lifts(frame)
+  end
 
   if parent then
     Size.Lift(frame)
@@ -384,4 +400,696 @@ function Size.Corner(window, parent, grip)
   window.corner = grip
 
   return grip
+end
+
+-- In front. A window is many frames, each with a level of its own in its layer, and the game lifts a window by 128 of those at the most when it opens or when somebody clicks into it, and only when
+-- something lies on it. With several windows on the screen, or one of Ebonhold's, which begin at level 100, it ends up in the middle of another one, and that one's words come through its background. Some of
+-- the game's own windows are in two layers at once, too, like the one for your character with the places for its gear.
+--
+-- So here each of our windows gets levels that no other one has. They're in the layer HIGH, above everything there that isn't ours. When somebody opens or clicks another window that lies on one of ours, ours
+-- step back into the layer below, and one of the game's comes up from there for as long as it's open. Nothing else about other people's windows is changed, because their code counts on their levels.
+
+local FRONT, BACK = "HIGH", "MEDIUM"
+local RANK = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4, DIALOG = 5, FULLSCREEN = 6, FULLSCREEN_DIALOG = 7, TOOLTIP = 8 }
+local GAP = 20                          -- so many levels stay free between two windows, for what's made in the lower one later
+local FAR = 200                         -- nothing in a window is that far above what it's in
+local WIDE, TALL = 200, 150             -- whatever is smaller isn't a window
+
+-- windows that neither Escape nor the game's own list knows, and those that are left alone: the world map puts its marks at fixed levels, and the loot comes and goes in a moment
+local MORE = { "CollectionsJournal", "EbonholdExtractionFrame", "EbonholdCallboardFrame", "TradeSkillFrame" }
+local ALONE = { WorldMapFrame = true, LootFrame = true, CinematicFrame = true, UIParent = true, WorldFrame = true }
+
+for index = 1, 13 do
+  MORE[#MORE + 1] = "ContainerFrame" .. index
+end
+
+local home = {}                         -- ours that have stepped back, and where they belong
+local whole = {}                        -- those of the game that are in one layer for now: what in them had one of its own, { piece, layer, how far above the window }
+local holding = {}                      -- other people's windows that are in front of ours right now
+local stuck = {}                        -- those in two layers that nobody may touch right now, because there's a fight
+local order, turn = {}, 0               -- which of ours came to the front when
+local given = {}                        -- the level that each of ours has got here
+local there = {}                        -- which windows can be seen
+local first                             -- ours that's in front of the others
+local ours, held, pressed = false, false, nil
+local came, count = {}, 0               -- what has just come up
+
+-- the game lets nobody move a window with protected buttons in it while there's a fight
+local function Can(frame)
+  return not (InCombatLockdown() and frame.IsProtected and frame:IsProtected())
+end
+
+local function Seen(frame)
+  return frame:IsVisible() and frame:GetEffectiveAlpha() > 0.1
+end
+
+-- the level of a window, and everything in it goes along
+local function Put(frame, level)
+  for _ = 1, 99 do
+    if frame:GetFrameLevel() == level then
+      return
+    end
+
+    frame:SetFrameLevel(level)
+  end
+end
+
+local function Mine(frame)
+  return Size.windows[frame] or Size.tops[frame]
+end
+
+-- one of ours that this is about: its place is the front layer, also when it has stepped back
+local function Managed(frame)
+  local layer = Mine(frame) and frame:GetFrameStrata()
+
+  return layer == FRONT or layer == BACK and home[frame] ~= nil
+end
+
+-- it hangs at somebody else's window right now, like at the auction house, so it's in front of that one
+local function Held(window)
+  local one = Size.windows[window]
+
+  return type(one) == "table" and one.held and one.held(window)
+end
+
+-- everything in a window that has another layer than what it's in, from the outside to the inside
+local function Pieces(frame, list)
+  local layer = frame:GetFrameStrata()
+
+  for _, kid in ipairs({ frame:GetChildren() }) do
+    if kid:GetFrameStrata() ~= layer then
+      list[#list + 1] = { kid, kid:GetFrameStrata() }
+    end
+
+    Pieces(kid, list)
+  end
+
+  return list
+end
+
+-- Another layer for one of our windows. The game puts everything in it there, too, so what had one of its own gets that again: what was behind it stays behind it.
+local function Layer(window, layer)
+  local by = RANK[layer] - RANK[window:GetFrameStrata()]
+
+  if by == 0 then
+    return
+  end
+
+  local list = Pieces(window, {})
+  local own = RANK[window:GetFrameStrata()]
+
+  window:SetFrameStrata(layer)
+
+  for _, one in ipairs(list) do
+    local rank = RANK[one[2]] or own
+
+    if rank <= own then
+      rank = max(1, rank + by)
+
+      for name, place in pairs(RANK) do
+        if place == rank then
+          one[2] = name
+        end
+      end
+    end
+
+    one[1]:SetFrameStrata(one[2])
+  end
+end
+
+-- the highest level in a window of all pieces in it that belong to its own layer or one below that, and the lowest of those in the front layer
+local function Span(frame, top, low)
+  if RANK[frame:GetFrameStrata()] <= RANK[BACK] then
+    top = max(top, frame:GetFrameLevel())
+  elseif frame:GetFrameStrata() == FRONT then
+    low = min(low, frame:GetFrameLevel())
+  end
+
+  for _, kid in ipairs({ frame:GetChildren() }) do
+    top, low = Span(kid, top, low)
+  end
+
+  return top, low
+end
+
+-- One of the game's windows in one piece. What was in front of the rest of it by its layer, like the places for the gear, is that by its level for now, and what was behind it is one level below the rest. Then
+-- nothing of it can come through one of ours, whichever of the two is in front. Returns false when that can't be done right now.
+local function Whole(frame)
+  if whole[frame] then
+    return true
+  end
+
+  local list, some = Pieces(frame, {}), false
+
+  for _, one in ipairs(list) do
+    some = some or RANK[one[2]] <= RANK[FRONT]
+  end
+
+  if not Can(frame) then
+    return not some
+  elseif frame:GetFrameLevel() < 1 then
+    frame:SetFrameLevel(1)
+  end
+
+  local top, low = Span(frame, 0, 1e6)
+  local level = frame:GetFrameLevel()
+
+  list.level, whole[frame] = level, list
+
+  for _, one in ipairs(list) do
+    one[3] = one[1]:GetFrameLevel() - level
+  end
+
+  for _, one in ipairs(list) do
+    local piece, layer = one[1], one[2]
+
+    piece:SetFrameStrata(RANK[layer] > RANK[FRONT] and layer or BACK)
+
+    if RANK[layer] <= RANK[FRONT] then
+      Put(piece, layer == FRONT and level + one[3] + max(0, top + 1 - low) or max(0, level - 1))
+    end
+  end
+
+  return true
+end
+
+-- into the front layer with all of it
+local function Lend(frame)
+  frame:SetFrameStrata(FRONT)
+
+  for _, one in ipairs(whole[frame]) do
+    if RANK[one[2]] > RANK[FRONT] then
+      one[1]:SetFrameStrata(one[2])
+    end
+  end
+end
+
+-- as the game had it
+local function Return(frame)
+  local list = whole[frame]
+
+  whole[frame] = nil
+  frame:SetFrameStrata(BACK)
+  Put(frame, list.level)
+
+  for _, one in ipairs(list) do
+    one[1]:SetFrameStrata(one[2])
+    Put(one[1], max(0, frame:GetFrameLevel() + one[3]))
+  end
+end
+
+-- The highest level in one of our windows, with what can't be seen in it right now: that can come up at any time. When the game closes gaps between levels it only does so for what one can see, and so the
+-- rest ends up higher and higher above its window. What has come too far goes back down together.
+local function Top(frame, layer)
+  local level, top, far = frame:GetFrameLevel(), frame:GetFrameLevel(), nil
+
+  if frame:GetNumChildren() == 0 then
+    return top
+  end
+
+  local kids = { frame:GetChildren() }
+
+  for _, kid in ipairs(kids) do
+    if kid:GetFrameStrata() == layer and kid:GetFrameLevel() - level > FAR then
+      far = min(far or 1e6, kid:GetFrameLevel())
+    end
+  end
+
+  for _, kid in ipairs(kids) do
+    if kid:GetFrameStrata() == layer then
+      if far and kid:GetFrameLevel() >= far then
+        Put(kid, kid:GetFrameLevel() - far + level + GAP)
+      end
+
+      top = max(top, Top(kid, layer))
+    end
+  end
+
+  return top
+end
+
+-- Levels for all of ours, in both layers: above everything there that isn't ours, one after the other, and the one that came to the front last above all
+local function Arrange()
+  local owner, lists, rest = {}, { [FRONT] = {}, [BACK] = {} }, { [FRONT] = 0, [BACK] = 0 }
+
+  local function Whose(frame)
+    local one = owner[frame]
+
+    if one == nil then
+      local parent = frame:GetParent()
+
+      one = parent and parent ~= UIParent and Whose(parent) or Managed(frame) and frame or false
+      owner[frame] = one
+    end
+
+    return one
+  end
+
+  local frame = EnumerateFrames()
+
+  while frame do
+    local layer = frame:IsVisible() and frame:GetFrameStrata()
+    local list = layer and lists[layer]
+
+    if list then
+      local level, window = frame:GetFrameLevel(), Whose(frame)
+
+      if window and window:GetFrameStrata() == layer then
+        local one = list[window]
+
+        if not one then
+          one = { window = window, low = level }
+          list[window], list[#list + 1] = one, one
+        end
+
+        one.low = min(one.low, level)
+      else
+        rest[layer] = max(rest[layer], level)
+      end
+    end
+
+    frame = EnumerateFrames(frame)
+  end
+
+  for layer, list in pairs(lists) do
+    local at = rest[layer]
+
+    table.sort(list, function(a, b)
+      if (order[a.window] or 0) ~= (order[b.window] or 0) then
+        return (order[a.window] or 0) < (order[b.window] or 0)
+      end
+
+      return a.low < b.low
+    end)
+
+    for _, one in ipairs(list) do
+      local window = one.window
+
+      if at + 1 ~= one.low and Can(window) then
+        Put(window, max(0, window:GetFrameLevel() + at + 1 - one.low))
+      end
+
+      given[window] = window:GetFrameLevel()
+      at = max(at, Can(window) and Top(window, layer) or given[window]) + GAP
+    end
+  end
+end
+
+-- out of the layer that it has stepped back into. Somebody else can have put it elsewhere in the meantime.
+local function Home(window)
+  home[window] = nil
+
+  if window:GetFrameStrata() == BACK then
+    Layer(window, FRONT)
+  end
+end
+
+-- one of ours comes to the front
+local function Pull(window)
+  turn = turn + 1
+  order[window], first = turn, window
+
+  if home[window] and Can(window) then
+    Home(window)
+  end
+
+  Arrange()
+end
+
+-- nobody else is in front of ours any more
+local function Back()
+  local some = false
+
+  for window in pairs(home) do
+    if Can(window) then
+      Home(window)
+      some = true
+    end
+  end
+
+  if some then
+    Arrange()
+  end
+end
+
+local function Touch(one, two)
+  local left, low, right, top = Size.Rect(one)
+  local a, b, c, d = Size.Rect(two)
+
+  return left and a and a < right and c > left and b < top and d > low and true or false
+end
+
+-- does it lie on one of ours that's in this layer?
+local function Over(frame, layer)
+  for index = 1, 2 do
+    for window in pairs(index == 1 and Size.windows or Size.tops) do
+      if window:IsVisible() and window:GetFrameStrata() == layer and Managed(window) and not Held(window) and Touch(frame, window) then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- does one of ours lie on a window in two layers that nobody may touch? Its pieces in the front layer would shine through as soon as ours steps back.
+local function Pinned(window)
+  for frame in pairs(stuck) do
+    if Touch(frame, window) then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- Somebody else's window has come up, or somebody has clicked into it. When it lies on one of ours it comes to the front, and ours step back.
+local function Push(frame)
+  local over = Over(frame, FRONT)
+
+  if not over and not Over(frame, BACK) then
+    return
+  elseif frame:GetFrameStrata() == BACK then
+    stuck[frame] = not Whole(frame) or nil
+
+    if Can(frame) then
+      Lend(frame)
+    end
+  end
+
+  -- it can't come up right now, so ours stay in front of it, and nothing of it shines through
+  if frame:GetFrameStrata() ~= FRONT then
+    for window in pairs(home) do
+      if stuck[frame] and window:IsVisible() and Touch(frame, window) and Can(window) then
+        Home(window)
+      end
+    end
+
+    Arrange()
+    return
+  end
+
+  holding[frame] = true
+
+  for index = 1, over and 2 or 0 do
+    for window in pairs(index == 1 and Size.windows or Size.tops) do
+      if not home[window] and window:IsVisible() and Managed(window) and not Held(window) and Can(window) and not Pinned(window) then
+        home[window] = FRONT
+        Layer(window, BACK)
+      end
+    end
+  end
+
+  -- in front of the others that aren't ours, too, 128 levels at a time. Not above those of ours that couldn't step back, or the two would climb over each other again and again.
+  for _ = 1, Can(frame) and not Over(frame, FRONT) and 20 or 0 do
+    local level = frame:GetFrameLevel()
+
+    frame:Raise()
+
+    if frame:GetFrameLevel() <= level then
+      break
+    end
+  end
+
+  -- what's behind it is one level lower
+  if whole[frame] and Can(frame) then
+    Put(frame, frame:GetFrameLevel() + 1)
+  end
+
+  Arrange()
+end
+
+-- is it somebody else's window, in one of the two layers?
+local function Theirs(frame, known)
+  local layer = frame:GetFrameStrata()
+
+  if layer ~= FRONT and layer ~= BACK or Mine(frame) or ALONE[frame:GetName() or ""] then
+    return false
+  end
+
+  return known or frame.IsToplevel and frame:IsToplevel() and frame:GetWidth() * Size.K(frame) >= WIDE and frame:GetHeight() * Size.K(frame) >= TALL
+end
+
+local function Known(name)
+  if not name then
+    return false
+  elseif UIPanelWindows and UIPanelWindows[name] then
+    return UIPanelWindows[name].area ~= "full"
+  end
+
+  for index = 1, #UISpecialFrames + #MORE do
+    if (UISpecialFrames[index] or MORE[index - #UISpecialFrames]) == name then
+      return true
+    end
+  end
+
+  return false
+end
+
+-- one of those that the game or Escape know by name: has it just come up?
+local function Look(frame, before)
+  if type(frame) ~= "table" or type(frame.IsVisible) ~= "function" or Mine(frame) then
+    return
+  end
+
+  local on = frame:IsVisible() and Seen(frame) or false
+
+  if on and not there[frame] and Theirs(frame, true) then
+    if frame:GetFrameStrata() == BACK then
+      stuck[frame] = not Whole(frame) or nil
+    end
+
+    -- what was there before ours stays behind it
+    if before then
+      count = count + 1
+      came[count] = frame
+    end
+  end
+
+  there[frame] = on
+end
+
+-- what the mouse is in: one of ours, or somebody else's window, and the outermost frame around it
+local function Under()
+  local frame, mine, theirs, outer = GetMouseFocus(), nil, nil, nil
+
+  while type(frame) == "table" and frame ~= UIParent and frame ~= WorldFrame and frame.GetParent do
+    if Mine(frame) then
+      mine = frame
+    elseif Theirs(frame, Known(frame:GetName())) then
+      theirs = frame
+    end
+
+    outer, frame = frame, frame:GetParent()
+  end
+
+  return mine, theirs, outer
+end
+
+function Size.Front(window)
+  if Managed(window) and window:IsVisible() then
+    Pull(window)
+  else
+    (Size.raises[window] or window.Raise)(window)
+  end
+end
+
+local function Watch()
+  local before, mine = ours, nil
+
+  ours = false
+
+  for index = 1, 2 do
+    for window in pairs(index == 1 and Size.windows or Size.tops) do
+      local on = window:IsVisible() and Managed(window) and true or false
+
+      if on and not there[window] then
+        mine = window
+      end
+
+      there[window] = on
+      ours = ours or on
+    end
+  end
+
+  -- a window that somebody has closed doesn't hold ours back any more
+  for frame in pairs(holding) do
+    if not ours or not frame:IsVisible() then
+      holding[frame] = nil
+    end
+  end
+
+  for frame in pairs(stuck) do
+    if not frame:IsVisible() or Can(frame) and Whole(frame) then
+      stuck[frame] = nil
+    end
+  end
+
+  for frame in pairs(whole) do
+    if (not ours or not frame:IsVisible()) and Can(frame) then
+      Return(frame)
+    end
+  end
+
+  if not next(holding) and next(home) then
+    Back()
+  end
+
+  if not ours then
+    held, first = false, nil
+    return
+  end
+
+  count = 0
+
+  for name, how in pairs(UIPanelWindows or {}) do
+    if type(how) == "table" and how.area ~= "full" then
+      Look(_G[name], before)
+    end
+  end
+
+  for index = 1, #UISpecialFrames + #MORE do
+    Look(_G[UISpecialFrames[index] or MORE[index - #UISpecialFrames]], before)
+  end
+
+  local down = IsMouseButtonDown("LeftButton") and true or false
+
+  if down and not held then
+    local own, theirs, outer = Under()
+
+    if own then
+      -- the one that's in front already stays as it is, unless the game had to lift it above something
+      if Managed(own) and (own ~= first or home[own] or own:GetFrameLevel() ~= given[own]) then
+        mine = own
+      end
+    elseif theirs then
+      pressed = theirs
+      count = count + 1
+      came[count] = theirs
+    elseif outer and outer:GetFrameStrata() == FRONT and first and outer:GetFrameLevel() >= (given[first] or 0) then
+      -- the game has lifted something small, like a bar with buttons, into the middle of ours
+      Arrange()
+    end
+  elseif held and not down and pressed then
+    -- somebody can have moved it onto one of ours
+    if Seen(pressed) then
+      count = count + 1
+      came[count] = pressed
+    end
+
+    pressed = nil
+  end
+
+  held = down
+
+  if mine then
+    Pull(mine)
+  else
+    for index = 1, count do
+      Push(came[index])
+    end
+  end
+end
+
+-- a mistake in here may never stop anything else. It's kept for a bug report.
+Size.watch = Size.watch or CreateFrame("Frame")
+Size.watch:SetScript("OnUpdate", function()
+  local fine, why = pcall(Watch)
+
+  if not fine then
+    Size.trouble = why
+  end
+end)
+
+-- Half an update. The game reads an addon's .toc, with the list of its files, only when it starts. Whoever puts a new version into the folder while the game is open, and types /reload, gets the
+-- new code in the files that were on the old list, and those that came with the update are missing. So the .toc and the code both say for which list they are. When it isn't the same one, only a
+-- new start of the game helps, and somebody has to say so.
+Size.half = Size.half or {}
+
+local card
+
+local function Words(text, ...)
+  local tongue = _G.MooHerd and _G.MooHerd.Tongue
+
+  return string.format(tongue and tongue(text) or text, ...)
+end
+
+local function Card()
+  card = Size.Frame("Frame", nil, UIParent)
+  card:SetFrameStrata("FULLSCREEN_DIALOG")
+  card:SetToplevel(true)
+  card:SetWidth(430)
+  card:SetHeight(142)
+  card:SetPoint("TOP", 0, -130)
+  card:EnableMouse(true)
+
+  -- a gold rim, and the ground inside of it
+  for index, color in ipairs({ { 1, 0.7, 0.28 }, { 0.07, 0.055, 0.095 } }) do
+    local ground = card:CreateTexture(nil, index == 1 and "BACKGROUND" or "BORDER")
+
+    ground:SetTexture(color[1], color[2], color[3], 1)
+    ground:SetPoint("TOPLEFT", index - 1, 1 - index)
+    ground:SetPoint("BOTTOMRIGHT", 1 - index, index - 1)
+  end
+
+  card.title = Size.Text(card, "GameFontNormalLarge")
+  card.title:SetPoint("TOPLEFT", 16, -14)
+  card.title:SetWidth(398)
+  card.title:SetJustifyH("LEFT")
+  card.text = Size.Text(card, "GameFontHighlight")
+  card.text:SetPoint("TOPLEFT", 16, -38)
+  card.text:SetWidth(398)
+  card.text:SetJustifyH("LEFT")
+  card.fine = Size.Frame("Button", nil, card, "UIPanelButtonTemplate")
+  card.fine:SetWidth(120)
+  card.fine:SetHeight(24)
+  card.fine:SetPoint("BOTTOM", 0, 12)
+  card.fine:SetScript("OnClick", function() card:Hide() end)
+  card:Hide()
+end
+
+local function Tell()
+  local names = {}
+
+  for folder, title in pairs(Size.half) do
+    names[#names + 1] = type(title) == "function" and title() or title or folder
+  end
+
+  table.sort(names)
+
+  if not card then
+    Card()
+  end
+
+  -- the suite has the others in it
+  card.title:SetText(Size.half["Bull" .. "Necessities"] and "Bull Necessities by Moophisto" or table.concat(names, ", "))
+  card.text:SetText(Words("The update isn't complete yet: it has new files, and the game only finds those when it starts. Please close the game completely and start it again. A /reload isn't enough this time, and until then some things don't work."))
+  card.fine:SetText(OKAY)
+  card:Show()
+end
+
+-- Is all of this version there? list: the code of the list that its files belong to, the .toc has it in X-List.
+function Size.Files(folder, title, list)
+  if not list or GetAddOnMetadata(folder, "X-List") == list then
+    return true
+  end
+
+  local first = not next(Size.half)
+
+  Size.half[folder] = title
+
+  if first then
+    local wait, since = CreateFrame("Frame"), 0
+
+    wait:SetScript("OnUpdate", function(self, elapsed)
+      since = since + elapsed
+
+      if since > 5 and not InCombatLockdown() then
+        self:Hide()
+        Tell()
+      end
+    end)
+  end
+
+  return false
 end

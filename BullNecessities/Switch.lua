@@ -15,7 +15,7 @@ local OF = {
   echoes = "tomes", talents = "tomes", swap = "tomes", tomes = "tomes", locks = "tomes", banish = "tomes", special = "tomes", tips = "tomes", got = "tomes", dice = "tomes", tally = "tomes",
   ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",
   ownash = "tree", ownprestige = "tree",
-  autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt",
+  autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt", ownboard = "belt",
   portaltrip = "portal", portalmap = "portal",
   chat = "chat",
   casinooffer = "casino", casinosound = "casino",
@@ -37,11 +37,12 @@ Switch.WINDOWS = {
   { "stable", "Mounts and companions", "Ebonhold's", "ownstable", "mounts", tip = "Moo's Stable, with a picture of each and one button for those that you like, or Ebonhold's two pages for them." },
   { "moomog", "Looks of your gear", "Ebonhold's", "ownmog", "looks", tip = "Moomog, or Ebonhold's page for transmogrification." },
   { "anvil", "Affix forge", "Ebonhold's", "ownanvil", "anvil", tip = "A piece, an affix, one click. Or Ebonhold's window for the Enchanted Anvil." },
-  { "belt", "Rules for vendor and loot", "Ebonhold's", "belt", tip = "What the Toolbelt's button at the bottom of the screen opens: the page Toolbelt, or Ebonhold's two windows." },
+  { "board", "Call board", "Ebonhold's", "ownboard", "board", tip = "All contracts in one list with a button for each, or Ebonhold's window." },
+  { "belt", "Rules for vendor and loot", "Ebonhold's", "belt", "rules", tip = "What the Toolbelt's button at the bottom of the screen opens: the page Toolbelt, or Ebonhold's two windows." },
   { "vendor", "Vendors", "The game's", "ownvendor", "vendor", tip = "Everything in one list with a search, or the game's window for vendors." },
   { "friends", "Friends and guild", "The game's", "ownfriends", "friends", tip = "What each of them plays, or the game's window." },
   { "house", "Auction house", "The game's", panel = true, tip = "What comes first at an auctioneer: Moophisto's Tradesman Panel, or the game's window. Each of them has a button that leads to the other one." },
-  { "bag", "Banks", "The game's", panel = true, tip = "One bag for all bank tabs, or the game's window and Ebonhold's two." },
+  { "bag", "Banks", "The game's", panel = true, tip = "One bag with your bags and all banks in it, or the game's window and Ebonhold's two." },
   { "mail", "Mailbox", "The game's", panel = true, tip = "The page Mail of Moophisto's Tradesman Panel, or the game's window." },
 }
 
@@ -242,14 +243,14 @@ function Switch.All()
   end
 end
 
--- the button "Ebonhold's window" on one of the pages: shows that one, and asks once whether it should always open
-function Switch.Theirs(page)
+-- the button "Ebonhold's window" on one of the pages: shows that one, and asks once whether it should always open. what: which one, when a page stands for several
+function Switch.Theirs(page, what)
   for _, one in ipairs(Switch.WINDOWS) do
     if one[1] == page and one[5] then
       local asked = BN.Under(BN.db, "askedown")
 
       -- Moo's Stable takes the place of two of them
-      BN.Original(page == "stable" and BN.Stable.Tab() or one[5])
+      BN.Original(what or page == "stable" and BN.Stable.Tab() or one[5])
 
       if BN.opt[one[4]] and not asked[page] then
         asked[page] = true

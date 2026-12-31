@@ -67,6 +67,32 @@ local function Set(state)
   BN.Changed()
 end
 
+-- the window with that question, and what it asks. The game only gives the window's name.
+local function Asked()
+  local name = StaticPopup_Visible(QUESTION)
+  local dialog = type(name) == "string" and _G[name] or nil
+
+  return dialog, dialog and dialog.text and dialog.text.GetText and dialog.text:GetText() or nil
+end
+
+-- Ebonhold asks above Normal, so that nobody joins on a Torment that he has forgotten about. The finder follows yours, so that's answered here, also when you've clicked Find Group yourself. While it looks for
+-- one dungeon your own yes counts for the next tries, too, as long as the question is the same.
+local function Agree()
+  local dialog, words = Asked()
+
+  if dialog and (BN.Torment.Fits() or hunt and words and hunt.agreed == words) and not NoJoin() and type(StaticPopup_OnClick) == "function" then
+    BN.Call(StaticPopup_OnClick, dialog, 1)
+  end
+end
+
+if type(StaticPopup_Show) == "function" then
+  hooksecurefunc("StaticPopup_Show", function(which)
+    if which == QUESTION then
+      BN.Safe(Agree)
+    end
+  end)
+end
+
 -- it needs your help, and says which. out: as soon as you're outside it goes on.
 local function Stuck(why, out)
   Set("stuck")
@@ -219,14 +245,8 @@ local function Join()
     BN.Call(LFDQueueFrame_Join)
   end
 
-  -- It asks so that nobody joins on a Torment that he has forgotten about. This one is yours, and the bar has said it.
-  local _, dialog = StaticPopup_Visible(QUESTION)
-
-  if dialog and BN.Torment.Fits() and not NoJoin() and type(StaticPopup_OnClick) == "function" then
-    BN.Call(StaticPopup_OnClick, dialog, 1)
-  end
-
-  if StaticPopup_Visible(QUESTION) then
+  if Asked() then
+    hunt.asks = select(2, Asked())
     Set("question")
   end
 end
@@ -507,11 +527,12 @@ BN.Start(function()
       elseif waited > ANSWER then
         Stuck(Closed(id))
       end
-    elseif hunt.state == "question" and not StaticPopup_Visible(QUESTION) then
+    elseif hunt.state == "question" and not Asked() then
       -- you've clicked. After a yes the finder has the request in a moment.
       hunt.answered = true
       Set("queued")
     elseif hunt.state == "queued" and TAKEN[mode or ""] then
+      hunt.agreed = hunt.answered and hunt.asks or hunt.agreed
       hunt.again, hunt.answered, hunt.clicked = nil, nil, nil
     elseif hunt.state == "queued" and hunt.answered and waited > 3 then
       hunt.answered = nil
@@ -689,7 +710,7 @@ local function Words()
     return { title = format("Is this %s?", name), line = hunt.here, button = { "Yes", function() Named(true) end, wing and "Then you stay in it." or "I remember the name, and stay." },
       other = { "No, go on", function() Named(false) end, wing and "Leaves it and looks on." or "I remember that it's another one, leave it and look on." } }
   elseif state == "question" then
-    return { title = "Click Accept in Ebonhold's window", line = "It asks before every try, because the finder is on a Torment", other = { "Stop", Finder.Enough,
+    return { title = "Click Accept in Ebonhold's window", line = NoJoin() and "The game wants that click from you" or "Once is enough, the next tries go by themselves", other = { "Stop", Finder.Enough,
       "Stops looking. With the finder on Normal nothing asks." } }
   elseif state == "stuck" then
     return { title = format("Looking for %s", name), brief = format("Looking for %s", short), line = hunt.why, button = { "Try again", function()

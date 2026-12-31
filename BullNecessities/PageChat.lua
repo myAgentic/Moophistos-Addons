@@ -5,7 +5,7 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Chat = BN.UI, BN.Chat
-local floor, max, min = math.floor, math.max, math.min
+local abs, floor, max, min = math.abs, math.floor, math.max, math.min
 local date, find, format, gsub, lower, match, sub, upper = date, string.find, string.format, string.gsub, string.lower, string.match, string.sub, string.upper
 
 local SIDE, ROW = 142, 30               -- how wide the list is, and how high one of its lines
@@ -16,8 +16,8 @@ local TAB = 19                          -- how high a tab is
 local TABS = 8                          -- so many talks that you've had open are remembered
 local LONGEST = 12                      -- letters of a character's name
 local OLDER = 60                        -- so many lines of the past are shown at first
--- our own links: an address, a player, a tab, and the lines before the first one
-local WEB, NAME, KEY, OLD = "bnweb:", "bnname:", "bnkey:", "bnold:"
+-- our own links: an address, a player, a tab, the lines before the first one, and the time in front of a line, which copies it
+local WEB, NAME, KEY, OLD, COPY = "bnweb:", "bnname:", "bnkey:", "bnold:", "bncopy:"
 
 local current                           -- the talk that's open, in both places
 local aim                               -- who gets what you write while that's one that is only for reading
@@ -79,8 +79,12 @@ local function Links(text)
   return text
 end
 
--- what somebody has said, with everything in it that one can click on
-local function Said(line)
+-- What somebody has said, with everything in it that one can click on. plain: for copying, where a shared build keeps its code.
+local function Said(line, plain)
+  if plain then
+    return Links(line.text)
+  end
+
   local text = Web(BN.Links.Dress(Links(line.text), line.who == "me" and BN.name or line.name))
 
   return BN.opt.emojis and BN.Emojis.Dress(text) or text
@@ -97,9 +101,9 @@ local function Name(line)
   return "|H" .. NAME .. line.name .. "|h" .. Called(line) .. "|h"
 end
 
--- Who has said it: Ebonhold's picture for his prestige, his name, and the Torment that he was on
+-- Who has said it: the green bull if he has this addon, too, Ebonhold's picture for his prestige, his name, and the Torment that he was on
 local function Who(line, name)
-  return Chat.Rank(line.name) .. Hex(line.class) .. name .. "|r" .. (line.torment and " " .. RED .. "[Torment " .. MooLadder.Roman(line.torment) .. "]|r" or "")
+  return (line.who == "me" and "" or BN.Bull(line.name)) .. Chat.Rank(line.name) .. Hex(line.class) .. name .. "|r" .. (line.torment and " " .. RED .. "[Torment " .. MooLadder.Roman(line.torment) .. "]|r" or "")
 end
 
 -- the color that the game gives to a kind of chat
@@ -109,9 +113,10 @@ local function Info(key)
   return info and info.r and info or nil
 end
 
--- before: what the clock said at the line before. The same time isn't written twice.
-local function Words(key, line, before)
-  local time = Clock(line.at) ~= before and "|cff8a7f90" .. Clock(line.at) .. "|r " or ""
+-- before: what the clock said at the line before. The same time isn't written twice. plain: for copying, so every line has it.
+local function Words(key, line, before, plain)
+  local clock = Clock(line.at)
+  local time = plain and "[" .. clock .. "] " or clock ~= before and "|cff8a7f90|H" .. COPY .. line.at .. "|h" .. clock .. "|h|r " or ""
   local group = Chat.IsGroup(line.from)
 
   if line.kind == "raw" then
@@ -124,7 +129,7 @@ local function Words(key, line, before)
   if key == "#main" then
     if not group then
       return time .. (line.who == "me" and BN.Speak("To %s", "|H" .. NAME .. line.from .. "|h" .. Hex(Chat.Class(line.from)) .. BN.People.Called(line.from) .. "|r|h") or BN.Speak("%s whispers", Who(line,
-        Name(line)))) .. ": " .. Said(line)
+        Name(line)))) .. ": " .. Said(line, plain)
     elseif line.from ~= "#say" then
       time = time .. "|H" .. KEY .. line.from .. "|h[" .. (Chat.IsChannel(line.from) and Chat.Title(line.from) or BN.Tongue(Chat.Title(line.from))) .. "]|h "
     end
@@ -135,12 +140,12 @@ local function Words(key, line, before)
   elseif line.kind == "emote" then
     local text = Links(line.text)
 
-    return time .. Chat.Rank(line.name) .. line.name .. " " .. (BN.opt.emojis and BN.Emojis.Dress(text) or text)
+    return time .. (line.who == "me" and "" or BN.Bull(line.name)) .. Chat.Rank(line.name) .. line.name .. " " .. (BN.opt.emojis and not plain and BN.Emojis.Dress(text) or text)
   elseif line.who == "me" then
-    return time .. Who(line, BN.Tongue("You")) .. ": " .. (key == "#main" and Said(line) or "|cffc9bfd6" .. gsub(Said(line), "|r", "|r|cffc9bfd6") .. "|r")
+    return time .. Who(line, BN.Tongue("You")) .. ": " .. (key == "#main" and Said(line, plain) or "|cffc9bfd6" .. gsub(Said(line, plain), "|r", "|r|cffc9bfd6") .. "|r")
   end
 
-  return time .. Who(line, group and Name(line) or Called(line)) .. ": " .. Said(line)
+  return time .. Who(line, group and Name(line) or Called(line)) .. ": " .. Said(line, plain)
 end
 
 -- A line onto the screen. What the game says keeps its color, and in "Main" everything has the one that the game gives it.
@@ -195,6 +200,25 @@ local function Fill(view)
   talk:ScrollToBottom()
 end
 
+-- The talk that's open the way one can copy it, without colors, links and pictures: { text, when that was said }, and how many lines the talk has
+function BN.ChatPlain()
+  local lines, list, last = current and Chat.Lines(current) or {}, {}, nil
+
+  for index = max(1, #lines - (later[current] or OLDER) + 1), #lines do
+    local line = lines[index]
+    local day = Day(line.at)
+
+    if day ~= last then
+      last = day
+      list[#list + 1] = { day }
+    end
+
+    list[#list + 1] = { BN.Bare(Words(current, line, nil, true)), line.at }
+  end
+
+  return list, #lines
+end
+
 -- the line of Moo Chat that you're writing in right now, or nil
 function BN.ChatFocus()
   for _, view in ipairs(views) do
@@ -231,8 +255,18 @@ local function Player(link, button)
   end
 end
 
-local function OnLink(_, link, text, button)
-  if sub(link, 1, #WEB) == WEB then
+local linkedAt                          -- when somebody has clicked a link
+
+local function OnLink(talk, link, text, button)
+  linkedAt = GetTime()
+
+  if sub(link, 1, #COPY) == COPY then
+    for _, view in ipairs(views) do
+      if view.talk == talk then
+        BN.CopyChat(view, true, tonumber(sub(link, #COPY + 1)))
+      end
+    end
+  elseif sub(link, 1, #WEB) == WEB then
     UI.CodeBox("Copy the address", "Ctrl+C copies it. I can't open it from here, the game doesn't allow that. Only open what you trust.", sub(link, #WEB + 1))
   elseif sub(link, 1, #NAME) == NAME then
     Name(sub(link, #NAME + 1))
@@ -279,6 +313,10 @@ local function OnPoint(talk, link)
   if TIPS[kind] then
     GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
     GameTooltip:SetHyperlink(TIPS[kind] .. ":" .. rest)
+    GameTooltip:Show()
+  elseif kind == "bncopy" then
+    GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
+    GameTooltip:AddLine(BN.Tongue("Click: marks this line, so that you can copy it"), 0.85, 0.8, 0.86)
     GameTooltip:Show()
   elseif kind == "bnbuild" or kind == "bnmacro" then
     GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
@@ -761,6 +799,7 @@ local function Refresh(view)
     Fill(view)
   end
 
+  BN.CopyFresh(view, current, current and #Chat.Lines(current) or 0)
   view.none:SetText(not current and "Whispers show up here, one talk per player.\n\nType a name at the top left to write to somebody, or pick one of the tabs." or #Chat.Lines(current) == 0 and (group and
     "Nothing said since you logged in." or "Nothing yet. Write the first line.") or "")
   UI.Show(view.down, not view.talk:AtBottom())
@@ -774,7 +813,7 @@ local OWN = { "LOGOUT", "QUIT" }        -- only from the game's line, besides th
 local LOUD = { "YELL", "EMOTE", "RAID_WARNING" }
 -- what the button with the open book puts into the line
 local SHARED = { { "build", "My build", "What you play right now: Echoes, talents, affixes and gear. Whoever has this addon clicks on the link and sees all of it." }, { "macro", "One of my macros",
-  "They see its whole text first, and add it with one click." } }
+  "They see its whole text first, and add it with one click." }, { "paste", "A longer text", "Something with several lines that you've copied, from outside of the game, too." } }
 local LETTERS = 240                     -- so many fit into the game's line and through the server
 
 -- Is it one of the game's words for that? They're different in every language: SLASH_GUILD1, SLASH_GUILD2 and so on.
@@ -1016,6 +1055,7 @@ local function Send(view)
 
     for _, one in ipairs(views) do
       one.box:Write("")
+      BN.CopyChat(one, false)
     end
 
     view.talk:ScrollToBottom()
@@ -1059,6 +1099,52 @@ local function Next(view)
   end
 
   BN.Changed()
+end
+
+-- The button in the corner of the talk that makes it a text to copy from. Whoever pulls with the mouse over the talk or clicks it with the right button is looking for that, too. Not in a fight: who turns
+-- his view there doesn't want to have a text box.
+local function Copying(view)
+  local talk, x, y, at = view.talk, nil, nil, nil
+
+  local function Open()
+    local _, high = talk:GetFont()
+
+    GameTooltip:Hide()
+    BN.CopyChat(view, true, nil, (talk.GetCurrentScroll and talk:GetCurrentScroll() or 0) * (high or 12))
+  end
+
+  view.copy = UI.Button(view.back, "", 0, 0, 20, Open, "quiet", 20)
+  view.copy:SetFrameLevel(talk:GetFrameLevel() + 3)
+  view.copy:SetAlpha(0.5)
+  view.copy:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
+  view.copy:HookScript("OnLeave", function(self) self:SetAlpha(0.5) end)
+  UI.Art(view.copy, "Sheets", 2, -2, 16, 16, "OVERLAY")
+  UI.Tip(view.copy, "Copy text", "Turns this talk into text that you can mark with the mouse. Ctrl+C copies it, and Ctrl+V pastes it wherever you like, outside of the game, too.\n\nA click on the time in front of a line marks "
+    .. "that line.")
+  talk:SetScript("OnMouseDown", function()
+    x, y = GetCursorPosition()
+    at = GetTime()
+  end)
+  talk:SetScript("OnMouseUp", function(_, which)
+    local left, down = GetCursorPosition()
+    local far = x and abs(left - x) + abs(down - y) or 0
+    local quick = at and GetTime() - at < 0.4
+
+    x = nil
+
+    if UnitAffectingCombat("player") or not (which == "RightButton" and far < 6 and quick or which == "LeftButton" and far > 24) then
+      return
+    end
+
+    local now = GetTime()
+
+    -- a click on a name or an item means that one
+    BN.After(0, function()
+      if linkedAt ~= now and talk:IsVisible() then
+        Open()
+      end
+    end)
+  end)
 end
 
 -- Builds all of it into a frame. w, h: how much room there is, and most: how high it can get
@@ -1198,6 +1284,7 @@ function BN.ChatView(frame, w, h, most)
     UI.Show(view.down, false)
   end, "main", 20)
   view.down:SetFrameLevel(talk:GetFrameLevel() + 3)
+  Copying(view)
   UI.Art(view.down, "Down", 5, -5, 10, 10, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
   UI.Tip(view.down, "To the newest line")
   view.box = UI.Input(frame, 0, 0, 40, FULL, "", function(text) Typed(view, text) end, function() Send(view) end)
@@ -1208,13 +1295,15 @@ function BN.ChatView(frame, w, h, most)
 
     if what == "macro" then
       BN.Macros.Pick()
+    elseif what == "paste" then
+      BN.PasteChat(view)
     else
       BN.Links.Put(BN.Links.Mine())
     end
   end
 
   UI.Moo(view.own, 3, 2, -2, 18, "OVERLAY")
-  UI.Tip(view.own, "Share something", "Your build, or one of your macros. It goes into the line as a short link, and whoever has this addon clicks on it.")
+  UI.Tip(view.own, "Share something", "Your build, or one of your macros. It goes into the line as a short link, and whoever has this addon clicks on it.\n\nA text with several lines goes in from here, too.")
 
   view.faces = UI.Button(frame, "", 0, 0, 22, function(self) BN.Emojis.Pick(self, view.box) end, "quiet", 22)
   view.faces.art = UI.Art(view.faces, "Emojis", 2, -2, 18, 18, "OVERLAY")
@@ -1306,6 +1395,12 @@ function BN.ChatView(frame, w, h, most)
     talk:SetWidth(rest - 14)
     talk:SetHeight(high - top - 62 - low - as)
     At(self.down, rest - 24, 28 - (high - top - 50 - low - as))
+    At(self.copy, rest - 23, -3)
+
+    if self.sheet then
+      self.sheet:Fit()
+    end
+
     At(self.goes, x + 2, 37 - high)
     self.goes:SetWidth(max(1, rest - 66))
     At(self.box, x, 22 - high)

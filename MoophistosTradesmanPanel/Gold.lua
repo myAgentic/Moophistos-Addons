@@ -323,6 +323,12 @@ function TP.GameBank()
   end
 end
 
+-- the same with ours out of the way, for a click
+function TP.TheirBank()
+  TP.GameBank()
+  TP.StepAside("piggy")
+end
+
 -- is the panel at the bank for a moment on its own?
 function TP.Visiting()
   return visiting

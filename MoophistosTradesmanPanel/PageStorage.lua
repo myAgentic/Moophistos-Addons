@@ -249,8 +249,7 @@ local function Build(page)
   view.bar = UI.Bar(page, UP)
   view.count = UI.Count(view.bar, TP.WIDE - 224, -14, 44, 5, function() end)
   view.get = UI.Big(UI.Push(view.bar, "Get it", TP.WIDE - 170, -8, 162, Get))
-  UI.Tip(view.get, "Get it", "Takes it out of your bank, Extended bank or Moo's Piggy Bank and puts it into your bags. At any bank, or from anywhere with the Toolbelt's one. Ebonhold's two banks "
-    .. "only give whole stacks.")
+  UI.Tip(view.get, "Get it", "Takes that many out of your bank, Extended bank or Moo's Piggy Bank and puts them into your bags. At any bank, or from anywhere with the Toolbelt's one.")
 end
 
 local function Refresh()

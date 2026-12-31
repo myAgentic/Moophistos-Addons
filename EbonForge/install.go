@@ -147,8 +147,12 @@ func (a *app) apply(p *plan, skip []string) error {
 			}
 		}
 	}
+	restart := ""
 	if before != nil {
 		now.Auto = before.Auto
+		if a.gameOpen() {
+			restart = a.whyWait(p, before, skip)
+		}
 	}
 	var moves []move
 	var there []string             // folders that get replaced or removed
@@ -235,13 +239,14 @@ func (a *app) apply(p *plan, skip []string) error {
 		a.s.Addons[p.For] = now
 		a.save()
 	})
+	after := a.arrived(p.For, before, restart)
 	switch {
 	case before == nil:
-		a.note("ok", "Installed %s %s.", p.Name, p.Label)
+		a.note("ok", "Installed %s %s.%s", p.Name, p.Label, after)
 	case before.Version == now.Version:
-		a.note("ok", "Installed %s %s again.", p.Name, p.Label)
+		a.note("ok", "Installed %s %s again.%s", p.Name, p.Label, after)
 	default:
-		a.note("ok", "Updated %s from %s to %s.", p.Name, before.Label, p.Label)
+		a.note("ok", "Updated %s from %s to %s.%s", p.Name, before.Label, p.Label, after)
 	}
 	if len(p.LeftOut) > 0 && (before == nil || strings.Join(before.LeftOut, "/") != strings.Join(p.LeftOut, "/")) {
 		a.note("note", "%s came with files that aren't addon files. They were not installed: %s.", p.Name, shortList(p.LeftOut))

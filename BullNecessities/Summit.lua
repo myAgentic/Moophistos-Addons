@@ -34,7 +34,8 @@ local bonuses, bonusesAt = nil, -FRESH
 function Summit.Spot(one)
   local zone = one.zone and BN.ZONES[one.zone]
 
-  return zone and one.x and { map = zone.map, x = one.x, y = one.y, zone = zone } or nil
+  -- they stand all over the place there, so he doesn't point at its middle any more when you're in it
+  return zone and one.x and { map = zone.map, x = one.x, y = one.y, zone = zone, reach = 80, around = true } or nil
 end
 
 -- 1. The Endless steps open when your account has earned so many Soul Ashes in all: earned, needed. nil when nobody knows yet.

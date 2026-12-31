@@ -102,6 +102,7 @@ local function BuildWindow(tool)
     window:Hide()
     BN.OpenPage("belt", tool.view)
   end, "quiet", 21)
+  UI.Button(body, "Ebonhold's window", BN.WIDE - 261, -8, 118, function() Tools.Theirs(tool.view) end, "quiet", 21)
 
   local close = UI.Button(window, "", 0, 0, 21, function() window:Hide() end, "quiet", 21)
 
@@ -115,6 +116,11 @@ local function BuildWindow(tool)
     Belt.TakeView(tool.view, nil)
     BN.Changed()
   end)
+end
+
+-- the button for the one that Ebonhold has for the same thing
+function Tools.Theirs(view)
+  BN.Switch.Theirs(view == "board" and "board" or view == "salvage" and "anvil" or "belt", view == "vendor" and "rules" or view == "loot" and "loot" or nil)
 end
 
 -- two of them fit next to each other
@@ -166,6 +172,12 @@ function Tools.OpenView(view)
   end
 
   return false
+end
+
+function Tools.CloseView(view)
+  if windows[view] then
+    windows[view]:Hide()
+  end
 end
 
 function Tools.ViewIsOut(view)

@@ -418,8 +418,8 @@ function BN.MakeWay()
 end
 
 -- Everything in one window with the menu, or each module in one of its own. The page that you're on stays where it is.
-function BN.SetOverview(on)
-  local from = Front()
+function BN.SetOverview(on, window)
+  local from = window or Front()
   local page = from and (pages[from.page] and pages[from.page].big and last or from.page)
   local left, _, _, top
 
@@ -726,11 +726,11 @@ function Make(key)
   if all then
     window.face = UI.Face(window, 320, -10, "Click me, and I explain how everything works.", function() BN.ShowGuide() end)
     MakeDoors(body)
-    window.less = UI.Button(body, "One module at a time", 10, 16 - HEIGHT, MENU, function() BN.SetOverview(false) end, "quiet", 13)
+    window.less = UI.Button(body, "One module at a time", 10, 16 - HEIGHT, MENU, function() BN.SetOverview(false, window) end, "quiet", 13)
     UI.Tip(window.less, "One module at a time", "Every module gets a simple window of its own, without this menu. The small bar opens them, and several can be open at once.")
   else
     at = at - 6 - ALL
-    window.more = UI.Button(body, "All modules", at, -9, ALL, function() BN.SetOverview(true) end, "plain", 22)
+    window.more = UI.Button(body, "All modules", at, -9, ALL, function() BN.SetOverview(true, window) end, "plain", 22)
     UI.Tip(window.more, "All modules", "The overview: one window with a menu at the left that has everything. Its lowest line brings you back to single windows.")
   end
 
@@ -974,6 +974,7 @@ local HELP = {
   { "target", "auto target: attacks take the nearest enemy by themselves. Each time it goes on to the next: nowhere, dungeons below 80, all dungeons and raids, everywhere" },
   { "scan", "with a name: a note comes up as soon as somebody with that name is close" },
   { "settings", "opens the settings" },
+  { "thanks", "everybody who helped with ideas, bug reports and their own addons" },
   { "tour", "goes once through all modules, one short stop each" },
   { "walk", "opens the walkthroughs: Moophisto shows you a module step by step" },
   { "all", "switches between one window with all modules and a window for each" },
@@ -1240,6 +1241,8 @@ local COMMANDS = {
   dps = function(seconds) BN.MeterBars.Test(tonumber(seconds)) end,
   options = function() BN.OpenPage("settings") end,
   setting = function() BN.OpenPage("settings") end,
+  thanks = function() BN.OpenPage("settings", "thanks") end,
+  thank = function() BN.OpenPage("settings", "thanks") end,
 }
 
 -- the module that a command belongs to, when that one isn't the word itself. If it's off it asks first whether it should come back.

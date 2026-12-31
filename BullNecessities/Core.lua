@@ -12,7 +12,12 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.5.9", nil
+BN.VERSION, BN.PUBLIC = "1.5.10", nil
+-- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
+-- still the one that the .toc says.
+BN.LIST = "cd8d2500"
+BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
+BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
 BN.ART = "Interface\\AddOns\\" .. ADDON .. "\\Art\\"
 -- Another addon that many players have, by the name that it has in the game. What its players tell each other can be heard, see Api.lua, Ear.lua and Heard.lua, and for some
@@ -46,6 +51,9 @@ local DEFAULTS = {
   purseup = false,                      -- one below the other
   purselife = true,                     -- with what this life has brought so far
   purseartisan = false,                 -- and with Artisan Souls
+  pursetorment = false,                 -- and with your Torment
+  norun = false,                        -- Ebonhold's own small window with the Torment, ashes and shards is put away, see RunWindow.lua
+  bullmark = true,                      -- a tiny green bull in all chats in front of what players with this addon write
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
   saveboard = true,                     -- and so are materials that profession contracts ask for
   typos = true,                         -- fixes them while you write in Moo Chat
@@ -59,6 +67,7 @@ local DEFAULTS = {
   ownfriends = true,                    -- and in the place of the game's one for friends and guild
   ownmog = true,
   ownvendor = true,                     -- and in the place of the game's one at a vendor
+  ownboard = true,                      -- and in the place of Ebonhold's one at a call board
   overview = false,                     -- all modules in one window with a menu, instead of one window for each
   emotes = true,                        -- the bar with quick emotes at Moo Chat
   emotefold = false,                    -- and folded up to one button
@@ -497,7 +506,7 @@ BN.On("PLAYER_LOGIN", function()
     BullNecessitiesDB.herd = {}
   end
 
-  MooHerd:Join(BN.LETTER, BN.TITLE, BN.VERSION, BullNecessitiesDB.herd, BN.PUBLIC)
+  MooHerd:Join(BN.LETTER, BN.TITLE, BN.RUNS, BullNecessitiesDB.herd, BN.PUBLIC)
   MooHerd.addons[BN.LETTER].other = BN.OTHER
   MooHerd:Note(BN.LETTER, BN.Notes)
 

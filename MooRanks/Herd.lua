@@ -24,7 +24,7 @@
 -- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 9
+local VERSION = 10
 
 local old = _G.MooHerd
 
@@ -1390,7 +1390,7 @@ local function Tell(row)
   end
 end
 
-local NAMES = { B = "Bull Necessities by Moophisto", F = "Frostveil Finder", M = "MooRanks", T = "Moophisto's Tradesman Panel" }
+local TITLES = { B = "Bull Necessities by Moophisto", C = "Dungeon Lockout Countdown", F = "Frostveil Finder", M = "MooRanks", T = "Moophisto's Tradesman Panel" }
 
 function herd:Update()
   if not news then
@@ -1465,7 +1465,7 @@ function herd:Update()
     row.one = behind[index]
 
     if row.one then
-      row.what = NAMES[row.one.letter] or "addon"
+      row.what = TITLES[row.one.letter] or "addon"
       row.words:SetText(format("%s: %s %s", row.one.name, row.what, row.one.version))
       row.words:ClearAllPoints()
       row.words:SetPoint("TOPLEFT", 24, y - 5)
@@ -1578,7 +1578,7 @@ local function Alert(parent)
     GameTooltip:SetText(list[2] and format(Speak("%d people you know have an old version"), #list) or format(Speak("%s has an old version"), list[1] and list[1].name or "?"))
 
     for index = 1, min(#list, LISTED) do
-      GameTooltip:AddDoubleLine(list[index].name, (NAMES[list[index].letter] or "") .. " " .. list[index].version, 1, 1, 1, 0.72, 0.68, 0.64)
+      GameTooltip:AddDoubleLine(list[index].name, (TITLES[list[index].letter] or "") .. " " .. list[index].version, 1, 1, 1, 0.72, 0.68, 0.64)
     end
 
     if #list > LISTED then

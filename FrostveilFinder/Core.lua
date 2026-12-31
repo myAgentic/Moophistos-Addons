@@ -8,6 +8,9 @@ local ADDON, FF = ...
 local CreateFrame = MooSize.Frame
 
 FF.VERSION = GetAddOnMetadata("FrostveilFinder", "Version")
+-- which files belong to this version, the .toc has the same code, see Size.lua
+FF.LIST = "192c55c3"
+MooSize.Files("FrostveilFinder", "Frostveil Finder", FF.LIST)
 
 local abs, max, min, sqrt, huge = math.abs, math.max, math.min, math.sqrt, math.huge
 local format, gmatch, gsub, lower, match, sub = string.format, string.gmatch, string.gsub, string.lower, string.match,

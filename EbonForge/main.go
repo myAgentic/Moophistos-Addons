@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.4.1"
+const appVersion = "1.4.2"
 
 // openLauncher is how another start of the program finds the one that is open.
 type openLauncher struct {
@@ -184,30 +184,34 @@ func serve(a *app) error {
 	go a.keepLooking()
 	<-s.quit
 	time.Sleep(200 * time.Millisecond)
+	a.dropLater()
 	return nil
 }
 
-// keepLooking checks for updates once an hour, and waits with installing them while the game is open.
+// keepLooking checks for updates once an hour, and lets in what had to wait as soon as the game is closed.
 func (a *app) keepLooking() {
-	hour := time.Now()
+	hour, was := time.Now(), a.ready() && a.gameOpen()
 	for range time.Tick(15 * time.Second) {
 		if !a.ready() {
 			continue
 		}
-		running := gameRunning(playable(a.game()))
+		running := a.gameOpen()
+		closed := was && !running
+		was = running
 		a.mu.Lock()
-		closed := a.running && !running
 		if a.running != running {
 			a.running = running
 			a.bump()
 		}
-		auto := a.s.Auto
 		a.mu.Unlock()
+		if closed {
+			if ids := a.gameClosed(); len(ids) > 0 {
+				a.queue("", "Updating", func(ctx context.Context) error { return a.update(ctx, ids) })
+			}
+		}
 		if time.Since(hour) > time.Hour {
 			hour = time.Now()
 			a.refresh()
-		} else if closed && auto {
-			a.queue("", "Updating", func(ctx context.Context) error { return a.update(ctx, a.outdated(false)) })
 		}
 	}
 }

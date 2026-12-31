@@ -13,7 +13,9 @@ local SOON = 0.6                        -- seconds after that until the bank com
 local LINE = "Right-click: learns it. The bank closes for a moment."
 
 local cover
-local on                                -- { owner = the button that it lies on, bag, slot, link, left = what a left click does, or nil in the game's own bags }
+-- { owner = the button that it lies on, bag, slot, link, left = what a left click does, or nil in the game's own bags, use = it isn't about a tome: the right-click uses what lies there, first = what a click with Ctrl or Alt does,
+-- still = does its owner still show the same thing? }
+local on
 local learning                          -- { item, count = how many of it were in the bags, till, back = the Toolbelt's bank comes back }
 local guild = false                     -- is the guild's bank open?
 
@@ -41,7 +43,10 @@ local function Tip(self)
     GameTooltip:AddLine(on.note, 0.71, 0.68, 0.64, 1)
   end
 
-  GameTooltip:AddLine(LINE, 0.5, 0.86, 0.55)
+  if not on.use then
+    GameTooltip:AddLine(LINE, 0.5, 0.86, 0.55)
+  end
+
   GameTooltip:Show()
 end
 
@@ -66,7 +71,7 @@ local function Build()
   cover:RegisterForDrag("LeftButton")
   cover:SetAttribute("type2", "macro")
   cover:SetScript("PreClick", function(_, which)
-    if which == "RightButton" and on then
+    if which == "RightButton" and on and not on.use then
       Shut()
     end
   end)
@@ -74,6 +79,8 @@ local function Build()
     local one = on
 
     if which == "RightButton" or not one then
+      return Away()
+    elseif one.use and (one.first() or TP.UI.LinkItem(one.link)) then
       return Away()
     elseif one.left then
       one.left()
@@ -96,19 +103,14 @@ local function Build()
   cover:SetScript("OnLeave", Away)
   -- the bank has closed, or something else lies there now
   cover:SetScript("OnUpdate", function()
-    if not on or not on.owner:IsVisible() or not (TP.AtBank() or guild) or GetContainerItemLink(on.bag, on.slot) ~= on.link then
+    if not on or not on.owner:IsVisible() or ((TP.AtBank() or guild) and true or false) == (on.use or false) or GetContainerItemLink(on.bag, on.slot) ~= on.link or on.still and not on.still() then
       Away()
     end
   end)
 end
 
--- left: what a left click on it does, and note: what the tooltip says about that. Without them it's one of the game's own.
-function TP.Study(owner, bag, slot, left, note)
-  local link = bag and slot and bag >= 0 and bag <= 4 and GetContainerItemLink(bag, slot)
-
-  if not link or owner == cover or InCombatLockdown() or not (TP.AtBank() or guild) or CursorHasItem() or not TP.Unlearnt(link) then
-    return false
-  elseif not cover then
+local function Lay(owner, bag, slot, link)
+  if not cover then
     Build()
   end
 
@@ -116,10 +118,11 @@ function TP.Study(owner, bag, slot, left, note)
   local x, y = owner:GetCenter()
 
   if not x then
+    on = nil
     return false
   end
 
-  on = { owner = owner, bag = bag, slot = slot, link = link, left = left, note = note }
+  on.owner, on.bag, on.slot, on.link = owner, bag, slot, link
   cover:SetAttribute("macrotext2", format("/use %d %d", bag, slot))
   cover:SetFrameStrata("TOOLTIP")
   cover:SetWidth(owner:GetWidth() * scale)
@@ -130,6 +133,32 @@ function TP.Study(owner, bag, slot, left, note)
   Tip(cover)
 
   return true
+end
+
+-- left: what a left click on it does, note: what the tooltip says about that, and still(): whether the owner still shows the same thing. Without them it's one of the game's own.
+function TP.Study(owner, bag, slot, left, note, still)
+  local link = bag and slot and bag >= 0 and bag <= 4 and GetContainerItemLink(bag, slot)
+
+  if not link or owner == cover or InCombatLockdown() or not (TP.AtBank() or guild) or CursorHasItem() or not TP.Unlearnt(link) then
+    return false
+  end
+
+  on = { left = left, note = note, still = still }
+
+  return Lay(owner, bag, slot, link)
+end
+
+-- The same button for One bag while no bank is open: a right-click uses what lies there, like in the game's own bags, and the game only lets a button of its own kind do that.
+function TP.UseCover(owner, bag, slot, note, left, first, still)
+  local link = GetContainerItemLink(bag, slot)
+
+  if not link or owner == cover or InCombatLockdown() or TP.AtBank() or guild or CursorHasItem() then
+    return false
+  end
+
+  on = { left = left, note = note, use = true, first = first, still = still }
+
+  return Lay(owner, bag, slot, link)
 end
 
 if GameTooltip.SetBagItem then

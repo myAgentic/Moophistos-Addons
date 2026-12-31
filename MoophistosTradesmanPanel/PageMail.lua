@@ -403,6 +403,10 @@ TP.Page({
   name = "mail", title = "Mail",
   about = "Everything in your mailbox by kind, and one click that empties it.",
   icon = "INV_Letter_15", place = 7,
+  game = { on = function() return TP.AtMail() end, run = function()
+    TP.GameMail(1)
+    TP.StepAside("mail")
+  end, tip = "The mailbox the way the game shows it, for this once. The tick \"In place of the game's window\" brings it back for good." },
   build = Build,
   refresh = Refresh,
   show = function() TP.Letter.Show() end,

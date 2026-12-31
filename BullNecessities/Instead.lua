@@ -17,7 +17,7 @@ local TABS = {
 local NUMBER = { echoes = 1, tree = 2, looks = 3, mounts = 4, pets = 5, prestige = 6 }
 
 -- the page here -> which window it takes the place of, see BN.Original
-local WHAT = { echoes = "echoes", ash = "tree", moomog = "looks", prestige = "prestige", anvil = "anvil", friends = "friends", vendor = "vendor" }
+local WHAT = { echoes = "echoes", ash = "tree", moomog = "looks", prestige = "prestige", anvil = "anvil", friends = "friends", vendor = "vendor", belt = "rules" }
 
 local placed = {}                       -- the pages that are open in the place of another window
 local sorry = false                     -- has the chat said that one of them has a problem?
@@ -136,6 +136,51 @@ local function Anvil()
   end
 end
 
+-- The call board. Ebonhold has a big window and a small one for it, and makes them when they're needed for the first time. Contracts can be taken as long as you stand next to a board, so the talk with it
+-- may end together with that window. The one of this addon is a tool with a window of its own, see Tools.lua.
+local BOARDS = { "EbonholdCallboardFrame", "EbonholdCallboardCompactFrame" }
+local board = { hooked = {} }           -- theirs = somebody wants to see Ebonhold's one, until it closes, hooked = which of the two tells when it closes
+
+local function Board()
+  local frame
+
+  for _, name in ipairs(BOARDS) do
+    local one = _G[name]
+
+    if type(one) == "table" and one.HookScript and not board.hooked[name] then
+      board.hooked[name] = true
+      one:HookScript("OnHide", function() board.theirs = false end)
+    end
+
+    frame = frame or type(one) == "table" and one:IsShown() and one or nil
+  end
+
+  if not frame or board.theirs or not BN.Does("ownboard") then
+    return
+  end
+
+  -- at a board out in the world it always opens. With the Toolbelt's, the same button once more closes it.
+  local real = _G.GossipFrame ~= nil and _G.GossipFrame:IsShown()
+
+  -- nobody has to see that it was there for a moment, and the others that have asked for this event should be done first
+  frame:SetAlpha(0)
+  BN.After(0.01, function()
+    frame:SetAlpha(1)
+
+    if board.theirs or not frame:IsShown() then
+      return
+    end
+
+    frame:Hide()
+
+    if not real and BN.Tools.ViewIsOut("board") then
+      BN.Tools.CloseView("board")
+    elseif not BN.Safe(BN.Tools.OpenView, "board") or not BN.Tools.ViewIsOut("board") then
+      BN.Original("board")
+    end
+  end)
+end
+
 -- The game's window for friends, guild, chat channels and raid. Its first three pages have one of this addon, the other two stay.
 local folk = false                      -- somebody wants to see the game's own one, until it closes
 local FOLK = { "friends", "find", "guild" }
@@ -209,6 +254,23 @@ local function Back(frame)
   end
 end
 
+-- The game opens your backpack with its own window. Ours has a list of what you have, so nobody needs it. When it was open before, it stays.
+local function Backpack()
+  local first = _G.ContainerFrame1
+
+  if type(first) ~= "table" or first.backpackWasOpen then
+    return
+  end
+
+  for index = 1, NUM_CONTAINER_FRAMES or 0 do
+    local bag = _G["ContainerFrame" .. index]
+
+    if bag and bag:IsShown() and bag:GetID() == 0 then
+      bag:Hide()
+    end
+  end
+end
+
 local function Merchant()
   local frame = _G.MerchantFrame
 
@@ -235,6 +297,7 @@ local function Merchant()
   end
 
   stall.at = GetTime()
+  Backpack()
   Open("vendor")
 end
 
@@ -325,10 +388,22 @@ BN.On("MERCHANT_CLOSED", function()
   end
 end)
 
--- shows Ebonhold's own window. what: "echoes", "tree", "looks", "mounts", "pets", "prestige" or "anvil". Or the game's own one for "friends" and "vendor".
+-- shows Ebonhold's own window. what: "echoes", "tree", "looks", "mounts", "pets", "prestige", "anvil", "board", "rules" for the vendor or "loot". Or the game's own one for "friends" and "vendor".
 function BN.Original(what)
   if what == "anvil" then
     return Anvil()
+  elseif what == "board" then
+    board.theirs = true
+    BN.Tools.CloseView("board")
+    BN.Call(BN.Part("CallboardUI", "Show"))
+
+    return
+  elseif what == "rules" or what == "loot" then
+    if not BN.Belt.Theirs(what == "rules" and "vendor" or "loot") then
+      BN.Say("Ebonhold's own window isn't there yet.")
+    end
+
+    return
   elseif what == "vendor" then
     return Vendor()
   elseif what == "friends" then
@@ -390,6 +465,14 @@ BN.Start(function()
       end
     end)
     journal:HookScript("OnHide", function() theirs = false end)
+  end
+end)
+
+BN.Start(function()
+  local one = BN.Part("CallboardUI")
+
+  if type(one) == "table" and type(one.Show) == "function" then
+    hooksecurefunc(one, "Show", Board)
   end
 end)
 

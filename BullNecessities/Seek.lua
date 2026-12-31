@@ -40,7 +40,8 @@ local ALSO = {
   enchant = "affix", anvil = "affix", ash = "ashes", shard = "shards", respec = "talents", junk = "vendor", sell = "vendor auction", disenchant = "dust", delete = "delete", arrow = "pointer", minimap = "map",
   dungeon = "dungeons", raids = "raid", raid = "raids", instance = "instances", reset = "instances", farm = "farm", casino = "cowsino", gamble = "cowsino", poker = "cowsino", ["break"] = "stop", off = "stop",
   addon = "module", ui = "windows elvui", bars = "bar", die = "death", dead = "death", died = "death", stone = "waystone", teleport = "waystone", tp = "waystone", travel = "waystone", waypoint = "waystone",
-  tome = "tomes", money = "gold", craft = "professions", profession = "professions",
+  tome = "tomes", money = "gold", craft = "professions", profession = "professions", same = "lives", last = "lives", previous = "lives", past = "lives", history = "lives", life = "lives", old = "lives",
+  copy = "copy chat", paste = "paste chat", bags = "bag", inventory = "bag", backpack = "bag", slots = "bag", smithing = "blacksmithing professions", trainer = "learn profession", herbs = "herbalism", leather = "skinning", fish = "fishing",
 }
 
 -- and the same in the other three languages, for what most people ask about. The lessons keep Ebonhold's own names.
@@ -70,8 +71,10 @@ local PANEL = {
   { "tomeranks", "TomeRanks", "Which tomes are worth the most." }, { "quests", "Lasso Quest Items", "Buys what the call board's profession contracts ask for." },
   { "market", "DP market", "Sell or buy things from the shop for gold, with an agreement in writing." }, { "services", "Services", "Runs, Torment unlocks and crafting for gold." },
   { "players", "Player market", "WTB and WTS: rare tomes and valuable things from player to player, without the fee." }, { "crafts", "Recipes and queue", "What to craft, with what it costs and what it brings." },
+  { "crafts", "Learn a profession", "Blacksmithing, herbalism, skinning, fishing and all others: what they're good for, and who teaches them." },
   { "cooldowns", "Transmutes, prospecting, milling", "What's ready, and a button for the next one." }, { "mail", "Mail", "Opens all of it at once." },
   { "mail", "Expired auctions to a vendor", "Takes what nobody wanted out of the mail and sells it to a vendor." }, { "piggy", "Moo's Piggy Bank", "The Warband bank: gold and things for all of your characters, put away and taken out by itself." },
+  { "bag", "One bag", "Your bags and all banks in one window, each with a color of its own, and one click puts on a bigger bag." },
   { "storage", "Storage", "Where everything lies, on all of your characters." }, { "sort", "Sort all banks", "Puts everything into the bags that are made for it." }, { "deals", "Buy without the fee", "Trade with the seller directly." },
 }
 
@@ -120,7 +123,11 @@ local function Fixed()
   Add(list, "page", "Mounts and companions", "Your collections, with a picture of each mount and companion, where the missing ones come from, and one button for any of those that you like.", function()
     BN.OpenPage("stable", "mounts")
   end, "Open it", { icon = "Interface\\Icons\\Ability_Mount_RidingHorse", extra = "collection collections mount pet pets ride" })
+  Add(list, "page", "The same Echoes as in an earlier run", "Moo's Web has all of your past lives. Pick one at the right, and \"Save it as a build\" makes a build out of it that you can follow again.", function()
+    BN.OpenPage("web", "web")
+  end, "Open it", { moo = 9, extra = "last previous past old earlier life lives run history had same again build echoes before" })
   Add(list, "page", "Settings", "Which modules are on, whose windows open, what's done for you, sizes and languages.", function() BN.OpenPage("settings") end, "Open it", { moo = 1, extra = "options config language" })
+  Add(list, "page", "Special Thanks", "Everybody who helped with ideas, bug reports and their own addons.", function() BN.OpenPage("settings", "thanks") end, "Open it", { moo = 22, extra = "credits contributors people who made names author creator inspired" })
 
   for _, lesson in ipairs(BN.LESSONS) do
     Add(list, "lesson", lesson.title, lesson.text .. (lesson.more and "\n\n" .. BN.Tongue(lesson.more) or ""), function() BN.OpenPage("school", lesson.key) end, "Open the guide", { icon = lesson.icon, lesson = lesson })

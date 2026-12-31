@@ -470,7 +470,7 @@ local function Build()
   panel = CreateFrame("Frame", "FrostveilFinderPanel", UIParent)
   panel:SetWidth(WIDTH)
   -- as a part of Bull Necessities it must not lie below its pointer
-  panel:SetFrameStrata(_G.BullNecessities and "HIGH" or "MEDIUM")
+  panel:SetFrameStrata("HIGH")
   panel:SetClampedToScreen(true)
   panel:SetMovable(true)
   panel:EnableMouse(true)

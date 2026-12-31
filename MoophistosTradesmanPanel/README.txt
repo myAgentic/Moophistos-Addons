@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.12
+Moophisto's Tradesman Panel 1.5.13
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,29 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.5.13
+
+One bag
+- Your bags, your bank, the Extended bank and Moo's Piggy Bank are one bag now, each with a color of its own behind its things. Click a color
+  at the top to hide it, right-click it to see only that one. "By kind" puts things of one kind next to each other.
+- A click takes a stack out of a bank, or puts it into the one that you've picked. You can also drag it from one color to another.
+- It opens anywhere with /mtp bag, or with your bag key, there's a tick for that. Without a bank it shows what was in there the last time.
+- New bags: one click puts one on in place of a smaller one, and what was in the old one moves along by itself. In your bank, too.
+- When you open the auction house, the mailbox or a vendor, the bank closes by itself, so they don't get in each other's way. Those only see
+  what's in your own bags, the brown ones, and the window says so. Move there first what you want to sell or send.
+- Writing a letter opens your bags in here, too, and Ctrl-click or Alt-click puts all of a kind into the letter.
+
+Professions
+- Professions have been reworked: more efficient and simpler. All 14 are there now, also herbalism, skinning and fishing. Thanks to Toxiso
+  for the inspiration.
+
+Windows
+- When windows lie on top of each other, only the front one shows. Until now, pieces of the one behind could come through.
+- Each page that takes the place of one of the game's windows has "The game's window" at the bottom, which brings that one up instead.
+- When an update has new files and the game is open, a /reload only brings half of it. Now a window says so, and that the game has to be
+  closed and started again.
 
 
 NEW IN 1.5.12
@@ -309,9 +332,11 @@ Professions    "Read my professions" opens each of them once for a moment, witho
                bank, the Extended bank and Moo's Piggy Bank, too. A right-click puts a recipe into the queue. The queue shows every
                material: how many you need, have, and what's missing. "Get it from my banks" fetches them, "Lasso what's missing" waits
                for them at the auction house, and a right-click on a material that you can make yourself puts it into the queue.
-               Ebonhold's two banks only give whole stacks. "Cooldowns" has what can only be made once a day, for all of your characters,
+               "Cooldowns" has what can only be made once a day, for all of your characters,
                and takes ore, herbs and boxes apart. "Artisan" is the guide to Ebonhold's Tormented recipes: pick a profession at the
-               left, and the button at the bottom does the next step.
+               left, and the button at the bottom does the next step. All 14 professions are in the list at the left. Those that you don't
+               have are gray and say what they're good for and who teaches them. Herbalism, skinning and fishing have a page of their
+               own with what your skill can gather, and where.
 Mail           Your mailbox as one list, by kind, sorted however you like. One click takes the gold and items out of all mails, more than 50
                as well, or only out of one kind. Mail that wants money from you stays untouched. Letters with words in them stay until you
                delete them, those from support go when you say so. The game shows 50 mails at a time and hands out the next ones after a
@@ -323,8 +348,16 @@ Moo's Piggy Bank
                out again. When you buy something, missing gold comes out of there by itself, there's a tick for that. At the auction house
                that needs the Toolbelt's bank. The bank closes right after the gold has moved, and you're still on the same page. If you've
                opened a bank yourself and the gold goes in by itself, the bank stays open, unless you tick "Then close the bank again".
-  One bag      Everything that's in the game's bank, in the Extended bank and in the Piggy Bank, sorted by kind, next to your own bags. A click
-               takes a stack out, or puts it into the bank that you've picked. It comes up by itself at every bank, there's a tick for that.
+  One bag      Your own bags, the game's bank, the Extended bank and the Piggy Bank in one window, each with a color of its own behind its
+               things. A click takes a stack out, or puts it into the bank that you've picked, and you can drag things from one color to
+               another. "By place" shows one after the other, "By kind" puts things of one kind next to each other. It comes up by itself
+               at every bank, there's a tick for that, and /mtp bag opens it anywhere. Another tick puts it on the key for your bags.
+               Without a bank you see what was in there the last time. With the Toolbelt's bank, a click on such a thing opens the bank and
+               takes it out.
+               The auction house, vendors and the mailbox only see what's in your own bags, the brown ones. So move things there first. When
+               one of those opens, the bank closes by itself, so they don't get in each other's way.
+               New bags show up below the things, with how many places they have. One click puts one on, in place of the smallest one or of
+               the one that you've picked, and what was in the old bag moves along by itself. That works for the bags in your bank, too.
                "Sort" brings order into all banks at once: ore goes into a mining bag, herbs into a herb bag and so on, also when that bag is in
                another bank than the ore. Half-full stacks go together, and one kind lies next to each other. It shows first what would move,
                and your own bags are only sorted when you tick that. /mtp sort opens it, too.
@@ -333,7 +366,7 @@ Moo's Piggy Bank
   All my things  Where everything lies, on all characters that you've logged in with. It knows a bank or a mailbox as soon as it was open
                once. "Get it" takes things out of your banks. A guild bank only counts with the tick, for a guild that's only yours.
 
-Walkthrough    20 short tours through the real window: sell something, buy something, get an Echo tome, empty the mailbox, sell your DP and
+Walkthrough    22 short tours through the real window: sell something, buy something, get an Echo tome, empty the mailbox, sell your DP and
                so on. Everything but the thing to click goes dark, a hand points at it, and when you've clicked it, the next step comes by
                itself. The steps are also there as a list to read. It only shows you around: nothing is bought or sold without your click.
 
@@ -434,7 +467,7 @@ GOOD TO KNOW
   good guess, because there's no list anywhere. A right-click on the number takes you out of it.
 
 Commands: /mtp opens and closes it, /mtp help explains the page that you're on, /mtp walkthrough has the tours. Also with a page: /mtp
-sell, buy, auctions, history, affixes, tomesearch, tomeranks, quests, professions, reagents, queue, cooldowns, mail, bank, gold, storage,
+sell, buy, auctions, history, affixes, tomesearch, tomeranks, quests, professions, reagents, queue, cooldowns, mail, bank, bag, gold, storage,
 clean, auto, delete, expired, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you
 to Dalaran.
 /tradesman and /tman do the same.

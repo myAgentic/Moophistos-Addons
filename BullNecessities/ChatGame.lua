@@ -255,12 +255,23 @@ local hidden = false
 
 away:Hide()
 
+-- Everything in a frame, with the layer and the level of each piece. A frame that gets another parent or another layer takes all of its pieces along into that one.
+local function Pieces(frame, list)
+  list[#list + 1] = { frame, frame:GetFrameStrata(), frame:GetFrameLevel() }
+
+  for _, piece in ipairs({ frame:GetChildren() }) do
+    Pieces(piece, list)
+  end
+
+  return list
+end
+
 local function Keep(frame)
   if homes[frame] then
     return
   end
 
-  local home = { parent = frame:GetParent(), strata = frame:GetFrameStrata(), level = frame:GetFrameLevel() }
+  local home = { parent = frame:GetParent(), pieces = Pieces(frame, {}) }
 
   for index = 1, frame:GetNumPoints() do
     home[index] = { frame:GetPoint(index) }
@@ -283,8 +294,12 @@ local function Home(frame)
 
   homes[frame] = nil
   frame:SetParent(home.parent)
-  frame:SetFrameStrata(home.strata)
-  frame:SetFrameLevel(home.level)
+
+  -- from the outside to the inside
+  for _, piece in ipairs(home.pieces) do
+    piece[1]:SetFrameStrata(piece[2])
+    piece[1]:SetFrameLevel(piece[3])
+  end
 
   if home.moved then
     frame:ClearAllPoints()
@@ -404,14 +419,19 @@ local function Look()
     Move(_G.ChatFrameMenuButton, away)
     Move(_G.FriendsMicroButton, away)
   elseif hidden then
-    local list = {}
+    -- what belongs into another one of them goes back after that one
+    local first, second = {}, {}
 
-    for frame in pairs(homes) do
+    for frame, home in pairs(homes) do
+      local list = homes[home.parent] and second or first
+
       list[#list + 1] = frame
     end
 
-    for _, frame in ipairs(list) do
-      Home(frame)
+    for _, list in ipairs({ first, second }) do
+      for _, frame in ipairs(list) do
+        Home(frame)
+      end
     end
   end
 

@@ -199,7 +199,9 @@ local function BuildNote()
   note:Hide()
   note:SetWidth(WIDE)
   note:SetHeight(HIGH)
-  note:SetFrameStrata("HIGH")
+  -- a small one that comes by itself lies in front of all windows, and changes nothing about them
+  note:SetFrameStrata("DIALOG")
+  note:SetToplevel(true)
   UI.Sizable(note, "bell", false)
 
   -- below the upper edge of the screen and the bar with the modules, where nothing of the game is

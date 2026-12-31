@@ -59,6 +59,7 @@ type app struct {
 	guesses []string
 	options []string
 	running bool // the game is open
+	during  playing
 
 	antivirus bool   // there is one that can be asked
 	menu      string // "yes" or "no": EbonForge is in the app menu. Empty where it can't put itself there
@@ -80,7 +81,7 @@ type app struct {
 func newApp(dir string, gh *github) *app {
 	s, err := loadSettings(filepath.Join(dir, "settings.json"))
 	a := &app{dir: dir, gh: gh, jobs: make(chan job, 1000), s: s, cat: storedCatalog(dir), changed: make(chan struct{}),
-		newest: map[string]version{}, failed: map[string]string{}, again: make(chan struct{}, 1), tallies: loadTallies(dir), countPause: 300 * time.Millisecond}
+		newest: map[string]version{}, failed: map[string]string{}, again: make(chan struct{}, 1), tallies: loadTallies(dir), countPause: 300 * time.Millisecond, during: newPlaying()}
 	if err != nil {
 		a.note("bad", "EbonForge's settings were damaged and had to start over. Your addons are untouched.")
 	}
@@ -690,7 +691,17 @@ func (a *app) update(ctx context.Context, ids []string) error {
 		if !ok {
 			continue
 		}
-		p, err := a.prepare(ctx, e)
+		open := a.gameOpen()
+		p, still := a.putAside(id, open)
+		if still {
+			continue
+		}
+		var err error
+		if p == nil {
+			p, err = a.prepare(ctx, e)
+		} else {
+			a.compare(p)
+		}
 		if err == nil {
 			a.mu.Lock()
 			in := a.s.Addons[id]
@@ -703,7 +714,20 @@ func (a *app) update(ctx context.Context, ids []string) error {
 				a.change(func() { in.Held = &heldBack{p.version, why}; a.save() })
 				a.note("bad", "The update of %s to %s is held back, because the safety check found something new in it: %s.", p.Name, p.Label, shortList(why))
 			} else {
-				err = a.apply(p, skip)
+				why := ""
+				if open && in != nil {
+					why = a.whyWait(p, in, skip)
+				}
+				if why == "" {
+					err = a.apply(p, skip)
+					if open && err != nil && refused(err) {
+						why, err = "the game has one of its files open", nil
+					}
+				}
+				if why != "" {
+					a.wait(p, why)
+					continue
+				}
 			}
 			p.close()
 		}
@@ -718,8 +742,8 @@ func (a *app) update(ctx context.Context, ids []string) error {
 	return nil
 }
 
-// refresh is what happens at the start and every hour: look for updates and install them, unless that is switched off
-// or the game is open.
+// refresh is what happens at the start and every hour: look for updates and install them, unless that is switched off.
+// While the game is open, update only lets in what a /reload is enough for.
 func (a *app) refresh() {
 	a.queue("", "Looking for updates", func(ctx context.Context) error {
 		if err := a.check(ctx); err != nil {
@@ -729,7 +753,7 @@ func (a *app) refresh() {
 		a.mu.Lock()
 		ready := a.s.Auto && a.s.Game != "" && !a.s.Accepted.IsZero()
 		a.mu.Unlock()
-		if !ready || gameRunning(playable(a.game())) {
+		if !ready {
 			return nil
 		}
 		return a.update(ctx, a.outdated(false))

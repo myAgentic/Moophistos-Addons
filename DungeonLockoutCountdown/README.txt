@@ -1,8 +1,16 @@
-Dungeon Lockout Countdown 1.0.5 Beta
+Dungeon Lockout Countdown 1.0.6 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
 lets you in.
+
+
+NEW IN 1.0.6 BETA
+
+- When this window and another one lie on top of each other, only the front one shows. Until now, pieces of the one behind could come through.
+  It works for Ebonhold's windows and the game's, too: the one that you open or click comes to the front as a whole.
+- When an update has new files and the game is open, a /reload only brings half of it. Now a window says so, and that the game has to be
+  closed and started again.
 
 
 NEW IN 1.0.5 BETA

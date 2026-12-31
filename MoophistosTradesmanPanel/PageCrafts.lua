@@ -11,6 +11,7 @@ local format, lower = string.format, string.lower
 local SIDE, GAP = 140, 8                -- the professions at the left
 local MAIN = TP.WIDE - SIDE - GAP
 local MOST = 8                          -- materials that one recipe can have
+local PART = 50                         -- so wide is each of them below the list
 
 local view = { parts = {}, trades = {}, filters = {} }
 local shown, trade = "recipes", nil     -- which of the views, and the profession that was picked, nil for all of them
@@ -139,6 +140,47 @@ local function AddIt()
   end
 end
 
+-- The big button always does what comes next with the recipe that's picked: get the materials, make it, or put it into the queue as long as something is missing. Returns which of them, and its words.
+local function Step(one)
+  local recipe, state, count = one.recipe, one.state, Amount()
+  local wait = not recipe.other and TP.Cooldown(recipe.spell)
+
+  if recipe.other then
+    return "add", "Look it up"
+  elseif TP.CraftAgain() then
+    return "craft", "Click once more"
+  elseif not wait and state.can >= count then
+    return "craft", count > 1 and format("Craft %d", count) or "Craft it"
+  elseif TP.BanksInReach() and (state.with > state.can or TP.Fetching()) then
+    return "grab", TP.Fetching() and "Getting them..." or "Grab materials"
+  elseif not wait and state.can > 0 then
+    return "craft", format("Craft %d", state.can)
+  end
+
+  return "add", "Add to the queue"
+end
+
+local function GrabIt()
+  local one = view.chosen
+
+  if one and not one.recipe.other then
+    Told(TP.Grab(one.recipe.name, one.recipe.parts, Amount()))
+  end
+end
+
+local function CraftIt()
+  if view.chosen then
+    Told(TP.CraftThis(view.chosen.recipe, Amount()))
+  end
+end
+
+-- what the bar at the bottom says while something is being made
+local function Busy(making)
+  view.bar:Write(format("Making %s", making.name), making.picks and not making.started and "Now click the item that it goes onto." or format("%d of %d done", making.made, making.all), "", nil)
+  view.main:SetText("Stop")
+  UI.Enable(view.main, true)
+end
+
 -- The recipes
 
 local function BuildRecipes(page)
@@ -147,20 +189,20 @@ local function BuildRecipes(page)
   frame:SetAllPoints()
   view.recipes = frame
 
-  local side = UI.Box(frame, 0, -26, SIDE, 290)     -- eleven professions, all of them, and the button below
+  -- All of them, yours first, then the call board, and the ones that you don't have yet in gray. The button for reading them is below.
+  local side = UI.Box(frame, 0, -26, SIDE, 290)
 
   view.side = side
 
-  for index = 1, #TP.TRADES + 2 do
-    local button = UI.Flat(side, 4, -4 - (index - 1) * 21, SIDE - 8, function(self) trade = self.trade end)
+  for index = 1, 16 do
+    local button = UI.Flat(side, 4, -4 - (index - 1) * 16, SIDE - 8, function(self) trade = self.trade end)
 
-    button:SetHeight(20)
-    button.icon = UI.Icon(button, 3, -3, 14)
+    button.icon = UI.Icon(button, 2, -1, 13)
     button.label:ClearAllPoints()
-    button.label:SetPoint("TOPLEFT", 21, -5)
-    button.label:SetWidth(SIDE - 34)
+    button.label:SetPoint("TOPLEFT", 19, -2)
+    button.label:SetWidth(SIDE - 32)
     button.label:SetJustifyH("LEFT")
-    UI.Tip(button, function() return button.board and "Call board" end, "What the daily profession contracts are known to ask for: what you have of it, and who can make it. Make some ahead, then you have them when the board asks.")
+    UI.Tip(button, function() return button.board and "Call board" or button.new end, function() return button.new and "This character doesn't have it yet. A click says what it's good for, and who teaches it." or "What the daily profession contracts are known to ask for: what you have of it, and who can make it. Make some ahead, then you have them when the board asks." end)
     view.trades[index] = button
   end
 
@@ -173,7 +215,7 @@ local function BuildRecipes(page)
     view.heads[one[1]] = UI.Sorter(box, one[3], -5, one[4], one[2], one[5], function() SortBy(one[1]) end)
   end
 
-  UI.Hint(box, 72, -6, "The star", "|cffff8040Orange|r: gives a skill point every time.\n|cffffff00Yellow|r: nearly every time.\n|cff40c040Green|r: now and then.\n|cffa0a0a0Gray|r: never.")
+  view.star = UI.Hint(box, 72, -6, "The star", "|cffff8040Orange|r: gives a skill point every time.\n|cffffff00Yellow|r: nearly every time.\n|cff40c040Green|r: now and then.\n|cffa0a0a0Gray|r: never.")
   UI.Tip(view.heads.can, "Can make", "Green: with what's in your bags. In brackets: with your bank, Extended bank and Moo's Piggy Bank, too.")
   UI.Tip(view.heads.value, "Brings", "What it brings at the auction house, after the fee.")
   view.list = UI.List(box, 1, -23, MAIN - 2, 10, 21, { { 25, 188 }, { 213, 74, "RIGHT" }, { 291, 66, "RIGHT" }, { 361, 66, "RIGHT" }, { 431, 70, "RIGHT" } }, function(row, one)
@@ -205,9 +247,9 @@ local function BuildRecipes(page)
   view.need = need
 
   for index = 1, MOST do
-    local part = UI.Square(need, 8 + (index - 1) * 65, -5, 26)
+    local part = UI.Square(need, 14 + (index - 1) * PART, -5, 26)
 
-    part.count = UI.Label(need, "GameFontHighlightSmall", 2 + (index - 1) * 65, -34, 64, "CENTER")
+    part.count = UI.Label(need, "GameFontHighlightSmall", 2 + (index - 1) * PART, -34, PART, "CENTER")
     part:SetScript("OnEnter", function(self)
       UI.ShowItem(self, self.link)
 
@@ -224,36 +266,92 @@ local function BuildRecipes(page)
     end)
     view.parts[index] = part
   end
+
+  view.grab = UI.Quiet(UI.Push(need, "Grab materials", MAIN - 116, -4, 110, GrabIt))
+  UI.Tip(view.grab, "Grab materials", "Takes exactly what's missing out of your bank, the Extended bank and Moo's Piggy Bank. At any bank, or from anywhere with the Toolbelt's one.")
+  view.add = UI.Quiet(UI.Push(need, "Add to the queue", MAIN - 116, -26, 110, AddIt))
+  UI.Tip(view.add, "Add to the queue", "For several things in a row, and for what still has to be bought or farmed. A right-click on a recipe does the same.")
+
+  for _, button in ipairs({ view.grab, view.add }) do
+    button:SetHeight(20)
+  end
+
+  TP.BuildGather(box, need, view.bar, MAIN)
+end
+
+-- The list at the left: all of them, those that this character has, the call board, and then the others. Returns the picture of the one that's picked.
+local function RefreshSide(trades, all)
+  local dailies, mine = TP.Dailies()
+  local lines = { { text = format("All %s%s|r", UI.GREY, all > 0 and all or ""), icon = "INV_Misc_Book_09" } }
+  local icon
+
+  for _, list in ipairs({ trades, TP.Finders() }) do
+    for _, one in ipairs(list) do
+      lines[#lines + 1] = { trade = one.name, text = format("%s %s%s|r", one.title, UI.GREY, one.rank or ""), icon = one.icon }
+    end
+  end
+
+  lines[#lines + 1] = { trade = BOARD, text = format("Call board %s%d/%d|r", UI.GREY, mine, #dailies), icon = "INV_Scroll_03" }
+
+  for _, one in ipairs(TP.UnknownTrades()) do
+    lines[#lines + 1] = { trade = one.name, text = UI.GREY .. one.title .. "|r", icon = one.icon, new = one.title }
+  end
+
+  for index, button in ipairs(view.trades) do
+    local line = lines[index]
+
+    UI.Show(button, line)
+
+    if line then
+      button.trade, button.board, button.new = line.trade, line.trade == BOARD, line.new
+      button.icon:SetTexture("Interface\\Icons\\" .. line.icon)
+      button.icon:SetAlpha(line.new and 0.45 or 1)
+      button:Paint(line.text, trade == line.trade and "chosen")
+      icon = trade == line.trade and "Interface\\Icons\\" .. line.icon or icon
+    end
+  end
+
+  return icon
 end
 
 local function RefreshRecipes(there)
   local trades, all = TP.Trades(), #TP.Recipes()
-  local rows, chosen = Shown(), nil
+  local icon = RefreshSide(trades, all)
 
-  for index, button in ipairs(view.trades) do
-    local one = index > 1 and trades[index - 1] or nil
-    local board = index == #trades + 2      -- below your professions
+  -- one without recipes: what it finds, or how to get it
+  view.other = TP.RefreshGather(trade ~= BOARD and trade or nil, text, view.bar, view.main, icon)
 
-    UI.Show(button, index == 1 or one or board)
-    button.board = board
-
-    if board then
-      local dailies, mine = TP.Dailies()
-
-      button.trade = BOARD
-      button.icon:SetTexture("Interface\\Icons\\INV_Scroll_03")
-      button:Paint(format("Call board %s%d/%d|r", UI.GREY, mine, #dailies), trade == BOARD and "chosen")
-    end
-
-    if index == 1 then
-      button.icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
-      button:Paint(format("All %s%s|r", UI.GREY, all > 0 and all or ""), trade == nil and "chosen")
-    elseif one then
-      button.trade = one.name
-      button.icon:SetTexture("Interface\\Icons\\" .. one.icon)
-      button:Paint(format("%s %s%s|r", one.title, UI.GREY, one.rank or ""), trade == one.name and "chosen")
-    end
+  for _, name in ipairs({ "list", "none" }) do
+    UI.Show(view[name].frame or view[name], not view.other)
   end
+
+  for _, head in pairs(view.heads) do
+    UI.Show(head, not view.other)
+  end
+
+  UI.Show(view.star, not view.other)
+
+  for _, filter in pairs(view.filters) do
+    UI.Show(filter, not view.other)
+  end
+
+  if view.other then
+    view.reads = false
+    UI.Show(view.read, trades[1])
+    UI.Show(view.count, false)
+    UI.Show(view.times, false)
+    UI.Show(view.grab, false)
+    UI.Show(view.add, false)
+
+    for _, part in ipairs(view.parts) do
+      part:Hide()
+      part.count:SetText("")
+    end
+
+    return
+  end
+
+  local rows, chosen = Shown(), nil
 
   for _, one in ipairs(rows) do
     if view.picked and view.chosen and one.recipe.spell == view.chosen.recipe.spell then
@@ -270,10 +368,11 @@ local function RefreshRecipes(there)
     head:Paint(order == name)
   end
 
-  view.none:SetText(rows[1] and "" or trade == BOARD and "Nothing fits this." or not trades[1] and "This character has no profession yet." or all == 0 and "Press \"Read my professions\". I open each of them once for a moment, and then I know "
+  view.none:SetText(rows[1] and "" or trade == BOARD and "Nothing fits this." or not trades[1] and "This character has no profession with recipes yet. A click on one at the left says what it's good for, and who teaches it." or all == 0 and "Press \"Read my professions\". I open each of them once for a moment, and then I know "
     .. "all of your recipes." or "No recipe fits this.")
 
   local one = view.chosen
+  local times = one and not one.recipe.other and Amount() or 1
 
   for index, part in ipairs(view.parts) do
     local need = one and one.recipe.parts[index]
@@ -283,12 +382,13 @@ local function RefreshRecipes(there)
 
     if need then
       local have, stored = TP.Have(need[1])
-      local make = have + stored < need[2] and TP.MadeBy(need[1]) or nil
+      local want = need[2] * times
+      local make = have + stored < want and TP.MadeBy(need[1]) or nil
       local price, vendor = TP.MaterialCost(need[1])
 
       part.link, part.make = TP.Link(tostring(need[1])), make
       part.icon:SetTexture(TP.Icon(need[1]))
-      part.count:SetText(format("%s%d|r/%d", have >= need[2] and UI.GREEN or have + stored >= need[2] and UI.ORANGE or UI.RED, have, need[2]))
+      part.count:SetText(format("%s%d|r/%d", have >= want and UI.GREEN or have + stored >= want and UI.ORANGE or UI.RED, have, want))
       part.note = format("%s%s%s", stored > 0 and format("%d more in your banks. ", stored) or "", vendor and format("Vendors have it for %s. ", TP.Coins(price)) or price
         and format("One costs about %s. ", TP.Coins(price)) or "", make and "\nYou can make it: a click puts it into the queue." or "")
     end
@@ -311,8 +411,23 @@ local function RefreshRecipes(there)
     view.bar:Write("Your recipes aren't read yet", "That takes a moment, and only the first time.", "", "Interface\\Icons\\INV_Misc_Book_11")
   end
 
-  view.main:SetText(view.reads and view.read:GetText() or other and "Look it up" or "Add to the queue")
-  UI.Enable(view.main, one or view.reads and (not TP.ReadingTrades() or TP.ReadingTrades().more))
+  local making, step, words = TP.Making(), nil, nil
+
+  if one then
+    step, words = Step(one)
+  end
+
+  view.main:SetText(view.reads and view.read:GetText() or words or "Add to the queue")
+  UI.Enable(view.main, (one or view.reads and (not TP.ReadingTrades() or TP.ReadingTrades().more)) and not (step == "grab" and TP.Fetching()))
+
+  -- the two at the right of the materials, as long as the big one isn't just that
+  UI.Show(view.grab, one and not other and step ~= "grab" and not view.reads)
+  UI.Enable(view.grab, one and not other and not making and not TP.Fetching() and TP.BanksInReach() and select(2, TP.PartsFor(one.recipe.parts, times)) > 0)
+  UI.Show(view.add, one and not other and step ~= "add" and not view.reads)
+
+  if making and not view.reads then
+    Busy(making)
+  end
 end
 
 -- The queue
@@ -433,18 +548,22 @@ local function RefreshQueue()
   UI.Show(view.count, false)
   UI.Show(view.times, false)
 
+  local reach = get > 0 and TP.BanksInReach()
+
+  view.grabs = false
+
   if making then
-    view.bar:Write(format("Making %s", making.name), making.picks and not making.started and "Now click the item that it goes onto." or format("%d of %d done", making.made, making.all), "", nil)
-    view.main:SetText("Stop")
-    UI.Enable(view.main, true)
+    Busy(making)
   else
     view.bar:Write(one and format("%s%s", one.recipe.name, count > 1 and " x" .. count or "") or waits and format("Ready again in %s", TP.Until(waits)) or queue[1] and "Materials are missing" or "Nothing to make", one and TP.Trade(one.recipe.trade).title
-      .. (one.recipe.item and "" or ". Click the item that it goes onto.") or get > 0 and (TP.AtBank() or TP.Owns("bank")) and "Some of them are in your banks." or get > 0 and
+      .. (one.recipe.item and "" or ". Click the item that it goes onto.") or reach and "Some of them are in your banks." or get > 0 and
       "Some of them are in your banks. Go to any bank." or way or missing > 0 and (sum > 0 and format("Buying them costs about %s%s.", TP.Coins(sum), unknown and " and more" or "") or "Nobody knows yet what they cost.") or "", "", one
       and Picture(one.recipe) or nil)
-    view.main:SetText(TP.CraftAgain() and "Click once more" or "Craft next")
+    -- nothing can be made yet, but your banks have some of it
+    view.grabs = not one and reach and not TP.CraftAgain() or false
+    view.main:SetText(TP.CraftAgain() and "Click once more" or view.grabs and (TP.Fetching() and "Getting them..." or "Grab materials") or "Craft next")
     -- reading that waits for a click of its own isn't in the way
-    UI.Enable(view.main, one and (not TP.ReadingTrades() or TP.ReadingTrades().more))
+    UI.Enable(view.main, view.grabs and not TP.Fetching() or one and (not TP.ReadingTrades() or TP.ReadingTrades().more))
   end
 end
 
@@ -476,15 +595,27 @@ local function Build(page)
   end
 
   view.bar = UI.Bar(page)
-  view.count = UI.Count(view.bar, TP.WIDE - 246, -14, 38, 3, function() end)
+  view.count = UI.Count(view.bar, TP.WIDE - 246, -14, 38, 3, function() TP.Changed() end)
   view.count:SetText("1")
   view.times = UI.Label(view.bar, "GameFontHighlightSmall", TP.WIDE - 202, -19, 40)
   view.times:SetText("times")
   view.main = UI.Big(UI.Push(view.bar, "", TP.WIDE - 158, -8, 150, function()
-    if shown == "recipes" and view.reads then
+    if shown == "recipes" and view.other then
+      view.other()
+    elseif shown == "recipes" and view.reads then
       Told(TP.ReadTrades())
+    elseif shown == "recipes" and TP.Making() then
+      TP.StopCrafting()
     elseif shown == "recipes" then
-      AddIt()
+      local step = view.chosen and Step(view.chosen)
+
+      if step == "craft" then
+        CraftIt()
+      elseif step == "grab" then
+        GrabIt()
+      else
+        AddIt()
+      end
     elseif shown == "artisan" then
       TP.ArtisanNext()
     elseif shown == "reagents" then
@@ -493,6 +624,8 @@ local function Build(page)
       Told(TP.MakeSlow())
     elseif TP.Making() then
       TP.StopCrafting()
+    elseif view.grabs then
+      Told(TP.FetchForQueue())
     else
       Told(TP.CraftNext())
     end
@@ -537,6 +670,10 @@ local function Refresh()
     TP.HideReagents()
   end
 
+  if shown ~= "recipes" then
+    TP.HideGather()
+  end
+
   if shown == "recipes" then
     RefreshRecipes()
   elseif shown == "queue" then
@@ -556,10 +693,23 @@ local function Refresh()
   end
 end
 
+-- the name of what opens the game's window for recipes: of the profession that you've picked, or else of your first one
+local function Recipes()
+  local first, picked
+
+  for _, mine in ipairs(TP.Trades()) do
+    first, picked = first or mine, mine.name == trade and mine or picked
+  end
+
+  return (picked or first) and TP.Trade((picked or first).name).spell or nil
+end
+
 TP.Page({
   name = "crafts", title = "Professions",
   about = "The recipes of all your professions, what they need, and a queue.",
   icon = "Trade_Alchemy", place = 6.5,
+  game = { on = function() return Recipes() ~= nil and not InCombatLockdown() end, macro = function() return "/cast " .. Recipes() end,
+    tip = function() return format("Your recipes for %s the way the game shows them.", Recipes() or "") end },
   build = Build,
   refresh = Refresh,
   hide = function()
@@ -575,6 +725,7 @@ TP.Page({
     local kinds, things, places = TP.ReagentParts()
 
     return { read = view.reads and view.main or view.read, list = view.box, filters = { view.page, 372, 2, 304, 24 }, main = view.main, tabs = view.tabs.buttons[2], fetch = view.fetch, board = view.board,
+      need = view.need, count = view.count,
       artisan = view.tabs.buttons[5], artisans = side, steps = box, reagents = view.tabs.buttons[4], cooldowns = view.tabs.buttons[3], slow = slow, apart = apart, kinds = kinds, things = things, places = places }
   end,
 })

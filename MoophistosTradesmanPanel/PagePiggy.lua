@@ -365,6 +365,7 @@ TP.Page({
   name = "piggy", title = "Moo's Piggy Bank",
   about = "One bank for all of your characters: gold, tomes and materials.",
   icon = "*PiggyIcon", place = 8,
+  game = { on = function() return TP.AtBank() and current ~= "bag" end, run = TP.TheirBank, tip = "The bank the way the game shows it, with Ebonhold's tabs for the other two below it." },
   build = Build,
   refresh = function()
     if shown ~= current then

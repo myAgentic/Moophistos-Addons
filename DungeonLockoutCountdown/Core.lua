@@ -10,7 +10,14 @@ local format, gsub, reverse = string.format, string.gsub, string.reverse
 
 BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
-BN.VERSION = GetAddOnMetadata(ADDON, "Version")
+-- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
+-- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
+BN.VERSION, BN.PUBLIC = "1.0.6", nil
+-- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
+-- still the one that the .toc says.
+BN.LIST = "bf585bc2"
+BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
+BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
 BN.ART = "Interface\\AddOns\\" .. ADDON .. "\\Art\\"
 -- Another addon that many players have, by the name that it has in the game. What its players tell each other can be heard, see Api.lua, Ear.lua and Heard.lua, and for some
@@ -44,6 +51,9 @@ local DEFAULTS = {
   purseup = false,                      -- one below the other
   purselife = true,                     -- with what this life has brought so far
   purseartisan = false,                 -- and with Artisan Souls
+  pursetorment = false,                 -- and with your Torment
+  norun = false,                        -- Ebonhold's own small window with the Torment, ashes and shards is put away, see RunWindow.lua
+  bullmark = true,                      -- a tiny green bull in all chats in front of what players with this addon write
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
   saveboard = true,                     -- and so are materials that profession contracts ask for
   typos = true,                         -- fixes them while you write in Moo Chat
@@ -57,6 +67,7 @@ local DEFAULTS = {
   ownfriends = true,                    -- and in the place of the game's one for friends and guild
   ownmog = true,
   ownvendor = true,                     -- and in the place of the game's one at a vendor
+  ownboard = true,                      -- and in the place of Ebonhold's one at a call board
   overview = false,                     -- all modules in one window with a menu, instead of one window for each
   emotes = true,                        -- the bar with quick emotes at Moo Chat
   emotefold = false,                    -- and folded up to one button
@@ -92,8 +103,9 @@ local DEFAULTS = {
   sound = true,                         -- a sound when the hand goes on to the next place
   ask = false,                          -- whatever it does for you waits for your click
   resetleft = false,                    -- also after a dungeon that isn't done
-  aim = true,                           -- auto target and the scan for bosses in dungeons below level 80, see Aim.lua and Spotter.lua
-  aimtop = false,                       -- the same at level 80
+  overset = true,                       -- the small window with the sliders for the map over the screen, see ViewOver.lua
+  aimwhere = "level",                   -- where attacks take the nearest enemy by themselves: "off", "level" for dungeons below 80, "dungeons" or "all", see Aim.lua
+  scanwhere = "level",                  -- where it looks out for bosses, see Spotter.lua
   reset = true,                         -- all instances are reset by itself once every boss of a dungeon is dead and you've left it
   -- Moo's Routes
   again = true,                         -- take a contract again until its tally is full
@@ -441,6 +453,13 @@ local function Load()
 
   BN.opt.asked = nil
 
+  -- there were two ticks for auto target and the scan for bosses, one for below level 80 and one for 80
+  if type(BN.opt.aim) == "boolean" or type(BN.opt.aimtop) == "boolean" then
+    BN.opt.aimwhere = BN.opt.aimwhere or BN.opt.aimtop and "dungeons" or BN.opt.aim == false and "off" or "level"
+    BN.opt.scanwhere = BN.opt.scanwhere or BN.opt.aimwhere
+    BN.opt.aim, BN.opt.aimtop = nil, nil
+  end
+
   for name, value in pairs(DEFAULTS) do
     if type(BN.opt[name]) ~= type(value) then
       BN.opt[name] = value
@@ -487,7 +506,7 @@ BN.On("PLAYER_LOGIN", function()
     DungeonLockoutCountdownDB.herd = {}
   end
 
-  MooHerd:Join(BN.LETTER, BN.TITLE, BN.VERSION, DungeonLockoutCountdownDB.herd, GetAddOnMetadata(ADDON, "X-Public"))
+  MooHerd:Join(BN.LETTER, BN.TITLE, BN.RUNS, DungeonLockoutCountdownDB.herd, BN.PUBLIC)
   MooHerd.addons[BN.LETTER].other = BN.OTHER
   MooHerd:Note(BN.LETTER, BN.Notes)
 

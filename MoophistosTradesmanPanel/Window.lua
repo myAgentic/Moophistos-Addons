@@ -37,6 +37,70 @@ local function Attach()
   window:SetPoint("TOPLEFT", AuctionFrame, "TOPLEFT", 0, -1)
 end
 
+-- The game's window in the place of one of ours, for this once. Every page that stands in for one of them says how: page.game = { on() = is there one to see right now, run(), macro() = it takes a click of the
+-- game's own kind, tip }.
+local ASIDE = "The game's window"
+
+-- those that lie on top of the auction house
+local HOUSE = {
+  on = function() return docked and TP.AtAuction() end,
+  run = function() AuctionFrameTab_OnClick(AuctionFrameTab1) end,
+  tip = "The auction house the way the game shows it. The last three tabs below it bring this panel back.",
+}
+
+for _, name in ipairs({ "sell", "mine", "clean", "auto", "buy", "deals", "affixes", "quests", "tomes", "ranks" }) do
+  HOUSE[name] = true
+end
+
+-- our window for a page goes, whichever of the two it's in
+function TP.StepAside(name)
+  if TP.IsOut(name) then
+    TP.PutBack(name)
+  elseif TP.Shows(name) then
+    TP.Close()
+  end
+end
+
+-- the words for that at the bottom of a window. which(): the page that's in there
+local function Aside(parent, which)
+  local link = CreateFrame("Button", nil, parent)
+
+  local function One()
+    local page = which()
+
+    return page and (page.game or HOUSE[page.name] and HOUSE) or nil
+  end
+
+  link:SetWidth(112)
+  link:SetHeight(14)
+  link.text = UI.Label(link, "GameFontHighlightSmall", 0, -1, 112, "RIGHT")
+  link.text:SetText(ASIDE)
+  link.text:SetTextColor(0.72, 0.68, 0.74)
+  link:SetScript("OnClick", function()
+    local one = One()
+
+    if one and one.run then
+      one.run()
+      TP.Changed()
+    end
+  end)
+  UI.Tip(link, ASIDE, function()
+    local tip = One() and One().tip
+
+    return type(tip) == "function" and tip() or tip
+  end)
+  UI.Cover(link, function() return One() and One().macro and One().macro() or nil end, TP.Changed)
+  link:Hide()
+
+  function link:Look(on)
+    local one = One()
+
+    UI.Show(self, on and one and one.on())
+  end
+
+  return link
+end
+
 local guided = false                    -- the how-to has had its turn in this session
 
 -- A page: { name, title, icon, place in the menu, build(frame), refresh(), show(), hide(), news(), parts(), gold(), same }. news: a short text for the
@@ -570,6 +634,8 @@ local function BuildOut(name)
   one.strip:SetHeight(16)
   one.strip:SetFrameLevel(one:GetFrameLevel() + 45)
   one.strip:Hide()
+  one.aside = Aside(one, function() return page end)
+  one.aside:SetPoint("BOTTOMRIGHT", -26, 3)
   one.word = UI.Label(one.strip, "GameFontHighlightSmall", 4, -2, TP.WIDE - 8)
   one.word:SetHeight(12)
   one:SetScript("OnHide", function(self)
@@ -602,6 +668,8 @@ local function BuildOut(name)
       self.strip.till = nil
       self.strip:Hide()
     end
+
+    self.aside:Look(not self.strip:IsShown())
 
     if self.clock >= (self.seen ~= news and 0.1 or 1) then
       self.clock, self.seen = 0, news
@@ -1321,6 +1389,8 @@ function Build()
   window.footer = MooHerd:Footer(window, "T")
   window.footer:SetPoint("TOPLEFT", 150, 18 - HEIGHT)
   window.footer:SetWidth(TP.WIDE - 8)
+  window.aside = Aside(window, function() return pages[current] end)
+  window.aside:SetPoint("TOPLEFT", 512, 18 - HEIGHT)
 
   -- the good news
   window.cheer = CreateFrame("Frame", nil, window)
@@ -1418,6 +1488,7 @@ function Build()
     end
 
     UI.Show(window.footer, not window.strip:IsShown())
+    window.aside:Look(not window.strip:IsShown())
 
     if clock >= (seen ~= news and 0.1 or 1) then
       clock, seen = 0, news
@@ -1813,6 +1884,8 @@ SlashCmdList.TRADESMAN = function(text)
     TP.Guide()
   elseif word == "sort" then
     TP.ShowSort()
+  elseif word == "bag" or word == "bags" or word == "onebag" then
+    TP.ToggleBag()
   elseif word == "orders" or word == "order" then
     TP.GoOrders()
   elseif word == "shopping" or word == "list" then
@@ -1848,7 +1921,7 @@ SlashCmdList.TRADESMAN = function(text)
     TP.OpenUp(WORDS[word])
   else
     TP.Say("/mtp opens the panel, /mtp help explains the page that you're on, and /mtp walkthrough shows you everything step by step. You can add a page: sell, buy, "
-      .. "auctions, history, affixes, tomesearch, tomeranks, quests, professions, dailies, queue, cooldowns, reagents, artisan, mail, piggy, gold, storage, clean, auto, deals, dp, orders, players, services or settings. "
+      .. "auctions, history, affixes, tomesearch, tomeranks, quests, professions, dailies, queue, cooldowns, reagents, artisan, mail, piggy, bag, gold, storage, clean, auto, deals, dp, orders, players, services or settings. "
       .. "/mtp dalaran takes you there, /mtp expired sells to a vendor what nobody wanted at the auction house, and /mtp delete has the list of what gets deleted.")
   end
 end

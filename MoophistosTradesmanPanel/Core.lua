@@ -9,6 +9,9 @@ local floor, max = math.floor, math.max
 local format, gsub, match, reverse = string.format, string.gsub, string.match, string.reverse
 
 TP.VERSION = GetAddOnMetadata(ADDON, "Version")
+-- which files belong to this version, the .toc has the same code, see Size.lua
+TP.LIST = "eae3834d"
+MooSize.Files(ADDON, "Moophisto's Tradesman Panel", TP.LIST)
 TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
 TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold
 TP.OTHER = "EbonAPI"                    -- another addon with builds that many players have, by the name that it has in the game. See Builds.lua and Updates.lua.
@@ -72,6 +75,8 @@ local DEFAULTS = {
   mailout = true,                       -- and that in a window of its own, next to everything else
   where = true,                         -- tooltips say where you have more of a thing
   onebag = true,                        -- One bag comes up at a bank, in the place of the game's window, see PageBag.lua
+  bagkey = false,                       -- and with the key for your bags, see OneBag.lua
+  bagorder = "place",                   -- what lies next to each other there: what lies in the same "place", or things of the same "kind"
   bulk = false,                         -- the Warband bank is filled by itself whenever a bank opens, see Bulk.lua
   sorthome = true,                      -- what Sort does: ore into a mining bag and so on, in whichever bank that is, see Sort.lua
   sortfull = true,                      -- half-full stacks go together

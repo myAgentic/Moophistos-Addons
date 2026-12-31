@@ -167,7 +167,9 @@ local function Build()
   card:Hide()
   card:SetWidth(WIDE)
   card:SetHeight(200)
-  card:SetFrameStrata("HIGH")
+  -- a small one that comes by itself lies in front of all windows, and changes nothing about them
+  card:SetFrameStrata("DIALOG")
+  card:SetToplevel(true)
   UI.Sizable(card, "lesson", false)
   -- at the left side, between the frames of the group and the chat
   UI.Place(card, "lesson", 24 + WIDE / 2 - UIParent:GetWidth() / 2, 50)

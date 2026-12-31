@@ -182,7 +182,7 @@ function drawRail() {
   $("play").disabled = data.running || !!starting || !data.programs.length;
   $("play").textContent = starting ? "Starting" : "Play";
   const starts = data.programs.find(p => p.file === data.play)?.name;
-  $("where").textContent = data.running ? "The game is open. Updates wait until you close it."
+  $("where").textContent = data.running ? data.mine.some(m => m.reload) ? "Type /reload in the game to use what's new." : "The game is open. Updates go in anyway when a /reload is enough for them."
     : !data.programs.length ? "There is no program to start in your game folder."
     : data.auto ? "Updates your addons, then starts " + starts + "." : "Starts " + starts + ".";
 }
@@ -249,13 +249,15 @@ function stage(id) {
 }
 
 function pageMine() {
-  const mine = data.mine, stopped = mine.filter(m => m.held), ready = mine.filter(m => m.next && !m.held), held = ready.filter(m => !m.auto);
+  const mine = data.mine, stopped = mine.filter(m => m.held), all = mine.filter(m => m.next && !m.held);
+  const later = all.filter(m => m.waits), ready = all.filter(m => !m.waits), held = ready.filter(m => !m.auto), fresh = mine.filter(m => m.reload);
   const out = [];
   if (data.newer) {
     out.push(h("p.news", null, "EbonForge " + data.newer + " is out, this is " + data.version + ". ", button("bare", "Get it on GitHub", () => call("open", { what: "launcher" }))));
   }
+  if (fresh.length) out.push(h("p.news", { role: "status" }, listOf(fresh.map(m => m.name)) + (fresh.length === 1 ? " was" : " were") + " updated while you play. Type ", h("strong", null, "/reload"), " in the game to use " + (fresh.length === 1 ? "it." : "them.")));
   out.push(h("div.top", null, h("h1", null, "My addons"),
-    ready.length > 0 && button("go", ready.length === 1 ? "Update 1 addon" : "Update all " + ready.length, () => call("update", { id: "" }), { disabled: data.running, "data-key": "all" }),
+    ready.length > 0 && button("go", ready.length === 1 ? "Update 1 addon" : "Update all " + ready.length, () => call("update", { id: "" }), { "data-key": "all" }),
     mine.some(m => !m.zip) && button("calm", "Check for updates", () => call("check"), { disabled: !!(data.busy && !data.busy.id), "data-key": "check" }),
     data.game && button("calm", "Open the AddOns folder", () => call("open", { what: "folder" }), { "data-key": "folder" })));
 
@@ -265,12 +267,14 @@ function pageMine() {
     return out;
   }
   if (mine.length) {
-    let how = stopped.length && !ready.length ? "" : ready.length ? plural(ready.length, "update") + (ready.length === 1 ? " is" : " are") + " ready." : "Everything is up to date.";
+    let how = stopped.length && !all.length ? "" : ready.length ? plural(ready.length, "update") + (ready.length === 1 ? " is" : " are") + " ready." : later.length ? "" : "Everything is up to date.";
     if (!ago(data.checked)) how = "";
-    else if (ready.length && data.running) how += " Close the game first.";
-    else if (held.length && data.auto) {
-      how += held.length < ready.length ? " Automatic updates are off for " + held.length + " of them, so these wait for you."
-        : held.length === 1 ? " It waits for you, because automatic updates are off for this addon." : " They wait for you, because automatic updates are off for these addons.";
+    else {
+      if (held.length && data.auto) {
+        how += held.length < ready.length ? " Automatic updates are off for " + held.length + " of them, so these wait for you."
+          : held.length === 1 ? " It waits for you, because automatic updates are off for this addon." : " They wait for you, because automatic updates are off for these addons.";
+      }
+      if (later.length) how += (how ? " " : "") + plural(later.length, "update") + (later.length === 1 ? " goes" : " go") + " in as soon as you close the game, because a /reload isn't enough for " + (later.length === 1 ? "it." : "them.");
     }
     out.push(h("p.lead", { role: "status" }, how, ago(data.checked) && how ? " Checked " + ago(data.checked) + "." : "",
       stopped.length > 0 && h("span.bad", null, " The safety check holds back " + plural(stopped.length, "update") + ".")));
@@ -370,7 +374,10 @@ function rowMine(m) {
   let act;
   if (now) act = now;
   else if (m.held) act = button("calm.bad", "Look at " + m.next, () => call("install", { id: m.id }), { disabled: data.running, "data-key": "up " + m.id, title: "The safety check holds this update back" });
-  else if (m.next) act = button("go", "Update to " + m.next, () => call("update", { id: m.id }), { disabled: data.running, "data-key": "up " + m.id, title: data.running ? "Close the game first" : null });
+  else if (m.waits) act = h("span.quiet", { title: "It goes in as soon as you close the game, because " + m.waits + "." }, m.next + " after the game");
+  else if (m.next) act = button("go", "Update to " + m.next, () => call("update", { id: m.id }), { "data-key": "up " + m.id });
+  else if (m.reload) act = h("span.done", { title: "It was updated while the game is open" }, "Type /reload");
+  else if (m.restart) act = h("span.quiet", { title: "The game only looks for new files when it starts" }, "At the next start");
   else if (m.zip) act = h("span.quiet", null, "From a zip");
   else if (m.why) act = h("span.bad", null, "Couldn't check");
   else if (m.checked) act = h("span.done", null, "Up to date");
@@ -384,6 +391,9 @@ function rowMine(m) {
       h("div.act", null, act, !now && removeButton(m.name, () => removal(m), "remove " + m.id))),
     show && h("div.more.mine", null,
       m.held && h("div.bad", null, "The safety check found something new in " + m.next + ", so it wasn't installed:", h("ul", null, m.held.map(w => h("li", null, w)))),
+      m.waits && h("p", null, m.next + " is here already. It goes in as soon as you close the game, because " + m.waits + ", and the game only sees that when it starts."),
+      m.reload && h("p", null, "It was updated while the game is open. Type /reload in the game to use the new version."),
+      m.restart && h("p", null, "The game has it at its next start."),
       m.agreed && h("p.bad", null, "You installed it although the safety check found this: " + listOf(m.agreed) + "."),
       m.why && h("p.bad", null, "The last check for updates failed: " + m.why + "."),
       m.skip && h("p", null, "Without " + listOf(m.skip) + ". To get " + (m.skip.length === 1 ? "this part" : "these parts") + ", " + (m.zip ? "install the zip again." : "choose Install again.")),
@@ -552,7 +562,7 @@ function pageSettings() {
     one("Game folder", h("div.path", null, data.game), h("div.links", null,
       button("calm", "Change", () => { choosing = true; place = null; draw(); }), button("calm", "Open the AddOns folder", () => call("open", { what: "folder" })))),
     one("Automatic updates", toggle("Keep addons up to date by itself", data.auto, on => call("set", { what: "auto", on }), "auto"),
-      h("p.about", null, "At the start, every hour while this window is open, and before the game starts. Never while the game is open. You can switch it off for a single addon under My addons.")),
+      h("p.about", null, "At the start, every hour while this window is open, and before the game starts. While you play, updates go in when a /reload in the game is enough for them. The others wait until you close it. You can switch it off for a single addon under My addons.")),
     one("Play starts", data.programs.length ? h("select", { "aria-label": "Program that Play starts", onchange: e => call("set", { what: "play", value: e.target.value }) },
       data.programs.map(p => h("option", { value: p.file, selected: p.file === data.play, title: p.file }, p.name))) : h("div.path", null, "There is no program in your game folder."), linux() && ownCommand()),
     one("Safety check", h("p.path", null, "Every download gets checked before it reaches your game:"),

@@ -737,30 +737,28 @@ function TP.QueueClosed()
   end
 end
 
--- Makes the next thing in the queue, as often as your materials allow. Only after a click. Returns false and why not.
-function TP.CraftNext()
+-- what's in the way of making something right now
+local function Busy()
   -- reading that waits for a click doesn't have to be finished first
   if job and job.more then
     job = nil
   end
 
-  local one, count = Ready()
-
   if run then
-    return false, "One moment, I'm still making " .. run.name .. "."
+    return "One moment, I'm still making " .. run.name .. "."
   elseif job then
-    return false, "One moment, I'm reading your professions."
+    return "One moment, I'm reading your professions."
   elseif UnitAffectingCombat("player") then
-    return false, "Not during a fight."
-  elseif not one then
-    return false, TP.Queue()[1] and "Your bags don't have the materials for anything in the queue." or "The queue is empty."
+    return "Not during a fight."
   end
+end
 
+local function Begin(recipe, count)
   again, lost, trail = nil, nil, nil
-  run = { spell = one.recipe.spell, name = one.recipe.name, left = count, all = count, made = 0, at = GetTime(), cast = GetSpellInfo(one.recipe.spell) or one.recipe.name }
-  Note(format("%s x%d, %s %s", one.recipe.name, count, one.recipe.trade, Line() == one.recipe.trade and "is open" or "opens"))
+  run = { spell = recipe.spell, name = recipe.name, left = count, all = count, made = 0, at = GetTime(), cast = GetSpellInfo(recipe.spell) or recipe.name }
+  Note(format("%s x%d, %s %s", recipe.name, count, recipe.trade, Line() == recipe.trade and "is open" or "opens"))
 
-  Open(one.recipe.trade, function(ok)
+  Open(recipe.trade, function(ok)
     if ok then
       Make()
     else
@@ -770,6 +768,36 @@ function TP.CraftNext()
   TP.Changed()
 
   return true
+end
+
+-- Makes the next thing in the queue, as often as your materials allow. Only after a click. Returns false and why not.
+function TP.CraftNext()
+  local why = Busy()
+  local one, count = Ready()
+
+  if why then
+    return false, why
+  elseif not one then
+    return false, TP.Queue()[1] and "Your bags don't have the materials for anything in the queue." or "The queue is empty."
+  end
+
+  return Begin(one.recipe, count)
+end
+
+-- The same for one recipe, without the queue: so often, or as often as your bags allow
+function TP.CraftThis(recipe, count)
+  local why = Busy()
+  local can, wait = TP.RecipeState(recipe).can, TP.Cooldown(recipe.spell)
+
+  if why then
+    return false, why
+  elseif wait then
+    return false, format("%s is ready again in %s.", recipe.name, TP.Until(wait))
+  elseif can < 1 then
+    return false, "Your bags don't have the materials for this."
+  end
+
+  return Begin(recipe, min(max(1, count or 1), can, TP.IsSlow(recipe.spell) and 1 or huge))
 end
 
 function TP.StopCrafting()

@@ -476,7 +476,7 @@ local function RefreshSalvage()
 end
 
 local BUILD = { board = BN.BuildBoardView, vendor = BuildVendor, loot = BuildLoot, salvage = BuildSalvage }
-local TITLES = { board = "The call board", vendor = "The vendor: what gets sold", loot = "Auto loot: what gets picked up", salvage = "Affixes" }
+local TITLES = { board = "Call board", vendor = "Vendor", loot = "Auto loot", salvage = "Affixes" }
 local REFRESH = { board = BN.DrawBoardView, vendor = RefreshVendor, loot = RefreshLoot, salvage = RefreshSalvage }
 
 -- a view with its frame, which it gets when it's needed for the first time
@@ -528,7 +528,8 @@ function page.build(frame)
     part.tools[index] = tab
   end
 
-  part.title = UI.Line(frame, "GameFontNormal", 2, -54, 300)
+  part.title = UI.Line(frame, "GameFontNormal", 2, -54, 180)
+  part.theirs = UI.Button(frame, "Ebonhold's window", 186, -48, 118, function() Tools.Theirs(view) end, "quiet", 22)
   part.out = UI.Button(frame, "Its own window", 308, -48, 114, function()
     if Tools.ViewIsOut(view) then
       Belt.TakeView(view, nil)

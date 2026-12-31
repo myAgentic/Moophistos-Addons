@@ -105,7 +105,14 @@ func TestWindow(t *testing.T) {
 	fmt.Println("hub", hub.URL)
 	http.DefaultServeMux.HandleFunc("/release", func(rw http.ResponseWriter, r *http.Request) { // a new version of something
 		q := r.URL.Query()
-		w.release(q.Get("repo"), q.Get("tag"), q.Get("folder"), q.Get("code")+"\n--"+strings.ReplaceAll(string(noise[:200_000]), "\n", ""))
+		folder, body := q.Get("folder"), q.Get("code")+"\n--"+strings.ReplaceAll(string(noise[:200_000]), "\n", "")
+		w.release(q.Get("repo"), q.Get("tag"), folder, body)
+		if q.Get("more") != "" { // with a new file, so it has to wait for the game's next start
+			hub.mu.Lock()
+			hub.projects[q.Get("repo")].assets = map[string][]byte{folder + "-new.zip": makeZip(map[string]string{
+				folder + "/" + folder + ".toc": "## Interface: 30300\n## Version: " + strings.TrimPrefix(q.Get("tag"), "v") + "\nmain.lua\nnew.lua", folder + "/main.lua": body, folder + "/new.lua": "x"})}
+			hub.mu.Unlock()
+		}
 	})
 	http.DefaultServeMux.HandleFunc("/running", func(rw http.ResponseWriter, r *http.Request) {
 		os.Setenv("EBONFORGE_RUNNING", r.URL.Query().Get("is"))

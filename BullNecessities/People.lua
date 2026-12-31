@@ -10,7 +10,7 @@
 --
 -- For friends without this addon you can type in the names yourself. Then a whisper that nobody sees finds out who of them is online: the server says so when somebody isn't.
 --
--- Behind the hidden prefix:  ask;<word>   auto;<word>   got;<sign>   yes;<sign>;<names>   no;<sign>   here;<sign>;<names>   who;<sign>   bye;<sign>
+-- Behind the hidden prefix:  ask;<word>   auto;<word>   got;<sign>   yes;<sign>;<names>   no;<sign>   off;<sign>   here;<sign>;<names>   who;<sign>   bye;<sign>
 -- In the hidden channel:     on;<sign>,<sign>,...;?
 
 local _, BN = ...
@@ -30,7 +30,7 @@ local WAIT = 3                          -- seconds until everybody who's there h
 local HIDE = 6                          -- so long the server's answers about that stay out of the chat
 local ATONCE, STEP = 4, 0.3             -- so many are looked for in the same moment, and seconds between the others: a lot of whispers to nobody at once, and the server throws you out
 local CALLED = 20                       -- letters of a name of your own for somebody
-local GOT = 6                           -- seconds for the other one's addon to say that it has the question
+local GOT, ONCEMORE = 9, 4              -- seconds for the other one's addon to say that it has the question, and until it's asked once more
 local OPEN = 1800                       -- and for the question itself
 local NEVER = 30 * 86400                -- after a no nobody can ask again for that long
 local PAST = 120 * 86400                -- and so long the word of somebody is kept that it's over with, to tell him
@@ -513,7 +513,22 @@ local function Word()
   return concat(word)
 end
 
+-- The version that he has, when it's too old for this. nil for all others, and when nobody knows.
+local function TooOld(name)
+  local version = BN.Meet.Has(name)
+  local major, minor, patch = match(type(version) == "string" and version or "", "^(%d+)%.?(%d*)%.?(%d*)")
+
+  return major and tonumber(major) * 10000 + (tonumber(minor) or 0) * 100 + (tonumber(patch) or 0) < 10303 and version or nil
+end
+
 function People.Ask(name)
+  local old = TooOld(name)
+
+  if old then
+    Note(name, "%s has version %s, and this takes 1.3.3 or newer. EbonForge updates it with one click.", name, old)
+    return
+  end
+
   asked[lower(name)] = { word = Word(), at = GetTime(), name = name }
   Whisper(name, "ask;" .. asked[lower(name)].word)
   Note(name, "You've asked %s.", name)
@@ -756,7 +771,11 @@ local SAYS = {
   ask = function(sender, word)
     local known, no = People.Of(sender), BN.Under(BN.db, "peopleno")[lower(sender)]
 
-    if #word ~= WORD or find(word, "[^%w]") or not BN.Does("chat") or no and time() - no < NEVER then
+    if #word ~= WORD or find(word, "[^%w]") then
+      return
+    elseif not BN.Does("chat") or no and time() - no < NEVER then
+      -- nobody gets bothered with it, but whoever asks hears why
+      Whisper(sender, (BN.Does("chat") and "no;" or "off;") .. Sign(word, BN.name))
       return
     elseif known and known.word then
       -- one of theirs already, so they've only lost what was agreed on
@@ -833,6 +852,14 @@ local SAYS = {
     if one and Sign(one.word, sender) == sign then
       asked[lower(sender)] = nil
       Note(sender, "%s has said no.", sender)
+    end
+  end,
+  off = function(sender, sign)
+    local one = asked[lower(sender)]
+
+    if one and Sign(one.word, sender) == sign then
+      asked[lower(sender)] = nil
+      Note(sender, "%s has Moo Chat switched off, so this talk can't go on with all characters yet.", sender)
     end
   end,
   here = function(sender, sign, names)
@@ -999,10 +1026,20 @@ BN.Start(function()
     end
 
     for key, one in pairs(asked) do
-      if not one.auto and not one.got and not one.told and now - one.at > GOT then
+      if not one.auto and not one.got and not one.more and now - one.at > ONCEMORE then
+        one.more = true
+        Whisper(one.name, "ask;" .. one.word)
+      elseif not one.auto and not one.got and not one.told and now - one.at > GOT then
         one.told = true
         asked[key] = nil
-        Note(one.name, "%s's addon doesn't answer. Both of you need Bull Necessities by Moophisto 1.3.3 or newer for this. Or type the names in yourself, with the button at the top.", one.name)
+        local version = BN.Meet.Has(one.name)
+
+        if type(version) == "string" then
+          Note(one.name, "%s has version %s, but the addon doesn't answer. After an update the game has to be closed and started again, a /reload isn't enough. Or type the names in yourself, with the button at the top.", one.name, version)
+        else
+          Note(one.name, "%s's addon doesn't answer. Both of you need Bull Necessities by Moophisto 1.3.3 or newer, and after an update the game has to be closed and started again, a /reload isn't enough. Or type the names in yourself, with the button at the top.", one.name)
+        end
+
         BN.Changed()
       end
     end

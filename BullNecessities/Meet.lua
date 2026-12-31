@@ -36,6 +36,7 @@ local function Know(one, has)
   local news = one.has ~= has
 
   one.long = has and KEEP or min((one.long and not one.has and one.long or AGAIN / 2) * 2, MOST)
+  one.had = has or has == nil and (one.has or one.had) or nil
   one.at, one.asks, one.has = GetTime(), nil, has
 
   if news then
@@ -75,6 +76,13 @@ function Meet.Has(name, ask)
   end
 
   return has or one.has
+end
+
+-- Has he, or had he when he was here last? Only what's known already: nobody gets asked, and nothing is written down.
+function Meet.Knows(name)
+  local herd, one = _G.MooHerd, known[lower(name)]
+
+  return herd and herd.Uses and herd:Uses("B", name) and true or one ~= nil and (one.has or one.had) == true
 end
 
 -- which version others hear of from here
@@ -178,11 +186,17 @@ BN.On("CHAT_MSG_ADDON", function(prefix, text, way, who)
   end
 end)
 
+-- He has logged out, or can't be reached. When he's back he can have another version, so what's known about that is over, too.
 BN.Channel.OnLeft(function(name)
   local one = known[lower(name)]
 
-  if one and one.asks then
-    Know(one, nil)
+  if one then
+    one.version = nil
+
+    -- he isn't asked again right away, because the game says each time that he isn't there
+    if one.asks or one.has ~= nil then
+      Know(one, nil)
+    end
   end
 end)
 

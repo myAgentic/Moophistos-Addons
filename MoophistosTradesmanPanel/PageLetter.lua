@@ -110,6 +110,31 @@ local function Named(bag, slot)
   return link and match(link, "%[(.-)%]")
 end
 
+-- One stack out of your bags into the letter. Returns false when there's no letter.
+function Letter.Add(bag, slot)
+  if not Letter.Open() or CursorHasItem() then
+    return false
+  end
+
+  local link = GetContainerItemLink(bag, slot)
+
+  if #Things() >= PLACES then
+    TP.Tell(format("A letter only has room for %d things.", PLACES), true)
+  elseif link and not select(3, GetContainerItemInfo(bag, slot)) then
+    PickupContainerItem(bag, slot)
+    ClickSendMailItemButton()
+
+    -- soulbound, and the game has said so
+    if CursorHasItem() then
+      ClearCursor()
+    end
+  end
+
+  TP.Changed()
+
+  return true
+end
+
 -- Everything with the same name as what lies in that place of your bags goes into the letter, as many stacks as fit, and the one that was clicked comes first. false when there's no letter or nothing there.
 function Letter.Fill(bag, slot)
   local name = Letter.Open() and Named(bag, slot)
@@ -324,7 +349,10 @@ function Letter.Write(to, subject)
   cod = false
   Bags(true)
 
-  if OpenAllBags then
+  -- what goes in comes out of your bags: One bag, or the game's own ones for whoever has those
+  if TP.opt.onebag then
+    TP.ShowBags()
+  elseif OpenAllBags then
     pcall(OpenAllBags, true)
   end
 
@@ -355,6 +383,7 @@ function Letter.Close()
   end
 
   mode, reading = nil, nil
+  TP.BagsDone()
   UI.CloseQuestion("letter")
   TP.Changed()
 end

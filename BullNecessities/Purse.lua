@@ -6,7 +6,7 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Tree, Echoes = BN.UI, BN.Tree, BN.Echoes
-local format, gmatch, match = string.format, string.gmatch, string.match
+local find, format, gmatch, match = string.find, string.format, string.gmatch, string.match
 local ceil, max = math.ceil, math.max
 
 local HIGH, ICON = 24, 16
@@ -15,6 +15,7 @@ local ICONS = "Interface\\Icons\\"
 
 -- run: the name that Ebonhold has for what this life has brought. page: what a click opens.
 local CELLS = {
+  { "torment", "Your Torment", "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", opt = "pursetorment" },
   { "ash", "Soul Ashes", "inv_soulash", run = "soulPoints", page = { "ash", "soul" }, tip = "They buy the steps of the ash tree. Everything that you kill brings some." },
   { "shard", "Soul Shards", "inv_10_jewelcrafting3_soulcage_frost", run = "soulShards", page = { "ash", "soul" },
     tip = "They buy steps of the ash tree, too. They come when all bosses of a dungeon or a raid are dead." },
@@ -25,7 +26,7 @@ local CELLS = {
     tip = "They buy the steps for gathering and crafting. They come from the call board's crafting contracts." },
 }
 
-local COLORS = { orb = { 0.72, 0.72, 1 } }
+local COLORS = { orb = { 0.72, 0.72, 1 }, torment = { 1, 0.42, 0.36 } }
 
 for currency, color in pairs(Tree.MONEY) do
   COLORS[currency] = color
@@ -91,7 +92,11 @@ local function Color(name, dark)
   return format("|cff%02x%02x%02x", color[1] * 255 * dark, color[2] * 255 * dark, color[3] * 255 * dark)
 end
 
-local function Open(cell)
+local function Open(cell, owner)
+  if cell[1] == "torment" then
+    return BN.Torment.OpenList(owner)
+  end
+
   local page, more = cell.page[1], cell.page[2]
 
   if BN.PageOpen(page) then
@@ -106,6 +111,16 @@ end
 
 local function Tip(self)
   local cell = self.cell
+
+  if cell[1] == "torment" then
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:AddLine(BN.Torment.Words(), COLORS.torment[1], COLORS.torment[2], COLORS.torment[3])
+    GameTooltip:AddLine(BN.Torment.Tip(), 1, 1, 1, 1)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(BN.Tongue("Drag: moves the bar. Right-click: more."), 0.62, 0.57, 0.66)
+    return GameTooltip:Show()
+  end
+
   local have, life = Purse.Amount(cell[1]), Purse.Life(cell[1])
 
   GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
@@ -169,8 +184,9 @@ local function Draw()
   for _, cell in ipairs(bar.cells) do
     local name = cell.cell[1]
     local on = not cell.cell.opt or BN.opt[cell.cell.opt]
-    local have, life = Purse.Amount(name), BN.opt.purselife and Purse.Life(name) or 0
-    local text = (have and Color(name, 1) .. BN.Short(have) .. "|r" or UI.GREY .. "...|r") .. (life > 0 and Color(name, 0.68) .. " +" .. BN.Short(life) .. "|r" or "")
+    local have, life = name ~= "torment" and Purse.Amount(name) or nil, name ~= "torment" and BN.opt.purselife and Purse.Life(name) or 0
+    local text = name == "torment" and Color(name, 1) .. BN.Torment.Short() .. "|r"
+      or (have and Color(name, 1) .. BN.Short(have) .. "|r" or UI.GREY .. "...|r") .. (life > 0 and Color(name, 0.68) .. " +" .. BN.Short(life) .. "|r" or "")
 
     if cell.text ~= text or cell.on ~= on then
       cell.text, cell.on, changed = text, on, true
@@ -208,6 +224,8 @@ local function Menu(owner)
     { "purseup", BN.opt.purseup and "Lay it down" or "Stand it upright", "The numbers next to each other, or one below the other." },
     { "purselife", BN.opt.purselife and "Hide what this life has brought" or "Show what this life has brought", "The paler numbers with a plus. They can be spent after an offering, or when the life is over." },
     { "purseartisan", BN.opt.purseartisan and "Hide Artisan Souls" or "Show Artisan Souls, too", "They come from the call board's crafting contracts." },
+    { "pursetorment", BN.opt.pursetorment and "Hide your Torment" or "Show your Torment, too", "A click on it opens the list with all levels." },
+    { "norun", BN.opt.norun and "Show Ebonhold's Torment window" or "Hide Ebonhold's Torment window", "The small one with your Torment, your ashes and your shards. This bar has all of that, too." },
     { "purse", "Hide the bar", "/bull purse brings it back, or the settings." },
   }, nil, 170)
 end
@@ -257,6 +275,10 @@ local function Build()
       BN.Say("The bar with your ashes, shards, orbs and essence is hidden. /bull purse brings it back, or the settings.")
     else
       BN.opt[name] = not BN.opt[name]
+
+      if name == "norun" then
+        BN.HideRunWindow(BN.opt.norun)
+      end
     end
 
     BN.Changed()
@@ -269,7 +291,7 @@ local function Build()
     cell:SetHeight(ICON)
     cell:SetWidth(60)
     cell.icon = UI.Icon(cell, 0, 0, ICON)
-    cell.icon:SetTexture(ICONS .. one[3])
+    cell.icon:SetTexture((find(one[3], "\\", 1, true) and "" or ICONS) .. one[3])
     cell.words = UI.Line(cell, "GameFontHighlightSmall", ICON + 4, -2, 0)
     cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     cell:RegisterForDrag("LeftButton")
@@ -281,7 +303,7 @@ local function Build()
       if which == "RightButton" then
         Menu(bar)
       else
-        Open(self.cell)
+        Open(self.cell, self)
       end
     end)
     cell:SetScript("OnEnter", Tip)

@@ -623,6 +623,11 @@ local function Finish(ok, why)
   job = nil
 
   if one then
+    -- a bank window that you have open shows again what it did before
+    if bankOpen and one.shown and shown ~= one.shown then
+      _G.ExtBankMove(240, one.shown, 0, 0, 0)
+    end
+
     one.done(ok, why, one.got)
     TP.Changed()
   end
@@ -643,7 +648,22 @@ local function Free()
   end
 end
 
--- Takes one stack, or a part of one, and returns true. The part only works in the game's own bank. The others give whole stacks.
+-- a stack of the same thing in your bags with room for so many more: bag, place
+local function Stack(link, count)
+  local most = select(8, GetItemInfo(link)) or 1
+
+  for bag = 0, most > count and 4 or -1 do
+    for slot = 1, GetContainerNumSlots(bag) do
+      local _, there, locked = GetContainerItemInfo(bag, slot)
+
+      if GetContainerItemLink(bag, slot) == link and not locked and (there or 1) + count <= most then
+        return bag, slot
+      end
+    end
+  end
+end
+
+-- Takes exactly as many as are missing out of one stack, or all of it when that isn't enough, and returns true
 local function TakeOne(id, missing)
   for _, bag in ipairs(OWN) do
     for slot = 1, GetContainerNumSlots(bag) or 0 do
@@ -654,7 +674,11 @@ local function TakeOne(id, missing)
         job.spot = bag .. "/" .. slot
 
         if (count or 1) > missing then
-          local to, place = Free()
+          local to, place = Stack(link, missing)
+
+          if not to then
+            to, place = Free()
+          end
 
           if not to then
             return false
@@ -689,7 +713,9 @@ local function TakeOne(id, missing)
         _G.ExtBankMove(240, store, 0, 0, 0)
       end
 
-      _G.ExtBankMove(FIRST + best.bag, best.slot, AWAY, 0, 0)
+      -- the last number says how many of them, 0 stands for all
+      job.part = best.count > missing and not job.stacks
+      _G.ExtBankMove(FIRST + best.bag, best.slot, AWAY, 0, job.part and missing or 0)
 
       return true
     end
@@ -717,7 +743,14 @@ function Go()
     elseif TP.Problem(job.mark, "ERR_INV_FULL", "ERR_BAG_FULL") then
       return Finish(false, "Your bags are full.")
     elseif GetTime() - job.at > PATIENCE then
-      job.tried[job.spot], job.id = true, nil
+      -- should the server only give whole stacks, then it's those from now on
+      if job.part then
+        job.stacks, job.part = true, false
+      else
+        job.tried[job.spot] = true
+      end
+
+      job.id = nil
     end
   end
 
@@ -771,7 +804,7 @@ function TP.Fetch(want, done)
   local function Start(back)
     -- both of Ebonhold's banks have to tell what's in them first
     TP.After(full[0] and full[1] and 0 or 1, function()
-      job = { want = want, order = order, got = 0, tried = {}, empty = {}, at = GetTime(), done = back }
+      job = { want = want, order = order, got = 0, tried = {}, empty = {}, at = GetTime(), done = back, shown = shown }
       Go()
       TP.Changed()
     end)

@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.9 Beta
+Bull Necessities by Moophisto 1.5.10 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -31,6 +31,47 @@ Moo's Medals   every achievement that makes your Soul Ashes worth more for good,
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.10 BETA
+
+One bag
+- Your bags, your bank, the Extended bank and Moo's Piggy Bank are one bag now, each with a color of its own behind its things. Click a color
+  at the top to hide it, right-click it to see only that one.
+- A click takes a stack out of a bank or puts it into the one that you've picked, and you can drag things from one color to another. It opens
+  at every bank, with /mtp bag anywhere, or with your bag key when you tick that. Without a bank it shows what was in there the last time.
+- New bags: one click puts one on in place of a smaller one, and what was in the old one moves along by itself. In your bank, too.
+- The auction house, the mailbox and vendors only see what's in your own bags, the brown ones. The bank closes by itself before one of those
+  opens, so they don't get in each other's way.
+
+Windows
+- When windows lie on top of each other, only the front one shows. Until now, pieces of the one behind could come through, also of
+  Ebonhold's and the game's windows. Whatever you open or click comes to the front as a whole.
+- Nothing opens behind a module any more. The call board opens as one list with a button on each contract, in place of Ebonhold's window.
+- Each window that takes the place of another one has a button that brings that one up instead: "Ebonhold's window" or "The game's window".
+  The first page of the settings has all of them to choose from.
+
+Also
+- Professions have been reworked: more efficient and simpler. All 14 are there now, also herbalism, skinning and fishing. Thanks to Toxiso
+  for the inspiration.
+- The search finds your last life, too: "same as last run" leads to Moo's Web, where one click makes a build out of any life that you've had.
+- A tiny green bull in every chat of the game marks what players with this addon write: world, trade, guild, group, raid and whispers. Moo
+  Chat has it, too, and the settings a tick for it.
+- Moo Chat lets you copy what was said. The small button in the corner of a talk makes it a text that you can mark with the mouse, and Ctrl+C
+  copies it. A click on the time in front of a line marks that line. Texts with several lines can be pasted, too.
+- Dungeon finder: Ebonhold asks before every queue whether you really want your Torment. That was meant to be answered for you, and now it is,
+  while you level with Moovelong and when you click Find Group yourself.
+- Ebonhold's own small window with your Torment, ashes and shards can be put away, with a tick in the settings under "Windows" or a
+  right-click on the small bar. The small bar has your Torment then, too, and a click on it opens the list with all levels.
+- One talk with all characters: it says now when the other one has Moo Chat switched off, has said no, or has a version that's too old for
+  it. Until now it only said that the addon doesn't answer.
+- When an update has new files and the game is open, a /reload only brings half of it. Now a window says so, and that the game has to be
+  closed and started again.
+- The window with the versions knows every addon by its name, and asks again for the version of somebody who has logged out and is back.
+- Achievements for slayers: Moophisto points the way to where the creatures are, and once you're there he says that they're all around you,
+  instead of pointing at one spot in the middle.
+- Special Thanks: a new tab in the settings, also with /bull thanks. Everybody who helped with ideas, bug reports and their own addons is
+  on it. Point at a name to see what came of it.
 
 
 NEW IN 1.5.9 BETA
@@ -593,8 +634,12 @@ that shows the game's or Ebonhold's own window, and the first page of the settin
   Click a thing and choose how many, or right-click it to buy one right away. What costs emblems or more than 1,000 gold asks first. When your
   gold isn't enough, it can come out of the Warband bank. At the right are your bags: a click sells a stack, a right-click puts it on your list
   "Never". Epics and what's on that list ask first. "Buy back" has the last twelve things. /bull merchant opens it without a vendor.
-- One bag for all banks, in Moo's Piggy Bank. A click takes a stack out of whichever bank it's in, or puts one from your bags into the one
-  that you've picked.
+- One bag, in Moo's Piggy Bank. Your bags and all three banks in one window, each with a color of its own behind its things. A click takes a
+  stack out of whichever bank it's in, or puts one from your bags into the one that you've picked, and you can drag things from one color to
+  another. New bags go on with one click, and what was in the old one moves along. The auction house, vendors and the mailbox only see your
+  own bags, the brown ones. /mtp bag.
+- Call board. All contracts, with tabs for the kinds, and a button on each that takes it, turns it in or gives it up. It comes up with the
+  Toolbelt's call board and at a real one.
 - Friends and guild. A click on a name asks that player's addon for the build, which takes a few seconds and shows nobody a message. Of those
   who don't have this addon you see what others have seen or told. "Follow this build" plays what they play. It also finds players, whispers,
   invites, and changes notes and ranks. /bull friends, /bull guild.
@@ -830,7 +875,8 @@ SKILL TREE
 TOOLBELT
 
 - The row at the top opens what you own from Ebonhold's shop. What's gray is a book that you don't have. Each tool gets a window of its own,
-  so several can be open next to each other: call board, mailbox, banks, auction house, affixes, forge, vendor and auto loot.
+  so several can be open next to each other: call board, mailbox, banks, auction house, affixes, forge, vendor and auto loot. "Ebonhold's
+  window" at the top of each one opens the original instead.
 - The same row can stay on the screen as a small bar, also while this window is shut. /bull tools shows or hides it.
 - "Call board" is one list with all contracts, and a button on each that takes it, turns it in or gives it up. A click on a contract for a
   profession shows where to get what it wants. More than five at once are only taken after a question, and so is giving up all of them.
@@ -1114,6 +1160,7 @@ COMMANDS
 /bull casino       the Cowsino,  /bull casino poker  goes right to the poker table. /cowsino does the same
 /bull dalaran      takes you to Dalaran with its waystone, like Ctrl-T
 /bull stable, mounts, pets     your mounts and companions.  /bull mount  gets on one that you like,  /bull pet  calls one
+/bull thanks       everybody who helped
 /moo debug         the hidden channels.  /moo  alone still moos, that's the game's own emote
 
 
@@ -1121,7 +1168,10 @@ CONTRIBUTORS
 
 Alandessa: goals for the skill tree (from CherryPicker), and in Moophisto's Tradesman Panel cooldowns, prospecting, opening prisms and
 transmuting in several steps (from TransmuteHelper and IcyPrismHelper).
+Nedaa: letters with everything of the same name in one click, and a lot of testing.
 Redox: the guide for farming after level 80.
+Toxiso: the inspiration for the new way to use professions.
+Everybody else who helped is in the settings, on the tab "Special Thanks".
 
 
 LICENSE

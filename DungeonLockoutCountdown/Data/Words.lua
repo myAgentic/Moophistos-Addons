@@ -198,7 +198,7 @@ Leather	Cuir	Leder	Cuero
 Mail	Mailles	Kette	Malla
 Plate	Plaques	Platte	Placas
 Size	Taille	Größe	Tamaño
-Mine	Les miens	Meine	Míos
+Mine	À moi	Meine	Míos
 Cancel	Annuler	Abbrechen	Cancelar
  and 	 et 	 und 	 y 
  of 	 sur 	 von 	 de 
@@ -421,6 +421,7 @@ Ranks	Rangs	Ränge	Rangos
 Trade	Commerce	Handel	Comercio
 Board	Board	Board	Board
 Letters	Courrier	Post	Correo
+Loot	Butin	Beute	Botín
 ashes	cendres	Asche	cenizas
 shard	éclat	Splitter	fragmento
 shards	éclats	Splitter	fragmentos
@@ -684,7 +685,6 @@ Counts from level 80 on	Compte à partir du niveau 80	Zählt ab Stufe 80	Cuenta 
 The most that you ever had: %s. Finished dungeons and raids bring you more, and for everything else there's Moophisto. They're only for this page: nobody can buy, sell or trade them, and they have nothing to do with gold.	Le plus que tu aies jamais eu : %s. Les donjons et raids terminés t'en rapportent, et pour tout le reste il y a Moophisto. Elles ne servent que sur cette page : personne ne peut les acheter, les vendre ou les échanger, et elles n'ont rien à voir avec l'or.	So viele hattest du höchstens: %s. Geschaffte Dungeons und Schlachtzüge bringen dir mehr, und für alles andere gibt es Moophisto. Sie gelten nur auf dieser Seite: Niemand kann sie kaufen, verkaufen oder tauschen, und mit Gold haben sie nichts zu tun.	Lo máximo que has tenido: %s. Las mazmorras y bandas terminadas te traen más, y para todo lo demás está Moophisto. Solo valen en esta página: nadie puede comprarlas, venderlas ni cambiarlas, y no tienen nada que ver con el oro.
 At level 80 there are ten dungeons an hour for your whole account. When they're done, this counts down until the next one lets you in, and a small note tells you. A click puts it on your screen, too, and another one takes it away again.	Au niveau 80, il y a dix donjons par heure pour tout ton compte. Quand ils sont faits, ceci compte à rebours jusqu'à ce que le prochain te laisse entrer, et une petite note te le dit. Un clic le met aussi sur ton écran, et un autre l'enlève.	Auf Stufe 80 gibt es zehn Dungeons pro Stunde für deinen ganzen Account. Sind sie gemacht, zählt das hier herunter, bis dich der nächste hineinlässt, und eine kleine Notiz sagt es dir. Ein Klick legt die Uhr auch auf deinen Bildschirm, ein zweiter nimmt sie wieder weg.	A nivel 80 hay diez mazmorras por hora para toda tu cuenta. Cuando están hechas, esto cuenta atrás hasta que la próxima te deje entrar, y una pequeña nota te avisa. Un clic lo pone también en tu pantalla, y otro lo quita.
 Only he can give you more cowpies. It goes on your tab with him, and that's how one becomes a Moogenerate.	Lui seul peut te donner plus de bouses. Ça va sur ton ardoise chez lui, et c'est ainsi qu'on devient un Moogenerate.	Nur er kann dir mehr Kuhfladen geben. Das kommt auf deinen Deckel bei ihm, und so wird man ein Moogenerate.	Solo él puede darte más boñigas. Va a tu cuenta con él, y así se convierte uno en un Moogenerate.
-kills time until the next dungeon	tue le temps jusqu'au prochain donjon	vertreibt die Zeit bis zum nächsten Dungeon	mata el tiempo hasta la próxima mazmorra
 The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, slots and poker, for cowpies that nobody can buy or trade.	Le passe-temps jusqu'à ce que le prochain donjon te laisse entrer : promène-toi avec tous les autres et joue à la roulette, au blackjack, aux machines à sous et au poker, pour des bouses que personne ne peut acheter ou échanger.	Der Zeitvertreib, bis dich der nächste Dungeon hineinlässt: Lauf mit allen anderen herum und spiel Roulette, Blackjack, Spielautomat und Poker, um Kuhfladen, die niemand kaufen oder tauschen kann.	El pasatiempo hasta que la próxima mazmorra te deje entrar: pasea con todos los demás y juega a la ruleta, al blackjack, a las tragaperras y al póker, por boñigas que nadie puede comprar ni cambiar.
 Timer on the screen	Minuteur à l'écran	Timer auf dem Bildschirm	Temporizador en la pantalla
 Ten marks for the ten dungeons an hour of your account, and when all of them are taken it counts down until the next one lets you in. Drag it anywhere, and right-click it for more. /lockout does the same.	Dix marques pour les dix donjons par heure de ton compte, et quand toutes sont prises, il compte à rebours jusqu'à ce que le prochain te laisse entrer. Tire-le où tu veux, et clic droit pour plus. /lockout fait pareil.	Zehn Marken für die zehn Dungeons pro Stunde deines Accounts, und wenn alle vergeben sind, zählt er herunter, bis dich der nächste hineinlässt. Zieh ihn, wohin du willst, und mehr gibt es per Rechtsklick. /lockout macht dasselbe.	Diez marcas para las diez mazmorras por hora de tu cuenta, y cuando todas están ocupadas cuenta atrás hasta que la próxima te deje entrar. Arrástralo donde quieras, y clic derecho para más. /lockout hace lo mismo.
@@ -1372,4 +1372,7 @@ Setting	Réglage	Einstellung	Ajuste
 Build	Build	Build	Build
 Echo	Écho	Echo	Eco
 Walkthrough	Visite guidée	Rundgang	Recorrido
+Try it	Essayer	Ausprobieren	Probarlo
+a time killer	un passe-temps	ein Zeitvertreib	un pasatiempo
+The update isn't complete yet: it has new files, and the game only finds those when it starts. Please close the game completely and start it again. A /reload isn't enough this time, and until then some things don't work.	La mise à jour n'est pas encore complète : elle a de nouveaux fichiers, et le jeu ne les trouve qu'à son démarrage. Ferme complètement le jeu et relance-le. Un /reload ne suffit pas cette fois, et d'ici là certaines choses ne marchent pas.	Das Update ist noch nicht vollständig: Es hat neue Dateien, und das Spiel findet die nur, wenn es startet. Bitte schließ das Spiel ganz und starte es neu. Ein /reload reicht diesmal nicht, und bis dahin geht manches nicht.	La actualización aún no está completa: tiene archivos nuevos, y el juego solo los encuentra al arrancar. Cierra el juego del todo y ábrelo de nuevo. Esta vez un /reload no basta, y hasta entonces algunas cosas no funcionan.
 ]]

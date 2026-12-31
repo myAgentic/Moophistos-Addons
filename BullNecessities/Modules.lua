@@ -220,7 +220,7 @@ local MORE = {
   { "anvil", "Affix forge", "Put affixes on your gear, or learn new ones." },
   { "prestige", "Prestige", "What it brings, and what to do before." },
   { "vendor", "Vendor", "It comes by itself when you talk to one. Here it shows what's in your bags, and with your Toolbelt it opens a vendor right here." },
-  { "bag", "One bag for all banks", "The game's bank, the Extended bank and Moo's Piggy Bank in one window. It comes by itself at every bank.", panel = true },
+  { "bag", "One bag", "Your bags, your bank, the Extended bank and Moo's Piggy Bank in one window, each with a color of its own. It comes by itself at every bank.", panel = true },
 }
 
 local function Panel()

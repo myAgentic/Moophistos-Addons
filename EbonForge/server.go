@@ -251,10 +251,12 @@ func (s *server) command(w http.ResponseWriter, name, id, path, link, key, what,
 			reply(w, nil, nil)
 		case "update":
 			s.queue(id, "Updating", func(ctx context.Context) error {
-				if id != "" {
-					return s.app.update(ctx, []string{id})
+				ids := []string{id}
+				if id == "" {
+					ids = s.outdated(true)
 				}
-				return s.app.update(ctx, s.outdated(true))
+				s.want(ids)
+				return s.app.update(ctx, ids)
 			})
 			reply(w, nil, nil)
 		case "remove":
@@ -421,13 +423,13 @@ func (a *app) play() {
 		a.mu.Lock()
 		auto, last := a.s.Auto, a.checked
 		a.mu.Unlock()
-		if auto && !gameRunning(playable(a.game())) {
-			if time.Since(last) > 10*time.Minute {
+		if !a.gameOpen() {
+			if auto && time.Since(last) > 10*time.Minute {
 				if err := a.check(ctx); err != nil && ctx.Err() == nil {
 					a.note("note", "Playing without looking for updates: %s.", err)
 				}
 			}
-			if err := a.update(ctx, a.outdated(false)); err != nil && ctx.Err() == nil {
+			if err := a.update(ctx, a.gameClosed()); err != nil && ctx.Err() == nil {
 				a.note("note", "Playing without all updates: %s.", err)
 			}
 		}
@@ -572,7 +574,10 @@ func (a *app) view() map[string]any {
 		Scanned  bool      `json:"scanned"`
 		Agreed   []string  `json:"agreed"`
 		Can      []string  `json:"can"`
-		Held     []string  `json:"held"` // why the newer version is held back
+		Held     []string  `json:"held"`    // why the newer version is held back
+		Waits    string    `json:"waits"`   // why it only goes in when the game is closed
+		Reload   bool      `json:"reload"`  // it's new since the game was started, and a /reload is enough
+		Restart  bool      `json:"restart"` // it's in the folder, and the game finds it at its next start
 		IsTested bool      `json:"checked"`
 	}
 	found := map[string]bool{}
@@ -622,11 +627,15 @@ func (a *app) view() map[string]any {
 			m.IsTested = true
 			if v.ID != in.Version {
 				m.Next = v.Label
+				if a.running {
+					m.Waits = a.waitsFor(id)
+				}
 				if in.Held != nil && in.Held.Version == v.ID {
 					m.Held = in.Held.Why
 				}
 			}
 		}
+		m.Reload, m.Restart = a.running && a.during.reload[id], a.running && a.during.unseen[id]
 		for name := range in.Folders {
 			m.Folders = append(m.Folders, name)
 			if one := a.cat.moduleIn(id, name); one != nil {

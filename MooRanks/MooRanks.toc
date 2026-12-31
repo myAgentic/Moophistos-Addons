@@ -1,8 +1,9 @@
 ## Interface: 30300
-## Title: MooRanks 1.2.9
+## Title: MooRanks 1.2.10
 ## Notes: Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once. Type /mr.
 ## Author: Moophisto
-## Version: 1.2.9
+## Version: 1.2.10
+## X-List: 9c143270
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
 ## OptionalDeps: ProjectEbonhold
 ## SavedVariables: MooRanksDB

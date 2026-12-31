@@ -396,6 +396,16 @@ function herd:Report(says, one)
 
   Line("mine", table.concat(mine, ", "))
 
+  local half = {}
+
+  for folder in pairs(MooSize.half or {}) do
+    half[#half + 1] = folder
+  end
+
+  if half[1] then
+    Line("half", "the game hasn't been started again since the update of " .. table.concat(half, ", ") .. ", so new files are missing")
+  end
+
   local version, build = GetBuildInfo()
 
   Line("me", format("level %d %s, %s, game %s (%s), %s, scale %.2f, %d fps", UnitLevel("player") or 0, UnitClass("player") or "?", GetLocale() or "?", version or "?", tostring(build or "?"), GetCVar("gxResolution") or "?",
@@ -714,7 +724,8 @@ local function Note(one)
     note:SetWidth(420)
     note:SetHeight(46)
     note:SetPoint("TOP", 0, -150)
-    note:SetFrameStrata("HIGH")
+    note:SetFrameStrata("DIALOG")
+    note:SetToplevel(true)
     note:SetClampedToScreen(true)
     note:SetMovable(true)
     note:RegisterForDrag("LeftButton")
@@ -833,7 +844,8 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 
     due = nil
 
-    if not (book and book.quietbugs) then
+    -- with only half of an update nothing else is to be expected, and there's a window that says what to do
+    if not (book and book.quietbugs) and not next(MooSize.half or {}) then
       Note(one)
     end
   end

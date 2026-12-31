@@ -16,7 +16,7 @@ function Lead.On()
   return place ~= nil
 end
 
--- spot: { map, x, y }
+-- spot: { map, x, y, reach = so close is there, in yards, around = what one looks for is all around it }
 function Lead.Begin(spot, title)
   place = { spot = spot, title = title }
   BN.SetMode("lead")
@@ -33,8 +33,9 @@ function Lead.Show()
 
   local far = BN.Far(place.spot)
   local stone = BN.Trip(place.spot)
+  local there = far and far <= (place.spot.reach or THERE)
 
-  return { title = place.title, line = BN.Where(place.spot), target = place.spot, note = far and far <= THERE and "You're there" or nil, button = far and far <= THERE and { "Done", function()
-    BN.SetMode(nil) end, "Moophisto is free again." } or stone and { "Teleport", function() BN.Go(stone) end, format("To %s, it's close to it.", stone.name) } or nil, other = not (far and far
-      <= THERE) and { "Stop", function() BN.SetMode(nil) end, "Moophisto is free again." } or nil }
+  return { title = place.title, line = BN.Where(place.spot), target = place.spot, note = there and (place.spot.around and "They're all around you" or "You're there") or nil,
+    button = there and { "Done", function() BN.SetMode(nil) end, "Moophisto is free again." } or stone and { "Teleport", function() BN.Go(stone) end, format("To %s, it's close to it.", stone.name) } or nil,
+    other = not there and { "Stop", function() BN.SetMode(nil) end, "Moophisto is free again." } or nil }
 end

@@ -20,7 +20,7 @@ local SELF = { {
     .. "always makes a new one, so it does nothing there. /bull instances does it at any time." },
   { "resetleft", "Also when I leave one that isn't done", "For those who only want the first boss again and again. Never when you've died and run back." },
   { "findlevel", "Dungeon and raid finder: on my own Torment", "Every queue that you start is on the Torment that you're on right now. Ebonhold's two finders have one of their own, and the raid finder's is Normal after every login. With this tick both "
-    .. "follow yours, up to Torment XXX, which is as far as they go. When you pick another one in their window yourself, it counts for that queue, and afterwards yours is back." },
+    .. "follow yours, up to Torment XXX, which is as far as they go, and Ebonhold's question before each queue is answered for you. When you pick another one in their window yourself, it counts for that queue, and afterwards yours is back." },
   "Moo's Routes",
   { "board", "Turn in and take the call board's contracts for me", "While a route is on, and only at a call board or with the Toolbelt's." },
   { "claim", "Turn in every finished one, whatever is on", "As soon as a call board is close, or anywhere with the Toolbelt's, during a fight, too. Only what takes things out of your bags is announced before, with a No." },
@@ -116,6 +116,8 @@ local ROOMS = { {
   { "looks" },
   { "ways" },
   { "nogryphons", "Hide the gryphons at the action bar", "The two at the ends of the game's own bar. Without the tick they're back.", function() BN.Gryphons() end },
+  { "norun", "Hide Ebonhold's Torment window", "The small one with your Torment, your ashes and your shards. The bar with ashes, shards, orbs and essence has all of that, too. Without the tick it's back at its place.",
+    function(on) BN.HideRunWindow(on) end },
   { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
   { "bell", "Messages from Moophisto", "When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself. "
     .. "/bull bell shows the last ones again." },
@@ -126,6 +128,8 @@ local ROOMS = { {
   "Tooltips, and other players",
   { "tips", "Show in tooltips what your build wants of an item" },
   { "meet", "Tooltips and whispers say who has this addon, too", "When your mouse is over a player, the game's tooltip has a line that says whether he has Bull Necessities by Moophisto, and which version. And when you whisper somebody, a small Moophisto shows it: in color for a yes, gray for a no. For that his addon gets asked." },
+  { "bullmark", "Chats mark who has this addon with a green bull", "In front of what they write: world, trade, guild, group, raid, whispers and Moo Chat. It knows them from the hidden channel, and nobody gets asked.",
+    function() BN.Changed() end },
   { "chatall", "Talks go on with all characters, theirs and mine", "With players who have Bull Necessities by Moophisto and this tick, too: as soon as both of you have written something, the talk in Moo Chat is there on all of your characters, and what you write finds the one that they're on. "
     .. "You see the names of each other's characters on this realm then. With single players the button at the top of the talk undoes it.", function(on) BN.People.Switch(on) end },
   { "says", "Everybody with this addon shares what they play, and sees what all the others play.", "What goes out: the name of your character, its class and level, Echoes, talents, glyphs, affixes, gear with enchants and gems, stats, Torment, prestige and skill tree, and what it presses in fights. Nothing else about you, and nobody sees a message. That's where the list of everybody's builds comes from, and what the builds here learn from." },
@@ -395,14 +399,14 @@ end
 
 -- Which modules are on, and whose windows open
 
-local LINE = 25                         -- how far it is from one window to the next
+local ROWS = 292                        -- the windows whose list this is: all of them fit into so much, above the button for the questions
 local ROOM, MOST = 308, 24              -- the same for the modules: all of them fit into so much, and they're at most so far apart
 local RIGHT, NAMES = 344, 128           -- where the windows begin, and how wide their names are
 local PICK = 86                         -- each of the two buttons
 local mods, wins = {}, {}
 
-local function Pair(frame, y, theirs, tip, get, set)
-  return UI.Choice(frame, RIGHT + NAMES, y, { { true, "Moo's", PICK, tip }, { false, theirs, PICK, tip } }, get, set, 20)
+local function Pair(frame, y, theirs, tip, get, set, height)
+  return UI.Choice(frame, RIGHT + NAMES, y, { { true, "Moo's", PICK, tip }, { false, theirs, PICK, tip } }, get, set, height or 20)
 end
 
 local function Switches(frame)
@@ -446,9 +450,12 @@ local function Switches(frame)
   parts.all = Pair(frame, -19, "The others", "All of them at once.", Switch.All, Switch.SetAll)
   UI.Line(frame, "GameFontHighlight", RIGHT, -23, NAMES - 6):SetText("All of them")
 
+  local line = math.min(25, math.floor((ROWS - 22) / #Switch.WINDOWS))
+  local tall = math.min(20, line - 2)
+
   for index, one in ipairs(Switch.WINDOWS) do
-    local y = -22 - index * LINE
-    local label = UI.Line(frame, "GameFontHighlightSmall", RIGHT, y - 5, NAMES - 6)
+    local y = -44 - (index - 1) * line
+    local label = UI.Line(frame, "GameFontHighlightSmall", RIGHT, y - (tall - 10) / 2, NAMES - 6)
 
     label:SetText(one[2])
     wins[index] = { one, label, Pair(frame, y, one[3], one.tip, function() return Switch.Own(one) end, function(mine)
@@ -459,7 +466,7 @@ local function Switches(frame)
       elseif not off then
         Switch.SetOwn(one, mine)
       end
-    end) }
+    end, tall) }
   end
 
   -- everything that somebody has ticked off with "Never ask this again"
@@ -474,7 +481,8 @@ local function Switches(frame)
   parts.hint:SetText("A right-click on a tab of the small bar switches that module off, too.")
 end
 
-local VIEWS = { { "modules", "Modules", 90 }, { "self", "What it does for you", 160 }, { "tomes", "Echoes and tree", 130 }, { "look", "Pointer and map", 130 }, { "rooms", "Windows", 90 } }
+local VIEWS = { { "modules", "Modules", 74 }, { "self", "What it does for you", 146 }, { "tomes", "Echoes and tree", 118 }, { "look", "Pointer and map", 118 }, { "rooms", "Windows", 74 },
+  { "thanks", "Special Thanks", 106 } }
 local LISTS = { self = SELF, tomes = TOMES, look = LOOK, rooms = ROOMS }
 local view = "modules"
 
@@ -485,6 +493,11 @@ function page.build(frame)
   parts.modules:SetWidth(BN.WIDE)
   parts.modules:SetHeight(BN.HIGH - 28)
   Switches(parts.modules)
+  parts.thanks = CreateFrame("Frame", nil, frame)
+  parts.thanks:SetPoint("TOPLEFT", 0, -28)
+  parts.thanks:SetWidth(BN.WIDE)
+  parts.thanks:SetHeight(BN.HIGH - 28)
+  BN.BuildThanks(parts.thanks)
 
   for name, list in pairs(LISTS) do
     local part = CreateFrame("Frame", nil, frame)
@@ -515,9 +528,9 @@ function page.build(frame)
 
       local foot = UI.Label(part, "GameFontHighlightSmall", 4, low - 52, 316)
 
-      foot:SetText(format("%s %s, the all-in-one addon for Project Ebonhold. /bull help shows all commands.", BN.TITLE, (BN.VERSION or "") .. (BN.BETA and " " .. BN.BETA or "")))
+      foot:SetText(format("Version %s. /bull help shows all commands.", (BN.VERSION or "") .. (BN.BETA and " " .. BN.BETA or "")))
       foot:SetTextColor(0.6, 0.55, 0.62)
-      foot:SetHeight(26)
+      foot:SetHeight(13)
 
       y = y - 8
       UI.Line(part, "GameFontNormal", 344, y, 304):SetText("Help")
@@ -531,7 +544,7 @@ end
 
 -- more: which part of it
 function page.show(more)
-  view = (LISTS[more or ""] or more == "modules") and more or view
+  view = (LISTS[more or ""] or more == "modules" or more == "thanks") and more or view
 end
 
 function page.refresh()

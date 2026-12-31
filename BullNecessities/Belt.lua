@@ -1211,7 +1211,23 @@ function BN.Money(copper)
 end
 
 -- Ebonhold's own two windows for this give way to the page here, if you want that
-local OWN = { ProjectEbonholdPeddlerPanel = "vendor", ProjectEbonholdScavengersEyePanel = "loot" }
+local OWN = { vendor = "ProjectEbonholdPeddlerPanel", loot = "ProjectEbonholdScavengersEyePanel" }
+local wanted = {}                       -- somebody wants to see one of them, until it closes
+
+-- shows one of them. Returns false when it isn't there.
+function Belt.Theirs(part)
+  local frame = _G[OWN[part]]
+
+  if type(frame) ~= "table" or not frame.Show then
+    return false
+  end
+
+  wanted[part] = true
+  BN.Tools.CloseView(part)
+  frame:Show()
+
+  return true
+end
 
 BN.Start(function()
   local service = Service()
@@ -1220,16 +1236,17 @@ BN.Start(function()
     BN.Call(service.OnChange, BN.Changed)
   end
 
-  for name, part in pairs(OWN) do
+  for part, name in pairs(OWN) do
     local frame = _G[name]
 
     if type(frame) == "table" and frame.HookScript then
       frame:HookScript("OnShow", function(self)
-        if BN.Does("belt") then
+        if BN.Does("belt") and not wanted[part] then
           self:Hide()
           BN.OpenPage("belt", part)
         end
       end)
+      frame:HookScript("OnHide", function() wanted[part] = nil end)
     end
   end
 
