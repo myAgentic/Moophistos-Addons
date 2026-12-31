@@ -213,6 +213,7 @@ end
 -- The windows without a tab of their own. Most of them come up by themselves in the place of others, but one doesn't have to wait for that: { page, words, tip }
 local MORE = {
   { "friends", "Friends and guild", "Who's online, and what each of them plays. It also comes with the game's key for friends." },
+  { "nodes", "Herbs, ore, chests and pools", "What's around you, when the next one is due, and Moophisto leads you from one to the next." },
   { "moomog", "Moomog", "The looks of your gear, with a mirror." },
   { "picker", "Echo picker", "A small window: takes Echoes for you or shows the best one, says what's missing, and hunts for it with orbs." },
   { "echoes", "My Echoes", "What you have, what your build still lacks, and all that there are." },

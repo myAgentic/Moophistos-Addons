@@ -113,6 +113,19 @@ local function Add(tooltip)
     end
   end
 
+  -- is it protected, and why? Or can it go?
+  local fate = TP.opt.why and TP.FateOf(link)
+
+  if fate and fate.state then
+    for index, words in ipairs(fate.lines) do
+      Line(index > 1 and " " or fate.state == "protected" and "|cff60e070Protected|r" or fate.state == "good" and "|cff60e070Worth keeping|r" or "|cffff9040Not needed|r", words)
+    end
+
+    if fate.sells and fate.state ~= "protected" then
+      Line(" ", (fate.sells == "auto" and "|cffff9040gets sold by itself|r" or "|cffff9040goes with your junk|r") .. ", Alt-click protects it")
+    end
+  end
+
   if TP.Auto(id) then
     Line("Auto-sell list", TP.Auto(id) == "sell" and "a vendor gets it" or "it gets disenchanted")
   end

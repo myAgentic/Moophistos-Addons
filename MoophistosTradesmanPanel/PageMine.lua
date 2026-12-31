@@ -14,6 +14,7 @@ local order, down = "net", true         -- how the sums are sorted
 local KIND = { all = nil, sold = "s", bought = "b", back = "back" }
 local checked = {}                      -- key -> { when, unit of the cheapest one of somebody else }
 local checking
+local taking                            -- { gone, all, stop() } while several are cancelled
 
 -- each of your auctions, together with the same ones: { key, link, name, texture, quality, count, buyout, unit, same, left, sold }
 local function MyList()
@@ -104,15 +105,80 @@ local function CheckMine()
   Next()
 end
 
-local function TakeBack()
+-- how one of them looks in a question: "Runecloth x20"
+local function Stack(one)
+  return format("%s%s%s", TP.Picture(one.key, 18), one.link, one.count > 1 and " x" .. one.count or "")
+end
+
+local function CancelOne()
   local one = mine.chosen
 
-  UI.Ask("Take it back?", format("%s%s%s comes back by mail. The deposit that you've paid for it is lost.", TP.Picture(one.key, 18), one.link,
-    one.count > 1 and " x" .. one.count or ""), "Take it back", function()
-      TP.TakeBack(one, function(ok, why)
-        TP.Tell(ok and format("%s is on its way back to your mailbox.", one.link) or why, not ok)
-      end)
+  UI.Ask({ "cancelone", "Cancel this auction?" }, format("%s comes back by mail. The deposit that you've paid for it is lost.", Stack(one)), "Cancel it", function()
+    TP.TakeBack(one, function(ok, why)
+      TP.Tell(ok and format("%s is on its way back to your mailbox.", one.link) or why, not ok)
     end)
+  end, "Keep it")
+end
+
+local function CancelThese(fits, link)
+  taking = { gone = 0, all = 0 }
+  taking.stop = TP.TakeAllBack(fits, function(gone, all)
+    if taking then
+      taking.gone, taking.all = gone, all
+    end
+
+    TP.Changed()
+  end, function(gone, _, why)
+    taking = nil
+    TP.Tell(gone > 0 and format("%s of %s cancelled, they're on their way back to your mailbox.%s", TP.Plural(gone, "auction"), link, why and " " .. why or "") or why or "They aren't there any more.",
+      gone == 0 or why ~= nil)
+    TP.Changed()
+  end)
+  TP.Changed()
+end
+
+-- the ones that are the same: this many at this price. While it works, a second click stops it.
+local function CancelSame()
+  local one = mine.chosen
+
+  if taking then
+    return taking.stop()
+  end
+
+  UI.Ask({ "cancelsame", format("Cancel all %d?", one.same) }, format("All %d auctions of %s%s come back by mail. The deposits that you've paid for them are lost.", one.same, Stack(one),
+    one.buyout > 0 and format(" for %s", TP.Exact(one.buyout)) or ""), format("Cancel all %d", one.same), function()
+      CancelThese(function(row) return row.key == one.key and row.count == one.count and row.buyout == one.buyout end, one.link)
+    end, "Keep them")
+end
+
+-- the lines with the same thing in the list, whatever they cost, and how many auctions that is
+local function Lines(one)
+  local list, count = {}, 0
+
+  for _, other in ipairs(one and mine.list.items or {}) do
+    if other.key == one.key and not other.sold then
+      list[#list + 1], count = other, count + other.same
+    end
+  end
+
+  return list, count
+end
+
+local function CancelItem()
+  local one = mine.chosen
+  local lines, count = Lines(one)
+  local words = {}
+
+  for index, line in ipairs(lines) do
+    if index <= 6 then
+      words[index] = format("%d times x%d for %s", line.same, line.count, line.buyout > 0 and TP.Exact(line.buyout) or "bids only")
+    end
+  end
+
+  UI.Ask({ "cancelitem", format("Cancel all %d of this item?", count) }, format("All your auctions of %s%s come back by mail, whatever they cost: %s%s. The deposits that you've paid for them are lost.",
+    TP.Picture(one.key, 18), one.link, table.concat(words, ", "), #lines > 6 and format(" and %d more prices", #lines - 6) or ""), format("Cancel all %d", count), function()
+      CancelThese(function(row) return row.key == one.key end, one.link)
+    end, "Keep them")
 end
 
 local STATES = {
@@ -281,7 +347,11 @@ local function BuildMine(page)
 
   local foot = UI.Box(page, 0, -336, TP.WIDE, 36)
 
-  mine.back = UI.Quiet(UI.Push(foot, "Take it back", 7, -7, 130, TakeBack))
+  mine.back = UI.Quiet(UI.Push(foot, "Cancel it", 7, -7, 104, CancelOne))
+  mine.all = UI.Quiet(UI.Push(foot, "", 115, -7, 112, CancelSame))
+  mine.item = UI.Quiet(UI.Push(foot, "", 231, -7, 138, CancelItem))
+  UI.Tip(mine.all, "Cancel all of these", "All of your auctions with the same thing, the same number of them and the same price, with one click. It asks first.")
+  UI.Tip(mine.item, "Cancel all of this item", "All of your auctions of this thing, whatever they cost and however many are in each. It asks first.")
   mine.open = UI.Push(foot, "Open the auction house", 7, -7, 170, TP.OpenAuction)
   mine.hint = UI.Label(foot, "GameFontHighlightSmall", 148, -6, 350)
   mine.vend = UI.Quiet(UI.Push(foot, "", TP.WIDE - 160, -7, 152, TP.Returns.Click))
@@ -317,16 +387,35 @@ local function RefreshMine()
   mine.sum:SetText(#list > 0 and format("%s, %s after the fee", TP.Plural(all, "auction"), TP.Money(TP.Net(worth))) or "")
   mine.check:SetText(checking and format("Checking %d of %d", min(checking.at, checking.all), checking.all) or "Am I the cheapest?")
   UI.Enable(mine.check, there and #list > 0 and not checking)
+  local can_ = chosen and not chosen.sold and not taking
+  local lines, count = Lines(can_ and chosen or nil)
+  local several, more = can_ and chosen.same > 1 or taking ~= nil, #lines > 1
+
+  mine.back:SetText(can_ and chosen.same > 1 and "Cancel one" or "Cancel it")
+  mine.all:SetText(taking and "Stop" or several and format("Cancel all %d", chosen.same) or "")
+  mine.item:SetText(more and format("All %d of this item", count) or "")
+  mine.item:ClearAllPoints()
+  mine.item:SetPoint("TOPLEFT", several and 231 or 115, -7)
   UI.Show(mine.back, there)
+  UI.Show(mine.all, there and several)
+  UI.Show(mine.item, there and more)
   UI.Show(mine.open, not there and TP.Owns("auction"))
-  UI.Enable(mine.back, chosen and not chosen.sold)
+  UI.Enable(mine.back, can_)
 
   local words, can = TP.Returns.Words()
 
   mine.vend:SetText(words)
   UI.Enable(mine.vend, can)
-  mine.hint:SetText(chosen and chosen.state == "under" and "Somebody is cheaper. Taking it back costs you the deposit, so it's often "
-    .. "better to wait: the cheaper ones may be gone soon." or there and #list > 0 and "Pick one to take it back." or "")
+
+  local left = there and (several and more and 375 or several and 235 or more and 259) or 148
+  local wide = TP.WIDE - 168 - left
+
+  mine.hint:ClearAllPoints()
+  mine.hint:SetPoint("TOPLEFT", left, -6)
+  mine.hint:SetWidth(wide)
+  mine.hint:SetText(taking and (taking.gone > 0 and format("%d of %d are cancelled.", taking.gone, taking.all) or "They're being cancelled.") or chosen and chosen.state == "under" and (wide > 300
+    and "Somebody is cheaper. Cancelling it costs you the deposit, so it's often better to wait: the cheaper ones may be gone soon." or wide > 200
+    and "Somebody is cheaper. Cancelling costs the deposit, so waiting is often better." or "Somebody is cheaper.") or there and #list > 0 and not chosen and "Pick one to cancel it." or "")
 end
 
 -- which of the three shows, for whoever opens the page with a wish: "now", "past" or "items". kind: of the past only this, "sold", "bought" or "back"
@@ -358,6 +447,10 @@ TP.Page({
   refresh = RefreshMine,
   show = TP.AskOwn,
   hide = function()
+    if taking then
+      taking.stop()
+    end
+
     if mine.input then
       mine.input:ClearFocus()
     end

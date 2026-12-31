@@ -190,6 +190,10 @@ function Belt.Put(id, which)
   BN.db.saved[id] = nil
   BN.db.unsaved[id] = which ~= "never" and (was or Belt.Good()[id] or Belt.Saves(id)) or nil
 
+  if which ~= "never" then
+    MooYours.LetGo(id)
+  end
+
   for name in pairs(LISTS) do
     local list = List(name)
 
@@ -233,6 +237,14 @@ local function IsMaterial(id)
 
   -- in another language the sorts have other names, then all trade goods count
   return kind ~= nil and kind == goods and (MATERIAL[sort] or goods ~= "Trade Goods") and true or false
+end
+
+-- Does something need this material: a contract from the call board, something that's made for one, a recipe that isn't gray? The panel knows. Whoever wants to keep only those lets the others go, and as long as
+-- nobody can say it, they stay.
+local function Needed(id)
+  local panel = _G.MoophistosTradesmanPanel
+
+  return BN.opt.savemats ~= "needed" or type(panel) ~= "table" or type(panel.Needed) ~= "function" or BN.Call(panel.Needed, id) ~= false
 end
 
 -- Gear, blue or better, that somebody else can still wear: it binds when it's equipped, and nobody has done that yet. Only its tooltip says so.
@@ -288,7 +300,7 @@ function Belt.Saves(id)
     return nil
   elseif BN.opt.saveown and id >= THEIRS and id % TORMENT >= THEIRS and not IsEquippableItem(id) then
     return "own"
-  elseif BN.opt.saveboard and IsMaterial(id) then
+  elseif BN.opt.saveboard and IsMaterial(id) and Needed(id) then
     return "board"
   elseif not GetItemInfo(id) then
     -- the very first one of its kind: the game doesn't know it yet, but the server would sell it already
@@ -345,12 +357,12 @@ function Belt.IsSaved(id)
   return BN.db.saved[id] ~= nil
 end
 
--- the reason as a word for this addon: "better", "affix", "auction", "own", "board", "boe", "dust" or nil
+-- the reason as a word for this addon: "better", "affix", "auction", "own", "board", "boe", "dust", "yours" or nil
 function Belt.ReasonOf(id)
   return BN.db.saved[id]
 end
 
-local WHY = { own = "Ebonhold's own", boe = "BoE", dust = "to disenchant", board = "for contracts", better = "better than yours", affix = "new affix", auction = "sells at auction", new = "one moment" }
+local WHY = { yours = "by mail or bought", own = "Ebonhold's own", boe = "BoE", dust = "to disenchant", board = "for contracts", better = "better than yours", affix = "new affix", auction = "sells at auction", new = "one moment" }
 
 -- why it's on the list "Never", in words, when it has come there by itself
 function Belt.WhySaved(id)
@@ -374,13 +386,20 @@ function Belt.KeepSaved(fresh)
   local seen, base, changed, best = {}, {}, false, Belt.Good()
   local saved, unsaved = BN.db.saved, BN.db.unsaved
 
+  -- What you've taken off the list yourself is off, and MooYours has forgotten it with that. When it knows it all the same, another one has come by mail or from a vendor since then.
+  for id in pairs(BN.opt.saveyours and unsaved or {}) do
+    if MooYours.Of(id) and not saved[id] then
+      unsaved[id] = nil
+    end
+  end
+
   for bag = 0, 4 do
     for slot = 1, GetContainerNumSlots(bag) or 0 do
       local link = GetContainerItemLink(bag, slot)
       local id = tonumber(match(link or "", "item:(%d+)"))
 
       if id and not base[id] then
-        base[id] = best[id] or Belt.Saves(id) or "no"
+        base[id] = best[id] or Belt.Saves(id) or BN.opt.saveyours and MooYours.Of(id) and "yours" or "no"
 
         -- What you've taken off the list yourself may go. But not to a vendor when it brings a lot more at the auction house, unless that was just what it was on there for.
         if unsaved[id] and unsaved[id] ~= "auction" and BN.opt.savegood and Dear(id, link) then
@@ -401,6 +420,7 @@ function Belt.KeepSaved(fresh)
     if saved[id] and not never[id] then
       -- your Alt-click on it in a bag has taken it off
       saved[id], unsaved[id], changed = nil, saved[id], true
+      MooYours.LetGo(id)
     elseif why ~= "no" and not never[id] and not (always and always[id]) and (not unsaved[id] or why == "auction" and unsaved[id] ~= "auction") then
       if unsaved[id] and not told[id] then
         told[id] = true
@@ -494,6 +514,8 @@ BN.On("BAG_UPDATE", function()
   end
 end)
 BN.Start(function()
+  MooYours.Keep(BN.Under(BN.me, "yours"))
+  MooYours.Listen(function() BN.Safe(Belt.KeepSaved) end)
   BN.Under(BN.db, "asked")
   BN.Under(BN.db, "saved")
   BN.Under(BN.db, "unsaved")

@@ -196,10 +196,13 @@ function TP.Suggest()
   return list
 end
 
--- Why something is on Ebonhold's list of what's never sold: the reason that Bull Necessities by Moophisto has put it there for, "protected" when you've done that yourself with an alt-click, or nil
+-- Why something is on Ebonhold's list of what's never sold: the reason that Bull Necessities by Moophisto has put it there for, "yours" when it's there because it came by mail or from a vendor (Why.lua),
+-- "protected" when you've done that yourself with an alt-click, or nil
 function TP.Guard(id)
   if not TP.Protected(id) then
     return nil
+  elseif type(TP.me.marks) == "table" and TP.me.marks[id] then
+    return "yours"
   end
 
   local suite = _G.BullNecessities
@@ -208,7 +211,7 @@ function TP.Guard(id)
 end
 
 -- These reasons only speak against a vendor. For the auction house they're just the right things: it brings more there, somebody else can still wear it, or contracts are known to ask for it.
-local GOES = { auction = true, boe = true, board = true, new = true }
+local GOES = { auction = true, boe = true, board = true, new = true, yours = true }
 
 -- What you've decided about a thing: "keep", "free" (you've let go of something that would be kept by itself), or nil. One with a V is a thing of its own.
 function TP.Choice(key)
@@ -240,6 +243,7 @@ function TP.LetGo(key)
   local id = TP.Id(key)
 
   TP.realm.choice[id], TP.realm.choice[key] = nil, nil
+  MooYours.LetGo(id)
 
   if TP.Kept(key) or TP.Learner(id) then
     TP.realm.choice[tonumber(key) or key] = "free"

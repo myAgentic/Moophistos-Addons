@@ -205,7 +205,7 @@ end
 
 -- the call board's contracts are a matter of two modules
 local function Gives()
-  return BN.opt.giveup and (BN.Switch.On("routes") or BN.Switch.On("level"))
+  return BN.opt.board and BN.opt.giveup and (BN.Switch.On("routes") or BN.Switch.On("level"))
 end
 
 -- Out of the finder's dungeon. What the board wanted from here goes back first.

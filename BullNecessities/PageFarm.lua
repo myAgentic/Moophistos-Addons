@@ -105,6 +105,8 @@ function page.build(frame)
 
   local box = UI.Box(frame, 0, -30, LEFT, ROWS * HIGH + 6)
 
+  part.nodes = UI.Button(frame, "Herbs, ore and chests around me", 0, -352, LEFT, function() BN.OpenPage("nodes") end, "plain", 22)
+  UI.Tip(part.nodes, "Herbs, ore, chests and pools", "What's around you, which ones have been gathered and when the next one is due. They're on the map over the screen and on the world map, too.")
   part.list = UI.List(box, 1, -3, LEFT - 2, ROWS, HIGH, function(row)
     row.icon = UI.Icon(row, 22, -2, 17, "ARTWORK")
     row.name = UI.Line(row, "GameFontHighlightSmall", 44, -5, 128)

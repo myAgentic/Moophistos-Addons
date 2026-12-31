@@ -46,6 +46,8 @@ local step, inRow, slowedAt = nil, 0, 0 -- which of the gaps, how many answers i
 local trip = 0.4                        -- seconds until an answer comes
 local hasty = 2                         -- how often taking one again before the new board is here may still go wrong
 local took = 0                          -- contracts that have been taken since the last word about it
+local byself = false                    -- was one of them taken without a click of yours?
+local TELLS = 3                         -- so often altogether the chat says where one switches that off
 local farAt = -99
 local deaf = 0                          -- how many requests in a row had no answer
 local askedAt = -FRESH
@@ -471,6 +473,8 @@ function BN.Queue(op, id, ok)
 
   local again = op == "accept" and (follows[id] or 0) > GetTime()
 
+  byself = byself or op == "accept" and not ok
+
   queue[#queue + 1] = { op = op, id = id, ok = ok or again or Quick(op, one), again = again }
   Announce()
 
@@ -760,7 +764,13 @@ local function Work()
   -- everything has its answer
   if took > 0 and #queue == 0 and #flying == 0 then
     BN.Say("%s taken.", BN.Plural(took, "board contract"))
-    took = 0
+
+    if byself and BN.opt.taught < TELLS then
+      BN.opt.taught = BN.opt.taught + 1
+      BN.Say("I took that for you. If you'd rather do it yourself: type /bull board, there's a tick for it at the bottom.")
+    end
+
+    took, byself = 0, false
   end
 
   local dropped = false
@@ -839,7 +849,7 @@ BN.Start(function()
   BN.Every(0.1, Work)
   -- whatever is done gets turned in, also when nothing is on
   BN.Every(0.3, function()
-    if BN.opt.claim and (BN.Switch.On("routes") or BN.Mode() == "level") and not Old() and BN.CanBoard() then
+    if BN.opt.board and BN.opt.claim and (BN.Switch.On("routes") or BN.Mode() == "level") and not Old() and BN.CanBoard() then
       for _, one in ipairs(BN.Finished()) do
         BN.Queue("claim", one.questId)
       end

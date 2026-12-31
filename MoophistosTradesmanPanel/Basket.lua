@@ -2,6 +2,8 @@
 -- be yours: the game takes no purchase from an addon alone, but as many as you like in the moment of a click. So everything has to be ready before that. When the game gives out the whole auction house at
 -- once, which it does every 15 minutes, all of it is on one list, and then one click is enough. In between it goes from page to page, with a click for each, and the button stays where it is.
 -- Only what a contract asks for is bought, never what one could make it from.
+--
+-- The page Professions uses the same for the steps of its queue (craft = true). There it first looks at everything whose price decides between making and buying, see Plan.lua, and then gets what the steps want.
 
 local _, TP = ...
 local CreateFrame = MooSize.Frame
@@ -38,7 +40,11 @@ local function Set(state)
 end
 
 -- What's missing: { { item, name, left, most }, ... }. most: nil when nobody knows a price.
-local function Wants()
+local function Wants(craft)
+  if craft or craft == nil and run and run.craft then
+    return TP.PlanWants()
+  end
+
   local list = {}
 
   for _, item in ipairs((TP.QuestItems(true))) do
@@ -95,7 +101,7 @@ local function Pick(want, rows)
     return a.count < b.count
   end)
 
-  if not TP.opt.wholeonly then
+  if not want.item or not TP.opt.wholeonly then
     return (Take(fits, want.left, most or 0))
   end
 
@@ -198,7 +204,10 @@ local function Finish()
     still = still + 1
   end
 
-  if run.bought == 0 then
+  if run.craft then
+    return End(run.bought == 0 and "Nobody sells what's missing for a fair price right now." or format("Bought %s for %s. They come by mail.%s", TP.Plural(run.bought, "auction"), TP.Money(run.paid), still > 0 and
+      format(" %s still missing.", still == 1 and "One thing is" or still .. " things are") or ""), run.bought == 0)
+  elseif run.bought == 0 then
     return End(still > 0 and "Nothing is for sale up to your Max prices right now. A lasso waits for it." or "Your contracts have everything they want.", still > 0)
   end
 
@@ -208,10 +217,55 @@ end
 
 local Next, Page
 
+-- the auctions for one of them, each page with a click of its own
+local function Load(this, want, rows)
+  local loads, order = {}, {}
+
+  for _, row in ipairs(Pick(want, rows)) do
+    local id = format("%s/%d", row.asked or want.name, row.page or 0)
+
+    if not loads[id] then
+      loads[id] = { rows = {}, name = row.asked or want.name, page = row.page or 0 }
+      order[#order + 1] = loads[id]
+    end
+
+    table.insert(loads[id].rows, row)
+  end
+
+  for _, load in ipairs(order) do
+    this.loads[#this.loads + 1] = load
+  end
+end
+
+-- For the queue: everything has been looked at, so the prices are fresh, and the steps are what they are. Returns whether one of them wants something that nobody has looked at yet.
+local function Decide(this)
+  for _, want in ipairs(Wants()) do
+    if not this.found[want.name] then
+      this.line[#this.line + 1], this.all = want.name, this.all + 1
+    end
+  end
+
+  if this.line[1] then
+    return true
+  end
+
+  for _, want in ipairs(Wants()) do
+    Load(this, want, this.found[want.name])
+  end
+
+  this.found = {}
+
+  return false
+end
+
 -- one thing after the other, when the game doesn't give out everything at once
 local function Look()
   local this = run
   local name = table.remove(this.line, 1)
+
+  if not name and this.craft and Decide(this) then
+    name = table.remove(this.line, 1)
+  end
 
   if not name then
     this.at = 1
@@ -229,25 +283,14 @@ local function Look()
       return End(why, true)
     end
 
+    if this.craft then
+      this.found[name] = rows
+    end
+
     -- now there may be a price for it, and a lasso or another click can have bought some of it
-    for _, want in ipairs(Wants()) do
+    for _, want in ipairs(this.craft and {} or Wants()) do
       if want.name == name then
-        local loads, order = {}, {}
-
-        for _, row in ipairs(Pick(want, rows)) do
-          local id = format("%s/%d", row.asked or name, row.page or 0)
-
-          if not loads[id] then
-            loads[id] = { rows = {}, name = row.asked or name, page = row.page or 0 }
-            order[#order + 1] = loads[id]
-          end
-
-          table.insert(loads[id].rows, row)
-        end
-
-        for _, load in ipairs(order) do
-          this.loads[#this.loads + 1] = load
-        end
+        Load(this, want, rows)
       end
     end
 
@@ -490,7 +533,7 @@ end
 
 local function New(loud)
   last = nil
-  run = { state = "look", loads = {}, at = 1, line = {}, seen = 0, all = 0, tries = {}, lost = {}, bought = 0, pieces = 0, paid = 0, loud = loud }
+  run = { state = "look", loads = {}, at = 1, line = {}, seen = 0, all = 0, tries = {}, lost = {}, found = {}, bought = 0, pieces = 0, paid = 0, loud = loud }
 
   return run
 end
@@ -517,6 +560,30 @@ function Basket.Go(quiet)
   end
 
   this.all, this.quiet = #this.line, quiet
+  Look()
+
+  return true
+end
+
+-- The same for the queue: looks at what's missing and at what that could be made of, and gets ready what's cheaper. Returns false and why not.
+function Basket.Craft()
+  if run and run.craft and run.state == "ready" then
+    Buy()
+    return true
+  elseif run and run.craft then
+    return true
+  elseif run or TP.Bidding() or TP.Posting() or TP.ScanSoon() then
+    return false, "One moment, something else is going on at the auction house."
+  elseif not TP.AtAuction() then
+    TP.OpenAuction()
+    return true
+  end
+
+  local names = TP.PlanNames()
+  local this = New(false)
+
+  this.craft, this.line = true, names
+  this.all = #names
   Look()
 
   return true
@@ -561,7 +628,7 @@ end
 function Basket.Names()
   local names
 
-  for _, want in ipairs(not run and Wants() or {}) do
+  for _, want in ipairs(not run and Wants(false) or {}) do
     names = names or {}
     names[want.name] = true
   end
@@ -602,12 +669,19 @@ function Basket.Busy()
   return run ~= nil
 end
 
--- For the page and the small window: { state, lines, sum, auctions, step, steps = how many clicks, words = what stands on the button, can = it can be clicked, note }
-function Basket.Now()
+-- For the page and the small window: { state, lines, sum, auctions, step, steps = how many clicks, words = what stands on the button, can = it can be clicked, note }. craft: for the page Professions, which only
+-- wants to know about its own, and gets nil when nothing of that is going on.
+function Basket.Now(craft)
   local there = TP.AtAuction()
 
+  if craft and not (run and run.craft) then
+    return nil
+  elseif not craft and run and run.craft then
+    return { lines = {}, sum = 0, auctions = 0, words = "One moment...", can = false, note = "Something for your professions is just being bought." }
+  end
+
   if not run then
-    local wants = #Wants()
+    local wants = #Wants(false)
     local scans = there and TP.ScanSoon()
     local fresh = last and GetTime() - last.at < 12 and last or nil
 

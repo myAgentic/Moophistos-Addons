@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.11 Beta
+Bull Necessities by Moophisto 1.5.12 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -13,7 +13,8 @@ By the Tomes   whole builds: Echoes, talents, skills, gear, affixes and stats, r
 Moo's Web      all Echoes of this life as a spider web, with those that were passed over, and all of your past lives
 Skill tree     remembers the order in which you build it, and buys it back after a prestige
 Toolbelt       what the books from Ebonhold's shop can do, in one place, and several of them open at once
-Moo's Farm     where to get cloth, leather, ore, herbs, tomes, affixes and Ebonhold's own materials, and Moophisto leads you there
+Moo's Farm     where to get cloth, leather, ore, herbs, tomes, affixes and Ebonhold's own materials, and Moophisto leads you there.
+               With all herbs, ore, chests and fishing pools around you on every map, and a clock for the next ones
 Moo's Portals  the Demonic Portals that are open right now, and Moophisto leads you from one to the next
 Frostveil Finder   Frostveil Gifts and Presents, what all of your characters have found, world bosses and groups for them
 Moo Chat       your whispers and groups in a window of their own
@@ -27,10 +28,58 @@ Moo's Meter    who does how much damage, and which of your Echoes carry you. Wit
 ElvUI          a switch for it, texts for its bars, and Torment on its frames
 Moo's Stable   your mounts and companions, where the missing ones come from, and your prestige
 Moo's Medals   every achievement that makes your Soul Ashes worth more for good, and how far you are with each one
+Macro Maker    macros without typing: drag your skills in, say how they go together, and give each one an "if"
 
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.12 BETA
+
+Herbs, ore, chests and fishing pools
+- All of their places are on the map over the screen, on the minimap and on the world map: more than 22,000, in dungeons, too. A small dot
+  is a place where one can come up, a picture means that somebody has seen it there, and gray with a clock means that it's been gathered,
+  and when the next one is due.
+- Everybody with this addon tells the others by himself what he has gathered and what he has pointed at, with the exact place. The clock
+  is an estimate: it begins with the server's usual times, and gets better the more people gather.
+- /bull nodes has a list of what's around you, and Moophisto leads you from one to the next.
+- Find Herbs, Find Minerals and Find Fish take turns by themselves, the more often the faster you move. Not in a fight, not while you
+  cast, eat or sneak, and not with an enemy in front of you. /bull track switches that off and on.
+
+The map over the screen (beta)
+- It comes up in the middle of your screen when you switch it on, with you in the middle of it. Whoever locks it keeps his own place, and
+  the settings have a button "Map to the middle".
+- Out in the world it also shows open Demonic Portals, Gifts and Presents that you haven't opened, waystones, the doors of dungeons, and
+  where Moophisto leads you.
+- New, and a beta of its own: the dots of the game's minimap are on it, too, like what you're tracking and quest givers. The settings have
+  a tick for that.
+
+Macro Maker
+- Puts macros together without typing. Drag skills out of your spellbook, or pick them from a list. Trinkets and items work, too. They go
+  all at once, one after the other, or the first that fits.
+- Each skill can have an "if" of its own, joined with "and" and "or": a key that you hold, fight or no fight, enemy or friend, stance and
+  more. And it can go to whoever your mouse is over, your focus or yourself.
+- It says in plain words what your macro does and what's wrong with it, counts the 255 letters, and one click puts it on your bar. Your
+  own macros can go in, and so can one that somebody has sent you. There are eight examples to begin with. /bull maker.
+
+Your things
+- The tooltip of what's in your bags says whether it's protected and why: the call board asks for it, something for the call board is made
+  out of it, it's better than what you wear, and so on. And it says when a thing isn't needed and gets sold.
+- What you take out of your mail, buy from a vendor, buy back or get in a trade is never sold by itself any more. An alt-click on it lets
+  it go.
+- "Save materials" has a choice now: all of them, or only those that something needs.
+
+Also
+- Professions: the queue has steps now. When a bar is missing, it looks for ore in your bags and banks first, and then takes what's
+  cheaper at the auction house, the bar or its ore. The same goes for bolts, inks and parts made of parts. A player's wish.
+- One bag: "Put away what's there already" brings everything from your bags to where there's some of it, in all of your banks. A player's
+  wish, too.
+- Call board: the first tick in the settings switches all of it off now. Until now contracts for dungeons were taken all the same. The
+  call board's window has that tick, too.
+- My auctions: one click cancels all of your auctions that are the same, or everything that you have up of an item.
+- The Tradesman Panel stays in front of the auction house, also when that comes up while you craft. Until now it could end up behind it. A
+  player's report.
 
 
 NEW IN 1.5.11 BETA: A QUICK FIX
@@ -673,6 +722,7 @@ THE MAP OVER THE SCREEN (BETA)
 - A see-through map over the screen, like in Diablo 2, and the minimap is gone meanwhile. It's off until you want it: /bull map, a key of
   your own, or the settings. There you can say whether it only comes in dungeons and raids or out in the world, too, how solid it is, how
   big and how close. In a fight it fades.
+- It comes up in the middle of the screen, with you in the middle of the map. When you've locked it, it keeps your place.
 - Clicks go through it. While your mouse is on it there's a small bar at its top: drag it to move the map, turn the wheel on it to get closer
   or further away, and with Shift to make the map more or less see-through. Pull at its lower right corner for another size and shape. The
   settings can lock it, and /bull map reset puts it back into the middle.
@@ -684,6 +734,10 @@ THE MAP OVER THE SCREEN (BETA)
   Beside it players with this addon tell their group where they stand. Of all others the game at least says that they're close to you: then
   their dots are right below you.
 - Ebonhold has changed some dungeons and may change more, so a way can be wrong. It learns from every run where players really walk.
+- Herbs, ore, chests and fishing pools are on it, see there. Out in the world it also has open Demonic Portals, Gifts and Presents that
+  you haven't opened, waystones, the doors of dungeons, and where Moophisto leads you.
+- What the game's minimap shows, like the things that you're tracking and quest givers, can be on it, too. No addon gets to know where
+  those are, so the game draws them once more on top of the map. That's a beta, and it has a tick of its own.
 - On the world map there's a flat arrow for yourself instead of the game's own one, because that one gets out of shape while the mouse
   moves.
 
@@ -708,7 +762,7 @@ MOO'S ROUTES
 - Daily and weekly contracts for dungeons and raids are taken by themselves once you're inside, and only those for that very place. Ten places
   in your quest log stay free for everything else, three in a raid. When you've left a raid, what you haven't begun with goes back to the
   board, and it comes again in there. Without a call board in your Toolbelt a dungeon's are taken at a board, and those for raids only by
-  hand. The settings have a tick for each of the two.
+  hand. The settings have a tick for each of the two, and one above all of them that switches off whatever happens by itself.
 
 
 MOOVELONG
@@ -902,11 +956,12 @@ TOOLBELT
 - "From old gear" shows the gear in your bags that has an affix, whether you know it already, and what the thing brings at the auction
   house. Learning an affix destroys the item, so it always asks first, with the names of everything that would go, eight at once at most.
   What's in one of the game's equipment sets is never in the big button.
-- Four ticks save things for good: one for Ebonhold's own items, like Tormented Cloth and tomes, one for materials that contracts can ask for,
-  like linen, wool, silk, leather, ore and herbs, one for BoEs, blue or better: gear that binds when it's equipped and that nobody has equipped
-  yet, and one for good gear: upgrades, affixes of rank V that you don't know yet, and what the auction house pays three times as much for,
-  from 100 gold on. Whatever is saved is on the list "Never", with the reason next to it. Ebonhold's auto loot only knows kinds of things, so
-  it then picks up all trade goods.
+- Five ticks save things for good: one for Ebonhold's own items, like Tormented Cloth and tomes, one for materials, like linen, wool,
+  silk, leather, ore and herbs, all of them or only those that something needs, one for BoEs, blue or better: gear that binds when it's
+  equipped and that nobody has equipped yet, one for good gear: upgrades, affixes of rank V that you don't know yet, and what the auction
+  house pays three times as much for, from 100 gold on, and one for whatever you've taken out of your mail, bought from a vendor, bought
+  back or got in a trade. Whatever is saved is on the list "Never", with the reason next to it and in its tooltip, and an alt-click on it
+  lets it go. Ebonhold's auto loot only knows kinds of things, so it then picks up all trade goods.
 - For BoEs you can say from which to which item level they're saved. And if you have Enchanting, "Disenchant gear" does the same for gear
   that becomes dust instead of being sold: pick how good it may be and the item levels. It waits on a list of its own, and after a fight
   the pointer has a button for the next piece. The game wants one click of yours for each, so it can't happen all by itself.
@@ -938,6 +993,25 @@ MOO'S FARM
   The page takes them as if they were.
 - The places and chances of the rest are from the original game's database. Ebonhold may have changed some. A question mark means that nobody
   knows.
+
+
+HERBS, ORE, CHESTS AND FISHING POOLS
+
+- Every place in the world and in dungeons where one can come up, on the map over the screen, on the minimap and on the world map. Green
+  is herbs, orange is ore, blue is pools and gold is chests. A picture: somebody has seen it there. Gray with a clock: it's been gathered,
+  and that's when the next one is due.
+- What you gather is told to all players with this addon through the hidden channel, with its place, and so is what you point at with your
+  mouse, in the world or on the minimap. A place that nobody knew is only believed when two different players have found it.
+- The places and the times are from the original game's database. Most places belong to a group of which only some have one at a time, so
+  when you've gathered one, the next one can come up at another place of that group. Ebonhold may have changed some. The times get better
+  by what players see.
+- /bull nodes opens the list of what's around you, the nearest first. "Lead me from node to node" sends Moophisto to the nearest one that
+  should be there, and on to the next. Ticks say what you want to see and where, and "Only what I can gather" leaves out what's too hard
+  for your skill.
+- The game only finds one kind of thing at a time. Those that you know, like Find Herbs, Find Minerals and Find Fish, take turns by
+  themselves: every five seconds while you stand around, and the faster you move the more often. Each turn costs the global cooldown, so
+  there's none in a fight, while you cast, eat or sneak, or with an enemy in front of you. /bull track switches it off and on, and the
+  small window next to the map picks one by hand.
 
 
 MOO'S PORTALS
@@ -1095,6 +1169,23 @@ MOOPHISTO'S TRADESMAN PANEL, PROFESSIONS AND MOORANKS
 - Professions also has "Call board": what the daily profession contracts are known to ask for, how many you have, and who can make it.
 
 
+MACRO MAKER
+
+- One line for each skill. Drag it out of your spellbook (P) or pick it from a list, with your trinkets, items and things like "Start
+  attacking". Up to ten of them.
+- "All at once" uses all of them that are ready with each press, "One after the other" uses the next one with each press, and "The first
+  that fits" goes down the list. Each line can also have a word of its own: "and also", "otherwise" or "next press".
+- Who it goes to: your target, whoever your mouse is over, your focus, yourself, your pet or your target's target.
+- When: a click on the "if" opens a list of conditions, with your own stances or forms in it. They're joined with "and" and "or", and "not"
+  turns one around.
+- Below that stands in plain words what the macro does, what's wrong with it, and its text with the number of letters. The game takes 255.
+- No macro can ask whether a skill is ready, how much health somebody has or which buffs are on him. The way around it: "All at once"
+  skips what's on cooldown.
+- "Put it on my bar" makes it one of your macros, and it hangs on your mouse. When you change it later, the same button changes the one on
+  your bar. "My macros" has what you've made before and all macros of the game, "Link in chat" shares it.
+- By the Tomes, on the page Skills of a build, has a button "As a macro".
+
+
 MOO'S MEDALS
 
 - Many achievements of Ebonhold make every Soul Ash worth more, for good and for all of your characters. Here are all of them, with how much
@@ -1109,10 +1200,11 @@ GOOD TO KNOW
 - Every "Are you sure?" has a tick "Never ask this again". Your answer counts from then on, whichever button you click. The settings, on the
   page Modules, have a button that brings all questions back. Only one has no tick: a macro from somebody else with a script in it always
   asks, because it could do things that you don't want.
-- Players with this addon talk through MooHerd, a hidden chat channel that all of Moophisto's addons share. Its lines don't show up in your
-  chat. Everybody in it can read what's shared: places of call boards, and what you play: the name of your character, its class and level,
-  Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree, and what it presses in fights. That's where the list of
-  everybody's builds comes from, and what the builds here learn from. Everybody with this addon shares it, there's no tick for that.
+- Players with this addon talk through MooHerd, a hidden chat channel that all of Moophisto's addons share. Its lines don't show up in
+  your chat. Everybody in it can read what's shared: places of call boards, herbs, ore and chests that you've gathered or seen, and what
+  you play: the name of your character, its class and level, Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree,
+  and what it presses in fights. That's where the list of everybody's builds comes from, and what the builds here learn from. Everybody
+  with this addon shares it, there's no tick for that.
 - Until February an older channel, BullHerd, is used next to it, so that players with older versions see you, too. But only while you're in
   six channels or fewer, so there's always room for yours.
 - Your other addons can stay. But two addons that take Echoes get in each other's way, and so do two that buy the skill tree. When both are
@@ -1156,6 +1248,8 @@ COMMANDS
 /bull school       the guide to Ebonhold,  /bull new  asks again how well you know it
 /bull medals       the achievements that bring more ashes,  /bull medals list  the small list of them for your screen
 /bull farmalt      the build for a hero that farms
+/bull nodes        herbs, ore, chests and pools around you,  /bull track  what finds them takes turns by itself, or not
+/bull maker        the Macro Maker,  /bull macros  your macros, to share one of them in the chat
 /bull portal here  only the Demonic Portals of the zone that you're in,  /bull portal icecrown  only those of that one
 /bull bell         Moophisto's last messages
 /bull picker       the Echo picker,  /bull meter  the bars of the damage meter,  /bull dps  a clean test of your own damage

@@ -6,7 +6,7 @@ local CreateFrame = MooSize.Frame
 
 local UI, Over = BN.UI, BN.Over
 
-local WIDE, HIGH = 218, 240
+local WIDE, HIGH = 218, 310
 local window
 local kept = false                      -- its own tick has switched the map off, so it stays, or nobody could switch it on again
 
@@ -78,13 +78,36 @@ local function Build()
   end)
   UI.Tip(window.scan, "Boss scan", "A note when a boss is within 30 yards, once for each of them. Without the tick nothing of it runs any more. The settings have a list for where it should be.")
 
+  -- What the minimap would show, because that one is gone: herbs and ore, and what the game looks for. A player has asked where that button is now.
+  window.nodes = UI.Tick(window, "Herbs, ore, chests, pools", 8, -162, WIDE - 44, function(on)
+    BN.opt.overnodes = on
+    BN.Changed()
+  end)
+  UI.Tip(window.nodes, "Herbs, ore, chests and fishing pools", "Small dots: places where one can come up. Green for herbs, orange for ore, blue for pools, gold for chests. A picture: somebody has seen it there. Gray with a clock: it's been gathered, "
+    .. "and that's when the next one is due.")
+  window.more = UI.Button(window, "...", WIDE - 34, -162, 24, function() BN.OpenPage("nodes") end, "quiet", 17)
+  UI.Tip(window.more, "More about them", "Which ones are shown, a list of all around you, and Moophisto leads you from one to the next.")
+  window.track = UI.Button(window, "", 10, -184, WIDE - 20, function(self)
+    local list = BN.Tracks.Menu()
+
+    UI.Menu(self, list, nil, WIDE - 20)
+  end, "quiet", 20)
+  window.track.set = function(index) BN.Tracks.Chosen(index) end
+  window.track.icon = UI.Icon(window.track, 3, -3, 14, "OVERLAY")
+  UI.Tip(window.track, "What the game looks for", "The same list that the button at the minimap has. The game only finds one kind of thing at a time, so those that you know can take turns by themselves.")
+  window.turns = UI.Tick(window, "They take turns", 8, -208, WIDE - 20, function(on)
+    BN.opt.trackturns = on
+    BN.Changed()
+  end)
+  UI.Tip(window.turns, "They take turns", "Find Herbs, Find Minerals and Find Fish, whichever of them you know: every few seconds the next one, the more often the faster you move. Not in a fight, while you cast or eat, or with an enemy in front of you.")
+
   -- it's a beta, and says so
-  window.beta = UI.Label(window, "GameFontHighlightSmall", 10, -168, WIDE - 20)
+  window.beta = UI.Label(window, "GameFontHighlightSmall", 10, -236, WIDE - 20)
   window.beta:SetText("Still a beta: Ebonhold has changed some dungeons, so a way can be wrong. One click tells Moophisto:")
   window.beta:SetTextColor(0.75, 0.7, 0.77)
-  window.wrong = UI.Button(window, "Wrong way", 10, -212, WIDE / 2 - 12, function() BN.MapBug.Send("w") end, "quiet", 20)
+  window.wrong = UI.Button(window, "Wrong way", 10, -282, WIDE / 2 - 12, function() BN.MapBug.Send("w") end, "quiet", 20)
   UI.Tip(window.wrong, "The way is wrong here", "Click it right where the way goes wrong. Moophisto gets the dungeon, your place, the way and your last steps from this character, and nothing else.")
-  window.stutters = UI.Button(window, "It stutters", WIDE / 2 + 2, -212, WIDE / 2 - 12, function() BN.MapBug.Send("s") end, "quiet", 20)
+  window.stutters = UI.Button(window, "It stutters", WIDE / 2 + 2, -282, WIDE / 2 - 12, function() BN.MapBug.Send("s") end, "quiet", 20)
   UI.Tip(window.stutters, "The game stutters with the map", "Moophisto gets how fast your game ran in the last seconds, the dungeon and how the map is set.")
 end
 
@@ -107,6 +130,15 @@ function Over.ShowSet()
   if on then
     window.on:Set(BN.opt.over)
     window.scan:Set(BN.Aim.Here("scanwhere"))
+    window.nodes:Set(BN.opt.overnodes)
+
+    local name, icon = BN.Tracks.Now()
+    local _, all = BN.Tracks.Mine()
+
+    BN.Verbatim(window.track.label, name and BN.Speak("Looks for: %s", name) or BN.Tongue("The game looks for nothing"))
+    window.track.icon:SetTexture(icon or "Interface\\Minimap\\Tracking\\None")
+    window.turns:Set(BN.opt.trackturns and not BN.Tracks.Paused())
+    window.turns:Usable(#all > 1)
 
     for _, slider in ipairs(window.sliders) do
       slider:Refresh()

@@ -349,7 +349,7 @@ function UI.Art(parent, name, x, y, width, height, layer)
   return art
 end
 
--- Another one of the small pictures of Moophisto: 1 to 8 are in Moos.tga, four in a row, 9 to 16 in Moos2.tga, and 17 to 24 in Moos3.tga. top, low: only a part of its height, from 0 to 1
+-- Another one of the small pictures of Moophisto: 1 to 8 are in Moos.tga, four in a row, 9 to 16 in Moos2.tga, 17 to 24 in Moos3.tga, and from 25 on in Moos4.tga. top, low: only a part of its height, from 0 to 1
 function UI.MooAt(art, place, top, low)
   local sheet = floor((place - 1) / 8) + 1
   local columns, rows = 4, 2
@@ -357,7 +357,7 @@ function UI.MooAt(art, place, top, low)
 
   if art.sheet ~= sheet then
     art.sheet = sheet
-    art:SetTexture(BN.ART .. ({ "Moos", "Moos2", "Moos3" })[sheet])
+    art:SetTexture(BN.ART .. ({ "Moos", "Moos2", "Moos3", "Moos4" })[sheet])
   end
 
   art:SetTexCoord(column / columns, (column + 1) / columns, (row + (top or 0)) / rows, (row + (low or 1)) / rows)

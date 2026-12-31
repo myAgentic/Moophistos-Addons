@@ -1511,6 +1511,69 @@ function TP.TakeBack(row, done)
   end)
 end
 
+-- Takes back all of your auctions that fit, a few at a time, because each one is a question to the server. fits(row) says which ones, step(gone, all) comes after each few, and done(gone, all, why) at the
+-- end. Returns a function that stops it.
+local FEW = 10
+
+function TP.TakeAllBack(fits, step, done)
+  local gone, all, stopped = 0, nil, false
+
+  local function Next()
+    local list = {}
+
+    for at = 1, open and GetNumAuctionItems("owner") or 0 do
+      local row = ReadRow("owner", at)
+
+      if row and not row.sold and fits(row) then
+        list[#list + 1] = at
+      end
+    end
+
+    all = all or #list
+
+    if not open or stopped or not list[1] then
+      TP.AskOwn()
+
+      return done(gone, all, not open and "The auction house is closed." or nil)
+    end
+
+    local since, before, began = TP.Mark(), GetNumAuctionItems("owner"), GetTime()
+    local few, asked = min(FEW, #list), false
+
+    -- from the last one to the first, because what's behind one that's gone moves up
+    for index = #list, #list - few + 1, -1 do
+      CancelAuction(list[index])
+    end
+
+    TP.Wait(8, function()
+      if not open or GetNumAuctionItems("owner") <= before - few then
+        return true
+      elseif TP.Problem(since, "ERR_AUCTION_DATABASE_ERROR", "ERR_NOT_ENOUGH_MONEY") then
+        return false, TP.Problem(since, "ERR_AUCTION_DATABASE_ERROR", "ERR_NOT_ENOUGH_MONEY")
+      elseif not asked and GetTime() - began > 2 then
+        -- a list that doesn't get shorter by itself
+        asked = true
+        TP.AskOwn()
+      end
+    end, function(ok, why)
+      gone = gone + max(0, min(few, before - GetNumAuctionItems("owner")))
+      step(gone, all)
+
+      if not ok then
+        TP.AskOwn()
+
+        return done(gone, all, why)
+      end
+
+      TP.After(0.1, Next)
+    end)
+  end
+
+  Next()
+
+  return function() stopped = true end
+end
+
 -- how long an auction still runs, the game only knows four steps
 TP.LEFT = { "under 30 min", "under 2 hours", "under 12 hours", "over 12 hours" }
 

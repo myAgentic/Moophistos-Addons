@@ -108,8 +108,18 @@ end
 -- What goes into the bank
 
 local bulk = {}
+local which = "chars"                   -- the list that's shown: "chars", or "there" for what's in a bank already
 
 local function Put()
+  if which == "there" then
+    local ok, why = TP.StoreMatches()
+
+    -- you've seen the list, so from now on the button in One bag does it right away
+    TP.me.matchseen = true
+
+    return ok or TP.Tell(why, true)
+  end
+
   local ok, why = TP.StoreBulk(function(fine, problem, put)
     TP.Tell((put or 0) > 0 and format("%s in Moo's Piggy Bank.%s", TP.Plural(put, "thing"), fine and "" or " " .. (problem or "")) or problem or "", not fine)
   end)
@@ -121,9 +131,15 @@ end
 
 local function BuildBulk(side)
   bulk.side = side
-  UI.Label(side, "GameFontNormal", 6, -4, 460):SetText("What goes into Moo's Piggy Bank, for all of your characters")
+  bulk.which = UI.Choice(side, 0, 0, { { "chars", "Into Moo's Piggy Bank, for all of your characters", 316, "Tomes that another one still needs, Ebonhold's own items, and materials." },
+    { "there", "What's in a bank already", 176, "Everything in your bags of which some lies in your bank, the Extended bank or Moo's Piggy Bank goes to the rest of it." } }, function() return which end, function(value) which = value end)
   bulk.ticks = {}
   UI.Box(side, 0, -24, TP.WIDE, 25, 0.8)
+  bulk.ticks.match = UI.Tick(side, 6, -26, 200, "By itself at every bank", function(on)
+    TP.opt.match = on
+    TP.Turn()
+  end)
+  UI.Tip(bulk.ticks.match, "By itself at every bank", "Whenever you open a bank, everything that's ticked in this list goes to where there's some of it already.")
 
   for index, one in ipairs({ { "bulktomes", "Tomes that another one needs", 200, "Tomes that this character knows already or can't learn, as long as another one of yours could still learn them." },
     { "bulkown", "Ebonhold's own items", 150, "Tormented Cloth, Tormented Leather and everything else that only exists on Ebonhold. Not what's bound to this character." },
@@ -168,12 +184,16 @@ local function BuildBulk(side)
 end
 
 local function RefreshBulk()
-  local list, count = TP.Bulk()
+  local there = which == "there"
+  local list, count = (there and TP.Matches or TP.Bulk)()
   local busy = TP.Storing()
   local open = TP.realm.warband.open
 
+  bulk.which:Refresh()
+
   for name, tick in pairs(bulk.ticks) do
     tick:SetChecked(TP.opt[name])
+    UI.Show(tick, (name == "match") == there)
   end
 
   for _, one in ipairs(list) do
@@ -181,18 +201,20 @@ local function RefreshBulk()
   end
 
   bulk.list:Set(list)
-  bulk.none:SetText(list[1] and "" or TP.BulkBlind() and "" or "Nothing in your bags fits. As much as your quests and your queue want stays here, and so does everything that's soulbound.")
+  bulk.none:SetText(list[1] and "" or there and "Nothing in your bags has more of it in a bank. As much as your quests and your queue want stays here." or TP.BulkBlind() and ""
+    or "Nothing in your bags fits. As much as your quests and your queue want stays here, and so does everything that's soulbound.")
   -- the game doesn't list the quests below a headline that's folded up, so nobody knows what your contracts still want
   bulk.blind:SetText(TP.BulkBlind() and UI.ORANGE .. "Materials stay here for now: a headline in your quest log is folded up, so I can't see what your contracts still want.|r" or "")
-  bulk.bar:Write(busy and "On its way..." or count > 0 and TP.Plural(count, "thing") or "", busy and format("%d of %d", busy.put, busy.all) or open == false and
+  bulk.bar:Write(busy and "On its way..." or count > 0 and TP.Plural(count, "thing") or "", busy and format("%d of %d", busy.put, busy.all) or not there and open == false and
     "Your Warband bank isn't unlocked yet. Any bank has a tab for it." or count > 0 and (TP.AtBank() and "The bank is open." or TP.Owns("bank") and "Your Toolbelt's bank works from here." or
     "Go to any bank for this.") or "", "", nil)
-  bulk.go:SetText(count > 0 and format("Put %s there", TP.Number(count)) or "Nothing to put there")
-  UI.Enable(bulk.go, count > 0 and not busy and open ~= false and (TP.AtBank() or TP.Owns("bank")))
+  bulk.go:SetText(count > 0 and format(there and "Put %s away" or "Put %s there", TP.Number(count)) or there and "Nothing to put away" or "Nothing to put there")
+  UI.Enable(bulk.go, count > 0 and not busy and (there or open ~= false) and (TP.AtBank() or TP.Owns("bank")))
 end
 
--- shows that side right away: for the Toolbelt's bank, and for a walkthrough
-function TP.ShowBulk(on)
+-- shows that side right away: for the Toolbelt's bank, and for a walkthrough. list: "chars" or "there"
+function TP.ShowBulk(on, list)
+  which = list or "chars"
   TP.OpenPiggy(on and "fill" or "things")
 end
 

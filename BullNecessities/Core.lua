@@ -12,10 +12,10 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.5.11", nil
+BN.VERSION, BN.PUBLIC = "1.5.12", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "cd8d2500"
+BN.LIST = "b35d72c7"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
@@ -55,6 +55,7 @@ local DEFAULTS = {
   norun = false,                        -- Ebonhold's own small window with the Torment, ashes and shards is put away, see RunWindow.lua
   bullmark = true,                      -- a tiny green bull in all chats in front of what players with this addon write
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
+  savemats = "all",                     -- which materials that means: "all", or "needed" for those that something is known to need, see Belt.lua
   saveboard = true,                     -- and so are materials that profession contracts ask for
   typos = true,                         -- fixes them while you write in Moo Chat
   offline = "ask",                      -- a whisper to somebody who isn't online: "ask", "keep" it until he's back, or "never"
@@ -79,6 +80,7 @@ local DEFAULTS = {
   dusthigh = 0,
   dustask = true,                       -- after a fight the pointer asks for a click for the next piece
   dustmost = 3,                         -- green 2, blue 3 or purple 4 at most
+  saveyours = true,                     -- what comes by mail, from a vendor or in a trade isn't sold by itself, see Yours.lua
   savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
   autosell = false,                     -- the vendor's list gets sold by itself, with a bar and a No
   sellfull = false,                     -- only when your bags are nearly full
@@ -99,17 +101,30 @@ local DEFAULTS = {
   overshape = 1.92,                     -- how much wider than high it is
   overlock = false,                     -- nothing on it to move it or to change its size
   overnew = false,                      -- has the first look of it, which was too solid, been put away?
+  overnodes = true,                     -- herbs, ore, chests and fishing pools on it, see Nodes.lua and OverNodes.lua
+  overplaces = true,                    -- out in the world: where he leads you, portals, Gifts and Presents, waystones and the doors of dungeons, see OverPlaces.lua
+  overdots = true,                      -- and the dots of the game's own minimap while that's gone
   overbig = false,                      -- and the first size, which was small?
   sound = true,                         -- a sound when the hand goes on to the next place
   ask = false,                          -- whatever it does for you waits for your click
   resetleft = false,                    -- also after a dungeon that isn't done
+  nodes = true,                         -- what you gather and point at is remembered, and the others hear of it
+  nodeherb = true, nodeore = true, nodepool = true, nodechest = true,  -- what's shown of it
+  nodemine = true,                      -- but only what you can gather
+  nodemap = true,                       -- also on the world map
+  nodemini = true,                      -- and on the minimap
+  trackturns = true,                    -- the spells that find herbs, ore and fish take turns, see Tracks.lua
+  trackherb = true, trackore = true, trackfish = true, trackchest = true,  -- those of them that do
+  trackpace = "speed",                  -- so many seconds for each, or "speed": the more often the faster you move
   overset = true,                       -- the small window with the sliders for the map over the screen, see ViewOver.lua
   aimwhere = "level",                   -- where attacks take the nearest enemy by themselves: "off", "level" for dungeons below 80, "dungeons" or "all", see Aim.lua
   scanwhere = "level",                  -- where it looks out for bosses, see Spotter.lua
   reset = true,                         -- all instances are reset by itself once every boss of a dungeon is dead and you've left it
   -- Moo's Routes
   again = true,                         -- take a contract again until its tally is full
-  board = true,                         -- turn in and take by itself at a board
+  board = true,                         -- the main switch for the call board: without it nothing is taken, turned in or given back by itself
+  boardway = true,                      -- take and turn in what belongs to the route that's on
+  taught = 0,                           -- how often the chat has said what was taken by itself, and where one switches that off
   claim = true,                         -- turn in whatever is done, also when nothing is on
   raids = true,                         -- take the daily and weekly contracts for a raid by itself, once you're in it
   dungeons = true,                      -- and those for dungeons

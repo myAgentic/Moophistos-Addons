@@ -82,14 +82,23 @@ local function Saves(parent, x, y, width)
   local saves = {}
 
   saves.saveown = UI.Tick(parent, "Save Ebonhold's items: Tormented Cloth, leather, tomes", x, y, width, function(on) Belt.SetSave("saveown", on) end)
-  saves.saveboard = UI.Tick(parent, "Save materials for contracts: linen, wool, silk, ore", x, y - 17, width, function(on) Belt.SetSave("saveboard", on) end)
+  saves.saveboard = UI.Tick(parent, "Save materials", x, y - 17, 112, function(on) Belt.SetSave("saveboard", on) end)
+  saves.which = UI.Drop(parent, x + 114, y - 19, width - 114, { { "all", "all of them: linen, wool, ore" }, { "needed", "only what something needs" } }, function() return BN.opt.savemats end, function(value)
+    BN.opt.savemats = value
+    Belt.KeepSaved()
+    BN.Changed()
+  end, 16)
+  UI.Tip(saves.which, "Which materials", "All of them, or only those that something is known to need: a profession contract on the call board, something that's made for one, like bolts and bars, or a recipe of yours that isn't gray. "
+    .. "The others go by your rules then. The tooltip of each one says who needs it.")
   UI.Tip(saves.saveown, "Save Ebonhold's items", "What only exists on Ebonhold is never sold, whatever the rules say, and auto loot picks it up. Gear of a Torment isn't meant by that, it's sold by your rules.")
-  UI.Tip(saves.saveboard, "Save materials for contracts", "Cloth, leather, ore, herbs, meat, essences and the like, and whatever a profession contract on the call board has ever asked for. It's never sold, "
+  UI.Tip(saves.saveboard, "Save materials", "Cloth, leather, ore, herbs, meat, essences and the like, and whatever a profession contract on the call board has ever asked for. It's never sold, "
     .. "whatever the rules say, and auto loot picks it up.")
 
   function saves:Refresh()
     self.saveown:Set(BN.opt.saveown)
     self.saveboard:Set(BN.opt.saveboard)
+    self.which:Refresh()
+    self.which:Usable(BN.opt.saveboard)
   end
 
   return saves
@@ -146,7 +155,10 @@ local function BuildVendor(frame)
     BN.Changed()
   end, 16)
   UI.Tip(vendor.wait, "How long it waits for your No", "The bar at the pointer says what it's going to sell, and for how much. When it has run down, it sells. \"At once\" sells without a bar, so there's no No either.")
-  vendor.repairs = UI.Tick(left, "Repair by itself when a fight ends", 12, -170, 290, function(on) Belt.SetRule("vendorAutoRepair", on) end)
+  vendor.repairs = UI.Tick(left, "Repair after a fight", 12, -170, 132, function(on) Belt.SetRule("vendorAutoRepair", on) end)
+  vendor.saveyours = UI.Tick(left, "Save mail and purchases", 150, -170, 156, function(on) Belt.SetSave("saveyours", on) end)
+  UI.Tip(vendor.saveyours, "Save mail and purchases", "What you take out of your mail, buy from a vendor, buy back or get in a trade is never sold by itself. An alt-click on it in your bag lets it go, and when the last one is gone, so is "
+    .. "the protection.")
   vendor.saves = Saves(left, 12, -186, 294)
   vendor.saveboe = UI.Tick(left, "Save BoEs, blue or better", 12, -235, 186, function(on) Belt.SetSave("saveboe", on) end)
   UI.Tip(vendor.saveboe, "Save BoEs, blue or better", "Gear that binds when it's equipped, and that nobody has equipped yet, is never sold, whatever the rules say: you can still sell it to other players or give it to "
@@ -248,6 +260,7 @@ local function RefreshVendor()
   vendor.saves:Refresh()
   vendor.savegood:Set(BN.opt.savegood)
   vendor.saveboe:Set(BN.opt.saveboe)
+  vendor.saveyours:Set(BN.opt.saveyours)
   vendor.boes:Refresh()
   vendor.dust:Set(BN.Dust.On())
   vendor.dust:Usable(BN.Dust.Can())

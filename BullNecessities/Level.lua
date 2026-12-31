@@ -506,7 +506,7 @@ end
 local function BoardWork(dungeon)
   local waiting, can = 0, BN.CanBoard() and (IsInInstance() or not BN.Owns("callboard"))
 
-  for _, one in ipairs(BN.opt.boardtoo and Level.BoardFor(dungeon) or {}) do
+  for _, one in ipairs(BN.Does("boardtoo") and Level.BoardFor(dungeon) or {}) do
     if BN.State(one) == BN.FREE and not BN.Refused(one.questId) then
       waiting = waiting + 1
 
@@ -521,7 +521,7 @@ end
 
 -- Turns in what is done, whatever comes next. Returns how many are waiting for a board.
 local function TurnIn()
-  local list = on and BN.opt.boardtoo and BN.Finished() or {}
+  local list = on and BN.Does("boardtoo") and BN.Finished() or {}
 
   for _, one in ipairs(list) do
     if BN.CanBoard() then

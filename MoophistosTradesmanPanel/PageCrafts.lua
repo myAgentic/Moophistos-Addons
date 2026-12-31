@@ -140,6 +140,18 @@ local function AddIt()
   end
 end
 
+-- the same, and then it shows what to do for it
+local function StepByStep()
+  AddIt()
+
+  if view.chosen and not view.chosen.recipe.other then
+    TP.opt.queueview = "steps"
+    shown = "queue"
+    TP.QueueOpened()
+    TP.Changed()
+  end
+end
+
 -- The big button always does what comes next with the recipe that's picked: get the materials, make it, or put it into the queue as long as something is missing. Returns which of them, and its words.
 local function Step(one)
   local recipe, state, count = one.recipe, one.state, Amount()
@@ -157,7 +169,7 @@ local function Step(one)
     return "craft", format("Craft %d", state.can)
   end
 
-  return "add", "Add to the queue"
+  return "steps", "Show me the steps"
 end
 
 local function GrabIt()
@@ -432,6 +444,103 @@ end
 
 -- The queue
 
+-- What one of the steps says, and what stands at its right
+local KINDS = { fetch = "Take", mail = "Collect", buy = "Buy", make = "Make" }
+
+local function StepWords(step)
+  local count = step.kind == "make" and step.id and step.count * step.recipe.low or step.count
+  local name = step.id and TP.Colored(step.name, select(2, TP.Thing(tostring(step.id)))) or step.name
+
+  if step.kind == "make" and not step.id then
+    return format("Do %s%s", name, step.count > 1 and " x" .. step.count or "")
+  end
+
+  return format("%s %d %s", KINDS[step.kind], count, name)
+end
+
+local function StepSide(step)
+  if step.kind == "fetch" then
+    return UI.ORANGE .. "your banks|r"
+  elseif step.kind == "mail" then
+    return UI.GREEN .. "your mailbox|r"
+  elseif step.kind == "buy" then
+    return step.price and (step.vendor and UI.GREY .. "vendor |r" or "") .. TP.Money(step.price * step.count) or UI.GREY .. "no price yet|r"
+  end
+
+  local wait, can = TP.Cooldown(step.recipe.spell), TP.RecipeState(step.recipe).can
+
+  return wait and UI.GREY .. TP.Until(wait) .. "|r" or can >= step.count and UI.GREEN .. "ready|r" or UI.GREY .. TP.Trade(step.recipe.trade).title .. "|r"
+end
+
+-- why it's this step and not another one, and what a click does
+local function StepTip(step)
+  local why, words = step.why, {}
+
+  local function Say(text, ...)
+    words[#words + 1] = select("#", ...) > 0 and format(text, ...) or text
+  end
+
+  if step.kind == "fetch" then
+    Say("It's in your bank, your Extended bank or Moo's Piggy Bank. The button \"Grab materials\" gets all of it.")
+  elseif step.kind == "mail" then
+    Say("You've bought it already. It waits in your mailbox.")
+  elseif step.kind == "make" then
+    Say("Out of %s.", TP.PartsWords(step.recipe, step.count))
+  elseif step.vendor then
+    Say("Vendors for trade goods have it, %s each.", TP.Coins(step.price))
+  elseif step.price then
+    Say("About %s each at the auction house.", TP.Coins(step.price))
+  else
+    Say("I don't know a price for it yet. At the auction house the big button finds out.")
+  end
+
+  if step.goal then
+    Say("That's what's in your queue.")
+  elseif step.kind == "make" and (step.own or 0) > 0 and not why then
+    Say("You have everything for it, so there's nothing to buy.")
+  elseif why and why.pick then
+    Say(why.pick == "buy" and "You want to buy it." or "You want to make it yourself.")
+  elseif why and why.made and why.price and why.cost then
+    Say("Buying %s would cost %s, making it %s.", why.count > 1 and "those " .. why.count or "it", TP.Coins(why.price * why.count), TP.Coins(why.cost * why.count))
+  elseif why and why.made then
+    Say("Nobody sells it right now, as far as I know.")
+  elseif why and why.other and why.cost and why.price then
+    Say("Making it yourself would cost %s, so buying it is cheaper.", TP.Coins(why.cost * why.count))
+  end
+
+  Say(step.kind == "buy" and not step.vendor and "\nClick: show it at the auction house." or step.kind == "make" and "\nClick: make it now." or "")
+
+  if why and why.pick then
+    Say("Right-click: whatever is cheaper.")
+  elseif step.kind == "make" and not step.goal then
+    Say("Right-click: rather buy it.")
+  elseif why and why.other then
+    Say("Right-click: rather make it.")
+  end
+
+  return table.concat(words, "\n")
+end
+
+local function StepClick(step, which)
+  if which == "RightButton" then
+    if step.goal or step.kind ~= "make" and step.kind ~= "buy" then
+      return
+    elseif TP.PlanPicked(step.id) then
+      TP.PlanPick(step.id, nil)
+    elseif step.kind == "make" then
+      TP.PlanPick(step.id, "buy")
+    elseif step.why and step.why.other then
+      TP.PlanPick(step.id, "make")
+    end
+  elseif step.kind == "make" then
+    Told(TP.CraftThis(step.recipe, step.count))
+  elseif step.kind == "fetch" then
+    Told(TP.FetchForQueue())
+  elseif step.kind == "buy" and not step.vendor then
+    TP.BuyThis(step.name)
+  end
+end
+
 local function BuildQueue(page)
   local frame = CreateFrame("Frame", nil, page)
 
@@ -461,11 +570,38 @@ local function BuildQueue(page)
   end)
   view.empty = UI.Label(left, "GameFontHighlightSmall", 30, -90, 236, "CENTER")
 
+  -- the steps one after the other, or all materials in one list
+  view.how = UI.Choice(frame, 340, 0, { { "steps", "Steps", 50, "What to do for it, one after the other: what to take out of your banks, what to buy, and what to make first." }, { "mats", "Materials", 66,
+    "Everything that the queue needs, in one list." } }, function() return TP.opt.queueview end, function(value) TP.opt.queueview = value end)
+  view.self = UI.Tick(frame, 472, 2, 180, "Make parts myself", function(on)
+    TP.opt.makeparts = on
+    TP.Turn()
+  end)
+  UI.Tip(view.self, "Make parts myself", "When a part is missing that you can make, like a bar, a bolt or an ink, it looks for the materials for that in your bags and banks first. When there aren't any, it takes what's cheaper at the "
+    .. "auction house: the part, or what it's made of. Without the tick, parts are only bought. A right-click on a step decides it for that thing alone.")
+  view.nexts = CreateFrame("Frame", nil, right)
+  view.nexts:SetAllPoints()
+  UI.Label(view.nexts, "GameFontNormalSmall", 46, -7, 200):SetText("What to do")
+  view.steps = UI.List(view.nexts, 1, -23, TP.WIDE - 306, 11, 21, { { 46, 218 }, { 262, 96, "RIGHT" } }, function(row, step)
+    if not row.at then
+      row.at = UI.Label(row, "GameFontHighlightSmall", 4, -5, 18, "RIGHT")
+      row.icon:ClearAllPoints()
+      row.icon:SetPoint("TOPLEFT", 26, -2)
+    end
+
+    row.at:SetText((step.now and UI.GOLD or UI.GREY) .. step.at .. "|r")
+    row.icon:SetTexture(step.kind == "make" and Picture(step.recipe) or TP.Icon(step.id))
+    row.text[1]:SetText(StepWords(step))
+    row.text[2]:SetText(StepSide(step))
+  end, StepClick)
+  view.all = CreateFrame("Frame", nil, right)
+  view.all:SetAllPoints()
+
   for _, one in ipairs({ { "Material", 26, 130 }, { "Need", 156, 46, "RIGHT" }, { "Bags", 206, 46, "RIGHT" }, { "Banks", 256, 46, "RIGHT" }, { "Missing", 306, 52, "RIGHT" } }) do
-    UI.Label(right, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+    UI.Label(view.all, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
   end
 
-  view.mats = UI.List(right, 1, -23, TP.WIDE - 306, 11, 21, { { 26, 134 }, { 156, 46, "RIGHT" }, { 206, 46, "RIGHT" }, { 256, 46, "RIGHT" }, { 306, 52, "RIGHT" } }, function(row, one)
+  view.mats = UI.List(view.all, 1, -23, TP.WIDE - 306, 11, 21, { { 26, 134 }, { 156, 46, "RIGHT" }, { 206, 46, "RIGHT" }, { 256, 46, "RIGHT" }, { 306, 52, "RIGHT" } }, function(row, one)
     row.icon:SetTexture(TP.Icon(one.id))
     row.text[1]:SetText(TP.Colored(one.name, select(2, TP.Thing(tostring(one.id)))))
     row.text[2]:SetText(one.need)
@@ -487,7 +623,7 @@ local function BuildQueue(page)
   end)
 
   view.fetch = UI.Quiet(UI.Push(frame, "Get it from my banks", 0, -294, 160, function() Told(TP.FetchForQueue()) end))
-  UI.Tip(view.fetch, "Get it from my banks", "Takes what the queue needs out of your bank, the Extended bank and Moo's Piggy Bank. At any bank, or from anywhere with the Toolbelt's one. The bank "
+  UI.Tip(view.fetch, "Get it from my banks", "Takes what the queue needs out of your bank, the Extended bank and Moo's Piggy Bank, also ore for bars and the like. At any bank, or from anywhere with the Toolbelt's one. The bank "
     .. "closes again after that.")
   view.lasso = UI.Quiet(UI.Push(frame, "Lasso what's missing", 166, -294, 150, function()
     local count = TP.LassoForQueue()
@@ -504,11 +640,12 @@ local function BuildQueue(page)
 end
 
 local function RefreshQueue()
-  local queue, needs = TP.Queue(), TP.QueueNeeds()
-  local get, missing, sum, unknown = 0, 0, 0, false
+  local queue, needs, plan = TP.Queue(), TP.QueueNeeds(), TP.QueuePlan()
+  local get, missing, sum, unknown = 0, #plan.buy, plan.cost, plan.unknown
   local making, one, count = TP.Making(), TP.QueueReady()
   local waits                           -- the time until something that has all of its materials can be made again
   local way                             -- how to get something that's missing without buying it
+  local buys = TP.Basket.Now(true)      -- something for the queue is just being bought
 
   for _, need in ipairs(needs) do
     -- "make it out of 20 Eternal Life" is better than buying it
@@ -519,9 +656,6 @@ local function RefreshQueue()
       way = way or steps and format("Right-click %s: you can make it out of %d %s.", need.name, many, TP.Thing(tostring(from)) or "?") or nil
     end
 
-    get, missing = get + need.get, missing + need.missing
-    sum = sum + need.missing * (need.price or 0)
-    unknown = unknown or need.missing > 0 and not need.price
     need.tipTitle = need.name
     need.tip = format("%s%s", need.missing > 0 and (need.vendor and format("Vendors have it for %s each.\n\n", TP.Coins(need.price)) or need.price and format("The missing ones cost about %s.\n\n",
       TP.Coins(need.price * need.missing)) or "") or "", "Click: show it at the auction house." .. (steps and format("\nRight-click: make it out of %d %s that you have%s.", many, TP.Thing(tostring(from)) or "?", #steps > 1 and format(", in %d steps",
@@ -537,8 +671,29 @@ local function RefreshQueue()
     waits = waits or job.state.can > 0 and wait or nil
   end
 
+  for _, count_ in pairs(plan.fetch) do
+    get = get + count_
+  end
+
+  local reach = get > 0 and TP.BanksInReach()
+
+  -- nothing can be made yet, but your banks have some of it
+  view.grabs = not making and not one and reach and not TP.CraftAgain() or false
+  -- and when there isn't anything of it there either, it's about the auction house
+  view.buys = not making and not one and not reach and not TP.CraftAgain() and (buys ~= nil or #TP.PlanWants() > 0 and (TP.AtAuction() or TP.Owns("auction"))) or false
+
+  for index, step in ipairs(plan.steps) do
+    step.at, step.tipTitle, step.tip = index, step.kind == "make" and step.recipe.name or step.name, StepTip(step)
+    step.now = one and step.kind == "make" and step.recipe == one.recipe or view.grabs and step.kind == "fetch" or view.buys and step.kind == "buy" and not step.vendor or false
+  end
+
   view.todo:Set(queue)
   view.mats:Set(needs)
+  view.steps:Set(plan.steps)
+  view.how:Refresh()
+  view.self:SetChecked(TP.opt.makeparts)
+  UI.Show(view.nexts, TP.opt.queueview ~= "mats")
+  UI.Show(view.all, TP.opt.queueview == "mats")
   view.empty:SetText(queue[1] and "" or "The queue is empty. Pick a recipe and press \"Add to the queue\", or right-click it.")
   UI.Enable(view.fetch, get > 0 and not TP.Fetching() and (TP.AtBank() or TP.Owns("bank")))
   UI.Enable(view.lasso, missing > 0)
@@ -548,19 +703,17 @@ local function RefreshQueue()
   UI.Show(view.count, false)
   UI.Show(view.times, false)
 
-  local reach = get > 0 and TP.BanksInReach()
-
-  view.grabs = false
-
   if making then
     Busy(making)
+  elseif view.buys then
+    view.bar:Write(buys and "For your queue" or "Materials are missing", buys and buys.note or format("Buying them costs about %s%s.", TP.Coins(sum), unknown and " and more" or ""), "", nil)
+    view.main:SetText(buys and buys.words or TP.AtAuction() and "Buy what's missing" or "Auction house")
+    UI.Enable(view.main, not buys or buys.can)
   else
     view.bar:Write(one and format("%s%s", one.recipe.name, count > 1 and " x" .. count or "") or waits and format("Ready again in %s", TP.Until(waits)) or queue[1] and "Materials are missing" or "Nothing to make", one and TP.Trade(one.recipe.trade).title
       .. (one.recipe.item and "" or ". Click the item that it goes onto.") or reach and "Some of them are in your banks." or get > 0 and
-      "Some of them are in your banks. Go to any bank." or way or missing > 0 and (sum > 0 and format("Buying them costs about %s%s.", TP.Coins(sum), unknown and " and more" or "") or "Nobody knows yet what they cost.") or "", "", one
+      "Some of them are in your banks. Go to any bank." or not TP.opt.makeparts and way or missing > 0 and (sum > 0 and format("Buying them costs about %s%s.", TP.Coins(sum), unknown and " and more" or "") or "Nobody knows yet what they cost.") or "", "", one
       and Picture(one.recipe) or nil)
-    -- nothing can be made yet, but your banks have some of it
-    view.grabs = not one and reach and not TP.CraftAgain() or false
     view.main:SetText(TP.CraftAgain() and "Click once more" or view.grabs and (TP.Fetching() and "Getting them..." or "Grab materials") or "Craft next")
     -- reading that waits for a click of its own isn't in the way
     UI.Enable(view.main, view.grabs and not TP.Fetching() or one and (not TP.ReadingTrades() or TP.ReadingTrades().more))
@@ -613,6 +766,8 @@ local function Build(page)
         CraftIt()
       elseif step == "grab" then
         GrabIt()
+      elseif step == "steps" then
+        StepByStep()
       else
         AddIt()
       end
@@ -626,6 +781,8 @@ local function Build(page)
       TP.StopCrafting()
     elseif view.grabs then
       Told(TP.FetchForQueue())
+    elseif view.buys then
+      Told(TP.Basket.Craft())
     else
       Told(TP.CraftNext())
     end
@@ -717,6 +874,7 @@ TP.Page({
       view.input:ClearFocus()
     end
 
+    TP.Basket.Leave()
     TP.QueueClosed()
   end,
   parts = function()

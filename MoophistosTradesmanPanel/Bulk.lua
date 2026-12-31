@@ -1,5 +1,6 @@
 -- The Warband bank as the store for everything that your characters share: tomes that this one doesn't need any more and another one does, Ebonhold's
 -- own items, and materials for the call board's profession contracts. What would go there is shown first, and it can go by itself when a bank opens.
+-- And whatever of your things lies in one of the three banks already: one click sends the rest of it there (a player's wish).
 
 local _, TP = ...
 
@@ -10,10 +11,12 @@ local THEIRS = 56807                    -- the numbers of the game's own items e
 -- the kinds of trade goods that are materials. The others are bombs, parts and the like.
 local MATERIAL = { Cloth = true, Leather = true, ["Metal & Stone"] = true, Meat = true, Herb = true, Elemental = true, Enchanting = true, Jewelcrafting = true, Materials = true, Other = true }
 local INTO = 255                        -- stands for the first free place in the store that's shown
-local WARBAND = 1
 local PATIENCE = 4                      -- seconds until something that should have gone counts as stuck
-local STUCK = 3                         -- so many things in a row that didn't go: then it isn't tried any longer
-local FULL = "Moo's Piggy Bank didn't take all of it. It's full, or some of these things can't go there."
+local STUCK = 3                         -- so many things in a row that didn't go: then that bank isn't tried any longer
+local STORE = { extended = 0, warband = 1 } -- the two that are Ebonhold's, by the server's numbers. The third one is the game's own.
+local PLACES = { "bank", "extended", "warband" }
+local HEARTH = 6948                     -- nobody wants that one to go
+local NAMES = { bank = "Your bank", extended = "The Extended bank", warband = "Moo's Piggy Bank" }
 
 local goods                             -- what trade goods are called in this language
 
@@ -44,8 +47,8 @@ local function Needed()
     end
   end
 
-  for _, one in ipairs(TP.QueueNeeds()) do
-    needed[one.id] = (needed[one.id] or 0) + one.need
+  for id, count in pairs(TP.QueueUses()) do
+    needed[id] = (needed[id] or 0) + count
   end
 
   return needed, folded
@@ -161,6 +164,81 @@ function TP.Bulk()
   return list, going
 end
 
+local matches, matching, matchAt = nil, 0, nil
+
+-- What's in a bank already: the same kind of list, with to = where most of it lies, there = how many lie there, and the words for it. What a quest or the queue wants stays here, and so does what you've
+-- taken the tick off for. Without an open bank it goes by what was in them the last time.
+function TP.Matches()
+  if matches and matchAt == TP.turn .. GetTime() then
+    return matches, matching
+  end
+
+  local needed, folded = Needed()
+  local there, byKey = {}, {}
+
+  matches, matching, matchAt = {}, 0, TP.turn .. GetTime()
+
+  for _, stack in ipairs(TP.AtBank() and (TP.BankStacks()) or TP.LastSeen()) do
+    local lies = there[stack.key] or {}
+
+    there[stack.key] = lies
+    lies[stack.place] = (lies[stack.place] or 0) + (stack.count or 1)
+  end
+
+  for bag = 0, 4 do
+    for slot = 1, GetContainerNumSlots(bag) or 0 do
+      local link = GetContainerItemLink(bag, slot)
+      local key = link and TP.Key(link)
+      local lies = key and there[key]
+
+      if lies then
+        local id, look = TP.Id(key), TP.Look(bag, slot)
+        local count = select(2, GetContainerItemInfo(bag, slot)) or 1
+        local to
+
+        for _, place in ipairs(PLACES) do
+          if lies[place] and (place ~= "warband" or not look.bound and TP.realm.warband.open ~= false) and (not to or lies[place] > lies[to]) then
+            to = place
+          end
+        end
+
+        if not to or id == HEARTH or look.quest or look.conjured or folded and Material(id) then
+          to = nil
+        elseif (needed[id] or 0) > 0 then
+          needed[id] = needed[id] - count
+        else
+          local one = byKey[key .. to]
+
+          if not one then
+            local name, _, quality = GetItemInfo(link)
+
+            one = { key = key, id = id, name = name or "?", quality = quality or 1, count = 0, to = to, there = lies[to], stays = TP.me.stays[id] and true or false, places = {},
+              words = format("%s, %s there already", TP.PlaceName(to), TP.Number(lies[to])) }
+            byKey[key .. to] = one
+            matches[#matches + 1] = one
+          end
+
+          one.count = one.count + count
+          one.places[#one.places + 1] = { bag, slot, count }
+          matching = matching + (one.stays and 0 or count)
+        end
+      end
+    end
+  end
+
+  table.sort(matches, function(a, b)
+    if a.to ~= b.to then
+      return a.to < b.to
+    elseif a.name ~= b.name then
+      return a.name < b.name
+    end
+
+    return a.key < b.key
+  end)
+
+  return matches, matching
+end
+
 function TP.BulkStays(id, on)
   TP.me.stays[id] = on and true or nil
   TP.Turn()
@@ -169,7 +247,7 @@ end
 
 -- Putting it there
 
-local job                               -- { left = { { bag, slot, id, count }, ... }, at, now, put, stuck, back }
+local job                               -- { left = { { bag, slot, id, count, to }, ... }, at, now, put, into = { [place] = how many }, stuck, failed, refused, back }
 
 function TP.Storing()
   return job and { put = job.put, all = job.all } or nil
@@ -182,11 +260,11 @@ local function Finish(ok, why)
 
   if one then
     -- the window of Ebonhold's bank shows the store that it showed before
-    if one.before and one.before ~= WARBAND and TP.AtBank() then
+    if one.before and one.before ~= TP.ShownStore() and TP.AtBank() then
       _G.ExtBankMove(240, one.before, 0, 0, 0)
     end
 
-    one.back(ok, why, one.put)
+    one.back(ok, why, one.put, one.into)
     TP.Turn()
     TP.Changed()
   end
@@ -202,135 +280,219 @@ local function Here(one)
   return select(2, GetContainerItemInfo(one.bag, one.slot)) or 1
 end
 
+-- looks what has become of the one that's on its way
+local function Check(now)
+  local count = Here(now)
+
+  if count < now.count then
+    job.put, job.stuck = job.put + now.count - count, 0
+    job.into[now.to] = (job.into[now.to] or 0) + now.count - count
+    now.count, job.now = count, nil
+
+    -- a part of the stack has filled up another one. The rest goes, too.
+    if count > 0 then
+      table.insert(job.left, 1, now)
+    end
+  elseif GetTime() - job.at > PATIENCE then
+    job.now, job.stuck, job.failed, job.refused = nil, job.stuck + 1, job.failed + 1, now.to
+
+    -- that one doesn't take any more, but another one may
+    for index = job.stuck >= STUCK and #job.left or 0, 1, -1 do
+      if job.left[index].to == now.to then
+        table.remove(job.left, index)
+      end
+    end
+  end
+end
+
 local function Go()
   if not job then
     return
   elseif not TP.AtBank() then
     return Finish(false, "The bank has closed.")
-  elseif TP.ShownStore() ~= WARBAND then
-    -- the server hasn't shown it yet
-    if GetTime() - job.began > PATIENCE then
-      return Finish(false, "The bank didn't open.")
-    end
-
-    TP.After(0.2, Go)
-    return
   end
 
-  local now = job.now
-
-  if now then
-    local count = Here(now)
-
-    if count < now.count then
-      job.put, job.stuck = job.put + now.count - count, 0
-      now.count = count
-      job.now = nil
-
-      -- a part of the stack has filled up another one. The rest goes, too.
-      if count > 0 then
-        table.insert(job.left, 1, now)
-      end
-    elseif GetTime() - job.at > PATIENCE then
-      job.now, job.stuck, job.failed = nil, job.stuck + 1, job.failed + 1
-
-      if job.stuck >= STUCK then
-        return Finish(false, FULL)
-      end
-    end
+  if job.now then
+    Check(job.now)
   end
 
   if not job.now then
-    local one = table.remove(job.left, 1)
-
     -- what isn't there any more is skipped
-    while one and Here(one) == 0 do
-      one = table.remove(job.left, 1)
+    while job.left[1] and Here(job.left[1]) == 0 do
+      table.remove(job.left, 1)
     end
+
+    local one = job.left[1]
 
     if not one then
-      return Finish(job.failed == 0, job.failed > 0 and FULL or nil)
+      return Finish(job.failed == 0, job.failed > 0 and format("%s didn't take all of it. It's full, or some of these things can't go there.", NAMES[job.refused]) or nil)
     end
 
-    one.count = Here(one)
-    job.now, job.at = one, GetTime()
-    _G.ExtBankMove(one.bag, one.slot, INTO, 0, 0)
+    local store = STORE[one.to]
+
+    if store and TP.ShownStore() ~= store then
+      -- the server only takes things into the store that it shows, and it hasn't shown this one yet
+      if job.asked ~= store then
+        job.asked, job.began = store, GetTime()
+        _G.ExtBankMove(240, store, 0, 0, 0)
+      elseif GetTime() - job.began > PATIENCE then
+        return Finish(false, "The bank didn't open.")
+      end
+    else
+      job.stuck = job.last == one.to and job.stuck or 0
+      job.last, job.asked = one.to, nil
+      table.remove(job.left, 1)
+      one.count = Here(one)
+      job.now, job.at = one, GetTime()
+
+      if store then
+        _G.ExtBankMove(one.bag, one.slot, INTO, 0, 0)
+      else
+        UseContainerItem(one.bag, one.slot)
+      end
+    end
   end
 
   TP.After(0.2, Go)
 end
 
-local function Start(back)
-  local left, all = {}, 0
+local function Start(lists, back)
+  local left, all, taken = {}, 0, {}
 
-  for _, one in ipairs((TP.Bulk())) do
-    for _, place in ipairs(one.stays and {} or one.places) do
-      left[#left + 1], all = { bag = place[1], slot = place[2], id = one.id, count = place[3] }, all + place[3]
+  for _, rows in ipairs(lists) do
+    for _, one in ipairs(rows) do
+      for _, place in ipairs(one.stays and {} or one.places) do
+        local spot = place[1] .. ":" .. place[2]
+
+        if not taken[spot] then
+          taken[spot] = true
+          left[#left + 1], all = { bag = place[1], slot = place[2], id = one.id, count = place[3], to = one.to or "warband" }, all + place[3]
+        end
+      end
     end
   end
 
   if not left[1] then
-    return back(true, nil, 0)
+    return back(true, nil, 0, {})
   end
 
-  local before = TP.ShownStore()
-
-  job = { left = left, all = all, put = 0, stuck = 0, failed = 0, began = GetTime(), before = before, back = back }
-
-  if before ~= WARBAND then
-    _G.ExtBankMove(240, WARBAND, 0, 0, 0)
-  end
-
+  job = { left = left, all = all, put = 0, into = {}, stuck = 0, failed = 0, before = TP.ShownStore(), back = back }
   Go()
   TP.Changed()
 end
+
+local BUSY = "One moment, something is already on its way."
+local LOCKED = "Your Warband bank isn't unlocked yet. Any bank has a tab for it."
 
 -- Puts everything on the list into the Warband bank, at a bank or with the Toolbelt's one. done(ok, why, how many). Returns false and why not.
 function TP.StoreBulk(done)
   local _, count = TP.Bulk()
 
   if job or TP.Fetching() or TP.Sorting() then
-    return false, "One moment, something is already on its way."
+    return false, BUSY
   elseif count == 0 then
     return false, "There's nothing to put there."
   elseif not TP.HasWarband() or TP.realm.warband.open == false then
-    return false, "Your Warband bank isn't unlocked yet. Any bank has a tab for it."
+    return false, LOCKED
   end
 
-  return TP.AtTheBank(Start, done)
+  return TP.AtTheBank(function(back) Start({ (TP.Bulk()) }, back) end, done)
+end
+
+-- what went where, in words
+local function Told(into)
+  local words = {}
+
+  for _, place in ipairs(PLACES) do
+    if (into[place] or 0) > 0 then
+      words[#words + 1] = format("%s into %s", TP.Number(into[place]), place == "warband" and NAMES[place] or place == "bank" and "your bank" or "the Extended bank")
+    end
+  end
+
+  return table.concat(words, ", ")
+end
+
+-- have all of the banks told what's in them?
+local function Known()
+  local _, told = TP.BankStacks()
+
+  return not TP.HasWarband() or told.extended and told.warband
+end
+
+-- run() as soon as they have and no gold is moving, or closed() when the bank closes before that
+local function WhenKnown(run, closed, tries)
+  if not TP.AtBank() then
+    return closed and closed()
+  elseif (TP.GoldMoves() or not Known()) and (tries or 0) < 12 then
+    return TP.After(0.4, function() WhenKnown(run, closed, (tries or 0) + 1) end)
+  end
+
+  run()
+end
+
+-- Sends everything that's in a bank already to the rest of it, at a bank that stays open, or with the Toolbelt's one. Returns false and why not.
+function TP.StoreMatches()
+  local _, count = TP.Matches()
+
+  local function Say(ok, why, put, into)
+    if (put or 0) > 0 then
+      TP.Tell(format("Put away: %s.%s", Told(into), ok and "" or " " .. (why or "")), not ok)
+    else
+      TP.Tell(why or "There's nothing to put away.", not ok)
+    end
+  end
+
+  if job or TP.Fetching() or TP.Sorting() then
+    return false, BUSY
+  elseif count == 0 then
+    return false, "Nothing in your bags has more of it in a bank."
+  elseif TP.AtBank() then
+    Start({ (TP.Matches()) }, Say)
+    return true
+  end
+
+  return TP.AtTheBank(function(back)
+    WhenKnown(function() Start({ (TP.Matches()) }, back) end, function() back(false, "The bank has closed.") end)
+  end, Say)
 end
 
 -- by itself, as soon as you open a bank, and after the gold has moved
-local function ByItself(tries)
-  if not TP.AtBank() or job or TP.Fetching() or not TP.opt.bulk or TP.realm.warband.open == false or not TP.HasWarband() then
-    return
-  elseif (TP.GoldMoves() or TP.ShownStore() == nil) and tries < 12 then
-    return TP.After(0.5, function() ByItself(tries + 1) end)
-  end
+local function ByItself()
+  WhenKnown(function()
+    local lists = {}
 
-  local _, count = TP.Bulk()
+    if job or TP.Fetching() then
+      return
+    end
 
-  if count > 0 then
-    Start(function(ok, why, put)
+    if TP.opt.bulk and TP.HasWarband() and TP.realm.warband.open ~= false then
+      lists[1] = TP.Bulk()
+    end
+
+    if TP.opt.match then
+      lists[#lists + 1] = TP.Matches()
+    end
+
+    Start(lists, function(ok, why, put, into)
       if (put or 0) > 0 then
-        TP.Tell(format("%s went into Moo's Piggy Bank.", TP.Plural(put, "thing")))
+        TP.Tell(format("Put away: %s.", Told(into)))
       elseif not ok then
         TP.Tell(why, true)
       end
     end)
-  end
+  end)
 end
 
 -- what goes there by itself, right now
 function TP.BulkNow()
-  if TP.opt.bulk and TP.AtBank() then
-    ByItself(0)
+  if (TP.opt.bulk or TP.opt.match) and TP.AtBank() then
+    ByItself()
   end
 end
 
 TP.On("BANKFRAME_OPENED", function()
-  if TP.opt.bulk then
-    TP.After(1.4, function() ByItself(0) end)
+  if TP.opt.bulk or TP.opt.match then
+    TP.After(1.4, ByItself)
   end
 end)
 

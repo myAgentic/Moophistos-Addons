@@ -967,7 +967,10 @@ local HELP = {
   { "reset", "puts the pointer back into the middle" },
   { "instances", "resets all instances, as soon as everybody is out of them" },
   { "picker", "the Echo picker in a small window" },
+  { "maker", "the Macro Maker: puts macros together out of your skills, without typing" },
   { "macros", "your macros, to share one of them in the chat" },
+  { "nodes", "herbs, ore, chests and fishing pools around you, and Moophisto leads you from one to the next" },
+  { "track", "Find Herbs, Find Minerals and Find Fish take turns by themselves, or stop doing that" },
   { "meter", "shows the bars of the damage meter, or hides them" },
   { "dps", "a clean test of your own damage, for a minute" },
   { "reports", "what you've reported about the map over the screen, ready to copy" },
@@ -1052,6 +1055,14 @@ local COMMANDS = {
   all = function() BN.SetOverview(not BN.opt.overview) end,
   chat = function(name) BN.ToggleChat(name ~= "" and name or nil) end,
   macros = function() BN.Macros.Pick() end,
+  maker = function() BN.OpenPage("maker") end,
+  nodes = function() BN.OpenPage("nodes") end,
+  herbs = function() BN.OpenPage("nodes") end,
+  ore = function() BN.OpenPage("nodes") end,
+  track = function()
+    BN.Tracks.Chosen(-1)
+    BN.Say(BN.opt.trackturns and "Whatever finds herbs, ore or fish takes turns by itself now." or "What the minimap looks for stays the way you set it.")
+  end,
   macro = function() BN.Macros.Pick() end,
   debug = function() BN.ToggleDebug() end,
   bell = function(word) BN.Bell.Open(lower(word or "")) end,
@@ -1061,7 +1072,7 @@ local COMMANDS = {
     local off, lasting = {}, false
 
     if BN.Mode() then
-      off[#off + 1] = BN.Mode() == "routes" and "Moo's Routes" or BN.Mode() == "farm" and "Moo's Farm" or BN.Mode() == "frost" and "Frostveil Finder" or BN.Mode() == "portal" and "Moo's Portals" or BN.Mode() == "lead" and "the way" or "Moovelong"
+      off[#off + 1] = BN.Mode() == "routes" and "Moo's Routes" or BN.Mode() == "farm" and "Moo's Farm" or BN.Mode() == "frost" and "Frostveil Finder" or BN.Mode() == "portal" and "Moo's Portals" or BN.Mode() == "nodes" and "the nodes" or BN.Mode() == "lead" and "the way" or "Moovelong"
     end
 
     if BN.Swap.On() then

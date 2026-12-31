@@ -45,7 +45,7 @@ local function Things()
       list[#list + 1] = { id = one.id, name = one.name, need = one.goal }
     end
   elseif kind == "queue" then
-    for _, one in ipairs(TP.QueueNeeds()) do
+    for _, one in ipairs(TP.QueueStuff()) do
       list[#list + 1] = { id = one.id, name = one.name, need = one.need }
     end
   else
@@ -235,7 +235,7 @@ function TP.RefreshReagents(bar, main)
     UI.Show(button, one)
 
     if one then
-      local many = one.key == "track" and #TP.TrackList() or one.key == "queue" and #TP.QueueNeeds() or #one.things
+      local many = one.key == "track" and #TP.TrackList() or one.key == "queue" and #TP.QueueStuff() or #one.things
 
       button.key = one.key
       button.icon:SetTexture("Interface\\Icons\\" .. one.icon)

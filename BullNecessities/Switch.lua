@@ -9,19 +9,23 @@ BN.Switch = Switch
 
 -- what the ticks in the settings belong to: with its module off none of them does anything
 local OF = {
-  board = "routes", claim = "routes", raids = "routes", dungeons = "routes", other = "routes", once = "routes", again = "routes", outgrown = "routes",
+  board = "routes", boardway = "routes", claim = "routes", raids = "routes", dungeons = "routes", other = "routes", once = "routes", again = "routes", outgrown = "routes",
   take = "level", travel = "level", home = "level", find = "level", pause = "level", boardtoo = "level", giveup = "level", quests = "level", ward = "level",
   outdoors = "level", grace = "tomes", keep = "tomes", tree = "tree",
   echoes = "tomes", talents = "tomes", swap = "tomes", tomes = "tomes", locks = "tomes", banish = "tomes", special = "tomes", tips = "tomes", got = "tomes", dice = "tomes", tally = "tomes",
   ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",
   ownash = "tree", ownprestige = "tree",
   autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt", ownboard = "belt",
-  portaltrip = "portal", portalmap = "portal",
+  portaltrip = "portal", portalmap = "portal", nodes = "farm", nodemap = "farm", nodemini = "farm", trackturns = "farm",
   chat = "chat",
   casinooffer = "casino", casinosound = "casino",
   petalong = "stable", ownstable = "stable",
   elvframes = "elv",
 }
+
+-- And these need another tick. A player's report: he had switched the first one for the call board off, which only counted for routes, and still got contracts for dungeons. Now that one is the main switch:
+-- without it nothing is taken, turned in or given back by itself.
+local NEEDS = { boardway = "board", claim = "board", raids = "board", dungeons = "board", other = "board", once = "board", again = "board", outgrown = "board", boardtoo = "board", giveup = "board" }
 
 -- the modules that are addons of their own: the game only switches those when it loads the interface again
 local FOLDERS = { frost = "FrostveilFinder", ranks = "MooRanks", panel = "MoophistosTradesmanPanel" }
@@ -63,7 +67,12 @@ end
 
 -- does this addon do that by itself? option: one with a tick in the settings, see Core.lua
 function BN.Does(option)
-  return BN.opt[option] and (not OF[option] or Switch.On(OF[option])) and true or false
+  return BN.opt[option] and (not OF[option] or Switch.On(OF[option])) and (not NEEDS[option] or BN.opt[NEEDS[option]]) and true or false
+end
+
+-- can an option do anything, or is its module off, or the tick that it needs?
+function Switch.Counts(option)
+  return (not OF[option] or Switch.On(OF[option])) and (not NEEDS[option] or BN.opt[NEEDS[option]]) and true or false
 end
 
 -- the module that an option belongs to

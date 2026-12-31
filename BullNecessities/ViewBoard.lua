@@ -233,8 +233,17 @@ function BN.BuildBoardView(frame)
       BN.OpenPage("farm", item.farm.id)
     end
   end)
-  part.sum = UI.Line(box, "GameFontHighlightSmall", 12, -276, 330)
+  part.sum = UI.Line(box, "GameFontHighlightSmall", 12, -264, 330)
   part.sum:SetTextColor(0.72, 0.67, 0.74)
+  -- the main switch right here, because this is where somebody looks who didn't want that
+  part.mine = UI.Tick(box, "Take and turn in for me", 12, -278, 200, function(on)
+    BN.opt.board = on
+    BN.StopBoard()
+    BN.Say(on and "Contracts are taken and turned in for you. The settings say which ones." or "Nothing at the call board happens by itself any more, only what you click on.")
+  end)
+  UI.Tip(part.mine, "Take and turn in for me", "Without the tick nothing is taken, turned in or given back by itself, only what you click on.")
+  part.which = UI.Button(box, "Which ones", 222, -278, 116, function() BN.PointSetting("self", "board") end, "quiet", 18)
+  UI.Tip(part.which, "Which ones", "The settings: for your route, dungeons, raids, the page \"Other\" and what works once per account.")
   part.take = UI.Button(box, "", 350, -270, 142, All, "plain", 24)
   UI.Tip(part.take, function() return kind == "now" and "Give up all of these" or "Take all of these" end, function()
     return kind == "now" and "Every contract on the list that isn't finished goes back to the board. It asks first." or
@@ -250,6 +259,8 @@ function BN.DrawBoardView()
 
   BN.KeepBoard()
   part.kinds:Refresh()
+  part.mine:Set(BN.opt.board)
+  part.mine:Usable(BN.Switch.On("routes"))
   part.list:Set(list, not BN.Board() and "Asking for the call board..." or "Nothing of that kind on the board.")
   part.near:SetText(can == "belt" and UI.GREEN .. "works here|r" or can and UI.GREEN .. "at the board|r" or UI.GREY .. "no board here|r")
   part.sum:SetText(format("%s shown.%s", BN.Plural(#list, "contract"), daily > 0 and format(" The daily ones start again in %d:%02d hours.", math.floor(daily / 3600), math.floor(daily / 60) % 60) or ""))

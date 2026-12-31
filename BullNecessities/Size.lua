@@ -17,7 +17,7 @@
 -- MooSize.Frame(...) = CreateFrame(...), but always in front of its parent. MooSize.Under(frame, parent) = SetParent, the same way. MooSize.Lift(frame, level) = at least as high as that.
 -- MooSize.Front(window) = in front of all others, with everything that's in it. A window that opens or that somebody clicks into gets there by itself.
 
-local VERSION = 4
+local VERSION = 5
 
 local old = _G.MooSize
 
@@ -933,6 +933,14 @@ local function Watch()
 
   if not next(holding) and next(home) then
     Back()
+  end
+
+  -- What hangs at somebody else's window lies on it. That window can have come up a moment before ours was hung there, like the auction house while ours is on the screen already, and then ours has stepped
+  -- back behind it.
+  for window in pairs(home) do
+    if window:IsVisible() and Held(window) and Can(window) then
+      Pull(window)
+    end
   end
 
   if not ours then

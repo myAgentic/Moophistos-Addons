@@ -41,7 +41,8 @@ local ALSO = {
   dungeon = "dungeons", raids = "raid", raid = "raids", instance = "instances", reset = "instances", farm = "farm", casino = "cowsino", gamble = "cowsino", poker = "cowsino", ["break"] = "stop", off = "stop",
   addon = "module", ui = "windows elvui", bars = "bar", die = "death", dead = "death", died = "death", stone = "waystone", teleport = "waystone", tp = "waystone", travel = "waystone", waypoint = "waystone",
   tome = "tomes", money = "gold", craft = "professions", profession = "professions", same = "lives", last = "lives", previous = "lives", past = "lives", history = "lives", life = "lives", old = "lives",
-  copy = "copy chat", paste = "paste chat", bags = "bag", inventory = "bag", backpack = "bag", slots = "bag", smithing = "blacksmithing professions", trainer = "learn profession", herbs = "herbalism", leather = "skinning", fish = "fishing",
+  copy = "copy chat", paste = "paste chat", bags = "bag", inventory = "bag", backpack = "bag", slots = "bag", smithing = "blacksmithing professions", trainer = "learn profession", herbs = "herbalism nodes", herb = "nodes", ore = "mining nodes", mining = "ore", node = "nodes herbs", vein = "ore nodes", tracking = "track nodes", gather = "nodes", gathering = "nodes", castsequence = "macro",
+  sequence = "macro", macros = "macro", rotation = "skills macro", leather = "skinning", fish = "fishing",
 }
 
 -- and the same in the other three languages, for what most people ask about. The lessons keep Ebonhold's own names.

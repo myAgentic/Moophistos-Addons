@@ -92,6 +92,7 @@ BN.TOURS = {
       .. "market, services, mail and Moo's Piggy Bank." },
     { page = "casino", at = { "tabs" }, title = "Cowsino", text = "Roulette, blackjack, slots and poker for free cowpies, for the time in which no dungeon lets you in. It has nothing to do with gold." },
     { page = "stable", at = { "tabs" }, title = "Moo's Stable", text = "Your mounts and companions, where the missing ones come from, and your prestige." },
+    { page = "maker", at = { "rows" }, title = "Macro Maker", text = "Drag your skills in, say how they go together and give each one an \"if\". It writes the macro and puts it on your bar." },
     { page = "medals", at = { "top" }, title = "Moo's Medals", text = "Every achievement that makes your ashes worth more for good, how far you are, and a small list of them for your screen." },
     { at = { "dots" }, title = "More windows", text = "Behind the three dots: friends and guild with everybody's build, Moomog for the looks of your gear, the ash tree, the affix forge, prestige, vendors and all banks as one bag. "
       .. "They also come up by themselves, in the place of the old windows." },
@@ -292,6 +293,21 @@ BN.TOURS = {
     { at = { "emotes" }, skip = function() return not BN.opt.emotes end, title = "Quick emotes", text = "A click does one. The arrow next to it picks another one for that place, and \"Add\" makes room for more." },
     { at = { "ticks" }, title = "What it may do", text = "\"Hide the game's own chat\" makes this the only one: then it stays on your screen, and you see the game through it while you don't write." },
     { at = { "small" }, title = "The small window", text = "The same, in a window that you can leave open while you play. Pull at its lower right corner for another size." },
+  } },
+  { name = "maker", title = "Macro Maker: macros without typing", page = "maker", steps = {
+    { at = { "rows" }, title = "One line for each skill", text = "Open your spellbook with P and drag a skill onto here, or click for a list. Trinkets and items out of your bags work, too." },
+    { at = { "ways" }, title = "How they go together", text = "All at once for your big moments, one after the other, or the first that fits. Each line can also have a word of its own: \"and also\", \"otherwise\" or \"next press\"." },
+    { at = { "on", "rows" }, title = "Who it goes to", text = "Whoever your mouse is over, your focus or yourself, and your target stays the same." },
+    { at = { "ifs", "rows" }, title = "Its \"if\"", text = "Shift is held, you're in a fight, it's an enemy: a click opens all of them, joined with \"and\" and \"or\"." },
+    { at = { "does" }, title = "In plain words", text = "Here stands what your macro does, and what's wrong with it. The question mark says what no macro can do." },
+    { at = { "examples" }, title = "Begin with an example", text = "Eight macros that many players use. Click on the yellow lines and pick your own skills for them." },
+    { at = { "put" }, title = "On your bar with one click", text = "It hangs on your mouse, drop it on an action bar. When you change it in here later, the same button changes the one on your bar." },
+  } },
+  { name = "nodes", title = "Herbs, ore, chests and pools", page = "nodes", steps = {
+    { at = { "list" }, title = "What's around you", text = "The nearest ones first: whether somebody has seen one there, how likely it is, or when the next one is due after somebody has gathered it. Everybody with this addon tells the others." },
+    { at = { "sorts" }, title = "Pick what you want to see", text = "The same goes for the map over the screen and the world map. A small dot is a place where one can come up, a picture has been seen there, and gray with a clock has been gathered." },
+    { at = { "track" }, title = "They take turns", text = "The game only finds one kind of thing at a time. So Find Herbs, Find Minerals and Find Fish take turns by themselves, the more often the faster you move." },
+    { at = { "go" }, title = "From node to node", text = "Moophisto leads you to the nearest one that should be there, and then to the next. A click on a line begins with that one." },
   } },
   { name = "meter", title = "Moo's Meter: who does how much", page = "meter", steps = {
     { at = { "people", "list" }, start = function() BN.OpenPage("meter", "fights") end, title = "Everybody in your group", text = "The longest bar on top. A click on somebody shows at the right where that damage comes from." },

@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.14
+Moophisto's Tradesman Panel 1.5.15
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,33 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.5.15
+
+Auctions
+- My auctions: pick a line, and "Cancel all 5" cancels all of your auctions that are the same with one click. "All 7 of this item" does it
+  for everything that you have up of that item, whatever it costs. It asks first, and a second click stops it.
+- When the auction house comes up while the panel is on your screen, for example while you craft, the panel stays in front of it. Until now
+  it could end up behind it. A player's report.
+
+Your things
+- The tooltip of what's in your bags says whether it's protected and why: the call board asks for it, something for the call board is made
+  out of it, you make something out of it yourself, a contract or your build wants it, it's better than what you wear, and so on. When
+  nothing needs a thing it says that, too, and whether it gets sold with your junk. The settings have a tick for it.
+- What you take out of your mail, buy from a vendor, buy back or get in a trade is protected: the Toolbelt's vendor never sells it by
+  itself. An alt-click on it lets it go.
+
+Professions
+- The queue has steps now: what to take out of your banks, what to buy, and what to make first. When a bar is missing, it looks for ore in
+  your bags and banks before it's about the auction house, and there it takes what's cheaper, the bar or its ore. The same goes for cloth
+  and bolts, leather, pigments and inks, and for parts that are made of parts. A click on a step does it, a right-click changes your mind:
+  make it, or buy it. Without the tick "Make parts myself" it only counts the materials. A player's wish.
+
+One bag
+- "Put away what's there already" brings everything from your bags to where there's some of it, in your bank, the Extended bank and Moo's
+  Piggy Bank. A right-click shows the list first, and there's a tick that does it by itself at every bank. What a quest or your queue
+  needs stays with you, and so does whatever you take the tick off for. A player's wish.
 
 
 NEW IN 1.5.14: A QUICK FIX
@@ -298,10 +325,11 @@ Sell
                into your bags later, but nothing that's protected: you can tick that yourself. A tick that you take out stays out. A dim box
                can't have a tick, and a click on it says why. Raw materials stay until you tick "Raw materials, too". "At least 15% more than
                a vendor pays" is what has to be left after the fee, or the thing stays. The deposit is gone for what nobody buys.
-  My auctions  Shows whether you are still the cheapest, and takes auctions back. "History" has everything that you've sold and bought and
-               what came back, "By item" the sums: how often something sells, for how much, and what's left after your purchases. It's
-               written down when you take the gold or the items out of the mail, with this panel or without it. How many pieces a sold
-               auction had is only known when you've posted it or looked at My auctions since then.
+  My auctions  Shows whether you are still the cheapest, and cancels auctions: one, all that are the same, or all of an item. A cancelled
+               one comes back by mail, and its deposit is gone. "History" has everything that you've sold and bought and what came back,
+               "By item" the sums: how often something sells, for how much, and what's left after your purchases. It's written down when
+               you take the gold or the items out of the mail, with this panel or without it. How many pieces a sold auction had is only
+               known when you've posted it or looked at My auctions since then.
   Auto-sell list  What you never want to keep: each thing on it is sold or disenchanted by itself. "The Violet Hold" has all of its loot ready
                for a tick, "My bags" what you carry right now. A copy from a Torment counts like the thing itself. Three ticks: whether it
                happens by itself, and whether things with a V affix and better gear than yours stay. What's on your wishlist, in an equipment

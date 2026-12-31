@@ -212,10 +212,10 @@ function api.Needs()
   local list = {}
 
   if TP.realm then
-    for _, one in ipairs(TP.QueueNeeds()) do
-      if one.missing > 0 and not one.make then
-        list[#list + 1] = { id = one.id, name = one.name, need = one.missing + one.have + one.stored, from = "queue" }
-      end
+    for _, one in ipairs(TP.QueuePlan().buy) do
+      local have, stored = TP.Have(one.id)
+
+      list[#list + 1] = { id = one.id, name = one.name, need = one.count + have + stored, from = "queue" }
     end
 
     for _, one in ipairs(TP.TrackList()) do
@@ -228,6 +228,11 @@ function api.Needs()
   end
 
   return list
+end
+
+-- does something need this material? nil when nobody can say that yet, see Why.lua
+function api.Needed(id)
+  return TP.IsNeeded(tonumber(id) or 0)
 end
 
 -- Do the call board's daily profession contracts ask for this item?

@@ -486,7 +486,7 @@ end
 
 -- Turns in what is done and takes what is free. Returns true while there's something to do for it here.
 local function AtBoard(list)
-  if not BN.opt.board or not BN.CanBoard() then
+  if not BN.Does("boardway") or not BN.CanBoard() then
     return false
   end
 

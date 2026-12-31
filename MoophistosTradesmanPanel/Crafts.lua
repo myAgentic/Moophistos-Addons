@@ -156,14 +156,14 @@ local function Read()
 end
 
 -- Recipes, ready to be used: { spell, trade, name, item, key, low, high, kind, parts = { { id, need }, ... } }
-local recipes, bySpell, byItem, turns, recipesFrom = {}, {}, {}, {}, nil
+local recipes, bySpell, byItem, turns, makers, recipesFrom = {}, {}, {}, {}, {}, nil
 
 function TP.Recipes()
   if recipesFrom == version then
     return recipes
   end
 
-  recipes, bySpell, byItem, turns, recipesFrom = {}, {}, {}, {}, version
+  recipes, bySpell, byItem, turns, makers, recipesFrom = {}, {}, {}, {}, {}, version
 
   for trade, known in pairs(Store()) do
     if type(known) == "table" and type(known.list) == "table" and byName[trade] then
@@ -184,6 +184,8 @@ function TP.Recipes()
 
           if one.item then
             byItem[one.item] = byItem[one.item] or one
+            makers[one.item] = makers[one.item] or {}
+            tinsert(makers[one.item], one)
           end
 
           if one.item and #one.parts == 1 then
@@ -217,6 +219,20 @@ function TP.MadeBy(item)
   TP.Recipes()
 
   return byItem[item]
+end
+
+-- all recipes of yours that make an item, always in the same order
+function TP.MakersOf(item)
+  TP.Recipes()
+
+  local list = makers[item] or {}
+
+  if not list.sorted then
+    table.sort(list, function(a, b) return a.spell < b.spell end)
+    list.sorted = true
+  end
+
+  return list
 end
 
 -- the recipes that make this item out of only one other thing, like a transmute
@@ -377,10 +393,10 @@ function TP.QueueNeeds()
   return list
 end
 
--- does something in the queue need a material with this name?
+-- does something in the queue need a material with this name, for itself or for one of its parts?
 function TP.QueueWants(name)
-  for _, one in ipairs(TP.QueueNeeds()) do
-    if one.name == name then
+  for id in pairs(TP.QueueUses()) do
+    if TP.Thing(tostring(id)) == name then
       return true
     end
   end
@@ -388,13 +404,13 @@ function TP.QueueWants(name)
   return false
 end
 
--- the first thing in the queue that can be made with what's in your bags, and how often. Something with a cooldown only once, and not before that's over.
+-- the first of the steps that can be made with what's in your bags, and how often. Something with a cooldown only once, and not before that's over.
 local function Ready()
-  for _, one in ipairs(TP.Queue()) do
-    local spell = one.recipe.spell
+  for _, step in ipairs(TP.QueuePlan().make) do
+    local spell, state = step.recipe.spell, TP.RecipeState(step.recipe)
 
-    if one.state.can > 0 and not TP.Cooldown(spell) then
-      return one, min(one.count, one.state.can, TP.IsSlow(spell) and 1 or huge)
+    if state.can > 0 and not TP.Cooldown(spell) then
+      return { recipe = step.recipe, count = step.count, state = state }, min(step.count, state.can, TP.IsSlow(spell) and 1 or huge)
     end
   end
 end
@@ -920,14 +936,12 @@ for _, event in ipairs({ "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }
   end)
 end
 
--- Materials for the queue out of the banks. Returns false and why not.
+-- Materials for the queue out of the banks, also those that parts of it are made of. Returns false and why not.
 function TP.FetchForQueue()
   local want, some = {}, false
 
-  for _, one in ipairs(TP.QueueNeeds()) do
-    if one.get > 0 then
-      want[one.id], some = one.get, true
-    end
+  for id, count in pairs(TP.QueuePlan().fetch) do
+    want[id], some = count, true
   end
 
   if not some then
@@ -943,9 +957,9 @@ end
 function TP.LassoForQueue()
   local count = 0
 
-  for _, one in ipairs(TP.QueueNeeds()) do
-    if one.missing > 0 and not one.vendor and one.price then
-      TP.SetWare(one.name, max(100, ceil(TP.Round(one.price * 1.2) / 100) * 100), one.missing, true)
+  for _, one in ipairs(TP.QueuePlan().buy) do
+    if not one.vendor and one.price then
+      TP.SetWare(one.name, max(100, ceil(TP.Round(one.price * 1.2) / 100) * 100), one.count, true)
       count = count + 1
     end
   end

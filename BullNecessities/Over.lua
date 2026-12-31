@@ -40,6 +40,14 @@ local Over = {}
 
 BN.Over = Over
 
+local layers = {}                       -- run(board, at) with each picture: what other files put on the map
+local at = {}                           -- for them: file, level, north and west = where you are in yards, scale = dots for a yard, x and y = that place on the board, wide and high, clear
+local moved = false                     -- somebody has put it where he wants it since the login, so it stays there
+
+function Over.Layer(run)
+  layers[#layers + 1] = run
+end
+
 local frame, clip, child, board, me, words, note   -- the game's picture lies on one of the grounds, and everything else on the board above it
 -- There are two grounds: one is shown, and on the other one the next picture is put together, a little with each picture of the game. Doing it at once made the game stutter while one walks (Moophisto, December 30, 2026).
 local grounds, front = {}, 1            -- { frame, tiles, extras }
@@ -1053,6 +1061,7 @@ local function Keep()
     BN.opt.oversize = BN.Round(sqrt(wide * high / (WIDTH * HEIGHT)) * 100)
     BN.opt.overshape = floor(wide / high * 1000 + 0.5) / 1000
     BN.SetPlace("over", { BN.Round(x), BN.Round(y) })
+    moved = true
   end
 
   Over.Look()
@@ -1184,6 +1193,14 @@ local function Grips()
       bar.words:SetText("Drag the map")
     end
   end
+end
+
+-- into the middle of the screen, where everybody sees it (Moophisto's order, December 30, 2026)
+function Over.Center()
+  moved = false
+  BN.SetPlace("over", nil)
+  Over.Look()
+  BN.Changed()
 end
 
 -- /bull map reset
@@ -1333,6 +1350,19 @@ local function Draw(elapsed)
 
   local px, py = Dots(x, y)
 
+  -- out in the world the place on the map says it when nobody else does
+  if not north and not Inside() and BN.zone and BN.zone.key == file then
+    north, west = BN.World(BN.zone, x * 100, y * 100)
+  end
+
+  if north then
+    at.file, at.level, at.north, at.west, at.scale, at.x, at.y, at.wide, at.high, at.clear = file, level, north, west, WIDE * zoom / yards, px, py, wide, tall, Clear()
+
+    for _, run in ipairs(layers) do
+      run(board, at, frame)
+    end
+  end
+
   board:ClearAllPoints()
   board:SetPoint("CENTER", child, "CENTER", -px, -py)
   BN.Turn(me, GetPlayerFacing() or 0)
@@ -1391,8 +1421,16 @@ function Over.Look()
 end
 
 function Over.Switch(on)
+  local new = on and not BN.opt.over
+
   BN.opt.over = on
   BN.db.askedOver = true
+
+  -- whoever tries it sees it in the middle. One that's locked stays where it is, and so does one that you've just moved.
+  if new and not BN.opt.overlock and not moved then
+    BN.SetPlace("over", nil)
+  end
+
   Over.Look()
   BN.Changed()
 

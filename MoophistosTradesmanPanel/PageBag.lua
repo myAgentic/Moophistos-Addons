@@ -628,21 +628,43 @@ local function Build(page)
   view.hint:SetText("A click in your bags sends it to:")
   view.into = UI.Choice(page, 440, -HIGH - 40, { { "bank", "Bank", 50 }, { "extended", "Extended bank", 98 }, { "warband", "Piggy Bank", 78 } }, function() return into end, function(value) into = value end)
   view.open = UI.Big(UI.Push(page, "Open my bank", 440, -HIGH - 38, 160, function() Failed(TP.OpenPart("bank", true)) end))
-  view.tick = UI.Tick(page, 0, -HIGH - 68, 178, "Open this at every bank", function(on)
+  view.tick = UI.Tick(page, 0, -HIGH - 68, 128, "Open at every bank", function(on)
     TP.opt.onebag = on
     TP.HushBank()
     TP.Turn()
   end)
   UI.Tip(view.tick, "Open this at every bank", "In the place of the game's window and Ebonhold's two. The button next to it shows the game's one, for more bags in the bank.")
-  view.key = UI.Tick(page, 186, -HIGH - 68, 160, "Open this with my bag key", function(on)
+  view.key = UI.Tick(page, 133, -HIGH - 68, 142, "Open with my bag key", function(on)
     TP.opt.bagkey = on
     TP.BagKey()
     TP.Turn()
   end)
   UI.Tip(view.key, "Open this with my bag key", "The key that opens your backpack or all bags opens this window. In a fight it still opens the game's own bags, because there nobody but the game may use things for you.")
-  view.theirs = UI.Quiet(UI.Push(page, "The game's window", 440, -HIGH - 68, 128, TP.TheirBank))
-  view.sort = UI.Push(page, "Sort", 574, -HIGH - 68, 80, function() TP.ShowSort() end)
+  view.theirs = UI.Quiet(UI.Push(page, "The game's window", 279, -HIGH - 68, 112, TP.TheirBank))
+  view.sort = UI.Quiet(UI.Push(page, "Sort", 394, -HIGH - 68, 45, function() TP.ShowSort() end))
   UI.Tip(view.sort, "Sort all banks", "Ore into a mining bag, herbs into a herb bag and so on, in whichever bank that bag is. Half-full stacks go together, and one kind lies next to each other. It shows first what would move.")
+  -- what's in a bank already goes to the rest of it with one click. The first time you see the list before, so nothing goes that you want to keep with you.
+  view.away = UI.Push(page, "", 442, -HIGH - 68, TP.WIDE - 442, function(_, button)
+    if TP.me.matchseen and button ~= "RightButton" then
+      Failed(TP.StoreMatches())
+    else
+      TP.ShowBulk(true, "there")
+      TP.Tell("Untick what you want to keep with you, then click the button below the list. Next time it goes right away.")
+    end
+  end)
+  view.away:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  UI.Tip(view.away, "Put away what's in a bank already", function()
+    local list, lines = TP.Matches(), {}
+
+    for _, one in ipairs(list) do
+      if not one.stays and #lines < 14 then
+        lines[#lines + 1] = format("%s x%s: %s", TP.Colored(one.name, one.quality), TP.Number(one.count), one.words)
+      end
+    end
+
+    return "Everything in your bags of which some lies in your bank, the Extended bank or Moo's Piggy Bank goes to the rest of it. As much as your quests and your queue want stays here.\n\n"
+      .. (lines[1] and table.concat(lines, "\n") .. (#list > 14 and "\n..." or "") .. "\n\n" or "") .. "Right-click: the whole list, to untick what should stay in your bags."
+  end)
   view.note = UI.Label(page, "GameFontHighlightSmall", 1, -HIGH - 92, TP.WIDE - 4)
   view.note:SetText("|cffffb85cThe auction house, vendors and the mailbox only see your bags, the brown ones.|r Click a thing in a bank to move it there.")
 end
@@ -732,6 +754,11 @@ local function Refresh()
     UI.Show(button, open)
   end
 
+  local _, count = TP.Matches()
+  local busy = TP.Storing()
+
+  view.away:SetText(busy and format("On its way, %d of %d", busy.put, busy.all) or count > 0 and format("Put away what's there already (%s)", TP.Number(count)) or "Put away what's there already")
+  UI.Enable(view.away, count > 0 and not busy and (open or TP.Owns("bank")))
   view.hint:SetText(open and "A click in your bags sends it to:" or "The banks are as you last saw them.")
   UI.Show(view.open, not open and TP.Owns("bank"))
   view.tick:SetChecked(TP.opt.onebag)
@@ -745,7 +772,7 @@ TP.PiggyView({ name = "bag", title = "One bag", wide = 76, build = Build, refres
   held, chosen, only, lent = nil, nil, nil, false
 end, parts = function()
   return { banks = view.box, bags = { view.page, -2, -HIGH - 24, 4 * NEXT + 4, 44 }, search = view.input, places = { view.page, 0, 2, 445, 24 }, into = { view.page, 438, -HIGH - 24, 238, 40 }, always = view.tick, sort = view.sort,
-    key = view.key, note = { view.page, 0, -HIGH - 90, TP.WIDE, 16 } }
+    key = view.key, away = view.away, note = { view.page, 0, -HIGH - 90, TP.WIDE, 16 } }
 end })
 
 -- At a bank that you've opened yourself. What this panel does there for a moment on its own doesn't bring anything up.

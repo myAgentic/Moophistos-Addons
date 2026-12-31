@@ -22,18 +22,19 @@ local SELF = { {
   { "findlevel", "Dungeon and raid finder: on my own Torment", "Every queue that you start is on the Torment that you're on right now. Ebonhold's two finders have one of their own, and the raid finder's is Normal after every login. With this tick both "
     .. "follow yours, up to Torment XXX, which is as far as they go, and Ebonhold's question before each queue is answered for you. When you pick another one in their window yourself, it counts for that queue, and afterwards yours is back." },
   "Moo's Routes",
-  { "board", "Turn in and take the call board's contracts for me", "While a route is on, and only at a call board or with the Toolbelt's." },
-  { "claim", "Turn in every finished one, whatever is on", "As soon as a call board is close, or anywhere with the Toolbelt's, during a fight, too. Only what takes things out of your bags is announced before, with a No." },
-  { "again", "Take them again until their tally is full", "2 of 7 means that it can be done five more times." },
-  { "outgrown", "Not those that pay less than", "The call board's contracts for lower levels than yours pay only a part of their ashes. This leaves out those that pay less than so much.", low = 0, high = 100, step = 10, look = "%d%%" },
+  { "board", "Turn in and take the call board's contracts for me", "The main switch for all of it. Without this tick nothing is taken, turned in or given back by itself, whatever the ticks below say. The call board's window has it, too: /bull board." },
+  { "boardway", "Take and turn in those of my route", "While a route is on, and only at a call board or with the Toolbelt's.", under = true },
+  { "claim", "Turn in every finished one, whatever is on", "As soon as a call board is close, or anywhere with the Toolbelt's, during a fight, too. Only what takes things out of your bags is announced before, with a No.", under = true },
   { "dungeons", "Take daily and weekly dungeon contracts", "With a call board in your Toolbelt: once you're inside the dungeon that they're for. Without one: as soon as a call board is close. Those for the dungeon "
-    .. "finder, too. Ten places in your quest log stay free. One that you've left a dungeon with is only taken again when you go there once more, or tomorrow." },
+    .. "finder, too. Ten places in your quest log stay free. One that you've left a dungeon with is only taken again when you go there once more, or tomorrow.", under = true },
   { "raids", "Take daily and weekly raid contracts", "Only once you're inside that raid, and never out in the world. This takes the Toolbelt's call board, without it you take them by hand at a board. "
-    .. "What you haven't begun with goes back when you've left the raid, and comes again in there." },
+    .. "What you haven't begun with goes back when you've left the raid, and comes again in there.", under = true },
   { "other", "Take everything from the board's page \"Other\"", "All of it, as soon as a call board is close, or anywhere outside with the Toolbelt's, and again until their tally is full. Ten places in your quest log stay free. What works once per account "
-    .. "asks first, and what costs gold is left alone." },
+    .. "asks first, and what costs gold is left alone.", under = true },
   { "once", "Ask me about those that work once per account", "Torment contracts and others can be done once for your whole account, whichever character does it. So they're never taken by themselves. It asks when "
-    .. "you're where they can be done." },
+    .. "you're where they can be done.", under = true },
+  { "again", "Take them again until their tally is full", "2 of 7 means that it can be done five more times.", under = true },
+  { "outgrown", "Not those that pay less than", "The call board's contracts for lower levels than yours pay only a part of their ashes. This leaves out those that pay less than so much.", low = 0, high = 100, step = 10, look = "%d%%", under = true },
 }, {
   "Moovelong",
   { "aimwhere", "Auto target", "An attack without a living target takes the nearest enemy in front of you first. It's your key that does it, because the game doesn't let an addon target anybody, so there are no macros to make. It only "
@@ -87,6 +88,9 @@ local LOOK = { {
   { "over", "Show it", "A see-through map, with you in the middle of it. The minimap is gone meanwhile. /bull map does the same.", function(on) BN.Over.Switch(on) end },
   { "overworld", "Out in the world, too", "Without the tick it only comes in dungeons and raids.", function() BN.Over.Look() end },
   { "overmini", "Hide the minimap meanwhile", nil, function() BN.Over.Look() end },
+  { "overnodes", "Herbs, ore, chests and pools on it", "Small dots: places where one can come up. A picture: somebody has seen it there. Gray with a clock: it's been gathered, and that's when the next one is due." },
+  { "overplaces", "Portals, Gifts, waystones and doors on it", "Out in the world: where Moophisto leads you, open Demonic Portals, Gifts and Presents that you haven't opened, waystones and the doors of dungeons." },
+  { "overdots", "The minimap's own dots, too (beta)", "What you're tracking, quest givers and so on, as long as the minimap is gone. Nobody but the game knows where those are, so it draws them once more. Without the tick it doesn't." },
   { "overroute", "Show the way to the next boss", "Each dungeon has one set route, from the door to the last boss. The way to the next one has the moving arrows. It goes around every wall, and where Ebonhold has changed a dungeon it learns from your own steps.", function() BN.Over.Look() end },
   { "overtour", "And the rest of the route", "A thin line from the next boss to all the others, so that you see where it goes.", function() BN.Over.Look() end },
   { "overcut", "Only the rooms and corridors of a dungeon", "Cuts away the empty picture around them. Where you've walked always stays.", function() BN.Over.Look() end },
@@ -204,9 +208,13 @@ local function NextHome()
 end
 
 local IN = 21                           -- so far in are the words behind a tick, and everything that belongs to it
+local UNDER = 14                        -- and so much further what belongs to the tick above it
 
 local function Number(frame, one, x, y, width)
-  UI.Line(frame, "GameFontHighlightSmall", x + IN, y - 4, width - IN - 96):SetText(one[2])
+  x, width = x + (one.under and UNDER or 0), width - (one.under and UNDER or 0)
+  local words = UI.Line(frame, "GameFontHighlightSmall", x + IN, y - 4, width - IN - 96)
+
+  words:SetText(one[2])
 
   local function Step(way)
     return function()
@@ -236,7 +244,7 @@ local function Number(frame, one, x, y, width)
     UI.Tip(more, one[2], one[3])
   end
 
-  steps[one[1]] = { text, one.look }
+  steps[one[1]] = { text, one.look, less, more, words }
 end
 
 -- the headings with the name of a module
@@ -311,7 +319,8 @@ local function Column(frame, list, x, y, width, less)
 
       y = y - 20
     else
-      local tick = UI.Tick(frame, one[2], x, y, width, function(on)
+      local far = one.under and UNDER or 0
+      local tick = UI.Tick(frame, one[2], x + far, y, width - far, function(on)
         if not one[5] then
           BN.opt[one[1]] = on
         end
@@ -520,6 +529,10 @@ function page.build(frame)
       UI.Line(part, "GameFontNormal", 4, low - 6, 316):SetText("Who points: Moophisto, or only an arrow")
       parts.guides = Guides(part, 2, low - 25)
       UI.Button(part, "Pointer to the middle", 2, low - 124, 130, function() BN.ResetPointer() end, "quiet", 22)
+
+      local center = UI.Button(part, "Map to the middle", 138, low - 124, 130, function() BN.Over.Center() end, "quiet", 22)
+
+      UI.Tip(center, "Map to the middle", "Puts the map over the screen into the middle again. Whenever you switch it on it comes up there, too, unless it's locked.")
     elseif name == "rooms" then
       low = low - 8
       UI.Line(part, "GameFontNormal", 4, low, 70):SetText("Language")
@@ -589,7 +602,7 @@ function page.refresh()
 
   for _, one in ipairs(ticks) do
     one[1]:Set(one[2]())
-    one[1]:Usable(not BN.Switch.Of(one[3]) or BN.Switch.On(BN.Switch.Of(one[3])))
+    one[1]:Usable(BN.Switch.Counts(one[3]))
 
     -- the one that somebody has just looked for
     if lit[1] == one[3] and GetTime() < lit[2] then
@@ -598,7 +611,13 @@ function page.refresh()
   end
 
   for name, one in pairs(steps) do
+    local counts = BN.Switch.Counts(name)
+
     one[1]:SetText(format(one[2], BN.opt[name]))
+    one[1]:SetAlpha(counts and 1 or 0.45)
+    one[3]:Usable(counts)
+    one[4]:Usable(counts)
+    one[5]:SetAlpha(counts and 1 or 0.45)
   end
 
   BN.HeadLine("Settings")

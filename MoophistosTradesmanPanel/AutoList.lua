@@ -33,7 +33,7 @@ local SLOTS = { INVTYPE_HEAD = { 1 }, INVTYPE_NECK = { 2 }, INVTYPE_SHOULDER = {
   INVTYPE_RELIC = { 18 } }
 
 TP.STAYS = { kept = "you keep it", protected = "on the Never list", wish = "on your wishlist", build = "your build wants it", affix = "it has a V affix",
-  better = "better than yours", set = "in an equipment set", skill = "for a disenchanter", auction = "worth an auction" }
+  better = "better than yours", set = "in an equipment set", skill = "for a disenchanter", auction = "worth an auction", yours = "from your mail, or bought" }
 
 local loot                              -- number of an item -> its line in Loot.lua
 local refused = {}                      -- number of an item -> how often the server hasn't taken it
@@ -146,6 +146,19 @@ local function Better(bag, slot, link)
   return false
 end
 
+-- Is the thing with this link in your bags, and better than what you wear? nil when it isn't there.
+function TP.IsBetter(link)
+  local better
+
+  TP.EachItem(function(bag, slot, other)
+    if better == nil and other == link then
+      better = Better(bag, slot, link)
+    end
+  end)
+
+  return better
+end
+
 -- in one of the game's own equipment sets?
 function TP.InSet(id)
   for index = 1, GetNumEquipmentSets and GetNumEquipmentSets() or 0 do
@@ -204,7 +217,7 @@ end
 -- What of the list is in the bags: three lists of { bag, slot, link, key, id, base, name, count, quality, level, texture, value, what }: to sell, to disenchant, and what stays, with why
 function TP.AutoFind()
   local sell, dust, stays = {}, {}, {}
-  local can = TP.CanDust()
+  local can, yours = TP.CanDust(), {}
 
   TP.EachItem(function(bag, slot, link, count, locked)
     local key = TP.Key(link)
@@ -222,6 +235,15 @@ function TP.AutoFind()
       value = TP.Vendor(link) * count }
 
     one.why = Stays(bag, slot, link, key, what, marked and not mine)
+
+    -- so many of them came by mail or from a vendor, and those aren't meant by the list
+    if not one.why and what == "sell" and TP.opt.yours and TP.Choice(key) ~= "free" then
+      yours[id] = yours[id] or select(2, MooYours.Of(id)) or 0
+
+      if yours[id] > 0 then
+        one.why, yours[id] = "yours", yours[id] - count
+      end
+    end
 
     if one.why then
       stays[#stays + 1] = one

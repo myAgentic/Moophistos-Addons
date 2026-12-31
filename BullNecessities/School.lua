@@ -18,14 +18,14 @@ local NEAR = 60                         -- yards to a portal
 -- What somebody likes to do, and which modules come with it: the first one right away, the second one a bit later. { key, title, words, his picture, modules }
 BN.LIKES = {
   { "level", "Leveling up", "The quickest way to 80, with the contracts that pay the most.", 2, { "routes" } },
-  { "fight", "Dungeons and raids", "Strong builds, bosses, loot and damage.", 3, { "tomes", "meter" } },
+  { "fight", "Dungeons and raids", "Strong builds, bosses, loot and damage.", 3, { "tomes", "meter", "maker" } },
   { "gold", "Making gold", "Selling, buying, professions and farming.", 7, { "panel", "farm" } },
   { "collect", "Collecting things", "Mounts, companions, looks and achievements.", 18, { "stable", "medals" } },
   { "people", "Being with others", "Friends, chat, guild, and a round of cards.", 12, { "chat", "casino" } },
 }
 
 -- the windows of the button with the three dots, and the module that each of them comes with
-local WITH = { moomog = "stable", picker = "tomes", echoes = "tomes", ash = "tree", prestige = "tree", anvil = "tomes", vendor = "panel", bag = "panel" }
+local WITH = { nodes = "farm", moomog = "stable", picker = "tomes", echoes = "tomes", ash = "tree", prestige = "tree", anvil = "tomes", vendor = "panel", bag = "panel" }
 
 local School = {}
 

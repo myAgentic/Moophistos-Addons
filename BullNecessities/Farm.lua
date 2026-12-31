@@ -933,7 +933,12 @@ function door.WindowSize()
   return BN.opt and tonumber(BN.opt.winsize) or 100
 end
 
--- why this addon has put an item on Ebonhold's list of what's never sold: "better", "affix", "auction", "own", "board", "boe", "dust", "new", or nil
+-- does the Toolbelt's vendor sell by itself?
+function door.SellsItself()
+  return BN.opt and BN.Belt.Owns("vendor") and BN.Belt.SellsItself() or false
+end
+
+-- why this addon has put an item on Ebonhold's list of what's never sold: "better", "affix", "auction", "own", "board", "boe", "dust", "yours", "new", or nil
 function door.Saves(id)
   return BN.db and BN.db.saved and BN.Belt.ReasonOf(id) or nil
 end

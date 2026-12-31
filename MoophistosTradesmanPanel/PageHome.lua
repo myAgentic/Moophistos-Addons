@@ -422,8 +422,10 @@ local TICKS = {
   { "button", "Button at the minimap" },
   { "house", "Open the auction house whenever I open this panel" },
   { "tips", "Show prices, tomes and drops in tooltips" },
+  { "why", "And what's protected and why, or that nothing needs it" },
   { "where", "And where you have more of it, on all characters" },
   { "Vendor" },
+  { "yours", "Protect what came by mail or from a vendor" },
   { "grey", "Sell gray items whenever a vendor opens" },
   { "dustask", "Small window when there's something to disenchant" },
   { "junk", "Tomes that I know, when an auction isn't worth it" },
@@ -439,7 +441,7 @@ local TICKS = {
   { "mailout", "In a small window of its own, not in the panel" },
 }
 
-local STEP = 17                          -- all of them have to fit into the box
+local STEP = 15.5                          -- all of them have to fit into the box
 
 local function BuildSettings(page)
   local left = UI.Box(page, 0, 0, 372, TP.HIGH)
@@ -456,15 +458,17 @@ local function BuildSettings(page)
           TP.SetSky(on)
         elseif one[1] == "face" then
           TP.SetFace(on)
+        elseif one[1] == "yours" then
+          TP.GuardYours()
         end
 
         TP.Turn()
       end)
       y = y - STEP
     else
-      y = y - (y < -7 and 4 or 0)
+      y = y - (y < -7 and 2 or 0)
       UI.Label(left, "GameFontNormalSmall", 14, y - 2, 320):SetText(one[1])
-      y = y - 15
+      y = y - 13
     end
   end
 
@@ -472,6 +476,10 @@ local function BuildSettings(page)
     .. "goes out by itself as soon as they're back.")
   UI.Tip(set.ticks.dustask, "Something to disenchant", "After a fight a small window asks for a click that disenchants the next thing of your auto-sell list. Without the tick it never comes, and what waits is on the page Auto-sell list.")
   UI.Tip(set.ticks.returns, "Expired auctions to a vendor", "What nobody wanted at the auction house is sold to a vendor as soon as it's out of your mailbox: with the Toolbelt's one right away, otherwise at the next one. What you keep and what others pay a lot for stays, unless you say so: /mtp expired opens the window for that.")
+  UI.Tip(set.ticks.why, "Protected, and why", "For your own things the tooltip says who needs them: a contract from the call board, something that's made out of it, a recipe of yours, a quest or your build. And when nothing does, it says that, "
+    .. "too, and whether a vendor gets it by itself.")
+  UI.Tip(set.ticks.yours, "From your mail, or bought", "What you take out of your mail, buy from a vendor, buy back or get in a trade is protected: no vendor gets it by itself. An alt-click on it in your bag lets it go, and when the last one is "
+    .. "gone, so is the protection. What you sell with a click of your own isn't meant.")
   UI.Tip(set.ticks.house, "The auction house comes along", "With the Toolbelt's auction house from Ebonhold's shop. Who doesn't have that one gets the panel by itself.")
 
   local right = UI.Box(page, 382, 0, 294, TP.HIGH)

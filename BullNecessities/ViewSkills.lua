@@ -22,7 +22,22 @@ function BN.SkillsView(parent, wide)
     local x = 10 + (how - 1) * (half + 10)
     local list = { rows = {} }
 
-    UI.Line(view, "GameFontNormalSmall", x, -22, half):SetText(title)
+    UI.Line(view, "GameFontNormalSmall", x, -22, half - 84):SetText(title)
+    list.macro = UI.Button(view, "As a macro", x + half - 80, -18, 80, function()
+      local steps = {}
+
+      for _, one in ipairs(list.items or {}) do
+        if #steps < 6 and one.name then
+          local step = BN.Maker.Spell(GetSpellInfo(one.id or 0) or one.name, one.icon)
+
+          step.how = #steps > 0 and "next" or nil
+          steps[#steps + 1] = step
+        end
+      end
+
+      BN.Maker.Open({ steps = steps, reset = { fight = true, after = 10 } })
+    end, "quiet", 17)
+    UI.Tip(list.macro, "As a macro", "Puts the first six into the Macro Maker, one after the other. There you change it the way you like it, before it goes on your bar.")
 
     for index = 1, ROWS do
       local row = CreateFrame("Frame", nil, view)
@@ -80,6 +95,8 @@ function BN.SkillsView(parent, wide)
       local items = casts or Skills.Suggest(build, how)
 
       real = real or casts ~= nil
+      list.items = items
+      UI.Show(list.macro, items[2] and build.class == BN.class and BN.Switch.On("maker"))
 
       for index, row in ipairs(list.rows) do
         local item = items[index]

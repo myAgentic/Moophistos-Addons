@@ -29,6 +29,11 @@ function TP.IsDaily(id)
   return DAILIES[id] ~= nil
 end
 
+-- its name, in the game's language as soon as the game knows it
+function TP.DailyName(id)
+  return TP.Thing(tostring(id)) or DAILIES[id] and DAILIES[id][1] or "Item " .. id
+end
+
 -- the number of an item that a contract asks for by name, for when the game hasn't seen it yet
 function TP.DailyKey(name)
   for id, one in pairs(DAILIES) do

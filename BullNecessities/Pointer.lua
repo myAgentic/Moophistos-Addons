@@ -32,7 +32,7 @@ local view                              -- what it shows
 local extra                             -- and what's on the small one next to it, while he leads you
 local mode
 
--- Modes: "routes", "level", "farm", "frost", "portal" or "lead". One at a time, because there's only one hand to point with.
+-- Modes: "routes", "level", "farm", "frost", "portal", "nodes" or "lead". One at a time, because there's only one hand to point with.
 
 function BN.Mode()
   return mode
@@ -82,6 +82,10 @@ function BN.SetMode(name)
 
     if name ~= "portal" then
       BN.Portals.End()
+    end
+
+    if name ~= "nodes" then
+      BN.Nodes.Trip.End()
     end
 
     if name ~= "lead" then
@@ -158,6 +162,8 @@ local function Way()
     return BN.Frost.Show()
   elseif mode == "portal" then
     return BN.Portals.Show()
+  elseif mode == "nodes" then
+    return BN.Nodes.Trip.Show()
   elseif mode == "lead" then
     return BN.Lead.Show()
   end
@@ -765,6 +771,8 @@ function BN.SkipNow()
     BN.Frost.Next()
   elseif mode == "portal" then
     BN.Portals.Next()
+  elseif mode == "nodes" then
+    BN.Nodes.Trip.Next()
   end
 
   BN.Changed()
@@ -825,6 +833,8 @@ BN.Start(function()
       BN.Frost.Resume()
     elseif BN.me.mode == "portal" then
       BN.Portals.Resume()
+    elseif BN.me.mode == "nodes" then
+      BN.Nodes.Trip.Begin()
     end
 
     -- only a start of your own brings a hidden pointer back
