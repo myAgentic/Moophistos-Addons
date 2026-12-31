@@ -10,6 +10,7 @@ The server hasn't answered.	Le serveur n'a pas répondu.	Der Server hat nicht ge
 You're in 10 chat channels, and the game doesn't allow more. The shared builds need one. /chatlist shows yours, and /leave 7 leaves number 7.	Tu es dans 10 canaux de discussion, et le jeu n'en permet pas plus. Les builds partagés en ont besoin d'un. /chatlist montre les tiens, et /leave 7 quitte le numéro 7.	Du bist in 10 Chatkanälen, mehr erlaubt das Spiel nicht. Die geteilten Builds brauchen einen. /chatlist zeigt deine, und /leave 7 verlässt Nummer 7.	Estás en 10 canales de chat y el juego no permite más. Los builds compartidos necesitan uno. /chatlist muestra los tuyos y /leave 7 sale del número 7.
 The hidden channel for this list doesn't let me in. I keep trying.	Le canal caché de cette liste ne me laisse pas entrer. Je continue d'essayer.	Der versteckte Kanal für diese Liste lässt mich nicht rein. Ich versuche es weiter.	El canal oculto de esta lista no me deja entrar. Sigo intentándolo.
 You aren't in the world chat.	Tu n'es pas dans le canal mondial.	Du bist nicht im Weltchat.	No estás en el chat mundial.
+is away	est absent	ist weg	está ausente
 off	désactivé	aus	desactivado
 two at once get in each other's way	à deux en même temps, ils se gênent	zwei auf einmal kommen sich in die Quere	dos a la vez se estorban
 Switch it off	Le désactiver	Ausschalten	Desactivarlo
@@ -162,6 +163,8 @@ Always	Toujours	Immer	Siempre
 Leave	Laisser	Liegen lassen	Dejar
 Take	Prendre	Nehmen	Tomar
 Keep 	Garder 	Behalte 	Guardar 
+Affixes	Affixes	Affixe	Afijos
+Affix	Affixe	Affix	Afijo
 Today	Aujourd'hui	Heute	Hoy
 Invite	Inviter	Einladen	Invitar
 Send	Envoyer	Senden	Enviar
@@ -359,7 +362,6 @@ You know these players, and theirs is old:	Tu connais ces joueurs, et la leur es
 Tell them	Leur dire	Sag es ihnen	Avisarles
 %s %s is out, and you have %s.	%s %s est sorti, et tu as la %s.	%s %s ist da, und du hast %s.	Ha salido %s %s, y tienes la %s.
 You have the newest version that anybody here knows of.	Tu as la version la plus récente que quelqu'un connaît ici.	Du hast die neueste Version, die hier jemand kennt.	Tienes la versión más nueva que alguien conoce aquí.
-Version %s is out, and you have %s. EbonForge updates it with one click, and the link is at the bottom of the window.	La version %s est sortie, et tu as la %s. EbonForge la met à jour en un clic, et le lien est en bas de la fenêtre.	Version %s ist da, und du hast %s. EbonForge aktualisiert sie mit einem Klick, und der Link ist unten im Fenster.	Ha salido la versión %s, y tienes la %s. EbonForge la actualiza con un clic, y el enlace está abajo en la ventana.
 It's on its way, but the server hasn't said so.	C'est en route, mais le serveur ne l'a pas confirmé.	Es ist unterwegs, aber der Server hat es nicht bestätigt.	Está en camino, pero el servidor no lo ha confirmado.
 The mailbox didn't open.	La boîte aux lettres ne s'est pas ouverte.	Der Briefkasten hat sich nicht geöffnet.	El buzón no se abrió.
 Type how much gold	Écris combien d'or	Schreib, wie viel Gold	Escribe cuánto oro
@@ -450,7 +452,6 @@ Four of a kind	Carré	Vierling	Póker
 Straight flush	Quinte flush	Straight Flush	Escalera de color
 The next one is free in %s	Le prochain est libre dans %s	Der nächste ist in %s frei	La próxima queda libre en %s
 The next one is free now	Le prochain est libre maintenant	Der nächste ist jetzt frei	La próxima ya está libre
-A dungeon is free again	Un donjon est de nouveau libre	Ein Dungeon ist wieder frei	Vuelve a haber una mazmorra libre
 Your %s wait for you here	Tes %s t'attendent ici	Deine %s warten hier auf dich	Tus %s te esperan aquí
 To the dungeons	Aux donjons	Zu den Dungeons	A las mazmorras
 %d dungeons done, that's all for this hour	%d donjons faits, c'est tout pour cette heure	%d Dungeons geschafft, mehr geht in dieser Stunde nicht	%d mazmorras hechas, no hay más en esta hora
@@ -1314,6 +1315,7 @@ Full	Plein	Voll	Lleno
 Here: %d	Ici : %d	Hier: %d	Aquí: %d
 It's on	Il est allumé	Es ist an	Está encendido
 Known	Connus	Bekannt	Conocidos
+Unknown	Inconnus	Unbekannt	Desconocidos
 Meter	DPS	DPS	DPS
 Picker	Choix	Wähler	Selector
 Picks Echoes	Choisit des Échos	Wählt Echos	Elige Ecos
@@ -1385,7 +1387,6 @@ there is one	quelqu'un est là	jemand da ist	hay alguien
 you're in a raid	tu es dans un raid	du in einem Schlachtzug bist	estás en una banda
 under your mouse	sous ta souris	unter deiner Maus	bajo tu ratón
 The first one	Le premier	Die erste	La primera
-Then this one	Puis celui-ci	Dann diese	Luego esta
 it's there	il est là	es ist da	está ahí
 One after the other	L'un après l'autre	Eine nach der anderen	Una tras otra
 Take it out	L'enlever	Rausnehmen	Quitarla
@@ -1417,4 +1418,16 @@ None	Aucun	Keine	Ninguno
 next dungeon	prochain donjon	nächster Dungeon	próxima mazmorra
 dungeons left	donjons restants	Dungeons übrig	mazmorras restantes
 Menu	Menu	Menü	Menú
+Your mooment: a dungeon is free	C'est ton mooment : un donjon est libre	Dein Mooment: ein Dungeon ist frei	Es tu moomento: hay una mazmorra libre
+the nearest first	le plus proche d'abord	das Nächste zuerst	lo más cercano primero
+What it shows	Ce qu'elle montre	Was sie zeigt	Lo que muestra
+How it looks	À quoi elle ressemble	Wie sie aussieht	Cómo se ve
+%d done	%d de faits	%d fertig	%d hechos
+once more	encore une fois	noch einmal	una vez más
+Pull it	Tire dessus	Zieh daran	Tira de ella
+a cache	une cache	eine Kiste	un alijo
+New versions are out	De nouvelles versions sont sorties	Neue Versionen sind da	Han salido versiones nuevas
+A new version is out	Une nouvelle version est sortie	Eine neue Version ist da	Ha salido una versión nueva
+EbonForge updates it with one click.	EbonForge la met à jour en un clic.	EbonForge aktualisiert sie mit einem Klick.	EbonForge la actualiza con un clic.
+Click: the link. Right-click: put this away until the next version. Drag: move it.	Clic : le lien. Clic droit : ranger ceci jusqu'à la prochaine version. Glisser : déplacer.	Klick: der Link. Rechtsklick: weg damit bis zur nächsten Version. Ziehen: verschieben.	Clic: el enlace. Clic derecho: guardar esto hasta la próxima versión. Arrastrar: mover.
 ]]

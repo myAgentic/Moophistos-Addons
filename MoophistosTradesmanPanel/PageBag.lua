@@ -336,8 +336,12 @@ local function Cell(row, index)
   cell.more = UI.Label(cell, "GameFontHighlightSmall", 0, -9, SIZE, "CENTER")
   cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   cell:RegisterForDrag("LeftButton")
-  cell:SetScript("OnClick", function(self)
-    if Receive(self.bagplace) then
+  cell:SetScript("OnClick", function(self, which)
+    local lock = which == "RightButton" and self.stack and self.stack.place == "bags" and not CursorHasItem() and not TP.AtBank() and TP.GearLock(self.stack.link)
+
+    if lock then
+      lock.TryGear(self.stack.bag, self.stack.slot)
+    elseif Receive(self.bagplace) then
       return
     elseif self.stack and not Several(self.stack) and not UI.LinkItem(self.stack.link or TP.Link(self.stack.key)) then
       Click(self.stack)

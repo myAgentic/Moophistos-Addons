@@ -447,7 +447,7 @@ local function Free(came)
   end
 
   PlaySound("ReadyCheck")
-  Countdown.Notice("A dungeon is free again", cows and came and BN.Speak("Your %s wait for you here", BN.Tongue(BN.Plural(BN.Casino.Chips(), "cowpie"))) or "Your lockout is over", "To the dungeons", Hour.Go,
+  Countdown.Notice("Your mooment: a dungeon is free", cows and came and BN.Speak("Your %s wait for you here", BN.Tongue(BN.Plural(BN.Casino.Chips(), "cowpie"))) or "Your lockout is over", "To the dungeons", Hour.Go,
     cows and came and "Play on" or "All right")
 
   return true

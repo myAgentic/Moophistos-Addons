@@ -317,7 +317,11 @@ local function OnLink(talk, link, text, button)
   elseif match(link, "^bnseal:") or match(link, "^bnherd:") then
     return                              -- those only have a tooltip
   elseif not Player(link, button) then
-    SetItemRef(link, text, button)
+    -- The game's own menu whispers to and invites the name in the link. An old line has the character that he had then, so it gets the one that he's on now.
+    local name = button == "RightButton" and match(link, "^player:([^:]+)")
+    local now = name and BN.People.Where(name)
+
+    SetItemRef(now and now ~= name and "player:" .. now .. sub(link, 8 + #name) or link, text, button)
   end
 end
 
@@ -1597,11 +1601,11 @@ function BN.ChatView(frame, w, h, most, place, bar)
     return (where and BN.Speak("%s is playing as %s right now, and that's where your messages go.", BN.People.Called(current), where) or BN.Tongue("Your messages go to the character that's online.")) .. "\n\n" .. BN.Tongue(
       "Click: which ones there are, and what you call this person.")
   end)
-  view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() BN.Invite(BN.People.Where(current) or current, current) end, "quiet", 20)
+  view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() BN.InvitePerson(current, current) end, "quiet", 20)
   UI.Tip(view.invite, "Invite", "Into your group. What becomes of it stands here in the talk, and you hear it.")
   view.invite.art = UI.Flat(view.invite, 44, 3, -2, 16, "OVERLAY")
   view.invite.art:SetVertexColor(0.93, 0.86, 0.78)
-  view.build = UI.Button(frame, "Their build", 0, 0, 74, function() BN.Live.Open(BN.People.Where(current) or current) end, "quiet", 20)
+  view.build = UI.Button(frame, "Their build", 0, 0, 74, function() BN.LivePerson(current) end, "quiet", 20)
   UI.Tip(view.build, "Their build", "Asks what they play: Echoes, talents, gear. Players with Bull Necessities by Moophisto tell everything.")
   view.build.art = UI.Flat(view.build, 45, 3, -2, 16, "OVERLAY")
   view.build.art:SetVertexColor(0.93, 0.86, 0.78)

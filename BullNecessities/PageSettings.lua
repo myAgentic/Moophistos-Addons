@@ -38,6 +38,9 @@ local SELF = { {
     .. "you're where they can be done.", under = true },
   { "again", "Take them again until their tally is full", "2 of 7 means that it can be done five more times.", under = true },
   { "outgrown", "Not those that pay less than", "The call board's contracts for lower levels than yours pay only a part of their ashes. This leaves out those that pay less than so much.", low = 0, high = 100, step = 10, look = "%d%%", under = true },
+  "Your gear",
+  { "gearlock", "Lock my gear on this character", "Nothing goes on or comes off without your yes: no wrong click in a bag, and nothing that another addon does. The padlock on your character window does the same, and so does /bull lock.",
+    function(on) BN.GearLock.Set(on) end, function() return BN.GearLock.On() end },
 }, {
   "Moovelong",
   { "aimwhere", "Auto target", "Where your attacks take the nearest enemy in front of you by themselves. It's your key that does it, because the game doesn't let an addon target anybody, so there are no macros to make. It only "
@@ -81,6 +84,7 @@ local TOMES = { {
     .. "orbs stay.", function(on) BN.Swap.Switch(on) end },
   { "locks", "Lock the important Echoes for my next life", "Ebonhold has up to six places that keep an Echo when a life ends, one more for each milestone of Soul Ashes. This fills them for you: first with what the player of your build keeps, "
     .. "then with what most players of your class keep, and when you have none of those with the best of the rest. It asks before it unlocks anything that you've locked yourself." },
+  { "affixpop", "Popup \"Unknown affix\" only for rank V", "Ebonhold's own popup comes for every affix that you haven't learned, whenever you pick up a piece of gear with one. With the tick it only comes for rank V. The lower ranks aren't worth taking your gear apart for." },
   { "tree", "Buy the next steps of my skill tree for me", "It says what it buys five seconds before, with a No. What's bought can never be taken back.", function(on) BN.Tree.Switch(on) end, function() return BN.Tree.Buys() end },
 } }
 local LOOK = { {
@@ -96,7 +100,7 @@ local LOOK = { {
 }, {
   "Map over the screen (beta)",
   { "over", "Show it", "A see-through map, with you in the middle of it. The minimap is gone meanwhile. /bull map does the same.", function(on) BN.Over.Switch(on) end },
-  { "overworld", "Out in the world, too", "Without the tick it only comes in dungeons and raids.", function() BN.Over.Look() end },
+  { "overworld", "Out in the world, too", "Without the tick it only comes in dungeons and raids. In towns it stays away, there you have your minimap.", function() BN.Over.Look() end },
   { "overmini", "Hide the minimap meanwhile", nil, function() BN.Over.Look() end },
   { "overnodes", "Herbs, ore, chests and pools on it", "Small dots: places where one can come up. A picture: somebody has seen it there. Gray with a clock: it's been gathered, and that's when the next one is due." },
   { "overplaces", "Portals, Gifts, waystones and doors on it", "Out in the world: where Moophisto leads you, open Demonic Portals, Gifts and Presents that you haven't opened, waystones and the doors of dungeons." },

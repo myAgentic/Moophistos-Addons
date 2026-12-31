@@ -348,6 +348,7 @@ local COMES = {
   frost = function() return BN.FrostState() == "on" and UnitLevel("player") >= 5 end,
   ranks = function() return IsInGuild() and (IsGuildLeader() or CanGuildPromote() or CanGuildDemote()) and true or false end,
   farm = function() return UnitLevel("player") >= 25 end,
+  mooquest = function() return BN.QuestCount() > 0 end,
   elv = function() return IsAddOnLoaded("ElvUI") and true or false end,
   mooui = function() return UnitLevel("player") >= 15 end,
   -- it does its work with the books from the shop

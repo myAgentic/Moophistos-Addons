@@ -9,7 +9,7 @@ local CreateFrame = MooSize.Frame
 
 FF.VERSION = GetAddOnMetadata("FrostveilFinder", "Version")
 -- which files belong to this version, the .toc has the same code, see Size.lua
-FF.LIST = "e4bd0bc5"
+FF.LIST = "79bdc9a4"
 MooSize.Files("FrostveilFinder", "Frostveil Finder", FF.LIST)
 
 local abs, max, min, sqrt, huge = math.abs, math.max, math.min, math.sqrt, math.huge

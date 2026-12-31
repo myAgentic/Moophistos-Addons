@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.6.1 Beta
+Bull Necessities by Moophisto 1.6.2 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -30,11 +30,43 @@ MooUI          a look of its own for your screen: frames, bars and one line with
 ElvUI          a switch for it, texts for its bars, and Torment on its frames
 Moo's Stable   your mounts and companions, and where the missing ones come from
 Moo's Medals   every achievement that makes your Soul Ashes worth more for good, and how far you are with each one
+MooQuest       one list of objectives for everything that Ebonhold has, in the place of its own one. Try it with /bull quests
 Macro Maker    macros without typing: drag your skills in, say how they go together, and give each one an "if"
 
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.6.2 BETA
+
+- New versions don't pop up any more, and nothing is written into the chat for them. There's only a small golden "!" at the edge of your
+  minimap, one for all of Moophisto's addons together. Hold your mouse on it to see what's new, click it for the link, or right-click it,
+  and it's gone until the next version. You can drag it along the edge, too.
+- The gear lock: what you wear stays on. Nothing goes on or comes off without your yes, so one wrong click at level 1 can't cost you a piece
+  that you couldn't put on again before level 80. The question says what the piece would take the place of, how it does for your build, and
+  whether you could put the old one on again. What a macro, a set or another addon changes gets put back first, and then it asks. Lock it
+  with the padlock on your character window, in the settings, or with /bull lock. Each character has a lock of its own.
+- MooQuest, a list of objectives made for Ebonhold. It's new, so you get it when you ask for it: /bull quests. It takes the place of
+  Ebonhold's own list at the right of your screen, and the cross at its top brings that one back.
+- MooQuest has all of it in one place, each part with a color of its own: the dungeon that you're in with the bosses that are left, the
+  Spirit Healer's contract with your bonus, the call board, events, professions, dungeons and raids, the quests that you're watching, and
+  achievements. Each line says how far it is, with a small arrow that turns with you, how often you can still do it, what it pays, and how
+  long it takes at your pace.
+- A click on a line, and Moophisto leads you there. A right-click has the rest. The small button next to a title takes everything that the
+  call board has for the place where you are, or turns in what's done. Drag the list where you like, pull at its corner, and fold up what
+  you don't need. In a fight nothing in it moves. Its page (MooQuest in the menu) has a tick for each part, and your whole quest log.
+- Moo Chat: "Invite" goes to the character that somebody is playing right now, and not to the one that the talk is named after. When nobody
+  knows yet which one that is, it looks first, and when he has just switched, the new one gets it. The same goes for "Their build", for
+  /invite, and for the game's own menu on a name.
+- One key for milling, and one for prospecting: a box with all herbs or ores, a tick for each, and one button for all or none. Each press
+  takes the next five, never a stack that's too small, and puts small stacks together. As a key, as a macro for your bar, or with the button
+  in the box. /bull mill, /bull prospect, or "Examples" in the Macro Maker. A player's wish.
+- Ebonhold's own popup "Unknown affix" only comes for rank V now. The lower ranks aren't worth taking your gear apart for. A tick in the
+  settings, under "Echoes and tree", brings all of them back.
+- The map over the screen stays away in towns, also with the tick for the rest of the world. There's nothing to find on it there, and your
+  minimap comes back.
+- Mail, in Moophisto's Tradesman Panel: opening more than 50 letters doesn't get stuck any more. Its readme has the rest.
 
 
 NEW IN 1.6.1 BETA

@@ -1,8 +1,15 @@
-Dungeon Lockout Countdown 1.0.7 Beta
+Dungeon Lockout Countdown 1.0.8 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
 lets you in.
+
+
+NEW IN 1.0.8 BETA
+
+- New versions don't pop up any more, and nothing is written into the chat for them. There's only a small golden "!" at the edge of your
+  minimap, one for all of Moophisto's addons together. Hold your mouse on it to see what's new, click it for the link, or right-click it,
+  and it's gone until the next version. You can drag it along the edge, too.
 
 
 NEW IN 1.0.7 BETA

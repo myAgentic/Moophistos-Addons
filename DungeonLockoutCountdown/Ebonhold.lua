@@ -138,15 +138,15 @@ local READ = {
     end
   end,
   -- "The Deadmines|0|0|0|0|3|0|0|Rhahk'Zor~1~0;Cookie~1~0;Edwin VanCleef~0~0": the fourth is 1 when all are dead, and every boss has a 1 when it's
-  -- dead. Nothing at all: you're not in a dungeon.
+  -- dead, and one more when this week's loot of him is yours. In between is what it pays when all are dead: shards, orbs, a cache. Nothing at all: you're not in a dungeon.
   ["1293"] = function(text)
-    local place, cleared, list = match(text, "^([^|]*)|[^|]*|[^|]*|([^|]*)|[^|]*|[^|]*|[^|]*|[^|]*|(.*)$")
+    local place, cleared, shards, orbs, cache, list = match(text, "^([^|]*)|[^|]*|[^|]*|([^|]*)|([^|]*)|([^|]*)|([^|]*)|[^|]*|(.*)$")
 
     bosses = nil
 
-    for name, dead in gmatch(list or "", "([^~;]+)~(%d)") do
-      bosses = bosses or { place = place, cleared = cleared == "1" }
-      bosses[#bosses + 1] = { name = match(name, "^%s*(.-)%s*$"), dead = dead == "1" }
+    for name, dead, looted in gmatch(list or "", "([^~;]+)~(%d)~?(%d?)") do
+      bosses = bosses or { place = place, cleared = cleared == "1", shards = tonumber(shards), orbs = tonumber(orbs), cache = tonumber(cache) }
+      bosses[#bosses + 1] = { name = match(name, "^%s*(.-)%s*$"), dead = dead == "1", looted = looted == "1" }
     end
 
     BN.Changed()

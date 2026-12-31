@@ -1166,6 +1166,8 @@ local HELP = {
   { "ai", "a text about your character to copy, for a question to an AI outside of the game" },
   { "route", "begins Moo's Routes here, or ends it" },
   { "local", "picks up every call board quest of the zone where you are" },
+  { "quests", "MooQuest: what your list of objectives shows and how it looks. /bull quests off brings Ebonhold's own one back" },
+  { "lock", "locks what you wear, or opens the lock again. Locked, nothing goes on or comes off without your yes" },
   { "money", "MooMoney: what you pick up while you farm goes where it brings the most" },
   { "level", "begins Moovelong, or ends it" },
   { "school", "the guide to Ebonhold, by topic. /bull school torment opens the one about Torment" },
@@ -1228,6 +1230,8 @@ local HELP = {
   { "nodes", "herbs, ore, chests and fishing pools around you, and Moophisto leads you from one to the next" },
   { "track", "Find Herbs, Find Minerals and Find Fish take turns by themselves, or stop doing that" },
   { "meter", "shows the bars of the damage meter, or hides them" },
+  { "mill", "mills the herbs that you've ticked, five with each press of one key or macro" },
+  { "prospect", "the same with ore: a box with a tick for each kind" },
   { "dust", "disenchant with one key: the list of what goes and what stays, and the key for it" },
   { "feed", "the combat feed: one line for each skill, dot and proc, with all that it has done in the last seconds" },
   { "dps", "a clean test of your own damage, for a minute" },
@@ -1490,6 +1494,10 @@ local COMMANDS = {
   crafts = function() BN.OpenPage("crafts") end,
   professions = function() BN.OpenPage("crafts") end,
   money = function() BN.OpenPage("money") end,
+  lock = function() BN.GearLock.Set(not BN.GearLock.On()) end,
+  quest = function(word) BN.QuestBar.Command(lower(word or "")) end,
+  quests = function(word) BN.QuestBar.Command(lower(word or "")) end,
+  objectives = function(word) BN.QuestBar.Command(lower(word or "")) end,
   moomoney = function() BN.OpenPage("money") end,
   artisan = function() BN.OpenArtisan() end,
   rank = function() BN.OpenPage("ranks") end,
@@ -1540,6 +1548,8 @@ local COMMANDS = {
   end,
   dps = function(seconds) BN.MeterBars.Test(tonumber(seconds)) end,
   -- the combat feed: on and off, or "move"
+  mill = function() BN.Grind.Toggle("mill") end,
+  prospect = function() BN.Grind.Toggle("prospect") end,
   dust = function(word)
     if word == "macro" then
       BN.Dusting.PutMacro()
@@ -1563,7 +1573,7 @@ local COMMANDS = {
 
 -- the module that a command belongs to, when that one isn't the word itself. If it's off it asks first whether it should come back.
 local MODULE = { route = "routes", level = "level", echoes = "tomes", list = "tomes", swap = "tomes", undo = "tomes", chat = "chat", tool = "belt", board = "belt", artisan = "crafts",
-  cooldown = "crafts", moomoney = "money" }
+  cooldown = "crafts", moomoney = "money", quest = "mooquest", quests = "mooquest", objectives = "mooquest" }
 
 local function List()
   for _, line in ipairs(HELP) do
@@ -1638,6 +1648,8 @@ function BN.NameKeys()
 
   _G["BINDING_NAME_CLICK BullNecessitiesTarget:LeftButton"] = BN.Tongue("Target the boss that's close, or the nearest enemy")
   _G["BINDING_NAME_CLICK BullNecessitiesDust:LeftButton"] = BN.Tongue("Disenchant the next thing")
+  _G["BINDING_NAME_CLICK BullNecessitiesMill:LeftButton"] = BN.Tongue("Mill the next five herbs")
+  _G["BINDING_NAME_CLICK BullNecessitiesProspect:LeftButton"] = BN.Tongue("Prospect the next five pieces of ore")
 end
 
 BN.NameKeys()

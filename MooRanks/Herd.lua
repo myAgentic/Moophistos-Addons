@@ -12,7 +12,8 @@
 -- once, heights that nobody has in a world of this size don't count at all, and a long list of numbers only counts where two different players say the same.
 --
 -- New versions: with its greeting everybody says which version of each addon they have. So whoever has an older one hears from the others that there's a newer one, and can tell
--- friends and guild members with one click when theirs is old.
+-- friends and guild members with one click when theirs is old. Nothing pops up for that and the chat stays quiet (Moophisto's wish, December 31): there's only a small "!" at the edge of the
+-- minimap, one for all of these addons together, and a line at the bottom of their windows.
 --
 -- Who has which addon: everybody hears it from the greetings, and whoever comes in later gets the names of those who are there from one of the others. That's for the line in a player's
 -- tooltip. It's forgotten with the next login.
@@ -24,7 +25,7 @@
 -- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 11
+local VERSION = 12
 
 local old = _G.MooHerd
 
@@ -61,7 +62,9 @@ local ROOM, NAMES = 225, 5              -- letters for the names in one line, an
 local MOST = 2000                       -- names that one can know from others
 local LASTS = 7200                      -- seconds that such a name counts
 local STALE = 14 * 86400                -- seconds until a new version that nobody speaks of any more is forgotten
-local SETTLE = 40                       -- seconds after the login until the chat says that there's a new version
+local SETTLE = 40                       -- seconds after the login until the "!" may show
+local SPOT, ASIDE = 162, 21             -- where the "!" is on the edge of the minimap: an angle, 0 is right and 90 is up. And how far away from the bull, or from the next button that's in its way
+local ROUND = 20                        -- how wide it is
 local ROWS = 5                          -- so many people with an old version show at once
 local SIGN, LISTED = "Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew", 8   -- the sign for them at the bottom of a window, and so many of their names in its tooltip
 local ABC = "ABCDEFGHIJKLMNOPQRTUVWXYZabcdefghijklmnopqrtuvwxyz0123456789+-*/"      -- no s: a drunken character makes sh out of it
@@ -79,7 +82,6 @@ local roster = {}                       -- name -> { letters, versions = letter 
 local known, knows = {}, 0              -- name -> { letters, at }: those that somebody else has told, and how many
 local claims = {}                       -- letter -> name -> { version, at, again }: the newest one that somebody knows of, since when, and when it was said last
 local newest = {}                       -- letter -> the newest version that's believed
-local spoken = {}                       -- letter -> the version that the chat has spoken of
 local told = {}                         -- letter -> name -> how many that one has counted, for your first minutes
 local lines, troubles = {}, {}
 local placed = {}                       -- name -> the number of that player. Whoever comes with another one later isn't counted again.
@@ -485,10 +487,8 @@ function herd:Heard(letter, version, sender)
   end
 end
 
--- run() says whether you've been told about the new version somewhere else already, in a window of another addon. Then this one only has its line at the bottom.
-function herd:Elsewhere(letter, run)
-  self.elsewhere = self.elsewhere or {}
-  self.elsewhere[letter] = run
+-- older versions of the addons call this. It was about windows for new versions, and there are none any more.
+function herd:Elsewhere()
 end
 
 -- The newer version of an addon of yours that others have, or nil. What's a module of Bull Necessities comes with that one.
@@ -1022,7 +1022,7 @@ function herd:Join(letter, name, version, db, public)
   if type(db.newest) == "string" and Newer(db.newest, addons[letter].version) and time() - (tonumber(db.newestAt) or 0) < STALE then
     newest[letter] = newest[letter] and Newer(newest[letter], db.newest) and newest[letter] or db.newest
   else
-    db.newest, db.newestAt, db.seen = nil, nil, nil
+    db.newest, db.newestAt, db.seen, db.hushed = nil, nil, nil, nil
   end
   order[#order + 1] = letter
   table.sort(order)
@@ -1392,10 +1392,16 @@ end
 
 local TITLES = { B = "Bull Necessities by Moophisto", C = "Dungeon Lockout Countdown", F = "Frostveil Finder", M = "MooRanks", T = "Moophisto's Tradesman Panel" }
 
-local alone, later = false, false       -- has that window come up by itself, and does it come back after the fight?
+local sign, opened = nil, {}            -- the "!", and letter -> the version that you've opened this window for. Then it's gone until the next login.
 
 function herd:Update()
-  alone, later = false, false
+  for _, letter in ipairs(order) do
+    opened[letter] = self:News(letter) or opened[letter]
+  end
+
+  if sign then
+    sign:Hide()
+  end
 
   if not news then
     news = Window("MooHerdNews", 430, 200, "New versions")
@@ -1489,59 +1495,182 @@ function herd:Update()
   news:Raise()
 end
 
-local CALM = 20                         -- so many seconds after a fight until the window may come up by itself
-local RETURNS = 2                       -- and so often it comes back when a fight has sent it away
-local foughtAt                          -- when you've been in one the last time
-local returned = 0
-
--- not in a fight, not right after one, and not in a dungeon or raid, where the next one is never far
-local function Calm()
-  return not UnitAffectingCombat("player") and (not foughtAt or GetTime() - foughtAt > CALM) and not IsInInstance()
-end
-
--- A fight begins: a window that has come up by itself goes away by itself, too, and comes back when it's quiet
-local function Fighting()
-  foughtAt = GetTime()
-
-  if alone and news:IsShown() then
-    news:Hide()
-    later, returned = returned < RETURNS, returned + 1
-  end
-
-  alone = false
-end
-
--- The chat says it once for each login, and the window comes up by itself once for each version, but not in the middle of something.
-local function Announce()
-  if not startedAt or GetTime() - startedAt < SETTLE or UnitAffectingCombat("player") then
-    return
-  end
-
-  local open = false
+-- The "!". Which addons it's about: not the ones whose new version you've put away with a right-click, or have already opened the window for.
+local function Fresh()
+  local list = {}
 
   for _, letter in ipairs(order) do
     local version = herd:News(letter)
-    local run = version and spoken[letter] ~= version and herd.elsewhere and herd.elsewhere[letter]
-    local ok, told_ = pcall(run or type, "")
 
-    if run and ok and told_ == true then
-      spoken[letter], addons[letter].db.seen = version, version
-    end
-
-    if version and spoken[letter] ~= version then
-      spoken[letter] = version
-      DEFAULT_CHAT_FRAME:AddMessage(format("|cffffb347[%s]|r %s", addons[letter].name, format(Speak("Version %s is out, and you have %s. EbonForge updates it with one click, and the link is at the bottom of the window."),
-        version, addons[letter].version)))
-    end
-
-    if version and (later or addons[letter].db.seen ~= version) and Calm() then
-      addons[letter].db.seen, open = version, true
+    if version and addons[letter].db.hushed ~= version and opened[letter] ~= version then
+      list[#list + 1] = letter
     end
   end
 
-  if open then
-    herd:Update()
-    alone = true
+  return list
+end
+
+-- Is there something on the edge of the minimap already? Buttons of the game that only show now and then, like the one for mail, count too.
+local NOW_AND_THEN = { MiniMapMailFrame = true, MiniMapBattlefieldFrame = true, MiniMapLFGFrame = true, MiniMapTracking = true, GameTimeFrame = true, MiniMapInstanceDifficulty = true, MinimapZoomIn = true, MinimapZoomOut = true }
+
+local function Taken(x, y)
+  local k = Minimap:GetEffectiveScale()
+
+  for _, parent in ipairs({ Minimap, _G.MinimapBackdrop or Minimap, _G.MinimapCluster or Minimap }) do
+    for _, one in ipairs({ parent:GetChildren() }) do
+      local wide = one:GetWidth() or 0
+      local ox, oy = one:GetCenter()
+
+      if one ~= sign and ox and wide > 12 and wide < 48 and (one:IsVisible() or NOW_AND_THEN[one:GetName() or ""]) then
+        local size = one:GetEffectiveScale() / k
+        local dx, dy = ox * size - x, oy * size - y
+
+        if dx * dx + dy * dy < (wide * size / 2 + ROUND / 2 - 3) ^ 2 then
+          return true
+        end
+      end
+    end
+  end
+
+  return false
+end
+
+local function Spot(angle)
+  local far = max(80, (Minimap:GetWidth() or 140) / 2 + 10)
+
+  return far * math.cos(math.rad(angle)), far * math.sin(math.rad(angle))
+end
+
+-- next to the bull, or wherever there's room. Whoever has dragged it somewhere has it there.
+local function Seat()
+  local angle
+  local mx, my = Minimap:GetCenter()
+
+  for _, one in pairs(addons) do
+    angle = angle or tonumber(one.db.sign)
+  end
+
+  if not angle then
+    local first = SPOT
+
+    for _, name in ipairs({ "TradesmanPanelButton", "BullNecessitiesButton" }) do
+      local bull = _G[name]
+      local x, y = nil, nil
+
+      if bull and bull:IsVisible() then
+        x, y = bull:GetCenter()
+      end
+
+      if x and mx then
+        local size = bull:GetEffectiveScale() / Minimap:GetEffectiveScale()
+
+        first = math.deg(math.atan2(y * size - my, x * size - mx)) - ASIDE
+      end
+    end
+
+    angle = first
+
+    for step = 0, mx and 16 or -1 do
+      local try = first - step * ASIDE
+      local x, y = Spot(try)
+
+      if not Taken(mx + x, my + y) then
+        angle = try
+        break
+      end
+    end
+  end
+
+  sign:ClearAllPoints()
+  sign:SetPoint("CENTER", Minimap, "CENTER", Spot(angle))
+end
+
+local function Sign()
+  sign = CreateFrame("Button", "MooHerdSign", Minimap)
+  sign:SetWidth(ROUND)
+  sign:SetHeight(ROUND)
+  sign:SetFrameStrata("MEDIUM")
+  sign:SetFrameLevel(9)
+  sign:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  sign:RegisterForDrag("LeftButton")
+
+  local disc, mark, ring = sign:CreateTexture(nil, "BACKGROUND"), sign:CreateTexture(nil, "ARTWORK"), sign:CreateTexture(nil, "OVERLAY")
+
+  disc:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+  disc:SetWidth(ROUND - 3)
+  disc:SetHeight(ROUND - 3)
+  disc:SetPoint("CENTER")
+  mark:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+  mark:SetWidth(ROUND - 6)
+  mark:SetHeight(ROUND - 6)
+  mark:SetPoint("CENTER")
+  -- its ring is off its middle, like on every button there
+  ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+  ring:SetWidth(ROUND * 53 / 31)
+  ring:SetHeight(ROUND * 53 / 31)
+  ring:SetPoint("TOPLEFT")
+  sign:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+  sign:SetScript("OnEnter", function(self)
+    local list = Fresh()
+
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetText(Speak(list[2] and "New versions are out" or "A new version is out"))
+
+    for _, letter in ipairs(list) do
+      GameTooltip:AddDoubleLine(addons[letter].name .. " " .. herd:News(letter), format(Speak("you have %s"), addons[letter].version), 1, 1, 1, 0.72, 0.68, 0.64)
+    end
+
+    GameTooltip:AddLine(Speak("EbonForge updates it with one click."), 1, 0.82, 0, 1)
+    GameTooltip:AddLine(Speak("Click: the link. Right-click: put this away until the next version. Drag: move it."), 0.72, 0.68, 0.64, 1)
+    GameTooltip:Show()
+  end)
+  sign:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  sign:SetScript("OnClick", function(self, which)
+    GameTooltip:Hide()
+
+    if which == "RightButton" then
+      for _, letter in ipairs(Fresh()) do
+        addons[letter].db.hushed = herd:News(letter)
+      end
+
+      self:Hide()
+    else
+      herd:Update()
+    end
+  end)
+  sign:SetScript("OnDragStart", function(self)
+    GameTooltip:Hide()
+    self:SetScript("OnUpdate", function()
+      local k = Minimap:GetEffectiveScale()
+      local mx, my = Minimap:GetCenter()
+      local x, y = GetCursorPosition()
+
+      for _, one in pairs(addons) do
+        one.db.sign = floor(math.deg(math.atan2(y / k - my, x / k - mx)) % 360 + 0.5)
+      end
+
+      Seat()
+    end)
+  end)
+  sign:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+  sign:Hide()
+end
+
+-- a while after the login, when all other buttons are there
+local function Mark()
+  if not Minimap or not startedAt or GetTime() - startedAt < SETTLE then
+    return
+  elseif Fresh()[1] then
+    if not sign then
+      Sign()
+    end
+
+    if not sign:IsShown() then
+      Seat()
+      sign:Show()
+    end
+  elseif sign then
+    sign:Hide()
   end
 end
 
@@ -1840,10 +1969,6 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 
   clock = 0
 
-  if UnitAffectingCombat("player") then
-    Fighting()
-  end
-
   if sending and sending.go and GetTime() >= sending.go then
     sending.go = nil
     Safe(SendTip)
@@ -1859,7 +1984,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 
     if next(addons) then
       Safe(Work)
-      Safe(Announce)
+      Safe(Mark)
     end
 
     for _, footer in ipairs(footers) do

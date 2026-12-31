@@ -10,4 +10,6 @@
 	<Binding name="BULLNECESSITIES_LOCAL">BullNecessities_Key("local")</Binding>
 	<Binding name="CLICK BullNecessitiesTarget:LeftButton"></Binding>
 	<Binding name="CLICK BullNecessitiesDust:LeftButton"></Binding>
+	<Binding name="CLICK BullNecessitiesMill:LeftButton"></Binding>
+	<Binding name="CLICK BullNecessitiesProspect:LeftButton"></Binding>
 </Bindings>

@@ -427,7 +427,7 @@ function page.build(frame)
       ChatFrame_SendTell(part.player.as or part.player.name)
     end
   end, "main", 22)
-  part.invite = UI.Button(card, "Invite", wide - 168, -8, 72, function() BN.Invite(part.player.as or part.player.name) end, "plain", 22)
+  part.invite = UI.Button(card, "Invite", wide - 168, -8, 72, function() BN.InvitePerson(part.player.as or part.player.name) end, "plain", 22)
   part.more = UI.Drop(card, wide - 92, -8, 82, Ways, function() return "more" end, Do, 22)
 
   part.from = UI.Label(frame, "GameFontHighlightSmall", at + 4, -86, wide - 100)

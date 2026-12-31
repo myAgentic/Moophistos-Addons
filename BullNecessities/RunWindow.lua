@@ -1,12 +1,13 @@
--- Ebonhold's own small window with your Torment, how often you've been brought back, your ashes and shards. Whoever has all of that in the small bars here can put it away: into a frame that
--- nobody sees. So it stays the way it is, Ebonhold goes on writing into it, and without the tick it's back at its place. (A player's wish in the addon's thread.)
+-- Ebonhold's own small window with your Torment, how often you've been brought back, your ashes and shards. Whoever has all of that in the small bars of this addon can put it away: it hangs at a frame that
+-- nobody sees. So it stays the way it is, Ebonhold goes on writing into it, and without the tick it's back at its place. (A player's wish in the addon's thread.) The same goes for Ebonhold's list of objectives, as long as
+-- there's one of this addon, see QuestBar.lua.
 
 local _, BN = ...
 
 local NAME = "ProjectEbonholdPlayerRunFrame"
 
 local away = CreateFrame("Frame")
-local home                              -- while it's put away: its parent, and the layer and level of each of its pieces
+local homes = {}                        -- while one is put away: its parent, and the layer and level of each of its pieces
 
 away:Hide()
 
@@ -21,26 +22,35 @@ local function Pieces(frame, list)
   return list
 end
 
-function BN.RunWindow()
-  local frame, gone = _G[NAME], BN.opt.norun and true or false
-
-  if type(frame) ~= "table" or not frame.GetParent or (frame:GetParent() == away) == gone or InCombatLockdown() then
-    return
+-- Puts a frame of somebody else away, or back again. Not during a fight: some have buttons on them that the game holds then. Returns whether it's where it should be.
+function BN.PutAway(frame, gone)
+  if type(frame) ~= "table" or not frame.GetParent then
+    return false
+  elseif (frame:GetParent() == away) == (gone and true or false) then
+    return true
+  elseif InCombatLockdown() then
+    return false
   end
 
   if gone then
-    home = { parent = frame:GetParent() or UIParent, pieces = Pieces(frame, {}) }
+    homes[frame] = { parent = frame:GetParent() or UIParent, pieces = Pieces(frame, {}) }
     frame:SetParent(away)
-  elseif home then
-    frame:SetParent(home.parent)
+  elseif homes[frame] then
+    frame:SetParent(homes[frame].parent)
 
-    for _, piece in ipairs(home.pieces) do
+    for _, piece in ipairs(homes[frame].pieces) do
       piece[1]:SetFrameStrata(piece[2])
       piece[1]:SetFrameLevel(piece[3])
     end
 
-    home = nil
+    homes[frame] = nil
   end
+
+  return true
+end
+
+function BN.RunWindow()
+  BN.PutAway(_G[NAME], BN.opt.norun)
 end
 
 -- the tick: what the window shows should stay in sight, so the small bar has the Torment, too

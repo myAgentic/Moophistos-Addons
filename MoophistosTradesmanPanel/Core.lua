@@ -10,7 +10,7 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 
 TP.VERSION = GetAddOnMetadata(ADDON, "Version")
 -- which files belong to this version, the .toc has the same code, see Size.lua
-TP.LIST = "02d4cd8a"
+TP.LIST = "1de9a823"
 MooSize.Files(ADDON, "Moophisto's Tradesman Panel", TP.LIST)
 TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
 TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold

@@ -660,6 +660,11 @@ local function Ask(name)
   end
 end
 
+-- Asks somebody on the character that he plays right now, whatever his talk is called
+function BN.LivePerson(name)
+  BN.People.Reach(name, function(found) Live.Open(found or name) end)
+end
+
 function Live.Open(name)
   UI = BN.UI
 

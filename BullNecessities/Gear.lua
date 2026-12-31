@@ -664,6 +664,10 @@ function Gear.Wear(piece, slot)
     return false, "Not during a fight."
   elseif GetContainerItemLink(piece.bag, piece.slot) ~= piece.link then
     return false, "It isn't there any more."
+  elseif BN.GearLock.On() then
+    BN.GearLock.Try(piece.bag, piece.slot, slot)
+
+    return true
   end
 
   PickupContainerItem(piece.bag, piece.slot)

@@ -14,7 +14,6 @@ local TOP = 80
 local ACCEPT, PRESTIGE, REST = 4, 10, 900     -- seconds to say no to accepting the death and to the prestige, and how long a No counts
 local BACK = 3                          -- seconds after coming back until the route begins
 local SAFE = 12                         -- seconds after the click in which a death was that skill
-local WORN = 19                         -- the places for gear
 
 local Quick = {}
 
@@ -99,23 +98,6 @@ function Quick.Brings()
   local ashes, shards, bonus = BN.Purse.Life("ash"), BN.Purse.Life("shard"), BN.Healer.Bonus()
 
   return ashes, shards, bonus, ashes * (1 + bonus / 100), (BN.Healer.Offerings()) > 0
-end
-
--- How many pieces you wear, and how many places are free in your bags: the gear goes there with the death
-function Quick.Room()
-  local worn, free = 0, 0
-
-  for slot = 1, WORN do
-    worn = worn + (GetInventoryItemLink("player", slot) and 1 or 0)
-  end
-
-  for bag = 0, 4 do
-    local empty, kind = GetContainerNumFreeSlots(bag)
-
-    free = free + ((kind or 0) == 0 and empty or 0)
-  end
-
-  return worn, free
 end
 
 local function Can()
@@ -251,11 +233,8 @@ local function Look()
 
   -- your own click has ended the run, so the rest of it goes by itself
   if dead and BN.opt.quickaccept and cast and now - cast < 120 and (quiet.accept or 0) < now and not BN.HasSoon("quickaccept") then
-    local worn, free = Quick.Room()
-
-    if worn <= free then
-      BN.Soon({ key = "quickaccept", seconds = ACCEPT, text = "Accept the death", why = "back to level 1, and the contracts begin anew", run = Quick.Accept, stop = No("accept") })
-    end
+    -- on the Fresh server your gear stays on (Moophisto, December 31), so your bags don't matter
+    BN.Soon({ key = "quickaccept", seconds = ACCEPT, text = "Accept the death", why = "back to level 1, and the contracts begin anew", run = Quick.Accept, stop = No("accept") })
   elseif not dead then
     BN.StopSoon("quickaccept")
   end

@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.6.1
+Moophisto's Tradesman Panel 1.6.2
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,21 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.6.2
+
+- "Collect all mail" doesn't get stuck any more when you have more than 50 letters. The game's own mail window asked for the whole list
+  again after every single letter, and until that was there nothing else worked. It keeps still meanwhile now, so a full mailbox is empty a
+  lot sooner. A player's report.
+- When the Toolbelt's mailbox closes while it waits for the next 50 letters, it opens a new one by itself and goes on until all of them are
+  out. At a mailbox of the game it says so, and one click on that makes it go on.
+- It knows for sure when a letter is done: the thing is in your bags, or the gold in your purse. So nothing gets asked for twice, and no
+  sale is counted twice, also when another addon changes the list all the time.
+- With the gear lock of Bull Necessities by Moophisto a right-click on a piece of gear in One bag asks first, like everywhere else.
+- New versions don't pop up any more, and nothing is written into the chat for them. There's only a small golden "!" at the edge of your
+  minimap, one for all of Moophisto's addons together. Hold your mouse on it to see what's new, click it for the link, or right-click it,
+  and it's gone until the next version. You can drag it along the edge, too.
 
 
 NEW IN 1.6.1

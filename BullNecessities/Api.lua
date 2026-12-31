@@ -1,7 +1,7 @@
 -- What other players have. Many of them have an addon that tells the others their builds, talents and glyphs through a hidden channel. It keeps all
 -- of that, and hands it out at a door that's meant for other addons. Whoever doesn't have it gets what Ear.lua has heard in that channel.
 
-local _, BN = ...
+local ADDON, BN = ...
 
 local floor = math.floor
 local byte, find, gmatch, match, sub = string.byte, string.find, string.gmatch, string.match, string.sub
@@ -48,6 +48,15 @@ local function Number(text, at)
 end
 
 Api.Number = Number
+
+-- That door is only for addons that say who they are. New versions have nothing to do with it any more: there's one small sign for them, see Herd.lua.
+BN.On("PLAYER_LOGIN", function()
+  local api = _G[BN.OTHER]
+
+  if type(api) == "table" and type(api.NewAddon) == "function" then
+    pcall(function() BN.EbonHandle = api:NewAddon(ADDON, nil, nil, { icon = BN.ART .. "Icon" }) end)
+  end
+end)
 
 local function Handle()
   local handle = BN.EbonHandle

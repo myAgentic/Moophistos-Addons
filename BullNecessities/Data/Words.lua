@@ -3595,7 +3595,6 @@ You know these players, and theirs is old:	Tu connais ces joueurs, et la leur es
 Tell them	Leur dire	Sag es ihnen	Avisarles
 %s %s is out, and you have %s.	%s %s est sorti, et tu as la %s.	%s %s ist da, und du hast %s.	Ha salido %s %s, y tienes la %s.
 You have the newest version that anybody here knows of.	Tu as la version la plus récente que quelqu'un connaît ici.	Du hast die neueste Version, die hier jemand kennt.	Tienes la versión más nueva que alguien conoce aquí.
-Version %s is out, and you have %s. EbonForge updates it with one click, and the link is at the bottom of the window.	La version %s est sortie, et tu as la %s. EbonForge la met à jour en un clic, et le lien est en bas de la fenêtre.	Version %s ist da, und du hast %s. EbonForge aktualisiert sie mit einem Klick, und der Link ist unten im Fenster.	Ha salido la versión %s, y tienes la %s. EbonForge la actualiza con un clic, y el enlace está abajo en la ventana.
 It's on its way, but the server hasn't said so.	C'est en route, mais le serveur ne l'a pas confirmé.	Es ist unterwegs, aber der Server hat es nicht bestätigt.	Está en camino, pero el servidor no lo ha confirmado.
 The mailbox didn't open.	La boîte aux lettres ne s'est pas ouverte.	Der Briefkasten hat sich nicht geöffnet.	El buzón no se abrió.
 Type how much gold	Écris combien d'or	Schreib, wie viel Gold	Escribe cuánto oro
@@ -7817,4 +7816,225 @@ Put your chat where you want to have it, and as big as you like. Then a click he
 Open your chat first, and put it where you want to have it.	Ouvre d'abord ton chat, et mets-le où tu veux l'avoir.	Öffne zuerst deinen Chat, und stell ihn dorthin, wo du ihn haben willst.	Abre primero tu chat, y ponlo donde lo quieras tener.
 Nothing of MooUI lies on your chat.	Rien de MooUI n'est posé sur ton chat.	Nichts von MooUI liegt auf deinem Chat.	Nada de MooUI está encima de tu chat.
 Your chat is too wide for that. Make it narrower, and try it again.	Ton chat est trop large pour ça. Rends-le plus étroit, et réessaie.	Dein Chat ist dafür zu breit. Mach ihn schmaler, und versuch es noch einmal.	Tu chat es demasiado ancho para eso. Hazlo más estrecho, y prueba otra vez.
+Your gear is locked: nothing goes on or comes off without your yes. The padlock on your character window opens it again, or /bull lock.	Ton équipement est verrouillé : rien ne se met ni ne s'enlève sans ton oui. Le cadenas sur la fenêtre de ton personnage le rouvre, ou /bull lock.	Deine Ausrüstung ist abgeschlossen: Nichts wird ohne dein Ja an- oder abgelegt. Das Schloss auf deinem Charakterfenster öffnet sie wieder, oder /bull lock.	Tu equipo está bloqueado: nada se pone ni se quita sin tu sí. El candado de la ventana de tu personaje lo vuelve a abrir, o /bull lock.
+Your gear isn't locked any more.	Ton équipement n'est plus verrouillé.	Deine Ausrüstung ist nicht mehr abgeschlossen.	Tu equipo ya no está bloqueado.
+For your build it's %d%% better.	Pour ton build, c'est %d%% mieux.	Für deinen Build ist es %d%% besser.	Para tu build es un %d%% mejor.
+For your build it's %d%% worse.	Pour ton build, c'est %d%% moins bien.	Für deinen Build ist es %d%% schlechter.	Para tu build es un %d%% peor.
+For your build it's about the same.	Pour ton build, c'est à peu près pareil.	Für deinen Build ist es etwa gleich gut.	Para tu build es más o menos igual.
+You couldn't put %s on again before level %d.	Tu ne pourrais pas remettre %s avant le niveau %d.	Du könntest %s erst ab Stufe %d wieder anlegen.	No podrías volver a ponerte %s antes del nivel %d.
+Your gear is locked	Ton équipement est verrouillé	Deine Ausrüstung ist abgeschlossen	Tu equipo está bloqueado
+instead of %s	à la place de %s	statt %s	en lugar de %s
+The second one	Le deuxième	Das zweite	El segundo
+Put on %s instead of %s?	Mettre %s à la place de %s ?	%s statt %s anlegen?	¿Ponerte %s en lugar de %s?
+Open the lock	Ouvrir le cadenas	Schloss öffnen	Abrir el candado
+Take off %s?	Enlever %s ?	%s ablegen?	¿Quitarte %s?
+Your bags are full.	Tes sacs sont pleins.	Deine Taschen sind voll.	Tus bolsas están llenas.
+Lock your gear	Verrouiller ton équipement	Ausrüstung abschließen	Bloquear tu equipo
+Nothing goes on or comes off without your yes. Click: open the lock.	Rien ne se met ni ne s'enlève sans ton oui. Clic : ouvrir le cadenas.	Nichts wird ohne dein Ja an- oder abgelegt. Klick: Schloss öffnen.	Nada se pone ni se quita sin tu sí. Clic: abrir el candado.
+Then nothing goes on or comes off any more without your yes: no wrong click in a bag, and nothing that another addon does. Click: lock it.	Alors plus rien ne se met ni ne s'enlève sans ton oui : ni un mauvais clic dans un sac, ni ce que fait un autre addon. Clic : verrouiller.	Dann wird nichts mehr ohne dein Ja an- oder abgelegt: kein falscher Klick in einer Tasche und nichts, was ein anderes Addon tut. Klick: abschließen.	Entonces nada se pone ni se quita ya sin tu sí: ni un clic equivocado en una bolsa, ni lo que haga otro addon. Clic: bloquear.
+Your gear is locked, but a macro or another addon was quicker: %s is off%s.	Ton équipement est verrouillé, mais une macro ou un autre addon a été plus rapide : %s est enlevé%s.	Deine Ausrüstung ist abgeschlossen, aber ein Makro oder ein anderes Addon war schneller: %s ist abgelegt%s.	Tu equipo está bloqueado, pero una macro u otro addon fue más rápido: %s ya no está puesto%s.
+, and you can only put it on again at level %d	, et tu ne pourras le remettre qu'au niveau %d	, und du kannst es erst mit Stufe %d wieder anlegen	, y solo podrás volver a ponértelo en el nivel %d
+%s instead of %s	%s à la place de %s	%s statt %s	%s en lugar de %s
+%s, that place was empty	%s, cette place était vide	%s, dieser Platz war leer	%s, ese hueco estaba vacío
+%s comes off	%s s'enlève	%s wird abgelegt	%s se quita
+A macro, a set or another addon wanted this, and I've put it back:	Une macro, un ensemble ou un autre addon voulait ceci, et je l'ai remis comme avant :	Ein Makro, ein Set oder ein anderes Addon wollte das, und ich habe es zurückgetauscht:	Una macro, un conjunto u otro addon quería esto, y lo he dejado como estaba:
+Should it be like that?	Est-ce que ça doit être comme ça ?	Soll es so sein?	¿Debe quedar así?
+Yes, change it	Oui, change-le	Ja, tauschen	Sí, cámbialo
+Looking which character %s is on...	Je cherche sur quel personnage est %s...	Ich schaue, auf welchem Charakter %s ist...	Buscando en qué personaje está %s...
+%s isn't online on any character that I know.	%s n'est en ligne sur aucun personnage que je connais.	%s ist auf keinem Charakter online, den ich kenne.	%s no está conectado en ningún personaje que yo conozca.
+the nearest first	le plus proche d'abord	das Nächste zuerst	lo más cercano primero
+what pays most first	ce qui rapporte le plus d'abord	was am meisten bringt zuerst	lo que más paga primero
+In the place of Ebonhold's list	À la place de la liste d'Ebonhold	Statt der Liste von Ebonhold	En lugar de la lista de Ebonhold
+The list at the right of your screen with all that's to do. Without the tick Ebonhold's own one is there again.	La liste à droite de ton écran avec tout ce qu'il y a à faire. Sans la coche, celle d'Ebonhold revient.	Die Liste rechts auf deinem Bildschirm mit allem, was zu tun ist. Ohne das Häkchen ist wieder die von Ebonhold da.	La lista a la derecha de tu pantalla con todo lo que hay que hacer. Sin la marca vuelve la de Ebonhold.
+What it shows	Ce qu'elle montre	Was sie zeigt	Lo que muestra
+How it looks	À quoi elle ressemble	Wie sie aussieht	Cómo se ve
+Way, tally and pay below each line	Chemin, compte et gain sous chaque ligne	Weg, Anzahl und Lohn unter jeder Zeile	Camino, cuenta y pago bajo cada línea
+The small words: how far it is, how often it can still be done, and what it pays. Without them each thing takes one line.	Les petits mots : à quelle distance c'est, combien de fois tu peux encore le faire et ce que ça rapporte. Sans eux, chaque chose prend une ligne.	Die kleinen Wörter: wie weit es ist, wie oft es noch geht und was es bringt. Ohne sie braucht jede Sache nur eine Zeile.	Las palabras pequeñas: a qué distancia está, cuántas veces se puede hacer aún y lo que paga. Sin ellas cada cosa ocupa una línea.
+All quests of your log	Toutes les quêtes de ton journal	Alle Quests in deinem Log	Todas las misiones de tu registro
+Also those of the game's own that you aren't watching.	Aussi celles du jeu que tu ne suis pas.	Auch die des Spiels, die du nicht verfolgst.	También las del juego que no sigues.
+Keep it where it is	La laisser où elle est	Bleibt, wo sie ist	Dejarla donde está
+Then nobody moves it by mistake.	Alors personne ne la déplace par erreur.	Dann verschiebt sie niemand aus Versehen.	Así nadie la mueve por error.
+How big	Taille	Größe	Tamaño
+How dark	Fond	Hintergrund	Fondo
+Back to its first place	Retour à sa première place	Zurück an ihren ersten Platz	Volver a su primer sitio
+not on the screen	pas à l'écran	nicht auf dem Bildschirm	no está en pantalla
+Pick up what's here	Prendre ce qu'il y a ici	Annehmen, was es hier gibt	Coger lo que hay aquí
+Everything that the call board has for the place where you are. What you've taken the tick off on the page Moo's Routes stays there.	Tout ce que le Call Board a pour l'endroit où tu es. Ce que tu as décoché sur la page Moo's Routes reste là.	Alles, was das Call Board für den Ort hat, an dem du bist. Was du auf der Seite Moo's Routes abgewählt hast, bleibt dort.	Todo lo que el Call Board tiene para el sitio donde estás. Lo que hayas desmarcado en la página Moo's Routes se queda allí.
+Turn in what's done	Rendre ce qui est fait	Fertiges abgeben	Entregar lo que está hecho
+Everything that's done, also from other zones. Next to a call board, or anywhere with the Toolbelt's.	Tout ce qui est fait, aussi des autres zones. Près d'un Call Board, ou partout avec celui du Toolbelt.	Alles, was fertig ist, auch aus anderen Gebieten. Neben einem Call Board, oder überall mit dem vom Toolbelt.	Todo lo que está hecho, también de otras zonas. Junto a un Call Board, o en cualquier sitio con el del Toolbelt.
+Nothing to do right now. The call board of any zone has something for you, and the button below takes what it has for the one where you are.	Rien à faire pour le moment. Le Call Board de chaque zone a quelque chose pour toi, et le bouton en bas prend ce qu'il a pour celle où tu es.	Im Moment gibt es nichts zu tun. Das Call Board jedes Gebiets hat etwas für dich, und der Knopf unten nimmt an, was es für deins gibt.	Ahora mismo no hay nada que hacer. El Call Board de cada zona tiene algo para ti, y el botón de abajo coge lo que hay para la zona donde estás.
+Your quest log: %d of %d	Ton journal de quêtes : %d sur %d	Dein Questlog: %d von %d	Tu registro de misiones: %d de %d
+Take %d here	Prendre les %d d'ici	%d hier annehmen	Coger %d de aquí
+Nothing new here	Rien de nouveau ici	Hier gibt es nichts Neues	Nada nuevo aquí
+Nothing is done yet	Rien n'est encore fait	Noch ist nichts fertig	Todavía no hay nada hecho
+new ones in %s	nouveaux dans %s	neue in %s	nuevos en %s
+your objectives	tes objectifs	deine Ziele	tus objetivos
+Everything that's to do in one list: the dungeon that you're in, the Spirit Healer's contract, the call board, professions, raids, events and your quests. On the screen, in the place of Ebonhold's.	Tout ce qu'il y a à faire dans une seule liste : le donjon où tu es, le contrat du Spirit Healer, le Call Board, les métiers, les raids, les événements et tes quêtes. À l'écran, à la place de celle d'Ebonhold.	Alles, was zu tun ist, in einer Liste: der Dungeon, in dem du bist, der Vertrag vom Spirit Healer, das Call Board, Berufe, Raids, Events und deine Quests. Auf dem Bildschirm, statt der von Ebonhold.	Todo lo que hay que hacer en una sola lista: la mazmorra donde estás, el contrato del Spirit Healer, el Call Board, profesiones, bandas, eventos y tus misiones. En pantalla, en lugar de la de Ebonhold.
+Lock my gear on this character	Verrouiller mon équipement sur ce personnage	Meine Ausrüstung auf diesem Charakter abschließen	Bloquear mi equipo en este personaje
+Nothing goes on or comes off without your yes: no wrong click in a bag, and nothing that another addon does. The padlock on your character window does the same, and so does /bull lock.	Rien ne se met ni ne s'enlève sans ton oui : ni un mauvais clic dans un sac, ni ce que fait un autre addon. Le cadenas sur la fenêtre de ton personnage fait la même chose, et /bull lock aussi.	Nichts wird ohne dein Ja an- oder abgelegt: kein falscher Klick in einer Tasche und nichts, was ein anderes Addon tut. Das Schloss auf deinem Charakterfenster macht dasselbe, und /bull lock auch.	Nada se pone ni se quita sin tu sí: ni un clic equivocado en una bolsa, ni lo que haga otro addon. El candado de la ventana de tu personaje hace lo mismo, y /bull lock también.
+%d/%d today	%d/%d aujourd'hui	%d/%d heute	%d/%d hoy
+%d/%d this week	%d/%d cette semaine	%d/%d diese Woche	%d/%d esta semana
+Done, a click turns it in	Fait, un clic le rend	Fertig, ein Klick gibt es ab	Hecho, un clic lo entrega
+Done, back to a call board	Fait, retour à un Call Board	Fertig, zurück zu einem Call Board	Hecho, vuelve a un Call Board
+Done, turn it in	Fait, rends-la	Fertig, gib sie ab	Hecha, entrégala
+%d done	%d de faits	%d fertig	%d hechos
+the next one adds to it	le prochain s'y ajoute	der nächste kommt dazu	el próximo se suma
+each one adds to your bonus	chacun s'ajoute à ton bonus	jeder erhöht deinen Bonus	cada uno se suma a tu bonus
++%d%% when it's done	+%d%% quand c'est fait	+%d%%, wenn es fertig ist	+%d%% cuando esté hecho
+about a minute	environ une minute	etwa eine Minute	un minuto más o menos
+about %d min	environ %d min	etwa %d Min.	unos %d min
+%s yd	%s m	%s m	%s m
+Click: Moo's Routes there.	Clic : Moo's Routes là-bas.	Klick: Moo's Routes dort.	Clic: Moo's Routes allí.
+Click: turn in everything that's done. Right-click: more.	Clic : rendre tout ce qui est fait. Clic droit : plus.	Klick: alles Fertige abgeben. Rechtsklick: mehr.	Clic: entregar todo lo que está hecho. Clic derecho: más.
+Click: Moophisto leads you to a call board. Right-click: more.	Clic : Moophisto te mène à un Call Board. Clic droit : plus.	Klick: Moophisto führt dich zu einem Call Board. Rechtsklick: mehr.	Clic: Moophisto te lleva a un Call Board. Clic derecho: más.
+Click: Moovelong leads you there.	Clic : Moovelong t'y mène.	Klick: Moovelong führt dich hin.	Clic: Moovelong te lleva allí.
+Click: the game's page for it. Right-click: more.	Clic : la page du jeu pour ça. Clic droit : plus.	Klick: die Seite des Spiels dafür. Rechtsklick: mehr.	Clic: la página del juego para eso. Clic derecho: más.
+Click: your professions. Right-click: more.	Clic : tes métiers. Clic droit : plus.	Klick: deine Berufe. Rechtsklick: mehr.	Clic: tus profesiones. Clic derecho: más.
+Click: Moophisto leads you there. Right-click: more.	Clic : Moophisto t'y mène. Clic droit : plus.	Klick: Moophisto führt dich hin. Rechtsklick: mehr.	Clic: Moophisto te lleva allí. Clic derecho: más.
+Click: a mark in the world where it goes on. Right-click: more.	Clic : une marque dans le monde là où ça continue. Clic droit : plus.	Klick: eine Markierung in der Welt, wo es weitergeht. Rechtsklick: mehr.	Clic: una marca en el mundo donde sigue. Clic derecho: más.
+Right-click: more.	Clic droit : plus.	Rechtsklick: mehr.	Clic derecho: más.
+Still alive	Encore en vie	Lebt noch	Sigue vivo
+The call board wants him: %s	Le Call Board veut sa tête : %s	Das Call Board will ihn: %s	El Call Board lo quiere: %s
+You've had his loot this week.	Tu as déjà eu son butin cette semaine.	Seine Beute hattest du diese Woche schon.	Ya tuviste su botín esta semana.
+A Spirit Healer has contracts for you. Each one that you finish makes the bonus of this life bigger, up to 400%, and an offering pays it out.	Un Spirit Healer a des contrats pour toi. Chacun que tu finis augmente le bonus de cette vie, jusqu'à 400%, et une offrande le paie.	Ein Spirit Healer hat Verträge für dich. Jeder, den du fertig machst, erhöht den Bonus dieses Lebens, bis zu 400%, und eine Gabe zahlt ihn aus.	Un Spirit Healer tiene contratos para ti. Cada uno que acabas aumenta el bonus de esta vida, hasta un 400%, y una ofrenda lo paga.
+Your bonus is %d%% now. It goes up to %d%%, and an offering at a healer pays it out.	Ton bonus est à %d%% maintenant. Il va jusqu'à %d%%, et une offrande chez un healer le paie.	Dein Bonus ist jetzt %d%%. Er geht bis %d%%, und eine Gabe beim Healer zahlt ihn aus.	Tu bonus está ahora en %d%%. Llega hasta %d%%, y una ofrenda en un healer lo paga.
+How often it can still be done	Combien de fois tu peux encore le faire	Wie oft es noch geht	Cuántas veces se puede hacer aún
+once more	encore une fois	noch einmal	una vez más
+%d more times	encore %d fois	noch %d Mal	%d veces más
+You're above its level, so it only pays %d%%.	Tu es au-dessus de son niveau, il ne rapporte donc que %d%%.	Du bist über seiner Stufe, deshalb bringt er nur %d%%.	Estás por encima de su nivel, así que solo paga un %d%%.
+Turn it in	Le rendre	Abgeben	Entregarlo
+Show it in the quest log	Le montrer dans le journal de quêtes	Im Questlog zeigen	Mostrarla en el registro
+Share it with your group	Le partager avec ton groupe	Mit deiner Gruppe teilen	Compartirla con tu grupo
+Take it off this list	L'enlever de cette liste	Von dieser Liste nehmen	Quitarla de esta lista
+It stays in your quest log. A tick there brings it back.	Elle reste dans ton journal de quêtes. Une coche là-bas la ramène.	Sie bleibt in deinem Questlog. Ein Häkchen dort bringt sie zurück.	Se queda en tu registro de misiones. Una marca allí la trae de vuelta.
+It asks before.	Il demande avant.	Es fragt vorher.	Pregunta antes.
+More about this list	Plus sur cette liste	Mehr zu dieser Liste	Más sobre esta lista
+What it shows, how big it is, and in which order.	Ce qu'elle montre, sa taille et dans quel ordre.	Was sie zeigt, wie groß sie ist und in welcher Reihenfolge.	Lo que muestra, su tamaño y en qué orden.
+The small words: how far it is, how often it can still be done, and what it pays.	Les petits mots : à quelle distance c'est, combien de fois tu peux encore le faire et ce que ça rapporte.	Die kleinen Wörter: wie weit es ist, wie oft es noch geht und was es bringt.	Las palabras pequeñas: a qué distancia está, cuántas veces se puede hacer aún y lo que paga.
+Also those that you aren't watching.	Aussi celles que tu ne suis pas.	Auch die, die du nicht verfolgst.	También las que no sigues.
+Put first what pays most	D'abord ce qui rapporte le plus	Zuerst, was am meisten bringt	Primero lo que más paga
+Put first what's nearest	D'abord ce qui est le plus proche	Zuerst, was am nächsten ist	Primero lo que está más cerca
+Darker behind it	Fond plus sombre	Dunkler dahinter	Fondo más oscuro
+Lighter behind it	Fond plus clair	Heller dahinter	Fondo más claro
+Where Ebonhold's list is, and as big as it came.	Là où est la liste d'Ebonhold, et dans sa première taille.	Wo die Liste von Ebonhold ist, und so groß wie am Anfang.	Donde está la lista de Ebonhold, y con su primer tamaño.
+Ebonhold's list instead	Plutôt la liste d'Ebonhold	Lieber die Liste von Ebonhold	Mejor la lista de Ebonhold
+The settings bring this one back, on their first page.	Les réglages ramènent celle-ci, sur leur première page.	Die Einstellungen holen diese zurück, auf ihrer ersten Seite.	Los ajustes traen esta de vuelta, en su primera página.
+Everything that's done, also from other zones.	Tout ce qui est fait, aussi des autres zones.	Alles, was fertig ist, auch aus anderen Gebieten.	Todo lo que está hecho, también de otras zonas.
+Still to turn in here	Encore à rendre ici	Hier noch abzugeben	Aún por entregar aquí
+What that pays	Ce que ça rapporte	Was das bringt	Lo que eso paga
+The daily ones are back in	Les quotidiens reviennent dans	Die täglichen gibt es wieder in	Los diarios vuelven en
+Next cache	Prochaine cache	Nächste Kiste	Próximo alijo
+%d of %d turn-ins	%d sur %d rendus	%d von %d abgegeben	%d de %d entregas
+Click: unfold it. Right-click: more.	Clic : déplier. Clic droit : plus.	Klick: aufklappen. Rechtsklick: mehr.	Clic: desplegar. Clic derecho: más.
+Click: fold it up. Right-click: more.	Clic : replier. Clic droit : plus.	Klick: zuklappen. Rechtsklick: mehr.	Clic: plegar. Clic derecho: más.
+For the quest "%s"	Pour la quête « %s »	Für die Quest "%s"	Para la misión "%s"
+A macro with /click %s does the same as a click on it.	Une macro avec /click %s fait la même chose qu'un clic dessus.	Ein Makro mit /click %s macht dasselbe wie ein Klick darauf.	Una macro con /click %s hace lo mismo que un clic encima.
+Ebonhold's own list of objectives is back. The first page of the settings brings Moophisto's one up again, or /bull quests.	La liste d'objectifs d'Ebonhold est revenue. La première page des réglages ramène celle de Moophisto, ou /bull quests.	Ebonholds eigene Liste der Ziele ist wieder da. Die erste Seite der Einstellungen holt die von Moophisto zurück, oder /bull quests.	La lista de objetivos de Ebonhold ha vuelto. La primera página de los ajustes trae de nuevo la de Moophisto, o /bull quests.
+Your objectives are at the right of the screen now. A right-click on their title has all choices, and /bull quests off brings Ebonhold's list back.	Tes objectifs sont maintenant à droite de l'écran. Un clic droit sur leur titre a tous les choix, et /bull quests off ramène la liste d'Ebonhold.	Deine Ziele stehen jetzt rechts auf dem Bildschirm. Ein Rechtsklick auf ihren Titel hat alle Möglichkeiten, und /bull quests off holt die Liste von Ebonhold zurück.	Tus objetivos están ahora a la derecha de la pantalla. Un clic derecho en su título tiene todas las opciones, y /bull quests off trae de vuelta la lista de Ebonhold.
+Turned in since the login	Rendus depuis la connexion	Seit dem Login abgegeben	Entregados desde que entraste
+What that has paid	Ce que ça a rapporté	Was das gebracht hat	Lo que eso ha pagado
+Click: unfold it. Drag: moves it. Right-click: more.	Clic : déplier. Glisser : déplacer. Clic droit : plus.	Klick: aufklappen. Ziehen: verschieben. Rechtsklick: mehr.	Clic: desplegar. Arrastrar: mover. Clic derecho: más.
+Click: fold it up. Drag: moves it. Right-click: more.	Clic : replier. Glisser : déplacer. Clic droit : plus.	Klick: zuklappen. Ziehen: verschieben. Rechtsklick: mehr.	Clic: plegar. Arrastrar: mover. Clic derecho: más.
+The first page of the settings brings this one back, or /bull quests.	La première page des réglages ramène celle-ci, ou /bull quests.	Die erste Seite der Einstellungen holt diese zurück, oder /bull quests.	La primera página de los ajustes trae esta de vuelta, o /bull quests.
+Pull it	Tire dessus	Zieh daran	Tira de ella
+Wider or narrower, and how high it may get.	Plus large ou plus étroite, et jusqu'à quelle hauteur.	Breiter oder schmaler, und wie hoch sie werden darf.	Más ancha o más estrecha, y hasta qué altura.
+There's more	Il y en a plus	Es gibt mehr	Hay más
+The mouse wheel turns the list, and so does a click. Pull at the corner to make room for more.	La molette fait défiler la liste, et un clic aussi. Tire sur le coin pour faire plus de place.	Das Mausrad dreht die Liste, und ein Klick auch. Zieh an der Ecke, dann ist Platz für mehr.	La rueda del ratón mueve la lista, y un clic también. Tira de la esquina para hacer sitio.
+%d more below	encore %d en dessous	%d weitere darunter	%d más abajo
+Back to the top	Retour en haut	Zurück nach oben	Volver arriba
+This dungeon	Ce donjon	Dieser Dungeon	Esta mazmorra
+The bosses that are left where you are, what it pays when all are dead, and the contracts that count in there.	Les boss qui restent là où tu es, ce que ça rapporte quand tous sont morts, et les contrats qui comptent là-dedans.	Die Bosse, die dort noch leben, wo du bist, was es bringt, wenn alle tot sind, und die Verträge, die dort zählen.	Los jefes que quedan donde estás, lo que paga cuando todos están muertos, y los contratos que cuentan ahí.
+The contract that brings your bonus, how high that is, and how long it still counts. Without one: how far the next healer is.	Le contrat qui t'apporte ton bonus, à combien il est et combien de temps il compte encore. Sans contrat : à quelle distance est le prochain healer.	Der Vertrag, der deinen Bonus bringt, wie hoch der ist und wie lange er noch zählt. Ohne Vertrag: wie weit der nächste Healer ist.	El contrato que trae tu bonus, cuánto es y cuánto tiempo cuenta aún. Sin contrato: a qué distancia está el próximo healer.
+Contracts out in the world. Those of the zone where you are come first, the others have one line for each zone.	Les contrats dans le monde. Ceux de la zone où tu es viennent en premier, les autres ont une ligne par zone.	Verträge draußen in der Welt. Die des Gebiets, in dem du bist, kommen zuerst, die anderen haben eine Zeile für jedes Gebiet.	Contratos en el mundo. Primero los de la zona donde estás, los demás tienen una línea por zona.
+Contracts of an event, like Frostveil.	Les contrats d'un événement, comme Frostveil.	Verträge eines Events, wie Frostveil.	Contratos de un evento, como Frostveil.
+Contracts for your professions.	Les contrats pour tes métiers.	Verträge für deine Berufe.	Contratos para tus profesiones.
+Contracts that count in a dungeon or a raid, while you aren't in the right one.	Les contrats qui comptent dans un donjon ou un raid, tant que tu n'es pas dans le bon.	Verträge, die in einem Dungeon oder Raid zählen, solange du nicht im richtigen bist.	Contratos que cuentan en una mazmorra o una banda, mientras no estés en la correcta.
+What the call board has on its page "Other", and contracts for a Torment.	Ce que le Call Board a sur sa page « Other », et les contrats pour un Torment.	Was das Call Board auf seiner Seite "Other" hat, und Verträge für einen Torment.	Lo que el Call Board tiene en su página "Other", y contratos para un Torment.
+The game's own quests that you're watching, and Ebonhold's for level 80.	Les quêtes du jeu que tu suis, et celles d'Ebonhold pour le niveau 80.	Die Quests des Spiels, die du verfolgst, und die von Ebonhold für Stufe 80.	Las misiones del juego que sigues, y las de Ebonhold para el nivel 80.
+The achievements that you're following.	Les hauts faits que tu suis.	Die Erfolge, die du verfolgst.	Los logros que sigues.
+a cache	une cache	eine Kiste	un alijo
+All dead: %s	Tous morts : %s	Alle tot: %s	Todos muertos: %s
+You've had this week's reward	Tu as déjà eu la récompense de cette semaine	Die Belohnung dieser Woche hattest du schon	Ya tuviste la recompensa de esta semana
+all dead	tous morts	alle tot	todos muertos
+Call board: %s	Call Board : %s	Call Board: %s	Call Board: %s
+bonus %d%%	bonus %d%%	Bonus %d%%	bonus %d%%
+%d more today	encore %d aujourd'hui	noch %d heute	%d más hoy
+I don't know a call board yet: open any one once, and I remember where it stands.	Je ne connais pas encore de Call Board : ouvres-en un une fois, et je retiens où il est.	Ich kenne noch kein Call Board: Öffne einmal irgendeins, dann merke ich mir, wo es steht.	Aún no conozco ningún Call Board: abre uno cualquiera una vez y recordaré dónde está.
+Give up "%s"?	Abandonner « %s » ?	"%s" aufgeben?	¿Abandonar "%s"?
+What you've done for it is lost. The call board still has it.	Ce que tu as fait pour ça est perdu. Le Call Board l'a toujours.	Was du dafür getan hast, ist verloren. Das Call Board hat ihn noch.	Lo que has hecho para eso se pierde. El Call Board aún lo tiene.
+It leaves your quest log, and what you've done for it is lost.	Elle quitte ton journal de quêtes, et ce que tu as fait pour elle est perdu.	Sie verschwindet aus deinem Questlog, und was du dafür getan hast, ist verloren.	Sale de tu registro de misiones, y lo que has hecho para ella se pierde.
+You aren't in a group.	Tu n'es pas dans un groupe.	Du bist in keiner Gruppe.	No estás en un grupo.
+Nothing goes on or comes off without your yes. The padlock is on your character window, too.	Rien ne se met ni ne s'enlève sans ton oui. Le cadenas est aussi sur la fenêtre de ton personnage.	Nichts wird ohne dein Ja an- oder abgelegt. Das Schloss ist auch auf deinem Charakterfenster.	Nada se pone ni se quita sin tu sí. El candado también está en la ventana de tu personaje.
+Lock or unlock it	Verrouiller ou ouvrir	Abschließen oder öffnen	Bloquear o abrir
+gear lock equip equipment equipped wear armor weapon protect accident wrong click	verrouiller équipement cadenas équiper porter armure arme protéger erreur mauvais clic	ausrüstung abschließen schloss anlegen tragen rüstung waffe schützen versehen falscher klick	bloquear equipo candado equipar llevar armadura arma proteger accidente clic equivocado
+Your objectives	Tes objectifs	Deine Ziele	Tus objetivos
+Contracts, bosses, professions and quests in one list at the right of your screen, in the place of Ebonhold's.	Contrats, boss, métiers et quêtes dans une liste à droite de ton écran, à la place de celle d'Ebonhold.	Verträge, Bosse, Berufe und Quests in einer Liste rechts auf deinem Bildschirm, statt der von Ebonhold.	Contratos, jefes, profesiones y misiones en una lista a la derecha de tu pantalla, en lugar de la de Ebonhold.
+objectives quests quest tracker log list watch todo contracts bosses	objectifs quêtes quête suivi journal liste à faire contrats boss	ziele quests quest tracker log liste verfolgen aufgaben verträge bosse	objetivos misiones misión seguimiento registro lista pendiente contratos jefes
+List of objectives	Liste des objectifs	Liste der Ziele	Lista de objetivos
+What's to do, at the right of your screen: contracts, bosses, quests, with how far they are and what they pay. Or Ebonhold's list.	Ce qu'il y a à faire, à droite de ton écran : contrats, boss, quêtes, avec leur distance et ce qu'ils rapportent. Ou la liste d'Ebonhold.	Was zu tun ist, rechts auf deinem Bildschirm: Verträge, Bosse, Quests, mit wie weit sie weg sind und was sie bringen. Oder die Liste von Ebonhold.	Lo que hay que hacer, a la derecha de tu pantalla: contratos, jefes, misiones, con su distancia y lo que pagan. O la lista de Ebonhold.
+MooQuest: all your objectives	MooQuest : tous tes objectifs	MooQuest: alle deine Ziele	MooQuest: todos tus objetivos
+Everything that's to do	Tout ce qu'il y a à faire	Alles, was zu tun ist	Todo lo que hay que hacer
+One list for all of it: the dungeon that you're in, the Spirit Healer's contract, the call board, professions, events, raids and your quests. Each part has a color of its own.	Une seule liste pour tout : le donjon où tu es, le contrat du Spirit Healer, le Call Board, les métiers, les événements, les raids et tes quêtes. Chaque partie a sa couleur.	Eine Liste für alles: der Dungeon, in dem du bist, der Vertrag vom Spirit Healer, das Call Board, Berufe, Events, Raids und deine Quests. Jeder Teil hat seine eigene Farbe.	Una sola lista para todo: la mazmorra donde estás, el contrato del Spirit Healer, el Call Board, profesiones, eventos, bandas y tus misiones. Cada parte tiene su propio color.
+One click, and Moophisto leads	Un clic, et Moophisto te guide	Ein Klick, und Moophisto führt dich	Un clic, y Moophisto te guía
+Click a line, and he takes you there. The small arrow turns with you, and behind it stands how far it is, how often you can still do it, and what it pays. A right-click has the rest.	Clique sur une ligne, et il t'y emmène. La petite flèche tourne avec toi, et derrière elle il y a la distance, combien de fois tu peux encore le faire et ce que ça rapporte. Un clic droit a le reste.	Klick auf eine Zeile, und er bringt dich hin. Der kleine Pfeil dreht sich mit dir, und dahinter steht, wie weit es ist, wie oft es noch geht und was es bringt. Ein Rechtsklick hat den Rest.	Haz clic en una línea y él te lleva. La flechita gira contigo, y detrás está la distancia, cuántas veces puedes hacerlo aún y lo que paga. Un clic derecho tiene el resto.
+Take it, turn it in	Prendre et rendre	Annehmen und abgeben	Coger y entregar
+The small button next to the title of the call board takes everything that it has for this zone, and turns in what's done. In a dungeon it does the same for that one.	Le petit bouton à côté du titre du Call Board prend tout ce qu'il a pour cette zone, et rend ce qui est fait. Dans un donjon, il fait la même chose pour celui-là.	Der kleine Knopf neben dem Titel des Call Boards nimmt alles an, was es für dieses Gebiet hat, und gibt ab, was fertig ist. In einem Dungeon macht er dasselbe für den.	El botoncito junto al título del Call Board coge todo lo que tiene para esta zona, y entrega lo que está hecho. En una mazmorra hace lo mismo para esa.
+Put it where you like	Mets-la où tu veux	Leg sie hin, wo du willst	Ponla donde quieras
+Drag it by its title, and pull at its lower corner to make it wider or higher. A click on a part folds it up, and in a fight nothing in there moves.	Fais-la glisser par son titre, et tire sur son coin du bas pour la rendre plus large ou plus haute. Un clic sur une partie la replie, et en combat rien n'y bouge.	Zieh sie an ihrem Titel, und an der unteren Ecke wird sie breiter oder höher. Ein Klick auf einen Teil klappt ihn zu, und im Kampf bewegt sich darin nichts.	Arrástrala por su título, y tira de su esquina de abajo para hacerla más ancha o más alta. Un clic en una parte la pliega, y en combate nada se mueve ahí.
+One tick for each part. Hold your mouse over one, and it says what belongs to it.	Une coche pour chaque partie. Passe ta souris dessus, et elle dit ce qui en fait partie.	Ein Häkchen für jeden Teil. Halte die Maus darüber, dann steht da, was dazugehört.	Una marca para cada parte. Pasa el ratón por encima y dice lo que incluye.
+Your whole quest log	Tout ton journal de quêtes	Dein ganzes Questlog	Todo tu registro de misiones
+All that you've taken, sorted by what it is. A click leads you there, a right-click has the rest. What isn't in the list on the screen says so.	Tout ce que tu as pris, trié par genre. Un clic t'y mène, un clic droit a le reste. Ce qui n'est pas dans la liste à l'écran le dit.	Alles, was du angenommen hast, sortiert nach dem, was es ist. Ein Klick führt dich hin, ein Rechtsklick hat den Rest. Bei dem, was nicht auf dem Bildschirm steht, steht es dabei.	Todo lo que has cogido, ordenado por lo que es. Un clic te lleva allí, un clic derecho tiene el resto. Lo que no está en la lista de la pantalla lo dice.
+Both with one click	Les deux en un clic	Beides mit einem Klick	Las dos cosas con un clic
+Take what's here, and turn in what's done.	Prends ce qu'il y a ici, et rends ce qui est fait.	Nimm an, was es hier gibt, und gib ab, was fertig ist.	Coge lo que hay aquí, y entrega lo que está hecho.
+Ebonhold's list instead?	Plutôt la liste d'Ebonhold ?	Lieber die Liste von Ebonhold?	¿Mejor la lista de Ebonhold?
+Without this tick Ebonhold's own list is back. /bull quests brings this one up again.	Sans cette coche, la liste d'Ebonhold revient. /bull quests ramène celle-ci.	Ohne dieses Häkchen ist die Liste von Ebonhold wieder da. /bull quests holt diese zurück.	Sin esta marca vuelve la lista de Ebonhold. /bull quests trae esta de nuevo.
+Back to level 1. Your gear stays on.	Retour au niveau 1. Ton équipement reste sur toi.	Zurück auf Stufe 1. Deine Ausrüstung bleibt an.	De vuelta al nivel 1. Tu equipo se queda puesto.
+Only after your own click on Self-Execution, and with four seconds to say no.	Seulement après ton propre clic sur Self-Execution, et avec quatre secondes pour dire non.	Nur nach deinem eigenen Klick auf Self-Execution, und mit vier Sekunden, um Nein zu sagen.	Solo después de tu propio clic en Self-Execution, y con cuatro segundos para decir que no.
+MooQuest: what your list of objectives shows and how it looks. /bull quests off brings Ebonhold's own one back	MooQuest : ce que ta liste d'objectifs montre et à quoi elle ressemble. /bull quests off ramène celle d'Ebonhold	MooQuest: was deine Liste der Ziele zeigt und wie sie aussieht. /bull quests off holt die von Ebonhold zurück	MooQuest: lo que muestra tu lista de objetivos y cómo se ve. /bull quests off trae de vuelta la de Ebonhold
+locks what you wear, or opens the lock again. Locked, nothing goes on or comes off without your yes	verrouille ce que tu portes, ou rouvre le cadenas. Verrouillé, rien ne se met ni ne s'enlève sans ton oui	schließt ab, was du trägst, oder öffnet das Schloss wieder. Abgeschlossen wird nichts ohne dein Ja an- oder abgelegt	bloquea lo que llevas puesto, o vuelve a abrir el candado. Bloqueado, nada se pone ni se quita sin tu sí
+New versions are out	De nouvelles versions sont sorties	Neue Versionen sind da	Han salido versiones nuevas
+A new version is out	Une nouvelle version est sortie	Eine neue Version ist da	Ha salido una versión nueva
+EbonForge updates it with one click.	EbonForge la met à jour en un clic.	EbonForge aktualisiert sie mit einem Klick.	EbonForge la actualiza con un clic.
+Click: the link. Right-click: put this away until the next version. Drag: move it.	Clic : le lien. Clic droit : ranger ceci jusqu'à la prochaine version. Glisser : déplacer.	Klick: der Link. Rechtsklick: weg damit bis zur nächsten Version. Ziehen: verschieben.	Clic: el enlace. Clic derecho: guardar esto hasta la próxima versión. Arrastrar: mover.
+Mill %s, %d left	Mouture : %s, encore %d	%s mahlen, noch %d	Moler %s, quedan %d
+This character can't mill.	Ce personnage ne sait pas moudre.	Dieser Charakter kann nicht mahlen.	Este personaje no sabe moler.
+Nothing left to mill: five of a kind, with a tick.	Plus rien à moudre : cinq de la même sorte, avec une coche.	Nichts mehr zu mahlen: fünf von einer Sorte, mit Häkchen.	No queda nada que moler: cinco del mismo tipo, con marca.
+Prospect %s, %d left	Prospection : %s, encore %d	%s sondieren, noch %d	Prospectar %s, quedan %d
+This character can't prospect.	Ce personnage ne sait pas prospecter.	Dieser Charakter kann nicht sondieren.	Este personaje no sabe prospectar.
+Nothing left to prospect: five of a kind, with a tick.	Plus rien à prospecter : cinq de la même sorte, avec une coche.	Nichts mehr zu sondieren: fünf von einer Sorte, mit Häkchen.	No queda nada que prospectar: cinco del mismo tipo, con marca.
+Please look at this list once: what has a tick goes, five with each press. Then click on the button below it, and from then on your key does it.	Regarde cette liste une fois, s'il te plaît : ce qui a une coche part, cinq à chaque appui. Clique ensuite sur le bouton en dessous, et à partir de là ta touche le fait.	Bitte schau dir diese Liste einmal an: Was ein Häkchen hat, geht weg, fünf bei jedem Druck. Klick dann auf den Knopf darunter, und ab da macht es deine Taste.	Mira esta lista una vez, por favor: lo que tiene marca se va, cinco con cada pulsación. Luego haz clic en el botón de abajo, y desde entonces lo hace tu tecla.
+Mill herbs with one key	Moudre des herbes avec une touche	Kräuter mit einer Taste mahlen	Moler hierbas con una tecla
+Tick the herbs that may go, and each press takes the next five.	Coche les herbes qui peuvent partir, et chaque appui prend les cinq suivantes.	Häkchen an die Kräuter, die weg dürfen, und jeder Druck nimmt die nächsten fünf.	Marca las hierbas que pueden irse, y cada pulsación coge las cinco siguientes.
+milling mill herb herbs pigment pigments ink inscription macro key	mouture moudre herbe herbes pigment pigments encre calligraphie macro touche	mahlen kraut kräuter pigment pigmente tinte inschriftenkunde makro taste	molienda moler hierba hierbas pigmento pigmentos tinta inscripción macro tecla
+Prospect ore with one key	Prospecter du minerai avec une touche	Erz mit einer Taste sondieren	Prospectar mineral con una tecla
+Tick the ores that may go, and each press takes the next five.	Coche les minerais qui peuvent partir, et chaque appui prend les cinq suivants.	Häkchen an die Erze, die weg dürfen, und jeder Druck nimmt die nächsten fünf.	Marca los minerales que pueden irse, y cada pulsación coge los cinco siguientes.
+prospecting prospect ore ores gem gems jewelcrafting macro key	prospection prospecter minerai minerais gemme gemmes joaillerie macro touche	sondieren erz erze edelstein edelsteine juwelierskunst makro taste	prospección prospectar mineral minerales gema gemas joyería macro tecla
+%s does this from now on. Before that it was the key for "%s".	%s fait ça à partir de maintenant. Avant, c'était la touche pour « %s ».	%s macht das ab jetzt. Vorher war das die Taste für "%s".	%s hace esto a partir de ahora. Antes era la tecla para "%s".
+Milling and prospecting	Mouture et prospection	Mahlen und Sondieren	Molienda y prospección
+Each press takes five of the next one that has a tick.	Chaque appui prend cinq de la prochaine sorte qui a une coche.	Jeder Druck nimmt fünf von der nächsten Sorte mit Häkchen.	Cada pulsación coge cinco del siguiente que tiene marca.
+A tick for every one of them.	Une coche pour chacun.	Ein Häkchen an jedes.	Una marca para cada uno.
+Takes all ticks out. Then pick those that may go.	Enlève toutes les coches. Choisis ensuite ce qui peut partir.	Nimmt alle Häkchen weg. Such dir dann aus, was weg darf.	Quita todas las marcas. Luego elige lo que puede irse.
+takes a skill of %d	demande une compétence de %d	braucht Fertigkeit %d	necesita una habilidad de %d
+%d in your bags	%d dans tes sacs	%d in deinen Taschen	%d en tus bolsas
+Click: this one stays.	Clic : celui-ci reste.	Klick: Das hier bleibt.	Clic: este se queda.
+Click: this one may go.	Clic : celui-ci peut partir.	Klick: Das hier darf weg.	Clic: este puede irse.
+It lands on your cursor, drop it on an action bar. Each click does the next five, and what you tick here counts for it, too.	Elle arrive sur ton curseur, dépose-la sur une barre d'action. Chaque clic fait les cinq suivants, et ce que tu coches ici compte aussi pour elle.	Es landet auf deinem Mauszeiger, leg es auf eine Aktionsleiste. Jeder Klick nimmt die nächsten fünf, und was du hier anhakst, gilt auch dafür.	Llega a tu cursor, suéltala en una barra de acción. Cada clic hace los cinco siguientes, y lo que marques aquí también cuenta para ella.
+From now on each press does the next five.	À partir de maintenant, chaque appui fait les cinq suivants.	Ab jetzt nimmt jeder Druck die nächsten fünf.	A partir de ahora cada pulsación hace los cinco siguientes.
+Milling: tick your herbs	Mouture : coche tes herbes	Mahlen: hake deine Kräuter an	Molienda: marca tus hierbas
+A box with all herbs, a tick for each, and one button for all or none. The macro for it always has room for all of them.	Une boîte avec toutes les herbes, une coche pour chacune, et un bouton pour toutes ou aucune. La macro a toujours la place pour toutes.	Ein Fenster mit allen Kräutern, einem Häkchen für jedes und einem Knopf für alle oder keins. Das Makro dafür hat immer Platz für alle.	Una caja con todas las hierbas, una marca para cada una, y un botón para todas o ninguna. La macro siempre tiene sitio para todas.
+Prospecting: tick your ores	Prospection : coche tes minerais	Sondieren: hake deine Erze an	Prospección: marca tus minerales
+The same box with all ores.	La même boîte avec tous les minerais.	Dasselbe Fenster mit allen Erzen.	La misma caja con todos los minerales.
+Disenchant one after the other	Désenchanter l'un après l'autre	Eins nach dem anderen entzaubern	Desencantar uno tras otro
+Which gear goes and what stays, with a macro and a key for it.	Quel équipement part et ce qui reste, avec une macro et une touche.	Welche Ausrüstung weg darf und was bleibt, mit einem Makro und einer Taste dafür.	Qué equipo se va y qué se queda, con una macro y una tecla para ello.
+mills the herbs that you've ticked, five with each press of one key or macro	moud les herbes que tu as cochées, cinq à chaque appui sur une touche ou une macro	mahlt die Kräuter mit Häkchen, fünf bei jedem Druck auf eine Taste oder ein Makro	muele las hierbas que has marcado, cinco con cada pulsación de una tecla o macro
+the same with ore: a box with a tick for each kind	la même chose avec le minerai : une boîte avec une coche pour chaque sorte	dasselbe mit Erz: ein Fenster mit einem Häkchen für jede Sorte	lo mismo con mineral: una caja con una marca para cada tipo
+Mill the next five herbs	Moudre les cinq herbes suivantes	Die nächsten fünf Kräuter mahlen	Moler las cinco hierbas siguientes
+Prospect the next five pieces of ore	Prospecter les cinq minerais suivants	Die nächsten fünf Erze sondieren	Prospectar los cinco minerales siguientes
+Mill 5 %s	Moudre 5 %s	5 %s mahlen	Moler 5 %s
+Prospect 5 %s	Prospecter 5 %s	5 %s sondieren	Prospectar 5 %s
+Milling	Mouture	Mahlen	Molienda
+Prospecting	Prospection	Sondieren	Prospección
+Without the tick it only comes in dungeons and raids. In towns it stays away, there you have your minimap.	Sans la coche, elle ne vient que dans les donjons et raids. En ville elle ne vient pas, tu y as ta mini-carte.	Ohne den Haken kommt sie nur in Dungeons und Schlachtzügen. In Städten bleibt sie weg, dort hast du deine Minikarte.	Sin la marca solo aparece en mazmorras y bandas. En las ciudades no sale, allí tienes tu minimapa.
+Popup "Unknown affix" only for rank V	Fenêtre « Affixe inconnu » seulement au rang V	Popup "Unbekannter Affix" nur bei Rang V	Aviso "Afijo desconocido" solo con rango V
+Ebonhold's own popup comes for every affix that you haven't learned, whenever you pick up a piece of gear with one. With the tick it only comes for rank V. The lower ranks aren't worth taking your gear apart for.	La fenêtre d'Ebonhold arrive pour chaque affixe que tu n'as pas appris, dès que tu ramasses une pièce qui en a un. Avec la coche, elle ne vient que pour le rang V. Les rangs plus bas ne valent pas une pièce de ton équipement.	Ebonholds eigenes Popup kommt für jeden Affix, den du nicht gelernt hast, sobald du ein Teil mit einem aufhebst. Mit dem Haken kommt es nur bei Rang V. Für die Ränge darunter lohnt es sich nicht, Ausrüstung zu zerlegen.	El aviso de Ebonhold sale con cada afijo que no has aprendido, en cuanto recoges una pieza con uno. Con la marca solo sale con el rango V. Por los rangos más bajos no vale la pena desmontar tu equipo.
 ]]

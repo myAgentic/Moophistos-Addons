@@ -31,6 +31,8 @@ local SOON = 0.5                        -- after such a part of those yards the 
 local LEARNS = 6                        -- seconds until new ways of yours are cut out, too, when you stay in the same place
 local SLICE, HURRY = 1.5, 6             -- so many milliseconds of a picture of the game cutting may take, and so many when there's nothing to be seen yet
 local CELLS = { VioletHold = true }     -- where the bosses come out one by one, wherever you are: no way leads to them
+-- In a town there's nothing to find on it, so only an arrow and a line would lie on top of you, and the minimap is worth more there (a picture of Moophisto's, December 31)
+local TOWNS = { Ogrimmar = true, ThunderBluff = true, Undercity = true, SilvermoonCity = true, Stormwind = true, Ironforge = true, Darnassis = true, TheExodar = true, ShattrathCity = true, Dalaran = true }
 local BESIDE = 0.6                      -- so far outside of its picture a place still belongs to a map, as a part of its size
 -- Ways in that lie outside of their picture, out of data/doors.py: name of the map -> { floor, x, y }. Whoever has just come in is there, even when the game doesn't say it.
 local DOORS = { VioletHold = { 1, 0.46, 1.03 }, BlackrockDepths = { 1, 0.31, 1.25 }, AzjolNerub = { 1, -0.1, 0.77 }, SunwellPlateau = { 1, -0.18, 0.32 }, TheArcatraz = { 2, 0.55, 1.12 },
@@ -1005,7 +1007,7 @@ end
 
 -- should it be on the screen right now?
 local function Wanted()
-  return BN.opt.over and (Inside() ~= nil or BN.opt.overworld) and not MapOpen() and not UnitOnTaxi("player")
+  return BN.opt.over and (Inside() ~= nil or BN.opt.overworld and not TOWNS[file]) and not MapOpen() and not UnitOnTaxi("player")
 end
 
 -- The game doesn't let anybody touch it during a fight, once a boss has had his bar on it. So it waits, and looks whether it's really there.

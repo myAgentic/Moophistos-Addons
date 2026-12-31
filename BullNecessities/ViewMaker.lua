@@ -704,6 +704,11 @@ local function Examples()
     list[index] = { index, one[1], one[2] }
   end
 
+  -- these need more than a macro can hold, so each of them has a box of its own (a player's wish)
+  list[#list + 1] = { "mill", "Milling: tick your herbs", "A box with all herbs, a tick for each, and one button for all or none. The macro for it always has room for all of them." }
+  list[#list + 1] = { "prospect", "Prospecting: tick your ores", "The same box with all ores." }
+  list[#list + 1] = { "dust", "Disenchant one after the other", "Which gear goes and what stays, with a macro and a key for it." }
+
   return list
 end
 
@@ -741,6 +746,12 @@ local function Build(frame)
 
   page.examples = UI.Button(frame, "Examples", WIDE - 206, 0, 100, function(self) UI.Menu(self, Examples(), nil, 190) end, "plain", 22)
   page.examples.set = function(value)
+    if value == "dust" then
+      return BN.Dusting.Open()
+    elseif not Maker.EXAMPLES[value] then
+      return BN.Grind.Open(value)
+    end
+
     Load(Maker.New(Maker.EXAMPLES[value][3]()))
     Say("Click on the yellow lines and pick your own skills for them.", true)
   end

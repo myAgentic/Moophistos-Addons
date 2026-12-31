@@ -1,10 +1,10 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.6.1 Beta
+## Title: |cffffb347Bull Necessities by Moophisto|r 1.6.2 Beta
 ## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.6.1
-## X-List: 20bc3a62
+## Version: 1.6.2
+## X-List: f70c86d9
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -71,6 +71,7 @@ Ward.lua
 Belt.lua
 Dust.lua
 Dusting.lua
+Grinding.lua
 Farm.lua
 Lead.lua
 Local.lua
@@ -175,6 +176,7 @@ Quick.lua
 ViewQuick.lua
 ViewLoads.lua
 ViewDusting.lua
+ViewGrinding.lua
 PageEchoes.lua
 PageAnvil.lua
 PageFriends.lua
@@ -198,6 +200,9 @@ Maker.lua
 Gryphons.lua
 GameMenu.lua
 RunWindow.lua
+GearLock.lua
+QuestList.lua
+QuestBar.lua
 BullMark.lua
 ChatCopy.lua
 PageChat.lua
@@ -215,6 +220,7 @@ Data\Reach.lua
 Checkup.lua
 Today.lua
 PageGoals.lua
+PageQuest.lua
 Got.lua
 Spotter.lua
 Dice.lua
@@ -284,7 +290,6 @@ PageSettings.lua
 Guide.lua
 Enrol.lua
 ViewLesson.lua
-Updates.lua
 Later1.lua
 Later2.lua
 Later3.lua

@@ -12,10 +12,10 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.6.1", nil
+BN.VERSION, BN.PUBLIC = "1.6.2", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "20bc3a62"
+BN.LIST = "f70c86d9"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
@@ -73,6 +73,15 @@ local DEFAULTS = {
   ownmog = true,
   ownvendor = true,                     -- and in the place of the game's one at a vendor
   ownboard = true,                      -- and in the place of Ebonhold's one at a call board
+  ownquests = false,                    -- and in the place of Ebonhold's list of objectives, see QuestBar.lua. That one is new, so everybody tries it when they like.
+  questplace = true, questhealer = true, questboard = true, questevent = true, questcraft = true, questinside = true, questother = true, questlog = true, questmedal = true,  -- what it has
+  questall = false,                     -- all quests of the log, and not only those that are watched
+  questinfo = true,                     -- the small line with the way, the tally and what it pays
+  questsort = "near",                   -- the nearest first, or "pays": what pays most
+  questback = 40,                       -- how dark the ground behind it is, in percent
+  questsize = 100,                      -- how big all of it is
+  questlock = false,                    -- it stays where it is
+  questfold = false,                    -- and it's folded up to its title
   overview = false,                     -- all modules in one window with a menu, instead of one window for each
   emotes = true,                        -- the bar with quick emotes at Moo Chat
   emotefold = false,                    -- and folded up to one button
@@ -86,6 +95,7 @@ local DEFAULTS = {
   dustboe = true,                       -- the disenchant key keeps gear that binds when it's equipped, blue or better, see Dusting.lua
   dustyours = true,                     -- and what has come by mail, from a vendor or in a trade
   dusttomes = false,                    -- and it takes tomes of Echoes that you know
+  grindseen = false,                    -- the same for milling and prospecting
   dustseen = false,                     -- you've seen what it does and said yes to it
   dustmost = 3,                         -- green 2, blue 3 or purple 4 at most
   saveyours = true,                     -- what comes by mail, from a vendor or in a trade isn't sold by itself, see Yours.lua
@@ -206,6 +216,7 @@ local DEFAULTS = {
   tally = false,                        -- the small list with the Echoes of the build
   medallist = false,                    -- the small list with achievements that bring more ashes
   medalpop = true,                      -- a small popup for each new one of them
+  affixpop = true,                      -- Ebonhold's own popup "Unknown affix" only for rank V, see Affixes.lua
   locks = true,                         -- lock the important Echoes of the build that you follow, so that they come along into the next life
   banish = true,                        -- banish what's on the never list
   special = false,                      -- ask about a specialization, an Echo from the memory, and three that are never wanted

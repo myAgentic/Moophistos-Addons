@@ -425,8 +425,8 @@ local function Around(aim, aims)
   return aim.others
 end
 
--- the nearest one. The hand stays with the one that it has, unless another one is a good deal closer.
-local function Pick(aims, x, y)
+-- The nearest one. The hand stays with the one that it has, unless another one is a good deal closer. first: the contract that somebody has clicked on, then only its places count.
+local function Pick(aims, x, y, first)
   local best, cost, now, nowCost
   local mine = run.target and SpotKey(run.target)
   local _, _, z, map = BN.Here()
@@ -441,7 +441,7 @@ local function Pick(aims, x, y)
     local same = mine and aim.x == run.target.x and aim.y == run.target.y
 
     -- the ones that are too far away to win don't need a closer look
-    if (same or not best or far / (1 + MORE * MOST) < cost) and not Resting(aim) then
+    if (not first or aim.ids[first]) and (same or not best or far / (1 + MORE * MOST) < cost) and not Resting(aim) then
       local this = max(far, Far(aim, far) + 25) / (1 + MORE * Around(aim, aims))
 
       if not best or this < cost then
@@ -606,7 +606,10 @@ local function Think()
   elseif open > 0 and x and map == run.zone.map then
     local aims = Aims(list, run.zone)
 
-    target = Pick(aims, x, y)
+    local first = run.first and BN.Quest(run.first)
+
+    run.first = first and not first.done and run.first or nil
+    target = run.first and Pick(aims, x, y, run.first) or Pick(aims, x, y)
     state = target and "go" or #aims > 0 and "wait" or "lost"
 
     if target then
@@ -679,6 +682,33 @@ function Routes.End()
     BN.StopBoard()
     BN.Changed()
   end
+end
+
+-- One contract before all others: somebody has clicked on it. Without a route in its zone one begins. Returns whether the hand goes there.
+function Routes.First(id)
+  local one = BN.Contract(id)
+  local zone = one and Routes.ZoneOf(one)
+
+  if not zone or not (run and run.zone == zone) and not Routes.Begin(zone) then
+    return false
+  end
+
+  if not Routes.Wanted(one) then
+    BN.me.off[id] = false
+  end
+
+  run.first, run.dropped[id] = id, nil
+
+  -- places of this one that have been empty a moment ago count again
+  for _, aim in ipairs(aimed or {}) do
+    if aim.ids[id] then
+      run.visited[SpotKey(aim)] = nil
+    end
+  end
+
+  Think()
+
+  return true
 end
 
 -- on to the next place, this one comes again later

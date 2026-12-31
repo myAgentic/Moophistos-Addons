@@ -41,10 +41,7 @@ local DETAIL = {
       UI.EMBER .. BN.Speak("The bonus of +%d%% is gone after it, so offer first.", bonus) .. "|r" or "The run is over, and the contracts begin anew. Last Resort goes, too.", "Self-Execution", Quick.Macro() ~= nil
   end,
   accept = function()
-    local worn, free = Quick.Room()
-
-    return worn > free and UI.EMBER .. BN.Speak("%d pieces of gear need a place in your bags, and %d are free.", worn, free) .. "|r" or BN.Speak("Back to level 1. %d pieces of gear go into your bags, %d places are free.", worn, free),
-      "Accept it", UnitIsDeadOrGhost("player")
+    return "Back to level 1. Your gear stays on.", "Accept it", UnitIsDeadOrGhost("player")
   end,
   spend = function()
     local first = Quick.Before()
@@ -121,7 +118,7 @@ local function Build(frame)
   part.ticks = {}
 
   for index, one in ipairs({ { "quickearly", "Also below level 80", 320, 0, 140 }, { "quickothers", "The pole for others, too", 320, -26, 140, "When somebody near you ends a run." }, { "quickaccept", "Accept the death by itself", 0, -56, 200,
-    "Only after your own click on Self-Execution, with enough room in your bags, and four seconds to say no." }, { "quickprestige", "Prestige by itself", 0, -78, 200,
+    "Only after your own click on Self-Execution, and with four seconds to say no." }, { "quickprestige", "Prestige by itself", 0, -78, 200,
     "As soon as it's possible, your skill tree is saved and no ashes are unspent. You have ten seconds to say no. It takes all ashes and the skill tree of all your characters." } }) do
     part.ticks[one[1]] = UI.Tick(frame, one[2], x + one[3], y - 1 + one[4], one[5], function(on)
       BN.opt[one[1]] = on

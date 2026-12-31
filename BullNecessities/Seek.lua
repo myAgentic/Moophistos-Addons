@@ -129,6 +129,14 @@ local function Fixed()
     { icon = "Interface\\Icons\\INV_Misc_Note_02", extra = "calculator calculate cost costs price ranks levels points shards essence ashes prestige endless harvest how much many need" })
   Add(list, "page", "Pick up local quests", "Everything that the call board has for the zone where you are, with one click, a key or a macro, or by itself in every zone.", function() BN.OpenPage("routes") end, "Open it",
     { moo = 1, extra = "pickup accept take all contracts board zone quest quests" })
+  Add(list, "page", "Mill herbs with one key", "Tick the herbs that may go, and each press takes the next five.", function() BN.Grind.Open("mill") end, "Open it",
+    { icon = "Interface\\Icons\\INV_Inscription_Tradeskill01", extra = "milling mill herb herbs pigment pigments ink inscription macro key" })
+  Add(list, "page", "Prospect ore with one key", "Tick the ores that may go, and each press takes the next five.", function() BN.Grind.Open("prospect") end, "Open it",
+    { icon = "Interface\\Icons\\INV_Misc_Gem_01", extra = "prospecting prospect ore ores gem gems jewelcrafting macro key" })
+  Add(list, "page", "Lock your gear", "Nothing goes on or comes off without your yes. The padlock is on your character window, too.", function() BN.GearLock.Set(not BN.GearLock.On()) end, "Lock or unlock it",
+    { icon = "Interface\\Icons\\INV_Misc_Key_14", extra = "gear lock equip equipment equipped wear armor weapon protect accident wrong click" })
+  Add(list, "page", "Your objectives", "Contracts, bosses, professions and quests in one list at the right of your screen, in the place of Ebonhold's.", function() BN.OpenPage("mooquest") end, "Open it",
+    { moo = 30, extra = "objectives quests quest tracker log list watch todo contracts bosses" })
   Add(list, "page", "Disenchant with one key", "Each press does the next thing in your bags. The list says what goes, what stays, and why.", function() BN.Dusting.Open() end, "Open it",
     { icon = "Interface\\Icons\\INV_Enchant_Disenchant", extra = "dust shard shards enchanting chain macro key salvage" })
   Add(list, "page", "Combat feed", "One line for each skill, dot and proc, with all that it has done in the last seconds, instead of a screen full of numbers.", function() BN.OpenPage("meter", "feed") end, "Open it",

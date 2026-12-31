@@ -58,6 +58,14 @@ end
 local function NoMooUI() return not BN.MooUI.Built() end
 local function Examples() BN.MooUI.Example(true) end
 
+-- the list of objectives isn't on the screen, and when it's folded up it gets unfolded
+local function NoList() return not (BN.QuestBar.Frame() and BN.QuestBar.Frame():IsVisible()) end
+local function Unfold()
+  if BN.opt.questfold then
+    BN.opt.questfold = false
+    BN.Changed()
+  end
+end
 -- nothing that you have of your build could be better
 local function NoGrades() return BN.TomesRises() == 0 end
 
@@ -326,6 +334,16 @@ BN.TOURS = {
     { at = { "tabs" }, start = function() BN.Today.Turn("today") end, title = "After level 80, and prestige", text = "The guide by Redox for level 80 and your next prestige are here, too." },
     { at = { "pin" }, start = function() BN.Today.Turn("today") end, skip = function() return not BN.Today.CanPin(BN.Today.Goal()) end, title = "Keep it in sight", text = "With this tick your goal stays on the sign next to Moophisto, with what comes next and how far you are. In a fight it's gone, and also while he leads you somewhere." },
     { at = { "ask" }, title = "A question at the login", text = "With this tick the window comes up when you log in. Without it you find it on the small bar, or with /bull goals." },
+  } },
+  { name = "mooquest", title = "MooQuest: all your objectives", page = "mooquest", steps = {
+    { at = { "bar" }, start = Unfold, skip = NoList, title = "Everything that's to do", text = "One list for all of it: the dungeon that you're in, the Spirit Healer's contract, the call board, professions, events, raids and your quests. Each part has a color of its own." },
+    { at = { "bar" }, start = Unfold, skip = NoList, title = "One click, and Moophisto leads", text = "Click a line, and he takes you there. The small arrow turns with you, and behind it stands how far it is, how often you can still do it, and what it pays. A right-click has the rest." },
+    { at = { "bar" }, start = Unfold, skip = NoList, title = "Take it, turn it in", text = "The small button next to the title of the call board takes everything that it has for this zone, and turns in what's done. In a dungeon it does the same for that one." },
+    { at = { "bar" }, start = Unfold, skip = NoList, title = "Put it where you like", text = "Drag it by its title, and pull at its lower corner to make it wider or higher. A click on a part folds it up, and in a fight nothing in there moves." },
+    { at = { "first", "last" }, title = "What it shows", text = "One tick for each part. Hold your mouse over one, and it says what belongs to it." },
+    { at = { "list" }, title = "Your whole quest log", text = "All that you've taken, sorted by what it is. A click leads you there, a right-click has the rest. What isn't in the list on the screen says so." },
+    { at = { "take", "turn" }, title = "Both with one click", text = "Take what's here, and turn in what's done." },
+    { at = { "own" }, title = "Ebonhold's list instead?", text = "Without this tick Ebonhold's own list is back. /bull quests brings this one up again." },
   } },
   { name = "nodes", title = "Herbs, ore, chests and pools", page = "nodes", steps = {
     { at = { "list" }, title = "What's around you", text = "The nearest ones first: whether somebody has seen one there, how likely it is, or when the next one is due after somebody has gathered it. Everybody with this addon tells the others." },

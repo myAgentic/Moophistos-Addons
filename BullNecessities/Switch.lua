@@ -13,7 +13,7 @@ local OF = {
   take = "level", travel = "level", home = "level", find = "level", possible = "level", pause = "level", boardtoo = "level", levels = "level", giveup = "level", quests = "level", ward = "level",
   outdoors = "level", grace = "tomes", keep = "tomes", tree = "tree",
   echoes = "tomes", talents = "tomes", swap = "tomes", tomes = "tomes", locks = "tomes", banish = "tomes", special = "tomes", tips = "tomes", got = "tomes", dice = "tomes", tally = "tomes",
-  ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",
+  ownquests = "mooquest", ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",
   ownash = "tree", ownprestige = "tree",
   autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt", ownboard = "belt",
   portaltrip = "portal", portalmap = "portal", nodes = "farm", nodemap = "farm", nodemini = "farm", trackturns = "farm",
@@ -42,6 +42,7 @@ Switch.WINDOWS = {
   { "moomog", "Looks of your gear", "Ebonhold's", "ownmog", "looks", tip = "Moomog, or Ebonhold's page for transmogrification." },
   { "anvil", "Affix forge", "Ebonhold's", "ownanvil", "anvil", tip = "A piece, an affix, one click. Or Ebonhold's window for the Enchanted Anvil." },
   { "board", "Call board", "Ebonhold's", "ownboard", "board", tip = "All contracts in one list with a button for each, or Ebonhold's window." },
+  { "mooquest", "List of objectives", "Ebonhold's", "ownquests", new = true, tip = "What's to do, at the right of your screen: contracts, bosses, quests, with how far they are and what they pay. Or Ebonhold's list." },
   { "belt", "Rules for vendor and loot", "Ebonhold's", "belt", "rules", tip = "What the Toolbelt's button at the bottom of the screen opens: the page Toolbelt, or Ebonhold's two windows." },
   { "vendor", "Vendors", "The game's", "ownvendor", "vendor", tip = "Everything in one list with a search, or the game's window for vendors." },
   { "friends", "Friends and guild", "The game's", "ownfriends", "friends", tip = "What each of them plays, or the game's window." },
@@ -239,7 +240,7 @@ function Switch.All()
     if Switch.Has(one) then
       if Switch.Own(one) then
         mine = mine + 1
-      else
+      elseif not one.new then
         theirs = theirs + 1
       end
     end

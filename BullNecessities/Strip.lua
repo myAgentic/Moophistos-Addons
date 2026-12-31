@@ -52,6 +52,7 @@ local SIGNS = {
   maker = { 37, 0.2, 0.52, 0.6, "Macros" },
   nodes = { 38, 0.66, 0.42, 0.18, "Herbs" },
   goals = { 39, 0.19, 0.5, 0.66, "Goals" },
+  mooquest = { 55, 0.83, 0.6, 0.13, "Quests" },
   seek = { 35, 0.55, 0.36, 0.1, "Find" },
   torment = { 14, 0.48, 0.12, 0.09, "" },
   more = { 16, 0.17, 0.14, 0.2, "More" },
@@ -71,14 +72,18 @@ BN.BARLOOKS = LOOKS
 
 local strips = {}                       -- the name of an option -> its bar
 
--- one of the simple icons: eight in a row, white, and the game gives them their color
-function UI.Flat(parent, place, x, y, size, layer)
-  local art = UI.Art(parent, "Flat", x, y, size, size, layer)
+-- another one of them on a picture that has one
+function UI.FlatAt(art, place)
   local column, row = (place - 1) % 8, floor((place - 1) / 8)
 
   art:SetTexCoord(column / 8, (column + 1) / 8, row / 8, (row + 1) / 8)
 
   return art
+end
+
+-- one of the simple icons: eight in a row, white, and the game gives them their color
+function UI.Flat(parent, place, x, y, size, layer)
+  return UI.FlatAt(UI.Art(parent, "Flat", x, y, size, size, layer), place)
 end
 
 -- Which look the bars have: "moo", "plain" or "text"

@@ -1,4 +1,4 @@
-Frostveil Finder 2.3.8
+Frostveil Finder 2.3.9
 One of Moophisto's Addons, for Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
@@ -10,6 +10,13 @@ TERMS OF USE
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the
 addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch
 for that. If you don't want to share, please don't use this addon.
+
+NEW IN 2.3.9
+
+- New versions don't pop up any more, and nothing is written into the chat for them. There's only a small golden "!" at the edge of your
+  minimap, one for all of Moophisto's addons together. Hold your mouse on it to see what's new, click it for the link, or right-click it,
+  and it's gone until the next version. You can drag it along the edge, too.
+
 
 NEW IN 2.3.8
 

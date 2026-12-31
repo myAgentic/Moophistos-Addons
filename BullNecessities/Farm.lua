@@ -991,6 +991,15 @@ function door.WindowSize()
   return BN.opt and tonumber(BN.opt.winsize) or 100
 end
 
+-- the gear lock, for the bag of Moophisto's Tradesman Panel: is it on, and is that something to wear? Then a right-click on it only asks.
+function door.GearLocked(link)
+  return BN.ready and BN.GearLock.Holds(link) or false
+end
+
+function door.TryGear(bag, slot)
+  BN.GearLock.Try(bag, slot)
+end
+
 -- does this one have Moophisto's own key?
 function door.Tester()
   return BN.ready and BN.Bell.CanRing() and true or false

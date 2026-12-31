@@ -148,11 +148,19 @@ function TP.Study(owner, bag, slot, left, note, still)
   return Lay(owner, bag, slot, link)
 end
 
+-- The gear lock of Bull Necessities: what one wears stays on, and nothing goes on without a yes. Returns the suite when it's on and this is something to wear.
+function TP.GearLock(link)
+  local suite = _G.BullNecessities
+
+  return type(suite) == "table" and type(suite.GearLocked) == "function" and link and suite.GearLocked(link) and suite or nil
+end
+
 -- The same button for One bag while no bank is open: a right-click uses what lies there, like in the game's own bags, and the game only lets a button of its own kind do that.
 function TP.UseCover(owner, bag, slot, note, left, first, still)
   local link = GetContainerItemLink(bag, slot)
 
-  if not link or owner == cover or InCombatLockdown() or TP.AtBank() or guild or CursorHasItem() then
+  -- a piece of gear with the gear lock on: then the click goes to the cell below, and that one asks
+  if not link or owner == cover or InCombatLockdown() or TP.AtBank() or guild or CursorHasItem() or TP.GearLock(link) then
     return false
   end
 

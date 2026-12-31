@@ -254,3 +254,53 @@ function BN.KnownBy(family)
 
   return others and others[family] or {}
 end
+
+-- Ebonhold's own popup "Unknown affix", for everything that you pick up. Only the highest rank is worth taking a piece of gear apart for, so it only comes for that one, and for the others not even its sound
+-- (Moophisto's wish, December 31, 2026).
+
+local highest, highestFrom = {}, nil    -- the number of an affix -> its highest rank in Ebonhold's list, and the list that this comes from
+
+local function Highest(family)
+  local list = _G.ExtractionService.learnedAffixes
+
+  if highestFrom ~= list then
+    highest, highestFrom = {}, list
+
+    for _, one in ipairs(type(list) == "table" and list or {}) do
+      if type(one) == "table" and one.familyId then
+        highest[one.familyId] = math.max(highest[one.familyId] or 0, tonumber(one.rank) or 0)
+      end
+    end
+  end
+
+  return math.min(TOP, highest[family] or TOP)
+end
+
+-- is this the line about something that you've picked up, with an affix of a lower rank?
+local function Lesser(line)
+  local ending = tonumber(match(line, "|Hitem:%d+:%-?%d*:%-?%d*:%-?%d*:%-?%d*:%-?%d*:(%-?%d+)") or 0) or 0
+  local affix = ending > 0 and _G.ExtractionService.affixByEnchant[ending]
+
+  return type(affix) == "table" and tonumber(affix.rank) and affix.rank < Highest(affix.familyId) or false
+end
+
+BN.Start(function()
+  local frame = _G.EbonholdAffixToastFrame
+  local before = type(frame) == "table" and frame.GetScript and frame:GetScript("OnEvent")
+
+  if not before then
+    return
+  end
+
+  frame:SetScript("OnEvent", function(self, event, line, ...)
+    if event == "CHAT_MSG_LOOT" and BN.opt.affixpop and type(line) == "string" then
+      local ok, lesser = pcall(Lesser, line)
+
+      if ok and lesser then
+        return
+      end
+    end
+
+    return before(self, event, line, ...)
+  end)
+end)
