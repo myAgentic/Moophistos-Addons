@@ -26,6 +26,7 @@ local WROTE = {
   { "Alcapwn", "Shared 108 finds with everybody." },
   { "Amber", INSTALL },
   { "AnnaBolika", "Shift-click in the normal chat, and instances that reset themselves." },
+  { "Anonymous Bird", "Went through every page with the eyes of a new player, and wrote all of it down. Would rather stay unnamed." },
   { "Aslorem", KIND },
   { "Baraldir", "Choosing which modules are on, and whose windows open." },
   { "blaneo", "Much faster rolls." },
