@@ -180,7 +180,14 @@ function TP.On(event, run)
   handlers[event][#handlers[event] + 1] = run
 end
 
+-- Before the login there are no settings and no character yet, and the game sends some events that early, like the one about the keys (a player's report). Only these two are meant then.
+local EARLY = { ADDON_LOADED = true, PLAYER_LOGIN = true }
+
 frame:SetScript("OnEvent", function(_, event, ...)
+  if not TP.me and not EARLY[event] then
+    return
+  end
+
   for _, run in ipairs(handlers[event]) do
     Safe(run, ...)
   end

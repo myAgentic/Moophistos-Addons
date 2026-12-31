@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.13
+Moophisto's Tradesman Panel 1.5.14
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,13 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.5.14: A QUICK FIX
+
+- No more error message right after the login. The panel asked for its settings a moment before the game had loaded them. Nothing was broken
+  or lost by it, it only made noise.
+- There are no new files in it, so for everybody who has 1.5.13 a /reload is enough after the update.
 
 
 NEW IN 1.5.13

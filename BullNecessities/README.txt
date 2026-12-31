@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.5.10 Beta
+Bull Necessities by Moophisto 1.5.11 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -31,6 +31,13 @@ Moo's Medals   every achievement that makes your Soul Ashes worth more for good,
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.5.11 BETA: A QUICK FIX
+
+- No more error message right after the login. The Tradesman Panel asked for its settings a moment before the game had loaded them. Nothing
+  was broken or lost by it, it only made noise.
+- There are no new files in it, so for everybody who has 1.5.10 a /reload is enough after the update.
 
 
 NEW IN 1.5.10 BETA

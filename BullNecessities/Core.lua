@@ -12,7 +12,7 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.5.10", nil
+BN.VERSION, BN.PUBLIC = "1.5.11", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
 BN.LIST = "cd8d2500"
@@ -285,8 +285,13 @@ end
 -- in a raid hundreds of these come in a second, so they take the short way
 local LOG = "COMBAT_LOG_EVENT_UNFILTERED"
 
+-- Before the login there are no settings yet, and the game sends some events that early, like the one about the keys (a player's report about the Tradesman Panel). Only these two are meant then.
+local EARLY = { ADDON_LOADED = true, PLAYER_LOGIN = true }
+
 frame:SetScript("OnEvent", function(_, event, ...)
-  if event == LOG then
+  if not BN.opt and not EARLY[event] then
+    return
+  elseif event == LOG then
     for _, run in ipairs(handlers[LOG]) do
       local ok, problem = pcall(run, ...)
 
