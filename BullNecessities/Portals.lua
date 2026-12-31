@@ -346,6 +346,16 @@ function Portals.On()
   return on
 end
 
+-- the fight at one that you're in: { spot, at, hot, over }, or nil
+function Portals.Fight()
+  return fight
+end
+
+-- the place with this number, or nil
+function Portals.Place(id)
+  return (Places() or {})[id]
+end
+
 function Portals.Target()
   return on and target or nil
 end
@@ -429,7 +439,7 @@ function Portals.Think()
       end
 
       -- a zone that you've picked yourself may be above your level
-      if zone and one.zone == zone or not zone and not (one.careful and BN.opt.portalfit) then
+      if (zone and one.zone == zone or not zone and not (one.careful and BN.opt.portalfit)) and (not BN.opt.portalrich or Portals.Rich(one)) then
         best = best or one
         same = one == target and one or same
       end
@@ -493,6 +503,19 @@ function Portals.Again()
   BN.Changed()
 end
 
+-- there are some, but none of them has many humanoids
+local function NoneRich()
+  local some = Portals.Some()
+
+  for _, one in ipairs(some) do
+    if Portals.Rich(one) then
+      return false
+    end
+  end
+
+  return some[1] ~= nil
+end
+
 -- the words for the pointer
 function Portals.Show()
   if not on then
@@ -517,6 +540,15 @@ function Portals.Show()
     return view
   elseif state == "asking" then
     view.line = "asking the server which ones are open"
+    return view
+  elseif not target and BN.opt.portalrich and NoneRich() then
+    view.line = "none with many humanoids right now"
+    view.button = { "Show the others", function()
+      BN.opt.portalrich = false
+      Portals.Think()
+      BN.Changed()
+    end, "Moophisto leads you to the others, too. They bring less gold, but the cache, ashes and shards are the same." }
+
     return view
   elseif not target and Portals.Only() then
     local zone, all = Portals.Only(), Portals.List()
@@ -554,6 +586,8 @@ function Portals.Show()
     view.line, view.note = "Talk to it: half of your life opens it", format("then survive %d seconds next to it", Portals.Seconds())
   elseif target.careful then
     view.note = BN.UI.EMBER .. BN.Tongue(format("Careful: level %d and up", target.careful)) .. "|r"
+  elseif Portals.Rich(target) then
+    view.note = BN.UI.GOLD .. BN.Speak("%d%% humanoids: a lot more gold", Portals.Horde(target).share) .. "|r"
   end
 
   if target.trip then

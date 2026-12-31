@@ -12,10 +12,10 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.5.12", nil
+BN.VERSION, BN.PUBLIC = "1.5.13", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "b35d72c7"
+BN.LIST = "8ae62b65"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
@@ -152,6 +152,7 @@ local DEFAULTS = {
   dalaran = "auto",                     -- Ctrl-T takes you to Dalaran. "auto": as long as that key does nothing else for you, "yes" or "no"
   -- Moo's Portals
   portalfit = true,                     -- only those in zones for your level
+  portalrich = false,                   -- only those where at least half of the horde are humanoids, see Hordes.lua
   portalzone = "all",                   -- or "here", only those of the zone that you're in, or the number of one zone
   portaltrip = false,                   -- teleport to the next one by itself when you've survived one
   portalmap = true,                     -- all open ones are on the world map

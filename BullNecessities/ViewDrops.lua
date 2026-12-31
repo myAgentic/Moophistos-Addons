@@ -133,13 +133,7 @@ function BN.DropsView(frame, x, w)
     end
   end, "plain", 30)
   UI.Tip(view.travel, "Teleport", function()
-    local stone, far = nil, nil
-
-    if site and site.dungeon then
-      stone, _, far = BN.StoneNear(site.dungeon)
-    end
-
-    return stone and format("To %s. From there it's %s yards.", stone.name, BN.Number(math.floor((far or 0) / 10 + 0.5) * 10)) or "You haven't found a waystone there yet."
+    return BN.StoneWords(site and site.dungeon)
   end)
 
   -- which: the affix as a thing of Moo's Farm

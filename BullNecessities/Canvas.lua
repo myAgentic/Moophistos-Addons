@@ -32,6 +32,7 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
   child:SetWidth(width)
   child:SetHeight(height)
   canvas:SetScrollChild(child)
+  canvas.deep = height                  -- its height by itself, a longer window makes it deeper, see Long.lua
   board = CreateFrame("Frame", nil, child)
   board:SetWidth(2)
   board:SetHeight(2)
@@ -420,6 +421,14 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
   -- how far the map has to be zoomed out to show all of that
   function canvas:Far(left, bottom, right, top)
     return min(1.3, min(width / max(1, right - left), height / max(1, top - bottom)))
+  end
+
+  -- so much more of it, what's in the middle stays there
+  function canvas:Deeper(extra)
+    height = self.deep + extra
+    self:SetHeight(height)
+    child:SetHeight(height)
+    Place()
   end
 
   -- another width, what's in the middle stays there

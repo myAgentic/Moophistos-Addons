@@ -452,7 +452,15 @@ local function Unfilter()
 end
 
 local opening                           -- { trade, at, done(ok) }
-local strict = false                    -- the game wants a click for every profession that's opened
+
+-- Does the game want a click for every profession that's opened? Once it has said so that's remembered, because each time that somebody asks without one it writes an error.
+local function Strict(on)
+  if on then
+    TP.opt.clicks = true
+  end
+
+  return TP.opt.clicks == true
+end
 
 local function Opened(ok)
   local one = opening
@@ -495,7 +503,7 @@ function TP.ReadingTrades()
   return job
 end
 
-local ReadNext
+local ReadNext                          -- ReadNext(true) right after a click
 
 local function ReadOne(tries)
   local _, whole = Read()
@@ -507,13 +515,13 @@ local function ReadOne(tries)
 
   if job then
     job.at = job.at + 1
-    TP.After(0.2, ReadNext)
+    TP.After(0.2, function() ReadNext() end)
   end
 
   TP.Changed()
 end
 
-function ReadNext()
+function ReadNext(click)
   local trade = job and job.list[job.at]
 
   if not job then
@@ -525,6 +533,12 @@ function ReadNext()
 
     job = nil
     TP.Tell(format("I know %s now.", TP.Plural(count, "recipe")))
+    return TP.Changed()
+  end
+
+  if Strict() and not click and Line() ~= trade.name then
+    job.more = true
+
     return TP.Changed()
   end
 
@@ -543,7 +557,7 @@ end
 -- Only after a click. Returns false and why not.
 function TP.ReadTrades()
   if job and job.more then
-    ReadNext()
+    ReadNext(true)
     return true
   elseif job then
     return false, "One moment, I'm already reading."
@@ -558,7 +572,7 @@ function TP.ReadTrades()
   end
 
   job = { list = list, at = 1 }
-  ReadNext()
+  ReadNext(true)
   TP.Changed()
 
   return true
@@ -718,7 +732,7 @@ end
 for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
   TP.On(event, function(addon)
     if addon == ADDON and opening then
-      strict = true
+      Strict(true)
       Opened(false)
     elseif addon == ADDON and run and not run.started then
       Done(ONCE)
@@ -728,11 +742,14 @@ end
 
 -- opens the profession of the next thing in the queue
 function Ahead()
-  local one = not strict and not run and not job and not opening and TP.QueueInSight() and not UnitAffectingCombat("player") and Ready()
+  local one = not Strict() and not run and not job and not opening and TP.QueueInSight() and not UnitAffectingCombat("player") and Ready()
 
   if one and Line() ~= one.recipe.trade and not Watched() then
     Open(one.recipe.trade, function(ok)
-      strict = strict or not ok
+      if not ok then
+        Strict(true)
+      end
+
       TP.Changed()
     end)
   end

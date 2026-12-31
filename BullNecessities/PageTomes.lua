@@ -5,13 +5,13 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Grades, Share, Talents = BN.UI, BN.Echoes, BN.Grades, BN.Share, BN.Talents
-local floor = math.floor
+local floor, max, min = math.floor, math.max, math.min
 local format, find, lower, gsub, match = string.format, string.find, string.lower, string.gsub, string.match
 
 local SIDE, MAIN = 190, 452
 local LEFT = SIDE + 10                  -- where the right part begins
 local ROWS, HIGH = 9, 22
-local COUNTS = { 0, 1, 2, 3, 5, 10, 20 }
+local MOST = 80                         -- so often an Echo can be asked for, that's what fits into the code of a build
 local LOOKING = 30                      -- seconds for others to answer
 
 local page = { name = "tomes", title = "By the Tomes", plain = "builds, Echoes", moo = 3, hat = "HatTomes", tip =
@@ -181,7 +181,8 @@ end
 local function Movers(row, right, list)
   row.movers = {}
 
-  for index, one in ipairs({ { "Up", -1 }, { "Down", 1 }, { "Cross", 0 } }) do
+  for index, one in ipairs({ { "Up", -1, "One up", "Shift-click: all the way to the top. Or take the whole line with the mouse and pull it to where you want it." },
+    { "Down", 1, "One down", "Shift-click: all the way to the bottom. Or take the whole line with the mouse and pull it to where you want it." }, { "Cross", 0, "Take it out", "This build doesn't want it any more." } }) do
     local button = CreateFrame("Button", nil, row)
 
     button:SetPoint("TOPRIGHT", -right + (index - 3) * 17, -4)
@@ -200,10 +201,18 @@ local function Movers(row, right, list)
       local build = Shown()
 
       if row.item and build then
-        BN.Move(list(build, row.item), row.item.place, one[2])
+        local all = list(build, row.item)
+
+        if one[2] ~= 0 and IsShiftKeyDown() then
+          BN.MoveTo(all, row.item.place, one[2] < 0 and 1 or #all)
+        else
+          BN.Move(all, row.item.place, one[2])
+        end
+
         BN.Touch(build)
       end
     end)
+    UI.Tip(button, one[3], one[4])
     row.movers[index] = button
   end
 end
@@ -609,6 +618,70 @@ local function Riser(row, x)
   row.rise = rise
 end
 
+-- how often a build wants an Echo: 0 is as often as you can get it
+local function Count(wish, count)
+  local build, mine = Shown()
+
+  if build and mine and wish then
+    wish.n = max(0, min(MOST, count))
+    BN.Touch(build)
+  end
+end
+
+-- One box to type a number into, for whatever line somebody clicks. It lies on the number there.
+local typing                            -- the wish that it's for
+
+local function Typed()
+  local wish = typing
+
+  if wish then
+    typing = nil
+    part.number:Hide()
+    Count(wish, tonumber(part.number:GetText()) or 0)
+  end
+end
+
+local function Type(row)
+  local wish = row.item and row.item.wish
+
+  if not wish then
+    return
+  elseif not part.number then
+    part.number = UI.Input(row, 0, 0, 54, 2, "all", nil, Typed)
+    part.number:SetHeight(16)
+    part.number:SetNumeric(true)
+    UI.Fill(part.number, 0.03, 0.02, 0.05, 1)       -- the number that was there before doesn't shine through
+    part.number:SetScript("OnEditFocusLost", Typed)
+    part.number:SetScript("OnEscapePressed", function(self)
+      typing = nil
+      self:Hide()
+    end)
+    -- on to the next line
+    part.number:SetScript("OnTabPressed", function(self)
+      local place = self.place + (IsShiftKeyDown() and -1 or 1)
+
+      Typed()
+
+      for _, other in ipairs(part.echoes.rows) do
+        if other:IsVisible() and other.item and other.item.wish and other.item.place == place then
+          return Type(other)
+        end
+      end
+    end)
+  end
+
+  typing = nil
+  MooSize.Under(part.number, row)
+  MooSize.Lift(part.number, row.count:GetFrameLevel() + 3)
+  part.number:ClearAllPoints()
+  part.number:SetPoint("TOPLEFT", row.count, "TOPLEFT")
+  part.number:Write((wish.n or 0) > 0 and tostring(wish.n) or "")
+  part.number:Show()
+  part.number:SetFocus()
+  part.number:HighlightText()
+  part.number.place, typing = row.item.place, wish
+end
+
 local function EchoRow(row)
   row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
   row.place:SetTextColor(0.6, 0.55, 0.62)
@@ -619,22 +692,29 @@ local function EchoRow(row)
   -- while you read it, and while you change it
   row.want = UI.Line(row, "GameFontHighlightSmall", 300, -5, 126, "RIGHT")
   row.have = UI.Line(row, "GameFontHighlightSmall", 234, -5, 64, "RIGHT")
-  row.count = UI.Button(row, "", 308, -3, 54, function()
-    local build, mine = Shown()
+  row.count = UI.Button(row, "", 308, -3, 54, function(_, which)
     local wish = row.item and row.item.wish
 
-    if build and mine and wish then
-      local at = 1
-
-      for index, count in ipairs(COUNTS) do
-        at = (wish.n or 0) == count and index or at
-      end
-
-      wish.n = COUNTS[at % #COUNTS + 1]
-      BN.Touch(build)
+    if not wish then
+      return
+    elseif which == "RightButton" then
+      Count(wish, 0)
+    elseif IsShiftKeyDown() then
+      Count(wish, (wish.n or 0) + 1)
+    elseif IsControlKeyDown() then
+      Count(wish, (wish.n or 0) - 1)
+    else
+      Type(row)
     end
   end, "quiet", 16)
-  UI.Tip(row.count, "How many you want", "Click to change it. \"all\" takes as many as you can get.")
+  row.count:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  UI.Tip(row.count, "How many you want", function()
+    local wish = row.item and row.item.wish
+    local echo = wish and Echoes.Echo(wish.g, (Shown() or {}).class)
+
+    return BN.Tongue("Click and type a number from 1 to 80. Tab goes to the next line. Shift-click is one more, Ctrl-click one less, and a right-click is \"all\": as many as you can get.") ..
+      (echo and echo.stacks and "\n\n" .. BN.Speak(echo.stacks == 1 and "This one comes once at the most." or "This one comes up to %d times, so more than that changes nothing.", echo.stacks) or "")
+  end)
   Movers(row, 16, function(build, item) return item.never and build.never or build.echoes end)
 end
 
@@ -1251,6 +1331,11 @@ local function BuildLists(frame)
       part.echoes:To(item.jump)
     end
   end)
+  -- take a line and put it somewhere else
+  UI.Sortable(part.echoes, function(item) return editing and item.wish and item.place or nil end, function(from, to)
+    BN.MoveTo(Shown().echoes, from, to)
+    BN.Touch((Shown()))
+  end)
   part.affixes = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
     row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
     row.place:SetTextColor(0.6, 0.55, 0.62)
@@ -1323,6 +1408,10 @@ local function BuildLists(frame)
       Away(function() BN.OpenPage("farm", "affix:" .. item.family) end)
     end
   end)
+  UI.Sortable(part.affixes, function(item) return editing and item.family and item.place or nil end, function(from, to)
+    BN.MoveTo(Shown().affixes, from, to)
+    BN.Touch((Shown()))
+  end)
   part.finds = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
     row.icon = UI.Icon(row, 6, -3, 16)
     row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 150)
@@ -1367,6 +1456,10 @@ local function BuildLists(frame)
     row.read:SetText(editing and "" or item.theirs and item.now ~= "" and format("%s, you have %s", UI.GREEN .. item.theirs .. "|r", item.now) or item.theirs and UI.GREEN .. item.theirs .. "|r" or item.now ~= "" and format("you have %s",
       item.now) or "")
     Moving(row, editing)
+  end)
+  UI.Sortable(part.order, function(item) return editing and item.name and item.place or nil end, function(from, to)
+    BN.MoveTo(Shown().stats, from, to)
+    BN.Touch((Shown()))
   end)
   part.chips = {}
 
@@ -1906,7 +1999,7 @@ function page.refresh()
   part.autoTalents:Set(BN.opt.talents)
   part.foot:SetText(rival and BN.opt.echoes and UI.EMBER .. rival .. "|r" or BN.Build() and BN.opt.talents and not BN.Build().talents and tab == "talents" and UI.EMBER ..
     "The build that you follow has no talents yet, so I can't learn any. Click Talents, then Edit, to plan them.|r" or format(
-    "%s\n%s. %s, the last %d stay for later. %s, %s.", not BN.Build() and "Follow a build first." or BN.opt.echoes and (BN.opt.grace > 0 and format(
+    "%s\n%s. %s, the last %d stay for later. %s, %s.", editing and (tab == "echoes" or tab == "affixes" or tab == "stats") and "Pull a line to where you want it with the mouse. The one at the top counts most." or not BN.Build() and "Follow a build first." or BN.opt.echoes and (BN.opt.grace > 0 and format(
     "The bar says what it takes, and why. You have %d seconds for a No.", BN.opt.grace) or "They're taken at once. The chat says which one, and why.") or "Off: the pointer says which one to pick.", Echoes.OrbWords(), BN.Plural(rerolls, "reroll"), BN.opt.keep, BN.Plural(
     banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")) .. (places > 0 and " " .. BN.Speak("Locked for your next life: %d of %d.", kept, places) or ""))
   BN.HeadLine(BN.Build() and "You follow " .. BN.Build().name or "")

@@ -71,6 +71,17 @@ local function Knows(affix)
   return rank and (rank >= 5 and UI.GREEN or UI.WHITE) .. (BN.ROMAN[rank] or rank) .. "|r" or affix.spec ~= "" and UI.GREY .. (string.match(affix.spec, "^(%a+) ") or affix.spec) .. "|r" or ""
 end
 
+-- has this character learned the tome of an Echo? Nothing when nobody knows, or when it's for another class.
+local function Learned(echo)
+  local open, sure = false, false
+
+  if echo then
+    open, sure = BN.Echoes.Unlocked(echo)
+  end
+
+  return open and sure and UI.GREEN .. "known|r" or UI.GREY .. "tome|r"
+end
+
 local function Percent(chance)
   return gsub(format("%.1f", chance), "%.0$", "") .. "%"
 end
@@ -128,7 +139,7 @@ function page.build(frame)
       row.icon:SetTexture(thing.icon or GetItemIcon(thing.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
       -- every one of them begins like that, and then there's no room for the word that you look for
       row.name:SetText(thing.affix and BN.Kind(thing.affix.sort, short) or short)
-      row.count:SetText(thing.affix and Knows(thing.affix) or tome and UI.GREY .. "tome|r" or item.need and (item.need > 0 and format("%s%d/%d|r", item.have >= item.need and UI.GREEN or UI.WHITE, item.have, item.need) or tostring(item.have)) or "")
+      row.count:SetText(thing.affix and Knows(thing.affix) or tome and Learned(thing.echo) or item.need and (item.need > 0 and format("%s%d/%d|r", item.have >= item.need and UI.GREEN or UI.WHITE, item.have, item.need) or tostring(item.have)) or "")
       item.tipTitle = thing.name
       item.tip = thing.affix and format("%s, for %s.\n\n%s.\n\n%s", BN.Kind(thing.affix.sort), BN.Drops.Who(thing.affix), thing.affix.what, BN.Drops.Line(thing.affix) or "") or item.from == "track" and format("You track it in Moophisto's Tradesman Panel, and you have %d.", item.have) or item.need and format("%s wants %d, and you have %d.", item.from == "contract" and "The call board" or item.from == "wishlist" and "Your wishlist" or
         "Your queue", item.need, item.have) or nil
@@ -147,6 +158,7 @@ function page.build(frame)
       open = open ~= item.group.key and item.group.key or nil
     elseif item.thing then
       chosen, place, clicked = Farm.Thing(item.thing.id), nil, item.part
+      chosen.echo = chosen.echo or item.thing.echo
       part.goal = item.need and item.need > 0 and item.need or nil
       part.want:Write(part.goal and tostring(part.goal) or "")
     end
@@ -203,6 +215,13 @@ function page.build(frame)
   part.wantWord = UI.Line(part.plain, "GameFontHighlightSmall", AT + 2, -350, 66)
   part.wantWord:SetText("How many")
   part.want = UI.Input(part.plain, AT + 60, -344, 52, 5, "any", function(value) part.goal = tonumber(value) end)
+  -- nobody needs more than one of a tome, so there's room for the other way to get it
+  part.buy = UI.Button(part.plain, "Buy it", AT, -340, 118, function() BN.BuyNamed(chosen.name) end, "plain", 30)
+  UI.Tip(part.buy, "Buy it", function()
+    local binds = chosen.echo and BN.BindsTome(chosen.echo)
+
+    return binds and "This one binds when it's picked up, so nobody can sell it." or "Looks for it at the auction house, in Moophisto's Tradesman Panel. The page Echo tomes there has a lasso, too: it waits until somebody sells it for your price."
+  end)
   part.go = UI.Button(part.plain, "", AT + 124, -340, 176, function()
     if part.on then
       Farm.End()
@@ -226,13 +245,8 @@ function page.build(frame)
   end, "plain", 30)
   UI.Tip(part.travel, "Teleport", function()
     local spot = place and (place.dungeon or place)
-    local stone, _, far = nil, nil, nil
 
-    if spot and spot.x then
-      stone, _, far = BN.StoneNear(spot)
-    end
-
-    return stone and format("To %s. From there it's %s yards.", stone.name, BN.Number(math.floor((far or 0) / 10 + 0.5) * 10)) or "You haven't found a waystone there yet."
+    return BN.StoneWords(spot and spot.x and spot)
   end)
 end
 
@@ -264,7 +278,7 @@ function page.refresh()
   end
 
   jump = false
-  part.list:Set(list, text ~= "" and "Nothing has these words. Tomes need three letters." or "")
+  part.list:Set(list, text ~= "" and "Nothing has these words." or "")
   UI.Show(part.drops, chosen.affix ~= nil)
   UI.Show(part.plain, chosen.affix == nil)
 
@@ -364,6 +378,7 @@ function page.refresh()
   part.travel:Usable(spot ~= nil and spot.x ~= nil and BN.StoneNear(spot) ~= nil)
   UI.Show(part.want, not chosen.tome)
   UI.Show(part.wantWord, not chosen.tome)
+  UI.Show(part.buy, chosen.tome)
   BN.HeadLine(Farm.On() and not on and format("Farming: %s", Farm.Run().thing.name) or "")
 end
 

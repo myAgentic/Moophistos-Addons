@@ -7,7 +7,7 @@ local CreateFrame = MooSize.Frame
 local UI, Belt = BN.UI, BN.Belt
 local format = string.format
 
-local COLORS = { [0] = "|cffa8a2ae", [1] = "|cffffffff", [2] = "|cff3fe03f", [3] = "|cff4fa3ff", [4] = "|cffc27bff", [5] = "|cffff9a33" }
+local COLORS = { [0] = "|cffa8a2ae", [1] = "|cffffffff", [2] = "|cff3fe03f", [3] = "|cff4fa3ff", [4] = "|cffc27bff", [5] = "|cffff9a33", [6] = "|cffe6cc80", [7] = "|cffe6cc80" }
 local HIGH = 20
 local lower = false                     -- whether gear with ranks below V is on the list. Nobody is ever asked to learn those.
 local chosen                            -- the piece that somebody has picked: its link and place

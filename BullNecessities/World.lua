@@ -317,6 +317,21 @@ function BN.StoneNear(spot)
   return best, bestFar, other and (not best or otherFar < bestFar) and other or nil, otherFar
 end
 
+-- the words for a button that teleports you to a place: which waystone it is, and how far it is from there
+function BN.StoneWords(spot)
+  local stone, far
+
+  if spot then
+    stone, far = BN.StoneNear(spot)
+  end
+
+  if not stone then
+    return "You haven't found a waystone there yet."
+  end
+
+  return far and format("To %s. From there it's %s yards.", stone.name, BN.Number(floor(far / 10 + 0.5) * 10)) or format("To %s.", stone.name)
+end
+
 -- why you can't travel right now, or nil. out: you leave a dungeon first.
 function BN.NoTrip(out)
   if not Service() then

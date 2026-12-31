@@ -97,7 +97,7 @@ BN.TOURS = {
     { at = { "dots" }, title = "More windows", text = "Behind the three dots: friends and guild with everybody's build, Moomog for the looks of your gear, the ash tree, the affix forge, prestige, vendors and all banks as one bag. "
       .. "They also come up by themselves, in the place of the old windows." },
     { page = "settings", at = { "views" }, title = "Settings", text = "Which modules are on, whose windows open, what it does for you, and the pointer with the map. \"Wait for my click before each step\" is for those who want to decide everything themselves." },
-    { page = "settings", at = { "all" }, title = "All in one window, or one for each", text = "This switches between the two at any time." },
+    { page = "settings", at = { "all" }, title = "All in one window, or one for each", text = "This switches between the two at any time. The corner of a window makes everything in it bigger, and the tab under it makes its lists longer." },
     { page = "settings", at = { "walk" }, title = "That's all of them", text = "This button is on every window. It takes you through that module in all its details." },
   } },
   { name = "builds", title = "How builds work", page = "tomes", steps = {
@@ -139,7 +139,7 @@ BN.TOURS = {
       .. "build is complete. No orb is ever spent without your Yes, and what's forgotten is gone for good." },
     { at = { "grades" }, start = Tab("echoes"), skip = NoGrades, title = "Upgrade Echoes", text = "White, green and blue are the same Echo, one better than the other. This shows what you have in a lower quality, and two ways up side by side: "
       .. "a draw that costs little and can lose the Echo, or 250 and 500 orbs, and it's certain. You see both prices and the risk, and it asks before an orb is spent. The arrows on the list lead there, too." },
-    { at = { "edit", "card" }, start = Tab("echoes"), title = "Make it your own", text = "Edit changes everything: the order of the Echoes, how many of each, those that you never want, talents, affixes and stats. \"Copy\" keeps the old one next to it, "
+    { at = { "edit", "card" }, start = Tab("echoes"), title = "Make it your own", text = "Edit changes everything: pull an Echo up or down with the mouse, click its number and type how many you want, and pick those that you never want, talents, affixes and stats. \"Copy\" keeps the old one next to it, "
       .. "for example one for bosses and one for farming." },
     { at = { "new", "now" }, start = function() BN.TomesSide("mine") end, title = "Or begin with what you have", text = "\"What I have\" makes a build out of your character: Echoes, talents, glyphs, gear and affixes. \"New build\" is an empty "
       .. "one." },
@@ -258,7 +258,7 @@ BN.TOURS = {
   } },
   { name = "farm", title = "Moo's Farm: where to get what", page = "farm", steps = {
     { at = { "search" }, title = "Look for it", text = "Cloth, leather, ore, herbs, tomes and affixes, by a part of the name. Affixes are found by what they do, too: \"strength\", for example." },
-    { at = { "list" }, title = "Or pick it from the list", text = "What your contracts and your queue want stands on top. Affixes of your build and of your class are at the end." },
+    { at = { "list" }, title = "Or pick it from the list", text = "What your contracts and your queue want stands on top. Below the materials are the tomes: those your build still needs, those for your class, and the rest. The affixes are at the end." },
     { at = { "right" }, title = "Where it is", text = "Creatures with their level, how often they have it and how many stand together. For an affix: which raids and dungeons, and the chance on each Torment." },
     { at = { "gobutton" }, title = "Lead me there", text = "Moophisto goes to the nearest group, and on to the next one when you've been there. It counts what you get. What was on before waits, and one click brings it back." },
   } },
