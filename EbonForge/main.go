@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.4.3"
+const appVersion = "1.4.4"
 
 // openLauncher is how another start of the program finds the one that is open.
 type openLauncher struct {
@@ -28,7 +28,12 @@ func main() {
 	onlyUpdate := flag.Bool("update", false, "update all addons without a window, then quit")
 	onlyPlay := flag.Bool("play", false, "update all addons without a window, then start the game")
 	cleaning := flag.String("cleanup", "", "the uninstaller uses this")
+	version := flag.Bool("version", false, "say which version this is, then quit")
 	flag.Parse()
+	if *version {
+		fmt.Println(said)
+		return
+	}
 
 	base, err := ownBase()
 	if own := os.Getenv("EBONFORGE_DIR"); own != "" {
@@ -56,6 +61,10 @@ func main() {
 	} else if *onlyUpdate {
 		command = "check"
 	}
+	var seen []string // one that makes room for this one is gone a moment later, so it's written down before that where it lies
+	for _, one := range openForges() {
+		seen = append(seen, one.path)
+	}
 	if other := whoIsOpen(dir); other != nil {
 		if !isNewer(appVersion, other.Version) {
 			other.ask("POST", command, nil)
@@ -69,6 +78,8 @@ func main() {
 	}
 	forgetHelpers()
 	a := newApp(dir, newGithub())
+	a.seen = seen
+	a.remember()
 	if (*onlyPlay || *onlyUpdate) && a.ready() {
 		quiet(a, *onlyPlay)
 		return
@@ -182,6 +193,7 @@ func serve(a *app) error {
 	}
 	go s.watch()
 	go a.keepLooking()
+	go a.lookForOlder()
 	<-s.quit
 	time.Sleep(200 * time.Millisecond)
 	a.dropLater()

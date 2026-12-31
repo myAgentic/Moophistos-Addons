@@ -491,6 +491,43 @@ local function Along()
   end
 end
 
+-- A skill gets you down (Moophisto, December 31, 2026: "force auto dismount when clicking a action bar item or pressing a key related to a skill"). On the ground the game does that by itself. In the air it only
+-- does it with an option of its own, and then one press is enough: you're off, and the skill is on its way. That option is off for everybody at first, because one falls then, and a fall can end a life here. So it's
+-- asked once, at the moment when the game has said no to a skill.
+local AIR = "autoDismountFlying"
+local askedDown = false
+
+function Stable.GetsDown()
+  local fine, now = pcall(GetCVar, AIR)
+
+  return fine and now == "1"
+end
+
+function Stable.GetDown(on)
+  BN.opt.getdown = on and "yes" or "no"
+  pcall(SetCVar, AIR, on and "1" or "0")
+  BN.Changed()
+end
+
+local function AskDown()
+  askedDown = true
+  BN.UI.Ask({ false, "Get off when you use a skill?" }, "The game doesn't do a skill while you're in the air on a mount. Shall a skill take you off it from now on, all by itself? You fall from where you are then, so stay close to the ground with it. "
+    .. "Moo's Stable has a tick for that, too.", "Yes, in the air, too", function() Stable.GetDown(true) end, "Only on the ground", nil, function() Stable.GetDown(false) end)
+end
+
+BN.On("UI_ERROR_MESSAGE", function(text)
+  local mounted = text ~= nil and (text == _G.SPELL_FAILED_NOT_MOUNTED or text == _G.ERR_ATTACK_MOUNTED or text == _G.ERR_NOT_WHILE_MOUNTED)
+
+  if not BN.ready or not IsMounted() or UnitOnTaxi("player") or not mounted and text ~= _G.SPELL_FAILED_NOT_FLYING then
+    return
+  elseif not IsFlying() or BN.opt.getdown == "yes" then
+    -- the few things for which the game doesn't do it by itself
+    Dismount()
+  elseif BN.opt.getdown == "ask" and not askedDown and not Stable.GetsDown() and not UnitAffectingCombat("player") and not BN.UI.Asking() then
+    AskDown()
+  end
+end)
+
 for _, event in ipairs({ "COMPANION_LEARNED", "COMPANION_UNLEARNED", "COMPANION_UPDATE" }) do
   BN.On(event, function()
     lists, sitting = {}, nil
@@ -503,6 +540,11 @@ BN.On("PLAYER_ENTERING_WORLD", function()
 end)
 
 BN.Start(function()
+  -- each character has the game's option for himself
+  if BN.opt.getdown == "yes" and not Stable.GetsDown() then
+    pcall(SetCVar, AIR, "1")
+  end
+
   BN.Every(1, function()
     BN.Safe(Learn)
 

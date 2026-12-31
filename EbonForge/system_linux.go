@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -394,4 +395,92 @@ func leaveSystem() bool {
 	}
 	toMenu(false)
 	return false
+}
+
+// Everything below is for older copies of EbonForge, see older.go.
+
+func forgePlaces() []forgePlace {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil
+	}
+	places := []forgePlace{{home, true}}
+	// the desktop and the downloads have other names in other languages
+	config := os.Getenv("XDG_CONFIG_HOME")
+	if !filepath.IsAbs(config) {
+		config = filepath.Join(home, ".config")
+	}
+	text, _ := os.ReadFile(filepath.Join(config, "user-dirs.dirs"))
+	for _, m := range regexp.MustCompile(`(?m)^XDG_(?:DESKTOP|DOWNLOAD|DOCUMENTS)_DIR="(.*)"`).FindAllStringSubmatch(string(text), -1) {
+		if dir := strings.Replace(m[1], "$HOME", home, 1); filepath.IsAbs(dir) && filepath.Clean(dir) != home {
+			places = append(places, forgePlace{dir, true})
+		}
+	}
+	for _, name := range []string{"Desktop", "Downloads", "Documents", "Games", "Applications", "Apps"} {
+		places = append(places, forgePlace{filepath.Join(home, name), true})
+	}
+	return append(places, forgePlace{filepath.Join(home, ".local", "bin"), false}, forgePlace{filepath.Join(home, "bin"), false}, forgePlace{"/opt", false})
+}
+
+// openForges is every EbonForge that is running right now, with the file that it was started from.
+func openForges() []openForge {
+	if boxed {
+		return nil
+	}
+	links, _ := filepath.Glob("/proc/[0-9]*/exe")
+	var found []openForge
+	for _, link := range links {
+		path, err := os.Readlink(link)
+		if err != nil || !strings.Contains(strings.ToLower(filepath.Base(path)), "ebonforge") || strings.HasSuffix(path, " (deleted)") {
+			continue
+		}
+		if pid, err := strconv.Atoi(filepath.Base(filepath.Dir(link))); err == nil {
+			found = append(found, openForge{pid, path})
+		}
+	}
+	return found
+}
+
+var execLine = regexp.MustCompile(`(?m)^Exec="([^"]*)"`)
+
+// forgeShortcuts is the entry of the app menu, and links to EbonForge in the folders for programs.
+func forgeShortcuts() []forgeLink {
+	var found []forgeLink
+	entry, _ := menuFiles()
+	if text, err := os.ReadFile(entry); err == nil && !boxed {
+		if m := execLine.FindStringSubmatch(string(text)); m != nil {
+			found = append(found, forgeLink{entry, strings.NewReplacer(`\\\\`, `\`, "\\\\`", "`", `\\$`, "$", "%%", "%").Replace(m[1])})
+		}
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return found
+	}
+	for _, dir := range []string{filepath.Join(home, ".local", "bin"), filepath.Join(home, "bin"), filepath.Join(home, "Desktop")} {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if e.Type()&os.ModeSymlink == 0 || !strings.Contains(strings.ToLower(e.Name()), "ebonforge") {
+				continue
+			}
+			file := filepath.Join(dir, e.Name())
+			if to, err := os.Readlink(file); err == nil {
+				if !filepath.IsAbs(to) {
+					to = filepath.Join(dir, to)
+				}
+				found = append(found, forgeLink{file, to})
+			}
+		}
+	}
+	return found
+}
+
+func leadHere(link forgeLink, own string) error {
+	if strings.HasSuffix(link.file, ".desktop") {
+		return toMenu(true)
+	}
+	fresh := link.file + ".new"
+	if err := os.Symlink(own, fresh); err != nil {
+		return err
+	}
+	return os.Rename(fresh, link.file)
 }

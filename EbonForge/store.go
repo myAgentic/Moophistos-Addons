@@ -49,6 +49,8 @@ type settings struct {
 	Addons   map[string]*installed `json:"addons"`
 	Removed  []removedAddon        `json:"removed,omitempty"`
 	Log      []logLine             `json:"log"`
+	Copies   []string              `json:"copies,omitempty"` // where EbonForge was started from, the newest first, see older.go
+	Keep     []string              `json:"keep,omitempty"`   // older ones that shall stay
 }
 
 const keepLog = 200

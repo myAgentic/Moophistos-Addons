@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.6.2 Beta
+Bull Necessities by Moophisto 1.6.3 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it

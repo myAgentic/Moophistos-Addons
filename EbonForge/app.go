@@ -64,6 +64,9 @@ type app struct {
 	antivirus bool   // there is one that can be asked
 	menu      string // "yes" or "no": EbonForge is in the app menu. Empty where it can't put itself there
 
+	seen  []string    // where the ones lie that were open when this one started
+	older []olderCopy // older copies of EbonForge on this computer
+
 	leaving bool // the program is about to end, so the window closes
 	shown   time.Time
 	around  neighbors

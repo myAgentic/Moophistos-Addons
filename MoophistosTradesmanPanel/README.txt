@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.6.2
+Moophisto's Tradesman Panel 1.6.3
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No

@@ -8,7 +8,8 @@ local UI, Chat = BN.UI, BN.Chat
 local abs, floor, max, min = math.abs, math.floor, math.max, math.min
 local date, find, format, gsub, lower, match, sub, upper = date, string.find, string.format, string.gsub, string.lower, string.match, string.sub, string.upper
 
-local SIDE, ROW, LOWROW = 142, 30, 17     -- how wide the list of names is at first, how high one of its lines, and one that only has the name
+local SIDE, ROW, LOWROW = 142, 30, 17     -- how wide the list of names is at first in the big window, how high one of its lines, and one that only has the name
+local NARROW = 58                       -- and how wide in the small window, like in Moophisto's own (his picture, December 31, 2026: "this is moochat perfect ratios, make this default")
 local GAP, STRIP = 7, 13                -- the line between the names and the talk that one can pull at, and what's left of the names when they're folded away
 local LEASTNAMES, LEASTTALK = 54, 150   -- neither of them gets narrower than that
 local AIR, LESS = 15, 9                 -- the room around the word on a tab, and what's left of it when they'd need a second line
@@ -935,6 +936,10 @@ local function Refresh(view)
           tooltip:AddLine(as, 0.56, 0.86, 0.6)
         end
 
+        if one.unread > 0 then
+          tooltip:AddLine(BN.Speak("%d new", one.unread), 1, 0.62, 0.3)
+        end
+
         tooltip:AddLine(Short(Links(one.last), 220), 0.9, 0.87, 0.82, 1)
       end
     end
@@ -1382,7 +1387,7 @@ local function Split(view, place)
   local kept = BN.Place(place)
 
   kept = type(kept) == "table" and kept or {}
-  view.names, view.thin = BN.Clamp(tonumber(kept[1]) or SIDE, LEASTNAMES, 400), kept[2] and true or false
+  view.names, view.thin = BN.Clamp(tonumber(kept[1]) or view.bar and NARROW or SIDE, LEASTNAMES, 400), kept[2] and true or false
   view.split = split
   split.back = UI.Fill(split, 0.2, 0.15, 0.25, 0.85)
   split.glow = UI.Fill(split, 1, 0.52, 0.16, 1, "BORDER")
@@ -1548,24 +1553,39 @@ function BN.ChatView(frame, w, h, most, place, bar)
     row.count:ClearAllPoints()
     row.count:SetPoint("CENTER", row.spot, "CENTER")
   end, function(row, one)
-    BN.Verbatim(row.name, one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or (BN.Badge.Is(one.key) and BN.Badge.Mark() or "") .. Chat.Rank(one.key) .. Hex(one.class) .. one.title .. "|r" .. (BN.opt.meet and BN.Meet.Has(one.key) and " |T" .. BN.ART .. "Icon:12|t" or ""))
+    local seal = not one.group and BN.Badge.Is(one.key) and BN.Badge.Mark() or ""
+    local name = one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Hex(one.class) .. one.title .. "|r"
+    local bull = not one.group and BN.opt.meet and BN.Meet.Has(one.key) and " |T" .. BN.ART .. "Icon:12|t" or ""
+    local room, counted = view.shown - (one.unread > 0 and 40 or 14), one.unread > 0
+
+    row.name:SetWidth(0)
+    BN.Verbatim(row.name, seal .. (one.group and "" or Chat.Rank(one.key)) .. name .. bull)
+
+    -- In a narrow list the name comes first: without the sign of the rank and the bull when it doesn't fit with them, and without the number of the new ones. The line still lights up then, and the tooltip has it.
+    if view.low and row.name:GetStringWidth() > room then
+      BN.Verbatim(row.name, seal .. name)
+
+      if counted and row.name:GetStringWidth() > room then
+        room, counted = view.shown - 14, false
+      end
+    end
 
     -- who somebody is on right now, as long as he hasn't written anything new
     local as = one.unread == 0 and not one.group and BN.People.As(one.key) or ""
 
-    row.name:SetWidth(view.shown - (one.unread > 0 and 40 or 14))
+    row.name:SetWidth(room)
     row.last:SetWidth(view.shown - 16)
     UI.Show(row.last, not view.low)
     row.spot:SetPoint("TOPRIGHT", -12, view.low and -2 or -4)
     BN.Verbatim(row.last, as ~= "" and UI.GREEN .. Short(as, floor(view.shown / 6)) .. "|r" or Short(Links(one.last or ""), floor(view.shown / 6.4)))
-    row.count:SetText(one.unread > 0 and (one.unread > 99 and "99" or one.unread) or "")
+    row.count:SetText(counted and (one.unread > 99 and "99" or one.unread) or "")
 
     local on, moves = Lights(one.group and 0 or one.unread, one.at)
 
     UI.Show(row.glow, on)
     UI.Show(row.bar, on)
     UI.Pulse(row.glow, moves, 0.12, 0.62, GLOW)
-    UI.Show(row.spot, one.unread > 0)
+    UI.Show(row.spot, counted)
     -- what's said in a group isn't said to you
     row.spot:SetTexture(one.group and 0.27 or 0.85, one.group and 0.22 or 0.42, one.group and 0.32 or 0.16, 1)
   end, function(one, which)
@@ -2018,7 +2038,14 @@ end)
 
 -- The small window. It's as big as you've pulled it, and when it takes the place of the game's own chat it's always there.
 
-local WIDE, HIGH, FOLDED, BAR = 494, 244, 250, 27
+local WIDE, HIGH, FOLDED, BAR = 494, 244, 250, 27         -- the first two: how big it was at first until 1.6.2. Whoever has moved it, but never pulled at its corner, still has it like that.
+-- Moophisto's own window: so much of the screen's height, so many times wider than high, and never wider than so much of the screen
+local PART, SHAPE, WIDEST = 0.321, 2.015, 0.42
+local ENOUGH, TIGHT = { 360, 140 }, { 236, 108 }         -- it doesn't get smaller than that to stand in the corner, and when there's no room above the bars either not smaller than that
+local BESIDE, ABOVE, APART = 30, 16, 6  -- so much room next to the game's bars, above them, and next to a piece of MooUI
+-- the first button of each bar that can stand at the lower edge: the game's own ones, and those of the big addons for bars
+local BARS = { "ActionButton1", "MultiBarBottomLeftButton1", "MultiBarBottomRightButton1", "PetActionButton1", "ShapeshiftButton1", "BT4Button1", "BT4Button13", "BT4Button25", "BT4Button37", "BT4Button49",
+  "BT4Button61", "ElvUI_Bar1Button1", "ElvUI_Bar2Button1", "ElvUI_Bar3Button1", "ElvUI_Bar5Button1" }
 local LEAST, LOW, MOST, TALL = 250, 108, 1100, 760      -- how small and how big it can get
 local ROUND, OVER = 5, 4                -- room around the inside, and above it
 local CALM = 8                          -- seconds until it steps back while nobody uses it
@@ -2036,6 +2063,133 @@ local function Arrange(wide, high)
   window.view:Fit(wide - 2 * ROUND, high - OVER - ROUND)
 end
 
+-- What can be in its way there, in its own units: { how far it may reach to the right, how far up, how high the thing itself is }
+local function InItsWay()
+  local mine, list = window:GetEffectiveScale(), {}
+
+  -- MooUI knows where each of its pieces stands, also those that only come with a target
+  if BN.MooUI.Built() then
+    for _, at in ipairs(BN.MooUI.Taken(window)) do
+      list[#list + 1] = { at[1] - APART, at[2] - APART, at[4] }
+    end
+
+    return list
+  end
+
+  for _, name in ipairs(BARS) do
+    local button = _G[name]
+    local left = button and button:IsVisible() and button:GetLeft()
+
+    if left then
+      local k = button:GetEffectiveScale() / mine
+
+      list[#list + 1] = { left * k - BESIDE, button:GetBottom() * k - APART, button:GetTop() * k }
+    end
+  end
+
+  return list
+end
+
+-- How big it is and where it stands for somebody who has never moved it: low and wide in the lower left corner, as big a part of the screen as in Moophisto's picture. Your bars stay free: it gets a
+-- bit narrower or lower for them, or stands above them. Returns how wide and how high, and where its middle is, counted from the middle of the screen.
+local function First()
+  local k = MooSize.K(window)
+  local across, up = UIParent:GetWidth(), UIParent:GetHeight()
+  local high = BN.Clamp(up / k * PART, 160, TALL)
+  local wide = BN.Clamp(min(high * SHAPE, across / k * WIDEST), LEAST, MOST)
+  local others = InItsWay()
+  local bestWide, bestHigh, low
+
+  -- it can reach as far as it likes, or up to one of the things there. How high may it be then?
+  local function Try(width, least)
+    local height = high
+
+    for _, one in ipairs(others) do
+      if one[1] < width then
+        height = min(height, one[2])
+      end
+    end
+
+    if width >= least[1] and height >= least[2] and (not bestWide or width * height > bestWide * bestHigh) then
+      bestWide, bestHigh = width, height
+    end
+  end
+
+  local function Corner(least)
+    Try(wide, least)
+
+    for _, one in ipairs(others) do
+      if one[1] < wide then
+        Try(one[1], least)
+      end
+    end
+  end
+
+  Corner(ENOUGH)
+
+  -- no room in the corner, like with the game's own bars, which begin far to the left: above them
+  if not bestWide then
+    local free = true
+
+    low = 0
+
+    for _, one in ipairs(others) do
+      if one[1] < wide and one[2] < high / 2 then
+        low = max(low, one[3] + ABOVE)
+      end
+    end
+
+    for _, one in ipairs(others) do
+      free = free and (one[1] >= wide or one[2] >= low + high or one[3] <= low)
+    end
+
+    if not free or low + high > up / k * 0.75 then
+      Corner(TIGHT)
+    end
+  end
+
+  wide, high, low = BN.Round(bestWide or wide), BN.Round(bestHigh or high), BN.Round(bestWide and 0 or low)
+
+  return wide, high, wide / 2 * k - across / 2, (low + high / 2) * k - up / 2
+end
+
+-- Has nobody moved it or pulled at it yet? Then it goes to that place, also when your bars have moved.
+local function Settle()
+  if not window or not window.view or window.folded or window.pulled or BN.Place("chat") or BN.Place("chatsize") then
+    return
+  end
+
+  local wide, high, x, y = First()
+  local sign = format("%d:%d:%d:%d", wide, high, x, y)
+
+  if sign ~= window.settled then
+    window.settled = sign
+    window:SetWidth(wide)
+    window:SetHeight(high)
+    Arrange(wide, high)
+    UI.Place(window, "chat", x, y)
+    BN.Changed()
+  end
+end
+
+-- it's moved, so from now on it also stays as big as it is
+local function Moved()
+  if window.full and BN.Place("chat") and not BN.Place("chatsize") then
+    BN.SetPlace("chatsize", { window.full[1], window.full[2] })
+  end
+end
+
+-- back to that place, for somebody who has moved it
+local function Corner()
+  for _, name in ipairs({ "chat", "chatsize", "chatside" }) do
+    BN.SetPlace(name, nil)
+  end
+
+  window.settled = nil
+  window.view.names, window.view.thin = NARROW, false
+  Settle()
+end
+
 -- what the small bull at the upper left corner of the small window offers
 local function Looks()
   local list = { { "names", window.view.thin and "Bring the names back" or "Fold the names away", "The players at the left. The line next to them does the same, and one can pull at it." } }
@@ -2044,6 +2198,7 @@ local function Looks()
     list[#list + 1] = one
   end
 
+  list[#list + 1] = { "corner", "Into the corner", "Low and wide in the lower left corner of the screen, with a narrow list of names, like Moophisto has it. Your bars stay free." }
   list[#list + 1] = { "all", "All choices", "What's in Moo Chat, what opens by itself, and how you get out of a talk. In the big window." }
 
   return list
@@ -2083,6 +2238,7 @@ local function Build()
   local size = BN.Place("chatsize")
   local wide = BN.Clamp(type(size) == "table" and tonumber(size[1]) or WIDE, LEAST, MOST)
   local high = BN.Clamp(type(size) == "table" and tonumber(size[2]) or HIGH, LOW, TALL)
+  local x, y
 
   window = CreateFrame("Frame", "BullNecessitiesChat", UIParent)
   window:SetWidth(wide)
@@ -2093,9 +2249,17 @@ local function Build()
   window.ground = UI.Fill(window, 0.085, 0.065, 0.115, 0.96)
   window.edge = UI.Edge(window, 0.75)
   -- above the game's own chat. Its corner makes room for more of it, and with Shift it makes all of it bigger, like at the other windows.
-  UI.Sizable(window, "chat", false)
-  UI.Place(window, "chat", -262, -32)
-  UI.Drag(window, "chat")
+  UI.Sizable(window, "chat", false, nil, Moved)
+
+  if not size and not BN.Place("chat") then
+    wide, high, x, y = First()
+    window:SetWidth(wide)
+    window:SetHeight(high)
+    window.settled = format("%d:%d:%d:%d", wide, high, x, y)
+  end
+
+  UI.Place(window, "chat", x or -262, y or -32)
+  UI.Drag(window, "chat", Moved)
   window:SetResizable(true)
   window:SetMinResize(LEAST, LOW)
   window:SetMaxResize(MOST, TALL)
@@ -2124,6 +2288,8 @@ local function Build()
   function window.looks.set(what)
     if what == "names" then
       window.view.split:Turn()
+    elseif what == "corner" then
+      Corner()
     elseif what == "all" then
       window:Hide()
       BN.OpenPage("chat")
@@ -2200,6 +2366,7 @@ local function Build()
   Arrange(wide, high)
   window:SetScript("OnShow", function()
     usedAt = GetTime()
+    Settle()
     BN.Changed()
   end)
   window:SetScript("OnHide", function()
@@ -2280,7 +2447,7 @@ function BN.ChatLine()
   return window and window.view
 end
 
--- As the only chat it's always there, except for when its page is open. The first time it's where the game's chat was.
+-- As the only chat it's always there, except for when its page is open.
 local function Stand()
   local only = BN.ChatOnly()
 
@@ -2289,14 +2456,6 @@ local function Stand()
 
     if only and not window then
       Build()
-
-      local old = _G.ChatFrame1
-      local left, bottom = old and old:GetLeft(), old and old:GetBottom()
-
-      if not BN.Place("chat") and left then
-        window:ClearAllPoints()
-        window:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", max(4, left - 10), max(4, bottom - 32))
-      end
     end
 
     if window then
@@ -2362,6 +2521,11 @@ BN.Start(function()
     Stand()
     Calm()
   end)
+
+  -- some addons put the bars into their places a moment after the login
+  for _, seconds in ipairs({ 2, 6, 15 }) do
+    BN.After(seconds, Settle)
+  end
   BN.Every(1, function()
     Quiet()
 

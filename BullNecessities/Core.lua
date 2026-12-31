@@ -12,7 +12,7 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.6.2", nil
+BN.VERSION, BN.PUBLIC = "1.6.3", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
 BN.LIST = "f70c86d9"
@@ -84,7 +84,7 @@ local DEFAULTS = {
   questfold = false,                    -- and it's folded up to its title
   overview = false,                     -- all modules in one window with a menu, instead of one window for each
   emotes = true,                        -- the bar with quick emotes at Moo Chat
-  emotefold = false,                    -- and folded up to one button
+  emotefold = true,                     -- and folded up to one button
   saveboe = true,                       -- and gear that binds when it's equipped, blue or better
   boelow = 0,                           -- from which item level
   boehigh = 0,                          -- to which one, 0: without an end
@@ -204,6 +204,7 @@ local DEFAULTS = {
   casinooffer = true,                   -- after the last dungeon of an hour a small note offers the Cowsino
   casinosound = true,                   -- cowpies and cards can be heard there
   petalong = false,                     -- one of your companions comes along by itself
+  getdown = "ask",                      -- a skill gets you off your mount in the air, too: "ask" = it asks once, "yes", "no". On the ground it always does.
   ownstable = true,                     -- Moo's Stable in the place of Ebonhold's pages for mounts and companions
   talents = false,                      -- put talent points where the build wants them, by itself
   keep = 3,                             -- rerolls that stay for later

@@ -422,10 +422,10 @@ BN.SPOTS = {
   },
   [490] = { -- Grizzly Hills
     { 4092, -3872, 23, 74, 75, 300, "Frostpaw Warrior and Redfang Hunter", 0 },
+    { 3952, -2507, 36, 72, 74, 300, "Entropic Ooze, Tallhorn Stag and Graymist Hunter", 0 },
     { 4516, -3493, 59, 72, 74, 300, "Injured Drakkari Refugee and Drakkari Defender" },
     { 4535, -2124, 55, 72, 73, 300, "Famished Scourge Troll" },
     { 2766, -1941, 40, 73, 73, 300, "Venture Co. Straggler and Venture Co. Evacuee" },
-    { 3953, -2520, 36, 72, 74, 300, "Entropic Ooze and Tallhorn Stag" },
     { 4978, -4830, 35, 73, 75, 300, "Highland Mustang and Silvercoat Stag" },
     { 3568, -5115, 33, 74, 75, 300, "Lightning Sentry and Runic War Golem" },
   },

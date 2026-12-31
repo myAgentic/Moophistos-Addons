@@ -20,6 +20,8 @@ local SELF = { {
     .. "done yet, it waits for your click, because that one starts over, too. In a party or raid it waits until everybody is out, and does it right then. Only the leader can do it. The dungeon finder "
     .. "always makes a new one, so it does nothing there. /bull instances does it at any time." },
   { "resetleft", "Also when I leave one that isn't done", "For those who only want the first boss again and again. Never when you've died and run back." },
+  { "getdown", "A skill gets me down from a mount in the air, too", "Press a skill or click it on a bar: you're off your mount, and it's done at once. You fall from where you are then, so stay close to the ground with it. On the ground it's always like that.",
+    function(on) BN.Stable.GetDown(on) end, function() return BN.Stable.GetsDown() end },
   { "findlevel", "Dungeon and raid finder: on my own Torment", "Every queue that you start is on the Torment that you're on right now. Ebonhold's two finders have one of their own, and the raid finder's is Normal after every login. With this tick both "
     .. "follow yours, up to Torment XXX, which is as far as they go, and Ebonhold's question before each queue is answered for you. When you pick another one in their window yourself, it counts for that queue, and afterwards yours is back." },
   "Moo's Routes",

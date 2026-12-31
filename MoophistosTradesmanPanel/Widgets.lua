@@ -246,6 +246,19 @@ function UI.Drag(frame, name, after)
   end)
 end
 
+-- Whatever takes clicks on a window keeps the window from being dragged there. With this it passes that on, so a small bar full of buttons can be grabbed anywhere.
+function UI.DragBy(part, frame)
+  part:RegisterForDrag("LeftButton")
+  part:SetScript("OnDragStart", function()
+    if GameTooltip:IsOwned(part) then
+      GameTooltip:Hide()
+    end
+
+    frame:GetScript("OnDragStart")(frame)
+  end)
+  part:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
+end
+
 -- puts it where you've left it, or else so far from the middle of the screen. It has its size already.
 function UI.Place(frame, name, x, y)
   local at, k = TP.opt.places[name], MooSize.K(frame)

@@ -409,6 +409,11 @@ local function BuildBar()
 
   ask.always = UI.Tick(ask, 6, -61, 200, "Always do that with this one", function(on) always = on end)
   UI.Tip(ask.always, "Always", "It does the same with it from now on, without a question. The page MooMoney shows and changes all of these rules.")
+
+  -- nearly all of it takes clicks or has a tooltip, so all of that has to pass on the drag (Moophisto, December 31, 2026: "unable to move this")
+  for _, part in ipairs({ bar.title, bar.hour, bar.over, bar.click, bar.places[1], bar.places[2], bar.places[3], bar.places[4], ask.item, ask.always, unpack(ask.buttons) }) do
+    UI.DragBy(part, bar)
+  end
 end
 
 function Money.Draw()

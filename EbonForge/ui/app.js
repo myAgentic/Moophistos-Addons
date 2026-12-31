@@ -159,6 +159,7 @@ function draw() {
     drawPage();
   }
   drawQuestion();
+  drawOlder();
   const newest = data.log[0];
   if (newest && newest.kind !== "ok") {
     const mark = newest.when + newest.text;
@@ -204,7 +205,7 @@ function drawPage() {
   if (page === "get") drawGet(working, line);
   if (page === "compat" && changed("compat", data.clashes, data.compared, data.read, data.mine.map(m => m.id), data.others, data.list.length, working, line, [...opened])) put($("compat"), pageCompat());
   if (page === "log" && changed("log", data.log, new Date().getDate())) put($("log"), pageLog());
-  if (page === "settings" && changed("settings", data.mine.length, data.removed, data.game, data.addons, data.auto, data.play, data.programs, data.version, data.newer, data.command, data.menu, data.antivirus)) put($("settings"), pageSettings());
+  if (page === "settings" && changed("settings", data.mine.length, data.removed, data.game, data.addons, data.auto, data.play, data.programs, data.version, data.newer, data.command, data.menu, data.antivirus, data.older, !!data.busy)) put($("settings"), pageSettings());
   heat();
 }
 
@@ -579,6 +580,8 @@ function pageSettings() {
       h("div.links", null, button("bare", "EbonForge on GitHub", () => call("open", { what: "project" })))),
     data.menu && one("App menu", toggle("Show EbonForge in the app menu", data.menu === "yes", on => call("menu", { on }), "menu"),
       h("p.about", null, "With a picture, and with a second entry that updates your addons and starts the game.")),
+    data.older.length > 0 && one(data.older.length === 1 ? "Older EbonForge" : "Older copies of EbonForge", h("p.path", null, "You only need the newest one, and that's this one. Your addons, settings and saved copies stay when you remove an older one."),
+      h("ul.plain", null, data.older.map(o => h("li", null, nameOf(o) + whereOf(o) + " ", button("bare", "Remove", () => call("older", { on: true, parts: [o.path] }), { "data-key": "older " + o.path, "aria-label": "Remove " + nameOf(o) + whereOf(o), disabled: !!data.busy }))))),
     one("Uninstall", h("p.path", null, "Deletes EbonForge with its settings and saved copies. Your game stays, and so do your addons, unless you say otherwise."),
       button("calm.bad", "Uninstall EbonForge", uninstall, { "data-key": "uninstall" })))];
 }
@@ -689,6 +692,26 @@ async function copy(field) {
   }
 }
 
+// older copies of EbonForge itself, that this one has taken the place of
+
+const nameOf = o => o.version ? "EbonForge " + o.version : "an older EbonForge";
+const whereOf = o => /[\\/]ebonforge(\.exe)?$/i.test(o.path) ? " in " + o.path.replace(/[\\/][^\\/]*$/, "") : ": " + o.path;
+let olderAsked = false; // once for each start
+
+function drawOlder() {
+  const list = data.older.filter(o => o.asks);
+  if (olderAsked || !list.length || !data.accepted || !data.game || choosing || data.plan || data.busy || $("dialog").open) return;
+  olderAsked = true;
+  const one = list.length === 1, boxes = list.map(o => h("input", { type: "checkbox", checked: !!o.version }));
+  const paths = () => list.filter((o, i) => one || boxes[i].checked).map(o => o.path);
+  ask(one ? "Remove the older EbonForge?" : "Remove the older copies of EbonForge?", [
+    h("p", null, one ? nameOf(list[0]).replace(/^an/, "An") + " is still on this computer. You only need this one, " + data.version + "." : "These are still on this computer. You only need this one, " + data.version + "."),
+    one ? h("div.path", null, list[0].path) : list.map((o, i) => h("label.tick", null, boxes[i], h("span", null, nameOf(o) + whereOf(o)))),
+    h("p", null, "Your addons, your settings and the saved copies stay. " + (linux() ? "If the app menu" : "If a shortcut") + " leads to an old one, it starts this one after that.")],
+    "Remove", () => { const parts = paths(); shut(); if (parts.length) call("older", { on: true, parts }); const rest = list.map(o => o.path).filter(p => !parts.includes(p)); if (rest.length) call("older", { on: false, parts: rest }); },
+    () => call("older", { on: false, parts: list.map(o => o.path) }), false, one ? "Keep it" : "Keep them");
+}
+
 // uninstalling
 
 function uninstall() {
@@ -744,10 +767,10 @@ function chooseGame() {
 let asked = null;  // the plan that the dialog is about
 let answered = ""; // the last one that got an answer; the program may still be sending it for a moment
 
-function ask(title, inside, yes, act, no, careful) {
+function ask(title, inside, yes, act, no, careful, leave) {
   const box = $("dialog");
   put(box, h("div.ask", null, h("h2", { id: "title" }, title), inside,
-    h("div.buttons", null, button(careful ? "go" : "calm", "Cancel", () => box.close(), { autofocus: !!careful }), button(careful ? "calm.bad" : "go", yes, () => { act(); }, { autofocus: !careful }))));
+    h("div.buttons", null, button(careful ? "go" : "calm", leave || "Cancel", () => box.close(), { autofocus: !!careful }), button(careful ? "calm.bad" : "go", yes, () => { act(); }, { autofocus: !careful }))));
   box.setAttribute("aria-labelledby", "title");
   box.onclose = () => { box.onclose = null; if (no) no(); };
   if (!box.open) box.showModal();

@@ -182,6 +182,8 @@ local function Build(frame)
   part.count:SetTextColor(0.72, 0.67, 0.74)
   part.along = UI.Tick(herd, "One comes along by itself", LIST + 14, y - 5, BOX - 14, function(on) BN.opt.petalong = on end)
   UI.Tip(part.along, "One comes along by itself", "When no companion is with you, one of those with a horseshoe comes after a few seconds. Never in a fight, on a mount, while you eat or while you're hidden.")
+  part.down = UI.Tick(herd, "A skill gets me down in the air, too", LIST + 14, y - 5, BOX - 14, function(on) Stable.GetDown(on) end)
+  UI.Tip(part.down, "A skill gets me down in the air, too", "Press a skill or click it on a bar: you're off your mount, and it's done at once. You fall from where you are then, so stay close to the ground with it. On the ground it's always like that.")
 
   local box = UI.Box(herd, LIST + 10, 0, BOX, 28 + ROWS * ROW, 0.85, 0.4)
 
@@ -245,6 +247,8 @@ local function Refresh()
   part.random:Words(Pets() and "Any companion" or IsMounted() and "Get down" or "Any mount")
   UI.Show(part.along, Pets())
   part.along:Set(BN.opt.petalong)
+  UI.Show(part.down, tab == "mounts")
+  part.down:Set(Stable.GetsDown())
   part.one = one
   UI.Show(part.model, one and one.creature)
   part.model:Put(one and one.creature)

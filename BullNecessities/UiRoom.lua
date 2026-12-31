@@ -59,6 +59,25 @@ local function There(id)
   return My.Frame(id) and not My.At(id).off
 end
 
+-- Everything that's switched on, also what only comes with a target or in a fight, for Moo Chat's first place: left, low, right, up, counted from the lower left corner of the screen, in the units of a frame
+function My.Taken(frame)
+  local wide, high = My.Screen()
+  local k = My.Root():GetEffectiveScale() / frame:GetEffectiveScale()
+  local list = {}
+
+  for _, ids in ipairs({ ROW, EYES, OTHERS }) do
+    for _, id in ipairs(ids) do
+      if There(id) and not My.At(id).fade then
+        local at = Around(id)
+
+        list[#list + 1] = { (at[1] + wide / 2) * k, (at[2] + high / 2) * k, (at[3] + wide / 2) * k, (at[4] + high / 2) * k }
+      end
+    end
+  end
+
+  return list
+end
+
 -- does anything lie on it that isn't hidden until the mouse is there?
 function My.InTheWay()
   local chat = My.Built() and My.ChatRegion()

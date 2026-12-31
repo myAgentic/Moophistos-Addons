@@ -219,6 +219,13 @@ func (s *server) command(w http.ResponseWriter, name, id, path, link, key, what,
 		s.look()
 		reply(w, err, nil)
 		return
+	case "older":
+		if on {
+			s.queue("", "Removing the older EbonForge", func(ctx context.Context) error { return s.removeOlder(ctx, parts) })
+		} else {
+			s.keepOlder(parts)
+		}
+		reply(w, nil, nil)
 	case "uninstall":
 		s.queue("", "Uninstalling", func(context.Context) error { return s.uninstall(on) })
 		reply(w, nil, nil)
@@ -685,7 +692,7 @@ func (a *app) view() map[string]any {
 		addons = addonsDir(a.s.Game)
 	}
 	return map[string]any{
-		"rev": a.rev, "version": appVersion, "newer": newer, "accepted": !a.s.Accepted.IsZero(), "leaving": a.leaving, "counted": a.cat.Counted,
+		"rev": a.rev, "version": appVersion, "newer": newer, "accepted": !a.s.Accepted.IsZero(), "leaving": a.leaving, "older": a.olderOnes(), "counted": a.cat.Counted,
 		"downloads": sumOf(a.tallies["myagentic/moophistos-addons"].Files, true, "EbonForge"),
 		"game":      a.s.Game, "addons": addons, "guesses": append([]string{}, a.guesses...), "running": a.running,
 		"play": play, "programs": programs, "auto": a.s.Auto, "system": runtime.GOOS, "command": a.s.Command, "antivirus": a.antivirus, "menu": a.menu, "boxed": boxed,

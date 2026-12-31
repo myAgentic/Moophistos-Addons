@@ -8,10 +8,13 @@ local CreateFrame = MooSize.Frame
 local floor, max = math.floor, math.max
 local format, gsub, match, reverse = string.format, string.gsub, string.match, string.reverse
 
-TP.VERSION = GetAddOnMetadata(ADDON, "Version")
--- which files belong to this version, the .toc has the same code, see Size.lua
+-- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after the /reload.
+-- publish/setver.py writes both of them.
+TP.NUMBER = "1.6.3"
+-- Which files belong to this version, the .toc has the same code, see Size.lua. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
+-- still the one that the .toc says.
 TP.LIST = "1de9a823"
-MooSize.Files(ADDON, "Moophisto's Tradesman Panel", TP.LIST)
+TP.VERSION = MooSize.Files(ADDON, "Moophisto's Tradesman Panel", TP.LIST) and TP.NUMBER or GetAddOnMetadata(ADDON, "Version")
 TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
 TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold
 TP.OTHER = "EbonAPI"                    -- another addon with builds that many players have, by the name that it has in the game. See Builds.lua and Updates.lua.

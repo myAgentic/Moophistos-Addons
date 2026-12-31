@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -292,4 +293,213 @@ func gameRunning(programs []string) bool {
 		}
 	}
 	return false
+}
+
+// Everything below is for older copies of EbonForge, see older.go.
+
+type guid struct {
+	a    uint32
+	b, c uint16
+	d    [8]byte
+}
+
+var (
+	knownFolderPath = shell32.NewProc("SHGetKnownFolderPath")
+	taskMemFree     = ole32.NewProc("CoTaskMemFree")
+	coCreate        = ole32.NewProc("CoCreateInstance")
+	imageName       = kernel32.NewProc("QueryFullProcessImageNameW")
+
+	folderDesktop   = guid{0xB4BFCC3A, 0xDB2C, 0x424C, [8]byte{0xB0, 0x29, 0x7F, 0xE9, 0x9A, 0x87, 0xC6, 0x41}}
+	folderDocuments = guid{0xFDD39AD0, 0x238F, 0x46AF, [8]byte{0xAD, 0xB4, 0x6C, 0x85, 0x48, 0x03, 0x69, 0xC7}}
+	folderDownloads = guid{0x374DE290, 0x123F, 0x4565, [8]byte{0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B}}
+	folderPrograms  = guid{0xA77F5D77, 0x2E2B, 0x44C3, [8]byte{0xA6, 0xA2, 0xAB, 0xA6, 0x01, 0x05, 0x4A, 0x51}}
+
+	classShellLink  = guid{0x00021401, 0, 0, [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
+	faceShellLink   = guid{0x000214F9, 0, 0, [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
+	facePersistFile = guid{0x0000010B, 0, 0, [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
+)
+
+// knownFolder asks where one of the user's folders is. The desktop can be in OneDrive, and downloads on another drive.
+func knownFolder(id guid) string {
+	var path *uint16
+	result, _, _ := knownFolderPath.Call(uintptr(unsafe.Pointer(&id)), 0, 0, uintptr(unsafe.Pointer(&path)))
+	if path == nil {
+		return ""
+	}
+	defer taskMemFree.Call(uintptr(unsafe.Pointer(path)))
+	if int32(result) < 0 {
+		return ""
+	}
+	return syscall.UTF16ToString(unsafe.Slice(path, wideLength(path)))
+}
+
+func wideLength(text *uint16) int {
+	n := 0
+	for n < 32_000 && *(*uint16)(unsafe.Add(unsafe.Pointer(text), n*2)) != 0 {
+		n++
+	}
+	return n
+}
+
+func forgePlaces() []forgePlace {
+	places := []forgePlace{}
+	for _, id := range []guid{folderDesktop, folderDownloads, folderDocuments} {
+		if dir := knownFolder(id); dir != "" {
+			places = append(places, forgePlace{dir, true})
+		}
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		for _, name := range []string{"Desktop", "Downloads", "Documents", "Games"} {
+			places = append(places, forgePlace{filepath.Join(home, name), true})
+		}
+		places = append(places, forgePlace{home, false})
+	}
+	if local := os.Getenv("LocalAppData"); local != "" {
+		places = append(places, forgePlace{filepath.Join(local, "Programs"), false})
+	}
+	for _, name := range []string{"ProgramFiles", "ProgramFiles(x86)"} {
+		if dir := os.Getenv(name); dir != "" {
+			places = append(places, forgePlace{dir, false})
+		}
+	}
+	for _, root := range drives() {
+		places = append(places, forgePlace{root + "Games", true}, forgePlace{root, true})
+	}
+	return places
+}
+
+// openForges is every EbonForge that is running right now, with the file that it was started from.
+func openForges() []openForge {
+	list, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return nil
+	}
+	defer syscall.CloseHandle(list)
+	var found []openForge
+	var p syscall.ProcessEntry32
+	p.Size = uint32(unsafe.Sizeof(p))
+	for err = syscall.Process32First(list, &p); err == nil; err = syscall.Process32Next(list, &p) {
+		if !strings.Contains(strings.ToLower(syscall.UTF16ToString(p.ExeFile[:])), "ebonforge") {
+			continue
+		}
+		one, err := syscall.OpenProcess(0x1000, false, p.ProcessID) // it may only ask for the name
+		if err != nil {
+			continue
+		}
+		path := make([]uint16, 1024)
+		size := uint32(len(path))
+		if ok, _, _ := imageName.Call(uintptr(one), 0, uintptr(unsafe.Pointer(&path[0])), uintptr(unsafe.Pointer(&size))); ok != 0 && int(size) < len(path) {
+			found = append(found, openForge{int(p.ProcessID), syscall.UTF16ToString(path[:size])})
+		}
+		syscall.CloseHandle(one)
+	}
+	return found
+}
+
+// forgeShortcuts finds the shortcuts to EbonForge on the desktop, in the start menu and in the taskbar.
+func forgeShortcuts() []forgeLink {
+	var files []string
+	take := func(dir string, deep int) {}
+	take = func(dir string, deep int) {
+		entries, _ := os.ReadDir(dir)
+		for _, e := range entries {
+			if e.IsDir() && deep > 0 {
+				take(filepath.Join(dir, e.Name()), deep-1)
+			} else if strings.EqualFold(filepath.Ext(e.Name()), ".lnk") && len(files) < 2000 {
+				files = append(files, filepath.Join(dir, e.Name()))
+			}
+		}
+	}
+	take(knownFolder(folderDesktop), 0)
+	take(knownFolder(folderPrograms), 2)
+	if roaming := os.Getenv("AppData"); roaming != "" {
+		take(filepath.Join(roaming, `Microsoft\Internet Explorer\Quick Launch`), 3)
+	}
+	var found []forgeLink
+	for _, file := range files {
+		if !namesForge(file) {
+			continue
+		}
+		if to, err := shortcut(file, ""); err == nil && strings.Contains(strings.ToLower(filepath.Base(to)), "ebonforge") {
+			found = append(found, forgeLink{file, to})
+		}
+	}
+	return found
+}
+
+// namesForge looks for the name in the file itself first, so that Windows only has to open the few that are about EbonForge.
+func namesForge(file string) bool {
+	info, err := os.Stat(file)
+	if err != nil || info.Size() > 256<<10 {
+		return false
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		return false
+	}
+	low := bytes.ToLower(data)
+	return bytes.Contains(low, []byte("ebonforge")) || bytes.Contains(low, []byte("e\x00b\x00o\x00n\x00f\x00o\x00r\x00g\x00e"))
+}
+
+func leadHere(link forgeLink, own string) error {
+	_, err := shortcut(link.file, own)
+	return err
+}
+
+// comObject is a thing that Windows hands out. It begins with the address of the table of its functions.
+type comObject struct{ functions *[32]uintptr }
+
+// call calls one of them by its place in the table. What the addresses in with point at has to stay where it is until Windows
+// is done with it, and that's what the line right below says to the compiler.
+//
+//go:uintptrescapes
+func (o *comObject) call(which int, with ...uintptr) error {
+	result, _, _ := syscall.SyscallN(o.functions[which], append([]uintptr{uintptr(unsafe.Pointer(o))}, with...)...)
+	if int32(result) < 0 {
+		return fmt.Errorf("Windows couldn't do that with the shortcut (%x)", uint32(result))
+	}
+	return nil
+}
+
+// shortcut says where a shortcut leads. When to isn't empty, it leads there from now on, with the picture of that program if it
+// had the one of the old one.
+func shortcut(file, to string) (string, error) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	if result, _, _ := coInitialize.Call(0, 2); int32(result) >= 0 {
+		defer coUninitialize.Call()
+	}
+	var link, stored *comObject
+	if result, _, _ := coCreate.Call(uintptr(unsafe.Pointer(&classShellLink)), 0, 1, uintptr(unsafe.Pointer(&faceShellLink)), uintptr(unsafe.Pointer(&link))); int32(result) < 0 || link == nil {
+		return "", errors.New("Windows has no shortcuts here")
+	}
+	defer link.call(2)
+	if err := link.call(0, uintptr(unsafe.Pointer(&facePersistFile)), uintptr(unsafe.Pointer(&stored))); err != nil || stored == nil {
+		return "", errors.New("Windows can't read shortcuts here")
+	}
+	defer stored.call(2)
+	name := wide(file)
+	if err := stored.call(5, uintptr(unsafe.Pointer(name)), 2); err != nil { // Load, for reading and writing
+		if err := stored.call(5, uintptr(unsafe.Pointer(name)), 0); err != nil || to != "" {
+			return "", errors.New("this shortcut can't be changed")
+		}
+	}
+	text := make([]uint16, 1024)
+	if err := link.call(3, uintptr(unsafe.Pointer(&text[0])), uintptr(len(text)), 0, 0); err != nil { // GetPath
+		return "", err
+	}
+	was := syscall.UTF16ToString(text)
+	if to == "" {
+		return was, nil
+	}
+	path, dir := wide(to), wide(filepath.Dir(to))
+	if err := link.call(20, uintptr(unsafe.Pointer(path))); err != nil { // SetPath
+		return was, err
+	}
+	link.call(9, uintptr(unsafe.Pointer(dir))) // SetWorkingDirectory
+	picture, number := make([]uint16, 1024), int32(0)
+	if link.call(16, uintptr(unsafe.Pointer(&picture[0])), uintptr(len(picture)), uintptr(unsafe.Pointer(&number))) == nil && strings.EqualFold(syscall.UTF16ToString(picture), was) {
+		link.call(17, uintptr(unsafe.Pointer(path)), uintptr(number)) // SetIconLocation
+	}
+	return was, stored.call(6, uintptr(unsafe.Pointer(name)), 1) // Save
 }

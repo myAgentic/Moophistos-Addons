@@ -93,3 +93,8 @@ func hiddenFolder(name string) bool                                { return stri
 func inMenu() string                                               { return "" }
 func toMenu(bool) error                                            { return nil }
 func leaveSystem() bool                                            { return false }
+
+func forgePlaces() []forgePlace                 { return nil }
+func openForges() []openForge                   { return nil }
+func forgeShortcuts() []forgeLink               { return nil }
+func leadHere(link forgeLink, own string) error { return nil }

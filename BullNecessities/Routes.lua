@@ -425,8 +425,38 @@ local function Around(aim, aims)
   return aim.others
 end
 
+-- Where the route goes first in a zone, as long as something is left there for a contract: x, y, how many yards around it, and the creatures. These are places where many of them stand together, named by
+-- players who farm them. Everything else comes after that, by the way to it.
+local BEST = {
+  [490] = { { 3952, -2507, 200, "Tallhorn Stag", "Graymist Hunter", "Entropic Ooze" } },    -- Grizzly Hills, 26.6, 44.7 (Moophisto, December 31, 2026)
+}
+
+local bestOf = {}                       -- the zone's number -> the keys of the places there
+
+local function Best(zone)
+  if bestOf[zone.id] == nil then
+    local keys = nil
+
+    for _, best in ipairs(BEST[zone.id] or {}) do
+      for index = 4, #best do
+        for _, spot in ipairs(BN.Spawns(zone.map, best[index]) or {}) do
+          if BN.Yards(spot.x, spot.y, best[1], best[2]) <= best[3] then
+            keys = keys or {}
+            keys[SpotKey(spot)] = true
+          end
+        end
+      end
+    end
+
+    bestOf[zone.id] = keys or false
+  end
+
+  return bestOf[zone.id] or nil
+end
+
 -- The nearest one. The hand stays with the one that it has, unless another one is a good deal closer. first: the contract that somebody has clicked on, then only its places count.
-local function Pick(aims, x, y, first)
+-- only: nothing but these places
+local function Pick(aims, x, y, first, only)
   local best, cost, now, nowCost
   local mine = run.target and SpotKey(run.target)
   local _, _, z, map = BN.Here()
@@ -441,7 +471,7 @@ local function Pick(aims, x, y, first)
     local same = mine and aim.x == run.target.x and aim.y == run.target.y
 
     -- the ones that are too far away to win don't need a closer look
-    if (not first or aim.ids[first]) and (same or not best or far / (1 + MORE * MOST) < cost) and not Resting(aim) then
+    if (not first or aim.ids[first]) and (not only or only[SpotKey(aim)]) and (same or not best or far / (1 + MORE * MOST) < cost) and not Resting(aim) then
       local this = max(far, Far(aim, far) + 25) / (1 + MORE * Around(aim, aims))
 
       if not best or this < cost then
@@ -606,10 +636,10 @@ local function Think()
   elseif open > 0 and x and map == run.zone.map then
     local aims = Aims(list, run.zone)
 
-    local first = run.first and BN.Quest(run.first)
+    local first, best = run.first and BN.Quest(run.first), Best(run.zone)
 
     run.first = first and not first.done and run.first or nil
-    target = run.first and Pick(aims, x, y, run.first) or Pick(aims, x, y)
+    target = run.first and (best and Pick(aims, x, y, run.first, best) or Pick(aims, x, y, run.first)) or best and Pick(aims, x, y, nil, best) or Pick(aims, x, y)
     state = target and "go" or #aims > 0 and "wait" or "lost"
 
     if target then

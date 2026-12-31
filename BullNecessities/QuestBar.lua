@@ -161,11 +161,11 @@ function Bar.Below(row)
     words[#words + 1] = row.tally and BN.Speak(SPAN[one.cadence] or "%d/%d", one.done or 0, one.max) or nil
 
     if row.ashes > 0 then
-      words[#words + 1] = ASH .. "+" .. BN.Number(row.ashes) .. "|r"
+      words[#words + 1] = ASH .. "+" .. BN.Short(row.ashes) .. "|r"
     end
 
     if (one.shards or 0) > 0 then
-      words[#words + 1] = SHARD .. "+" .. BN.Number(one.shards) .. "|r"
+      words[#words + 1] = SHARD .. "+" .. BN.Short(one.shards) .. "|r"
     end
   end
 
@@ -502,7 +502,7 @@ local function Paint(row, one, section, wide)
   if one.boss and not one.done then
     local far = Far(one)
 
-    count = one.wanted and one.ashes > 0 and ASH .. "+" .. BN.Number(one.ashes) .. "|r" .. (far and "   " or "") or ""
+    count = one.wanted and one.ashes > 0 and ASH .. "+" .. BN.Short(one.ashes) .. "|r" .. (far and "   " or "") or ""
     count = count .. (far or count == "" and one.looted and UI.GREY .. BN.Tongue("looted") .. "|r" or "")
   end
 
@@ -570,8 +570,16 @@ local function Paint(row, one, section, wide)
   if below then
     row.words:ClearAllPoints()
     row.words:SetPoint("TOPLEFT", x, y - 1)
-    row.words:SetWidth(right - x)
+    row.words:SetWidth(0)
     BN.Verbatim(row.words, below)
+
+    -- when it's too long, the last thing is left out, so that nothing ends in the middle of a word
+    while row.words:GetStringWidth() > right - x and string.find(below, "   ", 1, true) do
+      below = string.match(below, "^(.*)   ")
+      BN.Verbatim(row.words, below)
+    end
+
+    row.words:SetWidth(right - x)
     row.words:SetTextColor(0.72, 0.68, 0.73)
   end
 end

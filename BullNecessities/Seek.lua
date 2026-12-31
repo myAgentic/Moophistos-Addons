@@ -35,7 +35,7 @@ end
 local ALSO = {
   wintergrasp = "siege", wg = "siege wintergrasp", pvp = "siege wintergrasp", battle = "siege wintergrasp",
   today = "goals", goal = "goals", progression = "goals", requirement = "ready", requirements = "ready", readiness = "ready", strong = "ready stronger", ah = "auction", auctions = "auction", bank = "piggy", warband = "piggy", guildbank = "bank", lockouts = "raid", lockout = "raid timer", cooldown = "timer", dps = "meter", damage = "meter", recount = "meter",
-  details = "meter", skada = "meter", whisper = "chat", pm = "chat", wim = "chat", mount = "mounts", horse = "mounts", pet = "companions", pets = "companions", collection = "mounts companions",
+  details = "meter", skada = "meter", whisper = "chat", pm = "chat", wim = "chat", mount = "mounts", dismount = "mounts", horse = "mounts", pet = "companions", pets = "companions", collection = "mounts companions",
   collections = "mounts companions", achievement = "medals", achievements = "medals", transmog = "looks", mog = "looks", leveling = "moovelong level", levelling = "moovelong level", level = "moovelong",
   quest = "contract", quests = "contract", callboard = "board contract", board = "contract", reroll = "roll", rerolling = "roll", swap = "orbs", orb = "orbs", talent = "talents", spec = "talents", glyph = "glyphs",
   enchant = "affix", anvil = "affix", ash = "ashes", shard = "shards", respec = "talents", junk = "vendor", sell = "vendor auction", disenchant = "dust", delete = "delete", arrow = "pointer", minimap = "map",
