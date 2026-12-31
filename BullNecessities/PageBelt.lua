@@ -217,6 +217,8 @@ local function BuildVendor(frame)
     BN.Changed()
   end)
   UI.Tip(vendor.asks, "Popup after fights", "After a fight a small popup at the pointer asks for a click that disenchants the next piece. Without the tick it never comes, and the gear waits on this list.")
+  vendor.key = UI.Button(right, "One key for it", RIGHT - 116, -239, 106, function() BN.Dusting.Open() end, "quiet", 20)
+  UI.Tip(vendor.key, "Disenchant with one key", "A key or a macro that does the next thing with each press, with a list of what goes and what stays. /bull dust opens it, too.")
   vendor.auto = UI.Button(right, "", RIGHT - 116, -239, 106, function() BN.OpenPanel("auto") end, "quiet", 20)
   UI.Tip(vendor.auto, "Auto-sell list", "Single things that you never want to keep. Each one of them is sold as soon as you've picked it up, also during a fight. What's for disenchanting waits for a click of yours. The loot of the Violet Hold is ready for a tick. It's a page in Moophisto's Tradesman Panel.")
   vendor.sell = UI.Button(right, "Sell now", 10, -266, 104, function()
@@ -239,7 +241,8 @@ local function RefreshVendor()
   local vendor, panel = part.vendor, _G.MoophistosTradesmanPanel
   local count = type(panel) == "table" and type(panel.AutoCount) == "function" and BN.Call(panel.AutoCount)
 
-  UI.Show(vendor.auto, count)
+  UI.Show(vendor.key, shelf == "dust")
+  UI.Show(vendor.auto, count and shelf ~= "dust")
   vendor.auto:Words((count or 0) > 0 and BN.Speak("Auto-sell list (%d)", count) or "Auto-sell list")
 
   local mine, can = Belt.Owns("vendor"), Belt.CanSell()
@@ -612,6 +615,11 @@ page.parts = function()
 
   return setmetatable({ view = page.frame and { page.frame, 0, DOWN, BN.WIDE, HIGH }, saves = { saves.saveown or vendor.saveboe, saves.saveboard or vendor.saveboe, vendor.savegood, vendor.saveboe,
     vendor.dust, vendor.dusts and vendor.dusts[2] } }, { __index = part })
+end
+
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return view
 end
 
 BN.Page(page)

@@ -137,7 +137,7 @@ function page.build(frame)
 
     if one and one.see then
       School.Read(one.key)
-      BN.OpenPage(one.see[1], one.see[2])
+      School.Go(one.see)
     end
   end, "plain", 26)
   part.back = UI.Button(card, "Back", 16, -DEEP + 40, 70, function() Turn(School.Before(chosen)) end, "quiet", 28)

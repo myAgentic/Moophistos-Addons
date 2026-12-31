@@ -4,11 +4,28 @@
 local _, BN = ...
 
 local EVENTS = { "SAY", "YELL", "WHISPER", "WHISPER_INFORM", "GUILD", "OFFICER", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "BATTLEGROUND", "BATTLEGROUND_LEADER", "CHANNEL" }
-local MARK = "|T" .. BN.ART .. "Bull:11:11:0:0|t "
+local BULL = "|T" .. BN.ART .. "Bull:11:11:0:0|t"
+local MARK = BULL .. " "
 
--- the sign for this player, or ""
-function BN.Bull(name)
-  return BN.ready and BN.opt.bullmark and type(name) == "string" and name ~= "" and BN.Meet.Knows(name) and MARK or ""
+-- The sign for this player, or "". Moophisto himself has a golden one, see Badge.lua. link: with a tooltip, that only works in Moo Chat.
+function BN.Bull(name, link)
+  if BN.Badge.Is(name) then
+    return BN.Badge.Mark(link)
+  end
+
+  if not (BN.ready and BN.opt.bullmark and type(name) == "string" and name ~= "" and BN.Meet.Knows(name)) then
+    return ""
+  end
+
+  return link and "|Hbnherd:" .. name .. "|h" .. BULL .. "|h " or MARK
+end
+
+-- what the mouse says on it
+function BN.BullTip(tooltip, name)
+  local has = BN.Meet.Has(name)
+
+  tooltip:AddLine(BULL .. " " .. BN.Tongue("Is Part of Moophisto's Herd"), 1, 0.83, 0.45)
+  tooltip:AddLine(type(has) == "string" and BN.Speak("Uses Bull Necessities %s", has) or BN.Tongue("Uses Bull Necessities"), 0.85, 0.8, 0.86, true)
 end
 
 local function Filter(_, _, text, name, ...)

@@ -333,13 +333,65 @@ local function RefreshTests()
   end
 end
 
+-- the combat feed: what it shows, and where
+local function BuildFeed(frame)
+  local feed = CreateFrame("Frame", nil, frame)
+  local Feed = BN.Feed
+
+  part.feed = feed
+  feed:SetPoint("TOPLEFT", 0, -30)
+  feed:SetWidth(WIDE)
+  feed:SetHeight(HIGH - 30)
+  UI.Label(feed, "GameFontHighlight", 4, -4, WIDE - 8):SetText("With all those dots and procs nobody can tell from floating numbers what did what. The combat feed has one line for each skill: its picture, all that it has done in the last seconds, and "
+    .. "how often it has hit.")
+  part.feedOn = UI.Tick(feed, "Show the combat feed", 4, -46, 300, function(on) Feed.Switch(on) end)
+
+  local ticks = {}
+
+  for index, one in ipairs({ { "feedgot", "What hits me and what heals me, at the left" }, { "feedheals", "My own heals, too" }, { "feednames", "With the names of the skills" } }) do
+    ticks[one[1]] = UI.Tick(feed, one[2], 22, -46 - index * 24, 320, function(on)
+      BN.opt[one[1]] = on
+      Feed.Refresh()
+    end)
+  end
+
+  part.feedTicks = ticks
+  UI.Line(feed, "GameFontHighlightSmall", 26, -152, 200):SetText("Only hits of at least")
+  part.feedMin = UI.Drop(feed, 180, -147, 130, { { 0, "any size" }, { 10, "10K" }, { 100, "100K" }, { 1000, "1M" }, { 10000, "10M" }, { 100000, "100M" }, { 1000000, "1B" } }, function() return BN.opt.feedmin end, function(value)
+    BN.opt.feedmin = value
+  end, 21)
+  UI.Line(feed, "GameFontHighlightSmall", 26, -180, 200):SetText("How big it is")
+  part.feedSize = UI.Drop(feed, 180, -175, 130, { { 70, "70%" }, { 85, "85%" }, { 100, "100%" }, { 120, "120%" }, { 150, "150%" }, { 200, "200%" } }, function() return BN.opt.feedsize end, function(value)
+    BN.opt.feedsize = value
+    Feed.Refresh()
+  end, 21)
+  part.feedMove = UI.Button(feed, "", 22, -210, 200, function()
+    Feed.Move(not Feed.moving)
+    BN.Changed()
+  end, "main", 26)
+  UI.Label(feed, "GameFontHighlightSmall", 24, -246, WIDE - 60):SetText("While it can be dragged it shows some made-up numbers. After that clicks go through it. Big letters: at least half of those hits were critical. /bull feed switches it on and off.")
+end
+
+local function RefreshFeed()
+  part.feedOn:Set(BN.opt.feed)
+
+  for name, tick in pairs(part.feedTicks) do
+    tick:Set(BN.opt[name])
+  end
+
+  part.feedMin:Refresh()
+  part.feedSize:Refresh()
+  part.feedMove:Words(BN.Feed.moving and "Lock it" or "Put it somewhere else")
+end
+
 local function Build(frame)
-  part.tabs = UI.Choice(frame, 0, 0, { { "fights", "Fights", 90 }, { "test", "Test my DPS", 110 } }, function() return tab end, function(value) tab = value end, 22, true)
+  part.tabs = UI.Choice(frame, 0, 0, { { "fights", "Fights", 80 }, { "test", "Test my DPS", 104 }, { "feed", "Combat feed", 98 } }, function() return tab end, function(value) tab = value end, 22, true)
   UI.Line(frame, "GameFontHighlightSmall", WIDE - 330, -5, 146, "RIGHT"):SetText("Bars on the screen")
   part.bars = UI.Drop(frame, WIDE - 178, 0, 178, { { "auto", "In dungeons and raids", "They stay away when you have another meter." }, { "on", "Always" }, { "off", "Never", "It goes on counting, and this page has all of it." } },
     function() return BN.opt.meterbars end, function(how) Bars.Set(how) end, 21)
   BuildFights(frame)
   BuildTests(frame)
+  BuildFeed(frame)
 end
 
 local function Refresh()
@@ -347,9 +399,12 @@ local function Refresh()
   part.bars:Refresh()
   UI.Show(part.fights, tab == "fights")
   UI.Show(part.tests, tab == "test")
+  UI.Show(part.feed, tab == "feed")
 
   if tab == "fights" then
     RefreshFights()
+  elseif tab == "feed" then
+    RefreshFeed()
   else
     RefreshTests()
   end
@@ -357,8 +412,9 @@ end
 
 BN.Page({ name = "meter", title = "Moo's Meter", plain = "damage meter", moo = 20, tip =
   "Who does how much damage and healing, and where it comes from: your own skills, your Echoes, your affixes. With a clean test of your DPS that you can put into any chat with one click.", build = Build, refresh = Refresh,
+  at = function() return tab end,
   show = function(more)
-    if more == "test" or more == "fights" then
+    if more == "test" or more == "fights" or more == "feed" then
       tab = more
     end
   end,

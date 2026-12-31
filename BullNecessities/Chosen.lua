@@ -131,7 +131,7 @@ end
 
 Tree.ChosenLeft = Left
 
--- Picks a node: its next rank, with everything that's missing in front of it. count: so many ranks of an endless one, "all": as many as your ashes pay. Returns false and why not.
+-- Picks a node: its next rank, with everything that's missing in front of it. count: so many ranks, "all": as many as you can pay. Returns false and why not.
 function Tree.Choose(id, count)
   local bridge = Tree.Bridge()
 
@@ -187,7 +187,7 @@ function Tree.Choose(id, count)
   local before = BN.Copy(List())
   local to = (have[id] or 0) + 1
 
-  if button.infinite and count == "all" then
+  if count == "all" then
     -- first what's in front of it, then as many ranks as there's money for
     Get(id, to, 0)
 
@@ -220,6 +220,64 @@ function Tree.Choose(id, count)
   Changed()
 
   return added > 0
+end
+
+-- What so many more ranks of a node take, from what you have now, with everything that's missing in front of it. That picks nothing, and what's picked already doesn't count. { id, from, to, top, currency, cost = its
+-- own ranks, before = the steps in front of it, costs = { currency -> sum of all of it }, why = why it can't be bought yet }, or nil
+function Tree.Estimate(id, count)
+  local bridge = Tree.Bridge()
+  local button = Tree.Ready() and BN.Call(bridge.NodeButton, id)
+
+  if not button then
+    return nil
+  end
+
+  local have = {}
+
+  for node, rank in pairs(Tree.Applied() or {}) do
+    have[node] = rank
+  end
+
+  local top, from = tonumber((BN.Call(bridge.MaxRank, id))) or 1, have[id] or 0
+  local one = { id = id, from = from, to = min(top, from + max(1, count or 1)), top = top, currency = BN.Call(bridge.Currency, button) or "ash", cost = 0, before = 0, costs = {} }
+
+  local function Add(node, rank)
+    local cost, currency = Price(bridge, node, rank)
+
+    one.costs[currency] = (one.costs[currency] or 0) + cost
+
+    return cost
+  end
+
+  local function Parents(node, guard)
+    for _, parent in ipairs(guard < 200 and not bridge.IsStart(node) and bridge.ParentsOf(node) or {}) do
+      local all = tonumber((BN.Call(bridge.MaxRank, parent))) or 1
+
+      if (have[parent] or 0) < all then
+        Parents(parent, guard + 1)
+
+        for rank = (have[parent] or 0) + 1, all do
+          Add(parent, rank)
+          one.before = one.before + 1
+        end
+
+        have[parent] = all
+      end
+    end
+  end
+
+  if from < top then
+    local locked, reason = Tree.Locked(button, id, from + 1, have)
+
+    one.why = locked and Tree.WhyLocked(reason, id, have) or nil
+    Parents(id, 0)
+  end
+
+  for rank = from + 1, one.to do
+    one.cost = one.cost + Add(id, rank)
+  end
+
+  return one
 end
 
 -- Takes the last picked rank of a node off again, or all of them, and everything that needs it.

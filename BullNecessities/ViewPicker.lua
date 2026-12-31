@@ -15,8 +15,10 @@ local LACK = 8                          -- so many of what's missing, as small p
 local window
 local hidden                            -- you've closed it, so it stays away until the next choice
 local seen                              -- the choice that it has come up for
-local MODES = { { "auto", "Takes them", 98, "Every choice is made for you, at once, by the list of the build that you follow." },
-  { "show", "Shows me", 98, "You choose. This window and the cards themselves say which one is best, and why." }, { "off", "Off", 98, "Nothing is taken and nothing is marked." } }
+local MODES = { { "auto", "Takes them", 82, "Every choice is made for you, at once, by the list of the build that you follow." },
+  { "show", "Shows me", 78, "You choose. This window and the cards themselves say which one is best, and why." },
+  { "own", "My own", 78, "You make your own build. Nothing is picked or rolled for you, every card tells you about itself, and what you take is written down." },
+  { "off", "Off", 64, "Nothing is taken and nothing is marked." } }
 
 function Picker.Shown()
   return window ~= nil and window:IsVisible() and true or false
@@ -203,6 +205,16 @@ local function Build()
 end
 
 local function Refresh()
+  -- while you make your own build another window is there for that, see ViewMyOwn.lua
+  if BN.MyOwn.On() then
+    if window then
+      window.came = nil
+      window:Hide()
+    end
+
+    return
+  end
+
   local build, cards = BN.Build(), Echoes.Choice()
   local list, plan = nil, nil
 
@@ -333,7 +345,10 @@ end
 
 -- /bull picker, and the buttons for it
 function Picker.Open(on)
-  if on == nil then
+  if BN.MyOwn.On() then
+    BN.MyOwn.Open(on)
+    return
+  elseif on == nil then
     on = not Picker.Shown()
   end
 

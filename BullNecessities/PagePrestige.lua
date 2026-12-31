@@ -112,6 +112,8 @@ local function Advice()
   return list
 end
 
+Prestige.Advice = Advice
+
 local function Build(frame)
   local head = UI.Box(frame, 0, 0, BN.WIDE, 88, 0.85, 0.55)
 
@@ -175,6 +177,7 @@ local function Build(frame)
       end
     end, "Not now", true, nil, { "I know that it can't be undone", false })
   end, "danger", 28)
+  part.quick = UI.Button(frame, "Quick", BN.WIDE - 442, -334, 70, function() BN.OpenPage("quick") end, "quiet", 28)
   part.theirs = UI.Button(frame, "Ebonhold's window", BN.WIDE - 366, -334, 130, function() BN.Switch.Theirs("prestige") end, "quiet", 28)
 end
 
@@ -196,6 +199,11 @@ function Prestige.Show(parent)
   home:Show()
   Tree.Wake()
   BN.Call(BN.Part("PrestigeService", "RequestPrestigeData"))
+end
+
+-- It's in Moo's Goals and in Moo's Stable, and goes where somebody has opened it last. Is it in this one right now?
+function Prestige.In(parent)
+  return home ~= nil and home:GetParent() == parent
 end
 
 -- turns to the table of all prestiges, or back
@@ -281,6 +289,7 @@ function Prestige.Refresh()
 
   local can = Ask("CanPrestige") and true or false
 
+  UI.Show(part.quick, BN.Quick.Allowed())
   part.auto:Set(Tree.Buys())
   part.go:Look(can and "danger" or "off")
   part.go:Words(can and "Prestige now" or not there and "Ebonhold hasn't told me yet" or have < need and BN.Speak("%s ashes missing", BN.Short(need - have)) or missing > 0 and BN.Speak("%s missing", BN.Tongue(BN.Plural(missing,
@@ -298,7 +307,11 @@ function page.show()
 end
 
 function page.go()
-  if BN.Switch.On("stable") then
+  if BN.Switch.On("goals") then
+    BN.OpenPage("goals", "prestige")
+
+    return true
+  elseif BN.Switch.On("stable") then
     BN.OpenPage("stable", "prestige")
 
     return true

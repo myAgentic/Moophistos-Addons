@@ -2,7 +2,7 @@
 -- Checked with Ebonhold's own player guide and its addon (December 2026).
 --
 -- A lesson: { key, chapter, title, icon, text, more = what's good to know, too, wow = only for those who are new to the game itself, tool = the module that comes with it, see = { page, what of it, the words
--- on the button } }
+-- on the button }, also = the same for a second button on the card }
 
 local _, BN = ...
 
@@ -13,9 +13,11 @@ BN.LESSONS = {
   { "run", 1, "One run", "Achievement_Level_80", "You take your hero from level 1 to 80, and that's called a run. It goes on until you accept death. Then your hero is level 1 again, but the Soul Ashes of the run belong to your account and make all "
     .. "of your heroes stronger.", more = "So a death isn't the end of anything here. It's how you get stronger.", tool = "level", see = { "level", "way", "The way to 80" } },
   { "echo", 1, "Echoes", "Spell_Arcane_ArcanePotency", "Every new level brings a choice of three Echoes, and you keep one. An Echo is a power that stays until the run ends. At level 80 you'll have 79 of them, and many can be taken more than "
-    .. "once.", more = "The color says how good one is: white, green, blue or purple.", tool = "tomes", see = { "tomes", nil, "Pick a build" } },
+    .. "once.", more = "The color says how good one is: white, green, blue or purple.", tool = "tomes", see = { "tomes", nil, "Pick a build" }, also = { "myown", nil, "I pick them myself" } },
   { "cards", 1, "Reroll, banish, freeze", "INV_Misc_Dice_01", "None of the three is any good? Reroll brings three others, once per run at first. Banish throws an Echo out for the rest of the run, three times. Freeze keeps a card for your next choice.",
     more = "The skill tree has more of all three, and every new run fills them up again." },
+  { "own", 1, "Make your own build", "INV_Scroll_08", "You don't have to follow a build of somebody else. Pick every Echo yourself, and each card tells you what I know about it: who takes it, what it goes with, and what it's good for. "
+    .. "I write down what you take.", more = "In your next life I can pick your own build for you.", tool = "tomes", see = { "myown", nil, "Make my own" } },
   { "ashes", 1, "Soul Ashes", "inv_soulash", "Creatures, quests and contracts give you Soul Ashes. They're only safe once they're in your account: after an offering at a Spirit Healer, or when the run ends. Until then they belong to this run.",
     more = "Creatures that are gray to you give none.", tool = "purse" },
   { "healer", 1, "The Spirit Healer", "Spell_Holy_GuardianSpirit", "Talk to one while you're alive and make an offering. It sends the ashes and shards of your run to your account, together with your bonus, and you just keep playing. Do that before you try "
@@ -91,7 +93,7 @@ BN.LESSONS = {
     more = "Your level, your run, your gear and your Echoes stay. There's no hurry, shards wait for you.", see = { "prestige", nil, "What it would bring" } },
   { "endless", 6, "The Endless steps", "Spell_Nature_TimeStop", "They're in the middle of the skill tree, and they never end. They open when your account has earned 215,000,000 Soul Ashes in all, and a prestige leaves them alone.", see = { "ash", "endless", "Show them" } },
   { "arena", 6, "The Argent Tournament", "Ability_Dualwield", "In the north of Icecrown: duels, titles and two Trials. In one you do as much damage as you can in three minutes. In the other up to five of you hold out against endless waves. Nobody really dies in there." },
-  { "siege", 6, "Wintergrasp", "INV_Misc_Bomb_05", "Dying in the siege costs nothing. When you win it and the Reaper falls at its end, your contract bonus stays with you for two hours, even when you die." },
+  { "siege", 6, "Wintergrasp", "INV_Misc_Bomb_05", "Dying in the siege costs nothing. When you win it and the Reaper falls at its end, your contract bonus stays with you for two hours, even when you die. Mages in Dalaran and in every large city sign you up.", see = { "siege", nil, "When is it?" } },
   { "week", 6, "Every Tuesday", "INV_Misc_PocketWatch_02", "Each week begins anew: loot from every raid boss, your offerings, the big contracts on the call board, and the seven world bosses. The first dungeon finder run of a week brings a box with gear." },
 }
 

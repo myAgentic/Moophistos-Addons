@@ -198,7 +198,7 @@ function UI.Loads(parent, x, y, width, height)
     local why = Loads.No()
 
     for index, echo in ipairs(one.echoes) do
-      echoes[index] = { spell = echo.spellId, echoid = echo.spellId, quality = echo.quality, stacks = echo.stacks or 1, locked = echo.locked, avoid = echo.avoid }
+      echoes[index] = { spell = echo.spellId, echoid = echo.spellId, quality = echo.quality, stacks = echo.stacks or 1, yours = echo.stacks, locked = echo.locked, avoid = echo.avoid }
     end
 
     if one.cost then

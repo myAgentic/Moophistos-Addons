@@ -186,6 +186,13 @@ local function View()
     return more, true
   end
 
+  -- what somebody wants to have in sight shows as long as nothing else does
+  local pinned = not mode and BN.Today.Pinned()
+
+  if pinned then
+    return pinned, true
+  end
+
   return Idle(), mode ~= nil
 end
 
@@ -660,11 +667,19 @@ local function Build()
   strip:SetScript("OnMouseDown", function() dragged = nil end)
   -- Not during a fight, so that a click that was meant for the world doesn't open a window
   strip:SetScript("OnMouseUp", function(_, which)
-    if which == "LeftButton" and not dragged and not UnitAffectingCombat("player") then
+    if dragged or UnitAffectingCombat("player") then
+      return
+    elseif view and view.click then
+      view.click(which)
+    elseif which == "LeftButton" then
       BN.OpenPage(mode or "routes")
     end
   end)
   UI.Tip(strip, function() return view and view.title end, function()
+    if view and view.click then
+      return (view.line or "") .. "\n\n" .. BN.Tongue("Your goal. Click: shows the best ways to it. Right-click: takes it off your screen.")
+    end
+
     return (view and view.line and view.line .. "\n\n" or "") .. (BN.AimHow() == "road" and BN.Tongue("Along the road, there's a mountain in between") .. "\n\n"
       or view and view.target and BN.Ways.Flies(view.target.map) and BN.Tongue("Straight through the air. On a mount that only walks he leads you along the ground.") .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick: opens the window. Drag: moves it. In the settings you can lock it or make it small."
   end)

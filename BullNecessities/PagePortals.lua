@@ -20,6 +20,18 @@ local STEPS = { "Talk to a portal and give half of your life. That opens it, and
 
 local part = {}
 
+-- who comes out of it, for the tooltip
+local function Who(horde)
+  local names = {}
+
+  for index, name in ipairs(horde.names) do
+    names[index] = name
+  end
+
+  return (names[1] and BN.Speak("Who comes: %s and others.", table.concat(names, ", ")) .. " " or "") .. BN.Speak("%d%% of them are humanoids, and those carry about ten times the gold.", horde.share) .. "\n"
+    .. UI.GREY .. (horde.fights and BN.Speak("Seen in %s.", BN.Plural(horde.fights, "fight")) or BN.Tongue("That's a guess: it's who lives around there. After a fight, players with this addon tell the others who really came.")) .. "|r"
+end
+
 function page.running()
   return Portals.On()
 end
@@ -61,6 +73,13 @@ function page.build(frame)
   end)
   UI.Tip(part.map, "Show them on the world map", "All open ones of the zone that you're looking at, also those that you haven't been close to. A click on one sends Moophisto there.")
 
+  part.rich = UI.Tick(frame, "Only with many humanoids (10x the gold)", 0, y - 60, LEFT, function(value)
+    BN.opt.portalrich = value
+    Portals.Think()
+    BN.Changed()
+  end)
+  UI.Tip(part.rich, "Only with many humanoids (10x the gold)", "Humanoids carry about ten times the gold of all others. With the tick Moophisto only leads you to portals where at least half of the horde are humanoids. The cache, ashes and shards are the same everywhere.")
+
   -- at the right: the list
   part.head = UI.Line(frame, "GameFontNormalLarge", LEFT + 12, -2, RIGHT - WHERE - 8)
   part.zone = UI.Drop(frame, LEFT + 10 + RIGHT - WHERE, 0, WHERE, Portals.Zones, Portals.Pick, Portals.Choose, 22)
@@ -68,7 +87,7 @@ function page.build(frame)
 
   local box = UI.Box(frame, LEFT + 10, -28, RIGHT, ROWS * HIGH + 22)
 
-  for _, head in ipairs({ { "Zone", 8, 150, "LEFT" }, { "Waystone", 166, 160, "LEFT" }, { "Yards", 325, 50, "RIGHT" } }) do
+  for _, head in ipairs({ { "Zone", 8, 140, "LEFT" }, { "Humanoids", 142, 68, "RIGHT" }, { "Waystone", 220, 110, "LEFT" }, { "Yards", 325, 50, "RIGHT" } }) do
     local label = UI.Line(box, "GameFontHighlightSmall", head[2], -5, head[3], head[4])
 
     label:SetText(head[1])
@@ -76,8 +95,9 @@ function page.build(frame)
   end
 
   part.list = UI.List(box, 1, -20, RIGHT - 2, ROWS, HIGH, function(row)
-    row.zone = UI.Line(row, "GameFontHighlightSmall", 7, -5, 156)
-    row.stone = UI.Line(row, "GameFontHighlightSmall", 165, -5, 155)
+    row.zone = UI.Line(row, "GameFontHighlightSmall", 7, -5, 148)
+    row.who = UI.Line(row, "GameFontHighlightSmall", 157, -5, 50, "RIGHT")
+    row.stone = UI.Line(row, "GameFontHighlightSmall", 219, -5, 102)
     row.far = UI.Line(row, "GameFontHighlightSmall", 320, -5, 54, "RIGHT")
   end, function(row, one)
     local px, py = 0, 0
@@ -87,12 +107,16 @@ function page.build(frame)
     end
 
     row.zone:SetText((one.careful and UI.EMBER or UI.WHITE) .. (one.zone and one.zone.name or "?") .. "|r" .. (one.zone and UI.GREY .. format("  %.0f, %.0f|r", px, py) or ""))
+
+    local horde = Portals.Horde(one)
+
+    row.who:SetText(horde and (horde.share >= 50 and UI.GOLD or UI.GREY) .. (horde.fights and "" or "~") .. horde.share .. "%|r" or UI.GREY .. "?|r")
     row.stone:SetText(one.trip and one.trip.short or UI.GREY .. BN.Tongue("on foot") .. "|r")
     -- what's left to walk, from here or from the waystone
     row.far:SetText(BN.Number(BN.Round(one.trip and one.from or one.yards or 0)))
     one.tipTitle = "Demonic Portal"
     one.tip = (one.careful and UI.EMBER .. BN.Tongue(format("Careful: level %d and up", one.careful)) .. "|r\n\n" or "") .. (one.trip and format("With the waystone %s it's %d yards.", one.trip.name,
-      one.from) or "") .. (one.yards and format(" From here it's %s yards on foot.", BN.Number(BN.Round(one.yards))) or "") .. "\n\nA click sends Moophisto there first."
+      one.from) or "") .. (one.yards and format(" From here it's %s yards on foot.", BN.Number(BN.Round(one.yards))) or "") .. (horde and "\n\n" .. Who(horde) or "") .. "\n\nA click sends Moophisto there first."
   end, function(one)
     Portals.Begin(one)
     BN.CloseWindow()
@@ -129,6 +153,7 @@ function page.refresh()
   part.fits:Set(BN.opt.portalfit)
   part.trip:Set(BN.opt.portaltrip)
   part.map:Set(BN.opt.portalmap)
+  part.rich:Set(BN.opt.portalrich)
   part.head:SetText(state == "known" and BN.Speak("%d open", #all) or "Open right now")
   UI.Show(part.zone, state == "known" or state == "asking")
   part.zone:Refresh()

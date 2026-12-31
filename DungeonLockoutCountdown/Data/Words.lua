@@ -26,6 +26,7 @@ Try again	Réessayer	Nochmal versuchen	Intentar otra vez
 another one	un autre	ein anderer	otra
 the old one	l'ancien	das alte	el anterior
 Not now	Pas maintenant	Nicht jetzt	Ahora no
+Skill tree	Arbre de compétences	Fertigkeitsbaum	Árbol de habilidades
 needs 	il faut 	braucht 	necesita 
 Players with this addon	Joueurs avec cet addon	Spieler mit diesem Addon	Jugadores con este addon
 none	aucun	keine	ninguno
@@ -38,6 +39,7 @@ dungeon finder	chercheur de donjons	Dungeonbrowser	buscador de mazmorras
 random dungeon	donjon aléatoire	zufälliger Dungeon	mazmorra aleatoria
  left	 restants	 übrig	 restantes
 a raid	un raid	ein Schlachtzug	una banda
+at the call board	au Call Board	am Call Board	en el Call Board
  near 	 près de 	 bei 	 cerca de 
 Not yet	Pas encore	Noch nicht	Aún no
 One moment	Un instant	Einen Moment	Un momento
@@ -243,6 +245,7 @@ Moophisto's herd	Le troupeau de Moophisto	Moophistos Herde	El rebaño de Moophis
 head	tête	Kopf	cabeza
 neck	cou	Hals	cuello
 shirt	chemise	Hemd	camisa
+chest	torse	Brust	pecho
 waist	taille	Taille	cintura
 legs	jambes	Beine	piernas
 feet	pieds	Füße	pies
@@ -290,6 +293,8 @@ bought	acheté	gekauft	comprado
 playing	en cours	läuft noch	en curso
 on foot	à pied	zu Fuß	a pie
 a minute	une minute	eine Minute	un minuto
+Goals	Buts	Ziele	Metas
+Earlier	Plus tôt	Früher	Antes
 stays	reste	bleibt	se queda
 Keep	Garder	Behalten	Conservar
 nothing	rien	nichts	nada
@@ -313,7 +318,6 @@ One more	Une de plus	Noch eins	Uno más
 Another one	Un autre	Ein anderer	Otra
 tome is	tome est	Tome ist	tomo está
 tomes are	tomes sont	Tomes sind	tomos están
-Ash tree	Arbre de cendres	Asche-Baum	Árbol de cenizas
 on it	dessus	ist drauf	puesto
 your build	ton build	dein Build	tu build
 That didn't work.	Ça n'a pas marché.	Das hat nicht geklappt.	No funcionó.
@@ -321,6 +325,7 @@ item level %d	niveau d'objet %d	Gegenstandsstufe %d	nivel de objeto %d
 You have %d of %d	Tu en as %d sur %d	Du hast %d von %d	Tienes %d de %d
 Lock it	Le verrouiller	Sperren	Bloquearlo
 Take off	Retirer	Wegnehmen	Quitar
+The game's window	La fenêtre du jeu	Das Fenster des Spiels	La ventana del juego
 You aren't in a guild.	Tu n'es dans aucune guilde.	Du bist in keiner Gilde.	No estás en ninguna hermandad.
 Open it	L'ouvrir	Öffnen	Abrirlo
 The windows	Les fenêtres	Die Fenster	Las ventanas
@@ -1316,6 +1321,7 @@ Raid Lockouts	Raids verrouillés	Schlachtzugs-IDs	Bandas bloqueadas
 Raids	Raids	Raids	Bandas
 Ready	Prêt	Bereit	Listo
 Start	Démarrer	Start	Empezar
+Together	En tout	Zusammen	En total
 no limit	sans limite	ohne Grenze	sin límite
 open	ouvert	offen	abierto
 looted	pillé	geplündert	saqueado
@@ -1375,4 +1381,40 @@ Walkthrough	Visite guidée	Rundgang	Recorrido
 Try it	Essayer	Ausprobieren	Probarlo
 a time killer	un passe-temps	ein Zeitvertreib	un pasatiempo
 The update isn't complete yet: it has new files, and the game only finds those when it starts. Please close the game completely and start it again. A /reload isn't enough this time, and until then some things don't work.	La mise à jour n'est pas encore complète : elle a de nouveaux fichiers, et le jeu ne les trouve qu'à son démarrage. Ferme complètement le jeu et relance-le. Un /reload ne suffit pas cette fois, et d'ici là certaines choses ne marchent pas.	Das Update ist noch nicht vollständig: Es hat neue Dateien, und das Spiel findet die nur, wenn es startet. Bitte schließ das Spiel ganz und starte es neu. Ein /reload reicht diesmal nicht, und bis dahin geht manches nicht.	La actualización aún no está completa: tiene archivos nuevos, y el juego solo los encuentra al arrancar. Cierra el juego del todo y ábrelo de nuevo. Esta vez un /reload no basta, y hasta entonces algunas cosas no funcionan.
+there is one	quelqu'un est là	jemand da ist	hay alguien
+you're in a raid	tu es dans un raid	du in einem Schlachtzug bist	estás en una banda
+under your mouse	sous ta souris	unter deiner Maus	bajo tu ratón
+The first one	Le premier	Die erste	La primera
+Then this one	Puis celui-ci	Dann diese	Luego esta
+it's there	il est là	es ist da	está ahí
+One after the other	L'un après l'autre	Eine nach der anderen	Una tras otra
+Take it out	L'enlever	Rausnehmen	Quitarla
+%s and %s	%s et %s	%s und %s	%s y %s
+and	et	und	y
+or	ou	oder	o
+otherwise	sinon	sonst	si no
+What do you want to do today?	Que veux-tu faire aujourd'hui ?	Was willst du heute machen?	¿Qué quieres hacer hoy?
+Click: who signs you up, and where.	Clic : qui t'inscrit, et où.	Klick: wer dich anmeldet, und wo.	Clic: quién te apunta, y dónde.
+You have	Tu as	Du hast	Tienes
+skill tree	arbre de compétences	Fertigkeitsbaum	árbol de habilidades
+Wintergrasp	Joug-d'hiver	Tausendwinter	Conquista del Invierno
+level	niveau	Stufe	nivel
+Wintergrasp: %s	Joug-d'hiver : %s	Tausendwinter: %s	Conquista del Invierno: %s
+a tome	un Tome	ein Tome	un Tome
+this place	cet endroit	diesen Ort	este lugar
+Offer it	La proposer	Anbieten	Ofrecerlo
+your screen	ton écran	dein Bildschirm	tu pantalla
+Your own	La tienne	Deine eigene	La tuya
+in dungeons	en donjon	in Dungeons	en mazmorras
+out in the world	dans le monde	draußen in der Welt	en el mundo
+All %d of yours together: %s	Les %d tiennes ensemble : %s	Alle %d von dir zusammen: %s	Las %d tuyas juntas: %s
+Pieces	Éléments	Teile	Piezas
+Ground	Au sol	Boden	Suelo
+Walkthroughs	Visites guidées	Rundgänge	Recorridos
+Dead	Mort	Tot	Muerto
+Ghost	Fantôme	Geist	Fantasma
+None	Aucun	Keine	Ninguno
+next dungeon	prochain donjon	nächster Dungeon	próxima mazmorra
+dungeons left	donjons restants	Dungeons übrig	mazmorras restantes
+Menu	Menu	Menü	Menú
 ]]

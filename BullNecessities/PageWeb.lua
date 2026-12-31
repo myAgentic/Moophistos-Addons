@@ -503,7 +503,7 @@ end
 
 function page.build(frame)
   part.views = UI.Choice(frame, 0, 0, { { "web", "Echo web", 92, "Every Echo of this life, from the middle to the outside." },
-    { "tree", "Ash skill tree", 104, "The skill tree as it was in this life. It stays when you die, only a prestige empties it." } }, function() return view end, function(name)
+    { "tree", "Skill tree", 104, "The skill tree as it was in this life. It stays when you die, only a prestige empties it." } }, function() return view end, function(name)
     view, part.fitted = name, false
     BN.Changed()
   end, 21, true)
@@ -567,7 +567,7 @@ function page.build(frame)
   part.asBuild = UI.Button(frame, "Save it as a build", WIDE + 10, -312, SIDE, UseBuild, "plain", 20)
   UI.Tip(part.asBuild, "Save it as a build", "Makes a build on the page By the Tomes out of the Echoes that this life had, so that the next life can follow it.")
   part.asTree = UI.Button(frame, "Follow its skill tree", WIDE + 10, -335, SIDE, UseTree, "plain", 20)
-  UI.Tip(part.asTree, "Follow its skill tree", "Saves this skill tree on the page Skill tree, which can buy it again step by step.")
+  UI.Tip(part.asTree, "Follow its skill tree", "Saves it under \"My saved trees\", which can buy it again step by step.")
   part.drop = UI.Button(frame, "Delete this record", WIDE + 10, -358, SIDE, Drop, "quiet", 18)
 end
 
@@ -611,6 +611,11 @@ end
 -- what a walkthrough can point at
 page.parts = function()
   return setmetatable({ asBuild = { part.asBuild, part.asTree } }, { __index = part })
+end
+
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return view
 end
 
 BN.Page(page)

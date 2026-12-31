@@ -417,13 +417,14 @@ local set = { ticks = {} }
 
 local TICKS = {
   { "This panel" },
-  { "cow", "Picture in the background" },
-  { "face", "Moophisto on top of the window" },
+  { "cow", "Picture in the background", 12, 144 },
+  { "face", "Moophisto on top of the window", 178, 168 },
   { "button", "Button at the minimap" },
   { "house", "Open the auction house whenever I open this panel" },
   { "tips", "Show prices, tomes and drops in tooltips" },
   { "why", "And what's protected and why, or that nothing needs it" },
   { "where", "And where you have more of it, on all characters" },
+  { "soldshare", "Tell what I've sold in 48 hours, see what others got" },
   { "Vendor" },
   { "yours", "Protect what came by mail or from a vendor" },
   { "grey", "Sell gray items whenever a vendor opens" },
@@ -441,7 +442,7 @@ local TICKS = {
   { "mailout", "In a small window of its own, not in the panel" },
 }
 
-local STEP = 15.5                          -- all of them have to fit into the box
+local STEP = 15.5                          -- all of them have to fit into the box, so two short ones share a row: { option, words, x, width }
 
 local function BuildSettings(page)
   local left = UI.Box(page, 0, 0, 372, TP.HIGH)
@@ -449,7 +450,8 @@ local function BuildSettings(page)
 
   for _, one in ipairs(TICKS) do
     if one[2] then
-      set.ticks[one[1]] = UI.Tick(left, 12, y, 320, one[2], function(on)
+      y = (one[3] or 12) > 12 and y + STEP or y
+      set.ticks[one[1]] = UI.Tick(left, one[3] or 12, y, one[4] or 320, one[2], function(on)
         TP.opt[one[1]] = on
 
         if one[1] == "button" then
@@ -545,8 +547,8 @@ local function RefreshSettings()
 
   set.asks:SetText(off > 0 and format("Ask again (%d)", off) or "Ask again")
   UI.Enable(set.asks, off > 0)
-  set.about:SetText(format("%sVersion %s. Prices for %s, all of them only on your computer. The auction house keeps %d%% of a sale%s.\n/mtp help explains the page that you're on, "
-    .. "/mtp walkthrough has the tours.|r", UI.GREY, TP.VERSION, TP.Plural(TP.CountPrices(), "item"), TP.Cut() * 100 + 0.5, TP.realm.cut and ", that's from your own sales" or ""))
+  set.about:SetText(format("%sVersion %s. Prices for %s, %s. The auction house keeps %d%% of a sale%s.\n/mtp help explains the page that you're on, "
+    .. "/mtp walkthrough has the tours.|r", UI.GREY, TP.VERSION, TP.Plural(TP.CountPrices(), "item"), TP.opt.soldshare and "and what you sell goes to the other panels, never who bought it" or "all of them only on your computer", TP.Cut() * 100 + 0.5, TP.realm.cut and ", that's from your own sales" or ""))
 end
 
 TP.Page({

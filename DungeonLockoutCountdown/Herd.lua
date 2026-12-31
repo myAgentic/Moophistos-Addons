@@ -24,7 +24,7 @@
 -- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 10
+local VERSION = 11
 
 local old = _G.MooHerd
 
@@ -1392,7 +1392,11 @@ end
 
 local TITLES = { B = "Bull Necessities by Moophisto", C = "Dungeon Lockout Countdown", F = "Frostveil Finder", M = "MooRanks", T = "Moophisto's Tradesman Panel" }
 
+local alone, later = false, false       -- has that window come up by itself, and does it come back after the fight?
+
 function herd:Update()
+  alone, later = false, false
+
   if not news then
     news = Window("MooHerdNews", 430, 200, "New versions")
     news.lines = Label(news, "GameFontHighlight", 18, -44, 394)
@@ -1485,6 +1489,28 @@ function herd:Update()
   news:Raise()
 end
 
+local CALM = 20                         -- so many seconds after a fight until the window may come up by itself
+local RETURNS = 2                       -- and so often it comes back when a fight has sent it away
+local foughtAt                          -- when you've been in one the last time
+local returned = 0
+
+-- not in a fight, not right after one, and not in a dungeon or raid, where the next one is never far
+local function Calm()
+  return not UnitAffectingCombat("player") and (not foughtAt or GetTime() - foughtAt > CALM) and not IsInInstance()
+end
+
+-- A fight begins: a window that has come up by itself goes away by itself, too, and comes back when it's quiet
+local function Fighting()
+  foughtAt = GetTime()
+
+  if alone and news:IsShown() then
+    news:Hide()
+    later, returned = returned < RETURNS, returned + 1
+  end
+
+  alone = false
+end
+
 -- The chat says it once for each login, and the window comes up by itself once for each version, but not in the middle of something.
 local function Announce()
   if not startedAt or GetTime() - startedAt < SETTLE or UnitAffectingCombat("player") then
@@ -1508,13 +1534,14 @@ local function Announce()
         version, addons[letter].version)))
     end
 
-    if version and addons[letter].db.seen ~= version and not IsInInstance() then
+    if version and (later or addons[letter].db.seen ~= version) and Calm() then
       addons[letter].db.seen, open = version, true
     end
   end
 
   if open then
     herd:Update()
+    alone = true
   end
 end
 
@@ -1812,6 +1839,10 @@ frame:SetScript("OnUpdate", function(_, elapsed)
   end
 
   clock = 0
+
+  if UnitAffectingCombat("player") then
+    Fighting()
+  end
 
   if sending and sending.go and GetTime() >= sending.go then
     sending.go = nil

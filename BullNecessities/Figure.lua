@@ -14,6 +14,7 @@ local UI, MINI = BN.UI, BN.MINI
 local cos, exp, floor, max, min, pi, sin = math.cos, math.exp, math.floor, math.max, math.min, math.pi, math.sin
 
 local FILES = { { "Mini1", 1024 }, { "Mini2", 1024 }, { "MiniPose", 512 } }
+local HIS = FILES
 local IDLE, SHUT, DOWN, LOW, RISING, UP, WINK = 1, 2, 3, 4, 5, 6, 7     -- his poses
 local ZOOM = 0.35                       -- how much of a picture that turns shows. At 0.35 a turned corner never leaves it.
 local FAST = 9                          -- how fast he turns after the ring
@@ -42,9 +43,10 @@ function UI.Pop(past)
   return 1 + 0.22 * exp((0.2 - past) * 7) * cos((past - 0.2) * 17)
 end
 
--- His own point is the middle of the pasture. mini:Fit(size): pixels for one of his units, he's about two and a half of them high.
-function UI.Mini(parent)
+-- His own point is the middle of the pasture. mini:Fit(size): pixels for one of his units, he's about two and a half of them high. dress(): the pictures of him that count right now, when it isn't what he always wears.
+function UI.Mini(parent, dress)
   local mini = CreateFrame("Frame", nil, parent)
+  local MINI, FILES = MINI, FILES
   local ring, sheets, size, shown, facing, stretch = nil, {}, 40, nil, nil, 1
   local blinkAt, shutAt = GetTime() + 3, -9
 
@@ -80,6 +82,25 @@ function UI.Mini(parent)
     sheets[index]:Hide()
   end
 
+  -- does he wear something else than a moment ago?
+  local function Change()
+    local set = dress and dress() or not dress and BN.Quick.Dress() or BN.MINI
+
+    if set == MINI then
+      return
+    end
+
+    MINI, FILES, shown = set, set.files or HIS, nil
+
+    for index, art in ipairs(sheets) do
+      if FILES[index] then
+        art:SetTexture(BN.ART .. FILES[index][1])
+      end
+
+      art:Hide()
+    end
+  end
+
   -- one: a line of Data/Mini.lua. grow: how big he is right now, hop: how far above the ground
   local function Draw(one, grow, hop)
     local k = size / MINI.unit * (grow or 1)
@@ -93,7 +114,9 @@ function UI.Mini(parent)
         end
       end
 
-      sheets[one[1]]:SetTexCoord(one[2] / wide, (one[2] + one[4]) / wide, one[3] / wide, (one[3] + one[5]) / wide)
+      local high = FILES[one[1]][3] or wide
+
+      sheets[one[1]]:SetTexCoord(one[2] / wide, (one[2] + one[4]) / wide, one[3] / high, (one[3] + one[5]) / high)
       shown = one
     end
 
@@ -110,6 +133,7 @@ function UI.Mini(parent)
   end
 
   function mini:Fit(pixels)
+    Change()
     size, shown = pixels, nil
     him:SetFrameLevel(self:GetFrameLevel() + 1)
     over:SetFrameLevel(self:GetFrameLevel() + 2)
@@ -137,6 +161,8 @@ function UI.Mini(parent)
 
   -- angle: 0 is straight ahead, to the left it grows. step: seconds since the last time
   function mini:Point(angle, now, step)
+    Change()
+
     local sides = #MINI.sides
 
     facing = facing or angle
@@ -162,6 +188,8 @@ function UI.Mini(parent)
 
   -- nothing to point at: he looks at the words next to him and chews
   function mini:Idle(now)
+    Change()
+
     if now > blinkAt then
       blinkAt, shutAt = now + (math.random() < 0.2 and 0.4 or 3 + 4 * math.random()), now
     end

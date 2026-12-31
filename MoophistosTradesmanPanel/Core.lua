@@ -10,7 +10,7 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 
 TP.VERSION = GetAddOnMetadata(ADDON, "Version")
 -- which files belong to this version, the .toc has the same code, see Size.lua
-TP.LIST = "58e566eb"
+TP.LIST = "320da313"
 MooSize.Files(ADDON, "Moophisto's Tradesman Panel", TP.LIST)
 TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
 TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold
@@ -71,6 +71,8 @@ local DEFAULTS = {
   wholeonly = true,                     -- and only buys them when there are enough for a whole turn-in
   questoffer = true,                    -- a small window offers what your contracts want when the auction house opens, see Basket.lua
   byamount = true,                      -- things that call board contracts ask for go up for sale in exactly the amount that they want, see Asks.lua
+  soldshare = true,                     -- once per login the others hear what you've sold in the last 48 hours, and you see what things really sell for, see Sold.lua
+  cheap = 0,                            -- what sells for less than so much gold at the auction house goes to the vendor by itself, see Cheap.lua. 0: nothing.
   least = 15,                           -- what's sold like that has to bring so many percent more than a vendor pays, after the fee
   scan = true,                          -- scan everything by itself when prices are missing, where that's a matter of seconds
   offline = true,                       -- the lists also show offers and requests of players who are offline, see Held.lua
@@ -815,6 +817,7 @@ TP.On("PLAYER_LOGIN", function()
   TP.Load()
   CountGold()
   MooHerd:Join("T", "Moophisto's Tradesman Panel", TP.VERSION, Under(TradesmanPanelDB, "herd"), GetAddOnMetadata(ADDON, "X-Public"))
+  MooRing:Join(Under(TradesmanPanelDB, "ring"))
   MooHerd.addons.T.other = TP.OTHER
   MooHerd:Note("T", TP.CraftTrail)
 

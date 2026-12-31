@@ -157,6 +157,23 @@ function Mint.Table()
   return list
 end
 
+-- What it takes to make so much essence, from now on: how many prestiges, all of the shards for them, and how many of those you don't have yet
+function Mint.Cost(essence)
+  local count, sum, step = 0, 0, Mint.Done()
+  local _, shards = Mint.Have()
+
+  essence = math.ceil(essence)
+
+  while essence > 0 and count < LIMITED + 1 do
+    local rate, _, most = Mint.Rate(step + count), Mint.Most(step + count)
+    local part = most and min(essence, most) or essence
+
+    count, sum, essence = count + 1, sum + part * rate, essence - part
+  end
+
+  return count, sum, max(0, sum - shards)
+end
+
 -- how many prestiges it takes until so much essence is there, with as many shards as it needs
 function Mint.For(essence)
   local count, step = 0, Mint.Done()

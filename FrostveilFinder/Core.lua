@@ -9,7 +9,7 @@ local CreateFrame = MooSize.Frame
 
 FF.VERSION = GetAddOnMetadata("FrostveilFinder", "Version")
 -- which files belong to this version, the .toc has the same code, see Size.lua
-FF.LIST = "192c55c3"
+FF.LIST = "e4bd0bc5"
 MooSize.Files("FrostveilFinder", "Frostveil Finder", FF.LIST)
 
 local abs, max, min, sqrt, huge = math.abs, math.max, math.min, math.sqrt, math.huge
@@ -1316,6 +1316,8 @@ local sinceLook, sinceTick, sinceSecond, wait = 0, 0, 0, nil
 function events.PLAYER_LOGIN()
   Load()
   MooHerd:Join("F", "Frostveil Finder", FF.VERSION, db.herd, GetAddOnMetadata(ADDON, "X-Public"))
+  db.ring = type(db.ring) == "table" and db.ring or {}
+  MooRing:Join(db.ring)
   FF.StartArrow()
   FF.StartScan()
   FF.StartEvent()

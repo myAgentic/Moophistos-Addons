@@ -159,6 +159,11 @@ function TP.IsBetter(link)
   return better
 end
 
+-- the same for the thing at one place of your bags
+function TP.IsBetterAt(bag, slot, link)
+  return TP.opt.autobetter and Better(bag, slot, link)
+end
+
 -- in one of the game's own equipment sets?
 function TP.InSet(id)
   for index = 1, GetNumEquipmentSets and GetNumEquipmentSets() or 0 do
@@ -301,7 +306,7 @@ end)
 local soldAt = -99
 local fights = { no = 0 }               -- does the server buy during a fight? no = how often it hasn't, yes = it has, off = it doesn't, so nobody asks any more
 local going = {}                        -- what it has just been asked to take
-local told = { list = {}, copper = 0 }  -- what's gone and not in the chat yet: during a fight it comes together in one line
+local told = {}                         -- what's gone and not in the chat yet: during a fight it comes together in one line
 local open = {}                         -- what's open right now. What has just come out of the mail or a bank isn't loot.
 local waits = false
 
@@ -345,10 +350,29 @@ local function Look()
   end
 end
 
-local function Tell()
-  if told.list[1] and not UnitAffectingCombat("player") then
-    TP.Say("Sold from your auto-sell list: %s%s.", Names(told.list), told.copper > 0 and ", for " .. TP.Money(told.copper) or "")
-    told = { list = {}, copper = 0 }
+-- what's from the list and what was only worth next to nothing (Cheap.lua), each in a line of its own
+local function Tell(list)
+  for _, cheap in ipairs({ false, true }) do
+    local some, copper = {}, 0
+
+    for _, one in ipairs(list) do
+      if (one.cheap or false) == cheap then
+        some[#some + 1], copper = one, copper + one.value
+      end
+    end
+
+    if some[1] then
+      TP.Say(cheap and "Vendored, because it sells for less than " .. (TP.opt.cheap or 0) .. " gold: %s%s." or "Sold from your auto-sell list: %s%s.", Names(some), copper > 0 and ", for " .. TP.Money(copper) or "")
+    end
+  end
+end
+
+TP.TellSold = Tell
+
+local function TellAll()
+  if told[1] and not UnitAffectingCombat("player") then
+    Tell(told)
+    told = {}
   end
 end
 
@@ -384,8 +408,12 @@ function TP.AutoSell(byHand)
     return false, "One moment."
   end
 
-  local list, dust, stays = TP.AutoFind()
+  local list, dust, stays = {}, {}, {}
   local ids, known, go, twins = {}, {}, {}, {}
+
+  if byHand or TP.opt.autosell then
+    list, dust, stays = TP.AutoFind()
+  end
 
   -- This vendor sells by the number of an item. So when one of them stays, the others like it wait for a vendor with a window, who takes single ones.
   for _, others in ipairs({ dust, stays }) do
@@ -394,7 +422,7 @@ function TP.AutoSell(byHand)
     end
   end
 
-  for _, one in ipairs(list) do
+  local function Add(one)
     if not twins[one.id] and (byHand or (refused[one.base] or 0) < TRIES) then
       go[#go + 1] = one
 
@@ -402,6 +430,19 @@ function TP.AutoSell(byHand)
         known[one.id] = true
         ids[#ids + 1] = one.id
       end
+    end
+  end
+
+  for _, one in ipairs(list) do
+    Add(one)
+  end
+
+  -- and what only sells for next to nothing. A click on the page Auto-sell list doesn't mean those.
+  local cheap, others = TP.CheapFind()
+
+  for _, one in ipairs(byHand and {} or cheap) do
+    if not others[one.id] then
+      Add(one)
     end
   end
 
@@ -430,7 +471,7 @@ function TP.AutoSell(byHand)
       if one.gone then
         gone = gone + 1
         refused[one.base] = nil
-        told.list[#told.list + 1], told.copper = one, told.copper + one.value
+        told[#told + 1] = one
       elseif not fought or fights.yes then
         refused[one.base] = (refused[one.base] or 0) + 1
       end
@@ -455,7 +496,7 @@ function TP.AutoSell(byHand)
       end
     end
 
-    Tell()
+    TellAll()
     TP.Turn()
   end)
 
@@ -464,7 +505,7 @@ end
 
 -- a moment later, when the rest of the loot is there, too. seconds: not before that
 function TP.AutoSoon(seconds)
-  if waits or not TP.opt or not TP.opt.autosell or not TP.realm or next(List()) == nil then
+  if waits or not TP.opt or not TP.realm or (not TP.opt.autosell or next(List()) == nil) and TP.CheapLimit() <= 0 then
     return
   end
 
@@ -480,7 +521,7 @@ end
 
 TP.On("PLAYER_REGEN_ENABLED", function()
   TP.AutoSoon()
-  TP.After(0.5, Tell)
+  TP.After(0.5, TellAll)
 end)
 TP.On("BAG_UPDATE", function()
   if going[1] then

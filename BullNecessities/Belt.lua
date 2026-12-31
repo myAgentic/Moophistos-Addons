@@ -161,6 +161,11 @@ local function List(which)
   return db and type(db[LISTS[which]]) == "table" and db[LISTS[which]] or nil
 end
 
+-- the numbers on the list "Never", yours and what has come there by itself, or nil without a list
+function Belt.Never()
+  return List("never")
+end
+
 -- what's on one of them: { { id, name, icon, quality }, ... } by name
 function Belt.Listed(which)
   local list = {}
@@ -279,6 +284,8 @@ local function IsBoE(bag, slot, link)
   return boes[key]
 end
 
+Belt.IsBoE = IsBoE
+
 -- Does it bring so much more at the auction house that no vendor should get it by itself? The panel knows the prices.
 local function Dear(id, link)
   local panel = _G.MoophistosTradesmanPanel
@@ -311,8 +318,9 @@ end
 -- The gear in your bags that's too good for a vendor: the number of an item -> "better" than yours, "affix" that you don't know yet, or "auction"
 local good, goodAt
 
-function Belt.Good()
-  if not BN.opt.savegood then
+-- always: also when the vendor may have it, for the disenchant key
+function Belt.Good(always)
+  if not BN.opt.savegood and not always then
     return {}
   elseif good and GetTime() - goodAt < 3 then
     return good

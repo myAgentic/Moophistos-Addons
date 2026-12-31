@@ -139,7 +139,9 @@ local function Left(name)
   local ware = TP.me.wares[name]
   local own
 
-  if ware.craft then
+  if ware.refine then
+    return ware.want - ware.got         -- see Refine.lua
+  elseif ware.craft then
     return TP.QueueWants(name) and ware.want - ware.got or 0
   end
 
@@ -445,8 +447,8 @@ function TP.SetLasso(item, copper, wish)
 end
 
 -- copper: the most to pay for one piece, nil takes it off. want: how many. craft: it's a material for the queue on the page Professions, not for a quest
-function TP.SetWare(name, copper, want, craft)
-  TP.me.wares[name], told[name], TP.me.noes[name] = copper and { most = copper, want = want, got = 0, craft = craft } or nil, nil, nil
+function TP.SetWare(name, copper, want, craft, refine)
+  TP.me.wares[name], told[name], TP.me.noes[name] = copper and { most = copper, want = want, got = 0, craft = craft, refine = refine } or nil, nil, nil
   Again()
 end
 

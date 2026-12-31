@@ -12,10 +12,10 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.5.13", nil
+BN.VERSION, BN.PUBLIC = "1.6.0", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "b35d72c7"
+BN.LIST = "c8789f2f"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
@@ -52,6 +52,9 @@ local DEFAULTS = {
   purselife = true,                     -- with what this life has brought so far
   purseartisan = false,                 -- and with Artisan Souls
   pursetorment = false,                 -- and with your Torment
+  pursesiege = false,                   -- and with the time until the next battle for Wintergrasp
+  siegecall = true,                     -- a question 15 minutes before one, see Siege.lua
+  siegemap = true,                      -- who signs one up for it, on the maps of the cities
   norun = false,                        -- Ebonhold's own small window with the Torment, ashes and shards is put away, see RunWindow.lua
   bullmark = true,                      -- a tiny green bull in all chats in front of what players with this addon write
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
@@ -60,8 +63,8 @@ local DEFAULTS = {
   typos = true,                         -- fixes them while you write in Moo Chat
   offline = "ask",                      -- a whisper to somebody who isn't online: "ask", "keep" it until he's back, or "never"
   echolook = "names",                   -- My Echoes as tiles with "names", or only "pictures"
-  ashweb = false,                       -- the ash tree opens with its whole web, not with its branches
-  ownash = true,                        -- own windows in the place of Ebonhold's: the ash tree, Echoes, prestige, looks
+  ashtab = "web",                       -- the skill tree opens with the tree as Ebonhold shows it, "soul" with its branches
+  ownash = true,                        -- own windows in the place of Ebonhold's: the skill tree, Echoes, prestige, looks
   ownechoes = true,
   ownprestige = true,
   ownanvil = true,
@@ -79,9 +82,14 @@ local DEFAULTS = {
   dustlow = 0,                          -- the same for that
   dusthigh = 0,
   dustask = true,                       -- after a fight the pointer asks for a click for the next piece
+  dustboe = true,                       -- the disenchant key keeps gear that binds when it's equipped, blue or better, see Dusting.lua
+  dustyours = true,                     -- and what has come by mail, from a vendor or in a trade
+  dusttomes = false,                    -- and it takes tomes of Echoes that you know
+  dustseen = false,                     -- you've seen what it does and said yes to it
   dustmost = 3,                         -- green 2, blue 3 or purple 4 at most
   saveyours = true,                     -- what comes by mail, from a vendor or in a trade isn't sold by itself, see Yours.lua
   savegood = true,                      -- gear that's better than yours, new V affixes and what the auction house pays a lot more for isn't sold
+  lowranks = false,                     -- the list of old gear shows affixes below rank V, too. They're only ever learned one by one.
   autosell = false,                     -- the vendor's list gets sold by itself, with a bar and a No
   sellfull = false,                     -- only when your bags are nearly full
   sellmany = 8,                         -- or as soon as so many things have come together
@@ -101,6 +109,10 @@ local DEFAULTS = {
   overshape = 1.92,                     -- how much wider than high it is
   overlock = false,                     -- nothing on it to move it or to change its size
   overnew = false,                      -- has the first look of it, which was too solid, been put away?
+  headings = true,                      -- the menu of the overview has its modules under headings, see Heads.lua
+  barheads = false,                     -- the small bar, too
+  head = "way",
+  askgoal = false,                      -- "What do you want to do today?" at the login, see PageGoals.lua
   overnodes = true,                     -- herbs, ore, chests and fishing pools on it, see Nodes.lua and OverNodes.lua
   overplaces = true,                    -- out in the world: where he leads you, portals, Gifts and Presents, waystones and the doors of dungeons, see OverPlaces.lua
   overdots = true,                      -- and the dots of the game's own minimap while that's gone
@@ -118,17 +130,20 @@ local DEFAULTS = {
   trackpace = "speed",                  -- so many seconds for each, or "speed": the more often the faster you move
   overset = true,                       -- the small window with the sliders for the map over the screen, see ViewOver.lua
   aimwhere = "level",                   -- where attacks take the nearest enemy by themselves: "off", "level" for dungeons below 80, "dungeons" or "all", see Aim.lua
+  aimhow = "near",                      -- "near" = the nearest enemy in front of you with every attack, "none" = only without a living target
   scanwhere = "level",                  -- where it looks out for bosses, see Spotter.lua
   reset = true,                         -- all instances are reset by itself once every boss of a dungeon is dead and you've left it
   -- Moo's Routes
   again = true,                         -- take a contract again until its tally is full
   board = true,                         -- the main switch for the call board: without it nothing is taken, turned in or given back by itself
+  localquests = false,                  -- by itself: everything that the call board has for the zone where you are, see Local.lua
   boardway = true,                      -- take and turn in what belongs to the route that's on
   taught = 0,                           -- how often the chat has said what was taken by itself, and where one switches that off
   claim = true,                         -- turn in whatever is done, also when nothing is on
   raids = true,                         -- take the daily and weekly contracts for a raid by itself, once you're in it
   dungeons = true,                      -- and those for dungeons
   other = false,                        -- and everything on the board's page "Other", wherever you are
+  levels = true,                        -- and those that only want you to reach a level, while Moovelong is on
   once = true,                          -- ask before the ones that work once for the whole account, like those for a Torment
   outgrown = 40,                        -- leave out contracts that pay less than this many percent because you're past their level
   forty = false,                        -- has the first number for that, 60, been put away?
@@ -141,6 +156,7 @@ local DEFAULTS = {
   meet = true,                          -- the tooltip of a player says when they have this addon, too
   quests = true,                        -- take and turn in the quests of the guide by itself
   find = true,                          -- join the random dungeon finder by itself when a contract is for a dungeon
+  possible = true,                      -- and a small window with what can come up at your level while it looks
   findlevel = true,                     -- on the Torment that you're on
   pause = 2,                            -- seconds before it leaves or joins a dungeon by itself
   northrend = true,                     -- contracts for dungeons in Northrend, with a warning
@@ -152,12 +168,14 @@ local DEFAULTS = {
   dalaran = "auto",                     -- Ctrl-T takes you to Dalaran. "auto": as long as that key does nothing else for you, "yes" or "no"
   -- Moo's Portals
   portalfit = true,                     -- only those in zones for your level
+  portalrich = false,                   -- only those where at least half of the horde are humanoids, see Hordes.lua
   portalzone = "all",                   -- or "here", only those of the zone that you're in, or the number of one zone
   portaltrip = false,                   -- teleport to the next one by itself when you've survived one
   portalmap = true,                     -- all open ones are on the world map
   -- By the Tomes
   ear = true,                           -- listen to what other players tell each other about their builds
   echoes = true,                        -- take the Echoes of the build that you follow
+  mooalone = true,                      -- with MooUI on the small bar and the purse aren't there, because its line at the bottom has all of that, see UiLine.lua
   elvframes = true,                     -- Torment and prestige on the frames of ElvUI, see Elv.lua
   picks = "show",                       -- while Echoes aren't taken for you: "show" says which one is best, "off" says nothing, see Picker.lua
   pickerwin = true,                     -- the picker's window comes up by itself when a choice is yours
@@ -197,13 +215,32 @@ local DEFAULTS = {
   chatown = false,                      -- the normal chat does without whispers
   chatgroups = true,                    -- guild, group, raid and world chat, too
   chatworld = true,                     -- the world chat is in the tab "Main", too, and not only in its own
+  chatgame = false,                     -- what the game and addons say is in "Main", too, and not only in the tab "Game"
   chatenter = true,                     -- Enter writes in here, in the talk that you had last
   nogryphons = true,                    -- the two at the ends of the game's action bar are hidden, see Gryphons.lua
   emojis = true,                        -- little taurens for :) ;) =P and the like, see Emojis.lua
   emojisgame = true,                    -- in the game's own chat, too
   chatall = false,                      -- talks with players who have this addon, too, go on by themselves with all characters of both, see People.lua
+  chatpeek = true,                      -- the last lines of Main stay above a talk with somebody
+  chatback = "stay",                    -- what becomes of a talk that you're in: "stay", "sent" = back to Main as soon as you've sent something, "time" = after some quiet minutes
+  chatquiet = 5,                        -- so many minutes
+  chatchoices = false,                  -- the choices below Moo Chat are unfolded
+  chatflash = true,                     -- tabs and names with something new light up
   chatonly = false,                     -- the game's own chat is hidden, this one takes its place
   -- Moo's Meter
+  quickroute = "bonus",                 -- see Quick.lua
+  quickbonus = 400,
+  quickashes = 0,
+  quickearly = false,
+  quickothers = true,
+  quickaccept = true,
+  quickprestige = false,
+  feed = false,                         -- the combat feed: a line for each skill with all that it has done in the last seconds, see Feed.lua
+  feedgot = true,                       -- and what hits and heals you, at its left
+  feedheals = true,                     -- and your own heals
+  feednames = false,                    -- with the names of the skills
+  feedmin = 0,                          -- only hits of at least so many thousands
+  feedsize = 100,                       -- how big it is, in percent
   meterbars = "auto",                   -- "auto" = in dungeons and raids, when there's no other meter, "on", or "off"
   metermode = "damage",                 -- what the bars show, see Meter.MODES
   meterfresh = true,                    -- the sum begins at zero in every new dungeon
@@ -236,13 +273,22 @@ local function Go()
 end
 
 local function Safe(run, ...)
-  task, many = run, select("#", ...)
+  local ok, problem
 
-  for index = 1, many do
-    hand[index] = (select(index, ...))
+  many = select("#", ...)
+
+  if many == 0 then
+    -- most of them, many times a second
+    ok, problem = xpcall(run, MooHerd and MooHerd.Catch or tostring)
+  else
+    task = run
+
+    for index = 1, many do
+      hand[index] = (select(index, ...))
+    end
+
+    ok, problem = xpcall(Go, MooHerd and MooHerd.Catch or tostring)
   end
-
-  local ok, problem = xpcall(Go, MooHerd and MooHerd.Catch or tostring)
 
   if not ok then
     Trouble(problem)
@@ -297,8 +343,47 @@ function BN.On(event, run)
   handlers[event][#handlers[event] + 1] = run
 end
 
--- in a raid hundreds of these come in a second, so they take the short way
+-- The combat log. In a raid hundreds of lines come in a second, so everybody only gets the kinds that he has asked for, by the short way: run(time, kind, from, name, flags, to, name, flags, ...).
+-- Without a kind he gets all of them.
 local LOG = "COMBAT_LOG_EVENT_UNFILTERED"
+local logs, every = {}, {}
+
+function BN.Log(run, ...)
+  if select("#", ...) == 0 then
+    every[#every + 1] = run
+  end
+
+  for index = 1, select("#", ...) do
+    local kind = select(index, ...)
+
+    logs[kind] = logs[kind] or {}
+    logs[kind][#logs[kind] + 1] = run
+  end
+
+  if not handlers[LOG] then
+    handlers[LOG] = {}
+    frame:RegisterEvent(LOG)
+  end
+end
+
+-- whoever has asked for all of them doesn't want any more. BN.Log brings him back.
+function BN.LogOff(run)
+  for index = #every, 1, -1 do
+    if every[index] == run then
+      table.remove(every, index)
+    end
+  end
+end
+
+local function Tell(list, ...)
+  for index = 1, #list do
+    local ok, problem = pcall(list[index], ...)
+
+    if not ok then
+      Trouble(problem)
+    end
+  end
+end
 
 -- Before the login there are no settings yet, and the game sends some events that early, like the one about the keys (a player's report about the Tradesman Panel). Only these two are meant then.
 local EARLY = { ADDON_LOADED = true, PLAYER_LOGIN = true }
@@ -307,12 +392,14 @@ frame:SetScript("OnEvent", function(_, event, ...)
   if not BN.opt and not EARLY[event] then
     return
   elseif event == LOG then
-    for _, run in ipairs(handlers[LOG]) do
-      local ok, problem = pcall(run, ...)
+    local _, kind = ...
 
-      if not ok then
-        Trouble(problem)
-      end
+    if logs[kind] then
+      Tell(logs[kind], ...)
+    end
+
+    if every[1] then
+      Tell(every, ...)
     end
 
     return
@@ -350,6 +437,11 @@ function BN.Every(seconds, run)
 end
 
 local dirty = false
+local due = {}                          -- the timers of one look whose time has come
+
+local function Earlier(one, other)
+  return one.at < other.at
+end
 
 frame:SetScript("OnUpdate", function(_, elapsed)
   since = since + elapsed
@@ -360,7 +452,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 
   since = 0
 
-  local now, due = GetTime(), nil
+  local now, count = GetTime(), 0
 
   for index = #timers, 1, -1 do
     local timer = timers[index]
@@ -369,18 +461,22 @@ frame:SetScript("OnUpdate", function(_, elapsed)
       table.remove(timers, index)
     elseif timer.at <= now then
       table.remove(timers, index)
-      due = due or {}
-      due[#due + 1] = timer
+      count = count + 1
+      due[count] = timer
     end
   end
 
-  if due then
-    table.sort(due, function(a, b) return a.at < b.at end)
+  if count > 1 then
+    table.sort(due, Earlier)
+  end
 
-    for _, timer in ipairs(due) do
-      if timer.run then
-        Safe(timer.run)
-      end
+  for index = 1, count do
+    local timer = due[index]
+
+    due[index] = nil
+
+    if timer.run then
+      Safe(timer.run)
     end
   end
 

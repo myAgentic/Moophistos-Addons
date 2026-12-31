@@ -13,8 +13,9 @@ local LIST, ROWS, ROW = 376, 12, 27     -- the list: how wide it is, how many ro
 local BOX = WIDE - LIST - 10            -- the box at the right
 local SHOE = 27                         -- the horseshoe among the simple icons: that's how one marks those that one likes
 local TABS = { { "mounts", "Mounts", 138 }, { "pets", "Companions", 138 }, { "prestige", "Prestige", 116 } }
-local WHICH = { { "mine", "Mine", 62 }, { "missing", "Missing", 72 }, { "all", "All", 46 } }
-local WAYS = { { "all", "All mounts" }, { "fly", "They fly" }, { "walk", "They run" } }
+local WHICH = { { "mine", "Mine", 50 }, { "missing", "Missing", 60 }, { "all", "All", 36 } }
+local WAYS = { { "fly", "Flying", 56 }, { "walk", "Ground", 56 } }
+local SKY, GROUND = "|cff7fc4f0", "|cffc9a877" -- the colors for one that flies, and for one that only runs
 
 local tab = "mounts"
 local which, way, words = { mounts = "mine", pets = "mine" }, "all", ""
@@ -109,7 +110,13 @@ local function Build(frame)
   local herd = part.herd
 
   part.which = UI.Choice(herd, 0, 0, WHICH, function() return which[tab] end, function(value) which[tab] = value end, 22)
-  part.ways = UI.Drop(herd, 190, 0, 92, WAYS, function() return way end, function(value) way = value end, 22)
+  -- a second click on the same one shows both again
+  part.ways = UI.Choice(herd, 164, 0, WAYS, function() return way end, function(value) way = way ~= value and value or "all" end, 22)
+
+  for index, button in ipairs(part.ways.buttons) do
+    UI.Tip(button, index == 1 and "Only those that fly" or "Only those that run", "\"Any mount\" takes one of them, too. A second click shows all of them again.")
+  end
+
   part.search = UI.Input(herd, 290, 0, 86, 30, "Search", function(text) words = text BN.Changed() end)
   part.list = UI.List(herd, 0, -28, LIST, ROWS, ROW, function(row)
     row.icon = UI.Icon(row, 5, -3, 21)
@@ -139,7 +146,10 @@ local function Build(frame)
     row.icon:SetAlpha(item.index and 1 or 0.6)
     BN.Verbatim(row.name, item.name)
     row.name:SetTextColor(item.index and 1 or 0.6, item.index and 0.95 or 0.56, item.index and 0.88 or 0.62)
-    row.state:SetText(item.on and UI.GREEN .. BN.Tongue(item.kind == "mounts" and "you're on it" or "with you") .. "|r" or not item.index and UI.GREY .. BN.Tongue("not yours yet") .. "|r" or "")
+    local flies = item.kind == "mounts" and Stable.Airs(item)
+
+    row.state:SetText(item.on and UI.GREEN .. BN.Tongue(item.kind == "mounts" and "you're on it" or "with you") .. "|r" or item.kind == "mounts" and (not item.index and UI.GREY or flies and SKY or GROUND)
+      .. BN.Tongue(flies and "flies" or "ground") .. "|r" or not item.index and UI.GREY .. BN.Tongue("not yours yet") .. "|r" or "")
     UI.Show(row.like, item.index)
     row.like.art:SetVertexColor(like and 1 or 0.42, like and 0.78 or 0.36, like and 0.3 or 0.44)
   end, function(item, button)
@@ -157,13 +167,16 @@ local function Build(frame)
     if Pets() then
       Stable.Pet()
     else
-      Stable.Ride()
+      Stable.Ride(way ~= "all" and way or nil)
     end
   end, "main", 28)
-  UI.Tip(part.random, function() return Pets() and "Any companion" or "Any mount" end, "One of those with a horseshoe, or any of yours when none has one. Where you can fly it's one that flies.")
+  UI.Tip(part.random, function() return Pets() and "Any companion" or "Any mount" end, function()
+    return Pets() and "One of those with a horseshoe, or any of yours when none has one." or way == "all" and "One of those with a horseshoe, or any of yours when none has one. Where you can fly it's always one that "
+      .. "flies, and everywhere else one that runs." or way == "fly" and "Only one that flies, because that's what you've picked above." or "Only one that runs, because that's what you've picked above."
+  end)
   part.macro = UI.Button(herd, "As a macro", 178, y, 100, function() Stable.Macro(tab) end, "plain", 28)
   UI.Tip(part.macro, "As a macro", function()
-    return BN.Speak("Puts it on your cursor: drop it on an action bar. %s does the same.", Pets() and "/bull pet" or "/bull mount")
+    return BN.Speak("Puts it on your cursor: drop it on an action bar. %s does the same.", Pets() and "/bull pet" or "/bull mount") .. (Pets() and "" or " " .. BN.Tongue("Where you can fly it's always one that flies."))
   end)
   part.count = UI.Line(herd, "GameFontHighlightSmall", 286, y - 9, 90, "RIGHT")
   part.count:SetTextColor(0.72, 0.67, 0.74)
@@ -174,6 +187,7 @@ local function Build(frame)
 
   part.box = box
   part.model = Model(box, 6, -6, BOX - 12, 168)
+  part.wing = UI.Line(box, "GameFontHighlightSmall", 12, -10, BOX - 24)
   part.icon = UI.Icon(box, 12, -178, 26)
   part.name = UI.Label(box, "GameFontNormal", 46, -184, BOX - 58)
   part.name:SetTextColor(1, 0.83, 0.45)
@@ -210,6 +224,11 @@ local function Refresh()
   UI.Show(part.theirs, tab ~= "prestige")
 
   if tab == "prestige" then
+    -- it can be in Moo's Goals meanwhile, and comes back when that one is closed
+    if not BN.Prestige.In(part.prestige) and not (BN.PageOpen("goals") and BN.Today.Side() == "prestige") then
+      BN.Prestige.Show(part.prestige)
+    end
+
     BN.Prestige.Refresh()
     return
   end
@@ -219,7 +238,7 @@ local function Refresh()
 
   part.which:Refresh()
   part.ways:Refresh()
-  UI.Show(part.ways, not Pets())
+  part.ways:Show(not Pets())
   part.list.selected = one
   part.list:Set(list, words ~= "" and "Nothing has these words." or EMPTY[which[tab]][tab])
   part.count:SetText(BN.Speak("%d shown", #list))
@@ -236,6 +255,8 @@ local function Refresh()
     part.name:SetText("")
   end
 
+  part.wing:SetText(one and not Pets() and (Stable.Grounded(one) and UI.EMBER .. BN.Tongue("Doesn't fly on this continent") or Stable.Airs(one) and SKY .. BN.Tongue(one.walks and "Flies, and runs where one can't" or "Flies")
+    or GROUND .. BN.Tongue("Ground mount")) .. "|r" or "")
   part.icon:SetTexture(one and one.icon)
   part.source:SetText(one and (one.source or one.about) or "")
   part.about:SetText(one and one.source and one.about or "")
@@ -267,7 +288,7 @@ function BN.SeekStable(kind, name)
 end
 
 BN.Page({ name = "stable", title = "Moo's Stable", plain = "mounts, pets, prestige", moo = 18, hat = "stable", big = { WIDE + 28, HIGH + 58 },
-  tip = "Your mounts and companions with a picture of each, where the missing ones come from, one button for any of those that you like, and your prestige.", build = Build, refresh = Refresh,
+  tip = "Your mounts and companions with a picture of each, where the missing ones come from, one button for any of those that you like, and your prestige.", build = Build, refresh = Refresh, at = function() return tab end,
   show = function(more)
     tab = (more == "mounts" or more == "pets" or more == "prestige") and more or part.opened and tab or BN.opt.stabletab or "mounts"
     part.opened = true
@@ -278,7 +299,7 @@ BN.Page({ name = "stable", title = "Moo's Stable", plain = "mounts, pets, presti
   end,
   parts = function()
     local herd = tab ~= "prestige"
-    local parts = { tabs = part.tabs and part.tabs.buttons, list = herd and part.list or nil, which = herd and part.which and part.which.buttons or nil, box = herd and part.box or nil, random = herd and
+    local parts = { tabs = part.tabs and part.tabs.buttons, list = herd and part.list or nil, which = herd and part.which and part.which.buttons or nil, ways = herd and not Pets() and part.ways and part.ways.buttons or nil, box = herd and part.box or nil, random = herd and
       part.random and { part.random, part.macro } or nil, along = Pets() and part.along or nil, like = herd and part.list and part.list.rows[1] and part.list.rows[1].like or nil }
 
     return herd and parts or setmetatable(parts, { __index = BN.Prestige.Parts() })

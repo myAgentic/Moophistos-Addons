@@ -9,7 +9,6 @@ local format = string.format
 
 local COLORS = { [0] = "|cffa8a2ae", [1] = "|cffffffff", [2] = "|cff3fe03f", [3] = "|cff4fa3ff", [4] = "|cffc27bff", [5] = "|cffff9a33", [6] = "|cffe6cc80", [7] = "|cffe6cc80" }
 local HIGH = 20
-local lower = false                     -- whether gear with ranks below V is on the list. Nobody is ever asked to learn those.
 local chosen                            -- the piece that somebody has picked: its link and place
 local ATONCE = 8                        -- so many pieces are destroyed with one yes, because so many names fit into the question
 
@@ -88,7 +87,7 @@ function BN.LearnView(frame, w, _, rows)
     row.you:SetText(item.word)
     row.worth:SetText(item.worth and BN.Money(item.worth) or UI.GREY .. "?|r")
   end, function(item) chosen = { item.link, item.bag, item.slot } end)
-  view.lower = UI.Tick(view, "Show ranks I to IV, too", w - 212, -9, 200, function(on) lower = on end)
+  view.lower = UI.Tick(view, "Show ranks I to IV, too", w - 212, -9, 200, function(on) BN.opt.lowranks = on end)
   UI.Tip(view.lower, "Show ranks I to IV, too", "Learning destroys the gear, so only rank V is worth it. If you want a lower one anyway, pick it yourself and press \"Learn this one\".")
   view.note = UI.Label(view, "GameFontHighlightSmall", 12, foot - 8, w - 312)
   view.note:SetTextColor(0.72, 0.67, 0.74)
@@ -102,7 +101,7 @@ function BN.LearnView(frame, w, _, rows)
     .. "Lower ranks are never in it, and what's in one of the game's equipment sets stays.")
 
   function view:Refresh()
-    local list, hidden = {}, 0
+    local list, hidden, lower = {}, 0, BN.opt.lowranks
     local can, busy = Belt.CanSalvage(), Belt.Learning()
     local fresh, here, count = {}, nil, 0
     local sets = Outfits()

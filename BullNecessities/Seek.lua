@@ -33,13 +33,14 @@ end
 
 -- What people say, and what it's called here. A word of theirs also counts as each of those.
 local ALSO = {
-  ah = "auction", auctions = "auction", bank = "piggy", warband = "piggy", guildbank = "bank", lockouts = "raid", lockout = "raid timer", cooldown = "timer", dps = "meter", damage = "meter", recount = "meter",
+  wintergrasp = "siege", wg = "siege wintergrasp", pvp = "siege wintergrasp", battle = "siege wintergrasp",
+  today = "goals", goal = "goals", progression = "goals", requirement = "ready", requirements = "ready", readiness = "ready", strong = "ready stronger", ah = "auction", auctions = "auction", bank = "piggy", warband = "piggy", guildbank = "bank", lockouts = "raid", lockout = "raid timer", cooldown = "timer", dps = "meter", damage = "meter", recount = "meter",
   details = "meter", skada = "meter", whisper = "chat", pm = "chat", wim = "chat", mount = "mounts", horse = "mounts", pet = "companions", pets = "companions", collection = "mounts companions",
   collections = "mounts companions", achievement = "medals", achievements = "medals", transmog = "looks", mog = "looks", leveling = "moovelong level", levelling = "moovelong level", level = "moovelong",
   quest = "contract", quests = "contract", callboard = "board contract", board = "contract", reroll = "roll", rerolling = "roll", swap = "orbs", orb = "orbs", talent = "talents", spec = "talents", glyph = "glyphs",
   enchant = "affix", anvil = "affix", ash = "ashes", shard = "shards", respec = "talents", junk = "vendor", sell = "vendor auction", disenchant = "dust", delete = "delete", arrow = "pointer", minimap = "map",
   dungeon = "dungeons", raids = "raid", raid = "raids", instance = "instances", reset = "instances", farm = "farm", casino = "cowsino", gamble = "cowsino", poker = "cowsino", ["break"] = "stop", off = "stop",
-  addon = "module", ui = "windows elvui", bars = "bar", die = "death", dead = "death", died = "death", stone = "waystone", teleport = "waystone", tp = "waystone", travel = "waystone", waypoint = "waystone",
+  addon = "module", ui = "mooui windows elvui", interface = "mooui windows elvui", layout = "mooui", layouts = "mooui", frames = "mooui", unitframes = "mooui", castbar = "mooui", procs = "mooui", gryphons = "mooui", dragonui = "mooui", bars = "bar", die = "death", dead = "death", died = "death", stone = "waystone", teleport = "waystone", tp = "waystone", travel = "waystone", waypoint = "waystone",
   tome = "tomes", money = "gold", craft = "professions", profession = "professions", same = "lives", last = "lives", previous = "lives", past = "lives", history = "lives", life = "lives", old = "lives",
   copy = "copy chat", paste = "paste chat", bags = "bag", inventory = "bag", backpack = "bag", slots = "bag", smithing = "blacksmithing professions", trainer = "learn profession", herbs = "herbalism nodes", herb = "nodes", ore = "mining nodes", mining = "ore", node = "nodes herbs", vein = "ore nodes", tracking = "track nodes", gather = "nodes", gathering = "nodes", castsequence = "macro",
   sequence = "macro", macros = "macro", rotation = "skills macro", leather = "skinning", fish = "fishing",
@@ -50,7 +51,7 @@ for word, too in gmatch("kugel:orbs kugeln:orbs orbe:orbs orbes:orbs asche:ashes
   .. "monture:mounts montures:mounts montura:mounts monturas:mounts begleiter:companions compagnon:companions mascota:companions mascotas:companions tod:death sterben:death tot:death mort:death mourir:death "
   .. "muerte:death morir:death bank:piggy banque:piggy banco:piggy post:mail briefkasten:mail courrier:mail correo:mail verlies:dungeons donjon:dungeons donjons:dungeons mazmorra:dungeons mazmorras:dungeons "
   .. "schlachtzug:raid schlachtzüge:raid banda:raid affixe:affix affixes:affix afijo:affix afijos:affix einstellung:settings einstellungen:settings réglages:settings options:settings ajustes:settings opciones:settings "
-  .. "stufe:level leveln:level niveau:level nivel:level talente:talents talent:talents talentos:talents gilde:guild guilde:guild hermandad:guild karte:map carte:map mapa:map beruf:professions berufe:professions "
+  .. "oberfläche:mooui interfaz:mooui stufe:level leveln:level niveau:level nivel:level talente:talents talent:talents talentos:talents gilde:guild guilde:guild hermandad:guild karte:map carte:map mapa:map beruf:professions berufe:professions "
   .. "métier:professions métiers:professions profesión:professions profesiones:professions verkaufen:sell vendre:sell vender:sell kaufen:buy acheter:buy comprar:buy portale:portal portail:portal portails:portal "
   .. "portales:portal sperren:lock verrouiller:lock bloquear:lock vertrag:contract verträge:contract contrat:contract contrats:contract contrato:contract contratos:contract erfolge:medals logros:medals "
   .. "schaden:meter dégâts:meter daño:meter gold:gold or:gold oro:gold tomes:tomes tomos:tomes tomo:tomes glyphen:glyphs glyphes:glyphs glifos:glyphs", "([^%s:]+):(%S+)") do
@@ -112,7 +113,7 @@ local function Fixed()
   fixed, speaks = list, BN.opt.language
 
   for _, page in ipairs(BN.AllPages()) do
-    Add(list, "page", page.title .. (page.second and " " .. page.second or ""), page.tip, function() BN.OpenPage(page.name) end, "Open it", { moo = page.moo, page = page.name, extra = page.plain })
+    Add(list, "page", page.title .. (page.second and " " .. page.second or ""), page.tip, function() BN.OpenPage(BN.Modules.Door(page)) end, "Open it", { moo = page.moo, page = page.name, extra = page.plain })
   end
 
   for _, one in ipairs(BN.MOREWINDOWS) do
@@ -121,6 +122,16 @@ local function Fixed()
     end
   end
 
+  Add(list, "page", "Wintergrasp", "When the next battle begins, whether you can sign up, and who does that where.", function() BN.OpenPage("siege") end, "Open it",
+    { icon = BN.Siege.SIGN, extra = "siege wg pvp battle queue" })
+  Add(list, "page", "Skill tree calculator", "What any number of ranks costs, like ten more of Endless Harvest, and how many Soul Shards that takes before you prestige.", function() BN.ShowCalc() end, "Open it",
+    { icon = "Interface\\Icons\\INV_Misc_Note_02", extra = "calculator calculate cost costs price ranks levels points shards essence ashes prestige endless harvest how much many need" })
+  Add(list, "page", "Pick up local quests", "Everything that the call board has for the zone where you are, with one click, a key or a macro, or by itself in every zone.", function() BN.OpenPage("routes") end, "Open it",
+    { moo = 1, extra = "pickup accept take all contracts board zone quest quests" })
+  Add(list, "page", "Disenchant with one key", "Each press does the next thing in your bags. The list says what goes, what stays, and why.", function() BN.Dusting.Open() end, "Open it",
+    { icon = "Interface\\Icons\\INV_Enchant_Disenchant", extra = "dust shard shards enchanting chain macro key salvage" })
+  Add(list, "page", "Combat feed", "One line for each skill, dot and proc, with all that it has done in the last seconds, instead of a screen full of numbers.", function() BN.OpenPage("meter", "feed") end, "Open it",
+    { icon = "Interface\\Icons\\Ability_MeleeDamage", extra = "damage list floating combat text scrolling numbers feed" })
   Add(list, "page", "Mounts and companions", "Your collections, with a picture of each mount and companion, where the missing ones come from, and one button for any of those that you like.", function()
     BN.OpenPage("stable", "mounts")
   end, "Open it", { icon = "Interface\\Icons\\Ability_Mount_RidingHorse", extra = "collection collections mount pet pets ride" })
@@ -156,11 +167,14 @@ local function Fixed()
   end
 
   for _, one in ipairs(BN.Settings()) do
-    Add(list, "set", one.words, one.tip, function() BN.PointSetting(one.view, one.option) end, "Show me the setting", { option = one.option, icon = "Interface\\Icons\\INV_Misc_Gear_01" })
+    Add(list, "set", one.words, one.tip, function() BN.PointSetting(one.view, one.option) end, "Show me the setting", { option = one.option, view = one.view, head = one.head, icon = "Interface\\Icons\\INV_Misc_Gear_01" })
   end
 
   return list
 end
+
+-- what everybody has, whichever character it is
+Seek.Always = Fixed
 
 -- what's different for each character, and what there are hundreds of
 local function Living(list)

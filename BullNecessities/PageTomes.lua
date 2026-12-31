@@ -5,13 +5,14 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Grades, Share, Talents = BN.UI, BN.Echoes, BN.Grades, BN.Share, BN.Talents
-local floor = math.floor
+local floor, max, min = math.floor, math.max, math.min
 local format, find, lower, gsub, match = string.format, string.find, string.lower, string.gsub, string.match
 
 local SIDE, MAIN = 190, 452
 local LEFT = SIDE + 10                  -- where the right part begins
 local ROWS, HIGH = 9, 22
-local COUNTS = { 0, 1, 2, 3, 5, 10, 20 }
+local LOCK = 203                        -- where the padlock of an Echo is while you change a build
+local MOST = 80                         -- so often an Echo can be asked for, that's what fits into the code of a build
 local LOOKING = 30                      -- seconds for others to answer
 
 local page = { name = "tomes", title = "By the Tomes", plain = "builds, Echoes", moo = 3, hat = "HatTomes", tip =
@@ -35,7 +36,7 @@ local browsing = false                  -- while you edit: does it show what you
 local words = ""                        -- what you've typed to add something
 local askedAt = -LOOKING                -- when we've asked for the builds of others
 
-page.running = function() return BN.opt.echoes and BN.Build() ~= nil end
+page.running = function() return BN.MyOwn.Takes() and BN.Build() ~= nil end
 page.has = function() return Echoes.OrbWords() end
 
 -- the hidden channel stays open while somebody looks at the builds of others
@@ -131,7 +132,7 @@ end
 
 -- what following a build means, right after the click on it
 local function SayFollowing()
-  BN.Say(not BN.opt.echoes and "The pointer says which Echoes of \"%s\" to pick." or BN.opt.ask and "When you level up I pick the Echoes of \"%s\". Each one waits for your click." or
+  BN.Say(not BN.MyOwn.Takes() and "The pointer says which Echoes of \"%s\" to pick." or BN.opt.ask and "When you level up I pick the Echoes of \"%s\". Each one waits for your click." or
     BN.opt.grace > 0 and "When you level up I take the Echoes of \"%s\" for you, the highest on its list first. You see each one %d seconds before, with a No." or
     "When you level up I take the Echoes of \"%s\" for you at once, the highest on its list first. The chat says which one, and why.", BN.Build().name, BN.opt.grace)
 end
@@ -177,18 +178,36 @@ local function Import()
     end)
 end
 
--- three small signs at the end of a row: up, down and away
-local function Movers(row, right, list)
+-- Three small signs at the end of a row: up, down and away. They only show on the line under the mouse, and the last one keeps away from the others, because it takes something out.
+local SIGN, APART = 20, 12              -- how large they are, and how far away the last one is
+local under                             -- the row under the mouse
+local gone                              -- what was taken out last: { build, list, what, place, name }
+
+local function Signs(row)
+  for index, button in ipairs(row.movers) do
+    UI.Show(button, row.moves and under == row and (index == 3 or row.moves ~= "out"))
+  end
+end
+
+-- on: true for all three, "out" for only the last one, and false for none
+local function Moving(row, on)
+  row.moves = on
+  Signs(row)
+end
+
+-- apart: less room between them, where there's little
+local function Movers(row, right, list, apart)
   row.movers = {}
 
-  for index, one in ipairs({ { "Up", -1 }, { "Down", 1 }, { "Cross", 0 } }) do
+  for index, one in ipairs({ { "Up", -1, "One up", "Shift-click: all the way to the top. Or take the whole line with the mouse and pull it to where you want it." },
+    { "Down", 1, "One down", "Shift-click: all the way to the bottom. Or take the whole line with the mouse and pull it to where you want it." }, { "Cross", 0, "Take it out", "This build doesn't want it any more. A click on the line below the list puts it back." } }) do
     local button = CreateFrame("Button", nil, row)
 
-    button:SetPoint("TOPRIGHT", -right + (index - 3) * 17, -4)
-    button:SetWidth(15)
-    button:SetHeight(15)
+    button:SetPoint("TOPRIGHT", -right - (index < 3 and SIGN + (apart or APART) + (2 - index) * (SIGN + 2) or 0), -1)
+    button:SetWidth(SIGN)
+    button:SetHeight(SIGN)
 
-    local art = UI.Art(button, one[1], 2, -2, 11, 11, "OVERLAY")
+    local art = UI.Art(button, one[1], 4, -4, SIGN - 8, SIGN - 8, "OVERLAY")
 
     art:SetVertexColor(0.78, 0.7, 0.8)
 
@@ -200,18 +219,67 @@ local function Movers(row, right, list)
       local build = Shown()
 
       if row.item and build then
-        BN.Move(list(build, row.item), row.item.place, one[2])
+        local all = list(build, row.item)
+
+        if one[2] == 0 then
+          gone = { build = build, list = all, what = all[row.item.place], place = row.item.place, name = row.item.name }
+        end
+
+        if one[2] ~= 0 and IsShiftKeyDown() then
+          BN.MoveTo(all, row.item.place, one[2] < 0 and 1 or #all)
+        else
+          BN.Move(all, row.item.place, one[2])
+        end
+
         BN.Touch(build)
       end
     end)
+    UI.Tip(button, one[3], one[4])
+    button:Hide()
     row.movers[index] = button
   end
 end
 
-local function Moving(row, on)
-  for _, button in ipairs(row.movers) do
-    UI.Show(button, on)
+-- the rows of a list know when the mouse is on them
+local function Watch(list)
+  local before = list.onRow
+
+  local function Hook(row)
+    row:HookScript("OnEnter", function(self)
+      local last = under
+
+      under = self
+
+      if last and last ~= self and last.movers then
+        Signs(last)
+      end
+
+      Signs(self)
+    end)
   end
+
+  for _, row in ipairs(list.rows) do
+    Hook(row)
+  end
+
+  function list.onRow(row)
+    if before then
+      before(row)
+    end
+
+    Hook(row)
+  end
+end
+
+-- what was taken out last goes back to where it was
+local function PutBack()
+  if gone and gone.build == Shown() then
+    table.insert(gone.list, min(gone.place, #gone.list + 1), gone.what)
+    BN.Touch(gone.build)
+  end
+
+  gone = nil
+  BN.Changed()
 end
 
 -- Left: the builds
@@ -369,11 +437,21 @@ local function DropTheirs(one)
   end
 end
 
+-- the line for somebody who wants to pick everything himself, in both lists
+local function OwnLine()
+  return { own = true, name = "Make your own build", class = BN.class, key = "myown", text = "you pick, I explain", tipTitle = "Make your own build", tip = "Nothing is picked, rolled or spent for you. As soon as "
+    .. "the three cards come up I tell you about each one: who takes it, what it goes with, and what it's good for. What you take is written down, and in your next life I can pick it for you.",
+    run = function() BN.MyOwn.Ask() end }
+end
+
 local function Mine()
   local list, off = {}, BN.Under(BN.me, "offlist")
 
+  list[1] = classes ~= "off" and not BN.MyOwn.On() and OwnLine() or nil
+
   for _, build in ipairs(classes ~= "off" and BN.Builds() or {}) do
-    list[#list + 1] = (classes == "all" or build.class == BN.class) and { name = build.name, class = build.class, text = format("%s, %s%s", BN.CLASSES[build.class], lower(BN.Goal(build.goal)[2]), build.shared and
+    list[#list + 1] = (classes == "all" or build.class == BN.class) and { name = build.name, class = build.class, text = build == BN.MyOwn.Build() and BN.Speak("in the making, %s", BN.Tongue(BN.Plural(#build.echoes, "Echo",
+      "Echoes"))) or format("%s, %s%s", BN.CLASSES[build.class], lower(BN.Goal(build.goal)[2]), build.shared and
       ", shared" or ""), on = build == BN.Build(), key = build, run = function() Pick(build) end, drop = function() DropOwn(build) end } or nil
   end
 
@@ -485,6 +563,10 @@ local function Others()
     table.insert(list, 2, { own = true, name = "Farm alt", class = Whose(), key = "farmalt", text = "Lifeburn first, no tomes", tipTitle = "Farm alt", tip = "For a hero that farms, one for each class: many "
       .. "small creatures quickly, and quickly on to the next ones. Lifeburn comes first and is locked by itself, and none of its Echoes needs a tome. So it works from level 1 on.",
       run = function() LookAt((BN.Know.Make(Whose(), nil, nil, true)), "farmalt") end })
+
+    if Whose() == BN.class and not BN.MyOwn.On() then
+      table.insert(list, 3, OwnLine())
+    end
   end
 
   return list
@@ -518,7 +600,8 @@ local function Sides(build)
   part.builds:Set(list, where == "mine" and "No build yet.\n\nLook at \"Others\", or make one below." or
     wanted ~= "" and "None of these builds has that. Look at another class, or for something else." or "None from there for this class.\n\nMore are on project-ebonhold.com/builds: copy the in-game code there, and paste it below.")
 
-  return #list
+  -- how many builds there are, without the line that makes one
+  return #list - (list[1] and list[1].own and 1 or 0)
 end
 
 -- Right: the parts of a build
@@ -535,7 +618,8 @@ local MAIN_ONES = 6                     -- as many as there can be places for th
 local function Padlock(row, x)
   local lock = CreateFrame("Button", nil, row)
 
-  lock:SetPoint("TOPLEFT", x, -4)
+  lock.y = -4
+  lock:SetPoint("TOPLEFT", x, lock.y)
   lock:SetWidth(15)
   lock:SetHeight(15)
   lock.art = UI.Art(lock, "Lock", 1, -1, 13, 13, "OVERLAY")
@@ -609,6 +693,70 @@ local function Riser(row, x)
   row.rise = rise
 end
 
+-- how often a build wants an Echo: 0 is as often as you can get it
+local function Count(wish, count)
+  local build, mine = Shown()
+
+  if build and mine and wish then
+    wish.n = max(0, min(MOST, count))
+    BN.Touch(build)
+  end
+end
+
+-- One box to type a number into, for whatever line somebody clicks. It lies on the number there.
+local typing                            -- the wish that it's for
+
+local function Typed()
+  local wish = typing
+
+  if wish then
+    typing = nil
+    part.number:Hide()
+    Count(wish, tonumber(part.number:GetText()) or 0)
+  end
+end
+
+local function Type(row)
+  local wish = row.item and row.item.wish
+
+  if not wish then
+    return
+  elseif not part.number then
+    part.number = UI.Input(row, 0, 0, 52, 2, "all", nil, Typed)
+    part.number:SetHeight(16)
+    part.number:SetNumeric(true)
+    UI.Fill(part.number, 0.03, 0.02, 0.05, 1)       -- the number that was there before doesn't shine through
+    part.number:SetScript("OnEditFocusLost", Typed)
+    part.number:SetScript("OnEscapePressed", function(self)
+      typing = nil
+      self:Hide()
+    end)
+    -- on to the next line
+    part.number:SetScript("OnTabPressed", function(self)
+      local place = self.place + (IsShiftKeyDown() and -1 or 1)
+
+      Typed()
+
+      for _, other in ipairs(part.echoes.rows) do
+        if other:IsVisible() and other.item and other.item.wish and other.item.place == place then
+          return Type(other)
+        end
+      end
+    end)
+  end
+
+  typing = nil
+  MooSize.Under(part.number, row)
+  MooSize.Lift(part.number, row.count:GetFrameLevel() + 3)
+  part.number:ClearAllPoints()
+  part.number:SetPoint("TOPLEFT", row.count, "TOPLEFT")
+  part.number:Write((wish.n or 0) > 0 and tostring(wish.n) or "")
+  part.number:Show()
+  part.number:SetFocus()
+  part.number:HighlightText()
+  part.number.place, typing = row.item.place, wish
+end
+
 local function EchoRow(row)
   row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
   row.place:SetTextColor(0.6, 0.55, 0.62)
@@ -618,24 +766,31 @@ local function EchoRow(row)
   Riser(row, 235)
   -- while you read it, and while you change it
   row.want = UI.Line(row, "GameFontHighlightSmall", 300, -5, 126, "RIGHT")
-  row.have = UI.Line(row, "GameFontHighlightSmall", 234, -5, 64, "RIGHT")
-  row.count = UI.Button(row, "", 308, -3, 54, function()
-    local build, mine = Shown()
+  row.have = UI.Line(row, "GameFontHighlightSmall", 226, -5, 56, "RIGHT")
+  row.count = UI.Button(row, "", 288, -3, 52, function(_, which)
     local wish = row.item and row.item.wish
 
-    if build and mine and wish then
-      local at = 1
-
-      for index, count in ipairs(COUNTS) do
-        at = (wish.n or 0) == count and index or at
-      end
-
-      wish.n = COUNTS[at % #COUNTS + 1]
-      BN.Touch(build)
+    if not wish then
+      return
+    elseif which == "RightButton" then
+      Count(wish, 0)
+    elseif IsShiftKeyDown() then
+      Count(wish, (wish.n or 0) + 1)
+    elseif IsControlKeyDown() then
+      Count(wish, (wish.n or 0) - 1)
+    else
+      Type(row)
     end
   end, "quiet", 16)
-  UI.Tip(row.count, "How many you want", "Click to change it. \"all\" takes as many as you can get.")
-  Movers(row, 16, function(build, item) return item.never and build.never or build.echoes end)
+  row.count:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  UI.Tip(row.count, "How many you want", function()
+    local wish = row.item and row.item.wish
+    local echo = wish and Echoes.Echo(wish.g, (Shown() or {}).class)
+
+    return BN.Tongue("Click and type a number from 1 to 80. Tab goes to the next line. Shift-click is one more, Ctrl-click one less, and a right-click is \"all\": as many as you can get.") ..
+      (echo and echo.stacks and "\n\n" .. BN.Speak(echo.stacks == 1 and "This one comes once at the most." or "This one comes up to %d times, so more than that changes nothing.", echo.stacks) or "")
+  end)
+  Movers(row, 6, function(build, item) return item.never and build.never or build.echoes end)
 end
 
 -- how many you have of an Echo that comes in several qualities: "3 + 1", each number in the color of its quality. nil for any other.
@@ -708,9 +863,7 @@ local function DrawEcho(row, item)
     UI.Show(row.lock, false)
     UI.Show(row.rise, false)
 
-    for _, mover in ipairs(row.movers) do
-      UI.Show(mover, false)
-    end
+    Moving(row, false)
 
     return
   end
@@ -732,14 +885,25 @@ local function DrawEcho(row, item)
     row.want:SetText(UI.GREY .. item.lost .. "|r")
     UI.Show(row.want, true)
 
-    for _, part_ in ipairs({ row.have, row.count, row.lock, row.rise, row.movers[1], row.movers[2], row.movers[3] }) do
+    for _, part_ in ipairs({ row.have, row.count, row.lock, row.rise }) do
       UI.Show(part_, false)
     end
+
+    Moving(row, false)
 
     return
   end
 
   local change = editing and not item.never
+
+  -- the columns have names while you change them, and those need some room
+  if row.edits ~= editing then
+    row.edits = editing
+    row.name:SetWidth(editing and 146 or 166)
+    row.lock:ClearAllPoints()
+    row.lock:SetPoint("TOPLEFT", editing and LOCK or 217, row.lock.y)
+  end
+
   local gold = change and item.wish.k or not editing and item.kept
 
   UI.Show(row.lock, change or not editing and (item.kept or item.main))
@@ -755,14 +919,12 @@ local function DrawEcho(row, item)
   row.icon:SetTexture(item.icon)
   row.name:SetText(item.never and UI.EMBER .. "Never: |r" .. UI.GREY .. item.name .. "|r" or Echoes.Color(item.name, item.quality))
   row.want:SetText(item.never and "" or State(item))
-  row.have:SetText(item.never and "" or (item.have or 0) > 0 and UI.WHITE .. "have " .. item.have .. "|r" or item.locked and UI.GREY .. "no tome|r" or UI.EMBER .. "missing|r")
+  row.have:SetText(item.never and "" or (item.have or 0) > 0 and UI.WHITE .. item.have .. "|r" or item.locked and UI.GREY .. "no tome|r" or UI.EMBER .. "missing|r")
   UI.Show(row.want, not editing)
   UI.Show(row.have, editing)
   UI.Show(row.count, change)
   row.count:Words(item.wish and (item.wish.n or 0) > 0 and tostring(item.wish.n) or "all")
-  UI.Show(row.movers[1], change)
-  UI.Show(row.movers[2], change)
-  UI.Show(row.movers[3], editing)
+  Moving(row, change and true or editing and "out")
 end
 
 -- What this life has lost, below everything else: Echoes that were banished, and those that orbs have taken away. One line at the top says how many, and a click on it goes there.
@@ -1251,6 +1413,29 @@ local function BuildLists(frame)
       part.echoes:To(item.jump)
     end
   end)
+  -- take a line and put it somewhere else
+  UI.Sortable(part.echoes, function(item) return editing and item.wish and item.place or nil end, function(from, to)
+    BN.MoveTo(Shown().echoes, from, to)
+    BN.Touch((Shown()))
+  end)
+  Watch(part.echoes)
+
+  -- what the columns are, while you change them
+  local names = CreateFrame("Frame", nil, box)
+
+  names:SetPoint("TOPLEFT", 1, -2)
+  names:SetWidth(MAIN - 2)
+  names:SetHeight(HIGH)
+  UI.Fill(names, 1, 0.9, 1, 0.05)
+  part.names = names
+
+  for _, one in ipairs({ { "Echo", 49, 100 }, { "Next life", LOCK - 24, 64, "CENTER" }, { "You have", 226, 56, "RIGHT" }, { "You want", 284, 60, "CENTER" } }) do
+    local label = UI.Line(names, "GameFontHighlightSmall", one[2], -5, one[3], one[4])
+
+    label:SetText(one[1])
+    label:SetTextColor(0.7, 0.64, 0.72)
+  end
+
   part.affixes = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
     row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
     row.place:SetTextColor(0.6, 0.55, 0.62)
@@ -1305,6 +1490,8 @@ local function BuildLists(frame)
       UI.Show(line, editing == (line == row.state))
     end
 
+    row.state:SetWidth(98)              -- next to it come the small signs
+
     row.read:SetWidth(item.reads and 148 or 92)
 
     if item.put then
@@ -1323,6 +1510,11 @@ local function BuildLists(frame)
       Away(function() BN.OpenPage("farm", "affix:" .. item.family) end)
     end
   end)
+  UI.Sortable(part.affixes, function(item) return editing and item.family and item.place or nil end, function(from, to)
+    BN.MoveTo(Shown().affixes, from, to)
+    BN.Touch((Shown()))
+  end)
+  Watch(part.affixes)
   part.finds = UI.List(box, 1, -2, MAIN - 2, ROWS, HIGH, function(row)
     row.icon = UI.Icon(row, 6, -3, 16)
     row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 150)
@@ -1348,9 +1540,9 @@ local function BuildLists(frame)
     row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
     row.place:SetTextColor(0.6, 0.55, 0.62)
     row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 88)
-    row.now = UI.Line(row, "GameFontHighlightSmall", 110, -5, 50, "RIGHT")
+    row.now = UI.Line(row, "GameFontHighlightSmall", 108, -5, 46, "RIGHT")
     row.read = UI.Line(row, "GameFontHighlightSmall", 226, -5, 200, "RIGHT")
-    Movers(row, MAIN - 220, function(build) return build.stats end)
+    Movers(row, MAIN - 224, function(build) return build.stats end, 4)
   end, function(row, item)
     if Remark(row, item) then
       for _, line in ipairs({ row.place, row.name, row.now, row.read }) do
@@ -1368,6 +1560,11 @@ local function BuildLists(frame)
       item.now) or "")
     Moving(row, editing)
   end)
+  UI.Sortable(part.order, function(item) return editing and item.name and item.place or nil end, function(from, to)
+    BN.MoveTo(Shown().stats, from, to)
+    BN.Touch((Shown()))
+  end)
+  Watch(part.order)
   part.chips = {}
 
   for index, stat in ipairs(BN.STATS) do
@@ -1474,8 +1671,8 @@ local function BuildLists(frame)
   part.askAll = UI.Button(frame, "Ask for them", LEFT + 332, -318, 120, function() BN.AskAffixes() end, "plain", 22)
   UI.Tip(part.askAll, "Ask for affixes", "Shows who puts them onto your gear. Or you ask for them: a question in the world chat or to your guild for what your build still needs. You say how much gold you pay, or you ask for a price. You see the line before it goes out.")
   part.tomes = UI.Button(frame, "", LEFT + MAIN - 200, -318, 200, function() Away(BN.BuyTomes) end, "plain", 22)
-  part.tally = UI.Button(frame, "Small list", LEFT, -318, 96, function() BN.Little.Show(not BN.opt.tally) end, "quiet", 22)
-  UI.Tip(part.tally, "Small list", "The Echoes of the build that you follow on your screen while you level, the missing ones first. Drag it wherever you like. /bull list does the same.")
+  part.tally = UI.Button(frame, "On my screen", LEFT, -318, 96, function() BN.Little.Show(not BN.opt.tally) end, "quiet", 22)
+  UI.Tip(part.tally, "List on my screen", "The Echoes of the build that you follow on your screen while you level, the missing ones first. Drag it wherever you like. /bull list does the same.")
   part.grades = UI.Button(frame, "", LEFT + 102, -318, 146, function() BN.ShowGrades() end, "plain", 22)
   UI.Tip(part.grades, "Upgrade Echoes", "Orbs of Lost Memories bring what you have of this build to a better quality, from white to green to blue. A draw costs little and can go wrong, an upgrade costs a lot and is certain. "
     .. "You see both side by side, and it asks before an orb is spent.")
@@ -1513,6 +1710,9 @@ function page.build(frame)
       Pick(BN.NewBuild(), true)
     end
   end, "main", 26)
+  part.own = UI.Button(frame, "Make it while you play", LEFT + 126, -256, 200, function() BN.MyOwn.Ask() end, "plain", 24)
+  UI.Tip(part.own, "Make your own build", "Nothing is picked, rolled or spent for you. As soon as the three cards come up I tell you about each one: who takes it, what it goes with, and what it's good for. What you take is written down, "
+    .. "and in your next life I can pick it for you.")
   -- what the four signs mean, where nothing else is
   part.key = {}
 
@@ -1525,7 +1725,7 @@ function page.build(frame)
     part.key[index][2]:SetTextColor(0.72, 0.67, 0.74)
   end
 
-  part.auto = UI.Tick(frame, "Take Echoes for me", 0, -325, SIDE - 62, function(on) BN.opt.echoes = on end)
+  part.auto = UI.Tick(frame, "Take Echoes for me", 0, -325, SIDE - 62, function(on) BN.MyOwn.Take(on) end)
   UI.Tip(part.auto, "Take Echoes for me", "When a choice comes up it takes what's highest on your list, at once. The chat says which one, and why. While something on your list is missing it "
     .. "rolls again, and keeps some rerolls for later. In the settings you can have it ask about special choices, or give you a few seconds for a No.")
   part.picker = UI.Button(frame, "Picker", SIDE - 58, -325, 58, function() BN.Picker.Open() end, "quiet", 19)
@@ -1535,6 +1735,17 @@ function page.build(frame)
     .. "has a button for it.")
   part.foot = UI.Label(frame, "GameFontHighlightSmall", LEFT + 4, -347, MAIN - 8)
   part.foot:SetTextColor(0.75, 0.7, 0.77)
+  -- the first line of it, when something was just taken out
+  part.undo = CreateFrame("Button", nil, frame)
+  part.undo:SetPoint("TOPLEFT", LEFT, -345)
+  part.undo:SetWidth(MAIN)
+  part.undo:SetHeight(16)
+  part.undo:SetScript("OnClick", PutBack)
+
+  local lit = part.undo:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetTexture(1, 0.9, 0.7, 0.1)
+  lit:SetAllPoints()
 end
 
 -- Swap: what isn't in the build, and the last choices
@@ -1830,6 +2041,7 @@ function page.refresh()
   UI.Show(part.bull, not build)
   UI.Show(part.first, not build and (count == 0 and where == "mine" or others and source == "all"))
   part.first:Words(where == "others" and "Look at Moophisto's pick" or "New build")
+  UI.Show(part.own, not build and count == 0 and where == "mine" and not BN.MyOwn.On())
 
   for _, line in ipairs(part.key) do
     UI.Show(line[1], not build and others)
@@ -1848,6 +2060,13 @@ function page.refresh()
   if build then
     UI.Show(part.finds, adding)
     UI.Show(part.echoes, tab == "echoes" and not adding)
+
+    local named = editing and tab == "echoes" and not adding
+
+    UI.Show(part.names, named)
+    part.echoes:ClearAllPoints()
+    part.echoes:SetPoint("TOPLEFT", 1, named and -HIGH or -2)
+    part.echoes:Rows(named and ROWS - 1 or ROWS)
     UI.Show(part.affixes, tab == "affixes" and not adding)
     UI.Show(part.stats, tab == "stats")
     UI.Show(part.swap, tab == "swap")
@@ -1886,6 +2105,8 @@ function page.refresh()
         list[#list + 1] = { place = place, name = BN.Stat(key).name, now = build.class == BN.class and BN.StatNow(key) or "", theirs = build.values and build.values[key] }
       end
 
+      -- while you change them all stats are next to it
+      part.order.empty:SetWidth(editing and 184 or MAIN - 30)
       part.order:Set(list, editing and "Click a stat at the right.\nThe first one counts most." or mine and "No stats yet. Click Edit to choose some." or "No stats in it.")
 
       for index, stat in ipairs(BN.STATS) do
@@ -1902,11 +2123,17 @@ function page.refresh()
   local rival = Echoes.Rival()
   local kept, places = BN.Locks.State()
 
-  part.auto:Set(BN.opt.echoes)
-  part.autoTalents:Set(BN.opt.talents)
-  part.foot:SetText(rival and BN.opt.echoes and UI.EMBER .. rival .. "|r" or BN.Build() and BN.opt.talents and not BN.Build().talents and tab == "talents" and UI.EMBER ..
+  part.auto:Set(BN.MyOwn.Takes())
+  part.autoTalents:Set(BN.opt.talents and not BN.MyOwn.On())
+
+  if gone and (not editing or gone.build ~= build) then
+    gone = nil
+  end
+
+  UI.Show(part.undo, gone)
+  part.foot:SetText(rival and BN.MyOwn.Takes() and UI.EMBER .. rival .. "|r" or BN.Build() and BN.opt.talents and not BN.Build().talents and tab == "talents" and UI.EMBER ..
     "The build that you follow has no talents yet, so I can't learn any. Click Talents, then Edit, to plan them.|r" or format(
-    "%s\n%s. %s, the last %d stay for later. %s, %s.", not BN.Build() and "Follow a build first." or BN.opt.echoes and (BN.opt.grace > 0 and format(
+    "%s\n%s. %s, the last %d stay for later. %s, %s.", gone and UI.GOLD .. BN.Speak("%s is out. Click: put it back.", gone.name) .. "|r" or editing and (tab == "echoes" or tab == "affixes" or tab == "stats") and "Pull a line to where you want it with the mouse. The one at the top counts most." or not BN.Build() and "Follow a build first." or BN.MyOwn.On() and "You make your own build, so nothing is picked for you." or BN.opt.echoes and (BN.opt.grace > 0 and format(
     "The bar says what it takes, and why. You have %d seconds for a No.", BN.opt.grace) or "They're taken at once. The chat says which one, and why.") or "Off: the pointer says which one to pick.", Echoes.OrbWords(), BN.Plural(rerolls, "reroll"), BN.opt.keep, BN.Plural(
     banishes, "banish", "banishes"), BN.Plural(freezes, "freeze")) .. (places > 0 and " " .. BN.Speak("Locked for your next life: %d of %d.", kept, places) or ""))
   BN.HeadLine(BN.Build() and "You follow " .. BN.Build().name or "")
@@ -1919,6 +2146,13 @@ function page.show(more)
   -- somebody without a build sees the ones of others first
   if more == "others" or where == "mine" and not BN.Builds()[1] then
     where = "others"
+  elseif (more == "mine" or more == "swap" and BN.Build()) and where ~= "mine" and BN.Builds()[1] then
+    where, preview, previewOf, away = "mine", nil, nil, nil
+  end
+
+  -- "Yours" means the build itself: whoever was on "Swap" last sees its Echoes
+  if more == "mine" and where == "mine" and tab == "swap" then
+    tab = "echoes"
   end
 
   local back = away ~= nil and away == preview
@@ -2017,5 +2251,10 @@ BN.Start(function()
     end
   end)
 end)
+
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return where == "mine" and tab == "swap" and tab or where
+end
 
 BN.Page(page)

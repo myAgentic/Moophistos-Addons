@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.5.16
+Moophisto's Tradesman Panel 1.6.0
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,25 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.6.0
+
+- There's a small tab under the panel now, and under its pages in windows of their own. Pull it down, and the lists show more lines, while all
+  words and pictures stay as big as they are. The mouse wheel on the tab does it line by line, and a right-click brings the normal length
+  back. It works at the auction house, too: the game's own tabs move down with it. The corner still makes everything bigger. A player's wish.
+- Sell, My bags: "Vendor it under" 1, 5, 10, 25 or 50 gold. What sells for less than that at the auction house goes to the next vendor by
+  itself. All pieces of a thing count together, so 20 cloth for 80 silver each are 16 gold. Whatever is protected stays, and so does
+  everything without a price from the last seven days. It's off until you click it. A player's wish.
+- Prices from real sales: once after the login your panel tells the others what you've sold at the auction house in the last 48 hours, which
+  thing, how many and for how much, and never who bought it. So everybody sees what a thing really sells for, and how many of it in 24
+  hours, on the page Sell and in tooltips. The settings have a tick for it: without it you don't tell anything, and you don't see it either.
+  A player's wish.
+- Messages from Moophisto reach this panel, too. A small note says that there's one, never during a fight, and /mtp bell opens the last
+  ones.
+- Professions: hold your mouse over a recipe, and you see the game's own tooltip of what it makes, or of what the enchant does, with what the
+  materials cost and what it brings at the auction house.
+- Two of the game's own windows on each other, like enchanting over your character, don't show through each other any more.
 
 
 NEW IN 1.5.16
@@ -333,6 +352,9 @@ Sell
                into your bags later, but nothing that's protected: you can tick that yourself. A tick that you take out stays out. A dim box
                can't have a tick, and a click on it says why. Raw materials stay until you tick "Raw materials, too". "At least 15% more than
                a vendor pays" is what has to be left after the fee, or the thing stays. The deposit is gone for what nobody buys.
+               "Vendor it under" 1 to 50 gold gives what sells for less than that to the next vendor by itself. All pieces of a thing count
+               together. What's protected stays, and so does what has no price from the last seven days. "Sold: for 3g each, 140 in 24 hours"
+               is what players with this panel really got for it.
   My auctions  Shows whether you are still the cheapest, and cancels auctions: one, all that are the same, or all of an item. A cancelled
                one comes back by mail, and its deposit is gone. "History" has everything that you've sold and bought and what came back,
                "By item" the sums: how often something sells, for how much, and what's left after your purchases. It's written down when
@@ -504,7 +526,10 @@ GOOD TO KNOW
 - The game allows a quick scan of everything once in 15 minutes. After your first one it also does that by itself when many prices are
   missing, there's a tick for that in Settings. If the server doesn't want to give out everything at once, "Scan all" goes page by page in
   the background. That takes some minutes, and you can go on meanwhile. When another addon scans everything, this one reads along.
-- Prices stay on your computer. If TradeSkillMaster or Auctionator is installed, their prices fill the gaps.
+- What you've scanned stays on your computer. What you've sold at the auction house in the last 48 hours goes to the other panels, once after
+  the login: the thing, how many and for how much. Never who bought it. Everybody in the hidden channel can read that, together with the name
+  of the character that you're on. The settings have a tick for it.
+- If TradeSkillMaster or Auctionator is installed, their prices fill the gaps.
 
 - How many players use this panel is counted through a hidden chat channel, MooHerd, which all of Moophisto's addons share. "So far" is a
   good guess, because there's no list anywhere. A right-click on the number takes you out of it.
@@ -512,7 +537,7 @@ GOOD TO KNOW
 Commands: /mtp opens and closes it, /mtp help explains the page that you're on, /mtp walkthrough has the tours. Also with a page: /mtp
 sell, buy, auctions, history, affixes, tomesearch, tomeranks, quests, professions, reagents, queue, cooldowns, mail, bank, bag, gold, storage,
 clean, auto, delete, expired, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you
-to Dalaran.
+to Dalaran, /mtp bell shows Moophisto's last messages.
 /tradesman and /tman do the same.
 
 

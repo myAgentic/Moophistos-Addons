@@ -22,17 +22,26 @@ function Modules.IsOpen(page)
     return page.open() and true or false
   end
 
-  return BN.PageOpen(page.name)
+  return BN.PageOpen(page.name) or page.first ~= nil and BN.PageOpen(page.first)
+end
+
+-- What a door opens. Some have a window in front of their page: the one for the skill tree shows the tree first, and your saved ones behind a button in it.
+function Modules.Door(page)
+  return page.first and BN.HasPage(page.first) and page.first or page.name
 end
 
 function Modules.Click(page)
   if not Modules.IsOpen(page) then
     PlaySound("igCharacterInfoTab")
-    BN.OpenPage(page.name)
+    BN.OpenPage(Modules.Door(page))
   elseif page.shut then
     page.shut()
   else
     BN.ClosePage(page.name)
+
+    if page.first and BN.PageOpen(page.first) then
+      BN.ClosePage(page.first)
+    end
   end
 
   BN.Changed()
@@ -216,8 +225,8 @@ local MORE = {
   { "nodes", "Herbs, ore, chests and pools", "What's around you, when the next one is due, and Moophisto leads you from one to the next." },
   { "moomog", "Moomog", "The looks of your gear, with a mirror." },
   { "picker", "Echo picker", "A small window: takes Echoes for you or shows the best one, says what's missing, and hunts for it with orbs." },
+  { "myown", "Make your own build", "You pick every Echo yourself, each card tells you about itself, and what you take is written down." },
   { "echoes", "My Echoes", "What you have, what your build still lacks, and all that there are." },
-  { "ash", "Ash tree", "The whole skill tree as a map, to spend your ashes on." },
   { "anvil", "Affix forge", "Put affixes on your gear, or learn new ones." },
   { "prestige", "Prestige", "What it brings, and what to do before." },
   { "vendor", "Vendor", "It comes by itself when you talk to one. Here it shows what's in your bags, and with your Toolbelt it opens a vendor right here." },
@@ -236,6 +245,8 @@ BN.MOREWINDOWS = MORE
 function Modules.Window(name)
   if name == "picker" then
     BN.Picker.Open(true)
+  elseif name == "myown" then
+    BN.MyOwn.Open(true)
   elseif name == "bag" then
     BN.Call(Panel().Window, name, true)
   else
@@ -249,7 +260,7 @@ function Modules.Dots(parent, x, y, size)
     local list = {}
 
     for _, one in ipairs(MORE) do
-      list[#list + 1] = (one.panel and Panel() or not one.panel and (one[1] == "picker" and BN.Switch.On("tomes") or BN.HasPage(one[1]))) and not BN.School.HoldsWindow(one[1]) and one or nil
+      list[#list + 1] = (one.panel and Panel() or not one.panel and ((one[1] == "picker" or one[1] == "myown") and BN.Switch.On("tomes") or BN.HasPage(one[1]))) and not BN.School.HoldsWindow(one[1]) and one or nil
     end
 
     -- whoever doesn't want to be taught has no tab for it
@@ -269,12 +280,94 @@ function Modules.Dots(parent, x, y, size)
     dots.points[index + 2] = point
   end
 
-  UI.Tip(dots, "More windows", "Friends and guild, Moomog, My Echoes, the ash tree, the affix forge, prestige, vendor and banks.")
+  UI.Tip(dots, "More windows", "Friends and guild, Moomog, My Echoes, the affix forge, prestige, vendor and banks.")
 
   return dots
 end
 
-local all = {}                          -- the name of a page -> its tab
+-- One tab for all modules under a heading, see Heads.lua: a click lists them, and another click opens one or closes it again
+local function Head(parent, head)
+  local tab = UI.Button(parent, "", 0, 0, SIZE, function(self)
+    local list = {}
+
+    for index, page in ipairs(BN.Heads.Pages(head)) do
+      local count = page.badge and page.badge() or 0
+
+      list[index] = { page.name, page.title .. (page.second and " " .. page.second or "") .. (count > 0 and " (" .. count .. ")" or ""), page.tip, Modules.IsOpen(page) }
+    end
+
+    PlaySound("igMainMenuOptionCheckBoxOn")
+    UI.Menu(self, list, nil, 150)
+  end, "quiet", SIZE)
+
+  function tab.set(name)
+    for _, page in ipairs(BN.Pages()) do
+      if page.name == name then
+        Modules.Click(page)
+      end
+    end
+  end
+
+  tab.head = head[1]
+  tab.icon = UI.Moo(tab, head[3], 1, -1, SIZE - 2, "ARTWORK")
+  UI.Signs(tab, head[6], { tab.icon })
+  tab.under = tab:CreateTexture(nil, "OVERLAY")
+  tab.under:SetTexture(0.93, 0.68, 0.24, 1)
+  tab.under:SetPoint("BOTTOMLEFT")
+  tab.under:SetPoint("BOTTOMRIGHT")
+  tab.under:SetWidth(1)
+  tab.under:SetHeight(2)
+  tab.on = UI.Art(tab, "Dot", SIZE - 10, -2, 8, 8, "OVERLAY")
+  tab.on:SetVertexColor(0.5, 0.85, 0.58)
+  UI.Corner(tab.on, -2, -2)
+
+  local top = CreateFrame("Frame", nil, tab)
+
+  top:SetAllPoints()
+  tab.badge = UI.Fill(top, 0.85, 0.42, 0.16, 1, "ARTWORK")
+  tab.badge:ClearAllPoints()
+  tab.badge:SetPoint("TOPRIGHT")
+  tab.badge:SetWidth(17)
+  tab.badge:SetHeight(12)
+  tab.count = UI.Line(top, "GameFontHighlightSmall", SIZE - 18, -1, 18, "CENTER")
+  tab.count:ClearAllPoints()
+  tab.count:SetPoint("CENTER", tab.badge)
+  UI.Tip(tab, head[2], function()
+    local names = {}
+
+    for index, page in ipairs(BN.Heads.Pages(head)) do
+      names[index] = BN.Tongue(page.title) .. (page.second and " " .. page.second or "")
+    end
+
+    return BN.Tongue(head[5]) .. "\n\n" .. table.concat(names, ", ")
+  end)
+
+  function tab:Draw()
+    local open, runs, count = false, false, 0
+    local words = BN.BarLook() == "text"
+
+    for _, page in ipairs(BN.Heads.Pages(head)) do
+      open, runs = open or Modules.IsOpen(page), runs or page.running and page.running() and true or false
+      count = count + (page.badge and page.badge() or 0)
+    end
+
+    count = count > 99 and 99 or count
+    self:Look(open and "tabon" or "quiet")
+    UI.Show(self.under, open)
+    UI.Show(self.on, count == 0 and runs and not words)
+    UI.Show(self.badge, count > 0 and not words)
+    self.badge:SetWidth(count > 9 and 17 or 11)
+    self.count:SetText(count > 0 and not words and count or "")
+
+    if words then
+      self:Say(count > 0 and " " .. count or "", runs and 0.56 or nil, runs and 0.88 or nil, runs and 0.6 or nil)
+    end
+  end
+
+  return tab
+end
+
+local all = {}                          -- the name of a page, or of a heading with a star in front of it -> its tab
 
 -- the tabs of all modules that are on, and the two that are always there
 function Modules.Fill()
@@ -299,7 +392,15 @@ function Modules.Fill()
     end
   end
 
-  for _, page in ipairs(pages) do
+  for _, head in ipairs(BN.Heads.OnBar() and BN.Heads.LIST or {}) do
+    if BN.Heads.Pages(head)[1] then
+      all["*" .. head[1]] = all["*" .. head[1]] or Head(bar.body, head)
+      all["*" .. head[1]]:Show()
+      bar.tabs[#bar.tabs + 1] = all["*" .. head[1]]
+    end
+  end
+
+  for _, page in ipairs(BN.Heads.OnBar() and {} or pages) do
     all[page.name] = all[page.name] or Tab(bar.body, page)
     all[page.name]:Show()
     bar.tabs[#bar.tabs + 1] = all[page.name]
@@ -318,6 +419,12 @@ local function Build()
     short = "BN", title = BN.TITLE, words = "A tab for every module. Drag the bar here. Click: closes all windows, and opens them again.", click = function() BN.Toggle() end, hide = function()
     Modules.Set(false)
     BN.Say("The bar with the modules is hidden. /bull modules brings it back, or the settings.")
+  end, more = function()
+    return { "headings", BN.Heads.OnBar() and "A tab for each module" or "Modules under headings", "Five tabs instead of one for each module. A click on one of them lists its modules." }
+  end, set = function(value)
+    if value == "headings" then
+      BN.Heads.SetBar(not BN.Heads.OnBar())
+    end
   end, hint = "Right-click: hides the whole bar. /bull modules brings it back.", after = function() BN.FitWindow() end })
 
   bar.glass = Glass(bar.body)
@@ -330,6 +437,11 @@ local function Build()
 end
 
 function Modules.Set(on)
+  -- whoever asks for it with MooUI on wants to have both
+  if on and BN.MooUI and BN.MooUI.Alone() then
+    BN.opt.mooalone = false
+  end
+
   BN.opt.modules = on and true or false
   BN.Changed()
 end
@@ -337,6 +449,11 @@ end
 -- the way in: it's there, and it isn't folded up
 function Modules.Unfold()
   BN.opt.modules = true
+
+  if BN.MooUI and BN.MooUI.Alone() then
+    BN.opt.mooalone = false
+  end
+
   BN.Refresh()
 
   if bar and bar.folded then
@@ -377,6 +494,15 @@ function Modules.Above(window)
   end
 end
 
+-- its tab in the bar, when that one shows
+function Modules.TabOf(name)
+  for _, tab in ipairs(bar and bar:IsVisible() and bar.tabs or {}) do
+    if tab.page == name and tab:IsVisible() then
+      return tab
+    end
+  end
+end
+
 local function Tabs()
   if bar and bar:IsShown() and not bar.folded then
     for _, tab in ipairs(bar.tabs) do
@@ -394,7 +520,7 @@ BN.Start(function()
     end
 
     if bar then
-      UI.Show(bar, BN.opt.modules)
+      UI.Show(bar, BN.opt.modules and not (BN.MooUI and BN.MooUI.Alone()))
       Tabs()
       BN.FitWindow()
     end

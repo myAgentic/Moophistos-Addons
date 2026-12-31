@@ -65,10 +65,12 @@ local function Sellable(stay)
 
     item.mixed = mixed[TP.Id(item.key)]
 
-    item.where = TP.Where(item.key)
+    -- what sells for next to nothing goes to the vendor, when you've said so (Cheap.lua)
+    item.cheap = TP.CheapKey(item.key)
+    item.where = item.cheap and "vendor" or TP.Where(item.key)
     item.learner = item.where == "vendor" and TP.Choice(item.key) ~= "free" and TP.Learner(TP.Id(item.key)) or nil
     item.worth = (item.where == "auction" and TP.Net(price) or vendor) * item.count
-    item.kept = TP.Kept(item.key)
+    item.kept = not item.cheap and TP.Kept(item.key) or nil
     item.mark = TP.Marked(item, needed)
     item.note = item.mark.note
     item.order = item.kept and 4 or item.where == nil and TP.Affix(item.key) and 0 or item.where == "auction" and 1 or item.where == nil and 2 or 3
@@ -287,6 +289,7 @@ end
 local REASONS = {
   first = "Nobody else sells it. That's what it usually costs.",
   once = "Nobody else sells it. That's the last price I've seen.",
+  sold = "Nobody else sells it. That's what it has really sold for.",
   usual = "That's what it usually costs.",
   mine = "Yours are the cheapest already.",
   gap = "Very few are cheaper, and they'll be gone soon.",
@@ -298,6 +301,7 @@ local REASONS = {
 local AFFIX_REASONS = {
   first = "Nobody else sells %s. That's what it usually costs.",
   once = "Nobody else sells %s. That's the last price I've seen.",
+  sold = "Nobody else sells %s. That's what it has really sold for.",
   usual = "That's what %s usually costs.",
   mine = "Yours is the cheapest %s already.",
   gap = "Very few %s are cheaper, and they'll be gone soon.",
@@ -612,6 +616,44 @@ function Keep(item)
   end
 end
 
+-- Another limit for what the vendor gets by itself. It asks first, with what goes right now.
+local function SetCheap(limit)
+  local before = TP.opt.cheap or 0
+
+  if limit == before then
+    return
+  elseif limit == 0 then
+    TP.opt.cheap = 0
+    TP.Turn()
+    TP.Tell("Nothing goes to the vendor any more just because it sells for little.")
+    return
+  end
+
+  -- what would go with it
+  TP.opt.cheap = limit
+  TP.Turn()
+
+  local count, sum, names = TP.CheapNews()
+
+  TP.opt.cheap = before
+  TP.Turn()
+
+  UI.Ask({ "cheap", format("Vendor what sells for less than %d gold?", limit) }, (count > 0 and format("In your bags that's %s right now, a vendor pays %s: %s%s.\n\n", TP.Plural(count, "thing"), TP.Coins(sum),
+    table.concat(names, ", ", 1, min(count, 6)), count > 6 and format(" and %d more", count - 6) or "") or "Right now that's nothing in your bags, or its price isn't known yet.\n\n")
+    .. (TP.Owns("vendor") and "From now on it goes by itself, right after you've picked something up." or "From now on it goes by itself at every vendor that you talk to.")
+    .. " All pieces of a thing count together. What you keep, what's protected, what a contract or a recipe needs and what has no price from the last 7 days stays.", "Yes, by itself", function()
+      TP.opt.cheap = limit
+      TP.Turn()
+      TP.Changed()
+
+      if TP.AtVendor() then
+        TP.SellJunk()
+      else
+        TP.AutoSoon()
+      end
+    end, "Back")
+end
+
 local function BuildSell(page)
   -- left: what's in the bags, what it brings, and what goes up for sale in one go
   local box = UI.Box(page, 0, 0, 292, 314)
@@ -634,7 +676,7 @@ local function BuildSell(page)
   end)
   sell.title = UI.Label(box, "GameFontNormalSmall", 26, -8, 140)
   UI.Label(box, "GameFontNormalSmall", 142, -8, 130, "RIGHT"):SetText("Brings, after the fee")
-  sell.list = UI.List(box, 1, -24, 290, 10, 20, { { 44, 134, nil, "GameFontHighlight" }, { 180, 90, "RIGHT", "GameFontHighlight" } },
+  sell.list = UI.List(box, 1, -24, 290, 9, 20, { { 44, 134, nil, "GameFontHighlight" }, { 180, 90, "RIGHT", "GameFontHighlight" } },
     function(row, item)
       local name = string.gsub(TP.ListName(item.key, item.name, item.quality), "Tome of Echo: ", "Tome: ")
 
@@ -653,6 +695,19 @@ local function BuildSell(page)
         Choose(item.key)
       end
     end)
+  -- what isn't worth an auction
+  sell.under = UI.Label(box, "GameFontHighlightSmall", 10, -212, 84)
+  sell.under:SetText("Vendor it under")
+  sell.cheap = UI.Choice(box, 95, -207, { { 0, "Off", 30 }, { 1, "1g", 26 }, { 5, "5g", 26 }, { 10, "10g", 30 }, { 25, "25g", 30 }, { 50, "50g", 30 } }, function() return TP.opt.cheap or 0 end, SetCheap)
+
+  for _, button in ipairs(sell.cheap.buttons) do
+    UI.Tip(button, function() return button.value == 0 and "Off" or format("Vendor what sells for less than %d gold", button.value) end, function()
+      return button.value == 0 and "Nothing goes to the vendor just because it sells for little." or "An auction for a few silver costs more clicks than it brings. What all pieces of a thing in your bags bring together at "
+        .. "the auction house counts, by a price from the last 7 days. What you keep, what's protected, what a contract or a recipe needs and what has no price yet stays. " .. (TP.Owns("vendor")
+        and "It goes by itself, right after you've picked something up." or "It goes by itself at every vendor that you talk to.")
+    end)
+  end
+
   sell.raw = UI.Tick(box, 6, -226, 200, "Raw materials, too", function(on)
     TP.opt.raw = on
     TP.Turn()
@@ -711,7 +766,9 @@ local function BuildSell(page)
   sell.price = UI.MoneyBox(form, 9, -22, function(copper)
     sell.unit, sell.typed = copper, true
   end)
-  sell.hint = UI.Label(form, "GameFontHighlightSmall", 11, -46, 190)
+  sell.hint = UI.Label(form, "GameFontHighlightSmall", 11, -46, 200)
+  -- what others have really sold it for, see Sold.lua
+  sell.real = UI.Label(form, "GameFontHighlightSmall", 11, -60, 204)
   sell.number = UI.Count(form, 15, -76, 30, 3, function(text)
     sell.stacks = max(1, tonumber(text) or 1)
   end)
@@ -861,6 +918,7 @@ local function RefreshSell()
     or "Pick something at the left")
 
   if not item then
+    sell.cheap:Refresh()
     sell.verdict:SetText("")
     sell.reasonWhere:SetText("I'll tell you whether it's better at the auction house or at a vendor, and what's a good price.")
     sell.head[1]:SetText("")
@@ -876,6 +934,11 @@ local function RefreshSell()
   local stacks = min(sell.stacks, Most(item))
   local pieces = sell.stack * stacks
   local where, _, why = TP.Where(item.key, false, unit, TP.opt.hours, pieces)
+
+  if item.cheap then
+    where, why = "vendor", TP.CheapWords(item.cheap)
+  end
+
   local vendor = TP.Vendor(item.link)
   local tome = TP.Tome(TP.Id(item.key))
   local kind, drop = nil, nil
@@ -898,7 +961,9 @@ local function RefreshSell()
     or top and format(" %s%s|r", UI.GOLD, sell.basis == top.key and top.name .. " makes the price." or "At this item level the thing itself is "
     .. "worth more than its " .. top.name .. ".") or ""))
   sell.hint:SetText(Reason())
+  sell.real:SetText(TP.Really(item.key) and UI.GREEN .. "Sold: " .. TP.ReallyWords(item.key) .. "|r" or "")
   sell.hours:Refresh()
+  sell.cheap:Refresh()
 
   local price = floor((unit or 0) * sell.stack + 0.5) * stacks
   local net = TP.Net(price)
@@ -980,7 +1045,7 @@ TP.Page({
   parts = function()
     local form = sell.form
 
-    return { open = sell.open, list = sell.bags, all = sell.all, every = sell.every, raw = sell.raw, log = sell.log, ticks = { sell.bags, 0, 0, 26, 246 }, least = { sell.bags, 6, -246, 280, 22 }, price = { form, 4, -4, 206, 66 }, stacks = { form, 4, -72, 206, 27 },
+    return { open = sell.open, list = sell.bags, all = sell.all, every = sell.every, raw = sell.raw, log = sell.log, cheap = { sell.bags, 6, -205, 280, 22 }, ticks = { sell.bags, 0, 0, 26, 246 }, least = { sell.bags, 6, -246, 280, 22 }, price = { form, 4, -4, 206, 66 }, stacks = { form, 4, -72, 206, 27 },
       hours = { form, 216, -4, 154, 42 }, sums = sell.bar, others = sell.others, post = sell.post, picked = sell.key, clicks = sell.clicks or 0,
       posting = TP.Posting() and true or false }
   end,

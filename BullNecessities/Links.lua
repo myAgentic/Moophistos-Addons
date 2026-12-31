@@ -79,7 +79,7 @@ end
 
 -- is there one of them in this text?
 local function Has(text)
-  return type(text) == "string" and (find(text, "[Build: ", 1, true) or find(text, "[Macro: ", 1, true)) ~= nil
+  return type(text) == "string" and (find(text, "[Build: ", 1, true) or find(text, "[Macro: ", 1, true) or BN.LinkTo.Has(text)) and true or false
 end
 
 -- What's in such a code: the build, and the setup that it's from, if it is one. nil when it isn't anything.
@@ -162,6 +162,8 @@ function Links.Dress(text, who)
   end
 
   who = gsub(who or "", "[:|]", "")
+  -- windows of this addon, see LinkTo.lua
+  text = BN.LinkTo.Has(text) and BN.LinkTo.Dress(text) or text
   text = gsub(text, PATTERN, function(title, sign) return format("%s|Hbnbuild:%s:%s|h[Build: %s]|h|r", COLOR, who, sign, title) end)
 
   return (gsub(text, MACRO, function(title, sign) return format("%s|Hbnmacro:%s:%s|h[Macro: %s]|h|r", GOLDEN, who, sign, title) end))
@@ -169,6 +171,8 @@ end
 
 -- And back into words. The server doesn't know this kind of link, so it may never go out as one.
 function Links.Plain(text)
+  text = BN.LinkTo.Plain(text)
+
   for _, kind in ipairs({ "bnbuild", "bnmacro" }) do
     if type(text) == "string" and find(text, "|H" .. kind .. ":", 1, true) then
       text = gsub(text, "|c%x%x%x%x%x%x%x%x|H" .. kind .. ":[^:|]*:(%w+)|h%[(.-)%]|h|r", "[%2 #%1]")
@@ -357,6 +361,10 @@ if type(ItemRefTooltip) == "table" and ItemRefTooltip.SetHyperlink then
       HideUIPanel(self)
 
       return BN.Safe(kind == "build" and Links.Open or BN.Macros.Open, sign, from)
+    elseif match(link or "", "^bnmoo:") then
+      HideUIPanel(self)
+
+      return BN.Safe(BN.LinkTo.Open, sub(link, 7))
     end
 
     return show(self, link, ...)
@@ -403,7 +411,7 @@ BN.Start(function()
     if type(line) == "table" and line.HookScript then
       line:HookScript("OnTextChanged", function(self)
         local text = self:GetText() or ""
-        local plain = Links.Plain(text)
+        local plain = BN.Spelling.Named(Links.Plain(text))
 
         if plain ~= text then
           self:SetText(plain)

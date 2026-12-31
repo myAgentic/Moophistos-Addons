@@ -8,6 +8,7 @@ local format = string.format
 
 local page = { name = "settings", hat = "HatGear" }
 local ticks, steps = {}, {}
+local drops = {}                        -- the lists that one chooses from
 local MANY = 340                        -- a column that's higher than that moves together a bit
 
 -- What stands in a column: a heading is a text alone. A tick is { option, words, tip, what else happens, where it's from when it isn't an option }. A number belongs to the ticks
@@ -24,6 +25,8 @@ local SELF = { {
   "Moo's Routes",
   { "board", "Turn in and take the call board's contracts for me", "The main switch for all of it. Without this tick nothing is taken, turned in or given back by itself, whatever the ticks below say. The call board's window has it, too: /bull board." },
   { "boardway", "Take and turn in those of my route", "While a route is on, and only at a call board or with the Toolbelt's.", under = true },
+  { "localquests", "Pick up every zone's contracts by itself", "As soon as you're on the ground in a zone, and a call board is close or in your Toolbelt: everything that the board has for that zone and that has a tick on the page Moo's Routes. "
+    .. "Five places in your quest log stay free. What you give up stays away until tomorrow. The page has a button for it, too, there's a key in the game's key bindings, and /bull local does the same.", under = true },
   { "claim", "Turn in every finished one, whatever is on", "As soon as a call board is close, or anywhere with the Toolbelt's, during a fight, too. Only what takes things out of your bags is announced before, with a No.", under = true },
   { "dungeons", "Take daily and weekly dungeon contracts", "With a call board in your Toolbelt: once you're inside the dungeon that they're for. Without one: as soon as a call board is close. Those for the dungeon "
     .. "finder, too. Ten places in your quest log stay free. One that you've left a dungeon with is only taken again when you go there once more, or tomorrow.", under = true },
@@ -37,15 +40,19 @@ local SELF = { {
   { "outgrown", "Not those that pay less than", "The call board's contracts for lower levels than yours pay only a part of their ashes. This leaves out those that pay less than so much.", low = 0, high = 100, step = 10, look = "%d%%", under = true },
 }, {
   "Moovelong",
-  { "aimwhere", "Auto target", "An attack without a living target takes the nearest enemy in front of you first. It's your key that does it, because the game doesn't let an addon target anybody, so there are no macros to make. It only "
+  { "aimwhere", "Auto target", "Where your attacks take the nearest enemy in front of you by themselves. It's your key that does it, because the game doesn't let an addon target anybody, so there are no macros to make. It only "
     .. "goes for attacks, never for heals. /bull target does the same as this list.", drop = function() return BN.Aim.WHERE end, set = function(where) BN.Aim.SetWhere(where) end },
+  { "aimhow", "It takes the nearest one", "Moophisto's way is with every attack: your key gives your target up and takes the nearest enemy in front of you. Hold Alt, or have a living enemy as your focus, and your target stays. Interrupts, taunts, "
+    .. "charges, dispels and crowd control never change it, and neither do rogues and cats, because of their combo points.", drop = function() return BN.Aim.HOW end, set = function(how) BN.Aim.SetHow(how) end, under = true },
   { "scanwhere", "Boss scan", "A note comes up when a boss is within 30 yards, once for each of them, and a click on it targets him. There's a key for that, too, in the game's key bindings.", drop = function() return BN.Aim.SCAN end },
   { "travel", "Teleport to the Spirit Healer when a contract is done", "Out of the finder's dungeon, too. You have two seconds for a No, or more with the slider below, and it waits while you walk, loot or fight." },
   { "home" },
   { "take", "Take the best contract at the Spirit Healer", "One at a time, the one that you've chosen on the page or the one with the highest bonus. As soon as the healer's window opens." },
   { "find", "Join the dungeon finder for a dungeon contract", "It joins, leaves the wrong ones and joins again until it's yours, each time with a No. Your only click is the game's own button Enter Dungeon." },
+  { "possible", "Show what can come up while the finder looks", "A small window beside the pointer: every dungeon that the finder can give you at your level, the one that you want in gold, and about how many tries it takes." },
   { "pause", "Seconds to say no", low = 1, high = 10, step = 1, look = "%d s" },
   { "boardtoo", "Take the call board's contracts for a dungeon", "Daily and weekly ones for the dungeon of your contract, and those about the dungeon finder. With a call board in your Toolbelt it does that once you're inside." },
+  { "levels", "Take its contracts for reaching a level", "Like \"Reach level 80\": on the way up you do that anyway. While Moovelong is on, as soon as a call board is close, or anywhere outside with the Toolbelt's. What works once per account asks first." },
   { "giveup", "Give them up when I leave it", "What the call board wants from a dungeon and isn't done when you leave it goes back to the board, however far it was. When this addon takes you out it does that first. When you leave by yourself you have a few seconds for a No, and that one counts for good." },
   { "quests", "Take and turn in the guide's quests", "Only the guide's own quests, and only while Moovelong is on. As soon as you talk to their people." },
   { "ward", "Show a button for Last Resort while it isn't on me", "Next to the pointer, and only if you have that skill and a bonus or a contract to lose. When something would kill you, it takes you out instead, so the bonus stays." },
@@ -53,7 +60,7 @@ local SELF = { {
 } }
 local TOMES = { {
   "By the Tomes",
-  { "echoes", "Take Echoes for me", "Only with a build that you follow. It takes them at once, the chat says which one and why, and Ebonhold's window for it stays away. Without this the pointer only says which one to pick." },
+  { "echoes", "Take Echoes for me", "Only with a build that you follow. It takes them at once, the chat says which one and why, and Ebonhold's window for it stays away. Without this the pointer only says which one to pick.", function(on) BN.MyOwn.Take(on) end, function() return BN.MyOwn.Takes() end },
   { "pickerwin", "Echo picker comes up when a choice is mine", "Only while Echoes aren't taken for you, or when you want to be asked. It's a small window that says which card is best for your build, and why. /bull picker opens it, too." },
   { "grace", "Seconds to say no", "0: each Echo is taken at once, and orbs go as fast as the server answers. With more seconds the bar says first which one it's going to be, with a No.", low = 0, high = 10, step = 1, look = "%d s" },
   { "banish", "Banish what my build doesn't want", "A banish takes an Echo out of this life and puts another card in its place. What's on your never list goes first. As long as something of your build is missing, others go that it doesn't "
@@ -64,6 +71,9 @@ local TOMES = { {
     .. "seconds before, with a No." },
   { "keep", "Rerolls that stay for later", low = 0, high = 30, step = 1, look = "%d" },
   { "talents", "Learn talents for me", "Only with a build that you follow. It says where the points go a few seconds before, with a No. Without this the pointer has a button for it." },
+  { "got", "Show me each Echo of my build that I get", "A small popup says what it is, how many of it you have, and how far the build is. It goes away by itself. Drag it where you want to have it." },
+  { "dice", "Moophisto rolls the dice for my orbs", "Whenever an Orb of Lost Memories is spent, he shakes two dice and throws them. He cheers when the new choice has an Echo of your build, and he's sad when it hasn't. "
+    .. "A click puts it away, and you can drag it where you want to have it." },
 }, {
   "Later on",
   { "swap", "Offer to swap Echoes with orbs", "At level 80, when you have three Orbs of Lost Memories or more and Echoes that aren't in your build, it asks. No orb is spent without your Yes. Then it "
@@ -114,6 +124,10 @@ local ROOMS = { {
   { "barsize", "Size of the small bars", "The one with the modules, the Toolbelt's, and the one with your ashes and shards.", low = 50, high = 200, step = 10, look = "%d%%" },
   { "overview", "All modules in one window", "With the menu at its left. Without the tick every module has a simple window of its own, and several can be open at once. The button \"All modules\" in each window does the same.",
     function(on) BN.SetOverview(on) end, function() return BN.opt.overview end },
+  { "headings", "Menu under headings", "In the window with all modules: five headings at the left, and one of them is unfolded at a time.",
+    function(on) BN.Heads.Set(on) end, function() return BN.opt.headings end },
+  { "barheads", "Small bar under headings", "The small bar has five tabs instead of one for each module, and a click on one of them lists its modules.",
+    function(on) BN.Heads.SetBar(on) end, function() return BN.Heads.OnBar() end },
   { "modules", "Bar with all modules", "A tab for every module, right on the screen. It folds up and can be dragged anywhere. /bull modules does the same." },
   { "purse", "Bar with ashes, shards, orbs and essence", "What you can spend, always in sight. Drag it anywhere, and right-click it for more: upright, Artisan Souls, or without what this life has brought. /bull purse does the same." },
   { "tradebar", "Bar with your professions", "A tab for every profession that you have, and for Disenchant, Prospecting and Milling. Click: your recipes. Right-click: the game's own window, or a campfire. /bull tradebar does the same." },
@@ -125,9 +139,6 @@ local ROOMS = { {
   { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
   { "bell", "Messages from Moophisto", "When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself. "
     .. "/bull bell shows the last ones again." },
-  { "got", "Show me each Echo of my build that I get", "A small popup says what it is, how many of it you have, and how far the build is. It goes away by itself. Drag it where you want to have it." },
-  { "dice", "Moophisto rolls the dice for my orbs", "Whenever an Orb of Lost Memories is spent, he shakes two dice and throws them. He cheers when the new choice has an Echo of your build, and he's sad when it hasn't. "
-    .. "A click puts it away, and you can drag it where you want to have it." },
 }, {
   "Tooltips, and other players",
   { "tips", "Show in tooltips what your build wants of an item" },
@@ -156,7 +167,7 @@ function BN.Settings()
     for _, column in ipairs(view[2]) do
       for _, one in ipairs(column) do
         if type(one) == "table" and type(one[2]) == "string" and one[1] ~= "says" then
-          list[#list + 1] = { view = view[1], option = one[1], words = one[2], tip = type(one[3]) == "string" and one[3] or "" }
+          list[#list + 1] = { view = view[1], head = type(column[1]) == "string" and column[1] or nil, option = one[1], words = one[2], tip = type(one[3]) == "string" and one[3] or "" }
         end
       end
     end
@@ -301,6 +312,7 @@ local function Column(frame, list, x, y, width, less)
         BN.opt[one[1]] = value
         BN.Changed()
       end, 18)
+      drops[#drops + 1] = parts[one[1]]
       UI.Tip(parts[one[1]], one[2], one[3])
       y = y - 20
     elseif one[1] == "looks" then
@@ -588,6 +600,10 @@ function page.refresh()
     one[1]:SetText(BN.Switch.On(one[3]) and one[2] or BN.Speak("%s (off)", BN.Tongue(one[2])))
   end
 
+  for _, one in ipairs(drops) do
+    one:Refresh()
+  end
+
   parts.home:Words(HomeWord())
   parts.looks:Refresh()
   parts.modway:Words(BN.Speak("Modules: %s", BN.WayWord("modway")))
@@ -630,5 +646,10 @@ end
 
 -- what a walkthrough can point at
 page.parts = function() return { views = parts.views } end
+
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return view
+end
 
 BN.Page(page)

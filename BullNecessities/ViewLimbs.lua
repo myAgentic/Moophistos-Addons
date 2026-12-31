@@ -1,4 +1,4 @@
--- The lists of the ash tree's simple way. At the right of the map: every branch with what's still missing on it, and below that what there is on the one
+-- The lists of the skill tree's simple way. At the right of the map: every branch with what's still missing on it, and below that what there is on the one
 -- that was clicked last. And the Endless ones, which have a list of their own instead of a map.
 
 local _, BN = ...
@@ -117,6 +117,8 @@ function UI.Limbs(parent, x, y, width, hover, pick)
   view.parts = UI.List(UI.Box(view, 0, -under - 24, width, PARTS * STEP + 2, 0.9, 0.4), 1, -1, width - 2, PARTS, STEP, BuildPart, PaintPart, function(item, which)
     pick(item.part.ids, item.state, which)
   end)
+  -- in a longer window the list above it gets the room
+  view.parts.still = true
 
   -- fits: a branch only shows when this says so
   function view:Set(kind, fits)

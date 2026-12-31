@@ -464,7 +464,9 @@ end
 function BN.WayOut(view)
   local button = view and view.button
 
-  if button and button[1] == "Teleport" and IsInInstance() and not Grouped() and not BN.StonesInside() then
+  if button and button[1] == "Teleport" and IsInInstance() and Grouped() then
+    view.button = { "Out of here", button[2], "The finder's own way out, like its eye at the minimap. It works in a fight, too, with half of the dungeon behind you. From out there it goes on:\n" .. button[3] }
+  elseif button and button[1] == "Teleport" and IsInInstance() and not BN.StonesInside() then
     view.button, view.stone, view.note = nil, nil, "Walk out of here first, then a waystone gets you there."
   end
 

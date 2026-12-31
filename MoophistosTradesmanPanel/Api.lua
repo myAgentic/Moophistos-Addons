@@ -140,6 +140,19 @@ function api.Window(page, on)
   return TP.IsOut(page)
 end
 
+-- a letter to somebody, in the window of the page Mail. subject: what it's about, if there's something already.
+function api.Letter(name, subject)
+  if not TP.IsOut("mail") then
+    TP.PopOut("mail")
+  end
+
+  TP.Letter.Write(name, subject)
+end
+
+function api.AtMail()
+  return TP.AtMail() and true or false
+end
+
 function api.HasWindow(page)
   return TP.IsOut(page)
 end

@@ -455,6 +455,11 @@ end
 
 page.parts = function() return part end
 
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return view
+end
+
 BN.Page(page)
 
 -- The answers about stronger legendaries. They come without the piece that they're for, so it's the one that was asked about last.

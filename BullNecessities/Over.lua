@@ -149,20 +149,21 @@ end
 -- The bosses of this map: { name, floor, x, y, icon }, out of Ebonhold's journal
 local bossesOf = {}
 
--- The pins in the journal are only set roughly, and some lie somewhere else altogether. Where the ways know his place better it's that one, so that the mark is where the way ends.
+-- The pins in the journal are only set roughly, and some lie somewhere else altogether, or on another floor. Where the ways know his place it's that one, so that the mark is where the way ends.
 local function Pinned(name, floor_, x, y)
   local known = BN.HALLS[file]
-  local at, scale = known and known.bosses[name], known and known.floors[floor_]
+  local at = known and known.bosses[name]
+  local scale = at and known.floors[at[4]]
 
-  if at and scale then
+  if scale then
     local px, py = (scale[1] - at[2]) / scale[3], (scale[2] - at[1]) / (scale[3] / 1.5)
 
-    if abs(px - x) + abs(py - y) > 0.04 and px > 0 and px < 1 and py > 0 and py < 1 then
-      return px, py
+    if px > 0 and px < 1 and py > 0 and py < 1 then
+      return at[4], px, py
     end
   end
 
-  return x, y
+  return floor_, x, y
 end
 
 local function Bosses()
@@ -188,9 +189,9 @@ local function Bosses()
         local pin = boss.pin
 
         if type(pin) == "table" and tonumber(pin[2]) and tonumber(pin[3]) then
-          local x, y = Pinned(boss.name or "?", tonumber(pin[1]) or 0, pin[2], pin[3])
+          local on, x, y = Pinned(boss.name or "?", tonumber(pin[1]) or 0, pin[2], pin[3])
 
-          list[#list + 1] = { name = boss.name or "?", floor = tonumber(pin[1]) or 0, x = x, y = y, icon = boss.icon and "Interface\\Icons\\" .. boss.icon or nil }
+          list[#list + 1] = { name = boss.name or "?", floor = on, x = x, y = y, icon = boss.icon and "Interface\\Icons\\" .. boss.icon or nil }
         end
       end
     end
@@ -200,10 +201,10 @@ local function Bosses()
   local known = list[1] and BN.HALLS[file]
 
   for _, name in ipairs(known and known.more or {}) do
-    local x, y = Pinned(name, list[1].floor, -1, -1)
+    local on, x, y = Pinned(name, list[1].floor, -1, -1)
 
     if x > 0 then
-      list[#list + 1] = { name = name, floor = list[1].floor, x = x, y = y, more = true }
+      list[#list + 1] = { name = name, floor = on, x = x, y = y, more = true }
     end
   end
 
@@ -224,6 +225,7 @@ for _, one in ipairs({ { "Skarvold & Dalronn", "Skarvald & Dalronn", "Skarvald t
   end
 end
 
+local SAME = 5                          -- so many yards up or down it's still the same floor, whatever that piece of the way is said to be on
 local STANDS = 6                        -- so many yards from his place are right there
 
 -- Is he dead? The server's own list says it where it has one, and otherwise the fight log.
@@ -468,7 +470,7 @@ local function Way(x, y)
           -- a floor that isn't measured yet: that takes a few steps
           goal.blind = true
           break
-        elseif one[4] ~= level and index > 2 and boss.floor ~= level then
+        elseif one[4] ~= level and index > 2 and boss.floor ~= level and not (high and abs(one[3] - high) < SAME) then
           goal.next = one[4]
           break
         end
@@ -1295,7 +1297,8 @@ local function Draw(elapsed)
   -- out in the world it grows with what you discover
   local now = format("%s %d %.3f %s %s", file, level, zoom, tostring(BN.zone and BN.zone.id), cut and "cut" or not Inside() and GetNumMapOverlays and GetNumMapOverlays() or "")
   local ways, wide, tall = cut and select(2, BN.Halls.State()) or 0, frame:GetWidth(), frame:GetHeight()
-  local gone = cut and cutAt and (north - cutAt[1]) ^ 2 + (west - cutAt[2]) ^ 2 or 0
+  -- the last time nobody may have known yet where you are
+  local gone = cut and cutAt and cutAt[1] and (north - cutAt[1]) ^ 2 + (west - cutAt[2]) ^ 2 or 0
 
   if drawn ~= now or gone > MARGIN ^ 2 or cut and not job and (gone > (MARGIN * SOON) ^ 2 or ways ~= cutAt[3] and GetTime() - cutAt[4] > LEARNS or wide > cutAt[5] + 1 or tall > cutAt[6] + 1) then
     local fresh = drawn ~= now
@@ -1479,11 +1482,11 @@ local function Offer()
     end)
 end
 
-BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, _, name)
-  if (event == "UNIT_DIED" or event == "PARTY_KILL") and type(name) == "string" and Inside() then
+BN.Log(function(_, _, _, _, _, _, name)
+  if type(name) == "string" and Inside() then
     dead[BN.Plain(name)] = true
   end
-end)
+end, "UNIT_DIED", "PARTY_KILL")
 
 BN.On("PLAYER_ENTERING_WORLD", function()
   dead, seen, locatedAt = {}, {}, -999

@@ -142,8 +142,8 @@ BN.On("UI_ERROR_MESSAGE", function(text)
   end
 end)
 
-BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, guid)
-  if (event == "UNIT_DIED" or event == "PARTY_KILL") and type(guid) == "string" and tonumber(sub(guid, 9, 12), 16) == SHADE then
+BN.Log(function(_, _, _, _, _, guid)
+  if type(guid) == "string" and tonumber(sub(guid, 9, 12), 16) == SHADE then
     died = GetTime()
   end
-end)
+end, "UNIT_DIED", "PARTY_KILL")

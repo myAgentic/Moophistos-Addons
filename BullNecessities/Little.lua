@@ -89,7 +89,7 @@ local function Look()
   if UnitLevel("player") ~= 1 or BN.Traveling() then
     since = GetTime()
     return
-  elseif not BN.opt.tomes or not build or line or GetTime() - since < SETTLE or declined == build.id or BN.HasSoon("tomes") or UnitAffectingCombat("player") then
+  elseif not BN.opt.tomes or not build or BN.MyOwn.On() or line or GetTime() - since < SETTLE or declined == build.id or BN.HasSoon("tomes") or UnitAffectingCombat("player") then
     return
   end
 
@@ -124,7 +124,7 @@ local function Items(build)
       local have, asked = Echoes.Have(mine, wish), wish.n or 0
       -- "as many as you can get" is fine with the first one, and it still says how many there can be
       local most = Echoes.Asked(wish, build.class)
-      local item = { name = echo.name, quality = echo.best, spell = echo.ids[echo.best], have = have, full = have >= (asked > 0 and most or 1), words = most > 1 and have .. "/" .. most or have > 0 and "1" or "0",
+      local item = { name = echo.name, quality = echo.best, spell = echo.ids[echo.best], have = have, yours = have, full = have >= (asked > 0 and most or 1), words = most > 1 and have .. "/" .. most or have > 0 and "1" or "0",
         kept = locked[wish.g] ~= nil }
 
       table.insert(item.full and there or missing, item)
@@ -156,7 +156,7 @@ local function Build()
   local cross = UI.Button(small, "", WIDE - 19, -4, 15, function() Little.Show(false) end, "quiet", 15)
 
   UI.Art(cross, "Cross", 2, -2, 11, 11, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
-  UI.Tip(cross, "Close", "/bull list brings it back, and so does the button \"Small list\" of By the Tomes.")
+  UI.Tip(cross, "Close", "/bull list brings it back, and so does the button \"On my screen\" of By the Tomes.")
   small.list = UI.List(small, 4, -24, WIDE - 8, ROWS, HIGH, function(row)
     row.name = UI.Line(row, "GameFontHighlightSmall", 4, -2, WIDE - 76)
     row.count = UI.Line(row, "GameFontHighlightSmall", WIDE - 60, -2, 38, "RIGHT")

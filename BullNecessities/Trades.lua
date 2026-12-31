@@ -169,6 +169,8 @@ local function Tab(one, more)
   local tab = UI.Button(bar.body, "", 0, 0, SIZE, function(_, which)
     if not more then
       Click(one, which)
+    elseif more == 13262 and which == "RightButton" then
+      BN.Dusting.Toggle()
     end
   end, "quiet", SIZE)
 
@@ -185,7 +187,7 @@ local function Tab(one, more)
   tab.under:SetWidth(1)
   tab.under:SetHeight(2)
   UI.Tip(tab, function() return more and GetSpellInfo(more) or Title(one) end, function()
-    return more and BN.Tongue(more == 13262 and "Click here, then on the thing in your bags that you want to take apart. It's gone for good." or
+    return more and BN.Tongue(more == 13262 and "Click here, then on the thing in your bags that you want to take apart. It's gone for good.\nRight-click: all of it with one key, one thing after the other." or
       "Click here, then on a stack of five in your bags.") or About(one)
   end)
   UI.Cover(tab, function() return more and Cast(more) or not more and First(one) or nil end, function(which)

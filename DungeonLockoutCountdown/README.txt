@@ -1,8 +1,15 @@
-Dungeon Lockout Countdown 1.0.6 Beta
+Dungeon Lockout Countdown 1.0.7 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
 lets you in.
+
+
+NEW IN 1.0.7 BETA
+
+- The Elixir of Renewal clears the ten dungeons of the hour as well now, and the timer knows that: it starts over right away.
+- With no window of it open the addon does much less in the background, so it takes less of the game's time.
+- Two of the game's own windows on each other, like enchanting over your character, don't show through each other any more.
 
 
 NEW IN 1.0.6 BETA

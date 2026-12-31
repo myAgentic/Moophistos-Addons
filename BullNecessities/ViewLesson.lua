@@ -59,13 +59,25 @@ local function Yes()
     return
   elseif what.kind == "lesson" then
     School.Read(what.one.key)
-    BN.OpenPage(what.one.see[1], what.one.see[2])
+    School.Go(what.one.see)
   elseif what.kind == "tool" then
     BN.OpenPage(what.name)
   elseif what.kind == "ask" then
     School.Enrol()
   else
     BN.OpenPage("school")
+  end
+end
+
+-- the second one, which some lessons have
+local function Also()
+  local what = now
+
+  Away()
+
+  if what and what.kind == "lesson" and what.one.also then
+    School.Read(what.one.key)
+    School.Go(what.one.also)
   end
 end
 
@@ -143,6 +155,17 @@ local function Paint()
     card.no:SetPoint("TOPLEFT", 12, -y - 11)
   end
 
+  local also = lesson and lesson.also
+
+  UI.Show(card.also, also)
+
+  if also then
+    card.also:Words(also[3])
+    card.also:ClearAllPoints()
+    card.also:SetPoint("TOPLEFT", 12, -y - 11 - 26 - 5)
+    y = y + 27
+  end
+
   card:SetHeight(y + 11 + 26 + 11)
 end
 
@@ -151,10 +174,21 @@ local function Live(self, elapsed)
     return
   end
 
-  now.age = MouseIsOver(self) and 1 or now.age + elapsed
+  now.age = now.age + elapsed
+  now.look = (now.look or 0) + elapsed
+
+  -- five times a second is enough for the mouse
+  if now.look > 0.2 then
+    now.look = 0
+
+    if MouseIsOver(self) then
+      now.age = 1
+      self:SetAlpha(1)
+    end
+  end
 
   if now.age < STAYS then
-    self:SetAlpha(1)
+    return
   elseif now.age < STAYS + GOES then
     self:SetAlpha(1 - (now.age - STAYS) / GOES)
   else
@@ -195,6 +229,7 @@ local function Build()
   card.new.name = UI.Line(card.new, "GameFontNormal", 34, -9, WIDE - 64)
   card.yes = UI.Button(card, "", 12, -160, 166, Yes, "main", 26)
   card.no = UI.Button(card, "", WIDE - 146, -160, 134, No, "plain", 26)
+  card.also = UI.Button(card, "", 12, -190, WIDE - 24, Also, "quiet", 22)
   card.cross = UI.Button(card, "", WIDE - 27, -8, 19, No, "quiet", 19)
   UI.Art(card.cross, "Cross", 3, -3, 13, 13, "OVERLAY")
   card.dots = UI.Button(card, "", WIDE - 49, -8, 19, function(self) UI.Menu(self, MENU, nil, 170) end, "quiet", 19)

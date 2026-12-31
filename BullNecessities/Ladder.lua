@@ -5,7 +5,7 @@
 -- happens after a click comes from outside. Ebonhold counts from 1 for Normal, 2 is Torment I, and 255 is Torment CCLIV. That number is called tier here.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 2
+local VERSION = 3
 
 local old = _G.MooLadder
 
@@ -342,6 +342,10 @@ local function Build()
     list.rows[index] = Row(list)
   end
 
+  -- above the columns: where each of them counts, because the open world stops at Torment X
+  list.world = Line(list, "GameFontNormalSmall", 0, 0, 80)
+  list.deep = Line(list, "GameFontNormalSmall", 0, 0, 160)
+
   -- more than thirty: pages, and a box for a number
   list.back = Push(list, 26, function() Ladder.Turn(-1) end)
   list.back.words:SetText("<")
@@ -429,6 +433,24 @@ function Ladder.Draw()
 
   Put(list.rows[1], 1, EDGE, y, width - 2 * EDGE)
   y = y - ROW - 3
+
+  if single then
+    list.world:Hide()
+    list.deep:Hide()
+  else
+    local both = first <= WORLD
+
+    Seat(list.world, EDGE + 6, y - 1)
+    list.world:SetWidth(column - 6)
+    list.world:SetText(both and Say("Everywhere") or "")
+    list.world:Show()
+    Seat(list.deep, EDGE + (both and column or 0) + 6, y - 1)
+    list.deep:SetWidth((both and 2 or 3) * column - 6)
+    list.deep:SetText(Say("Only dungeons and raids"))
+    list.deep:SetTextColor(0.95, 0.55, 0.35)
+    list.deep:Show()
+    y = y - 15
+  end
 
   for tier = first, last do
     local place = tier - first

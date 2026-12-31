@@ -1,5 +1,6 @@
 -- The window Upgrade Echoes: what you have of your build in a lower quality, and the two ways to a better one side by side, a draw that costs little and can go wrong, and an upgrade that costs a lot and
 -- can't. Both say what they cost and what you can lose, and whatever spends an orb asks once more before it begins. The sums are in Grades.lua.
+-- A small bar can take its place while orbs roll, so one can fight meanwhile (Moophisto's wish).
 
 local _, BN = ...
 local CreateFrame = MooSize.Frame
@@ -17,6 +18,7 @@ local HALF = (INNER - 8) / 2
 local LIMITS = { 1, 5, 10, 25, 50, 100, 250, 500, 1000 }
 local STACKS = { 1, 2, 3, 5, 10, 20 }
 local READ = 60                         -- seconds that the last line says how it ended
+local MINI, LOW = 300, 58               -- the small bar: how wide, and how high at least
 
 local window
 local part = {}
@@ -25,9 +27,16 @@ local extra                             -- an Echo that isn't in the build, but 
 local stacks = 1                        -- how many of them
 local top = false                       -- up to the best quality at once, or only one step
 local declined = false                  -- you've said no when it asked by itself, so it doesn't until the next login
+local mini                              -- the small bar
+local ran                               -- something has been going on while it was there
 
 local function Quality(quality)
   return Echoes.Color(BN.Tongue(BN.QUALITY[quality]), quality)
+end
+
+-- orbs are being spent right now
+local function Busy()
+  return Swap.On() or Grades.On()
 end
 
 -- how many orbs a draw may take at most
@@ -115,6 +124,121 @@ local function State()
   return now
 end
 
+-- The small bar. It's a window of its own: so Escape doesn't close it in the middle of a fight, and it has its own place on the screen.
+
+-- how it ended, for as long as that's news
+local function News()
+  local last = Grades.Last()
+
+  return last and GetTime() - last.at < READ and (last.good and UI.GREEN or UI.EMBER) .. last.text .. "|r" or nil
+end
+
+local function RefreshMini()
+  if not mini or not mini:IsShown() then
+    return
+  end
+
+  local busy, run, hunt = Busy(), Grades.State(), Swap.Hunted()
+  local one = run and run.list[min(run.at, #run.list)]
+  local name = hunt and Echoes.Color(hunt.name, hunt.quality) or one and one.name and Echoes.Color(one.name, one.quality) or UI.GOLD .. BN.Tongue("Upgrade Echoes") .. "|r"
+  local echo = hunt and Echoes.Echo(hunt.group) or one and Echoes.Echo(one.group)
+
+  ran = ran or busy
+
+  -- nothing to say any more
+  if ran and not busy and not News() then
+    ran = nil
+    return mini:Hide()
+  end
+
+  mini.icon:SetTexture(echo and echo.icon or "Interface\\Icons\\inv_112_arcane_orb")
+  mini.name:SetText(name)
+  UI.Show(mini.bar, busy)
+  UI.Show(mini.stop, busy)
+  mini.says:SetText(not busy and (News() or Echoes.OrbWords()) or "")
+
+  if hunt then
+    mini.bar:Set(hunt.used / max(1, hunt.most), BN.Speak("%d of %d orbs", hunt.used, hunt.most))
+  elseif run then
+    mini.bar:Set((run.at - 1) / max(1, #run.list), BN.Speak("%d of %d, %d orbs spent", min(run.at, #run.list), #run.list, run.used))
+  elseif busy then
+    mini.bar:Set(0, Echoes.OrbWords())
+  end
+
+  mini:SetHeight(max(LOW, busy and 0 or 31 + math.ceil(mini.says:GetHeight()) + 9))
+end
+
+local function BuildMini()
+  mini = CreateFrame("Frame", "BullNecessitiesGradesMini", UIParent)
+  part.mini = mini
+  mini:Hide()
+  mini:SetWidth(MINI)
+  mini:SetHeight(LOW)
+  mini:SetFrameStrata("DIALOG")
+  mini:SetToplevel(true)
+  UI.Sizable(mini, "gradesmini", false)
+  UI.Place(mini, "gradesmini", 305, 243)
+  UI.Drag(mini, "gradesmini")
+  UI.Fill(mini, 0.085, 0.065, 0.115, 0.96)
+  UI.Edge(mini, 0.8)
+  mini.icon = UI.Icon(mini, 9, -9, 20)
+  mini.name = UI.Line(mini, "GameFontHighlight", 37, -12, MINI - 37 - 60)
+
+  local open = UI.Button(mini, "", 0, 0, 20, function() BN.GradesSmall(false) end, "quiet", 20)
+  local close = UI.Button(mini, "", 0, 0, 20, function() mini:Hide() end, "quiet", 20)
+
+  UI.Corner(open, -32, -8)
+  UI.Art(open, "Down", 3, -3, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Tip(open, "Open it again", "The whole window, with everything that it can do.")
+  UI.Corner(close, -8, -8)
+  UI.Art(close, "Cross", 4, -4, 12, 12, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Tip(close, "Close", function() return Busy() and "The orbs go on rolling. /bull stop ends that." or "/bull upgrade opens the window again." end)
+  mini.open = open
+  mini.bar = UI.Bar(mini, 9, -34, MINI - 9 - 78, 16)
+  mini.stop = UI.Button(mini, "Stop", MINI - 72, -33, 64, function()
+    if Swap.On() then
+      Swap.Stop()
+    else
+      Grades.Stop()
+    end
+  end, "quiet", 18)
+  UI.Tip(mini.stop, "Stop", function() return Swap.On() and "The choice that's on the table is yours then." or "What's done stays done." end)
+  mini.says = UI.Label(mini, "GameFontHighlightSmall", 9, -33, MINI - 18)
+end
+
+-- the small bar in place of the window, or the window again
+function BN.GradesSmall(on)
+  if on then
+    if not mini then
+      BuildMini()
+    end
+
+    ran = Busy() or nil
+
+    if window then
+      window:Hide()
+    end
+
+    mini:Show()
+  elseif window then
+    if mini then
+      mini:Hide()
+    end
+
+    window:Show()
+    window:Raise()
+  end
+
+  BN.Changed()
+end
+
+-- whoever fights needs the middle of the screen
+local function Fight()
+  if window and window:IsShown() and Busy() then
+    BN.GradesSmall(true)
+  end
+end
+
 -- why there's no draw right now, or nil
 local function NoDraw(now)
   if not now.first then
@@ -164,7 +288,9 @@ local function AskDraw()
     "\n\n" .. UI.EMBER .. (many == 1 and BN.Tongue("The risk: if no better one comes, you've lost this Echo for good. You get the best of the last three for it.") or
     BN.Tongue("The risk: when the orbs run out, the one that it's drawing for is lost for good. You get the best of the last three for it.")) .. "|r" .. (luck and " " .. BN.Speak("The chance that it works is %s.", luck) or "") ..
     (sure and "\n\n" .. sure or "") .. Young() .. Swap.Pace(), "Yes, draw for it", function()
-      Swap.Hunt(now.list, limit, BN.opt.drawany)
+      if Swap.Hunt(now.list, limit, BN.opt.drawany) and UnitAffectingCombat("player") then
+        Fight()
+      end
     end, "No, keep it", true)
 end
 
@@ -176,7 +302,9 @@ local function Sure(list, cost, upto, build, other, third)
     BN.Speak("%d stacks get better for certain, one after the other: %s.", #list, Names(list))) .. " " .. BN.Speak("You have %s orbs. Left after that: %s.", N(Echoes.Orbs()), N(Echoes.Orbs() - cost)) .. "\n\n" ..
     UI.EMBER .. BN.Tongue("Nobody can take it back, and like every Echo it only lasts for this life, unless you lock it for the next one.") .. "|r" .. (cost > limit and build and #list == 1 and "\n\n" ..
     BN.Speak("A draw takes %s orbs at most. That's %s less, but you can lose the Echo.", N(limit), N(cost - limit)) or "") .. Young(), "Yes, upgrade it", function()
-      Grades.Start(list, upto)
+      if Grades.Start(list, upto) and UnitAffectingCombat("player") then
+        Fight()
+      end
     end, "Not now", true, other, nil, third)
 end
 
@@ -199,7 +327,7 @@ end
 
 -- With the tick for it: as soon as the orbs pay for the next upgrade of the build that you follow it asks by itself. Only at level 80, not in a fight or a dungeon, and after a No not before the next login.
 local function Offer()
-  if not BN.opt.gradeask or declined or UnitLevel("player") < Swap.TOP or IsInInstance() or UI.Asking() or BN.SoonNow() or window and window:IsShown() or UnitAffectingCombat("player") or not Swap.Quiet() or Grades.Blocked() then
+  if not BN.opt.gradeask or declined or BN.MyOwn.On() or UnitLevel("player") < Swap.TOP or IsInInstance() or UI.Asking() or BN.SoonNow() or window and window:IsShown() or UnitAffectingCombat("player") or not Swap.Quiet() or Grades.Blocked() then
     return
   end
 
@@ -233,12 +361,16 @@ end
 local function Build()
   window = UI.Popup("BullNecessitiesGrades", WIDE, HIGH)
   UI.Line(window, "GameFontNormalLarge", 20, -16, 300):SetText("Upgrade Echoes")
-  part.orbs = UI.Line(window, "GameFontHighlight", WIDE - 250, -19, 200, "RIGHT")
+  part.orbs = UI.Line(window, "GameFontHighlight", WIDE - 276, -19, 200, "RIGHT")
 
   local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
 
   UI.Corner(close, -14, -12)
   UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  part.small = UI.Button(window, "", 0, 0, 22, function() BN.GradesSmall(true) end, "quiet", 22)
+  UI.Corner(part.small, -40, -12)
+  UI.Art(part.small, "Minus", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Tip(part.small, "Make it small", "Only a small bar stays, with how far it is and a Stop. Drag it to where it isn't in your way. While orbs roll, the window does that by itself as soon as a fight begins.")
   part.about = UI.Line(window, "GameFontHighlightSmall", 20, -42, INNER - 4)
   part.about:SetTextColor(0.78, 0.73, 0.8)
 
@@ -277,6 +409,8 @@ local function Build()
     return list
   end, function() return stacks end, function(count) stacks = count end, 22)
   UI.Tip(part.many, "How many", "One stack, or several of them one after the other.")
+  -- while it rolls: which one of them it is
+  part.turn = UI.Line(window, "GameFontHighlight", WIDE - 18 - 130, -213, 128, "RIGHT")
 
   local draw, sure = Way(18, "Random draw"), Way(18 + HALF + 8, "Certain upgrade")
 
@@ -392,6 +526,8 @@ local function Low(now)
 end
 
 local function Refresh()
+  RefreshMini()
+
   if not window or not window:IsShown() then
     return
   end
@@ -413,7 +549,7 @@ local function Refresh()
 
   part.list:Set(items, now.hunt and "" or now.build and "Nothing to upgrade: what you have of your build is already as good as it gets." or "You don't follow a build yet.")
 
-  for _, piece in ipairs({ part.icon, part.name, part.many, draw, sure, part.low }) do
+  for _, piece in ipairs({ part.icon, part.name, part.many, part.turn, draw, sure, part.low }) do
     UI.Show(piece, #now.rows > 0 or now.hunt)
   end
 
@@ -423,8 +559,13 @@ local function Refresh()
 
   part.icon:SetTexture(one and one.icon or "Interface\\Icons\\inv_112_arcane_orb")
   part.name:SetText(one and Echoes.Color(one.name .. ", " .. BN.Tongue(BN.QUALITY[one.quality]), one.quality) or UI.GOLD .. BN.Tongue("All of them, the lowest first") .. "|r")
+  local run = Grades.State()
+
   part.many:Refresh()
-  part.many:Usable(now.most > 1 and not Swap.On() and not Grades.On())
+  part.many:Usable(now.most > 1)
+  UI.Show(part.many, not Busy())
+  UI.Show(part.turn, Busy())
+  part.turn:SetText(now.hunt and now.hunt.of > 1 and BN.Speak("%d of %d", now.hunt.at, now.hunt.of) or run and #run.list > 1 and BN.Speak("%d of %d", min(run.at, #run.list), #run.list) or "")
 
   -- the draw
   local drawing = Swap.Hunted() ~= nil or Swap.On()
@@ -472,6 +613,10 @@ function BN.ShowGrades(group, id)
     chosen = chosen or row.group == group and row.id
   end
 
+  if mini then
+    mini:Hide()
+  end
+
   window:Show()
   window:Raise()
   Refresh()
@@ -485,5 +630,9 @@ end
 BN.View(Refresh)
 
 BN.Start(function()
-  BN.Every(3, Offer)
+  BN.Every(3, function()
+    RefreshMini()
+    Offer()
+  end)
+  BN.On("PLAYER_REGEN_DISABLED", Fight)
 end)

@@ -83,7 +83,7 @@ end
 local function Item(echo, mine, locked, wish, place, class)
   local id, count, best = Best(echo, mine)
   local open, sure = Echoes.Unlocked(echo)
-  local item = { echo = echo, id = id, spell = id, echoid = id, count = count, quality = best, wish = wish, place = place, kept = locked[echo.group] ~= nil, open = open }
+  local item = { echo = echo, id = id, spell = id, echoid = id, count = count, yours = count, quality = best, wish = wish, place = place, kept = locked[echo.group] ~= nil, open = open }
 
   if echo.tome then
     item.off = BN.Call(BN.Part("PerkService", "IsTomeEchoDisabled"), Echoes.TomeOf(echo)) and true or false
@@ -269,7 +269,8 @@ local function PaintTile(tile, item)
   tile.name:SetAlpha(item.count == 0 and view ~= "build" and 0.6 or 1)
   tile.what:SetText(State(item))
 
-  tile.count:SetText((count > 0 or view == "build") and count .. most or "")
+  -- also for one that you don't have yet: how often you could
+  tile.count:SetText((count > 0 or view == "build") and count .. most or most ~= "" and UI.GREY .. "0" .. most .. "|r" or "")
 end
 
 local function BuildSmall(tile)
@@ -831,6 +832,11 @@ end
 
 page.parts = function()
   return setmetatable({ seats = part.places, acts = { part.lock, part.want, part.swap, part.raise, part.tome }, list = part.small and part.small:IsShown() and part.small or part.list }, { __index = part })
+end
+
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return view
 end
 
 BN.Page(page)

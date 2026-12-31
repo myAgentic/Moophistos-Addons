@@ -47,6 +47,17 @@ end
 
 local list, listFrom = {}, nil
 
+-- What a recipe makes, for the game's own tooltip: the item with everything that it does, or the enchant with what it brings (Moophisto's own wish)
+local function Shows(recipe)
+  return recipe.item and "item:" .. recipe.item or recipe.spell and "enchant:" .. recipe.spell or nil
+end
+
+-- and below that what it costs and brings
+local function Pays(recipe, state)
+  return (state.cost and format("The materials cost about %s.", TP.Coins(state.cost)) or "Nobody has seen a price for all of its materials yet.") .. (state.value and format(" It brings %s at the auction house.",
+    TP.Coins(state.value)) or "") .. (recipe.other and "" or "\nClick: its materials. Right-click: into the queue.")
+end
+
 -- what the list shows: { recipe, state }
 local function Shown()
   local from = format("%d/%s/%s/%s/%s/%s/%s/%s/%s", TP.turn, trade or "", text, tostring(only.have), tostring(only.banks), tostring(only.skill), tostring(only.tormented), order,
@@ -61,6 +72,7 @@ local function Shown()
   if trade == BOARD then
     for _, one in ipairs((TP.Dailies())) do
       if Fits(one.recipe, one.state) then
+        one.link, one.note = Shows(one.recipe), Pays(one.recipe, one.state)
         list[#list + 1] = one
       end
     end
@@ -69,7 +81,7 @@ local function Shown()
       local state = TP.RecipeState(recipe)
 
       if Fits(recipe, state) then
-        list[#list + 1] = { recipe = recipe, state = state }
+        list[#list + 1] = { recipe = recipe, state = state, link = Shows(recipe), note = Pays(recipe, state) }
       end
     end
   end
@@ -660,14 +672,17 @@ local function RefreshQueue()
     need.tip = format("%s%s", need.missing > 0 and (need.vendor and format("Vendors have it for %s each.\n\n", TP.Coins(need.price)) or need.price and format("The missing ones cost about %s.\n\n",
       TP.Coins(need.price * need.missing)) or "") or "", "Click: show it at the auction house." .. (steps and format("\nRight-click: make it out of %d %s that you have%s.", many, TP.Thing(tostring(from)) or "?", #steps > 1 and format(", in %d steps",
       #steps) or "") or need.make and need.missing > 0 and "\nRight-click: make it yourself." or ""))
+    need.link, need.note = "item:" .. need.id, need.tip
   end
 
   for _, job in ipairs(queue) do
     local wait = TP.Cooldown(job.recipe.spell)
 
+    job.link = Shows(job.recipe)
     job.tipTitle = job.recipe.name
     job.tip = format("%s%s%s%s", TP.Trade(job.recipe.trade).title, wait and format("\nReady again in %s", TP.Until(wait)) or "", job.from and format("\nFor the contract \"%s\"", job.from) or "",
       "\n\nRight-click: take it off the queue.")
+    job.note = job.tip
     waits = waits or job.state.can > 0 and wait or nil
   end
 
@@ -684,6 +699,7 @@ local function RefreshQueue()
 
   for index, step in ipairs(plan.steps) do
     step.at, step.tipTitle, step.tip = index, step.kind == "make" and step.recipe.name or step.name, StepTip(step)
+    step.link, step.note = step.kind == "make" and Shows(step.recipe) or step.id and "item:" .. step.id or nil, step.tip
     step.now = one and step.kind == "make" and step.recipe == one.recipe or view.grabs and step.kind == "fetch" or view.buys and step.kind == "buy" and not step.vendor or false
   end
 

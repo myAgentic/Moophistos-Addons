@@ -240,7 +240,9 @@ end
 local function Guard()
   if not Until(MR.GuildKey, 10) or MR.GuildKey() ~= job.guild then
     Halt("You're not in the guild any more that this was for.")
-  elseif job.kind ~= "move" and not IsGuildLeader() then
+  elseif job.kind == "kick" and not CanGuildRemove() then
+    Halt("Your rank may not remove anybody any more.")
+  elseif job.kind ~= "move" and job.kind ~= "kick" and not IsGuildLeader() then
     Halt("Only the guild leader can change the ranks, and that's not you any more.")
   end
 
@@ -718,6 +720,88 @@ local function MoveAll()
   end
 end
 
+-- Members who leave the guild for good, because somebody has ticked them and said yes. Each entry of the list: { name, days away }
+local function Kick(name)
+  Until(function() return GetTime() - sent >= gap end, gap)
+  sent, waiting = GetTime(), { name = name, what = "left" }
+  GuildUninvite(name)
+
+  local answer = Until(function() return waiting.answer end, ANSWER)
+
+  waiting = nil
+
+  if answer then
+    silence = 0
+
+    return answer.problem
+  end
+
+  gap = min(gap * 2, SLOW)
+  Fresh()
+
+  if not MR.Member(name) then
+    return
+  end
+
+  silence = silence + 1
+
+  if silence > 2 then
+    Halt("The server doesn't react. %s and everybody after that are still in the guild.", name)
+  end
+
+  return "again"
+end
+
+local function KickAll()
+  local out, back, still = {}, {}, {}
+
+  while job.list[job.at] do
+    local name = job.list[job.at][1]
+
+    for try = 1, 4 do
+      local member = MR.Member(name)
+
+      if not member then
+        break
+      elseif member.online then
+        -- he has come back since it was decided
+        back[#back + 1] = name
+        break
+      end
+
+      Guard()
+      note = name
+
+      local problem = Kick(name)
+
+      if problem == "rights" then
+        Halt("The server says that you aren't allowed to do that.")
+      elseif problem == "busy" then
+        Pause(3)
+      elseif problem == "high" or problem and try == 4 then
+        still[#still + 1] = name
+        break
+      elseif not problem or problem == "gone" then
+        job.moved, out[#out + 1] = job.moved + 1, name
+        break
+      end
+    end
+
+    job.at = job.at + 1
+    MR.Changed()
+  end
+
+  MR.Say("done. Not in the guild any more: %s.", MR.Plural(job.moved, "member"))
+
+  if #back > 0 then
+    MR.Say("online right now, so still in the guild: %s.", List(back))
+  end
+
+  if #still > 0 then
+    MR.Say("|cffff9040still in the guild, the server didn't let them go: %s.|r", List(still))
+  end
+end
+
 local function Work()
   Guard()
 
@@ -727,6 +811,9 @@ local function Work()
 
   if job.kind == "move" then
     MoveAll()
+    return
+  elseif job.kind == "kick" then
+    KickAll()
     return
   end
 
@@ -787,7 +874,7 @@ end
 local function Rest(reason)
   thread, waiting, unsure = nil, nil, true
 
-  if job.began or job.kind == "move" and job.moved > 0 then
+  if job.began or (job.kind == "move" or job.kind == "kick") and job.moved > 0 then
     job.paused = reason
     MR.Say("stopped. %s", reason)
     MR.HideOffline()
@@ -852,6 +939,11 @@ function MR.StartMoves(list, text, undo)
   end
 
   MR.Start({ kind = "move", list = list, total = total, text = text, undo = undo })
+end
+
+-- list: { name }, ...: they're out of the guild after that. The question comes before it, see Window.lua.
+function MR.StartKicks(list)
+  MR.Start({ kind = "kick", list = list, total = #list })
 end
 
 function MR.Stop()
@@ -947,7 +1039,7 @@ function MR.Job()
 end
 
 function MR.SecondsLeft()
-  if job.kind == "move" then
+  if job.kind == "move" or job.kind == "kick" then
     return max(0, job.total - job.moved) * pace
   end
 
@@ -1012,7 +1104,7 @@ local function Heard(event, line)
     MR.Left(name)
 
     if ours then
-      waiting.answer = { problem = "gone" }
+      waiting.answer = { problem = waiting.what ~= "left" and "gone" or nil }
     end
   elseif ours then
     waiting.answer = { problem = what }
@@ -1054,11 +1146,13 @@ driver:SetScript("OnEvent", function(_, event, first, second)
     MR.db = MooRanksDB
     MR.db.herd = type(MR.db.herd) == "table" and MR.db.herd or {}
     MooHerd:Join("M", "MooRanks", MR.VERSION, MR.db.herd, GetAddOnMetadata(ADDON, "X-Public"))
+    MR.db.ring = type(MR.db.ring) == "table" and MR.db.ring or {}
+    MooRing:Join(MR.db.ring)
     MR.db.jobs = MR.db.jobs or {}
     MR.WatchBank()
     job = MR.db.jobs[GetRealmName() .. "/" .. UnitName("player")]
 
-    if job and not job.began and job.kind ~= "move" then
+    if job and not job.began and job.kind ~= "move" and job.kind ~= "kick" then
       -- it was still getting ready, so there's nothing to go on with
       Drop()
     elseif job then

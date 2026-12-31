@@ -412,6 +412,16 @@ local function Has(text, words)
   return false
 end
 
+-- What a single Echo is good for, by the words that the game has for it: "push", "farm", "both", or nil when it doesn't say, or in another language
+function Know.GoodFor(echo)
+  echo.text = echo.text or BN.SpellText(echo.ids[echo.best])
+
+  local text = lower(echo.text or "")
+  local push, farm = text ~= "" and Has(text, WORDS[1]), text ~= "" and Has(text, WORDS[2])
+
+  return push and farm and "both" or push and "push" or farm and "farm" or nil
+end
+
 -- how much of a build is made for pushing (1) or for farming (2), from 0 to 1
 local function Fit(one, what)
   local hits, sum = 0, 0
@@ -1288,5 +1298,5 @@ function Know.Offer()
       BN.Say("You follow %s. %s", build.name, BN.opt.echoes and "I take its Echoes for you when you level up." or "The pointer says which Echo to pick.")
     end, "Let me choose", false, function()
       BN.OpenPage("tomes", "others")
-    end)
+    end, nil, { "I make my own", function() BN.MyOwn.Ask() end })
 end

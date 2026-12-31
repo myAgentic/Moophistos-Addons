@@ -549,4 +549,9 @@ end
 
 page.parts = function() return setmetatable({ tabs = part.peek and part.peek.tabs, inside = part.peek and part.peek.box }, { __index = part }) end
 
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return view
+end
+
 BN.Page(page)

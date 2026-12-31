@@ -256,11 +256,101 @@ end
 
 local laid                              -- the door that was open when the menu was laid out
 
+-- Longer windows: with the tab under one of them its lists show more lines, and everything stays as big as it is. See Long.lua. high = how high it is by itself, extra = how much longer it is right now.
+
+local ASIDE_TAB = 330                   -- at the auction house the game has tabs of its own below the window, so ours is so far to the right of the middle
+
+-- how much longer it can get at the most, from its upper edge down to the edge of the screen
+local function Depth(one, top)
+  return math.max(0, top - one.high - 16)
+end
+
+-- The game's tabs below the auction house move down as far as our window there does
+local function MoveTabs(far)
+  if AuctionFrameTab1 and AuctionFrame and (AuctionFrameTab1.moo or 0) ~= far then
+    AuctionFrameTab1.moo = far
+    AuctionFrameTab1:ClearAllPoints()
+    AuctionFrameTab1:SetPoint("TOPLEFT", AuctionFrame, "BOTTOMLEFT", 15, 12 - far)
+  end
+end
+
+-- not on top of the auction house any more
+local function Undock()
+  docked = false
+  MoveTabs(0)
+end
+
+local function Stretch(one, page, extra)
+  if not one or one.folded or not page or not page.frame then
+    return
+  end
+
+  extra = math.max(0, math.min(extra or tonumber(TP.opt.places["long_" .. one.place]) or 0, Depth(one, UIParent:GetHeight() / MooSize.K(one))))
+
+  local can = MooLong.Set(page.frame, extra)
+  local house = one == window and docked
+
+  UI.Show(one.longer, can)
+  one.longer:ClearAllPoints()
+  one.longer:SetPoint("TOP", one, "BOTTOM", house and ASIDE_TAB or 0, 1)
+  extra = can and extra or 0
+
+  if extra ~= one.extra then
+    local left, top = one:GetLeft(), one:GetTop()
+
+    one.extra = extra
+    one:SetHeight(one.high + extra)
+
+    -- it hangs down from its upper edge
+    if left and not house then
+      one:ClearAllPoints()
+      one:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+    end
+  end
+
+  if house then
+    MoveTabs(extra * MooSize.K(one) / MooSize.K(AuctionFrame))
+  end
+end
+
+-- page() = the one that's in it, place = the name under which its length is kept
+local function Longer(one, place, page)
+  one.high, one.extra, one.place = one:GetHeight(), 0, place
+
+  MooLong.Tab(one, one, { get = function() return one.extra end, put = function(extra)
+    Stretch(one, page(), extra)
+    TP.Changed()
+  end, keep = function()
+    TP.opt.places["long_" .. place] = one.extra > 0 and math.floor(one.extra + 0.5) or nil
+
+    if not (one == window and docked) then
+      UI.Keep(one, place)
+    end
+  end, step = function() return page() and page().frame and MooLong.Step(page().frame) or 20 end, room = function() return Depth(one, one:GetTop()) end })
+  one.longer:Hide()
+end
+
+-- what a page has only made now takes part, too, and some get their first list later than themselves
+local function Fresh(one, page)
+  if one.extra > 0 then
+    MooLong.Fresh(page.frame)
+  elseif not one.longer:IsShown() and GetTime() - (one.asked or 0) > 1 then
+    one.asked = GetTime()
+    TP.Safe(Stretch, one, page)
+  end
+end
+
 local function Refresh()
   if not window or not window:IsShown() or window.folded or not current then
     return
   end
 
+  -- somebody without the key has no business there
+  if pages[current] and pages[current].secret and not TP.Tester() then
+    return TP.Go("home")
+  end
+
+  UI.Show(window.bull, TP.Tester())
   window.gold:SetText(TP.Money(GetMoney()))
   UI.Enable(window.pop, TP.CanOut(current))
 
@@ -328,6 +418,8 @@ local function Refresh()
   if page.refresh then
     TP.Safe(page.refresh, page.frame)
   end
+
+  Fresh(window, page)
 end
 
 function TP.Changed()
@@ -684,9 +776,12 @@ local function BuildOut(name)
       if page.refresh then
         TP.Safe(page.refresh, page.frame)
       end
+
+      Fresh(self, page)
     end
   end)
   Seat(one, name)
+  Longer(one, "out_" .. name, function() return page end)
 end
 
 local Build                             -- the big window, see below
@@ -737,6 +832,8 @@ function TP.PopOut(name)
   if page.show then
     TP.Safe(page.show)
   end
+
+  TP.Safe(Stretch, one, page)
 
   return true
 end
@@ -943,6 +1040,7 @@ local function ComeOut()
     docked = true
     MooSize.Fit(window)
     Attach()
+    TP.Safe(Stretch, window, pages[current])
   end
 end
 
@@ -955,7 +1053,7 @@ local function Leave()
       CloseAuctionHouse()
     end
   elseif docked and AuctionFrame then
-    docked = false
+    Undock()
     HideUIPanel(AuctionFrame)
   end
 end
@@ -1109,6 +1207,7 @@ function Build()
     end
   end })
   UI.Place(window, "window", 0, 40)
+  Longer(window, "window", function() return pages[current] end)
   window:SetFrameStrata("HIGH")
   window:SetToplevel(true)
   window:EnableMouse(true)
@@ -1186,6 +1285,20 @@ function Build()
 
   version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 1)
   version:SetText(TP.VERSION)
+
+  -- only there with Moophisto's own key, see Refine.lua
+  local bull = CreateFrame("Button", nil, window)
+
+  bull:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 262, 3)
+  bull:SetWidth(18)
+  bull:SetHeight(18)
+  bull.art = bull:CreateTexture(nil, "ARTWORK")
+  bull.art:SetTexture("Interface\\AddOns\\MoophistosTradesmanPanel\\Icon")
+  bull.art:SetAllPoints()
+  bull:SetScript("OnClick", function() TP.Go("refine") end)
+  UI.Tip(bull, "Raw and refined", "Only you see this one.")
+  bull:Hide()
+  window.bull = bull
   UI.Fold(window, BAR, 36, -27, -7, function(folded)
     if folded and docked then
       PutAway()
@@ -1372,7 +1485,7 @@ function Build()
 
   -- the line at the bottom gets something dark behind it, or the grass eats it
   window.strip = CreateFrame("Frame", nil, window)
-  window.strip:SetPoint("TOPLEFT", 146, 17 - HEIGHT)
+  window.strip:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 146, 17)
   window.strip:SetWidth(TP.WIDE)
   window.strip:SetHeight(16)
   window.strip:SetFrameLevel(window:GetFrameLevel() + 45)               -- a walkthrough doesn't make it dark
@@ -1387,10 +1500,10 @@ function Build()
 
   -- as long as there is nothing to say: how many use this panel, and how to reach Moophisto
   window.footer = MooHerd:Footer(window, "T")
-  window.footer:SetPoint("TOPLEFT", 150, 18 - HEIGHT)
+  window.footer:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 150, 18)
   window.footer:SetWidth(TP.WIDE - 8)
   window.aside = Aside(window, function() return pages[current] end)
-  window.aside:SetPoint("TOPLEFT", 512, 18 - HEIGHT)
+  window.aside:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 512, 18)
 
   -- the good news
   window.cheer = CreateFrame("Frame", nil, window)
@@ -1453,7 +1566,7 @@ function Build()
 
     -- without this panel on top of it, the auction house shows its own first page again
     if docked then
-      docked = false
+      Undock()
       MooSize.Fit(window)
       UI.Place(window, "window", 0, 40)
 
@@ -1500,6 +1613,11 @@ end
 -- shows a page
 function TP.Go(name)
   name = Real(name)
+
+  if not pages[name] or pages[name].secret and not TP.Tester() then
+    return
+  end
+
   TP.Step("page", name)
 
   if not pages[name] then
@@ -1551,6 +1669,8 @@ function TP.Go(name)
 
   seen, clock = news, 0
   Refresh()
+  window.asked = nil
+  TP.Safe(Stretch, window, page)
 
   if TP.opt.guide and not guided and not TP.Walking() then
     guided = true
@@ -1666,6 +1786,7 @@ local function Dock(name)
   TP.Go(name)
   MooSize.Fit(window)
   Attach()
+  TP.Safe(Stretch, window, pages[current])
   window.face:Fit()
   TP.Changed()
 end
@@ -1727,7 +1848,7 @@ local function AddTabs()
 
     -- one of the others: this panel makes room
     if docked then
-      docked = false
+      Undock()
       TP.Close()
       MooSize.Fit(window)
     end
@@ -1884,6 +2005,8 @@ SlashCmdList.TRADESMAN = function(text)
     TP.Guide()
   elseif word == "sort" then
     TP.ShowSort()
+  elseif word == "bell" then
+    MooRing:Open()
   elseif word == "bag" or word == "bags" or word == "onebag" then
     TP.ToggleBag()
   elseif word == "orders" or word == "order" then

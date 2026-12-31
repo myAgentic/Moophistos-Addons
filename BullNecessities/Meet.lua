@@ -217,6 +217,11 @@ local function Add(tooltip)
 
   tooltip:AddDoubleLine(SIGN .. LABEL, words, 1, 0.82, 0.4, r, g, b)
   over.line, over.words = tooltip:NumLines(), words
+
+  if BN.Badge.Is(over.name) and not over.seal then
+    over.seal = true
+    tooltip:AddLine("|T" .. BN.Badge.ART .. ":14|t " .. BN.Tongue("This is Moophisto"), 1, 0.83, 0.45)
+  end
 end
 
 local function OnUnit(tooltip)

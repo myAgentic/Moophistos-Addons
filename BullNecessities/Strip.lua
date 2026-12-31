@@ -45,10 +45,12 @@ local SIGNS = {
   raids = { 28, 0.36, 0.43, 0.74, "Raids" },
   meter = { 29, 0.75, 0.27, 0.21, "Meter" },
   elv = { 33, 0.29, 0.53, 0.79, "ElvUI" },
+  mooui = { 40, 0.55, 0.6, 0.16, "MooUI" },
   medals = { 34, 0.86, 0.47, 0.13, "Medals" },
   school = { 36, 0.36, 0.72, 0.5, "School" },
   maker = { 37, 0.2, 0.52, 0.6, "Macros" },
   nodes = { 38, 0.66, 0.42, 0.18, "Herbs" },
+  goals = { 39, 0.19, 0.5, 0.66, "Goals" },
   seek = { 35, 0.55, 0.36, 0.1, "Find" },
   torment = { 14, 0.48, 0.12, 0.09, "" },
   more = { 16, 0.17, 0.14, 0.2, "More" },
@@ -365,6 +367,8 @@ function UI.Strip(one)
       one.hide()
     elseif WORDS[value] then
       SetWay(one.way, value)
+    elseif one.more and one.more()[1] == value then
+      one.set(value)
     else
       BN.SetBarLook(value)
     end
@@ -392,6 +396,7 @@ function UI.Strip(one)
       list[#list + 1] = { way, "Unfold " .. WORDS[way], nil, way == BN.Way(one.way) }
     end
 
+    list[#list + 1] = one.more and one.more() or nil
     list[#list + 1] = { "hide", "Hide this bar", one.hint }
     PlaySound("igMainMenuOptionCheckBoxOn")
     UI.Menu(self, list, nil, 150)

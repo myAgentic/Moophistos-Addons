@@ -1,7 +1,7 @@
 -- Walkthroughs, the same file in several of Moophisto's addons: he takes you through a page step by step, in the real window. Everything but the thing that it's about goes dark, his hand points
 -- at it, and a small window says what it's for. When a step wants you to do something and you've done it, the next one comes by itself. What there is to learn is in Tours.lua.
 --
--- NewWalk{ name = the beginning of the names of its frames, art = the folder with Hand.tga, window(page) = the window that a page is in, top = so much of its upper edge stays bright, shows(page) = does
+-- NewWalk{ name = the beginning of the names of its frames, art = the folder with Hand.tga, window(page) = the window that a page is in, top = so much of its upper edge stays bright (or a function of the page), shows(page) = does
 -- that page show, go(page) opens one, title(page) = its name, parts(page) = { name = a frame, several of them, or { frame, x, y, width, height } }, tours = see below, seen = a function that returns
 -- a saved table, speak(text) = the text in the language that somebody has picked, busy() = is this no good moment to ask, done(tour) }
 --
@@ -208,6 +208,13 @@ function NS.NewWalk(own)
 
   local function PageOf(step) return step.page or walk.tour.page end
 
+  -- how much of the upper edge of a window stays bright
+  local function Top()
+    local top = own.top
+
+    return type(top) == "function" and top(PageOf(walk.steps[walk.at])) or type(top) == "number" and top or 0
+  end
+
   -- which one is going on, and at which step
   function Walk:On()
     return walk and walk.tour.name or nil, walk and walk.at or nil
@@ -314,7 +321,7 @@ function NS.NewWalk(own)
     local l, b, r, t = Place(window)
     local dark = spot.dark
 
-    t = t - (own.top or 0)
+    t = t - Top()
 
     local low, high = max(b, min(t, bottom)), max(b, min(t, top))
     local from, to = max(l, left), min(r, right)
@@ -357,7 +364,7 @@ function NS.NewWalk(own)
     local screen, tall = UIParent:GetWidth(), UIParent:GetHeight()
     local x, y = (left + right) / 2, (bottom + top) / 2
     local flat = right - left > 380
-    local sky = select(4, Place(own.window(PageOf(walk.steps[walk.at])))) - (own.top or 0)       -- the title and the buttons at the top stay free
+    local sky = select(4, Place(own.window(PageOf(walk.steps[walk.at])))) - Top()       -- the title and the buttons at the top stay free
 
     for _, way in ipairs(flat and { "up", "left", "right", "down" } or { "left", "right", "up", "down" }) do
       local at, low

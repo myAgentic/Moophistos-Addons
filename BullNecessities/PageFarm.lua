@@ -71,6 +71,17 @@ local function Knows(affix)
   return rank and (rank >= 5 and UI.GREEN or UI.WHITE) .. (BN.ROMAN[rank] or rank) .. "|r" or affix.spec ~= "" and UI.GREY .. (string.match(affix.spec, "^(%a+) ") or affix.spec) .. "|r" or ""
 end
 
+-- has this character learned the tome of an Echo? Nothing when nobody knows, or when it's for another class.
+local function Learned(echo)
+  local open, sure = false, false
+
+  if echo then
+    open, sure = BN.Echoes.Unlocked(echo)
+  end
+
+  return open and sure and UI.GREEN .. "known|r" or UI.GREY .. "tome|r"
+end
+
 local function Percent(chance)
   return gsub(format("%.1f", chance), "%.0$", "") .. "%"
 end
@@ -128,7 +139,7 @@ function page.build(frame)
       row.icon:SetTexture(thing.icon or GetItemIcon(thing.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
       -- every one of them begins like that, and then there's no room for the word that you look for
       row.name:SetText(thing.affix and BN.Kind(thing.affix.sort, short) or short)
-      row.count:SetText(thing.affix and Knows(thing.affix) or tome and UI.GREY .. "tome|r" or item.need and (item.need > 0 and format("%s%d/%d|r", item.have >= item.need and UI.GREEN or UI.WHITE, item.have, item.need) or tostring(item.have)) or "")
+      row.count:SetText(thing.affix and Knows(thing.affix) or tome and Learned(thing.echo) or item.need and (item.need > 0 and format("%s%d/%d|r", item.have >= item.need and UI.GREEN or UI.WHITE, item.have, item.need) or tostring(item.have)) or "")
       item.tipTitle = thing.name
       item.tip = thing.affix and format("%s, for %s.\n\n%s.\n\n%s", BN.Kind(thing.affix.sort), BN.Drops.Who(thing.affix), thing.affix.what, BN.Drops.Line(thing.affix) or "") or item.from == "track" and format("You track it in Moophisto's Tradesman Panel, and you have %d.", item.have) or item.need and format("%s wants %d, and you have %d.", item.from == "contract" and "The call board" or item.from == "wishlist" and "Your wishlist" or
         "Your queue", item.need, item.have) or nil
@@ -147,6 +158,7 @@ function page.build(frame)
       open = open ~= item.group.key and item.group.key or nil
     elseif item.thing then
       chosen, place, clicked = Farm.Thing(item.thing.id), nil, item.part
+      chosen.echo = chosen.echo or item.thing.echo
       part.goal = item.need and item.need > 0 and item.need or nil
       part.want:Write(part.goal and tostring(part.goal) or "")
     end
@@ -184,7 +196,9 @@ function page.build(frame)
     row.where:SetText(color .. (one.boss and one.place or one.zone.name) .. "|r")
     row.level:SetText(one.boss and UI.GREY .. (one.raid and "raid" or "boss") .. "|r" or Levels(one))
     row.who:SetText(color .. (one.boss and one.boss or one.stops and format("%d stops", #one.stops) or Names(one.names, 1)) .. "|r")
-    row.chance:SetText(late and UI.EMBER .. "stage " .. late .. "|r" or one.stops and tostring(one.many) or one.boss and (one.normal <= 0 and one.best > 0 and UI.EMBER .. "Torment|r " or "") ..
+    -- a column in which nobody knows anything only takes the room from those who have it
+    row.who:SetWidth(part.known and 146 or 214)
+    row.chance:SetText(not part.known and "" or late and UI.EMBER .. "stage " .. late .. "|r" or one.stops and tostring(one.many) or one.boss and (one.normal <= 0 and one.best > 0 and UI.EMBER .. "Torment|r " or "") ..
       (gsub(Farm.Percent(one), " on Torment", "")) or (one.chance >= 100 and chosen.hint or one.chance <= 0) and UI.GREY .. "?|r" or (Percent(one.chance)))
 
     -- the game's own colors: red is too hard, gray brings no experience any more
@@ -203,6 +217,13 @@ function page.build(frame)
   part.wantWord = UI.Line(part.plain, "GameFontHighlightSmall", AT + 2, -350, 66)
   part.wantWord:SetText("How many")
   part.want = UI.Input(part.plain, AT + 60, -344, 52, 5, "any", function(value) part.goal = tonumber(value) end)
+  -- nobody needs more than one of a tome, so there's room for the other way to get it
+  part.buy = UI.Button(part.plain, "Buy it", AT, -340, 118, function() BN.BuyNamed(chosen.name) end, "plain", 30)
+  UI.Tip(part.buy, "Buy it", function()
+    local binds = chosen.echo and BN.BindsTome(chosen.echo)
+
+    return binds and "This one binds when it's picked up, so nobody can sell it." or "Looks for it at the auction house, in Moophisto's Tradesman Panel. The page Echo tomes there has a lasso, too: it waits until somebody sells it for your price."
+  end)
   part.go = UI.Button(part.plain, "", AT + 124, -340, 176, function()
     if part.on then
       Farm.End()
@@ -259,7 +280,7 @@ function page.refresh()
   end
 
   jump = false
-  part.list:Set(list, text ~= "" and "Nothing has these words. Tomes need three letters." or "")
+  part.list:Set(list, text ~= "" and "Nothing has these words." or "")
   UI.Show(part.drops, chosen.affix ~= nil)
   UI.Show(part.plain, chosen.affix == nil)
 
@@ -307,6 +328,12 @@ function page.refresh()
   end
 
   part.places.selected = place
+  part.known = places[1] == nil
+
+  for _, one in ipairs(places) do
+    part.known = part.known or one.stops ~= nil or one.boss ~= nil or one.chance > 0 and not (one.chance >= 100 and chosen.hint)
+  end
+
   part.places:Set(places, "Nobody has written down yet where to get it.")
 
   local round = places[1] and places[1].stops
@@ -314,7 +341,7 @@ function page.refresh()
   part.heads[1]:SetText("Zone")
   part.heads[2]:SetText("Level")
   part.heads[3]:SetText(round and "Round" or "Who has it")
-  part.heads[4]:SetText(round and "Places" or "Chance")
+  part.heads[4]:SetText(round and "Places" or part.known and "Chance" or "")
 
   local late, now = nil, nil
 
@@ -359,12 +386,14 @@ function page.refresh()
   part.travel:Usable(spot ~= nil and spot.x ~= nil and BN.StoneNear(spot) ~= nil)
   UI.Show(part.want, not chosen.tome)
   UI.Show(part.wantWord, not chosen.tome)
+  UI.Show(part.buy, chosen.tome)
   BN.HeadLine(Farm.On() and not on and format("Farming: %s", Farm.Run().thing.name) or "")
 end
 
 -- more: the number of an item that something else has asked for, or words to look for
 function page.show(more)
-  local thing = more and (Farm.Thing(more) or not tonumber(more) and Farm.Named(more))
+  local group = more and Farm.Group(more)
+  local thing = more and not group and (Farm.Thing(more) or not tonumber(more) and Farm.Named(more))
 
   local before = chosen
 
@@ -374,6 +403,11 @@ function page.show(more)
     -- a tome is only in the list when somebody looks for it
     text = thing.tome and gsub(thing.name, "^Tome of Echo: ", "") or ""
     part.search:Write(text)
+  elseif group then
+    -- one of the groups in the list, unfolded, with its first thing
+    open, clicked, text = more, more, ""
+    chosen, place = Farm.Thing(group.things[1].id), nil
+    part.search:Write("")
   elseif more and not tonumber(more) then
     text = more
     part.search:Write(more)

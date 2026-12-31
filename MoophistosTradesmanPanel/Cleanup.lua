@@ -92,13 +92,16 @@ local function Age(when)
   return not when and ", says another addon" or time() - when >= OLD and ", " .. TP.Ago(when) or ""
 end
 
--- What to do with an item: "vendor", "post" or "delete", why, and whether that's clear enough to be ticked right away. nil: keep it.
+-- What to do with an item: "vendor", "post" or "delete", why, whether that's clear enough to be ticked right away, and whether it goes because it's worth next to nothing (Cheap.lua). nil: keep it.
 local function Verdict(bag, slot, link, key, count)
   local id = TP.Id(key)
   local name, _, quality = GetItemInfo(link)
   local vendor = TP.Vendor(link)
+  local worth = name and TP.CheapAt(bag, slot)
 
-  if not name or TP.Protected(id) or TP.GoodFor(link) then      -- what somebody has paid DP for is never rubbish
+  if worth then
+    return "vendor", TP.CheapWords(worth), true, true
+  elseif not name or TP.Protected(id) or TP.GoodFor(link) then  -- what somebody has paid DP for is never rubbish
     return nil
   elseif quality == 0 and not TP.Affix(key) then       -- a V can be worth a lot, even on something gray
     if vendor > 0 then
@@ -168,14 +171,14 @@ function TP.Suggest()
       return
     end
 
-    local what, why, tick = Verdict(bag, slot, link, key, count)
+    local what, why, tick, cheap = Verdict(bag, slot, link, key, count)
 
     if what then
       local name, _, quality, _, _, _, _, _, _, texture = GetItemInfo(link)
       local value = what == "vendor" and TP.Vendor(link) * count or what == "post" and TP.Net(TP.Fair(key) or 0) * count or 0
 
       list[#list + 1] = { bag = bag, slot = slot, link = link, key = key, name = name, count = count, texture = texture, quality = quality,
-        what = what, why = why, value = value, tick = tick }
+        what = what, why = why, value = value, tick = tick, cheap = cheap }
     end
   end)
 
@@ -547,7 +550,7 @@ function TP.DeleteItems(list)
   return gone
 end
 
--- At a vendor, without a click: what's on the auto-sell list, gray items, and known tomes that aren't worth an auction, if you want that
+-- At a vendor, without a click: what's on the auto-sell list, gray items, known tomes that aren't worth an auction, and what sells for next to nothing, if you want that
 local function SellJunk()
   local list, seen = TP.opt.autosell and TP.AutoFind() or {}, {}
 
@@ -556,7 +559,7 @@ local function SellJunk()
   end
 
   for _, item in ipairs(TP.Suggest()) do
-    if item.what == "vendor" and item.tick and not seen[item.bag * 100 + item.slot] and (item.quality == 0 and TP.opt.grey or item.quality > 0 and TP.opt.junk) then
+    if item.what == "vendor" and item.tick and not seen[item.bag * 100 + item.slot] and (item.cheap or item.quality == 0 and TP.opt.grey or item.quality > 0 and TP.opt.junk) then
       list[#list + 1] = item
     end
   end
@@ -572,6 +575,8 @@ end
 
 -- With the Toolbelt's vendor: opens it and sells these items. Returns false and why not.
 local wanted
+
+TP.SellJunk = SellJunk
 
 function TP.SellFromHere(list, done)
   if TP.AtVendor() then
@@ -606,10 +611,10 @@ TP.On("MERCHANT_SHOW", function()
             TP.opt.grey = true
             SellJunk()
           end, "No")
-      elseif TP.opt.autosell then
+      elseif TP.opt.autosell or TP.CheapLimit() > 0 then
         SellJunk()
       end
-    elseif TP.opt.grey or TP.opt.junk or TP.opt.autosell then
+    elseif TP.opt.grey or TP.opt.junk or TP.opt.autosell or TP.CheapLimit() > 0 then
       SellJunk()
     end
   end)

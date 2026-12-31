@@ -627,7 +627,7 @@ local function CatchUp()
   if not path then
     if steps and #steps > 0 and not Book().path then
       Own(steps)
-      BN.Say("I've written down your skill tree, %s. After a prestige you get it back with one click, on the page Skill tree.", BN.Plural(#steps, "step"))
+      BN.Say("I've written down your skill tree, %s. After a prestige you get it back with one click, under \"My saved trees\".", BN.Plural(#steps, "step"))
     end
   elseif path.who then
     for _, step in ipairs(steps or {}) do
@@ -1082,7 +1082,7 @@ function Tree.Show()
   local later = { "Not now", function()
     BN.me.steps.tree = "skip"
     BN.Changed()
-  end, "The page Skill tree has the same button whenever you want it." }
+  end, "\"My saved trees\" has the same button whenever you want it." }
   local count, cost, wish = Tree.Offer()
 
   if count > 0 and not wish and (UnitLevel("player") < 15 or count >= SEVERAL or #Tree.Plan().later == 0) then

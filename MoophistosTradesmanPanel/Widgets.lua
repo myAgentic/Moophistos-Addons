@@ -193,6 +193,7 @@ function UI.Box(parent, x, y, width, height, shade, edge)
   box:SetPoint("TOPLEFT", x, y)
   box:SetWidth(width)
   box:SetHeight(height)
+  box.box = true                        -- it grows along with a list in a longer window, see Long.lua
   box.back = box:CreateTexture(nil, "BACKGROUND")
   box.back:SetTexture(0.045, 0.04, 0.05, shade or 0.94)
   box.back:SetAllPoints()
@@ -204,12 +205,14 @@ end
 -- the middle of a window, or where that would be if it weren't folded up
 function UI.Middle(frame)
   local x, y = frame:GetCenter()
+  -- a longer window hangs down from where it is at its normal length
+  local more = (frame.extra or 0) / 2
 
   if x and frame.folded then
-    return frame:GetRight() - frame.open[1] / 2, frame:GetTop() - frame.open[2] / 2
+    return frame:GetRight() - frame.open[1] / 2, frame:GetTop() - frame.open[2] / 2 + more
   end
 
-  return x, y
+  return x, y and y + more
 end
 
 -- remembers where it is: its middle, in the units of the screen, because its own ones change with its size
@@ -246,15 +249,16 @@ end
 -- puts it where you've left it, or else so far from the middle of the screen. It has its size already.
 function UI.Place(frame, name, x, y)
   local at, k = TP.opt.places[name], MooSize.K(frame)
+  local more = (frame.extra or 0) / 2
 
   frame:ClearAllPoints()
 
   if type(at) == "table" and tonumber(at[1]) and tonumber(at[2]) then
     local left, low = MooSize.Inside(at[1], at[2])
 
-    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", left / k, low / k)
+    frame:SetPoint("CENTER", UIParent, "BOTTOMLEFT", left / k, low / k - more)
   else
-    frame:SetPoint("CENTER", UIParent, "CENTER", (x or 0) / k, (y or 0) / k)
+    frame:SetPoint("CENTER", UIParent, "CENTER", (x or 0) / k, (y or 0) / k - more)
   end
 end
 
@@ -1010,6 +1014,8 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
   list:SetWidth(width)
   list:SetHeight(count * height)
   list.items, list.first, list.rows = {}, 1, {}
+  -- so many rows by itself, and a longer window adds some, see Long.lua
+  list.base, list.high = count, height
 
   local bar = CreateFrame("Slider", nil, list)
 
@@ -1034,7 +1040,7 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
     local long = #list.items > count
 
     for index, row in ipairs(list.rows) do
-      local item = list.items[list.first + index - 1]
+      local item = index <= count and list.items[list.first + index - 1] or nil
 
       row.item = item
       UI.Show(row, item)
@@ -1050,7 +1056,7 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
     UI.Show(bar, long)
   end
 
-  for index = 1, count do
+  local function Row(index)
     local row = CreateFrame("Button", nil, list)
 
     row:SetPoint("TOPLEFT", 1, -(index - 1) * height)
@@ -1109,6 +1115,14 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
     list.rows[index] = row
+
+    if list.onRow then
+      list.onRow(row)
+    end
+  end
+
+  for index = 1, count do
+    Row(index)
   end
 
   bar:SetScript("OnValueChanged", function(_, value)
@@ -1121,6 +1135,22 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
   end)
   list:EnableMouseWheel(true)
   list:SetScript("OnMouseWheel", function(_, turn) bar:SetValue(list.first - turn * 3) end)
+
+  -- so many rows more than it has by itself, in a longer window
+  function list:More(rows)
+    rows = self.base + max(0, rows)
+
+    if rows ~= count then
+      for index = #self.rows + 1, rows do
+        Row(index)
+      end
+
+      count = rows
+      self:SetHeight(rows * height)
+      bar:SetHeight(rows * height)
+      self:Set(self.items)
+    end
+  end
 
   -- shows these items. The place in the list stays as long as it is one.
   function list:Set(items, fromStart)

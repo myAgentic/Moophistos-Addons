@@ -44,7 +44,7 @@ local SAME = {
   { needs = "B", { "prat", "chatter", "wim", "basicchatmods", "chatsounds" }, "Chat", "When Moo Chat is your only chat, the other one isn't needed." },
   { needs = "B", { "echopicker", "echoarchitect", "ebonbuilds", "echohelper", "autoecho" }, "Picks Echoes", "Only one of them should pick, or they get in each other's way." },
   { needs = "B", { "autocallboard", "callboard" }, "Call board", "Only one of them should take contracts and turn them in." },
-  { needs = "B", { "autoashtree", "skilltreeauto" }, "Ash tree", "Only one of them should spend your ashes." },
+  { needs = "B", { "autoashtree", "skilltreeauto" }, "Skill tree", "Only one of them should spend your ashes." },
   { needs = "B", { "scrap", "selljunk", "autoprofit", "gnomeseller", "peddler" }, "Sells gray things", "One that does it is enough." },
   { { "elvui", "tukui", "dragonui" }, "Changes most windows", "If one of ours looks odd with it, send a report." },
 }

@@ -612,7 +612,7 @@ end
 
 -- Are choices made for you? While it swaps Echoes with orbs they are, without the tick, too.
 local function Auto()
-  return BN.opt.echoes or BN.Swap.On()
+  return BN.MyOwn.Takes() or BN.Swap.On()
 end
 
 local CLASS = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue", PRIEST = "Priest", DEATHKNIGHT = "Death Knight", SHAMAN = "Shaman", MAGE = "Mage",
@@ -1200,7 +1200,7 @@ end
 -- What the pointer says while the cards are on the screen and nothing is done for you: which one to pick, with a button for it
 function Echoes.Show()
   local cards, build = Echoes.Choice(), BN.Build()
-  local rival = build and BN.opt.echoes and BN.RivalView("echoes", "takes Echoes", function() BN.opt.echoes = false end)
+  local rival = build and BN.MyOwn.Takes() and BN.RivalView("echoes", "takes Echoes", function() BN.opt.echoes = false end)
 
   if rival then
     return rival
@@ -1208,6 +1208,10 @@ function Echoes.Show()
     return { title = "The server doesn't answer", line = "I keep trying to take your Echo", sign = "Head", button = { "Show the cards", Yours, "Then this choice is yours, and I look after the next one again." } }
   elseif not cards or not build or Face(cards) == refused or not OnScreen() or BN.HasSoon("echo") or next(locks) then
     return BN.Swap.Show()
+  elseif BN.MyOwn.On() and not BN.Swap.On() then
+    -- you pick everything yourself, so it doesn't say which one
+    return not BN.MyOwn.Shown() and { title = "Your choice", line = "Hold the mouse on a card, and I tell you about it.", sign = "Head", button = { "Tell me more", function() BN.MyOwn.Open(true) end,
+      "All cards with what I know about them, next to each other." } } or BN.Swap.Show()
   end
 
   local plan = Echoes.Decide(cards, build)

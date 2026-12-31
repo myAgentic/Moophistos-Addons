@@ -9,7 +9,7 @@ local _, BN = ...
 
 local find, lower, match, min = string.find, string.lower, string.match, math.min
 
-local START = { school = true, level = true } -- these are always there
+local START = { school = true, level = true, goals = true } -- these are always there
 local LAST = 80                         -- at that level every module is there at last
 local SEASON = 3                        -- so many Echoes until the card about reroll, banish and freeze
 local WEB = 10                          -- and until Moo's Web has something to show
@@ -25,7 +25,7 @@ BN.LIKES = {
 }
 
 -- the windows of the button with the three dots, and the module that each of them comes with
-local WITH = { nodes = "farm", moomog = "stable", picker = "tomes", echoes = "tomes", ash = "tree", prestige = "tree", anvil = "tomes", vendor = "panel", bag = "panel" }
+local WITH = { nodes = "farm", moomog = "stable", picker = "tomes", myown = "tomes", echoes = "tomes", ash = "tree", prestige = "tree", anvil = "tomes", vendor = "panel", bag = "panel" }
 
 local School = {}
 
@@ -52,6 +52,15 @@ local function Tools() return BN.Under(Book(), "tools") end
 
 function School.Lesson(key)
   return lessons[key]
+end
+
+-- where a lesson's button leads: to a page, or to what isn't one
+function School.Go(see)
+  if see[1] == "myown" then
+    BN.MyOwn.Ask()
+  else
+    BN.OpenPage(see[1], see[2])
+  end
 end
 
 -- "bit", "all", "off", or nil as long as nobody has been asked
@@ -340,6 +349,7 @@ local COMES = {
   ranks = function() return IsInGuild() and (IsGuildLeader() or CanGuildPromote() or CanGuildDemote()) and true or false end,
   farm = function() return UnitLevel("player") >= 25 end,
   elv = function() return IsAddOnLoaded("ElvUI") and true or false end,
+  mooui = function() return UnitLevel("player") >= 15 end,
 }
 
 -- what the game says by itself

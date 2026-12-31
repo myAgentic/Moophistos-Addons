@@ -115,6 +115,14 @@ local after                             -- { stone, at }: the waystone for as so
 local went, wentTo, wentInside = -99, nil, false -- when the last trip has begun, to which waystone, and whether that was in a dungeon
 local due                               -- { tries, at }: it's time for a trip by itself, see below
 
+-- The finder has its own way out of its dungeon, the eye at the minimap. It works in a fight and on the run, too, with half of the dungeon behind you, and a waystone doesn't.
+local LOOT = 4                          -- seconds to loot the last boss when something else still fights you
+local refused                           -- when the eye's way has been tried in a fight, and you're still in there
+
+local function ByTheEye()
+  return IsInInstance() and IsPartyLFG and IsPartyLFG() and not UnitIsDeadOrGhost("player") and true or false
+end
+
 -- are you there already? As long as nobody knows where you are it's a no.
 local function AtStone(stone)
   return (BN.Far(stone) or 9999) < BESIDE
@@ -125,8 +133,8 @@ function BN.Go(stone)
   BN.StopSoon("trip")
 
   -- the finder's group is teleported out first, that always works
-  if IsInInstance() and IsPartyLFG and IsPartyLFG() and not BN.NoTrip(true) then
-    after = { stone = stone, at = GetTime() }
+  if ByTheEye() and (not BN.NoTrip(true) or UnitAffectingCombat("player")) then
+    after, refused = { stone = stone, at = GetTime() }, UnitAffectingCombat("player") and GetTime() or nil
     BN.Say("Out of here first, then on to %s.", stone.name)
     BN.LeaveDungeon()
 
@@ -143,6 +151,8 @@ function BN.Go(stone)
 end
 
 BN.On("PLAYER_ENTERING_WORLD", function()
+  refused = nil
+
   -- a waystone that didn't answer inside is worth another try out here
   if wentInside and not after and not IsInInstance() then
     wentTo, wentInside = nil, false
@@ -446,8 +456,8 @@ end)
 
 local twins, twinAt = 0, -999           -- how many of them are dead, and when the last one died
 
-BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, guid)
-  if on and event == "UNIT_DIED" and type(guid) == "string" and tonumber(guid:sub(9, 12), 16) == TWIN and BN.Quest(BROTHERS) then
+BN.Log(function(_, _, _, _, _, guid)
+  if on and type(guid) == "string" and tonumber(guid:sub(9, 12), 16) == TWIN and BN.Quest(BROTHERS) then
     -- the fight can begin again, then they're alive again, too
     twins = GetTime() - twinAt < 180 and twins % 2 + 1 or 1
     twinAt = GetTime()
@@ -456,7 +466,7 @@ BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, _, guid)
       BN.Say("That was one of the twins. Your quest says complete, but kill the other one, too: only then the next fight comes.")
     end
   end
-end)
+end, "UNIT_DIED")
 
 BN.On("QUEST_QUERY_COMPLETE", function()
   completed = {}
@@ -1414,6 +1424,21 @@ end
 
 BN.CanGo = CanGo
 
+-- Out of the finder's dungeon it goes in a fight, too, but not before you've had a moment to loot. When the server doesn't let you out like that it waits for the end of the fight.
+local function CanLeave()
+  if not ByTheEye() or not UnitAffectingCombat("player") and not looting and GetUnitSpeed("player") == 0 then
+    return CanGo()
+  elseif looting or UnitAffectingCombat("player") and due and GetTime() - due.since < LOOT then
+    return false, "Loot first"
+  elseif UnitAffectingCombat("player") and refused then
+    return false, "Not during a fight"
+  elseif BN.Traveling() then
+    return false, "One moment"
+  end
+
+  return true
+end
+
 local function Due()
   local taken, bosses, level = BN.Healer.Taken(), BN.Bosses(), UnitLevel("player")
   local cleared = bosses and bosses.cleared or false
@@ -1478,7 +1503,7 @@ local function Travel()
   if BN.HasSoon("trip") then
     BN.SoonText("trip", "Teleporting to " .. stone.short, why)
   elseif (wentTo ~= stone.id or GetTime() - went > AGAIN) and not BN.BoardBusy() then
-    BN.Soon({ key = "trip", keep = true, text = "Teleporting to " .. stone.short, why = why, seconds = BN.opt.pause, can = CanGo, click = inside and BN.Blocked("LFGTeleport") and true or nil, run = function()
+    BN.Soon({ key = "trip", keep = true, text = "Teleporting to " .. stone.short, why = why, seconds = BN.opt.pause, can = CanLeave, click = inside and BN.Blocked("LFGTeleport") and true or nil, run = function()
         if due and current and current.stone then
           due.tries, due.at = due.tries + 1, GetTime()
           BN.Go(current.stone)

@@ -135,6 +135,33 @@ local function Arrived(name, copper)
   return found and table.remove(list, found).when or nil
 end
 
+-- Everything that all of your characters have sold since then, as far as it's known how many pieces it was: { { key, count, copper, when }, ... }. Those whose gold still lies in the mailbox, too.
+function TP.SalesSince(since)
+  local list, entries = {}, Entries()
+
+  for at = #entries, 1, -1 do
+    local one = entries[at]
+
+    if one.when < since then
+      break
+    elseif one.kind == "s" and one.count > 0 and one.copper > 0 then
+      local key = one.key or TP.FindKey(one.name)
+
+      list[#list + 1] = key and { key = key, count = one.count, copper = one.copper, when = one.when } or nil
+    end
+  end
+
+  for _, person in pairs(TP.realm.people) do
+    for _, one in ipairs(type(person) == "table" and type(person.fresh) == "table" and person.fresh or {}) do
+      local key = (tonumber(one.when) or 0) >= since and (tonumber(one.count) or 0) > 0 and (tonumber(one.copper) or 0) > 0 and TP.FindKey(one.name)
+
+      list[#list + 1] = key and { key = key, count = one.count, copper = one.copper, when = one.when } or nil
+    end
+  end
+
+  return list
+end
+
 local function Save(kind, count, copper, net, name, other, key)
   local lines = Lines()
   local when = kind == "s" and Arrived(name, copper) or time()

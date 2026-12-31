@@ -1,4 +1,4 @@
--- Last Resort, a skill of the ash tree: a ward for two hours. When something would kill you, you're taken out of it instead, so you don't die and
+-- Last Resort, a skill of the skill tree: a ward for two hours. When something would kill you, you're taken out of it instead, so you don't die and
 -- the contract bonus stays. Without it one mistake costs the whole bonus. This says when it isn't on you, with a button that casts it.
 
 local _, BN = ...

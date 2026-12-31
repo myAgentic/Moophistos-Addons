@@ -526,9 +526,15 @@ end
 
 -- Whatever goes wrong with the words of one label: the page around it still has to come up, at worst with the English ones.
 local function SetText(self, text)
+  -- a page that shows the same as a moment ago has nothing to do: told is what the last call has said, in which language and in what room
+  if text ~= nil and self.told == text and self.toldIn == words and self.toldAt == self.room and labels[self] then
+    return
+  end
+
   local said = text
 
   labels[self], self.says = true, text or ""
+  self.told, self.toldIn, self.toldAt = text, words, self.room
 
   if words then
     local ok, other = Try(BN.Tongue, text)
@@ -547,8 +553,15 @@ local function SetText(self, text)
 end
 
 local function SetHeight(self, high)
+  self.told = high == self.high and self.told or nil
   self.high = high
   self:High(high)
+end
+
+-- other letters need another look at the room
+local function SetFontObject(self, font)
+  self.told = nil
+  self:Letters(font)
 end
 
 local function SetWidth(self, wide)
@@ -561,13 +574,14 @@ function BN.Reads(label, one)
   label.room = label:GetWidth() or 0
   label.Write, label.High, label.Wider, label.one = label.SetText, label.SetHeight, label.SetWidth, one
   label.SetText, label.SetHeight, label.SetWidth = SetText, SetHeight, SetWidth
+  label.Letters, label.SetFontObject = label.SetFontObject, SetFontObject
 
   return label
 end
 
 -- what somebody has said or typed stays the way it is
 function BN.Verbatim(label, text)
-  labels[label], label.says = nil, nil
+  labels[label], label.says, label.told = nil, nil, nil
 
   if label.Write then
     label:Write(text)
@@ -604,6 +618,7 @@ function BN.SetLanguage(name)
       end
 
       for label in pairs(labels) do
+        label.told = nil
         label:SetText(label.says)
       end
 

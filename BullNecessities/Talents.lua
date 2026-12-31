@@ -627,7 +627,7 @@ function Talents.Show()
     end, "I don't ask again for this build. The button on the page By the Tomes tries it once more." } }
   end
 
-  local now = build and not sent and BN.me.steps.talents ~= build.id and Talents.State(build)
+  local now = build and not sent and not BN.MyOwn.On() and BN.me.steps.talents ~= build.id and Talents.State(build)
 
   if not now then
     return nil
@@ -704,7 +704,7 @@ local function Work()
     end
   end
 
-  local build = BN.opt.talents and GetTime() - loggedAt > CALM and not BN.HasSoon("talents") and BN.Build()
+  local build = BN.opt.talents and not BN.MyOwn.On() and GetTime() - loggedAt > CALM and not BN.HasSoon("talents") and BN.Build()
   local now = build and Talents.State(build)
 
   if not now or not now.next[1] or refused == now.now.spent + now.free then

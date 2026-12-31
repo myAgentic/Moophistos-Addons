@@ -16,17 +16,28 @@ local ICONS = "Interface\\Icons\\"
 -- run: the name that Ebonhold has for what this life has brought. page: what a click opens.
 local CELLS = {
   { "torment", "Your Torment", "Interface\\TargetingFrame\\UI-TargetingFrame-Skull", opt = "pursetorment" },
-  { "ash", "Soul Ashes", "inv_soulash", run = "soulPoints", page = { "ash", "soul" }, tip = "They buy the steps of the ash tree. Everything that you kill brings some." },
+  { "ash", "Soul Ashes", "inv_soulash", run = "soulPoints", page = { "ash", "soul" }, tip = "They buy the steps of the skill tree. Everything that you kill brings some." },
   { "shard", "Soul Shards", "inv_10_jewelcrafting3_soulcage_frost", run = "soulShards", page = { "ash", "soul" },
-    tip = "They buy steps of the ash tree, too. They come when all bosses of a dungeon or a raid are dead." },
+    tip = "They buy steps of the skill tree, too. They come when all bosses of a dungeon or a raid are dead." },
   { "orb", "Orbs of Lost Memories", "inv_112_arcane_orb", page = { "echoes", "mine" },
     tip = "One orb forgets a stack of an Echo and brings a new choice of three. The dungeon finder gives three for every dungeon." },
-  { "essence", "Soul Essence", "inv_misc_supersoulash", page = { "ash", "essence" }, tip = "It buys its own steps in the ash tree. It comes from a prestige, and you never lose it." },
+  { "essence", "Soul Essence", "inv_misc_supersoulash", page = { "ash", "essence" }, tip = "It buys its own steps in the skill tree. It comes from a prestige, and you never lose it." },
   { "artisan", "Artisan Souls", "ability_argus_soulbombdebufflarge", page = { "ash", "artisan" }, opt = "purseartisan",
     tip = "They buy the steps for gathering and crafting. They come from the call board's crafting contracts." },
+  { "siege", "Wintergrasp", "INV_Misc_Bomb_05", opt = "pursesiege" },
 }
 
-local COLORS = { orb = { 0.72, 0.72, 1 }, torment = { 1, 0.42, 0.36 } }
+local COLORS = { orb = { 0.72, 0.72, 1 }, torment = { 1, 0.42, 0.36 }, siege = { 0.95, 0.78, 0.45 } }
+
+-- these two aren't money: what they say, and their tooltip
+local SAYS = {
+  torment = { function() return BN.Torment.Short() end, function() return BN.Torment.Words(), BN.Torment.Tip() end },
+  siege = { function() return BN.Siege.Short() end, function()
+    local state = BN.Siege.State()
+
+    return state.wait and BN.Speak("Wintergrasp: next battle in %s", BN.Clock(state.wait)) or BN.Tongue("Wintergrasp"), BN.Tongue(BN.Siege.Words()) .. "\n" .. BN.Tongue("Click: who signs you up, and where.")
+  end },
+}
 
 for currency, color in pairs(Tree.MONEY) do
   COLORS[currency] = color
@@ -95,6 +106,10 @@ end
 local function Open(cell, owner)
   if cell[1] == "torment" then
     return BN.Torment.OpenList(owner)
+  elseif cell[1] == "siege" then
+    PlaySound("igCharacterInfoTab")
+
+    return BN.PageOpen("siege") and BN.ClosePage("siege") or BN.OpenPage("siege")
   end
 
   local page, more = cell.page[1], cell.page[2]
@@ -109,21 +124,10 @@ local function Open(cell, owner)
   end
 end
 
-local function Tip(self)
-  local cell = self.cell
-
-  if cell[1] == "torment" then
-    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
-    GameTooltip:AddLine(BN.Torment.Words(), COLORS.torment[1], COLORS.torment[2], COLORS.torment[3])
-    GameTooltip:AddLine(BN.Torment.Tip(), 1, 1, 1, 1)
-    GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(BN.Tongue("Drag: moves the bar. Right-click: more."), 0.62, 0.57, 0.66)
-    return GameTooltip:Show()
-  end
-
+-- what one of them is, how much of it there is and where it comes from, as lines of the tooltip
+local function Explain(cell)
   local have, life = Purse.Amount(cell[1]), Purse.Life(cell[1])
 
-  GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
   GameTooltip:AddLine(BN.Tongue(cell[2]), COLORS[cell[1]][1], COLORS[cell[1]][2], COLORS[cell[1]][3])
   GameTooltip:AddDoubleLine(BN.Tongue("To spend"), have and BN.Number(have) or "?", 0.85, 0.8, 0.88, 1, 1, 1)
 
@@ -162,7 +166,39 @@ local function Tip(self)
   end
 
   GameTooltip:AddLine(" ")
-  GameTooltip:AddLine(BN.Tongue(cell.page[1] == "ash" and "Click: the ash tree. Drag: moves the bar. Right-click: more." or "Click: My Echoes. Drag: moves the bar. Right-click: more."), 0.5, 0.84, 1, 1)
+end
+
+-- the same for the line of MooUI. Returns whether there's something to say about it.
+function Purse.Explain(name)
+  for _, cell in ipairs(CELLS) do
+    if cell[1] == name and not SAYS[name] then
+      Explain(cell)
+
+      return true
+    end
+  end
+
+  return false
+end
+
+local function Tip(self)
+  local cell = self.cell
+
+  GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+
+  if SAYS[cell[1]] then
+    local title, words = SAYS[cell[1]][2]()
+
+    GameTooltip:AddLine(title, unpack(COLORS[cell[1]]))
+    GameTooltip:AddLine(words, 1, 1, 1, 1)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(BN.Tongue("Drag: moves the bar. Right-click: more."), 0.62, 0.57, 0.66)
+
+    return GameTooltip:Show()
+  end
+
+  Explain(cell)
+  GameTooltip:AddLine(BN.Tongue(cell.page[1] == "ash" and "Click: the skill tree. Drag: moves the bar. Right-click: more." or "Click: My Echoes. Drag: moves the bar. Right-click: more."), 0.5, 0.84, 1, 1)
   GameTooltip:Show()
 end
 
@@ -184,8 +220,9 @@ local function Draw()
   for _, cell in ipairs(bar.cells) do
     local name = cell.cell[1]
     local on = not cell.cell.opt or BN.opt[cell.cell.opt]
-    local have, life = name ~= "torment" and Purse.Amount(name) or nil, name ~= "torment" and BN.opt.purselife and Purse.Life(name) or 0
-    local text = name == "torment" and Color(name, 1) .. BN.Torment.Short() .. "|r"
+    local says = SAYS[name]
+    local have, life = not says and Purse.Amount(name) or nil, not says and BN.opt.purselife and Purse.Life(name) or 0
+    local text = says and (on and Color(name, 1) .. says[1]() .. "|r" or "")
       or (have and Color(name, 1) .. BN.Short(have) .. "|r" or UI.GREY .. "...|r") .. (life > 0 and Color(name, 0.68) .. " +" .. BN.Short(life) .. "|r" or "")
 
     if cell.text ~= text or cell.on ~= on then
@@ -225,6 +262,7 @@ local function Menu(owner)
     { "purselife", BN.opt.purselife and "Hide what this life has brought" or "Show what this life has brought", "The paler numbers with a plus. They can be spent after an offering, or when the life is over." },
     { "purseartisan", BN.opt.purseartisan and "Hide Artisan Souls" or "Show Artisan Souls, too", "They come from the call board's crafting contracts." },
     { "pursetorment", BN.opt.pursetorment and "Hide your Torment" or "Show your Torment, too", "A click on it opens the list with all levels." },
+    { "pursesiege", BN.opt.pursesiege and "Hide Wintergrasp" or "Show Wintergrasp, too", "How long until the next battle. A click on it says who signs you up." },
     { "norun", BN.opt.norun and "Show Ebonhold's Torment window" or "Hide Ebonhold's Torment window", "The small one with your Torment, your ashes and your shards. This bar has all of that, too." },
     { "purse", "Hide the bar", "/bull purse brings it back, or the settings." },
   }, nil, 170)
@@ -324,7 +362,7 @@ local function Refresh()
 
   if bar then
     -- for somebody new it comes with the first ashes, see School.lua
-    UI.Show(bar, BN.opt.purse and not BN.School.Holds("purse"))
+    UI.Show(bar, BN.opt.purse and not BN.School.Holds("purse") and not (BN.MooUI and BN.MooUI.Alone()))
 
     if BN.opt.purse then
       Draw()

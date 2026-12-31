@@ -17,7 +17,7 @@
 -- MooSize.Frame(...) = CreateFrame(...), but always in front of its parent. MooSize.Under(frame, parent) = SetParent, the same way. MooSize.Lift(frame, level) = at least as high as that.
 -- MooSize.Front(window) = in front of all others, with everything that's in it. A window that opens or that somebody clicks into gets there by itself.
 
-local VERSION = 5
+local VERSION = 6
 
 local old = _G.MooSize
 
@@ -113,12 +113,46 @@ local function Lifts(frame)
   end
 end
 
+-- Which of ours are on the screen right now. A tiny piece in each window says so, because a window can get another "OnShow" of its own at any time. That way nobody has to ask all of them again and
+-- again: Size.up has those that are there, and Size.awake says that there's something to do for whoever looks after them, see below.
+Size.up = type(Size.up) == "table" and Size.up or {}
+Size.bells = type(Size.bells) == "table" and Size.bells or {}
+Size.awake = true
+
+local function Bell(window)
+  if Size.bells[window] then
+    return
+  end
+
+  local bell = CreateFrame("Frame", nil, window)
+
+  bell:SetWidth(1)
+  bell:SetHeight(1)
+  bell:SetPoint("TOPLEFT")
+  bell:SetScript("OnShow", function()
+    Size.up[window], Size.awake = true, true
+  end)
+  bell:SetScript("OnHide", function()
+    Size.up[window] = nil
+  end)
+  Size.bells[window] = bell
+  Size.up[window], Size.awake = window:IsVisible() and true or nil, true
+end
+
+-- those that an older version of this file has made
+for index = 1, 2 do
+  for window in pairs(index == 1 and Size.windows or Size.tops) do
+    Bell(window)
+  end
+end
+
 function Size.Frame(kind, name, parent, ...)
   local frame = CreateFrame(kind, name, parent, ...)
 
   if parent == UIParent then
     Size.tops[frame] = true
     Lifts(frame)
+    Bell(frame)
   end
 
   if parent then
@@ -229,6 +263,7 @@ end
 
 function Size.Window(window, options)
   Size.windows[window] = options
+  Bell(window)
   Apply(window, Wanted(options))
 end
 
@@ -426,6 +461,7 @@ end
 local home = {}                         -- ours that have stepped back, and where they belong
 local whole = {}                        -- those of the game that are in one layer for now: what in them had one of its own, { piece, layer, how far above the window }
 local holding = {}                      -- other people's windows that are in front of ours right now
+local pair = {}                         -- those of the game that lie on each other right now, see Both
 local stuck = {}                        -- those in two layers that nobody may touch right now, because there's a fight
 local order, turn = {}, 0               -- which of ours came to the front when
 local given = {}                        -- the level that each of ours has got here
@@ -894,21 +930,73 @@ function Size.Front(window)
   end
 end
 
+-- The game's windows, and those that Escape closes. The list is made again once a second and with every addon that the game loads, because some of them only come then, like the auction house. What
+-- there's no window for yet is looked for every time.
+local panels, lacking, panelsAt, special = {}, {}, -9, 0
+
+local function Add(name)
+  if _G[name] then
+    panels[#panels + 1] = _G[name]
+  else
+    lacking[#lacking + 1] = name
+  end
+end
+
+local function Panels()
+  if GetTime() - panelsAt < 1 and #UISpecialFrames == special then
+    for index = #lacking, 1, -1 do
+      if _G[lacking[index]] then
+        panels[#panels + 1] = _G[table.remove(lacking, index)]
+      end
+    end
+
+    return panels
+  end
+
+  panelsAt, special, panels, lacking = GetTime(), #UISpecialFrames, {}, {}
+
+  for name, how in pairs(UIPanelWindows or {}) do
+    if type(how) == "table" and how.area ~= "full" then
+      Add(name)
+    end
+  end
+
+  for index = 1, #UISpecialFrames + #MORE do
+    Add(UISpecialFrames[index] or MORE[index - #UISpecialFrames])
+  end
+
+  return panels
+end
+
+local lastLook = -9
+
 local function Watch()
+  -- With none of ours on the screen there's nothing to look after. Once a second it has a look anyway, for one that has changed its layer.
+  if not Size.awake and GetTime() - lastLook < 1 then
+    return
+  end
+
+  lastLook, Size.awake = GetTime(), true
+
   local before, mine = ours, nil
 
   ours = false
 
-  for index = 1, 2 do
-    for window in pairs(index == 1 and Size.windows or Size.tops) do
-      local on = window:IsVisible() and Managed(window) and true or false
+  for window in pairs(Size.up) do
+    -- it says so itself, but whoever hides it in a way that it doesn't hear of may not leave it here
+    local on = window:IsVisible() and Managed(window) and true or false
 
-      if on and not there[window] then
-        mine = window
-      end
+    if on and not there[window] then
+      mine = window
+    end
 
-      there[window] = on
-      ours = ours or on
+    there[window] = on
+    ours = ours or on
+  end
+
+  for window in pairs(there) do
+    if there[window] and not Size.up[window] and Mine(window) then
+      there[window] = false
     end
   end
 
@@ -926,7 +1014,7 @@ local function Watch()
   end
 
   for frame in pairs(whole) do
-    if (not ours or not frame:IsVisible()) and Can(frame) then
+    if (not ours or not frame:IsVisible()) and not pair[frame] and Can(frame) then
       Return(frame)
     end
   end
@@ -945,19 +1033,21 @@ local function Watch()
 
   if not ours then
     held, first = false, nil
+    Size.awake = (next(home) or next(whole) or next(stuck) or next(holding)) ~= nil
     return
   end
 
   count = 0
 
-  for name, how in pairs(UIPanelWindows or {}) do
-    if type(how) == "table" and how.area ~= "full" then
-      Look(_G[name], before)
-    end
-  end
+  local list = Panels()
 
-  for index = 1, #UISpecialFrames + #MORE do
-    Look(_G[UISpecialFrames[index] or MORE[index - #UISpecialFrames]], before)
+  for index = 1, #list do
+    local frame = list[index]
+
+    -- most of them are closed, and were it a moment ago
+    if there[frame] or type(frame) == "table" and type(frame.IsVisible) == "function" and frame:IsVisible() then
+      Look(frame, before)
+    end
   end
 
   local down = IsMouseButtonDown("LeftButton") and true or false
@@ -999,10 +1089,76 @@ local function Watch()
   end
 end
 
+-- Two of the game's own windows that lie on each other, like the one for a profession and your character. The places for the gear are in a layer of their own there, so they come through whatever is in
+-- front (Moophisto's own report). As long as the two touch each other each of them is in one piece, and the one in front is above everything in the other. Both of them get back what they had after that.
+local open, looks = {}, 0
+local seen = {}
+
+local function Both()
+  local list, count = Panels(), 0
+
+  wipe(seen)
+
+  for index = 1, #list do
+    local frame = list[index]
+
+    if type(frame) == "table" and not seen[frame] and type(frame.IsVisible) == "function" and frame:IsVisible() and not Mine(frame) and Theirs(frame, true) and Seen(frame) then
+      seen[frame], count = true, count + 1
+      open[count] = frame
+    end
+  end
+
+  -- most of the time there's nothing to compare
+  if count < 2 and not next(pair) then
+    return
+  end
+
+  local now = {}
+
+  for one = 1, count - 1 do
+    for two = one + 1, count do
+      local front, behind = open[one], open[two]
+
+      if front:GetFrameStrata() == BACK and behind:GetFrameStrata() == BACK and Touch(front, behind) and Whole(front) and Whole(behind) then
+        now[front], now[behind] = true, true
+
+        if behind:GetFrameLevel() > front:GetFrameLevel() then
+          front, behind = behind, front
+        end
+
+        local top = Top(behind, BACK)
+
+        -- what belongs behind a window lies one level below it
+        if front:GetFrameLevel() - 1 <= top and Can(front) then
+          Put(front, top + GAP)
+        end
+      end
+    end
+  end
+
+  for frame in pairs(pair) do
+    -- not any more: with one of ours on the screen it's looked after by the rest of this file
+    if not now[frame] and whole[frame] and not ours and Can(frame) then
+      Return(frame)
+    end
+  end
+
+  pair = now
+end
+
 -- a mistake in here may never stop anything else. It's kept for a bug report.
 Size.watch = Size.watch or CreateFrame("Frame")
-Size.watch:SetScript("OnUpdate", function()
+Size.watch:RegisterEvent("ADDON_LOADED")
+Size.watch:SetScript("OnEvent", function() panelsAt = -9 end)
+Size.watch:SetScript("OnUpdate", function(_, elapsed)
   local fine, why = pcall(Watch)
+
+  looks = looks + (elapsed or 0)
+
+  if fine and looks > 0.15 then
+    looks = 0
+    fine, why = pcall(Both)
+  end
 
   if not fine then
     Size.trouble = why

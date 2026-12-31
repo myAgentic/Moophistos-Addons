@@ -1,4 +1,4 @@
--- The page Skill tree: the ways that you've gone, how far you are on one, and what comes next. A click on a saved tree only shows it. To follow it is
+-- My saved trees, behind the skill tree itself (PageAsh.lua), which is what the door opens: the ways that you've gone, how far you are on one, and what comes next. A click on a saved tree only shows it. To follow it is
 -- a button of its own, because what's bought can never be taken back.
 
 local _, BN = ...
@@ -9,8 +9,8 @@ local format = string.format
 local SIDE, MAIN = 206, 436
 local ROWS, HIGH = 9, 22
 
-local page = { name = "tree", title = "Skill tree", plain = "after a prestige", moo = 4, hat = "HatTree", tip =
-  "Remembers in which order you've built your skill tree, and buys it again after a prestige as your ashes come back." }
+local page = { name = "tree", title = "Skill tree", head = "My saved trees", first = "ash", plain = "what your ashes buy", moo = 4, hat = "HatTree", tip =
+  "The tree that your ashes buy, like in Ebonhold's own window. It also remembers in which order you've built it, and buys it back after a prestige." }
 
 local part = {}
 local picked                            -- a saved tree that you're looking at, nil for the one that you follow
@@ -76,7 +76,7 @@ function page.build(frame)
   part.import = UI.Button(frame, "Paste a code", 0, -290, 100, Import, "quiet", 24)
   UI.Tip(part.import, "Paste a code or a link", "A code of this addon (BULLT1), or a link of the Skill Tree Builder on project-ebonhold.com.")
   part.chart = UI.Button(frame, "Open the map", 104, -290, SIDE - 104, function() BN.OpenPage("ash") end, "plain", 24)
-  UI.Tip(part.chart, "Open the map", "The whole ash tree on one map. Pick there what you want next, one after the other, and buy it in that order.")
+  UI.Tip(part.chart, "Open the map", "The whole skill tree on one map. Pick there what you want next, one after the other, and buy it in that order.")
 
   local card = UI.Box(frame, SIDE + 10, 0, MAIN, 74, 0.85, 0.55)
 

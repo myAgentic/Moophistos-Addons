@@ -1,10 +1,10 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.5.13 Beta
+## Title: |cffffb347Bull Necessities by Moophisto|r 1.6.0 Beta
 ## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.5.13
-## X-List: b35d72c7
+## Version: 1.6.0
+## X-List: c8789f2f
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -23,7 +23,9 @@ Data\Leaders.lua
 Data\Trees.lua
 Data\Players.lua
 Data\Paths.lua
+Data\Rooms.lua
 Data\Mini.lua
+Data\Samurai.lua
 Data\Dice.lua
 Data\Sets.lua
 Data\Torments.lua
@@ -32,6 +34,7 @@ Data\Spelling.lua
 Data\Dolls.lua
 Data\Floor.lua
 Size.lua
+Long.lua
 Yours.lua
 Herd.lua
 Report.lua
@@ -67,9 +70,13 @@ Raids.lua
 Ward.lua
 Belt.lua
 Dust.lua
+Dusting.lua
 Farm.lua
 Lead.lua
+Local.lua
 Portals.lua
+Data\Hordes.lua
+Hordes.lua
 Nodes.lua
 Tracks.lua
 Stats.lua
@@ -88,6 +95,7 @@ Builds.lua
 Channel.lua
 Seal.lua
 Bell.lua
+Badge.lua
 Share.lua
 Meet.lua
 Api.lua
@@ -119,10 +127,12 @@ Cheer.lua
 Canvas.lua
 Grid.lua
 Pointer.lua
+Possible.lua
 Walk.lua
 Tours.lua
 TourCasino.lua
 Window.lua
+Heads.lua
 Tools.lua
 Mates.lua
 Halls.lua
@@ -158,9 +168,13 @@ ViewGoals.lua
 ViewGrades.lua
 PageTree.lua
 ViewLimbs.lua
+AshMap.lua
 PageAsh.lua
 PagePrestige.lua
+Quick.lua
+ViewQuick.lua
 ViewLoads.lua
+ViewDusting.lua
 PageEchoes.lua
 PageAnvil.lua
 PageFriends.lua
@@ -192,11 +206,20 @@ Panel.lua
 Little.lua
 Picker.lua
 ViewPicker.lua
+MyOwn.lua
+ViewMyOwn.lua
+Takings.lua
+ViewCalc.lua
+Data\Reach.lua
+Checkup.lua
+Today.lua
+PageGoals.lua
 Got.lua
 Spotter.lua
 Dice.lua
 Modules.lua
 Seek.lua
+LinkTo.lua
 PageSeek.lua
 Trades.lua
 Purse.lua
@@ -232,13 +255,26 @@ ViewRiches.lua
 ViewTab.lua
 PageCasino.lua
 PageRaids.lua
+Siege.lua
+PageSiege.lua
 Medals.lua
 PageMedals.lua
 MeterBars.lua
+Feed.lua
 PageMeter.lua
 Elv.lua
 PageElv.lua
 PageStable.lua
+UiCore.lua
+UiLooks.lua
+UiStyles.lua
+UiUnits.lua
+UiFeats.lua
+UiBars.lua
+UiLine.lua
+UiMove.lua
+UiMarket.lua
+PageUi.lua
 ViewMaker.lua
 ViewBell.lua
 Thanks.lua

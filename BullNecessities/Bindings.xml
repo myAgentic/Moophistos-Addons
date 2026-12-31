@@ -7,5 +7,7 @@
 	<Binding name="BULLNECESSITIES_MAP">BullNecessities_Key("map")</Binding>
 	<Binding name="BULLNECESSITIES_CHAT">BullNecessities_Key("chat")</Binding>
 	<Binding name="BULLNECESSITIES_DALARAN">BullNecessities_Key("dalaran")</Binding>
+	<Binding name="BULLNECESSITIES_LOCAL">BullNecessities_Key("local")</Binding>
 	<Binding name="CLICK BullNecessitiesTarget:LeftButton"></Binding>
+	<Binding name="CLICK BullNecessitiesDust:LeftButton"></Binding>
 </Bindings>

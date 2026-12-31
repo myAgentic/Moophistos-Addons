@@ -250,8 +250,14 @@ function Seal.Check(text, seal)
 end
 
 local worker
+local waiting = {}                      -- the seals that come after the one that's being made: { key, text, done }
 
 function Seal.Make(key, text, done)
+  if worker and worker.busy then
+    waiting[#waiting + 1] = { key, text, done }
+    return
+  end
+
   local bits = {}
 
   for index = 1, #key do
@@ -276,12 +282,21 @@ function Seal.Make(key, text, done)
   end)
 
   worker = worker or CreateFrame("Frame")
+  worker.busy = true
   worker:SetScript("OnUpdate", function(self)
     local ok, seal = coroutine.resume(run)
 
     if not ok or coroutine.status(run) == "dead" then
       self:SetScript("OnUpdate", nil)
+      self.busy = nil
       BN.Safe(done, ok and Seal.Check(text, seal) and seal or nil)
+
+      -- done can have begun with one of its own already
+      local next = not self.busy and table.remove(waiting, 1)
+
+      if next then
+        Seal.Make(unpack(next))
+      end
     end
   end)
 end

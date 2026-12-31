@@ -101,6 +101,24 @@ BN.On("PLAYER_ENTERING_WORLD", function()
   end)
 end)
 
+-- An Elixir of Renewal has been drunk: a raid gives loot again, and players say that the dungeons of this hour are free again as well. The server's own list knows it best, so that one is asked for. As long as it hasn't said
+-- anything at all, what has been seen here counts as gone.
+BN.Hear("1245", function(text)
+  if not match(text, "^OK|") then
+    return
+  end
+
+  if not BN.DungeonHour() then
+    BN.db.runs = {}
+  end
+
+  for _, wait in ipairs({ 1, 4 }) do
+    BN.After(wait, BN.AskDungeonHour)
+  end
+
+  BN.Changed()
+end)
+
 -- "Alt: instance reset" in the chat means that the next visit is a new one
 BN.On("CHAT_MSG_SYSTEM", function(text)
   local pattern = INSTANCE_RESET_SUCCESS and BN.Pattern(INSTANCE_RESET_SUCCESS)

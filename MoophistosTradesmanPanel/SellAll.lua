@@ -78,7 +78,10 @@ function TP.Marked(item, needed)
   local mark = { on = false, can = false, count = item.count > stays and item.count - stays or item.count }
   local learner = not free and TP.Learner(id) or nil
 
-  if item.quality == 0 and not TP.Affix(item.key) then
+  if item.cheap then
+    mark.note = TP.CheapWords(item.cheap) .. " So the vendor gets it."
+    return mark
+  elseif item.quality == 0 and not TP.Affix(item.key) then
     mark.note = "Nobody buys gray things. A vendor does."
     return mark
   elseif price and not TP.Pays(price, vendor) then

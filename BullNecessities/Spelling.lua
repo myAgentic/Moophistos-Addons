@@ -226,6 +226,17 @@ local function Last(text, mark)
   end
 end
 
+-- "#BN" is this addon with the version that's running: "Bull Necessities 1.6.0 Beta". In every line that somebody writes, whatever the tick for typos says.
+function Spelling.Named(text)
+  if type(text) ~= "string" or not string.find(text, "#[Bb][Nn]") then
+    return text
+  end
+
+  local name = "Bull Necessities " .. BN.VERSION .. (BN.BETA and " " .. BN.BETA or "")
+
+  return (string.gsub(string.gsub(" " .. text .. " ", "([%s%p])#[Bb][Nn]([%s%p])", "%1" .. name .. "%2"), "^ (.-) $", "%1"))
+end
+
 -- What you're typing, letter by letter. Returns the text that it should be, or nil.
 function Spelling.Typed(box, text)
   if not Spelling.On() then

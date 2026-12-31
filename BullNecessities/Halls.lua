@@ -39,7 +39,8 @@ local changed = 0                       -- goes up whenever there's a new way
 local tour = {}                         -- the set way: key = for which bosses it was worked out, next = the one that comes now, rest = the others behind him in their order, at = when it was looked at
 local WHERE
 
-local function Letters(text, at)
+-- one letter as a number, or nil
+local function Digit(text, at)
   if not WHERE then
     WHERE = {}
 
@@ -50,21 +51,36 @@ local function Letters(text, at)
     end
   end
 
-  return (WHERE[byte(text, at)] or 0) * 64 + (WHERE[byte(text, at + 1)] or 0)
+  return WHERE[byte(text, at)]
+end
+
+local function Letters(text, at)
+  return (Digit(text, at) or 0) * 64 + (Digit(text, at + 1) or 0)
 end
 
 -- The net
 
-local COST = { real = REAL, patrol = PATROL, guess = GUESS, own = OWN }
+local COST = { real = REAL, patrol = PATROL, guess = GUESS, own = OWN, fall = 1 }
+local BACK = 30                         -- up again where one can only jump down: nobody goes there when there's any other way
 
+-- how long an edge counts, or a share of it, from its first or its second point toward the other one. Where one jumps down the first point is the upper one.
+local function Yards(edge, from, share)
+  return edge[4] * COST[edge[3]] * (edge[3] == "fall" and from == 2 and BACK or 1) * (share or 1)
+end
+
+-- next: { the other point, how long it counts from here to there, kind, edge, and how long from there to here }
 local function Tie(a, b, kind)
+  if kind == "fall" and net[a][3] < net[b][3] then
+    a, b = b, a
+  end
+
   local one, two = net[a], net[b]
-  local long = sqrt((one[1] - two[1]) ^ 2 + (one[2] - two[2]) ^ 2 + (one[3] - two[3]) ^ 2)
-  local edge = { a, b, kind, long }
+  local edge = { a, b, kind, sqrt((one[1] - two[1]) ^ 2 + (one[2] - two[2]) ^ 2 + (one[3] - two[3]) ^ 2) }
+  local there, back = Yards(edge, 1), Yards(edge, 2)
 
   edges[#edges + 1] = edge
-  one.next[#one.next + 1] = { b, long * COST[kind], kind, edge }
-  two.next[#two.next + 1] = { a, long * COST[kind], kind, edge }
+  one.next[#one.next + 1] = { b, there, kind, edge, back }
+  two.next[#two.next + 1] = { a, back, kind, edge, there }
 
   return edge
 end
@@ -201,7 +217,7 @@ function Halls.Load(name)
     for at = 1, #text, 4 do
       local count = (at + 3) / 4
 
-      Tie(Letters(text, at) + 1, Letters(text, at + 2) + 1, count <= data.real and "real" or count <= data.walked and "patrol" or "guess")
+      Tie(Letters(text, at) + 1, Letters(text, at + 2) + 1, count <= data.real and "real" or count <= data.walked and "patrol" or count <= data.falls and "guess" or "fall")
     end
 
     text = data.spots
@@ -353,9 +369,9 @@ end
 
 local marks = {}                        -- map and floor -> a place of yours on it: { x, y on the map, north, west }
 
--- west, north and width of a floor in yards, or nil
+-- West, north and width of a floor in yards, or nil. They're known from the game's own table of its maps, and measured only where that has none, or where Ebonhold has another map.
 function Halls.Scale(level)
-  local measured = file and type(BN.db.scales) == "table" and BN.db.scales[file .. level]
+  local measured = file and type(BN.db.sizes) == "table" and BN.db.sizes[file .. level]
 
   if type(measured) == "table" then
     return measured[1], measured[2], measured[3]
@@ -395,7 +411,8 @@ function Halls.Measure(level, px, py, x, y)
   local key = file .. level
   local mark = marks[key]
   local fx, fy = Halls.OnMap(x, y, level)
-  local right = fx and math.abs(fx - px) < WRONG and math.abs(fy - py) < WRONG * 1.5
+  local off = data and data.floors[level] and WRONG * 2.5 or WRONG
+  local right = fx and math.abs(fx - px) < off and math.abs(fy - py) < off * 1.5
 
   if right then
     marks[key] = nil
@@ -419,12 +436,19 @@ function Halls.Measure(level, px, py, x, y)
     return
   end
 
-  BN.Under(BN.db, "scales")[key] = { floor((y + px * wide) * 10 + 0.5) / 10, floor((x + py * wide / 1.5) * 10 + 0.5) / 10, floor(wide * 10 + 0.5) / 10 }
+  BN.Under(BN.db, "sizes")[key] = { floor((y + px * wide) * 10 + 0.5) / 10, floor((x + py * wide / 1.5) * 10 + 0.5) / 10, floor(wide * 10 + 0.5) / 10 }
   marks[key] = nil
   changed = changed + 1
 end
 
 -- Finding the way
+
+-- the floor that a boss stands on: Ebonhold's journal has some of them on another one
+function Halls.Floor(boss)
+  local at = data and data.bosses[boss.name]
+
+  return at and at[4] or boss.floor
+end
 
 -- where a boss is in the world: as it's known, or from his place on the map
 function Halls.Place(boss)
@@ -490,15 +514,15 @@ local function Out(heap)
 end
 
 -- From these places outward over the whole net. starts: { edge, part = how far along on it, gap = how far beside it }. Returns for each point how far the nearest of them is, the next point on the way there,
--- and which one it is.
-local function Flow(starts)
+-- and which one it is. away: how far it is from there to each point, and not from each point to there. That's only another number where one can jump down.
+local function Flow(starts, away)
   local long, next_, whose = {}, {}, {}
   local heap = {}
 
   for index, one in ipairs(starts) do
     for side = 1, 2 do
       local point = one.edge[side]
-      local this = one.gap + one.edge[4] * COST[one.edge[3]] * (side == 1 and one.part or 1 - one.part)
+      local this = one.gap + Yards(one.edge, away and 3 - side or side, side == 1 and one.part or 1 - one.part)
 
       if not long[point] or this < long[point] then
         long[point], whose[point], next_[point] = this, index, nil
@@ -513,7 +537,7 @@ local function Flow(starts)
 
     if one[1] <= long[now] then
       for _, tie in ipairs(net[now].next) do
-        local this = one[1] + tie[2]
+        local this = one[1] + tie[away and 2 or 5]
 
         if not long[tie[1]] or this < long[tie[1]] - 1e-6 then
           long[tie[1]], next_[tie[1]], whose[tie[1]] = this, now, whose[now]
@@ -531,7 +555,7 @@ local function Beside(boss)
   local x, y, z = Halls.Place(boss)
 
   if x then
-    local edge, part, gap = Onto(x, y, z, boss.floor)
+    local edge, part, gap = Onto(x, y, z, Halls.Floor(boss))
 
     if edge and gap < NEAR then
       return { x, y, z or net[edge[1]][3], boss = boss, edge = edge, part = part, gap = gap }
@@ -569,7 +593,7 @@ local CLOSE, AGAIN = 60, 4              -- so few yards on foot from another one
 local function Rank(boss)
   local at = data and data.bosses[boss.name]
 
-  return at and at[4] or 99
+  return at and at[5] or 99
 end
 
 -- How many yards it is on foot from here to each of these bosses, by their names. Nothing for those that nobody can get to from here.
@@ -581,19 +605,18 @@ local function OnFoot(bosses, x, y, z, level)
     return list
   end
 
-  local long = Flow({ { edge = edge, part = part, gap = gap } })
+  local long = Flow({ { edge = edge, part = part, gap = gap } }, true)
 
   for _, boss in ipairs(bosses) do
     local at = Beside(boss)
 
     if at then
-      local whole = at.edge[4] * COST[at.edge[3]]
       local a, b = long[at.edge[1]], long[at.edge[2]]
 
       if at.edge == edge then
-        list[boss.name] = math.abs(at.part - part) * whole
+        list[boss.name] = Yards(edge, at.part > part and 1 or 2, math.abs(at.part - part))
       elseif a or b then
-        list[boss.name] = min(a and a + whole * at.part or 1e9, b and b + whole * (1 - at.part) or 1e9)
+        list[boss.name] = min(a and a + Yards(at.edge, 1, at.part) or 1e9, b and b + Yards(at.edge, 2, 1 - at.part) or 1e9)
       end
     end
   end
@@ -694,8 +717,7 @@ local function Walk(one, other)
   if from and till and from.edge ~= till.edge then
     local long, next_ = Flow({ till })
     local a, b = from.edge[1], from.edge[2]
-    local whole = from.edge[4] * COST[from.edge[3]]
-    local point = (long[a] or 1e9) + whole * from.part <= (long[b] or 1e9) + whole * (1 - from.part) and a or b
+    local point = (long[a] or 1e9) + Yards(from.edge, 2, from.part) <= (long[b] or 1e9) + Yards(from.edge, 1, 1 - from.part) and a or b
 
     while point and long[point] do
       list[#list + 1] = net[point]
@@ -746,7 +768,7 @@ local function Rest(edge, part)
   local best, point, goal
 
   for _, one in ipairs(goals) do
-    local yards = one.edge == edge and math.abs(one.part - part) * edge[4] + one.gap
+    local yards = one.edge == edge and Yards(edge, one.part > part and 1 or 2, math.abs(one.part - part)) + one.gap
 
     if yards and (not best or yards < best) then
       best, goal = yards, one
@@ -754,7 +776,7 @@ local function Rest(edge, part)
   end
 
   for side = 1, 2 do
-    local this = far[edge[side]] and far[edge[side]] + edge[4] * COST[edge[3]] * (side == 1 and part or 1 - part)
+    local this = far[edge[side]] and far[edge[side]] + Yards(edge, 3 - side, side == 1 and part or 1 - part)
 
     if this and (not best or this < best) then
       best, point, goal = this, edge[side], nil
@@ -847,7 +869,7 @@ function Halls.Way(x, y, z, level)
   local p, q = net[one.edge[1]], net[one.edge[2]]
 
   list[#list + 1] = { p[1] + (q[1] - p[1]) * one.part, p[2] + (q[2] - p[2]) * one.part, p[3] + (q[3] - p[3]) * one.part, before[4] }
-  list[#list + 1] = { one[1], one[2], one[3], one.boss.floor, guess = one.gap > ROOM or nil }
+  list[#list + 1] = { one[1], one[2], one[3], Halls.Floor(one.boss), guess = one.gap > ROOM or nil }
 
   for index = #list - 1, #list do
     long = long + sqrt((list[index][1] - before[1]) ^ 2 + (list[index][2] - before[2]) ^ 2)
@@ -911,12 +933,151 @@ local function Band(row, a, b, wide)
   end
 end
 
+-- The outlines that the addon knows, see Data/Rooms.lua: a floor -> its rows from the top, each with { left, right } of every piece as parts of the map's width, or false
+local outlines = {}
+
+local function Outline(level)
+  local key = file .. level
+
+  if outlines[key] == nil then
+    local text = BN.ROOMS[file] and BN.ROOMS[file][level]
+    local rows, at, wide = {}, 1, BN.ROOMS.wide
+
+    while text and at <= #text do
+      local count = Digit(text, at)
+
+      if not count then
+        rows[#rows + 1] = rows[#rows]
+        at = at + 1
+      else
+        local row = {}
+
+        for index = 1, count do
+          row[index] = { Letters(text, at + index * 4 - 3) / wide, Letters(text, at + index * 4 - 1) / wide }
+        end
+
+        rows[#rows + 1] = row
+        at = at + 1 + count * 4
+      end
+    end
+
+    outlines[key] = text and rows or false
+  end
+
+  return outlines[key]
+end
+
+local AROUND = 9                        -- yards: so close to a room you're still in it, because the ways and the outlines aren't exact
+
+-- are you in one of the outlined rooms? Where Ebonhold has built something new there's no outline of it.
+local function Within(outline, px, py, wide)
+  local tall = BN.ROOMS.tall
+  local side, up = AROUND / wide, math.ceil(AROUND / (wide / 1.5) / tall)
+  local at = floor(py / tall) + 1
+
+  for index = at - up, at + up do
+    for _, part in ipairs(outline[index] or {}) do
+      if px > part[1] - side and px < part[2] + side then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- the pieces of a row anywhere on the map: between two of the known ones its edges are in between, so that a slanted wall is straight. place: in rows from the top, as a number with a fraction
+local function Between(outline, place)
+  local at = floor(place)
+  local one, two, share = outline[at], outline[at + 1], place - at
+
+  if not one or not two or #one ~= #two then
+    return share < 0.5 and one or two or {}
+  end
+
+  local row = {}
+
+  for index, part in ipairs(one) do
+    local other = two[index]
+
+    -- not the same room any more
+    if math.abs(part[1] - other[1]) > 0.05 or math.abs(part[2] - other[2]) > 0.05 then
+      return share < 0.5 and one or two
+    end
+
+    row[index] = { part[1] + (other[1] - part[1]) * share, part[2] + (other[2] - part[2]) * share }
+  end
+
+  return row
+end
+
+-- what two rows have in common
+local function Both(one, two)
+  local row = {}
+
+  for _, a in ipairs(one) do
+    for _, b in ipairs(two) do
+      local low, high = max(a[1], b[1]), min(a[2], b[2])
+
+      if low < high then
+        row[#row + 1] = { low, high }
+      end
+    end
+  end
+
+  return row
+end
+
+-- the same as Halls.Rooms, out of an outline
+local function Traced(outline, level, x, y, high, wide, less, rest)
+  local west, north, whole = Halls.Scale(level)
+  local tall = BN.ROOMS.tall * whole / 1.5                  -- a row in yards
+  local top, bottom, left, right = min(north, x + high), max(north - whole / 1.5, x - high), y + wide, y - wide
+  local list = {}
+
+  for row = floor(top / ROW), floor(bottom / ROW), -1 do
+    local place = (north - (row + 0.5) * ROW) / tall + 0.5
+    local parts = Between(outline, place)
+
+    -- narrower: from both sides, and from above and below
+    if less > 0 then
+      parts = Both(Both(parts, Between(outline, place - less / tall)), Between(outline, place + less / tall))
+    end
+
+    local seen = {}
+
+    for _, part in ipairs(parts) do
+      local from, till = max(right, west - part[2] * whole + less), min(left, west - part[1] * whole - less)
+
+      if from < till then
+        seen[#seen + 1] = { from, till }
+      end
+    end
+
+    if seen[1] then
+      list[#list + 1] = { (row + 1) * ROW, ROW, seen }
+    end
+
+    if rest then
+      rest()
+    end
+  end
+
+  return list
+end
+
 -- The rooms and corridors of a floor around you, as rows from north to south: { { north, height, { { east, west }, ... } }, ... }. x, y and z: where you are, high and wide: how many yards of it are needed to
 -- the north and the south, and to both sides, less: so many yards narrower. nil when nobody knows them.
 -- rest: it's a lot of work, so it asks again and again whether it's time for a break, see Over.lua.
 function Halls.Rooms(level, x, y, z, high, wide, less, rest)
   if not edges[1] or not Halls.Scale(level) then
     return nil
+  end
+
+  local outline, px, py = Outline(level), Halls.OnMap(x, y, level)
+
+  if outline and Within(outline, px, py, select(3, Halls.Scale(level))) then
+    return Traced(outline, level, x, y, high, wide, less, rest)
   end
 
   -- during a break another map may come up
@@ -999,6 +1160,9 @@ function Halls.Rooms(level, x, y, z, high, wide, less, rest)
 
   return list
 end
+
+-- until December 31, 2026 all floors were measured with steps, and some of that was wrong. Now they're known, and only what's still off gets measured, under another name.
+BN.Start(function() BN.db.scales = nil end)
 
 -- for tests
 function Halls.Parts()

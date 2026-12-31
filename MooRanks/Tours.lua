@@ -4,6 +4,7 @@ local ADDON, MR = ...
 
 local function CanChange() return IsGuildLeader() end
 local function CanMove() return CanGuildPromote() or CanGuildDemote() end
+local function CanRemove() return CanGuildRemove() end
 
 local TOURS = {
   { name = "ranks", title = "Ranks: add, remove, sort", page = "ranks", steps = {
@@ -25,6 +26,8 @@ local TOURS = {
     { at = { "list" }, title = "Tick them", text = "One click on a line ticks somebody. You can only tick those whose rank is below yours." },
     { at = { "all" }, title = "Or all at once", text = "\"Tick all shown\" ticks everybody who fits the filters. Those with a tick stay ticked when you look for somebody else." },
     { at = { "moves" }, title = "Move them", text = "One rank up, one rank down, or straight to a certain one. It says who goes where and asks before it begins, and it does as many at a time as the server allows." },
+    { at = { "out" }, title = "Those who don't come any more", skip = function() return not CanRemove() end, text = "Type a number at \"Offline for\", tick who shall go, and this button removes them from the guild. It says who that is and asks "
+      .. "every time, because that can't be put back." },
     { at = { "strip" }, title = "Changed your mind?", text = "\"Put it back\" brings everybody back to the rank that they had before. Whoever was promoted by somebody else meanwhile stays there." },
   } },
 }
@@ -66,12 +69,12 @@ function MR.Walkthroughs(own)
     local people = own.people
 
     return { page = people, line = own.window.tabs.people, filters = { people, 18, 3, own.wide - 36, 26 }, heads = { people.heads.name, people.heads.level, people.heads.rank, people.heads.away }, list = All(people.rows),
-      all = { people.all, people.clear }, moves = { people.up, people.down, people.go }, strip = own.low }
+      all = { people.all, people.clear }, moves = { people.up, people.down, people.go }, out = people.out, strip = own.low }
   end, seen = function()
     MR.db.walked = type(MR.db.walked) == "table" and MR.db.walked or {}
 
     return MR.db.walked
   end, busy = function()
-    return MR.Job() ~= nil or UnitAffectingCombat("player") or not (CanChange() or CanMove())
+    return MR.Job() ~= nil or UnitAffectingCombat("player") or not (CanChange() or CanMove() or CanRemove())
   end })
 end

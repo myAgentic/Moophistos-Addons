@@ -279,6 +279,15 @@ function BN.Move(list, index, way)
   end
 end
 
+-- what has the place from gets the place to, and the others move on
+function BN.MoveTo(list, from, to)
+  to = max(1, min(#list, to))
+
+  if list[from] and from ~= to then
+    table.insert(list, to, table.remove(list, from))
+  end
+end
+
 -- The Echoes that are kept for the next life are the most important ones, so they come first, and the rest stays in its order.
 function BN.KeptFirst(build)
   local list = {}
@@ -335,16 +344,26 @@ local function Filled(build, mine)
   return build
 end
 
--- What you have right now as a build: your Echoes, talents, glyphs, and the gear that you wear with its affixes, enchants and gems
+-- Everything of a build but its Echoes, as it is right now: talents, glyphs, and the gear that you wear with its affixes, enchants and gems
+function BN.Wearing()
+  local affixes = {}
+
+  for family in pairs(BN.WornAffixes()) do
+    affixes[#affixes + 1] = family
+  end
+
+  table.sort(affixes)
+
+  return { affixes = affixes, talents = BN.Talents.Mine(), armor = BN.WornArmor(), glyphs = BN.Glyphs.Mine(), gear = BN.Gear.Mine(), spots = BN.WornSpots() }
+end
+
+-- What you have right now as a build: your Echoes and all of that
 function BN.BuildFromNow(name)
   local build = Filled({ name = name or "What I have", class = BN.class, goal = "farm", echoes = {}, affixes = {} }, BN.Echoes.Mine())
 
-  for family in pairs(BN.WornAffixes()) do
-    build.affixes[#build.affixes + 1] = family
+  for part, value in pairs(BN.Wearing()) do
+    build[part] = value
   end
-
-  table.sort(build.affixes)
-  build.talents, build.armor, build.glyphs, build.gear, build.spots = BN.Talents.Mine(), BN.WornArmor(), BN.Glyphs.Mine(), BN.Gear.Mine(), BN.WornSpots()
 
   return BN.AddBuild(build)
 end

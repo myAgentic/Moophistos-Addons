@@ -87,6 +87,99 @@ local function Airy(index)
   return false
 end
 
+-- the mount that you sit on, by the number of its spell, or false. It's only looked up when it could be another one.
+local sitting
+
+local function Sitting()
+  if sitting == nil then
+    sitting = false
+
+    for index = 1, GetNumCompanions(KINDS.mounts) or 0 do
+      local _, _, id, _, on = GetCompanionInfo(KINDS.mounts, index)
+
+      if on and id then
+        sitting = id
+        break
+      end
+    end
+  end
+
+  return sitting
+end
+
+-- Some mounts fly in one place and only run in another one, whatever the list says: Ebonhold's prestige elemental doesn't fly in Outland. So what you've seen yourself counts first, for each continent:
+-- BN.db.mountfly[number of the spell][map] = true or false.
+local OUTLAND, NORTHREND = 530, 571     -- the continents where one can fly
+
+local function Seen(id)
+  local seen = BN.db.mountfly and BN.db.mountfly[id]
+
+  if not seen then
+    return nil
+  elseif BN.map == OUTLAND or BN.map == NORTHREND then
+    return seen[BN.map]
+  elseif seen[OUTLAND] or seen[NORTHREND] then
+    return true
+  end
+
+  -- where nobody flies it's one that flies, unless it doesn't do that anywhere
+  return seen[OUTLAND] == false and seen[NORTHREND] == false and false or nil
+end
+
+-- does it fly on this continent, or on the others when nobody can fly here, as far as anybody knows?
+function Stable.Airs(one)
+  local seen = Seen(one.id)
+
+  if seen ~= nil then
+    return seen
+  end
+
+  return one.flies
+end
+
+-- can one ride it on the ground, where nobody flies? Those that fly mostly can't even be called there.
+local function Runs(one)
+  local seen = BN.db.mountfly and BN.db.mountfly[one.id]
+
+  return one.walks or not Stable.Airs(one) or seen ~= nil and seen[BN.map or -1] == false
+end
+
+-- has it turned out that it doesn't fly here, although the list says that it does?
+function Stable.Grounded(one)
+  return one.flies and Seen(one.id) == false
+end
+
+-- What the mount shows that you sit on: in the air it's clear, and on the ground the game writes about its buff whether it makes you fly faster
+local function Learn()
+  local id = IsMounted() and BN.map and Sitting()
+  local seen = id and BN.db.mountfly and BN.db.mountfly[id]
+  local known = seen and seen[BN.map]
+
+  if not id or known then
+    return
+  elseif IsFlying() then
+    BN.Under(BN.Under(BN.db, "mountfly"), id)[BN.map] = true
+    BN.Changed()
+  elseif known == nil and BN.map ~= OUTLAND and BN.map ~= NORTHREND then
+    -- nobody flies here, but one can ride it
+    BN.Under(BN.Under(BN.db, "mountfly"), id)[BN.map] = false
+  elseif known == nil and IsFlyableArea() then
+    local mine = GetSpellInfo(id)
+
+    for index = 1, 40 do
+      local name = UnitBuff("player", index)
+
+      if not name then
+        break
+      elseif name == mine then
+        BN.Under(BN.Under(BN.db, "mountfly"), id)[BN.map] = Airy(index)
+        BN.Changed()
+        break
+      end
+    end
+  end
+end
+
 -- Does the mount fly that you sit on? true or false, or nil when you sit on none, or when nobody knows it.
 function Stable.Flies()
   if IsFlying() then
@@ -96,19 +189,18 @@ function Stable.Flies()
   end
 
   local all, mine = Catalog("mounts"), nil
+  local id = Sitting()
 
-  for index = 1, GetNumCompanions(KINDS.mounts) or 0 do
-    local _, _, id, _, on = GetCompanionInfo(KINDS.mounts, index)
+  if id then
+    local type_ = type(all[id]) == "table" and tonumber(all[id][2]) or 0
 
-    if on and id then
-      local type_ = type(all[id]) == "table" and tonumber(all[id][2]) or 0
-
-      if type_ > 0 then
-        return Has(type_, FLIES) or Has(type_, BOTH)
-      end
-
-      mine = GetSpellInfo(id)
+    if Seen(id) ~= nil then
+      return Seen(id)
+    elseif type_ > 0 then
+      return Has(type_, FLIES) or Has(type_, BOTH)
     end
+
+    mine = GetSpellInfo(id)
   end
 
   -- Ebonhold's list doesn't have it, so it's what the game writes about the buff
@@ -195,6 +287,11 @@ function Stable.Like(one)
   BN.Changed()
 end
 
+-- does it belong to those that fly, or to those that only run?
+local function Fits(one, way)
+  return way == "all" or (way == "fly") == (Stable.Airs(one) and true or false)
+end
+
 -- The ones to show. which: "mine", "missing" or "all". way: "all", "fly" or "walk", only for mounts. Those that you like come first.
 function Stable.Find(kind, which, way, text)
   local list, likes = {}, Likes(kind)
@@ -202,7 +299,7 @@ function Stable.Find(kind, which, way, text)
   text = lower(text or "")
 
   for _, one in ipairs(Stable.List(kind)) do
-    if (which == "all" or (which == "mine") == (one.index ~= nil)) and (kind ~= "mounts" or way == "all" or way == "fly" and one.flies or way == "walk" and one.walks)
+    if (which == "all" or (which == "mine") == (one.index ~= nil)) and (kind ~= "mounts" or Fits(one, way))
       and (text == "" or find(lower(one.name), text, 1, true) or one.source and find(lower(one.source), text, 1, true)) then
       list[#list + 1] = one
     end
@@ -264,9 +361,11 @@ function Stable.Take(one)
   end
 end
 
--- One of those that you like, or any of yours when you haven't said which. Where one can fly it's one that flies.
-function Stable.Random(kind)
+-- One of those that you like, or any of yours when you haven't said which. way: "fly" or "walk", when it has to be one of those. Without it the place decides: where one can fly it's always one that flies, also when
+-- none of those that you like does, and everywhere else one that runs.
+function Stable.Random(kind, way)
   local likes, own, liked = Likes(kind), {}, {}
+  local best
 
   for _, one in ipairs(Stable.List(kind)) do
     if one.index then
@@ -277,14 +376,22 @@ function Stable.Random(kind)
 
   local pool = liked[1] and liked or own
 
-  if kind == "mounts" and IsFlyableArea() then
-    local high = {}
+  if kind == "mounts" then
+    local fly = way == "fly" or way ~= "walk" and IsFlyableArea()
 
-    for _, one in ipairs(pool) do
-      high[#high + 1] = one.flies and one or nil
+    for _, list in ipairs({ pool, own }) do
+      local fit = {}
+
+      for _, one in ipairs(list) do
+        if fly and Stable.Airs(one) or not fly and (way == "walk" and not Stable.Airs(one) or way ~= "walk" and Runs(one)) then
+          fit[#fit + 1] = one
+        end
+      end
+
+      best = best or fit[1] and fit
     end
 
-    pool = high[1] and high or pool
+    pool = best or way and {} or pool
   end
 
   -- not the same one twice in a row
@@ -305,19 +412,19 @@ function Stable.Random(kind)
   return one
 end
 
--- Up on a mount, or down from it. For a key: /bull mount
-function Stable.Ride()
+-- Up on a mount, or down from it. For a key: /bull mount. way: only one that flies, or only one that runs
+function Stable.Ride(way)
   if IsMounted() then
     Dismount()
     return
   end
 
-  local one = Stable.Random("mounts")
+  local one = Stable.Random("mounts", way)
 
   if one then
     Stable.Call(one)
   else
-    BN.Say("You don't have a mount yet.")
+    BN.Say(way == "fly" and "You don't have a mount that flies here yet." or way and "You don't have a ground mount yet." or "You don't have a mount yet.")
   end
 end
 
@@ -336,41 +443,9 @@ end
 
 -- A macro for that, onto the cursor. It's made once.
 local MACROS = { mounts = { "Moo Mount", "/bull mount", "ability_mount_ridinghorse" }, pets = { "Moo Pet", "/bull pet", "ability_hunter_beastcall" } }
-local ROOM = 36                         -- macros for all characters
 
 function Stable.Macro(kind)
-  local name, body, icon = unpack(MACROS[kind])
-
-  if UnitAffectingCombat("player") then
-    BN.HeadLine(BN.UI.EMBER .. BN.Tongue("Not in a fight.") .. "|r")
-    return
-  end
-
-  local index = GetMacroIndexByName(name)
-
-  if index == 0 then
-    local all, own = GetNumMacros()
-
-    if all >= ROOM and own >= 18 then
-      BN.Say("There's no room for another macro. Delete one with /macro, and try again.")
-      return
-    end
-
-    local picture = 1
-
-    for number = 1, GetNumMacroIcons() or 0 do
-      if find(lower(GetMacroIconInfo(number) or ""), icon, 1, true) then
-        picture = number
-        break
-      end
-    end
-
-    index = CreateMacro(name, picture, body, all >= ROOM and 1 or nil)
-  end
-
-  if index and index ~= 0 then
-    PickupMacro(index)
-  end
+  BN.PutMacro(unpack(MACROS[kind]))
 end
 
 -- A companion that comes along by itself
@@ -418,17 +493,19 @@ end
 
 for _, event in ipairs({ "COMPANION_LEARNED", "COMPANION_UNLEARNED", "COMPANION_UPDATE" }) do
   BN.On(event, function()
-    lists = {}
+    lists, sitting = {}, nil
     BN.Changed()
   end)
 end
 
 BN.On("PLAYER_ENTERING_WORLD", function()
-  lists, sent, calmSince = {}, false, GetTime()
+  lists, sitting, sent, calmSince = {}, nil, false, GetTime()
 end)
 
 BN.Start(function()
   BN.Every(1, function()
+    BN.Safe(Learn)
+
     if BN.opt.petalong then
       BN.Safe(Along)
     end

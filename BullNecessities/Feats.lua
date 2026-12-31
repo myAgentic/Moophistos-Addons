@@ -185,7 +185,7 @@ local function Fell(name)
   end
 end
 
-BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, flags, to, name, _, spell, _, _, amount)
+BN.Log(function(_, event, _, _, flags, to, name, _, spell, _, _, amount)
   if not fight and event ~= "PARTY_KILL" and event ~= "UNIT_DIED" then
     return
   end
@@ -207,16 +207,14 @@ BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, _, flags, to, name, _
     if mine then
       Killed()
     end
-  elseif event == "SWING_DAMAGE" or event == "SPELL_DAMAGE" or event == "RANGE_DAMAGE" or event == "SPELL_PERIODIC_DAMAGE" then
-    if mine or band(flags, PARTY + RAID) > 0 then
-      -- a blow has its number where the others have the number of their spell
-      local damage = tonumber(event == "SWING_DAMAGE" and spell or amount) or 0
+  elseif mine or band(flags, PARTY + RAID) > 0 then
+    -- a blow has its number where the others have the number of their spell
+    local damage = tonumber(event == "SWING_DAMAGE" and spell or amount) or 0
 
-      fight.all = fight.all + damage
-      fight.mine = fight.mine + (mine and damage or 0)
-    end
+    fight.all = fight.all + damage
+    fight.mine = fight.mine + (mine and damage or 0)
   end
-end)
+end, "PARTY_KILL", "UNIT_DIED", "SWING_DAMAGE", "SPELL_DAMAGE", "RANGE_DAMAGE", "SPELL_PERIODIC_DAMAGE")
 
 local function Begin()
   fight = { since = GetTime(), mine = 0, all = 0 }

@@ -9,8 +9,8 @@ BN.Switch = Switch
 
 -- what the ticks in the settings belong to: with its module off none of them does anything
 local OF = {
-  board = "routes", boardway = "routes", claim = "routes", raids = "routes", dungeons = "routes", other = "routes", once = "routes", again = "routes", outgrown = "routes",
-  take = "level", travel = "level", home = "level", find = "level", pause = "level", boardtoo = "level", giveup = "level", quests = "level", ward = "level",
+  board = "routes", localquests = "routes", boardway = "routes", claim = "routes", raids = "routes", dungeons = "routes", other = "routes", once = "routes", again = "routes", outgrown = "routes",
+  take = "level", travel = "level", home = "level", find = "level", possible = "level", pause = "level", boardtoo = "level", levels = "level", giveup = "level", quests = "level", ward = "level",
   outdoors = "level", grace = "tomes", keep = "tomes", tree = "tree",
   echoes = "tomes", talents = "tomes", swap = "tomes", tomes = "tomes", locks = "tomes", banish = "tomes", special = "tomes", tips = "tomes", got = "tomes", dice = "tomes", tally = "tomes",
   ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",
@@ -20,12 +20,12 @@ local OF = {
   chat = "chat",
   casinooffer = "casino", casinosound = "casino",
   petalong = "stable", ownstable = "stable",
-  elvframes = "elv",
+  elvframes = "elv", mooalone = "mooui", feed = "meter", feedgot = "meter", feedheals = "meter", feednames = "meter",
 }
 
 -- And these need another tick. A player's report: he had switched the first one for the call board off, which only counted for routes, and still got contracts for dungeons. Now that one is the main switch:
 -- without it nothing is taken, turned in or given back by itself.
-local NEEDS = { boardway = "board", claim = "board", raids = "board", dungeons = "board", other = "board", once = "board", again = "board", outgrown = "board", boardtoo = "board", giveup = "board" }
+local NEEDS = { localquests = "board", boardway = "board", claim = "board", raids = "board", dungeons = "board", other = "board", once = "board", again = "board", outgrown = "board", boardtoo = "board", levels = "board", giveup = "board" }
 
 -- the modules that are addons of their own: the game only switches those when it loads the interface again
 local FOLDERS = { frost = "FrostveilFinder", ranks = "MooRanks", panel = "MoophistosTradesmanPanel" }
@@ -36,7 +36,7 @@ local PART = { crafts = "panel" }
 -- The windows that take the place of others: { its page, what it is, whose the other one is, its option, what BN.Original calls that one, panel = it's one of the Tradesman Panel, tip }
 Switch.WINDOWS = {
   { "echoes", "Echoes", "Ebonhold's", "ownechoes", "echoes", tip = "All that you have, with their buttons, and what your build still lacks. Or Ebonhold's window for Echoes." },
-  { "ash", "Ash tree", "Ebonhold's", "ownash", "tree", tip = "The map with numbers, or Ebonhold's skill tree." },
+  { "ash", "Skill tree", "Ebonhold's", "ownash", "tree", tip = "The map with numbers, or Ebonhold's skill tree." },
   { "prestige", "Prestige", "Ebonhold's", "ownprestige", "prestige", tip = "What a prestige brings and what to do before, or Ebonhold's page for it." },
   { "stable", "Mounts and companions", "Ebonhold's", "ownstable", "mounts", tip = "Moo's Stable, with a picture of each and one button for those that you like, or Ebonhold's two pages for them." },
   { "moomog", "Looks of your gear", "Ebonhold's", "ownmog", "looks", tip = "Moomog, or Ebonhold's page for transmogrification." },

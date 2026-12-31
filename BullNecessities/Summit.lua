@@ -1,4 +1,4 @@
--- After level 80: Redox's guide to farming, with your own numbers in it. First the Endless steps of the ash tree, then the 16th prestige, and all the time ten dungeons an hour with Demonic Portals in
+-- After level 80: Redox's guide to farming, with your own numbers in it. First the Endless steps of the skill tree, then the 16th prestige, and all the time ten dungeons an hour with Demonic Portals in
 -- between. Raids wait until Torment XXX works, then it's the same with more characters. Everything is for one thing: Endless Harvest. This file has the numbers, ViewSummit.lua shows them.
 
 local _, BN = ...
@@ -73,7 +73,7 @@ local function Progress(id)
   end
 end
 
--- Achievements that make every ash worth more, by Ebonhold's own list: the slayers first, then the others that you're closest to.
+-- Achievements that make every ash worth more, by Ebonhold's own list: the slayers, and those of the others that you're closest to. The closest one comes first.
 -- { id, name, gain = in percent, done, have, need, slayer = one of SLAYERS }
 function Summit.Bonuses()
   if bonuses and GetTime() - bonusesAt < FRESH then
@@ -106,12 +106,10 @@ function Summit.Bonuses()
     taken[slayer.id] = true
 
     if one then
-      one.order = index + (one.done and 100 or 0)
+      one.order = index
       list[#list + 1] = one
     end
   end
-
-  table.sort(list, function(a, b) return a.order < b.order end)
 
   for id in pairs(data) do
     local one = type(id) == "number" and not taken[id] and One(id) or nil
@@ -128,8 +126,20 @@ function Summit.Bonuses()
   end)
 
   for index = 1, min(OTHERS, #others) do
+    others[index].order = #Summit.SLAYERS + index
     list[#list + 1] = others[index]
   end
+
+  -- the one that's closest to done comes first, the slayers in Redox's order before the others where that's the same, and what's done comes last
+  local function Share(one)
+    return one.done and -1 or one.have and one.need and one.need > 0 and one.have / one.need or 0
+  end
+
+  table.sort(list, function(a, b)
+    local first, second = Share(a), Share(b)
+
+    return first > second or first == second and a.order < b.order
+  end)
 
   bonuses, bonusesAt = list, GetTime()
 
@@ -153,6 +163,18 @@ local function Gains(node, rank)
 
   return list[1], list[2]
 end
+
+-- the same for any rank of it, or nothing as long as nobody knows that
+function Summit.Gains(rank)
+  local bridge = Tree.Bridge()
+  local node = bridge and Tree.Ready() and select(4, Tree.Node(HARVEST))
+
+  if node then
+    return Gains(node, rank)
+  end
+end
+
+Summit.HARVEST = HARVEST
 
 -- 7. Endless Harvest: { rank, cap, to = the next tenth rank, cost = Soul Essence until there, have, ashes, shards = what it gives now in percent, ashes2, shards2 = and there, missing = essence, pending = what the
 -- next prestige would make, need = shards for that, prestiges = how many it takes }. nil as long as the skill tree hasn't been read.

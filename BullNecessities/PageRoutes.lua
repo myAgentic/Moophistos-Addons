@@ -73,6 +73,27 @@ function page.build(frame)
   part.zone = UI.Line(frame, "GameFontNormalLarge", 2, -2, 260)
   part.sum = UI.Line(frame, "GameFontHighlightSmall", 2, -23, 400)
   part.sum:SetTextColor(0.72, 0.67, 0.74)
+  part.pick = UI.Button(frame, "Pick up local quests", LIST - 172, 0, 146, function() BN.Local.Pick() end, "plain", 21)
+  UI.Tip(part.pick, "Pick up local quests", function()
+    local free, taken = BN.Local.Count()
+
+    return format("Everything that the call board has for the place where you are, with one click: %s waiting, %d in your quest log. What has no tick below stays on the board. Works next to a call board, or anywhere with the Toolbelt's.", BN.Plural(
+      free, "contract"), taken)
+  end)
+  part.ways = UI.Button(frame, "", LIST - 24, 0, 24, function(self)
+    UI.Menu(self, { { "self", "By itself in every zone", "As soon as you're on the ground in a zone. The settings have the same tick.", BN.opt.localquests }, { "macro", "A macro for my action bar", "It lands on your cursor. There's a "
+      .. "key for it, too, in the game's key bindings." } }, nil)
+  end, "quiet", 21)
+  part.ways.set = function(value)
+    if value == "macro" then
+      BN.Local.Macro()
+    else
+      BN.opt.localquests = not BN.opt.localquests
+      BN.Say(BN.opt.localquests and "Every zone's contracts get picked up by themselves now, as soon as you're on the ground there." or "Contracts of a zone only get picked up with your click now.")
+    end
+  end
+  UI.Art(part.ways, "Down", 8, -6, 9, 9, "OVERLAY"):SetVertexColor(0.85, 0.72, 0.5)
+  UI.Tip(part.ways, "Pick up local quests", "By itself, or with a macro.")
 
   local box = UI.Box(frame, 0, -42, LIST, ROWS * HIGH + 20)
 

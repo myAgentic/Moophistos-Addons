@@ -1,7 +1,7 @@
--- The ash tree as a map. The simple way shows whole branches with one end each: a click on an end picks everything that's still missing up to there, so
--- nobody has to look for a spot that he has missed. Ashes and shards, Soul Essence and Artisan Souls each have a map of their own, the Endless ones are a
--- list, and "Max all" buys as much as one can pay. "The whole web" is all of it on one canvas, one step after the other, with numbers that say in which
--- order they come. It opens in the place of Ebonhold's own window, see Instead.lua. The picking itself is in Chosen.lua, and the branches in Limbs.lua.
+-- The skill tree. It opens the way that everybody knows from Ebonhold's own window: the same map, the same colors and the same clicks, drawn in AshMap.lua. The other tabs are the simple way: whole
+-- branches with one end each, where a click on an end picks everything that's still missing up to there, so nobody has to look for a spot that he has missed. Ashes and shards, Soul Essence
+-- and Artisan Souls each have a map of their own, the Endless ones are a list, and "Max all" buys as much as one can pay. It opens in the place of Ebonhold's own window, see Instead.lua. The
+-- picking itself is in Chosen.lua, and the branches in Limbs.lua.
 
 local _, BN = ...
 
@@ -13,18 +13,18 @@ local WIDE, HIGH = 900, 620
 local INNER = WIDE - 28
 local TOP, MAP = 56, 426                -- where the map begins, and how high it is
 local SIDE = 300                        -- how wide the lists at its right are
-local MIDDLE, CLOSE = 760, 0.44         -- how far from the middle the first look goes, and how close it stays
+local MIDDLE, CLOSE = 640, 0.5          -- how far from the middle the first look goes, and how close it stays
 local BULK = 10                         -- ranks of an endless one with Shift
 
 local TABS = {
+  { "web", "The tree", 84, "The tree as you know it from Ebonhold's own window: the same places, the same colors and the same clicks." },
   { "soul", "Ashes and shards", 122, "Everything for Soul Ashes and Soul Shards. A click on the end of a branch picks all that's missing on it." },
   { "essence", "Soul Essence", 96, "Everything for Soul Essence. That comes from a prestige, and it's kept apart from your ashes." },
   { "artisan", "Artisan Souls", 96, "Everything for Artisan Souls: gathering and crafting." },
   { "endless", "Endless", 74, "The ones that never end, for whatever is left over." },
-  { "web", "The whole web", 104, "Every step by itself on one big map, with numbers for the order. When this is the one that you like, the page opens with it from now on." },
 }
 
-local page = { name = "ash", label = "Ash tree", moo = 4, big = { WIDE, HIGH } }
+local page = { name = "ash", label = "Skill tree", moo = 4, big = { WIDE, HIGH } }
 local part = {}
 local tab                               -- which of the maps shows
 local words = ""                        -- what's looked for
@@ -52,9 +52,18 @@ local function TextOf(node)
 end
 
 local function Tip(button)
-  if button.item.limb then
+  if button.item.limb or button.item.well or button.item.hub then
     GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-    UI.LimbTip(GameTooltip, button.item)
+
+    if button.item.limb then
+      UI.LimbTip(GameTooltip, button.item)
+    elseif button.item.well then
+      BN.AshMap.WellTip(GameTooltip, button.item.well)
+    else
+      GameTooltip:SetText(BN.Tongue("The stars of your class"), 1, 0.82, 0.4)
+      GameTooltip:AddLine(BN.Tongue("They're bought in Ebonhold's own window. A click opens it."), 0.85, 0.8, 0.88, 1)
+    end
+
     GameTooltip:Show()
 
     return
@@ -106,8 +115,12 @@ local function Tip(button)
   if node.classId then
     Say("The stars of the classes are bought in Ebonhold's own window. The button for it is below.")
   elseif rank < top then
-    Say(node.infinite and format("Click: one more rank. With Shift %d more, with Ctrl as many as your ashes pay. Right-click: one less, with Shift all of them off.", BULK) or
-      place and "Click: one more rank, as long as there's one. Right-click: take it off again, with all that needs it." or "Click: pick it, with everything that's still missing in front of it.")
+    Say(place and "Click: one more rank. Right-click: one back, with Shift all of it, with what needs it." or "Click: take it, with everything that's still missing in front of it.")
+
+    if node.infinite or top > 1 then
+      Say(format("With Shift %d ranks, with Ctrl as many as you can pay.", BULK))
+      Say("The calculator at the top says what any number of ranks costs.")
+    end
   end
 
   GameTooltip:Show()
@@ -138,6 +151,14 @@ end
 local function Click(button, which)
   local node, ok = button.item, nil
 
+  if node.well then
+    return
+  elseif node.hub then
+    BN.Switch.Theirs("ash")
+
+    return
+  end
+
   if node.limb then
     part.side.limb = node.limb
     Pick(node.limb.nodes, node, which)
@@ -147,11 +168,12 @@ local function Click(button, which)
   end
 
   why = nil
+  BN.CalcFor(node.id)
 
   if which == "RightButton" then
     Tree.Unchoose(node.id, IsShiftKeyDown() and true or false)
   else
-    ok, why = Tree.Choose(node.id, node.infinite and (IsControlKeyDown() and "all" or IsShiftKeyDown() and BULK) or 1)
+    ok, why = Tree.Choose(node.id, IsControlKeyDown() and "all" or IsShiftKeyDown() and BULK or 1)
 
     if ok then
       PlaySound("igMainMenuOptionCheckBoxOn")
@@ -277,65 +299,6 @@ local function DrawLimbs(kind)
   canvas:Spread(canvas:Far(Extent(kind)))
 end
 
--- Draws all of the tree. What you have is bright, what can come next has the color of what it costs, the rest is pale, and what you've picked is white with its number.
-local function DrawWeb()
-  local canvas, nodes, by = part.canvas, Tree.Nodes(), {}
-  local applied, bridge = Tree.Applied() or {}, Tree.Bridge()
-  local after, state = Tree.ChosenAfter(), part.state
-  local class, stars = CLASS[BN.class], BN.Part("ClassTree", "Has")
-
-  canvas:Clear()
-
-  for _, node in ipairs(nodes) do
-    if node.x and node.y and (not node.classId or node.classId == class) then
-      by[node.id] = node
-    end
-  end
-
-  for id, node in pairs(by) do
-    for _, parent in ipairs(not node.classId and Tree.Parents(id) or {}) do
-      local from = by[parent]
-
-      if from then
-        local mine = (applied[id] or 0) > 0 and (applied[parent] or 0) > 0
-        local picked = not mine and state.place[id] and ((applied[parent] or 0) > 0 or state.place[parent])
-
-        if mine then
-          canvas:Line(from.x, from.y, node.x, node.y, 5, 1, 0.78, 0.38, 0.85)
-        elseif picked then
-          canvas:Line(from.x, from.y, node.x, node.y, 6, 1, 1, 1, 0.9)
-        else
-          canvas:Line(from.x, from.y, node.x, node.y, 2.5, 0.8, 0.76, 0.92, 0.22)
-        end
-      end
-    end
-  end
-
-  for id, node in pairs(by) do
-    local rank, place = applied[id] or node.classId and BN.Call(stars, id) and 1 or 0, state.place[id]
-    local name, icon = Tree.Node(id, max(1, rank))
-    local button = BN.Call(bridge.NodeButton, id)
-    local top = button and tonumber((BN.Call(bridge.MaxRank, id))) or 1
-    local color = MONEY[node.currency or "ash"] or MONEY.ash
-    local fits = words == "" or found[id]
-    local r, g, b, pale = Look(rank, top, rank < top and not node.classId and Tree.Allowed(bridge, id, after), place, color)
-
-    if words ~= "" and fits then
-      canvas:Dot(node.x, node.y, 92, 1, 0.95, 0.5, 0.5)
-    end
-
-    canvas:Node(node.x, node.y, node.infinite and 46 or 38, icon, r, g, b, node, not fits or pale, true)
-
-    if place then
-      canvas:Badge(node.x + 21, node.y + 21, place[1] .. (place[3] > place[2] and "|cffffffff +" .. place[3] - place[2] + 1 .. "|r" or ""), place[4])
-    end
-
-    if top > 1 and (rank > 0 or place) then
-      canvas:Text(node.x, node.y - 30, node.infinite and tostring(max(rank, place and place[3] or 0)) or max(rank, place and place[3] or 0) .. "/" .. top, 1, 0.92, 0.7)
-    end
-  end
-end
-
 local function Search()
   found = {}
 
@@ -390,13 +353,13 @@ end
 local BOUGHT = "In the order in which you've picked them, as far as your money goes. It asks before, because what's bought can never be taken back. The rest waits."
 
 function page.build(frame)
-  tab = BN.opt.ashweb and "web" or "soul"
+  tab = BN.opt.ashtab == "soul" and "soul" or "web"
   part.tabs = UI.Choice(frame, 0, 0, TABS, function() return tab end, function(value)
     Go(value)
 
     -- the page opens with the map that one likes better
     if value ~= "endless" then
-      BN.opt.ashweb = value == "web"
+      BN.opt.ashtab = value == "web" and "web" or "soul"
     end
 
     BN.Changed()
@@ -408,10 +371,18 @@ function page.build(frame)
     BN.Changed()
   end)
   part.hits = UI.Line(frame, "GameFontHighlightSmall", 228, -34, 120)
-  part.note = UI.Line(frame, "GameFontHighlightSmall", 2, -34, INNER - 4)
+  part.note = UI.Line(frame, "GameFontHighlightSmall", 2, -34, INNER - 104)
   part.mine = UI.Button(frame, "My part", INNER - 196, -28, 94, Mine, "quiet", 22)
   UI.Tip(part.mine, "My part", "Back to the middle, where what you have is.")
   part.whole = UI.Button(frame, "The whole tree", INNER - 98, -28, 98, Whole, "quiet", 22)
+  part.calc = UI.Button(frame, "Calculator", 0, -28, 92, function()
+    if BN.CalcOpen() then
+      BN.CalcParts():Hide()
+    else
+      BN.ShowCalc()
+    end
+  end, "plain", 22)
+  UI.Tip(part.calc, "Calculator", "What any number of ranks costs, like ten more of Endless Harvest, and how many Soul Shards that takes before you prestige.")
 
   local box = UI.Box(frame, 0, -TOP, INNER, MAP, 0.9, 0.5)
 
@@ -435,14 +406,17 @@ function page.build(frame)
   UI.Tip(part.none, "Clear", "Takes everything off that you've picked. What you've bought stays.")
   part.buy = UI.Button(frame, "", INNER - 270, low, 270, Tree.BuyChosen, "main", 30)
   UI.Tip(part.buy, "Buy what I've picked", function() return Tree.No() or BOUGHT end)
-  part.back = UI.Button(frame, "One back", INNER - 366, low, 90, Tree.ChosenBack, "quiet", 30)
-  UI.Tip(part.back, "One back", "Takes the last number off again.")
-  part.clear = UI.Button(frame, "Clear", INNER - 440, low, 68, Tree.ChosenClear, "quiet", 30)
-  UI.Tip(part.clear, "Clear", "Takes all numbers off. What you've bought stays.")
+  -- the same names as in Ebonhold's window
+  part.apply = UI.Button(frame, "Apply Changes", INNER - 134, low, 134, Tree.BuyChosen, "main", 30)
+  UI.Tip(part.apply, "Apply Changes", function() return Tree.No() or BOUGHT end)
+  part.clear = UI.Button(frame, "Revert Changes", INNER - 264, low, 124, Tree.ChosenClear, "quiet", 30)
+  UI.Tip(part.clear, "Revert Changes", "Takes everything off that you've picked. What you've bought stays.")
+  part.pools = BN.AshMap.Bar(frame, 0, low)
 
   local last = low - 38
 
-  part.all = UI.Button(frame, "Pick everything", 0, last, 118, function()
+  -- all: also what costs shards, essence and souls, only on the whole tree
+  local function Everything(all)
     local ids = {}
 
     for _, limb in ipairs(tab ~= "web" and Tree.Limbs(tab) or {}) do
@@ -453,20 +427,32 @@ function page.build(frame)
 
     why = nil
 
-    if tab == "web" and not Tree.ChooseAll(part.others.on) or tab ~= "web" and not Tree.ChooseSet(ids) then
+    if tab == "web" and not Tree.ChooseAll(all) or tab ~= "web" and not Tree.ChooseSet(ids) then
       why = "There's nothing left to pick."
     end
 
     BN.Changed()
+  end
+
+  part.all = UI.Button(frame, "Pick everything", 0, last, 118, function(self)
+    if tab == "web" then
+      UI.Menu(self, { { "ash", "What costs Soul Ashes" }, { "all", "Shards, essence and souls, too" } }, nil, 210)
+    else
+      Everything()
+    end
   end, "plain", 24)
+
+  function part.all.set(what)
+    Everything(what == "all")
+  end
+
   UI.Tip(part.all, "Pick everything", "All that's still missing, always the cheapest one that can come next, from the middle to the outside. Without the stars of the classes, choices between several, and the endless ones. Nothing is "
     .. "bought by that.")
-  part.others = UI.Tick(frame, "with shards, essence and souls", 126, last - 4, 206, function() end)
   part.last = last - 4
-  part.auto = UI.Tick(frame, "Buy them for me as soon as I can pay", 340, last - 4, 246, Tree.Switch)
-  UI.Tip(part.auto, "Buy them for me as soon as I can pay", "The same tick as on the page Skill tree: first the steps of your saved tree come back, then what you've picked here, in this order. You see it five seconds before, with a No.")
+  part.auto = UI.Tick(frame, "Buy them for me as soon as I can pay", 132, last - 4, 246, Tree.Switch)
+  UI.Tip(part.auto, "Buy them for me as soon as I can pay", "The same tick as under \"My saved trees\": first the steps of your saved tree come back, then what you've picked here, in this order. You see it five seconds before, with a No.")
   part.steps = UI.Button(frame, "My saved trees", INNER - 270, last, 132, function() BN.OpenPage("tree") end, "quiet", 24)
-  UI.Tip(part.steps, "My saved trees", "The page Skill tree: every step that you buy is written down, and after a prestige one click buys it back.")
+  UI.Tip(part.steps, "My saved trees", "Every step that you buy is written down, and after a prestige one click buys it back. It's also where you share your tree, or take over one of others.")
   part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 132, last, 132, function() BN.Switch.Theirs("ash") end, "quiet", 24)
   UI.Tip(part.theirs, "Ebonhold's window", "Its own skill tree, for the stars of your class and for choices between several.")
 end
@@ -486,7 +472,7 @@ end
 -- the line below the map when nothing is picked
 local function Hint()
   if tab == "web" then
-    return "Click what you want next, one after the other. The numbers say in which order it's bought. Nothing is bought by picking."
+    return "Green can be taken right now, gold is yours. Nothing is bought before you apply it."
   elseif tab == "endless" then
     return "Click how many ranks you want, then buy them. These never end, so they're for whatever is left over."
   end
@@ -515,30 +501,34 @@ function page.refresh()
   part.state = state
   part.tabs:Refresh()
   part.nothing:SetText(ready and "" or Tree.Waking() and "Reading your skill tree..." or "Open Ebonhold's skill tree once, then I can read it. The button is below, at the right.")
+  UI.Show(part.purse, not web)
   part.hits:SetText(words ~= "" and not endless and BN.Plural(count, "hit") or "")
   part.auto:Set(Tree.Buys())
-  part.others:Set(part.others.on)
 
-  for _, one in ipairs({ part.back, part.clear }) do
-    UI.Show(one, web and state.count > 0)
+  for _, one in ipairs({ part.apply, part.clear, part.pools }) do
+    UI.Show(one, web)
   end
 
   for _, one in ipairs({ part.some, part.none }) do
     UI.Show(one, simple and state.count > 0)
   end
 
-  UI.Show(part.buy, not simple and state.count > 0)
+  UI.Show(part.buy, endless and state.count > 0)
   UI.Show(part.max, simple)
   UI.Show(part.side, simple)
   UI.Show(part.endless, endless)
   UI.Show(part.map, not endless)
   UI.Show(part.mine, web)
-  UI.Show(part.others, web)
   UI.Show(part.all, not endless)
   UI.Show(part.search, not endless)
   UI.Show(part.whole, not endless)
+  part.calc:ClearAllPoints()
+  part.calc:SetPoint("TOPLEFT", INNER - (web and 292 or endless and 92 or 194), -28)
   part.auto:ClearAllPoints()
-  part.auto:SetPoint("TOPLEFT", web and 340 or simple and 132 or 0, part.last)
+  part.auto:SetPoint("TOPLEFT", endless and 0 or 132, part.last)
+  part.sum:ClearAllPoints()
+  part.sum:SetPoint("TOPLEFT", web and 342 or 2, part.last + 40)
+  part.sum:SetWidth(web and 260 or 400)
   part.note:SetText(endless and "The ones for your class open with level 90 in its class tree, and all of them after the last milestone of Soul Ashes." or "")
   part.map:SetWidth(simple and INNER - SIDE - 8 or INNER)
   part.canvas:Wide(simple and INNER - SIDE - 10 or INNER - 2)
@@ -557,7 +547,13 @@ function page.refresh()
         drawn = key
 
         if web then
-          DrawWeb()
+          part.canvas:Paper(unpack(BN.AshMap.BACK))
+        else
+          part.canvas:Paper(nil)
+        end
+
+        if web then
+          BN.AshMap.Draw(part.canvas, state, words ~= "" and found or nil, CLASS[BN.class])
         else
           DrawLimbs(tab)
         end
@@ -612,6 +608,13 @@ function page.refresh()
       #state.pay) or BN.Tongue("You can't pay the first one yet, so all of them wait.")) or ""))
   end
 
+  if web then
+    part.pools:Refresh()
+    part.apply:Usable(#state.pay > 0 and not Tree.Buying())
+    part.apply:Words(Tree.Buying() and "Buying..." or "Apply Changes")
+    part.clear:Usable(state.count > 0)
+  end
+
   for _, one in ipairs({ part.buy, part.some }) do
     one:Words(Tree.Buying() and "Buying..." or #state.pay > 0 and BN.Speak("Buy %s for %s", BN.Tongue(BN.Plural(#state.pay, "step")), BN.Tongue(Tree.CostText(state.payCost, true))) or "Not enough yet")
     one:Usable(#state.pay > 0 and not Tree.Buying())
@@ -622,8 +625,13 @@ end
 
 -- what a walkthrough can point at
 page.parts = function()
-  return setmetatable({ costs = part.purse, looks = { part.mine, part.whole }, pays = part.buy and part.buy:IsShown() and { part.back, part.clear, part.buy } or part.some and part.some:IsShown() and { part.none, part.some }
-    or part.sum, picks = { part.all, part.others }, limbs = part.side and part.side.list, pieces = part.side and part.side.parts }, { __index = part })
+  return setmetatable({ costs = part.purse, looks = { part.mine, part.whole }, pays = part.buy and part.buy:IsShown() and part.buy or part.apply and part.apply:IsShown() and { part.clear, part.apply } or part.some and part.some:IsShown() and { part.none,
+    part.some } or part.sum, picks = part.all, limbs = part.side and part.side.list, pieces = part.side and part.side.parts }, { __index = part })
+end
+
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return tab
 end
 
 BN.Page(page)

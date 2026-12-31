@@ -145,6 +145,12 @@ local function Add(tooltip)
     Line("Price seen", TP.Ago(when))
   end
 
+  local really = not bound and TP.ReallyWords(key)
+
+  if really then
+    Line("Really sold", "|cff60e070" .. really .. "|r")
+  end
+
   local tome = TP.Tome(id)
   local needs, any = TP.NeededBy(id)
 

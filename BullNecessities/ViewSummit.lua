@@ -52,7 +52,7 @@ local GOALS = {
   end, text = function()
     local _, needed = Summit.Ashes()
 
-    return BN.Speak("They're in the middle of the ash tree, they never end, and they're what you farm for. They open when your account has earned %s Soul Ashes in all. Achievements make every ash worth more, and "
+    return BN.Speak("They're in the middle of the skill tree, they never end, and they're what you farm for. They open when your account has earned %s Soul Ashes in all. Achievements make every ash worth more, and "
       .. "the slayers are easy ones. Only demons and giants take a while.", needed and BN.Number(needed) or "215,000,000")
   end, bar = function()
     local earned, needed = Summit.Ashes()
@@ -60,7 +60,7 @@ local GOALS = {
     if earned then
       return min(1, earned / needed), BN.Speak("%s of %s", BN.Number(min(earned, needed)), BN.Number(needed))
     end
-  end, list = true, buttons = { { "All of them", function() BN.OpenPage("medals") end, "Moo's Medals: every achievement that brings more ashes, with a search, and a small list for your screen." } } },
+  end, list = true, buttons = { { "All achievements", function() BN.OpenPage("medals") end, "Moo's Medals: every achievement that brings more ashes, with a search, and a small list for your screen.", plain = true } } },
   { "prestige", "Get to your 16th prestige", status = function()
     local done = Mint.Done()
 
@@ -87,7 +87,7 @@ local GOALS = {
       return "From level 80 on"
     end
 
-    return wait and BN.Speak("%d of %d, the next one in %s", count, most, BN.Clock(wait)) or BN.Speak("%d of %d, the next one is free", count, most), wait ~= nil
+    return wait and BN.Speak("All %d done, the next one in %s", most, BN.Clock(wait)) or BN.Speak("%d of %d left", max(0, most - count), most), wait ~= nil
   end, text = function()
     return "For ashes and shards, every hour, on the highest Torment that you can clear. The ten are for all of your characters together. With the dungeon finder there are Orbs of Lost Memories on top."
   end, bar = function()
@@ -160,7 +160,8 @@ local GOALS = {
     end
 
     return now, goal, rest
-  end, buttons = { { "To the tree", function() BN.OpenPage("ash", "endless") end, "The Endless steps of your ash tree, to buy ranks of it." } } },
+  end, buttons = { { "To the tree", function() BN.OpenPage("ash", "endless") end, "The Endless steps of your skill tree, to buy ranks of it." }, { "Calculator", function() BN.ShowCalc(Summit.HARVEST) end,
+    "What any number of ranks costs, and how many Soul Shards that takes before you prestige." } } },
 }
 
 local function Goal()
@@ -273,6 +274,7 @@ local function Right(goal)
 
     if one then
       button:Words(one[1])
+      button:Look(index == 1 and not one.plain and "main" or "plain")
     end
   end
 end
@@ -355,12 +357,34 @@ function Summit.View(parent)
 
   view.back = UI.Button(view, "The way to 80", 0, -355, 130, function() BN.Level.Turn(false) end, "quiet", 20)
   view.sums = UI.Button(view, "Ebonhold's calculator", 136, -355, 150, function()
-    UI.CodeBox("Ebonhold's calculator", "It works out what ranks of the ash tree cost. Ctrl+C copies the address, I can't open it from here.", Summit.CALCULATOR)
+    UI.CodeBox("Ebonhold's calculator", "It works out what ranks of the skill tree cost. Ctrl+C copies the address, I can't open it from here.", Summit.CALCULATOR)
   end, "quiet", 20)
   view.by = UI.Line(view, "GameFontHighlightSmall", SIDE + 8, -360, wide, "RIGHT")
   view.by:SetTextColor(0.72, 0.67, 0.74)
 
   return view
+end
+
+-- The guide shows in Moovelong and in Moo's Goals, and it goes where somebody has just opened it
+function Summit.Into(parent)
+  if not view then
+    Summit.View(parent)
+  end
+
+  if view:GetParent() ~= parent then
+    MooSize.Under(view, parent)
+    view:ClearAllPoints()
+    view:SetPoint("TOPLEFT")
+  end
+
+  view:Show()
+
+  return view
+end
+
+-- is it in this one right now?
+function Summit.In(parent)
+  return view ~= nil and view:GetParent() == parent
 end
 
 function Summit.Refresh()

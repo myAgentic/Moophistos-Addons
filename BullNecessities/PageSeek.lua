@@ -13,6 +13,7 @@ local LINES = 192                       -- so high may the words at the right ge
 
 local window
 local typed = ""
+local linking = false                   -- somebody looks for a window to link in the chat, see LinkTo.lua
 local chosen                            -- the entry that shows at the right
 local list, question = {}, false
 
@@ -31,8 +32,31 @@ local function Fill()
   chosen = list[1]
 end
 
+-- into the chat instead, when that's something that others have, too
+local function Link(one)
+  local words = one and BN.LinkTo.Of(one)
+
+  if words then
+    local box = BN.LinkTo.box
+
+    window:Hide()
+
+    -- back into the line that somebody was writing in
+    if box and box:IsVisible() then
+      box:SetFocus()
+    end
+
+    BN.LinkTo.box = nil
+    BN.Links.Put(BN.LinkTo.Text(words))
+  elseif one then
+    window.hint:SetText(UI.EMBER .. BN.Tongue("That's only here with you, so there's no link to it.") .. "|r")
+  end
+end
+
 local function Go(one)
-  if one then
+  if one and (linking or IsShiftKeyDown()) then
+    Link(one)
+  elseif one then
     window:Hide()
     PlaySound("igMainMenuOptionCheckBoxOn")
     BN.Safe(one.run)
@@ -79,7 +103,7 @@ local function Draw()
   window.words:SetPoint("TOPLEFT", 12, -from)
 
   if chosen then
-    window.go:Words(chosen.button)
+    window.go:Words(linking and "Link it in the chat" or chosen.button)
 
     if chosen.icon then
       window.icon:SetTexture(chosen.icon)
@@ -98,6 +122,7 @@ local function Draw()
     end
   end
 
+  window.hint:SetText(linking and "Pick a window or a setting, and a click on the button puts a link to it into your line." or "Click: what it is. Click again, or press Enter: go there. With Shift: links it in the chat.")
   window.found:SetText(strtrim(typed) == "" and "What many look for" or question and "Answers to that" or BN.Speak("%s found", BN.Tongue(BN.Plural(#list, "thing"))))
 end
 
@@ -132,7 +157,7 @@ local function Build()
     row.kind:SetText(BN.Tongue(Seek.KINDS[one.kind][1]))
   end, function(one, which)
     -- the first click says what it is, the second one goes there. A right-click goes at once.
-    if chosen == one or which == "RightButton" then
+    if chosen == one or which == "RightButton" or IsShiftKeyDown() then
       Go(one)
     else
       chosen = one
@@ -155,7 +180,7 @@ local function Build()
       typed))
   end, "plain", 20)
   UI.Tip(window.paper, "Copy for an AI", "What you've typed, and everything about your character that it needs: Echoes, affixes, talents, glyphs, gear and stats.")
-  UI.Line(window, "GameFontHighlightSmall", 20, 22 - HIGH, 460):SetText("Click: what it is. Click again, or press Enter: go there.")
+  window.hint = UI.Line(window, "GameFontHighlightSmall", 20, 22 - HIGH, 478)
   window:SetScript("OnShow", function(self)
     self:Raise()
     Fill()
@@ -163,13 +188,17 @@ local function Build()
   end)
 end
 
--- text: what somebody looks for. The window stays the same one, a second call without words closes it.
-function Seek.Open(text)
+-- text: what somebody looks for. The window stays the same one, a second call without words closes it. link: what somebody picks goes into the chat as a link
+function Seek.Open(text, link)
   if not BN.ready then
     return
-  elseif not window then
+  end
+
+  linking = link and true or false
+
+  if not window then
     Build()
-  elseif window:IsShown() and (text or "") == "" then
+  elseif window:IsShown() and (text or "") == "" and not link then
     window:Hide()
     return
   end

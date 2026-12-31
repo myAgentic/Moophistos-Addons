@@ -12,19 +12,29 @@ local Picker = {}
 
 BN.Picker = Picker
 
--- "auto": taken for you, "show": you take them yourself and see which one is best, "off": nothing at all
+-- "auto": taken for you, "show": you take them yourself and see which one is best, "own": you make your own build, see MyOwn.lua, "off": nothing at all
 function Picker.Mode()
-  return BN.opt.echoes and "auto" or BN.opt.picks == "off" and "off" or "show"
+  return BN.MyOwn.On() and "own" or BN.opt.echoes and "auto" or BN.opt.picks == "off" and "off" or "show"
 end
 
 function Picker.SetMode(mode)
+  if mode == "own" then
+    BN.MyOwn.Ask()
+    return
+  elseif BN.MyOwn.On() then
+    BN.MyOwn.Stop(mode == "auto", true)
+  end
+
   BN.opt.echoes, BN.opt.picks = mode == "auto", mode == "off" and "off" or "show"
   BN.Changed()
 end
 
 -- What's to be said about a card, in one word and in a few: { word, why, red, green, blue }
 function Picker.Words(one)
-  if one.best and one.act == "take" then
+  if one.word then
+    -- while you make your own build it says what there is to know, and not what to do
+    return one.word, one.why, one.red, one.green, one.blue
+  elseif one.best and one.act == "take" then
     return "Take it", one.why, 1, 0.83, 0.4
   elseif one.best and one.act == "banish" then
     return "Banish it", one.why, 0.98, 0.52, 0.36
@@ -67,6 +77,8 @@ local function Mark(frame)
     mark.edge = BN.UI.Edge(mark, 0.9)
     mark.word = BN.UI.Line(mark, "GameFontNormal", 4, -5, 182, "CENTER")
     mark.why = BN.UI.Line(mark, "GameFontHighlightSmall", 4, -20, 182, "CENTER")
+    mark:SetScript("OnEnter", function(self) BN.MyOwn.Tip(self, self.one) end)
+    mark:SetScript("OnLeave", function() GameTooltip:Hide() end)
     marks[frame] = mark
   end
 
@@ -88,11 +100,15 @@ local function CardOf(frame, list)
   return list[tonumber(frame.perkIndex) or 0]
 end
 
+Picker.CardOf = CardOf
+
 local function DrawMarks()
   local mode = Picker.Mode()
   local list, plan = nil, nil
 
-  if mode ~= "off" then
+  if mode == "own" then
+    list, plan = BN.MyOwn.Table(), {}
+  elseif mode ~= "off" then
     list, plan = Picker.Table()
   end
 
@@ -113,6 +129,7 @@ local function DrawMarks()
       local mark = Mark(frame)
       local word, why, r, g, b = Picker.Words(one)
 
+      mark.one = one
       mark.word:SetText(word)
       mark.word:SetTextColor(r, g, b)
       mark.why:SetText(why or "")

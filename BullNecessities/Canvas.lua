@@ -12,6 +12,10 @@ local STEP = 1.18                       -- one notch of the wheel
 local FIRM = 5                          -- a click that moves less than this is no drag
 local CAP, ASIDE = 34, 26               -- how large the end of a branch is on the screen, and how far it may move aside for another one
 local WORDS, BIG = 10, 24               -- how high the words are on the screen, whatever the zoom, and the highest letters that the game gets for that
+local RANK, SHOWN = 11, 0.4             -- the ranks on the medals: how high they are close by, and from which zoom on one could read them at all
+
+-- where the rings lie in their picture, see art/treering.py
+local RINGS = { have = 0, can = 1, none = 2, pick = 3 }
 
 local Stretch = UI.Stretch
 
@@ -19,7 +23,8 @@ local Stretch = UI.Stretch
 -- canvas:Clear(), canvas:Line(x1, y1, x2, y2, wide, red, green, blue, alpha), canvas:Dot(x, y, size, red, green, blue, alpha),
 -- canvas:Picture(x, y, size, texture, alpha), canvas:Text(x, y, words), canvas:Node(x, y, size, icon, red, green, blue, item),
 -- canvas:Cap(x, y, icon, red, green, blue, item, words): the end of a branch, as large on the screen as it is, canvas:Glow(x1, y1, x2, y2, ...) and
--- canvas:Unglow(): lines that come and go with the mouse, canvas:Wide(width), and canvas:Fit(left, bottom, right, top): shows all of that part
+-- canvas:Unglow(): lines that come and go with the mouse, canvas:Wide(width), and canvas:Fit(left, bottom, right, top): shows all of that part.
+-- canvas:Medal(x, y, size, icon, state, item, eight, words, dull): a step of the skill tree in a ring, like in Ebonhold's own window
 function UI.Canvas(parent, x, y, width, height, tip, click)
   local canvas = CreateFrame("ScrollFrame", nil, parent)
   local child, board = CreateFrame("Frame", nil, canvas)
@@ -32,6 +37,7 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
   child:SetWidth(width)
   child:SetHeight(height)
   canvas:SetScrollChild(child)
+  canvas.deep = height                  -- its height by itself, a longer window makes it deeper, see Long.lua
   board = CreateFrame("Frame", nil, child)
   board:SetWidth(2)
   board:SetHeight(2)
@@ -69,7 +75,32 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     end
   end
 
+  -- the ranks on the medals: large enough to read, and none when one is too far away for that
+  local function Ranks()
+    local pool = pools.medal
+    local high = max(RANK, min(BIG, floor(8 / zoom + 0.5)))
+    local on = zoom >= SHOWN
+
+    for index = 1, pool and pool.used or 0 do
+      local text = pool[index].rank
+
+      if text.high ~= high then
+        local font = text:GetFont()
+
+        text.high = high
+
+        if font then
+          text:SetFont(font, high, "OUTLINE")
+        end
+      end
+
+      UI.Show(text, on)
+    end
+  end
+
   local function Place()
+    Ranks()
+
     for index = 1, pools.text and pools.text.used or 0 do
       Letter(pools.text[index])
     end
@@ -292,6 +323,127 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     return node
   end
 
+  -- A round picture in a ring. state: "have" (gold), "can" (green), "none" (gray) or "pick" (white). eight: a ring with eight corners, for what stays after a prestige. words: its rank.
+  -- The picture of the ring has the color of the map in its corners, so the square icon below it looks round, and nothing new has to be made for each of them.
+  function canvas:Medal(px, py, size, icon, state, item, eight, words, dull)
+    local medal = Next("medal", function()
+      local one = CreateFrame("Button", nil, board)
+
+      one.icon = one:CreateTexture(nil, "BORDER")
+      one.icon:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+      one.ring = one:CreateTexture(nil, "ARTWORK")
+      one.ring:SetTexture(BN.ART .. "TreeRing")
+      one.ring:SetAllPoints()
+      one.rank = MooSize.Text(one, "GameFontNormalSmall", "OVERLAY")
+      one.rank:SetPoint("BOTTOMRIGHT", 5, -4)
+
+      local lit = one:CreateTexture(nil, "HIGHLIGHT")
+
+      lit:SetTexture(BN.ART .. "TreeGlow")
+      lit:SetBlendMode("ADD")
+      lit:SetPoint("CENTER")
+      one.lit = lit
+      Handle(one)
+
+      return one
+    end)
+
+    local column = RINGS[state] or 2
+
+    medal.item = item
+    medal.state = state
+    medal:SetWidth(size)
+    medal:SetHeight(size)
+    medal.icon:ClearAllPoints()
+    medal.icon:SetPoint("TOPLEFT", size * 0.1, -size * 0.1)
+    medal.icon:SetPoint("BOTTOMRIGHT", -size * 0.1, size * 0.1)
+    medal.icon:SetTexture(icon)
+    medal.icon:SetTexCoord(0.06, 0.94, 0.06, 0.94)
+
+    -- some graphics cards can't take the colors out, then it only gets darker
+    local gray = medal.icon:SetDesaturated(dull and 1 or nil)
+    local light = not dull and 1 or gray and 0.62 or 0.4
+
+    medal.icon:SetVertexColor(light, light, light)
+    medal.ring:SetTexCoord(column / 4, (column + 1) / 4, eight and 0.5 or 0, eight and 1 or 0.5)
+    medal.lit:SetWidth(size * 1.7)
+    medal.lit:SetHeight(size * 1.7)
+    medal.rank:SetText(words or "")
+    medal.rank:SetTextColor(state == "none" and 0.7 or 1, state == "none" and 0.68 or 0.95, state == "none" and 0.74 or 0.82)
+    medal:ClearAllPoints()
+    medal:SetPoint("CENTER", board, "CENTER", px, py)
+
+    return medal
+  end
+
+  -- a soft ring of light around something. It lies on top, so that it also covers the corners of a medal.
+  function canvas:Halo(px, py, size, red, green, blue, alpha)
+    local halo = Next("halo", function()
+      local over = canvas.over
+
+      if not over then
+        over = CreateFrame("Frame", nil, board)
+        over:SetAllPoints()
+        over:SetFrameLevel(board:GetFrameLevel() + 4)
+        canvas.over = over
+      end
+
+      local one = over:CreateTexture(nil, "OVERLAY")
+
+      one:SetTexture(BN.ART .. "TreeGlow")
+      one:SetBlendMode("ADD")
+
+      return one
+    end)
+
+    halo:SetVertexColor(red, green, blue, alpha or 1)
+    halo:SetWidth(size)
+    halo:SetHeight(size)
+    halo:ClearAllPoints()
+    halo:SetPoint("CENTER", board, "CENTER", px, py)
+  end
+
+  -- a small round sign on the rim of something, on top of it
+  function canvas:Bead(px, py, size, red, green, blue)
+    local bead = Next("bead", function()
+      local over = CreateFrame("Frame", nil, board)
+
+      over:SetFrameLevel(board:GetFrameLevel() + 4)
+
+      local back, one = over:CreateTexture(nil, "ARTWORK"), over:CreateTexture(nil, "OVERLAY")
+
+      back:SetTexture(BN.ART .. "Dot")
+      back:SetVertexColor(0.04, 0.03, 0.05)
+      back:SetAllPoints()
+      one:SetTexture(BN.ART .. "Dot")
+      one:SetPoint("TOPLEFT", 2, -2)
+      one:SetPoint("BOTTOMRIGHT", -2, 2)
+      over.fill = one
+
+      return over
+    end)
+
+    bead.fill:SetVertexColor(red, green, blue)
+    bead:SetWidth(size)
+    bead:SetHeight(size)
+    bead:ClearAllPoints()
+    bead:SetPoint("CENTER", board, "CENTER", px, py)
+  end
+
+  -- one even color behind all of it, nil takes it away
+  function canvas:Paper(red, green, blue)
+    if not self.paper then
+      self.paper = self:CreateTexture(nil, "BACKGROUND")
+      self.paper:SetAllPoints()
+    end
+
+    UI.Show(self.paper, red ~= nil)
+
+    if red then
+      self.paper:SetTexture(red, green, blue, 1)
+    end
+  end
+
   -- a small round sign with a number, on top of a node. on: gold, otherwise gray
   function canvas:Badge(px, py, words, on)
     local badge = Next("badge", function()
@@ -420,6 +572,14 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
   -- how far the map has to be zoomed out to show all of that
   function canvas:Far(left, bottom, right, top)
     return min(1.3, min(width / max(1, right - left), height / max(1, top - bottom)))
+  end
+
+  -- so much more of it, what's in the middle stays there
+  function canvas:Deeper(extra)
+    height = self.deep + extra
+    self:SetHeight(height)
+    child:SetHeight(height)
+    Place()
   end
 
   -- another width, what's in the middle stays there

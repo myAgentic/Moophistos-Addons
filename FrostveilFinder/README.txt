@@ -1,4 +1,4 @@
-Frostveil Finder 2.3.7
+Frostveil Finder 2.3.8
 One of Moophisto's Addons, for Project Ebonhold (WoW 3.3.5a), Frostveil event, December 24 to January 2
 
 Leads you to Frostveil Presents and Gifts with an arrow, icons on the map and the minimap (Gifts are red,
@@ -10,6 +10,14 @@ TERMS OF USE
 You get what everyone finds, and everyone gets what you find. Every new find of yours goes to everyone who has the
 addon, with the name of your character and the place. So does every world boss you meet, alive or dead. There is no switch
 for that. If you don't want to share, please don't use this addon.
+
+NEW IN 2.3.8
+
+- Moophisto can tell you something now, for example that there's a new version. A small note comes up at the upper edge of the screen, never during a
+  fight or right after one, and it goes away by itself when you don't click it. Every message has his seal, so nobody else can send one. /fv bell
+  shows the last ones again, and there's a tick there for the notes. Whoever has Bull Necessities by Moophisto gets them from that one only.
+- With no window of it open, the addon does nothing in the background for windows any more, so it takes even less of the game's time.
+
 
 NEW IN 2.3.7
 

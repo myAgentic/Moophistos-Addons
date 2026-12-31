@@ -14,7 +14,7 @@ local INSPIRED = {
   { "Toxiso", "The new way to use professions, and testing Frostveil Finder from its first day." },
 }
 local HELPED = {
-  { "Alandessa", "Goals for the ash tree, and cooldowns and prisms in Moophisto's Tradesman Panel." },
+  { "Alandessa", "Goals for the skill tree, and cooldowns and prisms in Moophisto's Tradesman Panel." },
   { "Nedaa", "Letters with everything of the same name in one click, and a lot of testing." },
   { "Redox", "The guide for after level 80." },
 }

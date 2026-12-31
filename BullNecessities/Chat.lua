@@ -35,10 +35,10 @@ local GROUPS = {
 -- these two only show, nobody can write there
 local MAIN = { "#main", "Main", nil, {}, quiet = true }
 local GAME = { "#game", "Game", nil, {}, quiet = true }
-local ABOUT = { ["#main"] = "All in one: whispers, what's said around you, your guild, your group, the world chat, and what the game says. Trade and other channels only have their own tabs.",
+local ABOUT = { ["#main"] = "All in one: whispers, what's said around you, your guild, your group and the world chat. Trade and other channels only have their own tabs, and so does what the game says, as long as you want that.",
   ["#say"] = "What's said, yelled and done around you.", ["#guild"] = "Your guild.", ["#officer"] = "The officers of your guild.", ["#party"] = "Your party.", ["#raid"] = "Your raid.",
   ["#battle"] = "Everybody on your side of the battleground.", ["#world"] = "The world chat of the server.", ["#game"] =
-  "What the game says: loot, experience, messages of the server and of other addons." }
+  "What the game says: loot, experience, messages of the server and of addons, Moophisto's too. A tick under Choices brings that into Main as well." }
 local KIND = { CHAT_MSG_YELL = "yell", CHAT_MSG_EMOTE = "emote", CHAT_MSG_TEXT_EMOTE = "sentence" }
 -- what has a talk of its own doesn't show up in "Game" as well
 local ELSEWHERE = { "SAY", "YELL", "EMOTE", "TEXT_EMOTE", "GUILD", "OFFICER", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "BATTLEGROUND", "BATTLEGROUND_LEADER", "WHISPER",
@@ -57,6 +57,8 @@ local classes = {}                      -- name -> class
 local away = {}                         -- name -> "AFK" or "DND"
 local filtering = false                 -- this addon asks the filters itself right now
 local spoken = {}                       -- key of a channel -> somebody has said something in it that one may see
+local askedAt = -9999                   -- when you've typed the last command
+local REPLY = 4                         -- so many seconds the game has for the answer
 
 -- The talks that are saved: BN.me.chat[name] = { at, class, "time|who|text", ... }, who: 1 = you, 0 = the other one, 2 = the game, and 0@Zug = another character of the same player
 
@@ -109,19 +111,24 @@ function Chat.IsChannel(key)
   return group[key] ~= nil and group[key][3] == "CHANNEL" and key ~= "#world"
 end
 
+-- You've just asked for something with a command, so the answer comes to where you are, also when the lines of the game stay in their own tab
+function Chat.Asks()
+  askedAt = GetTime()
+end
+
 -- does "Main" have what's said there?
 function Chat.InMain(key)
   if key == "#world" then
     return BN.opt.chatworld and true or false
+  elseif key == "#game" then
+    return BN.opt.chatgame or GetTime() - askedAt < REPLY
   end
 
   return not Chat.IsGroup(key) or group[key] ~= nil and group[key][3] ~= "CHANNEL" and key ~= "#main"
 end
 
--- the tick for it. Without it, what "Main" already has from the world chat goes, too, but not what you've said there yourself.
-function Chat.WorldInMain(on)
-  BN.opt.chatworld = on and true or false
-
+-- The ticks for that. Without it, what "Main" already has from there goes, too, but not what you've said there yourself.
+local function Only(key, on)
   if on or not rooms["#main"] then
     return
   end
@@ -129,12 +136,23 @@ function Chat.WorldInMain(on)
   local kept = {}
 
   for _, line in ipairs(rooms["#main"].lines) do
-    if line.from ~= "#world" or line.who == "me" then
+    if line.from ~= key or line.who == "me" or line.social then
       kept[#kept + 1] = line
     end
   end
 
   rooms["#main"].lines = kept
+end
+
+function Chat.WorldInMain(on)
+  BN.opt.chatworld = on and true or false
+  Only("#world", on)
+end
+
+-- Loot, experience, lines of the server and of addons, those of Moophisto's, too: out of the way, in a tab of their own (Moophisto's wish)
+function Chat.GameInMain(on)
+  BN.opt.chatgame = on and true or false
+  Only("#game", on)
 end
 
 -- the game's own name for that kind of chat, which has its color
@@ -488,7 +506,7 @@ local function Tell(key, line)
   line.from = key
 
   -- what you say yourself is in "Main", too, wherever it went
-  if BN.opt.chatgroups and (Chat.InMain(key) or line.who == "me") then
+  if BN.opt.chatgroups and (Chat.InMain(key) or line.who == "me" or line.social) then
     local main = Room("#main")
 
     line.main = true
@@ -577,10 +595,10 @@ function Chat.Poke(name)
 end
 
 -- kind: "yell", "emote" for "Moobert scratches his head", "sentence" when the name is in it, or "raw" for a line of the game with its color
-local function WriteGroup(key, name, text, class, kind, color)
+local function WriteGroup(key, name, text, class, kind, color, social)
   local room = Room(key)
   local words, torment = Bare(text)
-  local line = { at = time(), who = name == BN.name and "me" or "them", name = name, text = words, torment = torment, class = class, kind = kind, color = color }
+  local line = { at = time(), who = name == BN.name and "me" or "them", name = name, text = words, torment = torment, class = class, kind = kind, color = color, social = social }
 
   if name ~= "" then
     classes[name] = class or classes[name]
@@ -897,6 +915,8 @@ local LOG = 2                           -- the window that it's in
 local elsewhere = {}                    -- the game's numbers for the kinds of lines that have a talk of their own
 local before = {}                       -- the last line, because the same one can be in several windows
 local writing = false
+local shared = {}                       -- the game's numbers for what's about the others around you: that isn't spam, so "Main" always has it
+local ROLL = BN.Pattern(RANDOM_ROLL_RESULT or "%s rolls %d (%d-%d)")
 
 local function Raw(frame, text, red, green, blue, id)
   -- when something goes wrong in here, that's written into the chat, too
@@ -911,7 +931,7 @@ local function Raw(frame, text, red, green, blue, id)
   end
 
   writing, before.text, before.frame, before.at = true, text, frame, now
-  BN.Safe(WriteGroup, "#game", "", text, nil, "raw", { red or 1, green or 1, blue or 1 })
+  BN.Safe(WriteGroup, "#game", "", text, nil, "raw", { red or 1, green or 1, blue or 1 }, id and shared[id] or find(text, ROLL) and true or nil)
   writing = false
 end
 
@@ -929,6 +949,14 @@ BN.Start(function()
   end
 
   elsewhere[0] = nil
+
+  for _, kind in ipairs({ "ACHIEVEMENT", "GUILD_ACHIEVEMENT" }) do
+    local info = ChatTypeInfo and ChatTypeInfo[kind]
+
+    shared[info and info.id or 0] = true
+  end
+
+  shared[0] = nil
 
   for index = 1, NUM_CHAT_WINDOWS or 1 do
     local frame = index == 1 and DEFAULT_CHAT_FRAME or _G["ChatFrame" .. index]
@@ -950,5 +978,56 @@ BN.Start(function()
 
   for _, event in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_WHISPER_INFORM", "CHAT_MSG_AFK", "CHAT_MSG_DND" }) do
     ChatFrame_AddMessageEventFilter(event, Filter)
+  end
+end)
+
+-- A letter to somebody, from his talk: in the window of Moophisto's Tradesman Panel, or in the game's own when that one isn't there. The Toolbelt's mailbox opens by itself for whoever has it.
+local letter                            -- who gets the letter that waits for a mailbox
+
+local function Theirs(name)
+  local frame = _G.MailFrame
+
+  if not (frame and frame:IsShown()) then
+    return false
+  end
+
+  _G.MailFrameTab_OnClick(nil, 2)
+  _G.SendMailNameEditBox:SetText(name)
+  _G.SendMailSubjectEditBox:SetFocus()
+
+  return true
+end
+
+function BN.MailTo(name)
+  local panel = _G.MoophistosTradesmanPanel
+  local belt = BN.Belt.Owns("mail")
+
+  if type(name) ~= "string" or name == "" then
+    return
+  end
+
+  if type(panel) == "table" and type(panel.Letter) == "function" then
+    BN.Safe(panel.Letter, name)
+
+    if belt and not panel.AtMail() then
+      BN.Belt.Use("mail")
+    end
+  elseif not Theirs(name) then
+    if belt then
+      letter = { name, GetTime() }
+      BN.Belt.Use("mail")
+    else
+      BN.Say("Go to a mailbox and click that again. With the Mailbox from Ebonhold's shop it works anywhere.")
+    end
+  end
+end
+
+BN.On("MAIL_SHOW", function()
+  local one = letter
+
+  letter = nil
+
+  if one and GetTime() - one[2] < 10 then
+    BN.After(0.2, function() Theirs(one[1]) end)
   end
 end)

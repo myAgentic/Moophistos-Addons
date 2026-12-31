@@ -36,6 +36,8 @@ BN.Meter = Meter
 local now                               -- the fight that's going on: { at, started, last, name, boss, torment, zone, people = { guid -> person }, foes = { name -> damage }, inside }
 local all                               -- all of them since you've cleared it, or since this dungeon began: the same, with time = how long all of them were together
 local owners = {}                       -- the number of a pet, a totem or a guardian -> the number of its master
+local owned = 0                         -- how many there are. Every totem has a number of its own, so without an end there would be thousands after an evening.
+local ENOUGH = 300
 local classes = {}                      -- the number of a player -> { name, class }
 local origins = {}                      -- the number of a player -> { at, list = { { name, text, kind, icon } }, found = { name of a blow -> { kind, parent, icon } } }
 local test                              -- { state = "ready", "runs" or "done", seconds, started, last, person, foes, foreign, ... }
@@ -68,6 +70,14 @@ local function Group(run)
   end
 end
 
+local function Owns(pet, master)
+  if master and not owners[pet] then
+    owned = owned + 1
+  end
+
+  owners[pet] = master
+end
+
 local function Look()
   if Time() - lookedAt < 1 then
     return
@@ -78,7 +88,7 @@ local function Look()
     local guid, his = UnitGUID(unit), UnitGUID(pet)
 
     if guid and his then
-      owners[his] = guid
+      Owns(his, guid)
     end
 
     if guid and not (classes[guid] and classes[guid].class) then
@@ -119,7 +129,7 @@ local function Who(guid, name, flags)
       owner = owners[guid]
     end
 
-    owners[guid] = owner
+    Owns(guid, owner)
   end
 
   -- a totem of a pet, or something that a guardian has called
@@ -296,7 +306,7 @@ local EVENTS = {
   end,
   SPELL_SUMMON = function(source, _, sourceFlags, dest)
     if band(sourceFlags, GROUP) ~= 0 then
-      owners[dest] = band(sourceFlags, PLAYER) ~= 0 and source or owners[source] or band(sourceFlags, MINE) ~= 0 and UnitGUID("player") or nil
+      Owns(dest, band(sourceFlags, PLAYER) ~= 0 and source or owners[source] or band(sourceFlags, MINE) ~= 0 and UnitGUID("player") or nil)
     end
   end,
   UNIT_DIED = function(_, _, _, dest, destName, destFlags)
@@ -432,6 +442,12 @@ local function Close()
 
   Meter.latest = fight
   sum = sum + 1
+
+  -- a new beginning for those: the pets of your group are found again with the next blow
+  if owned > ENOUGH then
+    owned, lookedAt = 0, -9
+    wipe(owners)
+  end
 end
 
 local function Fighting()
@@ -443,6 +459,8 @@ local function Fighting()
 end
 
 -- Who has a skull instead of a level is a boss, and who's in the game's own frames for them, too. And those of the server's list for this dungeon: they have a level there.
+local LOOKS = { "target", "focus", "boss1", "boss2", "boss3", "boss4", "mouseover" }
+
 local function Bosses()
   if not now then
     return
@@ -454,7 +472,7 @@ local function Bosses()
     bosses[strtrim(boss.name or "")] = true
   end
 
-  for _, unit in ipairs({ "target", "focus", "boss1", "boss2", "boss3", "boss4", "mouseover" }) do
+  for _, unit in ipairs(LOOKS) do
     if UnitExists(unit) and UnitCanAttack("player", unit) and (sub(unit, 1, 4) == "boss" or UnitLevel(unit) == -1 or UnitClassification(unit) == "worldboss") and UnitName(unit) then
       bosses[UnitName(unit)] = true
     end
@@ -466,22 +484,34 @@ end
 local health = {}                       -- the one that somebody is fighting: unit -> { number, health }
 local hurtAt, emptiedAt                 -- since when somebody loses health without a line, and when the list has been emptied the last time
 
+local foes = { player = "target" }      -- unit -> the word for its target
+local hurt
+
+local function Bleeds(unit)
+  local foe = foes[unit]
+
+  if not foe then
+    foe = unit .. "target"
+    foes[unit] = foe
+  end
+
+  local guid, before = UnitExists(foe) and UnitCanAttack("player", foe) and UnitGUID(foe) or nil, health[unit]
+
+  if not guid then
+    health[unit] = nil
+  elseif before then
+    local left = UnitHealth(foe) or 0
+
+    hurt = hurt or before[1] == guid and left < before[2]
+    before[1], before[2] = guid, left
+  else
+    health[unit] = { guid, UnitHealth(foe) or 0 }
+  end
+end
+
 local function Stuck()
-  local hurt = false
-
-  Group(function(unit)
-    local foe = unit == "player" and "target" or unit .. "target"
-    local guid, before = UnitExists(foe) and UnitCanAttack("player", foe) and UnitGUID(foe) or nil, health[unit]
-
-    if guid then
-      local left = UnitHealth(foe) or 0
-
-      hurt = hurt or before ~= nil and before[1] == guid and left < before[2]
-      health[unit] = { guid, left }
-    else
-      health[unit] = nil
-    end
-  end)
+  hurt = false
+  Group(Bleeds)
 
   if hurt then
     hurtAt = hurtAt or Time()

@@ -446,12 +446,12 @@ function Swap.Hunt(list, most, any)
   return true
 end
 
--- What the cards on the table are for while it draws for a better one: { id, group, name, quality = what has gone away, any, used, most }, or nil
+-- What the cards on the table are for while it draws for a better one: { id, group, name, quality = what has gone away, any, used, most, at, of = the how manieth one of how many }, or nil
 function Swap.Hunted()
   local hunt = run and run.hunt
   local one = hunt and run.last
 
-  return one and { id = one.id, group = one.group, name = one.name, quality = one.quality, any = hunt.any, used = run.used, most = hunt.most } or nil
+  return one and { id = one.id, group = one.group, name = one.name, quality = one.quality, any = hunt.any, used = run.used, most = hunt.most, at = math.min(hunt.at, #hunt.list), of = #hunt.list } or nil
 end
 
 -- how many stacks of an Echo you have in each of its qualities: the number of a spell -> stacks
@@ -736,7 +736,7 @@ end
 local function Offer()
   local build = BN.Build()
 
-  if declined or asking or BN.Grades.On() or not (BN.opt.swap or not BN.db.askedSwap) or IsInInstance() or not Ready(build) or Swap.Left() < SOME then
+  if declined or asking or BN.MyOwn.On() or BN.Grades.On() or not (BN.opt.swap or not BN.db.askedSwap) or IsInInstance() or not Ready(build) or Swap.Left() < SOME then
     BN.StopSoon("swap")
     return
   end

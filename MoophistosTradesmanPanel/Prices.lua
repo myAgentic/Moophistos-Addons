@@ -152,14 +152,21 @@ function TP.Value(key)
   return nil
 end
 
+-- What one piece usually costs, or nil when nobody can say that: what it has really sold for when enough players have told about it (Sold.lua), and otherwise the middle of the last days' lowest prices
+local function Middle(key)
+  local price = TP.Price(key)
+  local real = TP.Really(key)
+
+  return real and real.sure and real.price or price and price.sure and price.usual or nil
+end
+
 -- What something usually costs, and the words for what has this price: "It", or the V on it, or the thing itself without its V. nil as long as
 -- there are only one or two days of prices.
 function TP.Usual(key)
   local top = TP.Affix(key)
   local _, _, basis = TP.Value(key)
-  local price = TP.Price(basis or key)
 
-  return price and price.sure and price.usual or nil, not top and "It" or basis == TP.Base(key) and "The thing itself" or top.name
+  return Middle(basis or key), not top and "It" or basis == TP.Base(key) and "The thing itself" or top.name
 end
 
 -- What a tome is worth because builds want it, see Wanted.lua, and how many do: only when that's more than what it usually costs. nil for
@@ -175,9 +182,9 @@ end
 
 -- somebody's typo is no price to follow: what one usually costs, when unit is far below that
 local function Typo(key, unit)
-  local price = TP.Price(key)
+  local usual = Middle(key)
 
-  return price and price.sure and unit < price.usual * 0.5 and price.usual or nil
+  return usual and unit < usual * 0.5 and usual or nil
 end
 
 -- Is that far too little for one piece? Then it returns what it usually costs, or what a tome is worth, and with that how many builds want it.
@@ -207,6 +214,12 @@ function TP.Fair(key)
 
   if not value then
     local worth, wanted = Wish(key)
+    local real = not worth and TP.Really(key)
+
+    -- nobody has ever looked here, but others have sold some
+    if real then
+      return real.price, time(), TP.AffixKey(key) or key
+    end
 
     return worth, nil, worth and key or nil, wanted
   end
@@ -246,13 +259,15 @@ end
 -- Returns the price and why:
 --   "first"  nobody sells one, so this is what it usually costs
 --   "once"   nobody sells one, and this is the last price that was seen
+--   "sold"   nobody sells one, and this is what it has really sold for in the last two days
 --   "mine"   yours are the cheapest already, so the same price again
 --   "gap"    very few are much cheaper than all others. They are gone soon, so it's a bit below the others.
 --   "under"  a bit below the cheapest
 --   "wanted" a tome that many builds want, and those that are cheaper are nearly given away
 function TP.Advice(rows, key)
   local first, known = rows[1], TP.Price(key)
-  local usual = known and (known.usual or known.low)
+  local usual = Middle(key) or known and (known.usual or known.low)
+  local real = TP.Really(key)
   local worth = Wish(key, #rows)
 
   if worth and not first then
@@ -266,6 +281,8 @@ function TP.Advice(rows, key)
     end
 
     return worth, "wanted"
+  elseif not first and real then
+    return real.price, "sold"
   elseif not first then
     return usual, usual and (known.sure and "first" or "once") or nil
   elseif first.mine then
@@ -296,7 +313,7 @@ function TP.Advice(rows, key)
 
     if below > all / 5 then
       break
-    elseif after.unit >= row.unit * 1.6 and (not usual or not known.sure or usual >= row.unit * 1.4) then
+    elseif after.unit >= row.unit * 1.6 and (not usual or not (known and known.sure or real and real.sure) or usual >= row.unit * 1.4) then
       return after.mine and floor(after.unit) or max(1, floor(after.unit) - 1), "gap"
     end
   end

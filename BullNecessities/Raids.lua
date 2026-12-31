@@ -189,6 +189,32 @@ function Raids.Others()
   return list
 end
 
+-- Those that want nothing but a level, like "Reach level 80". Whoever is on the way up does them anyway, so with Moovelong on they're taken by themselves (a player's wish).
+local RISES = { "reach level", "reach the level", "level 80", "level up", "levels? gained", "gain %d+ levels?", "gain a level", "1 to 80", "1%-80", "niveau 80", "stufe 80", "nivel 80" }
+
+function Raids.Levels()
+  local board, list = BN.Board(), {}
+
+  if not BN.Level.On() or UnitLevel("player") >= TOP then
+    return list
+  end
+
+  for _, one in ipairs(board and board.quests or {}) do
+    if one.category ~= DUNGEON and one.category ~= RAID and one.category ~= TORMENT and not BN.OnlyOnce(one) and Open(one) and Fresh(one) then
+      local text = lower(Text(one))
+
+      for _, words in ipairs(RISES) do
+        if find(text, words) then
+          list[#list + 1] = one
+          break
+        end
+      end
+    end
+  end
+
+  return list
+end
+
 -- Those that work once for your account and have nothing to do with a Torment, as far as now is the time for them
 function Raids.Single()
   local board, list = BN.Board(), {}
@@ -284,6 +310,10 @@ local function TakeDaily()
   end
 
   for _, one in ipairs(BN.Does("other") and Raids.Others() or {}) do
+    list[#list + 1] = one
+  end
+
+  for _, one in ipairs(BN.Does("levels") and Raids.Levels() or {}) do
     list[#list + 1] = one
   end
 

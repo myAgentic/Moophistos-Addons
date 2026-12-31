@@ -281,6 +281,15 @@ local function Look()
 
   local step = Locks.Next(BN.Build())
 
+  -- while you make your own build only what you've marked with the padlock yourself is locked for you
+  if step and BN.MyOwn.On() then
+    local wish = BN.Build().echoes[BN.HasEcho(BN.Build(), step.group) or 0]
+
+    if not wish or not wish.k then
+      return
+    end
+  end
+
   if step and step.act == "swap" then
     Trade(step)
   elseif step then

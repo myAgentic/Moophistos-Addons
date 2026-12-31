@@ -226,7 +226,8 @@ end
 local function Look()
   local build, list = BN.Build(), (BN.Call(BN.Part("PerkService", "GetGrantedPerks")))
 
-  if not build or type(list) ~= "table" then
+  -- what you've just picked yourself isn't news
+  if not build or type(list) ~= "table" or BN.MyOwn.On() then
     before = nil
     return
   end

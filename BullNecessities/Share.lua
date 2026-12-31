@@ -22,7 +22,7 @@ local PIECE = 200                       -- letters of a build in one of them
 local GAP = 1                           -- seconds between two
 local WAIT = 20                         -- seconds for an answer
 local SLOW, RARELY = 6, 600             -- seconds between two builds that are fetched without a click, and until one of them is tried again
-local MOST = 20                         -- pieces of one that are taken. A player with every node of the ash tree needs 18.
+local MOST = 20                         -- pieces of one that are taken. A player with every node of the skill tree needs 18.
 local MAPS = { [0] = "a", [1] = "b", [530] = "c", [571] = "d" }
 local BACK = { a = 0, b = 1, c = 530, d = 571 }
 

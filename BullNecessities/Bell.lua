@@ -457,7 +457,15 @@ local function Clean(text, letters)
   return sub(strtrim((gsub(gsub(text or "", "\r", ""), "[%z\1]", ""))), 1, letters)
 end
 
+-- One after the other: the number of the second one is known when the first one is there.
+local ringing, line = false, {}
+
 local function Ring(kind, till, aim, title, text, link, done)
+  if ringing then
+    line[#line + 1] = { kind, till, aim, title, text, link, done }
+    return
+  end
+
   local key = Seal.Key(BN.db.bellkey)
   local number = max(floor((time() - START) / 60), 1)
 
@@ -467,7 +475,18 @@ local function Ring(kind, till, aim, title, text, link, done)
 
   local body = concat({ "1", kind, number, till, aim, title, text, link }, BETWEEN)
 
+  ringing = true
   Seal.Make(key, body, function(seal)
+    ringing = false
+
+    if line[1] then
+      BN.After(0.1, function()
+        if line[1] and not ringing then
+          Ring(unpack(table.remove(line, 1), 1, 7))
+        end
+      end)
+    end
+
     local bell = seal and Take(Seal.Pack(body .. seal), true)
 
     if bell then

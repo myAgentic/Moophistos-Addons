@@ -89,6 +89,8 @@ TP.TOURS = {
       text = "Then it's up. The next thing in your bags is picked by itself, so you can go on like that." },
     { page = "sell", at = { "ticks", "list" }, title = "Or many things in one go",
       text = "Tick what you want to sell. The box at the top ticks everything that may go, now and from now on. It leaves alone what's protected, but you can tick that yourself." },
+    { page = "sell", at = { "cheap", "list" }, title = "Vendor what's worth little",
+      text = "What sells for less than 1, 5, 10, 25 or 50 gold at the auction house can go to the vendor by itself. It's off until you click one of them, and it asks you first." },
     { page = "sell", at = { "raw", "list" }, title = "Raw materials stay",
       text = "Cloth, ore, herbs and the like only go along with this tick, because contracts and most buyers want what's made of them." },
     { page = "sell", at = { "least", "list" }, title = "Never too cheap",

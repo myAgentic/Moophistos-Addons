@@ -26,6 +26,7 @@ BN.Live = Live
 
 local LOST = 8                          -- seconds without an answer of somebody who has this addon
 local now                               -- the one you've asked for, see Live.Ask
+local Cast                              -- reads the combat log while there's one, see below
 local look                              -- whose gear is on its way: { unit, name, class, level, at, quiet }
 local lookedAt = -99
 
@@ -330,6 +331,8 @@ function Live.Ask(what)
   name = unit and UnitName(unit) or name
   now = { name = name, class = unit and select(2, UnitClass(unit)) or nil, char = unit and UnitLevel(unit) or nil, at = GetTime(), state = "asking", near = false, casts = { {}, {} }, echoes = {},
     talents = {}, count = 0 }
+  BN.LogOff(Cast)
+  BN.Log(Cast)
 
   local one = now
 
@@ -434,6 +437,7 @@ end
 
 function Live.Forget()
   now = nil
+  BN.LogOff(Cast)
 end
 
 -- names of Echoes and talents, so that they can be known when they go off
@@ -459,7 +463,8 @@ local function Names(class)
   return names
 end
 
-BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, who, _, _, _, _, spell, name)
+-- What the one does that you've asked for. Only while he's looked at.
+function Cast(_, event, _, who, _, _, _, _, spell, name)
   if not now or who ~= now.name or type(name) ~= "string" or not match(event, "^SPELL_") then
     return
   end
@@ -481,7 +486,7 @@ BN.On("COMBAT_LOG_EVENT_UNFILTERED", function(_, event, _, who, _, _, _, _, spel
 
     casts[spell] = (casts[spell] or 0) + 1
   end
-end)
+end
 
 local function Casts(from)
   local list = {}
@@ -579,7 +584,7 @@ BN.Start(function()
     end
 
     if now and GetTime() - now.at > WATCH then
-      now = nil
+      Live.Forget()
     end
   end)
 

@@ -186,6 +186,12 @@ local function Build(frame)
   part.empty:SetJustifyH("CENTER")
   part.empty:SetTextColor(0.72, 0.66, 0.74)
   part.foot = UI.Line(frame, "GameFontHighlightSmall", 4, -HEAD - lines * LINE - 8, wide - 8)
+
+  -- the small addon with only the timer doesn't know about it
+  if BN.Siege then
+    part.siege = UI.Button(frame, "", wide - 178, -high + 22, 178, function() BN.OpenPage("siege") end, "quiet", 20)
+    UI.Tip(part.siege, "Wintergrasp", function() return BN.Tongue(BN.Siege.Words()) .. "\n\n" .. BN.Tongue("Click: who signs you up, and where.") end)
+  end
   part.foot:SetTextColor(0.6, 0.55, 0.62)
 end
 
@@ -228,6 +234,10 @@ local function Refresh()
 
   part.list:Set(#people > 0 and raids or {})
   part.empty:SetText(#people == 0 and "Characters from level 80 on are listed here, each of them after its first login with this addon." or #raids == 0 and "Ebonhold's addon hasn't told me its raids yet." or "")
+  if part.siege then
+    part.siege:Words(BN.Speak("Wintergrasp: %s", BN.Siege.Short()))
+  end
+
   part.foot:SetText(#people > 0 and "A number says how many bosses are looted. Hold your mouse over it to see which ones." or "")
 end
 

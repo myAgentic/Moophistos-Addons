@@ -77,7 +77,7 @@ local function Words(one)
     window.line:SetText("one orb for three new Echoes")
   elseif one.good then
     window.title:SetText(one.name)
-    window.line:SetText(UI.GREEN .. BN.Tongue("That's one for your build!") .. "|r")
+    window.line:SetText(UI.GREEN .. BN.Tongue(one.says or "That's one for your build!") .. "|r")
   else
     local draws = BN.Swap.Hunted() ~= nil
 
@@ -86,7 +86,7 @@ local function Words(one)
   end
 
   window.left:SetText(format("%s left", BN.Plural(orbs, "orb")))
-  UI.Show(window.icon, one.fell and one.good)
+  UI.Show(window.icon, one.fell and one.good and one.icon)
 
   if one.icon then
     window.icon:SetTexture(one.icon)
@@ -310,9 +310,15 @@ function Dice.Fell(cards, build, orb)
     return
   end
 
-  local card = Echoes.Lucky(cards, build)
+  local own = BN.MyOwn.On()
+  local card = own and BN.MyOwn.Lucky(cards) or not own and Echoes.Lucky(cards, build) or nil
 
-  one.good = card ~= nil
+  one.good = own or card ~= nil
+
+  -- whoever makes his own build decides himself what's a good one
+  if own then
+    one.name, one.says = BN.Tongue("Three new ones"), card and "One of them fits what you have!" or "Have a look at them."
+  end
 
   if card then
     local name, _, icon = GetSpellInfo(card.spellId)

@@ -391,7 +391,7 @@ local function Ask(key, title, text, yes, run, look, no)
     menu:Hide()
   end
 
-  if Unasked()[key] then
+  if key and Unasked()[key] then
     run()
     MR.Changed()
     return
@@ -431,12 +431,14 @@ local function Ask(key, title, text, yes, run, look, no)
 
   question.run, question.key = run, key
   question.never:SetChecked(false)
+  -- what can't be taken back is asked every time
+  Show(question.never, key)
   question.title:SetText(title)
   question.text:SetText(text)
   question.yes:SetText(yes)
   Style(question.yes, look or "gold")
   question.no:SetText(no or "Cancel")
-  question:SetHeight(question.text:GetHeight() + 128)
+  question:SetHeight(question.text:GetHeight() + (key and 128 or 104))
   question:Show()
 end
 
@@ -1052,12 +1054,59 @@ local function MoveTicked(goal, relative)
     end)
 end
 
+-- Everybody with a tick leaves the guild. It says who that is and how long each of them has been away, longest first, and it asks every time.
+local LATELY = 30                       -- days: somebody who was online since then gets a line of his own in the question
+
+local function KickTicked()
+  local list, names, lately, online = {}, {}, 0, 0
+  local all = Ticked()
+  local mine = MR.MyRank() or MR.MOST
+
+  table.sort(all, function(a, b)
+    if a.away ~= b.away then
+      return a.away > b.away
+    end
+
+    return a.name < b.name
+  end)
+
+  for _, member in ipairs(all) do
+    if member.online then
+      online = online + 1
+    elseif member.rank > mine and member.name ~= UnitName("player") then
+      list[#list + 1] = { member.name }
+      lately = lately + (member.away < LATELY and 1 or 0)
+
+      if #names < 12 then
+        names[#names + 1] = format("%s %s(%s)|r", member.name, GREY, Away(member))
+      end
+    end
+  end
+
+  if #list == 0 then
+    MR.Say(online > 0 and "all of them are online right now, so nobody was removed. The game's own window does that one by one." or "none of them can be removed. The game only lets you remove members below your own rank.")
+    return
+  end
+
+  local hidden = Hidden(list)
+
+  Ask(nil, format("Remove %s from the guild?", MR.Plural(#list, "member")), format("%s%s\n\nThey're out of the guild then. That can't be put back: whoever shall come back has to be invited again.%s%s%s",
+    table.concat(names, ", "), #list > #names and format(" and %d more", #list - #names) or "",
+    lately > 0 and format("\n\n%s%d of them %s online in the last %d days.|r", ORANGE, lately, lately == 1 and "was" or "were", LATELY) or "",
+    hidden > 0 and format("\n\n%s%d of them %s in the list that you see right now.|r", ORANGE, hidden, hidden == 1 and "isn't" or "aren't") or "",
+    online > 0 and format("\n\n%sLeft out: %d who %s online right now.|r", ORANGE, online, online == 1 and "is" or "are") or ""),
+    "Remove them", function()
+      ticked = {}
+      MR.StartKicks(list)
+    end, "red")
+end
+
 -- why these buttons are off, or nil
 local function Barred(what)
-  local may = what == "up" and CanGuildPromote() or what == "down" and CanGuildDemote() or what == "go" and (CanGuildPromote() or CanGuildDemote())
+  local may = what == "up" and CanGuildPromote() or what == "down" and CanGuildDemote() or what == "go" and (CanGuildPromote() or CanGuildDemote()) or what == "out" and CanGuildRemove()
 
   if not may then
-    return format("Your rank may not %s anybody.", what == "up" and "promote" or what == "down" and "demote" or "promote or demote")
+    return format("Your rank may not %s anybody.", what == "up" and "promote" or what == "down" and "demote" or what == "out" and "remove" or "promote or demote")
   elseif MR.Job() then
     return "Something else isn't done yet, see below."
   end
@@ -1123,13 +1172,14 @@ local function RefreshPeople(busy)
   end
 
   -- a normal member can only look
-  Show(people.barred, GetGuildInfo("player") and not CanGuildPromote() and not CanGuildDemote())
+  Show(people.barred, GetGuildInfo("player") and not CanGuildPromote() and not CanGuildDemote() and not CanGuildRemove())
   Enable(people.up, count > 0 and not busy and CanGuildPromote())
   Enable(people.down, count > 0 and not busy and CanGuildDemote())
   Enable(people.go, count > 0 and not busy and (CanGuildPromote() or CanGuildDemote()))
+  Enable(people.out, count > 0 and not busy and CanGuildRemove())
   Show(people.none, #shown == 0)
 
-  for _, button in ipairs({ people.up, people.down, people.go, people.all, people.clear }) do
+  for _, button in ipairs({ people.up, people.down, people.go, people.out, people.all, people.clear }) do
     Show(button, not people.barred:IsShown())
   end
 end
@@ -1289,7 +1339,7 @@ local function BuildPeople()
     MR.Changed()
   end)
   people.barred = Label(people, "GameFontHighlightSmall", 24, y - 33, 500)
-  people.barred:SetText(ORANGE .. "Your rank may not promote or demote anybody, so here you can only look.|r")
+  people.barred:SetText(ORANGE .. "Your rank may not promote, demote or remove anybody, so here you can only look.|r")
   people.up = Push(people, "Promote by one rank", 22, y - 28, 160, function() MoveTicked(-1, true) end)
   people.down = Push(people, "Demote by one rank", 186, y - 28, 160, function() MoveTicked(1, true) end)
   people.go = Push(people, "Move to a rank...", 350, y - 28, 160, function(self)
@@ -1301,9 +1351,13 @@ local function BuildPeople()
 
     OpenMenu(self, options, function(rank) MoveTicked(rank) end)
   end)
+  people.out = Push(people, "Remove from guild", 514, y - 28, 164, KickTicked, "red")
   Tip(people.up, "Promote by one rank", function() return Barred("up") or "Everybody who has a tick. It asks before it begins." end)
   Tip(people.down, "Demote by one rank", function() return Barred("down") or "Everybody who has a tick. It asks before it begins." end)
   Tip(people.go, "Move to a rank...", function() return Barred("go") or "Everybody who has a tick, wherever they are now. It asks before it begins." end)
+  Tip(people.out, "Remove from guild", function()
+    return Barred("out") or "Everybody who has a tick, for good. It says who that is and asks every time. For those who haven't been here for long: type a number at \"Offline for\", and tick who shall go."
+  end)
 end
 
 -- How far it is
@@ -1331,10 +1385,10 @@ local function RefreshStrip(job, running, note)
   end
 
   local what = job.kind == "new" and "Adding " .. job.new.name or job.kind == "remove" and "Removing " .. job.name
-    or job.kind == "back" and "Putting the ranks back" or "Moving members"
+    or job.kind == "back" and "Putting the ranks back" or job.kind == "kick" and "Removing members" or "Moving members"
   local all = max(job.total, job.moved, 1)
 
-  strip.title:SetText(what .. (job.total > 0 and format(": %d of %d moved", job.moved, max(job.total, job.moved)) or "")
+  strip.title:SetText(what .. (job.total > 0 and format(": %d of %d %s", job.moved, max(job.total, job.moved), job.kind == "kick" and "removed" or "moved") or "")
     .. (running and job.moved < job.total and GREY .. ", " .. Time(MR.SecondsLeft()) .. " left|r" or ""))
   strip.note:SetText(running and GREY .. note .. "|r" or ORANGE .. (job.paused or "") .. "|r")
   strip.bar:SetMinMaxValues(0, all)
@@ -1378,6 +1432,7 @@ local function BuildStrip()
     local job = MR.Job()
 
     Ask("leave", "Leave it the way it is?", job.kind == "move" and "Who has been moved stays there, and the rest stays where they are."
+      or job.kind == "kick" and "Who has been removed is out, and the rest stays in the guild."
       or "MooRanks forgets what was left to do. Two ranks have the same name then, and you would have to tidy up by hand in Guild Control.",
       "Leave it", MR.Forget, "red", "Go back")
   end, "red")
@@ -1635,6 +1690,8 @@ SlashCmdList.MOORANKS = function(words)
   elseif word == "ask" then
     MR.db.unasked = nil
     MR.Say("I ask you everything again.")
+  elseif word == "bell" then
+    MooRing:Open()
   else
     MR.Toggle()
   end

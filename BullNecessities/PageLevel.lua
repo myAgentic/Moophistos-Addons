@@ -317,7 +317,11 @@ function page.refresh()
   local after = After()
 
   if after and not part.after then
-    part.after = BN.Summit.View(part.whole)
+    part.after = CreateFrame("Frame", nil, part.whole)
+    part.after:SetPoint("TOPLEFT")
+    part.after:SetWidth(BN.WIDE)
+    part.after:SetHeight(BN.HIGH)
+    BN.Summit.Into(part.after)
     Tree.Wake()
     BN.AskDungeonHour()
     BN.Call(BN.Part("PrestigeService", "RequestPrestigeData"))
@@ -330,6 +334,11 @@ function page.refresh()
   end
 
   if after then
+    -- it can be in Moo's Goals meanwhile, and comes back when that one is closed
+    if not BN.Summit.In(part.after) and not (BN.PageOpen("goals") and BN.Today.Side() == "after") then
+      BN.Summit.Into(part.after)
+    end
+
     BN.Summit.Refresh()
     BN.HeadLine(format("Level %d", UnitLevel("player")))
     return
@@ -417,6 +426,11 @@ page.parts = function()
   local after = BN.Summit.Parts()
 
   return setmetatable({ extras = ticks, now80 = after.now, goals = after.goals, goal = after.goal }, { __index = part })
+end
+
+-- which tab shows, for a link to it (LinkTo.lua)
+function page.at()
+  return After() and "after" or nil
 end
 
 BN.Page(page)

@@ -188,6 +188,7 @@ end
 BN.Page({ name = "casino", title = "Cowsino For Moogenerates", short = "Cowsino", rest = "For Moogenerates", plain = "a time killer", moo = 17, hat = "casino", big = { WIDE + 28, HIGH + 58 },
   tip = "The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, slots and poker, for cowpies that nobody can buy or trade.",
   build = Build, refresh = Refresh,
+  at = function() return at end,
   show = function(more)
     Casino.Visit()
     Go(View(more or "") and more or at or View(BN.opt.cowstab or "") and BN.opt.cowstab or "floor")

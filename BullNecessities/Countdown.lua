@@ -104,8 +104,11 @@ local function Live(self)
     self:Hide()
   end
 
-  if self.wait then
+  -- it counts seconds, so it doesn't have to be written anew with every picture that the game draws
+  if self.wait and (self.told or 0) <= GetTime() then
     local _, _, wait = Hour.Clock()
+
+    self.told = GetTime() + 0.2
 
     self.line:SetText(wait and BN.Speak("The next one is free in %s", BN.Clock(wait)) or "The next one is free now")
   end
