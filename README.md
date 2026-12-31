@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.12 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, own windows for Echoes, the ash tree, vendors, banks, friends, looks, mounts and affixes, a damage meter, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.5.13 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -19,7 +19,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 |---|---|---|---|
 | **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.0.6 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
 | **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.7 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.15 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.5.16 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once | 1.2.10 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 
 ### 🔥 The launcher
