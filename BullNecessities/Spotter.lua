@@ -17,6 +17,7 @@ local EVERY = 0.25                      -- seconds between two names
 local OWN = 120                         -- seconds until somebody of your own list is worth a second note
 local WIDE, HIGH, PIC = 270, 50, 32
 local STAY, GOES = 9, 0.8               -- seconds that the note stays, and that it takes to go
+local LONG = 20                         -- the same for a rare creature, because nobody expects that one
 local MOST = 12                         -- so many names one can have on the list
 
 local Spotter = {}
@@ -54,6 +55,8 @@ local function IsClose(name)
 
   return ok and (objected or lower(UnitName("target") or "") == lower(name))
 end
+
+Spotter.IsClose = IsClose
 
 -- Is a boss close to you? Whoever has him as a target can say it, and otherwise his place, as far as it's known.
 local function Near(name)
@@ -103,7 +106,7 @@ local function Macro(name)
 end
 
 local function Live(self, elapsed)
-  if MouseIsOver(self) then
+  if UI.Moving(self) or MouseIsOver(self) then
     now.left = max(now.left, 2)
   else
     now.left = now.left - elapsed
@@ -155,18 +158,21 @@ local function Key()
   return bound and (GetBindingText and GetBindingText(bound, "KEY_") or bound) or nil
 end
 
-local function Show(name, boss)
+-- rare: it's a rare creature, see Rares.lua
+local function Show(name, boss, rare)
   if not note then
     Build()
   end
 
-  now = { name = name, left = STAY }
+  now = { name = name, left = rare and LONG or STAY }
   BN.Verbatim(note.name, name)
-  note.line:SetText(InCombatLockdown() and (Key() and BN.Speak("Close to you. Your key for it: %s", Key()) or "Close to you. After the fight a click here targets him.") or "Close to you. A click here targets him.")
+  note.line:SetText(rare and (InCombatLockdown() and (Key() and BN.Speak("Rare! Your key for it: %s", Key()) or "Rare! After the fight a click here targets it.") or "Rare! A click here targets it.") or InCombatLockdown() and (Key() and BN.Speak("Close to you. Your key for it: %s", Key()) or "Close to you. After the fight a click here targets him.") or "Close to you. A click here targets him.")
   note:SetAlpha(1)
   note:Show()
   PlaySound(boss and "MapPing" or "RaidWarning")
 end
+
+Spotter.Show = Show
 
 function Spotter.Note()
   return note
@@ -197,6 +203,8 @@ local function Prepare(names)
     key:SetAttribute("macrotext", text)
   end
 end
+
+Spotter.Prepare = Prepare
 
 -- /bull scan Hogger: on the list, or off it again. Without a name it says who's on it.
 function Spotter.Command(name)
@@ -259,7 +267,7 @@ local function Look()
   round = round + 1
 
   if round % 8 == 1 then
-    Prepare(bosses)
+    Prepare(bosses[1] and bosses or BN.Rares.Keys())
   end
 
   for _, name in ipairs(bosses) do

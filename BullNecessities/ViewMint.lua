@@ -13,7 +13,7 @@ local ORANGE = UI.EMBER
 -- its columns: { the place of its right end, how wide, the words above it, what they mean }
 local COLUMNS = {
   { 66, 58, "Prestige", "From how many to how many." },
-  { 150, 80, "Ashes", "So many Soul Ashes have to be in your skill tree. After the prestige all of them are gone, and they don't turn into anything." },
+  { 150, 80, "Ashes", "So many Soul Ashes have to be banked, by offerings or at the end of your runs. Spent ones count, too. After the prestige all of them are gone, and they don't turn into anything." },
   { 226, 72, "Shards for 1", "So many Soul Shards make one Soul Essence. It's 50 more each time, and 375 from the eighth prestige on." },
   { 312, 82, "Shards, most", "More than that a prestige doesn't take. The rest stays in your bank. From the 16th one on there's no limit." },
   { 398, 82, "Essence, most", "What it gives when you have that many shards." },
@@ -54,7 +54,7 @@ local function Explain(row)
   local ashes, shards, least = Mint.Until(row.to)
   local steps = row.to - Mint.Done()
 
-  list[1] = BN.Speak("It takes %s Soul Ashes in your skill tree, and all of them are gone after it.", BN.Number(row.gate))
+  list[1] = BN.Speak("It takes %s Soul Ashes that you've banked, spent or not, and all of them are gone after it.", BN.Number(row.gate))
 
   if row.limit then
     list[2] = BN.Speak("%s shards make one Soul Essence. It takes %s at most, for %s Soul Essence, and the rest stays in your bank.", BN.Number(row.rate), BN.Number(row.limit), BN.Number(row.most))

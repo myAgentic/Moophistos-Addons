@@ -50,6 +50,8 @@ local SELF = { {
   { "aimhow", "It takes the nearest one", "Moophisto's way is with every attack: your key gives your target up and takes the nearest enemy in front of you. Hold Alt, or have a living enemy as your focus, and your target stays. Interrupts, taunts, "
     .. "charges, dispels and crowd control never change it, and neither do rogues and cats, because of their combo points.", drop = function() return BN.Aim.HOW end, set = function(how) BN.Aim.SetHow(how) end, under = true },
   { "scanwhere", "Boss scan", "A note comes up when a boss is within 30 yards, once for each of them, and a click on it targets him. There's a key for that, too, in the game's key bindings.", drop = function() return BN.Aim.SCAN end },
+  { "rarescan", "Tell me when a rare creature is close", "Out in the world: a sound, a line in the chat and a small note, and a click on that targets it. The key for bosses does that, too. /bull rare does the same as this tick, and /bull rare list says who lives around you.",
+    function(on) BN.Rares.Set(on) end },
   { "travel", "Teleport to the Spirit Healer when a contract is done", "Out of the finder's dungeon, too. You have two seconds for a No, or more with the slider below, and it waits while you walk, loot or fight." },
   { "home" },
   { "take", "Take the best contract at the Spirit Healer", "One at a time, the one that you've chosen on the page or the one with the highest bonus. As soon as the healer's window opens." },
@@ -88,6 +90,7 @@ local TOMES = { {
     .. "then with what most players of your class keep, and when you have none of those with the best of the rest. It asks before it unlocks anything that you've locked yourself." },
   { "affixpop", "Popup \"Unknown affix\" only for rank V", "Ebonhold's own popup comes for every affix that you haven't learned, whenever you pick up a piece of gear with one. With the tick it only comes for rank V. The lower ranks aren't worth taking your gear apart for." },
   { "tree", "Buy the next steps of my skill tree for me", "It says what it buys five seconds before, with a No. What's bought can never be taken back.", function(on) BN.Tree.Switch(on) end, function() return BN.Tree.Buys() end },
+  { "regrow", "Fill my skill tree when I'm back at level 1", BN.Regrow.TIP, function(on) BN.Regrow.Switch(on) end, function() return BN.Regrow.On() end },
 } }
 local LOOK = { {
   "The pointer",
@@ -97,6 +100,8 @@ local LOOK = { {
   { "small", "Small: Moophisto, task and one button", nil, function() BN.LayoutPointer() end },
   { "cheer", "Thumbs up when something is done", "When a quest is complete, when a stretch of the way is done, when the bonus of your contracts grows, or with a new level. With an arrow it's a green tick." },
   { "sound", "A sound when he goes on to the next place" },
+  { "onward", "On to the next creatures", "On every way that leads to creatures: Moo's Routes, Moovelong, Moo's Farm. Once you've been at a place for so long he leads you to the next one by himself, a bit sooner when nothing is left to fight there, and never in "
+    .. "the middle of a fight. /bull next goes on at once.", drop = function() return BN.Rounds.CHOICES end },
   { "dustask", "Popup when there's gear to disenchant", "After a fight a small popup at the pointer asks for a click that disenchants the next piece. Without the tick it never comes, and the gear waits in the Toolbelt under Vendor, on the list \"Disenchant\"." },
   { "scale", "Size", low = 60, high = 160, step = 10, look = "%d%%" },
 }, {

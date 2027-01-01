@@ -225,6 +225,8 @@ local MORE = {
   { "nodes", "Herbs, ore, chests and pools", "What's around you, when the next one is due, and Moophisto leads you from one to the next." },
   { "moomog", "Moomog", "The looks of your gear, with a mirror." },
   { "picker", "Echo picker", "A small window: takes Echoes for you or shows the best one, says what's missing, and hunts for it with orbs." },
+  { "lasso", "Echo Lasso", "Are you after one single Echo? It's caught as soon as it comes up, or orbs hunt for exactly that one.", moo = 3, extra =
+    "lasso hunt hunting echo echoes one single specific certain rope catch orbs orb lost memories reroll rerolls" },
   { "myown", "Make your own build", "You pick every Echo yourself, each card tells you about itself, and what you take is written down." },
   { "echoes", "My Echoes", "What you have, what your build still lacks, and all that there are." },
   { "anvil", "Affix forge", "Put affixes on your gear, or learn new ones." },
@@ -241,12 +243,16 @@ end
 
 BN.MOREWINDOWS = MORE
 
+local TOMES = { picker = true, myown = true, lasso = true }    -- these are no pages, and belong to By the Tomes
+
 -- opens one of them
 function Modules.Window(name)
   if name == "picker" then
     BN.Picker.Open(true)
   elseif name == "myown" then
     BN.MyOwn.Open(true)
+  elseif name == "lasso" then
+    BN.ShowLasso()
   elseif name == "bag" then
     BN.Call(Panel().Window, name, true)
   else
@@ -260,7 +266,7 @@ function Modules.Dots(parent, x, y, size)
     local list = {}
 
     for _, one in ipairs(MORE) do
-      list[#list + 1] = (one.panel and Panel() or not one.panel and ((one[1] == "picker" or one[1] == "myown") and BN.Switch.On("tomes") or BN.HasPage(one[1]))) and not BN.School.HoldsWindow(one[1]) and one or nil
+      list[#list + 1] = (one.panel and Panel() or not one.panel and (TOMES[one[1]] and BN.Switch.On("tomes") or BN.HasPage(one[1]))) and not BN.School.HoldsWindow(one[1]) and one or nil
     end
 
     -- whoever doesn't want to be taught has no tab for it
@@ -416,7 +422,7 @@ end
 local function Build()
   -- at the upper edge of the screen, where neither the window nor the pointer is
   bar = UI.Strip({ name = "BullNecessitiesModules", place = "modules", old = 48 + (#BN.AllPages() + 1) * (SIZE + GAP), top = 4, size = SIZE, way = "modway", fold = "modfold", art = "Icon", wide = 19,
-    short = "BN", title = BN.TITLE, words = "A tab for every module. Drag the bar here. Click: closes all windows, and opens them again.", click = function() BN.Toggle() end, hide = function()
+    short = "BN", title = BN.TITLE, words = "A tab for every module. Drag the bar by any part of it. Click: closes all windows, and opens them again.", click = function() BN.Toggle() end, hide = function()
     Modules.Set(false)
     BN.Say("The bar with the modules is hidden. /bull modules brings it back, or the settings.")
   end, more = function()

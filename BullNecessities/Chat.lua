@@ -30,6 +30,7 @@ local GROUPS = {
   { "#party", "Party", "PARTY", { "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER" } },
   { "#raid", "Raid", "RAID", { "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RAID_WARNING" } },
   { "#battle", "Battleground", "BATTLEGROUND", { "CHAT_MSG_BATTLEGROUND", "CHAT_MSG_BATTLEGROUND_LEADER" } },
+  { "#herd", "The Herd", "CHANNEL", {} },
   { "#world", "World", "CHANNEL", {}, quiet = true },
 }
 -- these two only show, nobody can write there
@@ -37,7 +38,8 @@ local MAIN = { "#main", "Main", nil, {}, quiet = true }
 local GAME = { "#game", "Game", nil, {}, quiet = true }
 local ABOUT = { ["#main"] = "All in one: whispers, what's said around you, your guild, your group and the world chat. Trade and other channels only have their own tabs, and so does what the game says, as long as you want that.",
   ["#say"] = "What's said, yelled and done around you.", ["#guild"] = "Your guild.", ["#officer"] = "The officers of your guild.", ["#party"] = "Your party.", ["#raid"] = "Your raid.",
-  ["#battle"] = "Everybody on your side of the battleground.", ["#world"] = "The world chat of the server.", ["#game"] =
+  ["#battle"] = "Everybody on your side of the battleground.", ["#world"] = "The world chat of the server.",
+  ["#herd"] = "Everybody on this server who has Bull Necessities by Moophisto, and nobody else. Questions, groups, or just a moo.", ["#game"] =
   "What the game says: loot, experience, messages of the server and of addons, Moophisto's too. A tick under Choices brings that into Main as well." }
 local KIND = { CHAT_MSG_YELL = "yell", CHAT_MSG_EMOTE = "emote", CHAT_MSG_TEXT_EMOTE = "sentence" }
 -- what has a talk of its own doesn't show up in "Game" as well
@@ -108,7 +110,7 @@ end
 
 -- is it a channel, whose name is the game's and stays as it is?
 function Chat.IsChannel(key)
-  return group[key] ~= nil and group[key][3] == "CHANNEL" and key ~= "#world"
+  return group[key] ~= nil and group[key][3] == "CHANNEL" and key ~= "#world" and key ~= "#herd"
 end
 
 -- You've just asked for something with a command, so the answer comes to where you are, also when the lines of the game stay in their own tab
@@ -124,7 +126,7 @@ function Chat.InMain(key)
     return BN.opt.chatgame or GetTime() - askedAt < REPLY
   end
 
-  return not Chat.IsGroup(key) or group[key] ~= nil and group[key][3] ~= "CHANNEL" and key ~= "#main"
+  return not Chat.IsGroup(key) or key == "#herd" or group[key] ~= nil and group[key][3] ~= "CHANNEL" and key ~= "#main"
 end
 
 -- The ticks for that. Without it, what "Main" already has from there goes, too, but not what you've said there yourself.
@@ -162,7 +164,7 @@ function Chat.Kind(key)
   if not one then
     return "WHISPER"
   elseif one[3] == "CHANNEL" then
-    return "CHANNEL" .. (key == "#world" and Chat.World() or key ~= "#world" and Chat.Number(key) or 1)
+    return "CHANNEL" .. (key == "#world" and Chat.World() or key == "#herd" and BN.HerdChat.Number() or Chat.IsChannel(key) and Chat.Number(key) or 1)
   end
 
   return one[3] or "SYSTEM"
@@ -284,6 +286,8 @@ local function Here(key)
     return select(2, IsInInstance()) == "pvp"
   elseif key == "#world" then
     return Chat.World() ~= nil
+  elseif key == "#herd" then
+    return BN.HerdChat.Number() ~= nil
   end
 
   return Chat.Number(key) ~= nil
@@ -347,7 +351,7 @@ local function Channels()
     local base = Base(name)
     local key = "#c:" .. lower(base)
 
-    if not one.hidden and not match(lower(name), "^world%-?%a?%a?$") and (number <= 2 and servers[base] or spoken[key]) then
+    if not one.hidden and lower(name) ~= BN.HerdChat.ROOM and not match(lower(name), "^world%-?%a?%a?$") and (number <= 2 and servers[base] or spoken[key]) then
       group[key] = group[key] or { key, base, "CHANNEL", {}, quiet = true }
       found[#found + 1] = group[key]
     end
@@ -371,10 +375,12 @@ end
 function Chat.Numbered(number)
   if Chat.World() == number then
     return "#world"
+  elseif BN.HerdChat.Number() == number then
+    return "#herd"
   end
 
   for key, one in pairs(group) do
-    if one[3] == "CHANNEL" and key ~= "#world" and Chat.Number(key) == number then
+    if Chat.IsChannel(key) and Chat.Number(key) == number then
       return key
     end
   end
@@ -630,6 +636,8 @@ local function Way(key)
     return false, "Nobody can write there. It only shows what the game says."
   elseif key == "#world" then
     return Chat.World() or false, "You aren't in the world chat."
+  elseif key == "#herd" then
+    return BN.HerdChat.Number() or false, "You aren't in The Herd right now."
   elseif one and one[3] == "CHANNEL" then
     return Chat.Number(key) or false, "You aren't in this channel any more."
   elseif not Chat.Writes(key) then
@@ -880,10 +888,10 @@ end
 BN.On("CHAT_MSG_CHANNEL", function(...)
   local text, name, _, _, _, _, _, _, channel, _, _, guid = ...
 
-  if BN.Does("chat") and BN.opt.chatgroups and type(channel) == "string" and channel ~= "" and name and name ~= "" and text then
-    local world = match(lower(channel), "^world%-?%a?%a?$")
+  if BN.Does("chat") and BN.opt.chatgroups and type(channel) == "string" and channel ~= "" and type(name) == "string" and name ~= "" and type(text) == "string" and #text <= 1000 then
+    local world, ours = match(lower(channel), "^world%-?%a?%a?$"), lower(channel) == BN.HerdChat.ROOM
 
-    text = (world or Visible(channel)) and Sift("CHAT_MSG_CHANNEL", ...)
+    text = (world or ours or Visible(channel)) and Sift("CHAT_MSG_CHANNEL", ...)
 
     if not text then
       return
@@ -893,6 +901,8 @@ BN.On("CHAT_MSG_CHANNEL", function(...)
 
     if world then
       WriteGroup("#world", name, text, ClassOf(guid))
+    elseif ours then
+      WriteGroup("#herd", name, text, ClassOf(guid))
     else
       local base = Base(channel)
       local key = "#c:" .. lower(base)

@@ -399,11 +399,18 @@ function Echoes.Worth(id, build)
   return (Extra(group and Echoes.Echo(group), id, Echoes.Quality(id), build))
 end
 
--- Judges one card. Returns its points, why, and whether the build wants it.
+local ROPE = 1000000                     -- points for what you've lassoed: more than for anything else
+
+-- Judges one card. Returns its points, why, whether the build wants it, whether it's on the never list, whether you can't have more of it, and whether it's on the rope.
 local function Judge(card, build, mine)
   local group = Echoes.Group(card.spellId)
   local echo = group and Echoes.Echo(group)
   local quality = card.quality or 0
+
+  -- that comes before everything else, see Lasso.lua
+  if echo and BN.Lasso.Wants(group, quality, mine) and (mine[group] and mine[group].ids[card.spellId] or 0) < echo.stacks then
+    return ROPE + quality, "you've lassoed it", true, nil, nil, true
+  end
 
   for _, never in ipairs(build.never) do
     if never == group then
@@ -454,6 +461,8 @@ local function Prey(judged, mine, hunt, any)
 
     if No("take", one.card) then
       points = nil
+    elseif hunt.rope then
+      points = (one.rope or any and one.wanted) and one.points or nil
     elseif group == hunt.group then
       points = quality > hunt.quality and 1000000 + quality or nil
     elseif any and one.wanted and (quality > hunt.quality or not mine[group]) then
@@ -468,6 +477,42 @@ local function Prey(judged, mine, hunt, any)
   return best
 end
 
+-- And another Echo of the build in a better quality than the poorest stack of it that you have, although there are enough of them. Taking that costs nothing: the poor stack goes for the orb that another roll would
+-- have cost, and the drawing goes on. Returns the card and that stack. (A player's report: with 28 white stacks of one Echo a blue one of it was rolled away while it drew for another.)
+-- It's the same with what's on the rope: then one goes that you can do without.
+local function Trade(judged, mine, hunt, build)
+  local best, goes, most
+
+  for _, one in ipairs(hunt.rope and {} or judged) do
+    local spare = one.rope and not No("take", one.card) and BN.Lasso.Goes(1)[1]
+
+    if spare and spare.id ~= hunt.id then
+      return one, { id = spare.id, group = spare.group, name = spare.name, quality = spare.quality, got = Echoes.Color(GetSpellInfo(one.card.spellId) or "?", one.card.quality or 0) }
+    end
+  end
+
+  for _, one in ipairs(judged) do
+    local id = one.card.spellId
+    local group = Echoes.Group(id)
+    local place = group and group ~= hunt.group and BN.HasEcho(build, group)
+    local echo, have, quality = place and Echoes.Echo(group), mine[group or 0], one.card.quality or Echoes.Quality(id)
+
+    if place and echo and have and not one.never and not No("take", one.card) and (have.ids[id] or 0) < echo.stacks then
+      for old in pairs(have.ids) do
+        local low = Echoes.Quality(old)
+        -- the biggest step up, and then the order of the build
+        local worth = (quality - low) * 1000 - place
+
+        if low < quality and Echoes.Free(have, old) > 0 and (not most or worth > most) then
+          best, most, goes = one, worth, { id = old, group = group, name = echo.name, quality = low, got = Echoes.Color(echo.name, quality) }
+        end
+      end
+    end
+  end
+
+  return best, goes
+end
+
 -- the best card on the table that your build wants, or nil. While orbs draw for a better one it's that one.
 function Echoes.Lucky(cards, build)
   local mine, best, most = Echoes.Mine(), nil, nil
@@ -477,12 +522,12 @@ function Echoes.Lucky(cards, build)
     local judged = {}
 
     for index, card in ipairs(cards) do
-      local points, _, wanted = Judge(card, build, mine)
+      local points, _, wanted, never, _, rope = Judge(card, build, mine)
 
-      judged[index] = { card = card, points = points, wanted = wanted }
+      judged[index] = { card = card, points = points, wanted = wanted, never = never, rope = rope }
     end
 
-    best = Prey(judged, mine, hunt, hunt.any)
+    best = Prey(judged, mine, hunt, hunt.any) or (Trade(judged, mine, hunt, build))
 
     return best and best.card
   end
@@ -688,6 +733,10 @@ end
 local function MoreToCome(build, mine)
   local level = UnitLevel("player")
 
+  if BN.Lasso.Open(mine)[1] then
+    return true
+  end
+
   for _, wish in ipairs(build.echoes) do
     local echo = Echoes.Echo(wish.g, build.class)
 
@@ -760,8 +809,8 @@ local function Specialize(cards, build, mine)
 end
 
 -- What to do with a choice: { act = "take", "reroll", "banish", "freeze", "orb", "draw" or "ask", index, card, why, yours, wanted, slow }. yours: it's never done for you,
--- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list. slow: there's more time for a No.
-function Echoes.Decide(cards, build)
+-- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list. slow: there's more time for a No. only: all but what's on the rope is yours.
+function Echoes.Decide(cards, build, only)
   local mine = Now()
   local best, second, memory
   local spec = BN.Part("Perks", "currentSpecDraw")
@@ -773,19 +822,19 @@ function Echoes.Decide(cards, build)
 
   -- With a souvenir on top of them the cards for the specialization don't lie on the table yet. So that one is decided first, like any other.
   if type(spec) == "table" and spec.chosen == 0 and (BN.opt.special or not souvenir) then
-    return Specialize(cards, build, mine)
+    return only and { act = "ask", why = "it decides your specialization", yours = true } or Specialize(cards, build, mine)
   end
 
   local judged = {}
 
   for index, card in ipairs(cards) do
-    local points, why, wanted, never, full = Judge(card, build, mine)
+    local points, why, wanted, never, full, rope = Judge(card, build, mine)
 
     if No("take", card) then
-      points, wanted = points - 50000, false
+      points, wanted, rope = min(points, ROPE / 2) - ROPE, false, nil
     end
 
-    local one = { index = index, card = card, points = points, why = why, wanted = wanted, never = never, full = full, listed = BN.HasEcho(build, Echoes.Group(card.spellId)) ~= nil }
+    local one = { index = index, card = card, points = points, why = why, wanted = wanted, never = never, full = full, rope = rope, listed = BN.HasEcho(build, Echoes.Group(card.spellId)) ~= nil }
 
     judged[index] = one
 
@@ -802,6 +851,10 @@ function Echoes.Decide(cards, build)
 
   if not best then
     return { act = "ask", why = "there's nothing to choose from", yours = true }
+  end
+
+  if only then
+    return best.rope and { act = "take", index = best.index, card = best.card, why = best.why, wanted = true, all = judged } or { act = "ask", why = "none of them is on your rope", yours = true, all = judged }
   end
 
   local missing = MoreToCome(build, mine)
@@ -821,27 +874,39 @@ function Echoes.Decide(cards, build)
 
   local orb = OrbOffer()
   local rerolls, banishes, freezes = Echoes.Tools()
-  local hunt = orb and BN.Swap.Hunted()
+  local hunt = BN.Swap.Hunted()
 
-  -- Orbs draw for a better one of your Echoes, and as long as they last nothing else is taken
+  -- Orbs draw for a better one of your Echoes. As long as they last nothing else is taken, unless it makes another one of the build better for the same orb.
   if hunt then
     local prey = Prey(judged, mine, hunt, hunt.any)
+    local trade, goes = Trade(judged, mine, hunt, build)
 
-    if not prey and BN.Swap.Again() and not No("orb") and BN.Call(BN.Part("OrbService", "CanRerollOffer")) then
-      return { act = "orb", why = BN.Speak("no better %s yet, %d of %d orbs", hunt.name, hunt.used, hunt.most), all = judged }
+    if not prey and BN.Swap.Again() and trade then
+      return { act = "take", index = trade.index, card = trade.card, why = trade.rope and trade.why or "better than one that you have, and that one goes for it", wanted = true, goes = goes, all = judged }
+    elseif not prey and BN.Swap.Again() and not No("orb") then
+      if BN.Call(BN.Part("OrbService", "CanRerollOffer")) then
+        return { act = "orb", why = BN.Speak(hunt.rope and "%s hasn't come yet, %d of %d orbs" or "no better %s yet, %d of %d orbs", hunt.name, hunt.used, hunt.most), all = judged }
+      elseif BN.Swap.Unsure() then
+        -- Ebonhold's count of what orbs have paid for can be behind for a moment, so it asks once more instead of taking just anything
+        return { act = "wait", why = "One moment", all = judged }
+      end
     end
 
     -- That was the last one. Then it's something better for the build, or the same one once more, or else what any other choice would take.
     prey = prey or Prey(judged, mine, hunt, true)
 
     if prey then
-      return { act = "take", index = prey.index, card = prey.card, why = Echoes.Group(prey.card.spellId) == hunt.group and "that's a better one" or prey.why, wanted = true, all = judged }
+      return { act = "take", index = prey.index, card = prey.card, why = not prey.rope and Echoes.Group(prey.card.spellId) == hunt.group and "that's a better one" or prey.why, wanted = true, all = judged }
     end
 
     for _, one in ipairs(judged) do
       if Echoes.Group(one.card.spellId) == hunt.group and not No("take", one.card) then
-        return { act = "take", index = one.index, card = one.card, why = "no better one came, but you get it back", wanted = true, all = judged }
+        return { act = "take", index = one.index, card = one.card, why = hunt.rope and "nothing was caught, but you get it back" or "no better one came, but you get it back", wanted = true, all = judged }
       end
+    end
+
+    if trade then
+      return { act = "take", index = trade.index, card = trade.card, why = trade.rope and trade.why or "better than one that you have", wanted = true, all = judged }
     end
   end
 
@@ -1024,10 +1089,24 @@ local function Same(a, b)
   return a.act == b.act and a.index == b.index and (a.card and a.card.spellId) == (b.card and b.card.spellId)
 end
 
--- quick: there was no bar before it
-local function Do(plan, quick)
+-- Whose list decides: the build that you follow. Without one, or when you pick yourself, it's only what's on the rope, see Lasso.lua. Then the second one is true, and all the other choices stay yours.
+local function Guide()
+  local build = BN.Build()
+
+  if build and Auto() then
+    return build, false
+  elseif BN.Swap.On() or BN.Lasso.Takes() then
+    return build or BN.Lasso.Blank(), not BN.Swap.On()
+  end
+
+  return build, false
+end
+
+-- quick: there was no bar before it. only: see Guide.
+local function Do(plan, quick, only)
   local service, cards = BN.Part("PerkService") or {}, Echoes.Choice()
-  local fresh = BN.Build() and cards and Echoes.Decide(cards, BN.Build())
+  local build = Guide()
+  local fresh = build and cards and Echoes.Decide(cards, build, only)
 
   -- What you have may have come in after the choice. When that changes something it says so first.
   if not fresh or not Same(fresh, plan) then
@@ -1048,7 +1127,7 @@ local function Do(plan, quick)
     BN.Lives.mine = nil
 
     if did.key ~= tried then
-      BN.Swap.Took(plan.card, plan.wanted)
+      BN.Swap.Took(plan.card, plan.wanted, plan.goes)
       Remember(format("%s, %s", CardName(plan.card), plan.why), cards, plan.card)
 
       if quick and not BN.Swap.On() then
@@ -1108,9 +1187,9 @@ end
 
 -- is this choice made for you?
 local function Picks(cards)
-  local build = BN.Build()
+  local build, only = Guide()
 
-  return cards and build and Auto() and (picked or Face(cards) ~= refused) and not BN.Rival("echoes") and not Echoes.Decide(cards, build).yours or false
+  return cards and build and (Auto() or only) and (picked or Face(cards) ~= refused) and not BN.Rival("echoes") and not Echoes.Decide(cards, build, only).yours or false
 end
 
 local function PutAway(cards)
@@ -1240,7 +1319,8 @@ local function Can()
 end
 
 local function Work()
-  local cards, build = Echoes.Choice(), BN.Build()
+  local cards, build, only = Echoes.Choice(), Guide()
+  local on = build and (Auto() or only)
   local now, waits = cards and Face(cards) or nil, Waits()
 
   Catch()
@@ -1271,7 +1351,7 @@ local function Work()
       noes[key] = nil
     end
 
-    if cards and build then
+    if cards and build and not only then
       BN.Dice.Fell(cards, build, OrbOffer())
     end
 
@@ -1283,13 +1363,13 @@ local function Work()
 
   handled = cards
 
-  if not build or not Auto() then
+  if not on then
     BN.StopSoon("echo")
   end
 
   if away and away ~= now then
     away = nil
-  elseif away and (not build or not Auto() or now == refused or BN.Rival("echoes") or fails >= 2 * SILENT and not BN.opt.strip) then
+  elseif away and (not on or now == refused or BN.Rival("echoes") or fails >= 2 * SILENT and not BN.opt.strip) then
     BringBack()
   end
 
@@ -1308,11 +1388,11 @@ local function Work()
     BN.Changed()
   end
 
-  if not cards or not build or not Auto() or now == refused or waits or did or GetTime() < again or BN.HasSoon("echo") or GetTime() - stepped < GAP then
+  if not cards or not on or now == refused or waits or did or GetTime() < again or BN.HasSoon("echo") or GetTime() - stepped < GAP then
     return
   elseif BN.Rival("echoes") then
     -- the pointer asks which one stays. When it's hidden the chat has to say it.
-    if not yielded and not BN.opt.strip then
+    if not yielded and not only and not BN.opt.strip then
       yielded = true
       BN.Say("Another addon takes Echoes by itself, too, so I leave them to it. Switch it off there, or mine on the page By the Tomes.")
     end
@@ -1320,9 +1400,9 @@ local function Work()
     return
   end
 
-  local plan = Echoes.Decide(cards, build)
+  local plan = Echoes.Decide(cards, build, only)
 
-  if plan.act == "orb" and not BN.Swap.May() then
+  if plan.act == "wait" or plan.act == "orb" and not BN.Swap.May() then
     return
   end
 
@@ -1330,7 +1410,7 @@ local function Work()
     BringBack()
 
     -- the pointer says what's best. When it's hidden the chat says that it's your turn.
-    if told ~= now and not BN.opt.strip then
+    if told ~= now and not only and not BN.opt.strip then
       told = now
       BN.Say("This Echo is your choice: %s.", plan.why)
     end
@@ -1347,11 +1427,11 @@ local function Work()
 
   -- the same step once more doesn't ask again
   if tried == Key(plan.act, plan.card) and Can() then
-    return Do(plan)
+    return Do(plan, nil, only)
   elseif grace <= 0 and not BN.opt.ask and not UnitIsAFK("player") then
     -- At once, without a bar. When it can't be done right now it's tried again in a moment.
     if Can() then
-      Do(plan, true)
+      Do(plan, true, only)
     end
 
     return
@@ -1369,7 +1449,7 @@ local function Work()
 
   BN.Soon({ key = "echo", text = Words(WORDS, plan), why = BN.Tongue(plan.why) .. (icons[1] and ", " .. BN.Tongue("not") .. " " .. table.concat(icons, " ") or ""), spell = plan.card and
     plan.card.spellId, more = others[1] and BN.Tongue("Also offered") .. ": " .. table.concat(others, ", ") .. "." or nil, seconds = BN.Swap.On() and BN.Swap.QUICK or plan.slow and
-    max(THINK, grace) or grace, can = Can, run = function() Do(plan) end, stop = function()
+    max(THINK, grace) or grace, can = Can, run = function() Do(plan, nil, only) end, stop = function()
     Yours()
 
     if BN.Swap.On() then

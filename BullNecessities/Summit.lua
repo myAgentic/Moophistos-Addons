@@ -18,12 +18,12 @@ BN.Summit = Summit
 
 -- The slayer achievements: their number, and where many of that kind stand close together. redox: his own tip. The others are counted out of the open world's data, like the places of Moo's Farm.
 Summit.SLAYERS = {
-  { id = 30640, zone = 477, x = -2765, y = 8276, redox = true, where = "Around Oshu'gun in Nagrand" },
-  { id = 30642, zone = 467, x = 604, y = 5345, redox = true, where = "The Dead Mire in Zangarmarsh" },
-  { id = 30638, zone = 491, x = 155, y = -6148, where = "Seals on the coast of Howling Fjord" },
-  { id = 30639, zone = 141, x = -4379, y = -3315, where = "The Wyrmbog in Dustwallow Marsh" },
-  { id = 30641, zone = 491, x = 2000, y = -4530, where = "Living plants in Howling Fjord" },
-  { id = 30643, zone = 492, x = 7542, y = 1415, where = "Ghouls in Icecrown" },
+  { id = 30640, kind = 3, zone = 477, x = -2765, y = 8276, redox = true, where = "Around Oshu'gun in Nagrand" },
+  { id = 30642, kind = 5, zone = 467, x = 604, y = 5345, redox = true, where = "The Dead Mire in Zangarmarsh" },
+  { id = 30638, kind = 1, zone = 491, x = 155, y = -6148, where = "Seals on the coast of Howling Fjord" },
+  { id = 30639, kind = 2, zone = 141, x = -4379, y = -3315, where = "The Wyrmbog in Dustwallow Marsh" },
+  { id = 30641, kind = 4, zone = 491, x = 2000, y = -4530, where = "Living plants in Howling Fjord" },
+  { id = 30643, kind = 6, zone = 492, x = 7542, y = 1415, where = "Ghouls in Icecrown" },
   { id = 30644 },
 }
 
@@ -35,7 +35,7 @@ function Summit.Spot(one)
   local zone = one.zone and BN.ZONES[one.zone]
 
   -- they stand all over the place there, so he doesn't point at its middle any more when you're in it
-  return zone and one.x and { map = zone.map, x = one.x, y = one.y, zone = zone, reach = 80, around = true } or nil
+  return zone and one.x and { map = zone.map, x = one.x, y = one.y, zone = zone, reach = 80, around = true, how = "crowd", kind = one.kind } or nil
 end
 
 -- 1. The Endless steps open when your account has earned so many Soul Ashes in all: earned, needed. nil when nobody knows yet.

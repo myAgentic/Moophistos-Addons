@@ -164,10 +164,75 @@ function Quick.Accept()
   end
 end
 
-local function Prestige()
-  if Can() and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") and not Quick.Before() then
-    BN.Call(BN.Part("PrestigeService", "DoPrestige"))
+-- Back at level 1 after a death: shall it be a prestige now? A small window asks that, see ViewQuick.lua. It comes when it's really possible, and that can take a while, because the server counts what the last run has
+-- brought first. (Moophisto, December 31, 2026.) So the server gets asked for it every few seconds until then.
+local EVERY, YOUNG = 4, 10              -- seconds between two of those, and from this level on nobody waits for it any more
+local SURE = 7                          -- so many seconds after the last ashes have come it's clear whether there's a prestige
+local askedAt = -99
+
+-- does it begin by itself?
+local function ByItself()
+  return Quick.On() and BN.opt.quickprestige and (quiet.prestige or 0) < GetTime() and not Quick.Before()
+end
+
+-- What the skill tree has to wait for, see Regrow.lua: a prestige takes everything that isn't lasting, so there's nothing to rebuild before it. since: when the last ashes have come.
+function Quick.Holds(since)
+  if not Quick.Allowed() or not BN.me.quickback or not BN.opt.quickask and not ByItself() then
+    return false
   end
+
+  return Can() or GetTime() - since < SURE
+end
+
+-- What isn't spent goes into what stays first, and then it's done.
+function Quick.Now()
+  BN.Regrow.Before(function()
+    if Can() and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") then
+      BN.me.quickback = nil
+      BN.Call(BN.Part("PrestigeService", "DoPrestige"))
+    end
+
+    BN.Changed()
+  end)
+end
+
+-- not in this life any more
+function Quick.NotNow()
+  BN.me.quickback = nil
+  BN.Changed()
+end
+
+-- once a second, also when the quick prestige isn't on
+local function Back()
+  local level, was = UnitLevel("player") or 0, BN.me.quicklast
+
+  if level < 1 then
+    return
+  end
+
+  BN.me.quicklast = level
+
+  if was and level < was then
+    BN.me.quickback = true
+    askedAt = -99
+  elseif level >= YOUNG then
+    BN.me.quickback = nil
+  end
+
+  local waits = BN.me.quickback and (BN.opt.quickask or BN.opt.quickprestige) and not UnitIsDeadOrGhost("player") and not UnitAffectingCombat("player")
+  local ready = waits and Can()
+
+  if waits then
+    BN.Tree.Wake()
+  end
+
+  if waits and not ready and GetTime() - askedAt >= EVERY then
+    askedAt = GetTime()
+    BN.Call(BN.Part("PrestigeService", "RequestPrestigeData"))
+  end
+
+  -- when it goes by itself, the bar with the ten seconds is enough. And it can only say what comes before it when the tree can be read.
+  Quick.Window(ready and BN.opt.quickask and not BN.Tree.Waking() and not ByItself() and not BN.Regrow.Busy())
 end
 
 -- what the click on the skill does. Nothing during a fight, the skill doesn't work there.
@@ -242,9 +307,13 @@ local function Look()
   local step = Quick.Step()
   local calm = not dead and not UnitAffectingCombat("player") and not IsInInstance()
 
-  if step == "prestige" and calm and BN.opt.quickprestige and (quiet.prestige or 0) < now then
+  if step == "prestige" and calm and BN.opt.quickprestige and (quiet.prestige or 0) < now and not BN.Regrow.Busy() then
     if not BN.HasSoon("quickprestige") then
-      BN.Soon({ key = "quickprestige", seconds = PRESTIGE, text = "Prestige", why = "all ashes and the skill tree of all your characters go", run = Prestige, stop = No("prestige") })
+      BN.Soon({ key = "quickprestige", seconds = PRESTIGE, text = "Prestige", why = "all ashes and the skill tree of all your characters go", run = Quick.Now, stop = function()
+        -- that's a no for this life, so the skill tree can be rebuilt, and nothing asks once more
+        No("prestige")()
+        Quick.NotNow()
+      end })
     end
   else
     BN.StopSoon("quickprestige")
@@ -259,7 +328,7 @@ local function Look()
   end
 end
 
--- The show: whoever ends a run, he draws his sword, and a bamboo pole pays for it. See ViewQuick.lua.
+-- The show: whoever ends a run, he draws his sword. Either he swings it so hard that he ends up flat on his face, or a bamboo pole pays for it. See ViewQuick.lua.
 
 local function IsIt(name)
   return type(name) == "string" and find(lower(name), SKILL) ~= nil
@@ -270,16 +339,22 @@ BN.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, name)
     local all = (BN.me.quickpaid or 0) + (Quick.Brings())
 
     cast = GetTime()
-    Quick.Cut(BN.name, UnitLevel("player"), all > 0 and format("It has brought %s ashes", BN.Short(all)) or nil)
+    Quick.Play(BN.name, UnitLevel("player"), all > 0 and format("It has brought %s ashes", BN.Short(all)) or nil)
   end
 end)
 
 BN.Log(function(_, _, source, name, _, _, _, _, _, spell)
   if IsIt(spell) and source ~= UnitGUID("player") and Quick.Allowed() and BN.opt.quickothers then
-    Quick.Cut(name, name and UnitLevel(name) or 0)
+    Quick.Play(name, name and UnitLevel(name) or 0)
   end
 end, "SPELL_CAST_SUCCESS")
 
 BN.Start(function()
-  BN.Every(1, Look)
+  BN.Every(1, function()
+    if Quick.Allowed() then
+      BN.Safe(Back)
+    end
+
+    Look()
+  end)
 end)

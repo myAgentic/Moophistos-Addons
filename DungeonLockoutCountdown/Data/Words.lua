@@ -140,6 +140,7 @@ Everything	Tout	Alles	Todo
 Close	Fermer	Schließen	Cerrar
 Clear	Vider	Leeren	Vaciar
 Copy	Copier	Kopieren	Copiar
+Rare	Rare	Selten	Raro
 Healer	Soigneur	Heiler	Sanador
 Hide	Cacher	Verstecken	Ocultar
 Done	Fait	Fertig	Hecho
@@ -263,6 +264,7 @@ here	ici	hier	aquí
 for %s	pour %s	für %s	por %s
 skip	passé	übersprungen	saltado
 prestige	prestige	Prestige	prestigio
+rare	rare	selten	raro
 common	commun	gewöhnlich	común
 Northrend	Norfendre	Nordend	Rasganorte
 it's in	mise	drin	puesto
@@ -318,6 +320,7 @@ in the game	dans le jeu	im Spiel	en el juego
 Take it back	Le reprendre	Zurücknehmen	Retirarlo
 any boss	n'importe quel boss	jeder Boss	cualquier jefe
 One more	Une de plus	Noch eins	Uno más
+on to the next one	au suivant	weiter zum nächsten	a por la siguiente
 Another one	Un autre	Ein anderer	Otra
 tome is	tome est	Tome ist	tomo está
 tomes are	tomes sont	Tomes sind	tomos están
@@ -1430,4 +1433,7 @@ New versions are out	De nouvelles versions sont sorties	Neue Versionen sind da	H
 A new version is out	Une nouvelle version est sortie	Eine neue Version ist da	Ha salido una versión nueva
 EbonForge updates it with one click.	EbonForge la met à jour en un clic.	EbonForge aktualisiert sie mit einem Klick.	EbonForge la actualiza con un clic.
 Click: the link. Right-click: put this away until the next version. Drag: move it.	Clic : le lien. Clic droit : ranger ceci jusqu'à la prochaine version. Glisser : déplacer.	Klick: der Link. Rechtsklick: weg damit bis zur nächsten Version. Ziehen: verschieben.	Clic: el enlace. Clic derecho: guardar esto hasta la próxima versión. Arrastrar: mover.
+The Herd	The Herd	The Herd	The Herd
+on the rope	sur la corde	an der Leine	en la cuerda
+Without	Sans	Ohne	Sin él
 ]]

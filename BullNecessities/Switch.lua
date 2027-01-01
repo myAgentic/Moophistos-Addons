@@ -16,11 +16,12 @@ local OF = {
   ownquests = "mooquest", ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",
   ownash = "tree", ownprestige = "tree",
   autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt", ownboard = "belt",
-  portaltrip = "portal", portalmap = "portal", nodes = "farm", nodemap = "farm", nodemini = "farm", trackturns = "farm",
+  portaltrip = "portal", portalbar = "portal", portalmap = "portal", nodes = "farm", nodemap = "farm", nodemini = "farm", trackturns = "farm",
   chat = "chat",
   casinooffer = "casino", casinosound = "casino",
   petalong = "stable", ownstable = "stable",
   elvframes = "elv", mooalone = "mooui", feed = "meter", feedgot = "meter", feedheals = "meter", feednames = "meter",
+  meteralone = "meter",
 }
 
 -- And these need another tick. A player's report: he had switched the first one for the call board off, which only counted for routes, and still got contracts for dungeons. Now that one is the main switch:
@@ -42,7 +43,7 @@ Switch.WINDOWS = {
   { "moomog", "Looks of your gear", "Ebonhold's", "ownmog", "looks", tip = "Moomog, or Ebonhold's page for transmogrification." },
   { "anvil", "Affix forge", "Ebonhold's", "ownanvil", "anvil", tip = "A piece, an affix, one click. Or Ebonhold's window for the Enchanted Anvil." },
   { "board", "Call board", "Ebonhold's", "ownboard", "board", tip = "All contracts in one list with a button for each, or Ebonhold's window." },
-  { "mooquest", "List of objectives", "Ebonhold's", "ownquests", new = true, tip = "What's to do, at the right of your screen: contracts, bosses, quests, with how far they are and what they pay. Or Ebonhold's list." },
+  { "mooquest", "List of objectives", "Ebonhold's", "ownquests", tip = "What's to do, at the right of your screen: contracts, bosses, quests, with how far they are and what they pay. Or Ebonhold's list." },
   { "belt", "Rules for vendor and loot", "Ebonhold's", "belt", "rules", tip = "What the Toolbelt's button at the bottom of the screen opens: the page Toolbelt, or Ebonhold's two windows." },
   { "vendor", "Vendors", "The game's", "ownvendor", "vendor", tip = "Everything in one list with a search, or the game's window for vendors." },
   { "friends", "Friends and guild", "The game's", "ownfriends", "friends", tip = "What each of them plays, or the game's window." },
@@ -110,6 +111,15 @@ local function Loads(name, on)
   return there ~= nil and reason ~= "MISSING" and (on and true or false) ~= (IsAddOnLoaded(folder) and true or false)
 end
 
+Switch.Loads = Loads
+
+-- Can the game have it at all? Those that are addons of their own can be missing, and so can ElvUI.
+function Switch.There(name)
+  local folder = FOLDERS[PART[name] or name] or name == "elv" and "ElvUI"
+
+  return not folder or GetAddOnInfo(folder) ~= nil and select(6, GetAddOnInfo(folder)) ~= "MISSING"
+end
+
 -- the game's own switch for it. It has one for each character, so this only does the one that you play, see below.
 local function Turn(name, on)
   if on then
@@ -131,6 +141,11 @@ function Switch.Set(name, on)
   end
 
   Off()[name] = not on or nil
+
+  -- whoever switches one on wants to see it, also when he learns it bit by bit
+  if on then
+    BN.School.Join(name)
+  end
 
   if FOLDERS[name] then
     Turn(name, on)
@@ -240,7 +255,7 @@ function Switch.All()
     if Switch.Has(one) then
       if Switch.Own(one) then
         mine = mine + 1
-      elseif not one.new then
+      else
         theirs = theirs + 1
       end
     end

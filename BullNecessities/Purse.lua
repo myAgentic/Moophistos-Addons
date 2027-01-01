@@ -204,6 +204,11 @@ end
 
 -- Where its upper left corner is, on the screen. It begins below the bar with the modules, at the right of Moophisto's horn.
 local function Seat()
+  -- it's at your mouse right now, and new numbers don't take it away from there
+  if UI.Moving(bar) then
+    return
+  end
+
   local at, k = BN.Place("purse"), MooSize.K(bar)
   local x = type(at) == "table" and tonumber(at[1]) or UIParent:GetWidth() / 2 - 120
   local y = type(at) == "table" and tonumber(at[2]) or UIParent:GetHeight() - 47
@@ -283,10 +288,12 @@ local function Build()
 
   local function Grab()
     GameTooltip:Hide()
+    bar.moving = true
     bar:StartMoving()
   end
 
   local function LetGo()
+    bar.moving = nil
     bar:StopMovingOrSizing()
 
     local left, _, _, top = MooSize.Rect(bar)
@@ -300,6 +307,11 @@ local function Build()
 
   bar:SetScript("OnDragStart", Grab)
   bar:SetScript("OnDragStop", LetGo)
+  bar:SetScript("OnHide", function(self)
+    if self.moving then
+      LetGo()
+    end
+  end)
   bar:SetScript("OnMouseUp", function(self, which)
     if which == "RightButton" then
       Menu(self)
@@ -332,9 +344,7 @@ local function Build()
     cell.icon:SetTexture((find(one[3], "\\", 1, true) and "" or ICONS) .. one[3])
     cell.words = UI.Line(cell, "GameFontHighlightSmall", ICON + 4, -2, 0)
     cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    cell:RegisterForDrag("LeftButton")
-    cell:SetScript("OnDragStart", Grab)
-    cell:SetScript("OnDragStop", LetGo)
+    UI.Hold(cell, bar)
     cell:SetScript("OnClick", function(self, which)
       GameTooltip:Hide()
 

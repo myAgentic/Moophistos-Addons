@@ -7,16 +7,18 @@
 
 local _, BN = ...
 
-local floor = math.floor
+local floor, max = math.floor, math.max
 local find, gsub, lower, match, sub = string.find, string.gsub, string.lower, string.match, string.sub
 
 local CHANNEL, TAG, WHO = lower(BN.OTHER), "EA1:", BN.OTHER
 local JOIN_AFTER = 45                   -- seconds after login. The game and our own channels come first.
 local TRIES, LATER = 3, 600             -- after so many tries it waits longer
+local LIMIT = 10                        -- the game's limit
 local ROOM, CROWDED = 6, 9              -- With more channels than the first number there's no room for this one, and from the second one on it's left again. The game allows ten, and wants some for itself.
 local PARTS, PATIENCE = 16, 30          -- how many parts a line can have, and how many seconds they may take
 local LONG = 800                        -- signs of a build at most
 local KEPT, OTHERS, OLD = 150, 40, 30   -- players of your class and of each other one, and days
+local LINE, WAITING = 600, 200           -- letters of one line with what the server puts in front, and so many half lines at once
 local SLOTS = 3                         -- builds that are kept of one player
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
@@ -24,7 +26,7 @@ local Ear = {}
 
 BN.Ear = Ear
 
-local halves = {}                       -- sender and number -> { at, parts, have, all }
+local halves, waits = {}, 0             -- sender and number -> { at, parts, have, all }, and how many there are
 local tries, tryAt = 0, 0
 local news = {}                         -- class -> goes up with everything that's new
 
@@ -114,14 +116,14 @@ function Ear.Builds(class)
 end
 
 local function Ours(channel, name)
-  return lower(name or "") == CHANNEL or gsub(lower(channel or ""), "^%d+%.%s*", "") == CHANNEL
+  return type(name) == "string" and lower(name) == CHANNEL or type(channel) == "string" and gsub(lower(channel), "^%d+%.%s*", "") == CHANNEL
 end
 
 -- a dot and an exclamation mark travel as two signs each
 local SIGNS = { ["!0"] = ".", ["!1"] = "!" }
 
 local function Hear(text, sender, _, channel, _, _, _, _, name)
-  if type(text) ~= "string" or not Ear.On() or not Ours(channel, name) or not sender or sender == "" or sender == BN.name then
+  if type(text) ~= "string" or #text > LINE or not Ear.On() or not Ours(channel, name) or not MooHerd:Somebody(sender) or sender == BN.name then
     return
   end
 
@@ -141,6 +143,12 @@ local function Hear(text, sender, _, channel, _, _, _, _, name)
     local one = halves[key]
 
     if not one or one.all ~= parts or GetTime() - one.at > PATIENCE then
+      -- somebody who begins one line after the other and never ends one doesn't fill the memory
+      if not one and waits >= WAITING then
+        return
+      end
+
+      waits = waits + (one and 0 or 1)
       one = { at = GetTime(), have = 0, all = parts, list = {} }
       halves[key] = one
     end
@@ -151,10 +159,10 @@ local function Hear(text, sender, _, channel, _, _, _, _, name)
       return
     end
 
-    halves[key], body = nil, table.concat(one.list)
+    halves[key], waits, body = nil, waits - 1, table.concat(one.list)
   end
 
-  run(sender, (gsub(body, "![01]", SIGNS)))
+  MooHerd:Hand(function() run(sender, (gsub(body, "![01]", SIGNS))) end, word, body, sender)
 end
 
 -- nothing of it shows in the chat
@@ -162,14 +170,18 @@ local function Filter(_, _, _, _, _, channel, _, _, _, _, name)
   return Ear.On() and Ours(channel, name)
 end
 
+-- how many channels you're in, without The Herd and the second room of the hidden one, which is only there for some weeks, and how many with them
 local function Channels()
-  local count = 0
+  local count, all = 0, 0
 
   for _, value in ipairs({ GetChannelList() }) do
-    count = count + (type(value) == "string" and 1 or 0)
+    if type(value) == "string" then
+      all = all + 1
+      count = count + (lower(value) ~= "theherd" and 1 or 0)
+    end
   end
 
-  return count
+  return count - max(0, #MooHerd:Rooms() - 1), all
 end
 
 -- Going in, and out again when it isn't wanted any more. Where that addon is, it does it all.
@@ -178,8 +190,11 @@ local function Work()
   local inside = index and index > 0
   local now = GetTime()
 
+  waits = 0
+
   for key, one in pairs(halves) do
     halves[key] = now - one.at <= PATIENCE and one or nil
+    waits = waits + (halves[key] and 1 or 0)
   end
 
   if not Ear.On() then
@@ -190,11 +205,13 @@ local function Work()
   elseif inside then
     tries = 0
 
-    if Channels() >= CROWDED and now >= tryAt then
+    local count, all = Channels()
+
+    if (count >= CROWDED or all >= LIMIT) and now >= tryAt then
       tryAt = now + LATER
       LeaveChannelByName(CHANNEL)
     end
-  elseif now >= tryAt and Channels() <= ROOM then
+  elseif now >= tryAt and Channels() <= ROOM and select(2, Channels()) < LIMIT - 1 then
     tries, tryAt = tries + 1, now + (tries < TRIES and 10 or LATER)
     JoinChannelByName(CHANNEL, nil, DEFAULT_CHAT_FRAME:GetID())
   end

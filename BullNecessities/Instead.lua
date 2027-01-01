@@ -530,9 +530,58 @@ BN.Start(function()
   end
 end)
 
+-- "/who" brings the list of this addon, with a bull for everybody who has it (Moophisto's wish, December 31, 2026). Whoever keeps the game's window has the bulls in there.
+local function Who()
+  local words = type(SlashCmdList) == "table" and SlashCmdList.WHO
+
+  if type(words) ~= "function" then
+    return
+  end
+
+  SlashCmdList.WHO = function(text, ...)
+    if folk or not BN.Does("ownfriends") or not BN.HasPage("friends") then
+      return words(text, ...)
+    end
+
+    text = strtrim(text or "")
+    BN.SearchPlayers(text ~= "" and text or BN.Call(_G.WhoFrame_GetDefaultWhoCommand) or "80")
+  end
+
+  -- the game keeps the ones that have been used in a list of its own
+  for index = 1, 9 do
+    local tag = _G["SLASH_WHO" .. index]
+
+    if tag and type(_G.hash_SlashCmdList) == "table" then
+      _G.hash_SlashCmdList[strupper(tag)] = nil
+    end
+  end
+end
+
+local BULL = " |T" .. BN.ART .. "Bull:11:11:0:0|t"
+
+local function Rows()
+  for index = 1, tonumber(_G.WHOS_TO_DISPLAY) or 17 do
+    local button, label = _G["WhoFrameButton" .. index], _G["WhoFrameButton" .. index .. "Name"]
+    local name = button and button.whoIndex and GetWhoInfo(button.whoIndex)
+
+    if name and label and BN.Folk.Uses(name) then
+      label:SetText(name .. BULL)
+    end
+  end
+end
+
 BN.Start(function()
   if type(_G.FriendsFrame) == "table" and type(_G.ToggleFriendsFrame) == "function" then
     hooksecurefunc("ToggleFriendsFrame", Friends)
     _G.FriendsFrame:HookScript("OnHide", function() folk = false end)
+  end
+
+  Who()
+
+  if type(_G.WhoList_Update) == "function" then
+    hooksecurefunc("WhoList_Update", function()
+      BN.Folk.Roll()
+      BN.Safe(Rows)
+    end)
   end
 end)

@@ -14,6 +14,12 @@ BN.Folk = Folk
 
 local files                             -- "Magier" -> "MAGE"
 local found, looking = {}, nil          -- what the last search has brought, and { words, at } while one is on its way
+local waits                             -- the words of a search that has to wait a moment
+local deaf = false                      -- the game's own window doesn't hear of the answer right now
+local herd = { at = -999, names = {} }  -- who's in the hidden channel: name in small letters -> when the server has said so, and when it was asked the last time
+local ROLL, KEEPS = 90, 600             -- seconds until it's asked again, and that such a name counts
+local LOST = 9                          -- seconds until an answer isn't worth waiting for any more
+local everyone                          -- { line = the questions that are left, done, list, names, on, asks = the one that's on its way, online }, see Folk.Everyone
 local asked = { friends = -99, guild = -99, find = -99 }
 
 local function FileOf(class)
@@ -104,17 +110,29 @@ function Folk.Ask(kind)
   end
 end
 
--- Looks for players who are online, like /who. Returns false and why when it can't right now.
-function Folk.Search(words)
-  words = strtrim(words or "")
+-- Looks for players who are online, like /who. The server only answers one search every few seconds, so the next one waits for its turn. Returns false and why when there's nothing to look for.
+--
+-- The game's own window comes up with every answer. When it was this addon that has asked, it doesn't hear of it.
+local function Deaf(on)
+  local frame = _G.FriendsFrame
 
-  if words == "" then
-    return false, "Type a name, a class, a place or a guild first."
-  elseif GetTime() - asked.find < SEARCH then
-    return false, "The server only answers one search every few seconds. Try again in a moment."
+  if type(frame) ~= "table" or on == deaf then
+    return
+  elseif on then
+    deaf = frame:IsEventRegistered("WHO_LIST_UPDATE") and true or false
+
+    if deaf then
+      frame:UnregisterEvent("WHO_LIST_UPDATE")
+    end
+  else
+    deaf = false
+    frame:RegisterEvent("WHO_LIST_UPDATE")
   end
+end
 
-  asked.find, looking = GetTime(), { words = words, at = GetTime() }
+local function Send(words, run)
+  asked.find, looking = GetTime(), { words = words, at = GetTime(), run = run }
+  Deaf(true)
 
   -- the answer goes to the windows and not into the chat
   if SetWhoToUI then
@@ -123,30 +141,301 @@ function Folk.Search(words)
 
   SendWho(words)
   BN.Changed()
+end
+
+local function May()
+  return not looking and GetTime() - asked.find >= SEARCH
+end
+
+function Folk.Search(words)
+  words = strtrim(words or "")
+
+  if words == "" then
+    return false, "Type a name, a class, a place or a guild first."
+  end
+
+  Folk.Roll()
+
+  -- that one is about somebody else now
+  if everyone then
+    everyone.on = false
+  end
+
+  if May() then
+    waits = nil
+    Send(words)
+  else
+    waits = words
+    BN.Changed()
+  end
 
   return true
 end
 
-BN.On("WHO_LIST_UPDATE", function()
-  if not looking then
-    return
-  end
+-- is one on its way, or about to be?
+function Folk.Waits()
+  return waits ~= nil or looking ~= nil and not looking.run
+end
 
-  found, looking = {}, nil
+local function Answer()
+  local list = {}
 
   for index = 1, GetNumWhoResults() or 0 do
     local name, guild, level, race, _, zone, class = GetWhoInfo(index)
 
     if name then
-      found[#found + 1] = { name = name, class = class, level = tonumber(level) or 0, zone = zone, on = true, status = "", note = "", guild = guild ~= "" and guild or nil, race = race, kind = "find", index = index }
+      list[#list + 1] = { name = name, class = class, level = tonumber(level) or 0, zone = zone, on = true, status = "", note = "", guild = guild ~= "" and guild or nil, race = race, kind = "find", index = index }
     end
   end
+
+  return list, max(#list, select(2, GetNumWhoResults()) or 0)
+end
+
+local function Over()
+  looking = nil
 
   if SetWhoToUI then
     SetWhoToUI(0)
   end
 
+  -- not in the middle of the same answer
+  BN.After(0.2, function()
+    if not looking then
+      Deaf(false)
+    end
+  end)
   BN.Changed()
+end
+
+BN.On("WHO_LIST_UPDATE", function()
+  local one = looking
+
+  if not one then
+    return
+  end
+
+  local list, all = Answer()
+
+  if one.run then
+    BN.Safe(one.run, list, all)
+  else
+    found = list
+  end
+
+  Over()
+end)
+
+-- Who has this addon
+
+-- Whoever has one of Moophisto's addons is in the hidden channel, and the server has the list of them. Most of them say themselves what they have (Herd.lua). It's asked at most every one and a half minutes, and only
+-- when somebody looks for players.
+function Folk.Roll()
+  local other = _G.MooHerd
+
+  if GetTime() - herd.at >= ROLL and other and other.Inside and other:Inside() and ListChannelByName then
+    herd.at = GetTime()
+
+    -- the newer room has nearly everybody in it, the open one those with an older version
+    for _, room in ipairs(other:Rooms()) do
+      ListChannelByName((select(2, GetChannelName(room))) or room)
+    end
+  end
+end
+
+BN.On("CHAT_MSG_CHANNEL_LIST", function(text, _, _, channel)
+  if type(text) ~= "string" or type(channel) ~= "string" or not string.find(channel, "MooHerd", 1, true) then
+    return
+  end
+
+  herd.heard = GetTime()
+
+  for name in string.gmatch(text, "[^%s,]+") do
+    -- a sign in front of a name says that somebody owns the channel or may moderate it
+    herd.names[lower((string.gsub(name, "^[%*@%+#]+", "")))] = GetTime()
+  end
+
+  BN.Changed()
+end)
+
+local OTHERS = { "C", "F", "M", "T" }   -- the other addons, see Herd.lua
+local curious = {}                      -- those that are in the channel but haven't said yet what they have: they get asked, one after the other
+
+-- Does this player have it? true, false, or nil as long as nobody knows. ask: his addon gets asked, but only when he's sure to have one of Moophisto's.
+function Folk.Uses(name, ask)
+  local other, has = _G.MooHerd, BN.Meet.Has(name)
+  local at = herd.names[lower(name or "")]
+
+  if name == BN.name or has then
+    return true
+  elseif has == false or not other then
+    return false
+  elseif at and GetTime() - at < KEEPS then
+    for _, letter in ipairs(OTHERS) do
+      if other:Uses(letter, name) then
+        return false
+      end
+    end
+
+    if ask and not curious[name] then
+      curious[name] = true
+      curious[#curious + 1] = name
+    end
+
+    return nil
+  end
+
+  -- the list has come, and he isn't on it
+  if herd.heard and GetTime() - herd.heard < KEEPS then
+    return false
+  end
+
+  return nil
+end
+
+BN.Start(function()
+  BN.Every(0.5, function()
+    local name = table.remove(curious, 1)
+
+    if name then
+      BN.Meet.Has(name, true)
+    end
+  end)
+end)
+
+-- Everybody who's online, only for Moophisto himself with his own key. One answer has at most fifty names, so it goes by classes, then by levels, then by races, until none of the answers is too long.
+local LEVELS = { { 1, 9 }, { 10, 29 }, { 30, 59 }, { 60, 79 }, { 80, 80 } }
+local RACES = { "Orc", "Undead", "Tauren", "Troll", "Blood Elf", "Human", "Dwarf", "Night Elf", "Gnome", "Draenei" }
+local FULL = 49
+
+local function Words(one)
+  local words = {}
+
+  words[#words + 1] = one.low and one.low .. "-" .. one.high or nil
+  words[#words + 1] = one.class and "c-\"" .. one.class .. "\"" or nil
+  words[#words + 1] = one.race and "r-\"" .. one.race .. "\"" or nil
+  words[#words + 1] = one.letter and "n-\"" .. one.letter .. "\"" or nil
+
+  return table.concat(words, " ")
+end
+
+-- the parts of a question whose answer was too long
+local function Split(one)
+  local list = {}
+
+  local function Add(more)
+    local part = { class = one.class, low = one.low, high = one.high, race = one.race }
+
+    for key, value in pairs(more) do
+      part[key] = value
+    end
+
+    list[#list + 1] = part
+  end
+
+  if not one.class then
+    for _, class in pairs(_G.LOCALIZED_CLASS_NAMES_MALE or {}) do
+      Add({ class = class })
+    end
+  elseif not one.low then
+    for _, levels in ipairs(LEVELS) do
+      Add({ low = levels[1], high = levels[2] })
+    end
+  elseif one.low < one.high then
+    local middle = floor((one.low + one.high) / 2)
+
+    Add({ high = middle })
+    Add({ low = middle + 1 })
+  elseif not one.race then
+    for _, race in ipairs(RACES) do
+      Add({ race = race })
+    end
+  elseif not one.letter then
+    for letter in string.gmatch("aeiouy", ".") do
+      Add({ letter = letter })
+    end
+  end
+
+  return list
+end
+
+function Folk.Everyone(on)
+  if not BN.Quick.Allowed() then
+    return
+  elseif on == false or on == nil and everyone and everyone.on then
+    if everyone then
+      everyone.on = false
+    end
+  else
+    everyone = { line = { {} }, done = 0, list = {}, names = {}, on = true, at = GetTime() }
+    found = everyone.list
+    Folk.Roll()
+  end
+
+  BN.Changed()
+end
+
+-- { done, all = so many questions, on, online = so many the server has said }, or nil
+function Folk.Progress()
+  return everyone and { done = everyone.done, all = everyone.done + #everyone.line + (everyone.asks and 1 or 0), on = everyone.on, online = everyone.online, list = everyone.list } or nil
+end
+
+BN.Start(function()
+  BN.Every(0.5, function()
+    -- no answer has come
+    if looking and GetTime() - looking.at > LOST then
+      local one = looking
+
+      Over()
+
+      if one.run then
+        one.run(nil)
+      end
+    end
+
+    if waits and May() then
+      local words = waits
+
+      waits = nil
+      Send(words)
+    elseif everyone and everyone.on and not everyone.asks and May() then
+      local all, one = everyone, table.remove(everyone.line, 1)
+
+      if not one then
+        all.on = false
+        BN.Changed()
+        return
+      end
+
+      all.asks = one
+      Send(Words(one), function(list, count)
+        all.asks = nil
+
+        if not list then
+          -- it was lost on the way, so once more
+          one.tries = (one.tries or 0) + 1
+
+          if one.tries < 3 then
+            table.insert(all.line, 1, one)
+          end
+
+          return
+        end
+
+        all.done, all.online = all.done + 1, all.online or count
+
+        for _, player in ipairs(list) do
+          if not all.names[player.name] then
+            all.names[player.name] = true
+            all.list[#all.list + 1] = player
+          end
+        end
+
+        for _, part in ipairs((count >= FULL or count > #list) and Split(one) or {}) do
+          all.line[#all.line + 1] = part
+        end
+      end)
+    end
+  end)
 end)
 
 -- "3 days", "2 months", or nil for somebody who's online or when nobody knows
@@ -172,9 +461,9 @@ end
 
 -- who has this addon, too, and plays right now
 function Folk.Has(name)
-  local herd = _G.MooHerd
+  local other = _G.MooHerd
 
-  return herd and herd.Uses and herd:Uses("B", name) and true or false
+  return other and other.Uses and other:Uses("B", name) and true or false
 end
 
 -- a number that says where somebody is in the list again: the game counts them anew all the time

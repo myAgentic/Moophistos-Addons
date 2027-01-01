@@ -170,7 +170,7 @@ end
 -- Listening
 
 local function Is(channel, name)
-  return lower(name or "") == lower(ROOM) or gsub(lower(channel or ""), "^%d+%.%s*", "") == lower(ROOM)
+  return type(name) == "string" and lower(name) == lower(ROOM) or type(channel) == "string" and gsub(lower(channel), "^%d+%.%s*", "") == lower(ROOM)
 end
 
 local function Fair(name)
@@ -327,16 +327,14 @@ function words.c(rest, sender)
 end
 
 local function Hear(text, sender, _, channel, _, _, _, _, name)
-  if not (open or closedAt) or not Is(channel, name) or not sender or sender == "" or sender == BN.name then
+  if not (open or closedAt) or not Is(channel, name) or not MooHerd:Somebody(sender) or sender == BN.name then
     return
   end
 
-  -- the server puts "[Torment IV]" in front of what somebody says
-  local at = type(text) == "string" and find(text, TAG .. " ", 1, true)
-  local word, rest = match(at and at < 90 and sub(text, at) or "", "^" .. TAG .. " (%a);(.*)$")
+  local word, rest = MooHerd:Read(text, TAG)
 
   if word and words[word] and Fair(sender) then
-    BN.Safe(words[word], rest, sender)
+    MooHerd:Hand(words[word], word, rest, sender)
   end
 end
 
@@ -350,7 +348,7 @@ local function Gone(name)
 end
 
 local function Left(_, sender, _, channel, _, _, _, _, name)
-  if sender and Is(channel, name) then
+  if MooHerd:Somebody(sender) and Is(channel, name) then
     Gone(sender)
   end
 end

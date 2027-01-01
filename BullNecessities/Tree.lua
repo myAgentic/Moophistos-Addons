@@ -434,6 +434,8 @@ local function Toward(id, one)
   return steps, cost
 end
 
+Tree.Toward = Toward
+
 -- What a node costs with everything in front of it, in words. nil when nobody knows, or when you have it. short: "1.2M ashes"
 function Tree.PriceOf(id, short)
   local steps, cost = Toward(id, true)
@@ -992,6 +994,15 @@ function Tree.No()
   end
 end
 
+-- Asks the server how many ashes there are. Never while you're building the tree yourself, because its answer takes back what isn't applied yet.
+function Tree.Ask()
+  local frame = _G.skillTreeFrame
+
+  if Tree.Ready() and not buying and #clicked == 0 and not (type(frame) == "table" and frame:IsVisible()) and not BN.Call(BN.Part("ClassTree", "HasPending")) then
+    BN.Call(type(_G.ProjectEbonhold) == "table" and _G.ProjectEbonhold.RequestLoadoutFromServer)
+  end
+end
+
 -- Marks these steps like clicks would, and applies them: { { node, rank, cost, currency }, ... }. wish: they aren't your own steps yet, so they become that when they're bought.
 function Tree.Send(steps, wish)
   local bridge = Bridge()
@@ -1071,10 +1082,14 @@ function Tree.Show()
     return nil
   end
 
-  local rival = Tree.Path() and Tree.Buys() and BN.RivalView("tree", "adds nodes", function() Book().buy = false end)
+  local rival = (Tree.Path() and Tree.Buys() or BN.Regrow.On()) and BN.RivalView("tree", "adds nodes", function()
+    Book().buy, BN.opt.regrow = false, "off"
+  end)
 
   if rival then
     return rival
+  elseif BN.Regrow.Waits() and not Tree.Asleep() then
+    return nil
   elseif not Tree.Path() or BN.me.steps.tree or Tree.Buys() or buying then
     return nil
   end
@@ -1123,7 +1138,7 @@ local function Check()
     buying, plans, ranks, failedAt = nil, {}, nil, GetTime()
     fails = fails + 1
 
-    if fails == 2 and Tree.Buys() then
+    if fails == 2 and Tree.Buys() and not BN.Regrow.Waits() then
       BN.Say("Buying your skill tree hasn't worked twice in a row. It's a cast, so stand still for it. I try again in ten minutes, or click \"Buy\" on the page Skill tree.")
     end
 
@@ -1164,6 +1179,12 @@ local function Auto()
 
   if fails >= 2 and GetTime() - failedAt > AGAIN then
     fails = 0
+  end
+
+  -- back at level 1 it goes by another plan, see Regrow.lua
+  if BN.Regrow.Waits() then
+    BN.StopSoon("tree")
+    return
   end
 
   if not Tree.Buys() or fails >= 2 or buying or BN.HasSoon("tree") or GetTime() - failedAt < 45 or not Tree.Path() or Tree.No() or BN.Rival("tree") then

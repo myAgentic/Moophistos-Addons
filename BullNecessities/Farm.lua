@@ -654,7 +654,7 @@ function Farm.Begin(thing, place, goal)
     before = { "level" }
   end
 
-  run = { thing = thing, place = place, goal = goal and goal > 0 and goal or nil, began = GetTime(), had = (Count(thing.id)), visited = {}, kills = 0, before = before, names = {} }
+  run = { thing = thing, place = place, goal = goal and goal > 0 and goal or nil, began = GetTime(), had = (Count(thing.id)), visited = {}, stay = {}, kills = 0, before = before, names = {} }
 
   for _, name in ipairs(place.names or { place.boss }) do
     run.names[name] = true
@@ -738,7 +738,7 @@ end
 
 local function Next(spot, rest)
   run.visited[spot] = GetTime() + (rest or BACK)
-  run.there, run.target = nil, nil
+  run.target = nil
 end
 
 -- have you got what you came for?
@@ -807,16 +807,8 @@ function Farm.Think()
 
   local target = run.target
 
-  if target and not Resting(target) then
-    if map == target.map and BN.Yards(x, y, target.x, target.y) <= LOOKED and not UnitAffectingCombat("player") then
-      run.there = run.there or GetTime()
-
-      if GetTime() - run.there >= STAY then
-        Next(target)
-      end
-    else
-      run.there = nil
-    end
+  if target and map == target.map and BN.Rounds.Over(run.stay, target, x, y, LOOKED, STAY) then
+    Next(target)
   end
 
   target = run.target

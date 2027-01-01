@@ -21,11 +21,15 @@
 -- Other parts of an addon can have words of their own in the channel: herd:Listen(word, run), herd:Tell(line), and herd:Greet(add, run) for what goes behind the greeting. Whoever doesn't know
 -- a word leaves it alone, so older versions get along with newer ones.
 --
+-- Two rooms: the channel was open to everybody at first, so strangers and other addons could come in and write there. Now there's one with a password, and the open one only stays for those who still have an
+-- older version, until UNTIL. Until then everything is said in both, and heard once. The password is in here for everybody to read, so it keeps the room clean, and it's no secret: nothing that has to stay
+-- between two players may depend on it. Whoever can't get in there goes on in the open one.
+--
 -- What's saved with an addon's settings, for EbonForge to show: sketch2 = the numbers for all players so far (sketch without the 2 is from the first version),
 -- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 12
+local VERSION = 13
 
 local old = _G.MooHerd
 
@@ -42,6 +46,10 @@ local MAILED = 10000                    -- the most gold that a mail can carry
 local LINK = "https://github.com/myAgentic/Moophistos-Addons/releases/latest"     -- where the newest versions of all of them are
 
 local CHANNEL, TAG = "MooHerd", "MOO1"
+local LOCKED, WORD = "MooHerd2", "HayBeforeNoon"       -- the room with a password. The first one who goes in there makes it, with that word.
+local UNTIL = 1801440000                -- February 1, 2027: from then on nobody needs the open one any more
+local REFUSED = 15                      -- seconds without an answer until the one with the password counts as shut
+local HOME_LASTS = 1800                 -- seconds that somebody counts as being in there after his last line
 local JOIN_AFTER, JOIN_LATEST = 25, 60  -- seconds after login. The game and the server bring their own channels first.
 local CHANNELS = 10                     -- the game's limit
 local BEAT, EACH = 600, 6               -- seconds until somebody says again that they're there: at least the first, and more the more there are
@@ -92,6 +100,10 @@ local inside, insideAt, startedAt, tryAt, lineAt, beatAt, shareAt, answerAt, ans
 local newsAt, newsSaid, newsLast = nil, 0, -999  -- when it's your turn to tell somebody about new versions, how many have done it already, and when that was
 local whoAt, whoLast = nil, -999        -- when it's your turn to tell somebody who has which addon, and when that was said last
 local calm, channels, noteAt = 0, nil, 0
+-- the two rooms. at = its number in your list of channels, tryAt = not before that again, asked = when you've knocked the first time
+local home, open = { name = LOCKED, word = WORD, tryAt = 0 }, { name = CHANNEL, tryAt = 0 }
+local rooms = { home, open }
+local athome = {}                       -- name -> when somebody has said something in the one with the password: his lines in the open one are the same
 local mine                              -- { place, height }: your own number
 local footers = {}
 
@@ -555,8 +567,83 @@ end
 
 -- The channel
 
+-- the game gives the channel's name alone, with its number ("5. MooHerd"), or both, depending on the event
+local function Is(room, channel, name)
+  return type(name) == "string" and lower(name) == lower(room) or type(channel) == "string" and gsub(lower(channel), "^%d+%.%s*", "") == lower(room)
+end
+
 local function Ours(channel, name)
-  return lower(name or "") == lower(CHANNEL) or gsub(lower(channel or ""), "^%d+%.%s*", "") == lower(CHANNEL)
+  return Is(CHANNEL, channel, name) or Is(LOCKED, channel, name)
+end
+
+function herd:Ours(channel, name)
+  return Ours(channel, name)
+end
+
+-- Does this line count? Whoever is in both rooms says everything in both of them.
+function herd:Takes(sender, channel, name)
+  if Is(LOCKED, channel, name) then
+    athome[sender] = GetTime()
+    return true
+  end
+
+  return Is(CHANNEL, channel, name) and not (home.at and athome[sender] and GetTime() - athome[sender] < HOME_LASTS)
+end
+
+-- Somebody has left one of the rooms: is he gone? Not when it's only the open one and he's in the other one, too.
+function herd:Gone(sender, channel, name)
+  if Is(LOCKED, channel, name) then
+    athome[sender] = nil
+    return true
+  end
+
+  return Is(CHANNEL, channel, name) and not (home.at and athome[sender])
+end
+
+-- the number of a channel in your list, or nil
+local function Index(name)
+  local index = GetChannelName(name)
+
+  return type(index) == "number" and index > 0 and index or nil
+end
+
+-- where you have to say something so that everybody hears it: the numbers of those of the two rooms that you're in
+function herd:Rooms()
+  local list = {}
+
+  for _, room in ipairs(rooms) do
+    list[#list + 1] = Index(room.name)
+  end
+
+  return list
+end
+
+-- The names of all channels with a password that these addons go into by themselves: small name -> the password. When the game asks for one of those, nobody gets a window about it, and whoever becomes the owner of
+-- one sets the password again. Other parts of an addon can put their own in here.
+herd.locks = herd.locks or {}
+herd.locks[lower(LOCKED)] = WORD
+
+if not herd.hooked and hooksecurefunc and StaticPopup_Show then
+  herd.hooked = true
+
+  hooksecurefunc("StaticPopup_Show", function(which, name)
+    if which == "CHAT_CHANNEL_PASSWORD" and type(name) == "string" and herd.locks[gsub(lower(name), "^%d+%.%s*", "")] then
+      StaticPopup_Hide(which)
+    end
+  end)
+end
+
+-- what: "OWNER_CHANGED" when somebody has become the owner of a channel
+local function Owns(what, sender, channel, name)
+  if what ~= "OWNER_CHANGED" or sender ~= UnitName("player") or not SetChannelPassword then
+    return
+  end
+
+  name = type(name) == "string" and name ~= "" and name or type(channel) == "string" and gsub(channel, "^%d+%.%s*", "") or ""
+
+  if herd.locks[lower(name)] then
+    SetChannelPassword(name, herd.locks[lower(name)])
+  end
 end
 
 -- The game asks every chat filter about every line of every channel, once for each chat window, also when none of them shows that channel. It only finds out after that. And Ebonhold's own chat looks for web
@@ -566,7 +653,7 @@ end
 local CODE = 60                         -- a word of so many letters is a code
 
 local function Code(text)
-  for word in string.gmatch(text or "", "%S+") do
+  for word in string.gmatch(type(text) == "string" and text or "", "%S+") do
     if #word >= CODE then
       return true
     end
@@ -582,7 +669,7 @@ local function Shows(window, name, zone)
   end
 
   for index, one in pairs(window.channelList) do
-    if lower(tostring(one)) == lower(name or "") or (tonumber(zone) or 0) > 0 and type(window.zoneChannelList) == "table" and window.zoneChannelList[index] == zone then
+    if lower(tostring(one)) == lower(tostring(name or "")) or (tonumber(zone) or 0) > 0 and type(window.zoneChannelList) == "table" and window.zoneChannelList[index] == zone then
       return true
     end
   end
@@ -623,8 +710,9 @@ local function Letters()
 end
 
 -- a line, or a function that makes one when it's its turn, or nothing if it isn't needed any more
-local function Say(line)
-  lines[#lines + 1] = line
+-- room: only there
+local function Say(line, room)
+  lines[#lines + 1] = { line = line, room = room }
 end
 
 function herd:Tell(line)
@@ -643,19 +731,23 @@ function herd:Inside()
   return inside
 end
 
--- I'm here. ask: tell me what you know, too.
-local function Hello(ask)
-  local more = ""
-
-  for _, one in ipairs(herd.greets) do
-    local text
-
-    Safe(function() text = one.add() end)
-    more = more .. (type(text) == "string" and text ~= "" and #text < 60 and gsub(text, "[;?]", "") .. ";" or "")
-  end
-
+-- I'm here. ask: tell me what you know, too. room: only for those in that one
+local function Hello(ask, room)
   beatAt = GetTime() + Beat() * (0.85 + 0.3 * random())
-  Say(format("hi;%s;%d.%d;%d;%s?", Letters(), mine.place, mine.height, ask and 1 or 0, more))
+
+  -- made when it's its turn, so that it says how things are then
+  Say(function()
+    local more = ""
+
+    for _, one in ipairs(herd.greets) do
+      local text
+
+      Safe(function() text = one.add() end)
+      more = more .. (type(text) == "string" and text ~= "" and #text < 60 and gsub(text, "[;?]", "") .. ";" or "")
+    end
+
+    return format("hi;%s;%d.%d;%d;%s?", Letters(), mine.place, mine.height, ask and 1 or 0, more)
+  end, room)
 end
 
 local function Numbers()
@@ -860,18 +952,77 @@ function heard.kk(rest, sender)
   end
 end
 
--- Ebonhold's server puts "[Torment IV]" in front of everything that a player on a Torment says, in hidden channels, too. So a line begins where its tag is.
-local function Line(text)
-  local at = type(text) == "string" and find(text, TAG .. " ", 1, true)
+-- Anybody can write anything into a channel, so a line is looked at before it's read, and when it still breaks something that isn't an error of the addon: nobody gets to see it, and whoever does that again and again isn't
+-- listened to for a while. What went wrong is kept for a report.
+local LONGEST = 600                     -- letters. The game takes 255, and the server puts something in front.
+local STRIKES, DEAF = 5, 1800           -- so many lines of one player may break something, and then nobody listens to him for so many seconds
+local JUNK = 10                         -- so many of them are kept
+local strikes = {}                      -- name -> { count, untilWhen }
 
-  return at and at < 90 and sub(text, at) or ""
+herd.junk = herd.junk or {}             -- { { word, problem, sender, at }, ... }
+herd.junked = herd.junked or 0          -- how many there have been
+
+-- Ebonhold's server puts "[Torment IV]" in front of everything that a player on a Torment says, in hidden channels, too. So a line begins where its tag is. Returns the word and the rest, or nil when it isn't one.
+function herd:Read(text, tag)
+  if type(text) ~= "string" or #text > LONGEST then
+    return nil
+  end
+
+  local at = find(text, tag .. " ", 1, true)
+
+  if not at or at >= 90 then
+    return nil
+  end
+
+  -- a tab or a line break is never in a line of ours
+  return match((gsub(sub(text, at + #tag + 1), "[%z\1-\31]", " ")), "^(%a+);(.*)$")
+end
+
+-- is that a name that somebody can have?
+function herd:Somebody(name)
+  return type(name) == "string" and name ~= "" and #name <= 48 and not find(name, "[%z\1-\32|;]")
+end
+
+-- Hands a line to the one that knows its word. Returns what that one returns, or nil.
+function herd:Hand(run, word, rest, sender)
+  local one = strikes[sender]
+
+  if one and one.deaf and GetTime() < one.deaf then
+    return nil
+  end
+
+  local ok, result = pcall(run, rest, sender)
+
+  if ok then
+    return result
+  end
+
+  one = one and not one.deaf and one or { count = 0 }
+  one.count, strikes[sender] = one.count + 1, one
+  one.deaf = one.count >= STRIKES and GetTime() + DEAF or nil
+  herd.junked = herd.junked + 1
+  table.insert(herd.junk, { word = word, problem = tostring(result), sender = sender, at = GetTime() })
+
+  if #herd.junk > JUNK then
+    table.remove(herd.junk, 1)
+  end
+
+  -- the tests want to see it
+  if herd.strict then
+    geterrorhandler()(result)
+  end
 end
 
 local function Hear(text, sender, _, channel, _, _, _, _, name)
-  local word, rest = match(Line(text), "^" .. TAG .. " (%a+);(.*)$")
+  if not Ours(channel, name) or not herd:Somebody(sender) or sender == UnitName("player") then
+    return
+  end
 
-  if word and (heard[word] or herd.words[word]) and Ours(channel, name) and sender and sender ~= "" and sender ~= UnitName("player") then
-    Safe(heard[word] or herd.words[word], rest, sender)
+  local word, rest = herd:Read(text, TAG)
+  local run = word and (heard[word] or herd.words[word])
+
+  if run and herd:Takes(sender, channel, name) then
+    herd:Hand(run, word, rest, sender)
   end
 end
 
@@ -897,38 +1048,93 @@ local function Alone()
   return false
 end
 
+local function Knock(room, now)
+  room.tryAt, room.asked = now + 120, room.asked or now
+  JoinChannelByName(room.name, room.word, DEFAULT_CHAT_FRAME:GetID())
+end
+
+local function Out(room, now, wait)
+  room.tryAt = now + wait
+  LeaveChannelByName(room.name)
+end
+
+-- into the rooms that you need, and out of the open one when it's over
+local function Doors(now)
+  local list, count = Channels()
+  local over = time() > UNTIL
+
+  calm, channels = list == channels and calm + 1 or 0, list
+
+  if now - startedAt < JOIN_AFTER or calm < 5 and now - startedAt <= JOIN_LATEST then
+    return
+  elseif home.at and open.at then
+    -- it's over, or it takes the last place away from your own channels
+    if (over or count >= CHANNELS) and now >= open.tryAt then
+      Out(open, now, 600)
+    end
+  elseif open.at then
+    if count < CHANNELS then
+      if now >= home.tryAt then
+        Knock(home, now)
+      end
+    elseif over and not open.swapped then
+      -- ten channels: this one makes room for the other one
+      open.swapped = true
+      Out(open, now, REFUSED + 5)
+    end
+  elseif home.at then
+    -- one place has to stay free
+    if not over and now >= open.tryAt and count < CHANNELS - 1 then
+      Knock(open, now)
+    end
+  elseif count < CHANNELS then
+    if now >= home.tryAt then
+      Knock(home, now)
+
+      -- both at once, so that nobody's greeting gets lost in between
+      if not over and count < CHANNELS - 1 and now >= open.tryAt then
+        Knock(open, now)
+      end
+    elseif home.asked and now - home.asked > REFUSED and now >= open.tryAt then
+      Knock(open, now)
+    end
+  end
+end
+
 local function Work()
-  local now = GetTime()
-  local index = GetChannelName(CHANNEL)
-  local there = type(index) == "number" and index > 0
+  local now, fresh = GetTime(), {}
+
+  for _, room in ipairs(rooms) do
+    local index = Index(room.name)
+
+    fresh[room], room.at = index and not room.at, index
+  end
+
+  local there = (home.at or open.at) ~= nil
 
   if there ~= inside then
     inside, insideAt = there, there and now or nil
-
-    if there and not Alone() then
-      Hello(true)
-    end
   end
 
   if Alone() then
-    if there and now >= tryAt then
-      tryAt = now + 15
-      LeaveChannelByName(CHANNEL)
+    for _, room in ipairs(rooms) do
+      if room.at and now >= room.tryAt then
+        Out(room, now, 15)
+      end
     end
 
     return
-  elseif not there then
-    local list, count = Channels()
+  end
 
-    calm, channels = list == channels and calm + 1 or 0, list
-
-    if now - startedAt >= JOIN_AFTER and (calm >= 5 or now - startedAt > JOIN_LATEST) and now >= tryAt and count < CHANNELS then
-      tryAt = now + 120
-      JoinChannelByName(CHANNEL, nil, DEFAULT_CHAT_FRAME:GetID())
+  for _, room in ipairs(rooms) do
+    if fresh[room] then
+      Hello(true, room)
     end
+  end
 
-    return
-  elseif UnitIsAFK("player") then
+  Doors(now)
+
+  if not there or UnitIsAFK("player") then
     return                              -- a line would end it
   end
 
@@ -963,7 +1169,8 @@ local function Work()
   Share()
 
   while lines[1] and now - lineAt >= GAP do
-    local line = table.remove(lines, 1)
+    local one = table.remove(lines, 1)
+    local line = one.line
 
     if type(line) == "function" then
       local made
@@ -974,7 +1181,12 @@ local function Work()
 
     if type(line) == "string" then
       lineAt = now
-      SendChatMessage(TAG .. " " .. line, "CHANNEL", nil, index)
+
+      for _, room in ipairs(rooms) do
+        if room.at and (not one.room or one.room == room) then
+          SendChatMessage(TAG .. " " .. line, "CHANNEL", nil, room.at)
+        end
+      end
     end
   end
 end
@@ -1917,7 +2129,7 @@ local clock, slow = 0, 0
 
 herd.frame = frame
 
-for _, event in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_CHANNEL", "CHAT_MSG_CHANNEL_LEAVE", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "UI_ERROR_MESSAGE" }) do
+for _, event in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_CHANNEL", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_NOTICE_USER", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "UI_ERROR_MESSAGE" }) do
   frame:RegisterEvent(event)
 end
 
@@ -1936,9 +2148,11 @@ frame:SetScript("OnEvent", function(_, event, ...)
   elseif event == "CHAT_MSG_CHANNEL" then
     Hear(...)
   elseif event == "CHAT_MSG_CHANNEL_LEAVE" then
-    if sender and Ours(channel, name) then
+    if sender and herd:Gone(sender, channel, name) then
       roster[sender] = nil
     end
+  elseif event == "CHAT_MSG_CHANNEL_NOTICE_USER" then
+    Safe(Owns, text, sender, channel, name)
   elseif event == "MAIL_SHOW" then
     atMail = true
 

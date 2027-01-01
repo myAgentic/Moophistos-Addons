@@ -207,13 +207,8 @@ function Grades.Comes(one)
   return false
 end
 
--- How likely it is that one draw of three has something better than this stack, from 0 to 1. nil when nobody knows: below level 80 the cards may be others. any: another Echo of the build is fine,
--- too, see Swap.Hunt.
-function Grades.Chance(one, build, any)
-  if UnitLevel("player") < Swap.TOP then
-    return nil
-  end
-
+-- Adds up how likely it is that one card is one of those that you want. Add(echo, above) takes one in with every quality above that one. The second is what comes of it: the chance of one draw of three.
+local function Cards()
   local can = Pool()
   local all, card = 0, 0
 
@@ -221,13 +216,25 @@ function Grades.Chance(one, build, any)
     all = all + (can[quality] > 0 and share or 0)
   end
 
-  local function Add(echo, above)
+  return function(echo, above)
     for quality, id in pairs(echo and echo.ids or {}) do
       if quality > above and can.ids[id] and SHARE[quality] then
         card = card + SHARE[quality] / all / can[quality]
       end
     end
+  end, function()
+    return 1 - (1 - card) ^ CARDS
   end
+end
+
+-- How likely it is that one draw of three has something better than this stack, from 0 to 1. nil when nobody knows: below level 80 the cards may be others. any: another Echo of the build is fine,
+-- too, see Swap.Hunt.
+function Grades.Chance(one, build, any)
+  if UnitLevel("player") < Swap.TOP then
+    return nil
+  end
+
+  local Add, Sum = Cards()
 
   Add(Echoes.Echo(one.group), one.quality)
 
@@ -241,7 +248,22 @@ function Grades.Chance(one, build, any)
     end
   end
 
-  return 1 - (1 - card) ^ CARDS
+  return Sum()
+end
+
+-- the same for one of these: { { g = group, q = its least quality }, ... }
+function Grades.Odds(wishes)
+  if UnitLevel("player") < Swap.TOP or not wishes[1] then
+    return nil
+  end
+
+  local Add, Sum = Cards()
+
+  for _, wish in ipairs(wishes) do
+    Add(Echoes.Echo(wish.g), (wish.q or 0) - 1)
+  end
+
+  return Sum()
 end
 
 -- the same for so many draws

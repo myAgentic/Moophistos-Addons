@@ -12,10 +12,10 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.6.3", nil
+BN.VERSION, BN.PUBLIC = "1.6.4", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "f70c86d9"
+BN.LIST = "ec040d0a"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
@@ -38,6 +38,7 @@ local DEFAULTS = {
   small = false,                        -- with one button at most
   guide = "mini",                       -- who points: "mini" = the small Moophisto who turns around, "head" = his head and his arm, "hand" = only that, "horns" = an arrow with horns, "arrow"
   cheer = true,                         -- thumbs up when something is done
+  onward = 20,                          -- seconds at a place with creatures until the pointer goes on to the next one, half of them when nobody fights there. 0: only with your click, see Rounds.lua
   bar = "auto",                         -- the bar with the tools: "on", "off", or by itself for those who have a few of them
   barfold = false,                      -- only its head is left of it
   barway = "left",                      -- where its tabs unfold: right, down, left or up
@@ -73,7 +74,8 @@ local DEFAULTS = {
   ownmog = true,
   ownvendor = true,                     -- and in the place of the game's one at a vendor
   ownboard = true,                      -- and in the place of Ebonhold's one at a call board
-  ownquests = false,                    -- and in the place of Ebonhold's list of objectives, see QuestBar.lua. That one is new, so everybody tries it when they like.
+  ownquests = true,                     -- and in the place of Ebonhold's list of objectives, see QuestBar.lua
+  questcog = true,                      -- the cog at Ebonhold's list that brings this one back
   questplace = true, questhealer = true, questboard = true, questevent = true, questcraft = true, questinside = true, questother = true, questlog = true, questmedal = true,  -- what it has
   questall = false,                     -- all quests of the log, and not only those that are watched
   questinfo = true,                     -- the small line with the way, the tally and what it pays
@@ -143,6 +145,7 @@ local DEFAULTS = {
   aimwhere = "level",                   -- where attacks take the nearest enemy by themselves: "off", "level" for dungeons below 80, "dungeons" or "all", see Aim.lua
   aimhow = "near",                      -- "near" = the nearest enemy in front of you with every attack, "none" = only without a living target
   scanwhere = "level",                  -- where it looks out for bosses, see Spotter.lua
+  rarescan = true,                      -- out in the world it looks out for rare creatures, see Rares.lua
   reset = true,                         -- all instances are reset by itself once every boss of a dungeon is dead and you've left it
   -- Moo's Routes
   again = true,                         -- take a contract again until its tally is full
@@ -183,6 +186,9 @@ local DEFAULTS = {
   portalzone = "all",                   -- or "here", only those of the zone that you're in, or the number of one zone
   portaltrip = false,                   -- teleport to the next one by itself when you've survived one
   portalmap = true,                     -- all open ones are on the world map
+  portalbar = true,                     -- a bar on the screen counts down until a portal ends, see PortalBar.lua
+  portalwait = true,                    -- and until you can open the next one
+  portallock = false,                   -- it can't be moved
   -- By the Tomes
   ear = true,                           -- listen to what other players tell each other about their builds
   echoes = true,                        -- take the Echoes of the build that you follow
@@ -212,6 +218,9 @@ local DEFAULTS = {
   orbkeep = 0,                          -- orbs that stay
   draworbs = 25,                        -- so many orbs at most draw for a better one of an Echo
   drawany = false,                      -- and another Echo of the build is fine, too
+  lassotake = true,                     -- what's on the rope is taken as soon as it comes up, see Lasso.lua
+  lassoorbs = 25,                       -- so many orbs at most for one throw
+  drawmany = 1,                         -- so many stacks of an Echo at once, 999: all of them
   gradeask = false,                     -- asks by itself as soon as the orbs are enough for the next upgrade
   tomes = true,                         -- at level 1: switch off the tomes that the build doesn't want
   tally = false,                        -- the small list with the Echoes of the build
@@ -228,6 +237,7 @@ local DEFAULTS = {
   chatown = false,                      -- the normal chat does without whispers
   chatgroups = true,                    -- guild, group, raid and world chat, too
   chatworld = true,                     -- the world chat is in the tab "Main", too, and not only in its own
+  chatherd = true,                      -- The Herd, the channel for everybody who has this addon, see HerdChat.lua
   chatgame = false,                     -- what the game and addons say is in "Main", too, and not only in the tab "Game"
   chatenter = true,                     -- Enter writes in here, in the talk that you had last
   nogryphons = true,                    -- the two at the ends of the game's action bar are hidden, see Gryphons.lua
@@ -249,6 +259,10 @@ local DEFAULTS = {
   quickothers = true,
   quickaccept = true,
   quickprestige = false,
+  quickask = true,
+  quickshow = "fall",                   -- what Moophisto does when a run ends: "fall" or "pole"
+  pitchend = "words",                   -- what the texts of Pitch.lua end with
+  regrow = "auto",                      -- back at level 1 the skill tree fills itself: "on", "off", or "auto" = only for Moophisto, see Regrow.lua
   feed = false,                         -- the combat feed: a line for each skill with all that it has done in the last seconds, see Feed.lua
   feedgot = true,                       -- and what hits and heals you, at its left
   feedheals = true,                     -- and your own heals
@@ -257,6 +271,7 @@ local DEFAULTS = {
   feedsize = 100,                       -- how big it is, in percent
   meterbars = "auto",                   -- "auto" = in dungeons and raids, when there's no other meter, "on", or "off"
   metermode = "damage",                 -- what the bars show, see Meter.MODES
+  meteralone = true,                    -- Details, which comes inside Ebonhold's own addon, is off while Moo's Meter is on, see MeterBars.lua
   meterfresh = true,                    -- the sum begins at zero in every new dungeon
   -- the Toolbelt
   belt = true,                          -- its page takes the place of Ebonhold's own two windows
@@ -590,6 +605,15 @@ local function Load()
     BN.opt.aim, BN.opt.aimtop = nil, nil
   end
 
+  -- MooQuest was off at first, and that was saved for everybody. Now it's on. Only who has had it on the screen and switched it off again keeps it off: the list of folded parts is there as soon as it has been drawn once.
+  if not BN.opt.questson then
+    if type(db.questfolds) ~= "table" then
+      BN.opt.ownquests = nil
+    end
+
+    BN.opt.questson = true
+  end
+
   for name, value in pairs(DEFAULTS) do
     if type(BN.opt[name]) ~= type(value) then
       BN.opt[name] = value
@@ -659,11 +683,13 @@ function BN.Number(number)
   return BN.opt and BN.opt.lang ~= "en" and (gsub(text, ",", ".")) or text
 end
 
--- 12,400 is "12.4k"
+-- 12,400 is "12.4k", and 1,680,000,000 is "1.68B", like Ebonhold writes it
 function BN.Short(number)
   number = number or 0
 
-  if number >= 10000000 then
+  if number >= 1000000000 then
+    return (gsub(gsub(format("%.2f", number / 1000000000), "0+$", ""), "%.$", "")) .. "B"
+  elseif number >= 10000000 then
     return format("%dM", floor(number / 1000000 + 0.5))
   elseif number >= 1000000 then
     return (gsub(format("%.1fM", number / 1000000), "%.0M", "M"))

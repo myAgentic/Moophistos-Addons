@@ -11,11 +11,11 @@
 local _, BN = ...
 
 local max, min, random = math.max, math.min, math.random
-local find, gsub, lower, match, sub = string.find, string.gsub, string.lower, string.match, string.sub
+local gsub, lower, match = string.gsub, string.lower, string.match
 
--- The game allows ten channels and wants some of them for itself, so all of Moophisto's addons meet in one: Herd.lua goes in there. Older versions had one here for builds alone. As long as
+-- The game allows ten channels and wants some of them for itself, so all of Moophisto's addons meet in one: Herd.lua goes in there, and knows which rooms that one has. Older versions had one here for builds alone. As long as
 -- there's plenty of room that one is used, too, so that they hear us and we hear them, and some weeks after everybody has a newer version that's over.
-local HOME, CHANNEL, TAG = "MooHerd", "BullHerd", "BN1"
+local CHANNEL, TAG = "BullHerd", "BN1"
 local ROOM, CROWDED = 6, 9              -- with more channels than the first number nobody goes into the old one, and from the second one on it's left again
 local UNTIL = 1801440000                -- February 1, 2027
 local BOTH = 5                          -- seconds in which the same line comes out of both channels
@@ -185,11 +185,11 @@ end
 
 -- the game gives the channel's name alone, with its number ("5. MooServices"), or both, depending on the event
 local function Is(wanted, channel, name)
-  return lower(name or "") == lower(wanted) or gsub(lower(channel or ""), "^%d+%.%s*", "") == lower(wanted)
+  return type(name) == "string" and lower(name) == lower(wanted) or type(channel) == "string" and gsub(lower(channel), "^%d+%.%s*", "") == lower(wanted)
 end
 
 local function Ours(channel, name)
-  return Is(HOME, channel, name) or Is(CHANNEL, channel, name)
+  return MooHerd:Ours(channel, name) or Is(CHANNEL, channel, name)
 end
 
 local function Twice(sender, line)
@@ -206,31 +206,29 @@ local function Twice(sender, line)
   return before ~= nil and now - before < BOTH
 end
 
--- Ebonhold's server puts "[Torment IV]" in front of everything that a player on a Torment says, in hidden channels, too. So a line begins where its tag is.
-local function Line(text)
-  local at = type(text) == "string" and find(text, TAG .. " ", 1, true)
-
-  return at and at < 90 and sub(text, at) or ""
-end
-
 local function Hear(text, sender, _, channel, _, _, _, _, name)
-  local word, rest = match(Line(text), "^" .. TAG .. " (%a+);(.*)$")
-
-  if not word or not words[word] or not Ours(channel, name) or not sender or sender == "" or sender == BN.name then
+  if not Ours(channel, name) or not MooHerd:Somebody(sender) or sender == BN.name then
     return
   end
 
-  athome[sender] = athome[sender] or Is(HOME, channel, name) or nil
+  local word, rest = MooHerd:Read(text, TAG)
+
+  -- the common channel has two rooms, and whoever is in both says everything twice
+  if not word or not words[word] or not Is(CHANNEL, channel, name) and not MooHerd:Takes(sender, channel, name) then
+    return
+  end
+
+  athome[sender] = athome[sender] or MooHerd:Ours(channel, name) or nil
 
   if not Twice(sender, word .. rest) and Fair(sender) then
     Channel.Seen(sender)
-    words[word](rest, sender)
+    MooHerd:Hand(words[word], word, rest, sender)
   end
 end
 
 local function Joined(_, sender, _, channel, _, _, _, _, name)
   -- in the common one there's everybody with any of the addons
-  if sender and sender ~= "" and sender ~= BN.name and Is(CHANNEL, channel, name) then
+  if MooHerd:Somebody(sender) and sender ~= BN.name and Is(CHANNEL, channel, name) then
     Channel.Seen(sender)
   end
 end
@@ -249,7 +247,7 @@ end
 
 local function Left(_, sender, _, channel, _, _, _, _, name)
   -- whoever only leaves the old one is still there
-  if sender and (Is(HOME, channel, name) or Is(CHANNEL, channel, name) and not athome[sender]) then
+  if MooHerd:Somebody(sender) and (MooHerd:Gone(sender, channel, name) or Is(CHANNEL, channel, name) and not athome[sender]) then
     athome[sender], out[lower(sender)] = nil, true
     Forget(sender)
   end
@@ -333,7 +331,8 @@ local function Work()
   BN.After(1, Work)
 
   local now = GetTime()
-  local home, old = Index(HOME), Index(CHANNEL)
+  local rooms = MooHerd:Rooms()
+  local home, old = rooms[1], Index(CHANNEL)
 
   if (home or old) and not inside or inside and not home and not old then
     inside, tries, full = not inside, 0, false
@@ -392,7 +391,11 @@ local function Work()
     if line then
       lineAt = now
 
-      for _, index in ipairs({ home or old, home and old or nil }) do
+      if old then
+        rooms[#rooms + 1] = old
+      end
+
+      for _, index in ipairs(rooms) do
         SendChatMessage(TAG .. " " .. line, "CHANNEL", nil, index)
       end
     end

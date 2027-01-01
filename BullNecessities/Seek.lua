@@ -119,7 +119,7 @@ local function Fixed()
 
   for _, one in ipairs(BN.MOREWINDOWS) do
     if not one.panel then
-      Add(list, "page", one[2], one[3], function() BN.Modules.Window(one[1]) end, "Open it", { moo = 1 })
+      Add(list, "page", one[2], one[3], function() BN.Modules.Window(one[1]) end, "Open it", { moo = one.moo or 1, extra = one.extra })
     end
   end
 

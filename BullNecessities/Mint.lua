@@ -1,5 +1,5 @@
 -- What each prestige takes and gives, from the first one to the 75th, where Ebonhold's list of rewards ends. The rules are the server's (December 2026):
---   * a prestige needs so many Soul Ashes in the skill tree, and all of them are gone afterwards. They don't turn into anything.
+--   * a prestige needs so many Soul Ashes that ended runs or offerings have banked, spent or not, and all of them are gone afterwards. They don't turn into anything.
 --   * it turns Soul Shards into Soul Essence: 50 for one the first time, 50 more each time, and 375 from the eighth one on.
 --   * each of the first 15 gives at most as much essence as one essence costs in shards, and the rest of the shards stays in the bank. From the 16th on there's no limit.
 -- Whatever the server says about the next one goes before that.
@@ -84,7 +84,7 @@ function Mint.Brings(done, shards)
   return essence, used, shards - used
 end
 
--- What you have: the ashes in your skill tree and the shards in your bank, or what has been typed in. The third is true when it's your own.
+-- What you have: the ashes and the shards that you've banked, or what has been typed in. The third is true when it's your own.
 function Mint.Have()
   local ashes, shards = Ask("GetGateProgress") or 0, tonumber((BN.Call(BN.Part("PrestigeService", "GetPendingEssence")))) or 0
 

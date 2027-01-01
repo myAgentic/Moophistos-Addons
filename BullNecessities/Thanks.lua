@@ -29,7 +29,7 @@ local WROTE = {
   { "Anonymous Bird", "Went through every page with the eyes of a new player, and wrote all of it down. Would rather stay unnamed." },
   { "Aslorem", KIND },
   { "Baraldir", "Choosing which modules are on, and whose windows open." },
-  { "blaneo", "Much faster rolls." },
+  { "blaneo", "Much faster rolls, and better Echoes that come along on the way." },
   { "celo1989", "Found out that looted Gifts came back on the map." },
   { "chinesefarmr", "Raid lockouts of the whole account." },
   { "CrossParasite", KIND },

@@ -111,7 +111,7 @@ local function BuildFights(frame)
 
   local box = UI.Box(view, 0, -TOP, LEFT, HIGH - TOP, 0.7)
 
-  part.list = UI.List(box, 1, -2, LEFT - 2, floor((HIGH - TOP - 34) / FIGHT), FIGHT, function(row)
+  part.list = UI.List(box, 1, -2, LEFT - 2, floor((HIGH - TOP - 56) / FIGHT), FIGHT, function(row)
     row.name = UI.Line(row, "GameFontHighlight", 8, -3, LEFT - 24)
     row.line = UI.Line(row, "GameFontHighlightSmall", 8, -17, LEFT - 24)
     row.line:SetTextColor(0.7, 0.66, 0.74)
@@ -129,6 +129,13 @@ local function BuildFights(frame)
     picked, whom = "now", nil
     Meter.Clear()
   end, "quiet", 20)
+  part.alone = UI.Tick(box, "Switch Details off", 6, -(HIGH - TOP - 50), LEFT - 12, function(on)
+    BN.opt.meteralone = on
+    Bars.Hush()
+    Bars.Look()
+    BN.Changed()
+  end)
+  UI.Tip(part.alone, "Switch Details off", "Ebonhold's addon brings a meter of its own, Details. With this its windows are closed and it doesn't count, as long as Moo's Meter is on. Without it you get Details back, and the bars of Moo's Meter only come when you ask for them.")
 
   local x = LEFT + GAP
 
@@ -397,6 +404,8 @@ end
 local function Refresh()
   part.tabs:Refresh()
   part.bars:Refresh()
+  part.alone:Set(BN.opt.meteralone)
+  UI.Show(part.alone, Bars.Details())
   UI.Show(part.fights, tab == "fights")
   UI.Show(part.tests, tab == "test")
   UI.Show(part.feed, tab == "feed")

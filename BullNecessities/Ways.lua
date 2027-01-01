@@ -11,6 +11,8 @@ local AHEAD = 150                       -- yards of the way that he looks ahead
 local BESIDE = 24                       -- so far the way may lie beside the straight line to where he points
 local ON = 20                           -- yards: so close to a point you've reached it
 local LEFT_IT = 70                      -- yards beside the road: you've left it, and a new one is needed
+local BETTER, SAVES = 0.8, 60           -- beside the road he only takes another one that's shorter by so much: a part of the way, and yards. Or the arrow would turn to and fro between two that are about as long.
+local KEEPS = 4                         -- seconds between two such looks
 local LOST = 400                        -- yards from the net of ways: nobody knows a way there
 local SIGHT, ROUGH = 300, 160           -- yards from which it goes straight to the target, when the way there isn't so much longer
 local DETOUR = 1.3                      -- from so many times the straight line on it's worth a word
@@ -567,11 +569,18 @@ function Ways.Aim(x, y, z, map, target)
   if not road.straight then
     this, off, part = Follow(x, y, z)
 
-    if off > LEFT_IT and GetTime() - roadAt > 1 then
-      road, roadAt = Road(net, x, y, z, map, target), GetTime()
+    if off > LEFT_IT and GetTime() - roadAt > KEEPS then
+      local fresh = Road(net, x, y, z, map, target)
+      local still = off + road.left[this] - part * (road.left[this] - road.left[this + 1])
 
-      if not road.straight then
-        this, off, part = Follow(x, y, z)
+      roadAt = GetTime()
+
+      if off > LOST or fresh.straight and not fresh.none or fresh.left and fresh.left[1] < still * BETTER - SAVES then
+        road = fresh
+
+        if not road.straight then
+          this, off, part = Follow(x, y, z)
+        end
       end
     end
   elseif GetTime() - roadAt > 5 then

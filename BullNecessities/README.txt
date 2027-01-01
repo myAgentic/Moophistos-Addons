@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.6.3 Beta
+Bull Necessities by Moophisto 1.6.4 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -30,12 +30,44 @@ MooUI          a look of its own for your screen: frames, bars and one line with
 ElvUI          a switch for it, texts for its bars, and Torment on its frames
 Moo's Stable   your mounts and companions, and where the missing ones come from
 Moo's Medals   every achievement that makes your Soul Ashes worth more for good, and how far you are with each one
-MooQuest       one list of objectives for everything that Ebonhold has, in the place of its own one. Try it with /bull quests
+MooQuest       one list of objectives for everything that Ebonhold has, in the place of its own one. The small cog switches between them
 Macro Maker    macros without typing: drag your skills in, say how they go together, and give each one an "if"
 
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.6.4 BETA
+
+- There are new files in this one: close the game before you put it in. /reload isn't enough.
+- Rare creatures: out in the world it looks out for every rare one that lives around you. As soon as one is close there's a sound, a line
+  in the chat and a small note, and a click on that targets it. /bull rare switches it on and off, /bull rare list says who lives around
+  you. A player's wish.
+- The Echo Lasso: pick the one Echo that you're after, and it's caught as soon as it comes up, also without a build. Or throw it, and orbs
+  hunt for it. It says what the chance is and asks before the first orb. /bull lasso, or on the page with your Echoes.
+- The Herd: a chat channel for everybody who has Bull Necessities by Moophisto. You join it automatically, and it has a tab of its own in
+  Moo Chat. A tick under Choices there, or /leave, and you're out of it.
+- The very first start asks everything in one window: how you want to begin, bit by bit or all at once, and which modules you want. If you
+  have the addon already, nothing changes. /bull new opens that window.
+- MooQuest is on for everybody now. The small cog at its top changes to Ebonhold's own list and back.
+- On the way to creatures the pointer goes on by itself: when a place is done, it leads you to the next one after 10 to 20 seconds, never
+  in the middle of a fight. The settings have other times, or only with your click.
+- Skill tree: a tick fills it by itself when you're back at level 1, as far as your ashes go. It's off at first, and it says so five
+  seconds before, with a No. Only ashes, no shards.
+- Orbs: a better Echo of your build that comes up on the way is taken, and not rolled past.
+- /who shows a small bull next to everybody who has the addon, and the search in Friends can show only those with it or without it.
+- Moo's Portals: a tick for only the zone where you are, and a bar that counts down until a portal ends and until you can open the next one.
+- Moo Chat: a right-click on a name has the menu that you know, with Whisper, Invite and Target, and also Invite to the guild.
+- Moo's Meter: Ebonhold's addon brings Details along, and two meters at once got in each other's way. While Moo's Meter is on, that one is
+  off. The tick "Switch Details off" on the page of the meter brings it back.
+- The small windows are easier to drag: the bars by their tabs, and the note for bosses and the timer by nearly every part.
+- The pointer: only a click on its words counts, and not one beside them. Next to a road the arrow doesn't turn back and forth as easily.
+- The window of the dead and Moophisto's show stand next to each other, and not on top of each other.
+- The hidden channel that Moophisto's addons use to talk to each other has a password now, so nothing else ends up in there by accident.
+  Until February 1, 2027 it uses the old one, too, so players who haven't updated yet don't lose touch.
+- Junk in a channel can't cause an error any more. A line that makes no sense is skipped.
+- All of it in French, German and Spanish, too.
 
 
 NEW IN 1.6.2 BETA
@@ -888,7 +920,8 @@ PICK YOUR MODULES
 
 THE TOUR, AND WALKTHROUGHS
 
-- The very first start asks how well you know Ebonhold, see Moo School. If you know your way around, the tour comes next.
+- The very first start asks in one window how you want to begin, bit by bit or all at once, and which modules you want. With "I'll find out
+  myself" the tour comes next. /bull new opens that window again, and the settings switch each module on or off, too.
 - After you log in it asks "Take the tour?". The tour goes once through every module in its real window, one short stop each, and takes about
   two minutes. "Not now" asks again at your next login, the tick below it never again. /bull tour starts it at any time.
 - The button "Walkthrough" at the top of every window has one for each module. Moophisto takes you through the real window: everything but
@@ -1325,8 +1358,8 @@ MOO CHAT
 - "Hide the game's own chat" makes it the only one. Then it stays open, and while you don't use it, you see the game through it. The combat
   log is hidden, too. Pull at its lower right corner for another size, drag it wherever you like. Without the tick the game's chat is back,
   just as it was.
-- It remembers your talks for 30 days, up to 60 of them, only on your computer. A right-click on a name throws one away, and the cross at the
-  top only leaves the talk. What the tabs have is forgotten
+- It remembers your talks for 30 days, up to 60 of them, only on your computer. A right-click on a name at the left can delete one, and
+  the cross at the top only leaves the talk. What the tabs have is forgotten
   when you log out. What you've begun to write stays with the talk that it was meant for.
 - The button with the two heads makes a talk with one character a talk with all characters of that player. They get a small question in
   their Moo Chat, and it only begins after a yes. From then on both of you see the names of each other's characters on this realm, your
@@ -1554,7 +1587,7 @@ COMMANDS
 /bull where        where you are and where Moophisto points. If he ever points the wrong way, send Moophisto that line.
 /bull find orbs    finds anything: modules, settings, mounts, Echoes, builds, and answers to a question in plain words
 /bull ai           a text about your character to copy, for a question to an AI outside of the game
-/bull school       the guide to Ebonhold,  /bull new  asks again how well you know it
+/bull school       the guide to Ebonhold,  /bull new  asks again how you want to begin
 /bull medals       the achievements that bring more ashes,  /bull medals list  the small list of them for your screen
 /bull farmalt      the build for a hero that farms
 /bull nodes        herbs, ore, chests and pools around you,  /bull track  what finds them takes turns by itself, or not

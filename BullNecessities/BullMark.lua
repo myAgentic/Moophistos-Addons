@@ -39,8 +39,22 @@ local function Filter(_, _, text, name, ...)
   return false
 end
 
+-- the lines that /who writes when it has only found a few: "[Bessie]: Level 80 Tauren Druid - Dalaran"
+local function Found(_, _, text, ...)
+  local name = type(text) == "string" and not BN.Chat.Filtering() and string.match(text, "^|Hplayer:([^|:]+)[^|]*|h%[[^%]]+%]|h: ")
+  local mark = name and BN.Bull(name) or ""
+
+  if mark ~= "" then
+    return false, mark .. text, ...
+  end
+
+  return false
+end
+
 BN.Start(function()
   for _, event in ipairs(EVENTS) do
     ChatFrame_AddMessageEventFilter("CHAT_MSG_" .. event, Filter)
   end
+
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", Found)
 end)

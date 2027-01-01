@@ -8,7 +8,7 @@
 -- It begins with your click. With the tick it asks by itself at level 80 when you have orbs. No orb is ever spent without a Yes of yours.
 -- After that it goes as fast as the server answers, and Stop ends it. Whoever has seconds for a No before each Echo has them before each orb, too, and then they go one by one.
 --
--- The same orbs can draw for a better one of an Echo that is in your build: see Swap.Hunt, and Grades.lua for what it costs and how likely it is.
+-- The same orbs can draw for a better one of an Echo that is in your build: see Swap.Hunt, and Grades.lua for what it costs and how likely it is. And they hunt for whatever is on the rope, see Lasso.lua.
 
 local _, BN = ...
 
@@ -38,7 +38,8 @@ local function Names(list, most)
 end
 
 -- { build, only = the number of the single Echo that goes, or nil for all of them, used = orbs, got = { names }, total = stacks at the start,
--- asked = when an Echo was forgotten and no choice has come yet, last = that one, spent = when the last orb went, calm = when the last choice was made, list = what you had then, hunt = while it draws for better ones, see Swap.Hunt, took = the last card }
+-- asked = when an Echo was forgotten and no choice has come yet, last = that one, spent = when the last orb went, calm = when the last choice was made, list = what you had then, hunt = while it draws for better ones, see Swap.Hunt, took = the last card,
+-- going = the one that was forgotten last, unsure = since when Ebonhold's count of the choices that orbs have paid for doesn't fit }
 local run
 local last                              -- how the last one ended: { used, got, why }
 local declined = false                  -- you've said no, so it doesn't ask again until the next login
@@ -252,6 +253,18 @@ function Swap.Again(best)
   return best.never or not one or best.points <= one.points
 end
 
+-- There are cards on the table that an orb has paid for, but Ebonhold says that there aren't. That's only so for a moment, so it asks the server, and waits a little.
+function Swap.Unsure()
+  if not run then
+    return false
+  elseif not run.unsure then
+    run.unsure = GetTime()
+    BN.Call(BN.Part("OrbService", "RequestCharges"))
+  end
+
+  return GetTime() - run.unsure < LATE
+end
+
 -- why there's nothing to do, or nil
 function Swap.Idle(build)
   local can, never = Swap.Missing(build)
@@ -292,8 +305,12 @@ local function Told(hunt, orbs)
     lines[#lines + 1] = BN.Speak("Something else for your build came first: %s.", Names(hunt.other, 6))
   end
 
+  if hunt.extra[1] then
+    lines[#lines + 1] = BN.Speak("Better on the way, for the same orbs: %s.", Names(hunt.extra, 6))
+  end
+
   if hunt.back[1] then
-    lines[#lines + 1] = BN.Speak("No better one came, but you got this one back: %s.", Names(hunt.back, 6))
+    lines[#lines + 1] = BN.Speak(hunt.rope and "Nothing was caught, but you got this one back: %s." or "No better one came, but you got this one back: %s.", Names(hunt.back, 6))
   end
 
   if hunt.gone[1] then
@@ -318,13 +335,13 @@ local function Finish(why)
   if one.hunt then
     local lines = Told(one.hunt, one.used)
 
-    lines[#lines + 1] = why or not lines[1] and "There's nothing left that could be better." or nil
+    lines[#lines + 1] = why or not lines[1] and (one.hunt.rope and "Nothing was caught." or "There's nothing left that could be better.") or nil
 
     for _, line in ipairs(lines) do
       BN.Say(line)
     end
 
-    BN.Grades.Last(table.concat(lines, " "), one.hunt.better[1] ~= nil)
+    (one.hunt.rope and BN.Lasso or BN.Grades).Last(table.concat(lines, " "), one.hunt.better[1] ~= nil)
 
     if one.hunt.better[1] then
       BN.Cheer()
@@ -365,11 +382,15 @@ function Swap.Stop(why)
   end
 end
 
--- Echoes.lua has taken one, or has rolled again with an orb
-function Swap.Took(card, wanted)
+-- Echoes.lua has taken one, or has rolled again with an orb. goes: it's another Echo of the build in a better quality, and this poorer stack of it goes next
+function Swap.Took(card, wanted, goes)
   if run then
     -- with the tick for it another Echo of the build is what you wanted, too
-    run.took, run.good, run.list = card, run.hunt and run.hunt.any and wanted or false, Granted()
+    run.took, run.good, run.list, run.unsure = card, run.hunt and run.hunt.any and wanted or false, Granted(), nil
+  end
+
+  if run and run.hunt then
+    run.hunt.goes = goes
   end
 
   if run and wanted then
@@ -400,7 +421,7 @@ function Swap.Roll()
   end
 
   if run then
-    run.used, run.spent = run.used + 1, GetTime()
+    run.used, run.spent, run.unsure = run.used + 1, GetTime(), nil
   end
 
   BN.Dice.Roll()
@@ -428,11 +449,13 @@ end
 
 -- Draws for better ones: each of these stacks goes away for an orb, one after the other and never two at once. Then every orb more brings three new cards, until a better one of the same Echo is among
 -- them, or so many orbs are spent. So at most one stack is lost when there's no luck.
--- list: { { id, group, name, quality }, ... }, most = orbs for all of them together, any: another Echo of the build is fine, too, when it's better than what has gone away for it
-function Swap.Hunt(list, most, any)
+-- list: { { id, group, name, quality }, ... }, most = orbs for all of them together, any: another Echo of the build is fine, too, when it's better than what has gone away for it. rope: it draws for what's on the rope
+-- instead (Lasso.lua), also without a build, and these stacks are what goes for it.
+function Swap.Hunt(list, most, any, rope)
   local build = BN.Build()
-  local why = not build and "Follow a build first." or BN.Rival("echoes") and "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
-    or Swap.Left() < 1 and "You have no orbs left." or Echoes.Choice() and "First make the choice that's on the table." or not list[1] and "There's nothing left that could be better."
+  local why = not build and not rope and "Follow a build first." or BN.Rival("echoes") and "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
+    or Swap.Left() < 1 and "You have no orbs left." or Echoes.Choice() and "First make the choice that's on the table." or not list[1] and (rope and "There's nothing that can go for it." or
+    "There's nothing left that could be better.")
 
   if why or run or BN.Grades.On() then
     BN.Say(why or "Something else is still going on with your orbs.")
@@ -440,18 +463,19 @@ function Swap.Hunt(list, most, any)
   end
 
   last = nil
-  run = { build = build, used = 0, got = {}, total = select(2, Echoes.Mine()), calm = 0, hunt = { list = list, at = 1, most = most, any = any, better = {}, other = {}, back = {}, gone = {}, instead = {} } }
+  run = { build = build, used = 0, got = {}, total = select(2, Echoes.Mine()), calm = 0, hunt = { list = list, at = 1, most = most, any = any, rope = rope or false, better = {}, other = {}, extra = {}, back = {}, gone = {}, instead = {} } }
   BN.Changed()
 
   return true
 end
 
--- What the cards on the table are for while it draws for a better one: { id, group, name, quality = what has gone away, any, used, most, at, of = the how manieth one of how many }, or nil
+-- What the cards on the table are for while it draws for a better one: { id, group, name, quality = what has gone away, any, used, most, at, of = the how manieth one of how many }, or nil. rope: it's for what's on the
+-- rope, and that's the name then.
 function Swap.Hunted()
   local hunt = run and run.hunt
   local one = hunt and run.last
 
-  return one and { id = one.id, group = one.group, name = one.name, quality = one.quality, any = hunt.any, used = run.used, most = hunt.most, at = math.min(hunt.at, #hunt.list), of = #hunt.list } or nil
+  return one and { id = one.id, group = one.group, rope = hunt.rope, name = hunt.rope and BN.Lasso.Names(1) or one.name, quality = one.quality, any = hunt.any, used = run.used, most = hunt.most, at = math.min(hunt.at, #hunt.list), of = #hunt.list } or nil
 end
 
 -- how many stacks of an Echo you have in each of its qualities: the number of a spell -> stacks
@@ -466,7 +490,7 @@ local function Drawn()
   local hunt, one, before = run.hunt, run.last, run.before
   local now, better = Stacks(one.group), nil
 
-  for id, count in pairs(now) do
+  for id, count in pairs(hunt.rope and {} or now) do
     if Echoes.Quality(id) > one.quality and count > (before[id] or 0) then
       better = id
     end
@@ -474,6 +498,8 @@ local function Drawn()
 
   if better then
     hunt.better[#hunt.better + 1] = Echoes.Color(one.name, Echoes.Quality(better))
+  elseif hunt.rope and run.took and BN.Lasso.Caught() > run.caught then
+    hunt.better[#hunt.better + 1] = Echoes.Color(GetSpellInfo(run.took.spellId) or "?", run.took.quality or 0)
   elseif (now[one.id] or 0) >= (before[one.id] or 1) then
     hunt.back[#hunt.back + 1] = Echoes.Color(one.name, one.quality)
   else
@@ -496,7 +522,15 @@ local function Forget(one)
     return
   end
 
-  run.last, run.before, run.fought, run.batch = one, run.hunt and Stacks(one.group), UnitAffectingCombat("player") and true or false, 1
+  if run.hunt and run.hunt.goes == one then
+    -- it makes room for a better one of the same, and what it's drawing for stays what it was
+    run.hunt.goes, run.took, run.good, run.chosen = nil, nil, nil, nil
+    run.hunt.extra[#run.hunt.extra + 1] = one.got
+  else
+    run.last, run.before, run.caught = one, run.hunt and Stacks(one.group), run.hunt and run.hunt.rope and BN.Lasso.Caught()
+  end
+
+  run.going, run.fought, run.batch = one, UnitAffectingCombat("player") and true or false, 1
   run.spare, run.owed, run.queue = nil, nil, nil
 
   local ok, why = Echoes.Forget(one.id)
@@ -632,8 +666,8 @@ local function Work()
       -- maybe it doesn't like something in the list: then one after the other
       run.used, run.owed, run.spare, run.queue, run.asked, run.single = max(0, run.used - run.batch), nil, nil, nil, nil, true
     else
-      stuck[run.last.id] = true
-      Finish(format("The server hasn't answered when I wanted to forget %s, so I've stopped.", run.last.name))
+      stuck[run.going.id] = true
+      Finish(format("The server hasn't answered when I wanted to forget %s, so I've stopped.", run.going.name))
     end
 
     return
@@ -650,10 +684,17 @@ local function Work()
       return
     end
 
-    Drawn()
+    -- with an orb left the poorer stack goes, and otherwise what came is instead of the one that it was drawing for
+    if run.hunt.goes and (run.used >= run.hunt.most or Swap.Left() < 1 or Echoes.Free(Echoes.Mine()[run.hunt.goes.group], run.hunt.goes.id) < 1) then
+      run.hunt.goes, run.good = nil, true
+    end
+
+    if not run.hunt.goes then
+      Drawn()
+    end
   end
 
-  if run.hunt and (run.used >= run.hunt.most or Swap.Left() < 1) then
+  if run.hunt and (run.used >= run.hunt.most or Swap.Left() < 1 or run.hunt.rope and not run.hunt.goes and not BN.Lasso.Open()[1]) then
     return Finish()
   elseif Reached() then
     return Finish("You have all of those that you wanted.")
@@ -662,7 +703,7 @@ local function Work()
   end
 
   local why = not run.only and not run.hunt and Swap.Idle(build)
-  local one = Next(build)
+  local one = run.hunt and run.hunt.goes or Next(build)
 
   if why or not one then
     return Finish(why or not run.hunt and "It isn't there any more." or nil)
@@ -685,7 +726,7 @@ local function Work()
     return
   end
 
-  BN.Soon({ key = "swap", text = format("Forgetting %s", Echoes.Color(one.name, one.quality)), why = run.hunt and BN.Speak("to draw a better one, %d of %d orbs", run.used + 1, run.hunt.most) or
+  BN.Soon({ key = "swap", text = format("Forgetting %s", Echoes.Color(one.name, one.quality)), why = run.hunt and BN.Speak(run.hunt.rope and "for the lasso, %d of %d orbs" or "to draw a better one, %d of %d orbs", run.used + 1, run.hunt.most) or
     format(one.room and "makes room for a better one, %s left" or "not in your build, %s left", BN.Plural(Swap.Left(), "orb")), spell = one.id, seconds = QUICK, can = Quiet, run = function() Forget(one) end,
     stop = function() Swap.Stop() end })
 end
@@ -771,7 +812,7 @@ function Swap.Show()
   elseif run.hunt then
     local one = run.last or run.hunt.list[run.hunt.at] or run.hunt.list[#run.hunt.list]
 
-    return { title = BN.Speak("Drawing for a better %s", one.name), line = BN.Speak("%d of %d orbs spent", run.used, run.hunt.most), sign = "Head", button = { "Stop", function() Swap.Stop() end,
+    return { title = run.hunt.rope and BN.Speak("Lasso: %s", BN.Lasso.Names(1)) or BN.Speak("Drawing for a better %s", one.name), line = BN.Speak("%d of %d orbs spent", run.used, run.hunt.most), sign = "Head", button = { "Stop", function() Swap.Stop() end,
       "The choice that's on the table is yours then." } }
   end
 

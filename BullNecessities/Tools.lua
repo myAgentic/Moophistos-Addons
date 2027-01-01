@@ -321,7 +321,7 @@ end
 
 local function BuildBar()
   bar = UI.Strip({ name = "BullNecessitiesTools", place = "bar", old = 336, y = -250, size = ICON, way = "barway", fold = "barfold", art = "Head", wide = 17, short = "TB", title = "Toolbelt", words =
-    "A tab for every tool, and several can be open at once. Drag the bar here. Click: opens the page with all rules.", click = function() BN.OpenPage("belt") end, hide = function()
+    "A tab for every tool, and several can be open at once. Drag the bar by any part of it. Click: opens the page with all rules.", click = function() BN.OpenPage("belt") end, hide = function()
     Tools.SetBar(false)
     BN.Say("The bar with the tools is hidden. The page Toolbelt brings it back, or /bull tools.")
   end, hint = "Right-click: hides the whole bar. The page Toolbelt brings it back." })

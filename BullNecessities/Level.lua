@@ -1003,7 +1003,7 @@ local function Mines()
   local westfall = BN.ZONES[39]
   local x, y, _, low, high, _, who = unpack(BN.SPOTS[39][1])
   local view = { step = "mines", title = "Level to 15 in Moonbrook", line = format("creatures of level %d to %d", low, high), less = format("level %d to %d", low, high), who = BN.Both(who), target = { map =
-    westfall.map, x = x, y = y, zone = westfall, how = "crowd" } }
+    westfall.map, x = x, y = y, zone = westfall, how = "crowd", who = who } }
 
   view.button = Trip(view.target)
 
@@ -1551,7 +1551,14 @@ local function Think()
   end
 
   local ready = TurnIn()
-  local fresh = BN.Safe(function() current = BN.WayOut(Now()) end)
+  local fresh = BN.Safe(function()
+    current = BN.WayOut(Now())
+
+    -- in a camp he leads from one group to the next
+    if current and current.target then
+      current.target = BN.Rounds.Stop(current.target)
+    end
+  end)
 
   if current and not current.note and ready > 0 and not BN.CanBoard() then
     current.note = format("%s to turn in at a call board", BN.Plural(ready, "contract"))

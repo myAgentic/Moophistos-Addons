@@ -250,7 +250,7 @@ end
 
 local function Build()
   bar = UI.Strip({ name = "BullNecessitiesTrades", place = "trades", old = 0, y = -205, size = SIZE, way = "tradeway", fold = "tradefold", art = "HatCrafts", wide = 20, short = "Pro", title = "Professions", words =
-    "A tab for every profession that you have. Drag the bar here. Click: opens the page with all of them.", click = function() BN.OpenPage("crafts") end, hide = function()
+    "A tab for every profession that you have. Drag the bar by any part of it. Click: opens the page with all of them.", click = function() BN.OpenPage("crafts") end, hide = function()
     Trades.Set(false)
     BN.Say("The bar with your professions is hidden. /bull tradebar brings it back, or the settings.")
   end, hint = "Right-click: hides the whole bar. /bull tradebar brings it back." })

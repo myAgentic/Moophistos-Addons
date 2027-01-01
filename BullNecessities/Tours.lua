@@ -343,7 +343,7 @@ BN.TOURS = {
     { at = { "first", "last" }, title = "What it shows", text = "One tick for each part. Hold your mouse over one, and it says what belongs to it." },
     { at = { "list" }, title = "Your whole quest log", text = "All that you've taken, sorted by what it is. A click leads you there, a right-click has the rest. What isn't in the list on the screen says so." },
     { at = { "take", "turn" }, title = "Both with one click", text = "Take what's here, and turn in what's done." },
-    { at = { "own" }, title = "Ebonhold's list instead?", text = "Without this tick Ebonhold's own list is back. /bull quests brings this one up again." },
+    { at = { "own" }, title = "Ebonhold's list instead?", text = "Without this tick Ebonhold's own list is back. The small cog at the top of both lists does the same." },
   } },
   { name = "nodes", title = "Herbs, ore, chests and pools", page = "nodes", steps = {
     { at = { "list" }, title = "What's around you", text = "The nearest ones first: whether somebody has seen one there, how likely it is, or when the next one is due after somebody has gathered it. Everybody with this addon tells the others." },
@@ -402,7 +402,7 @@ BN.TOURS = {
       BN.Prestige.Turn(false)
       Barn("prestige")()
     end, title = "Your rank", text = "Each prestige counts, and after some of them you get a rank with a mount, looks or a title. This is how far it is to the next one." },
-    { at = { "ashes" }, title = "Enough ashes in the tree", text = "A prestige needs a certain amount of ashes in your skill tree. They're gone after it, and so are those that you haven't spent, on every character." },
+    { at = { "ashes" }, title = "Enough ashes", text = "A prestige needs a certain amount of ashes that you've banked, by an offering or at the end of a run. Spent or not, they're gone after it, on every character." },
     { at = { "shards" }, title = "And enough shards", text = "They become Soul Essence. That buys the Prestige branch of the tree, and no prestige ever takes it back." },
     { at = { "table" }, title = "All 75 of them", text = "A table with what each prestige takes and gives, and how many ashes and shards you still need until then. You can calculate with other numbers, too." },
     { at = { "lines" }, title = "What to do before", text = "Your tree should be saved, so that one click buys it back. Ashes that are left go into the endless ones: those stay." },

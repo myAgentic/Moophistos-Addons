@@ -158,7 +158,9 @@ function page.build(frame)
     return BN.Ward.WHY .. (cost and format("\n\nIt costs %s, with everything that's in front of it.", cost) or "") ..
       "\n\nIt comes after all of your own steps, also after those that you add later. Buying your tree back never waits for it."
   end)
-  part.auto = UI.Tick(frame, "Buy the next steps for me", SIDE + 10, -342, 212, Tree.Switch)
+  part.full = UI.Tick(frame, "Fill it when I'm back at level 1", SIDE + 10, -353, 212, BN.Regrow.Switch)
+  UI.Tip(part.full, "Fill it when I'm back at level 1", BN.Regrow.TIP)
+  part.auto = UI.Tick(frame, "Buy the next steps for me", SIDE + 10, -333, 212, Tree.Switch)
   UI.Tip(part.auto, "Buy the next steps for me", "Whenever your ashes are enough it buys the next steps, in your order. You see it five seconds before, with a No. The skill tree belongs to "
     .. "your whole account, so this counts for all of your characters on this realm.")
   -- one button for the one thing that comes next: to open the tree, to follow the one that you're looking at, or to buy
@@ -244,6 +246,7 @@ function page.refresh()
   end
 
   part.auto:Set(Tree.Buys())
+  part.full:Set(BN.Regrow.On())
 
   if not path then
     First()
@@ -315,7 +318,7 @@ function page.refresh()
   part.buy:Usable(count > 0 and not Tree.Buying())
   part.buy:Words(Tree.Buying() and "Buying..." or count > 0 and "Buy for " .. cost or plan and plan.next and plan.next.short > 0 and format("%s more %s needed", BN.Short(
     plan.next.short), Tree.Currency(plan.next[4], plan.next.short)) or plan and not plan.next and #plan.later > 0 and plan.later[1].stuck and "A step before it is missing" or "Nothing to buy yet")
-  part.rival:SetText(Tree.Buys() and BN.Rival("tree") and UI.EMBER ..
+  part.rival:SetText((Tree.Buys() or BN.Regrow.On()) and BN.Rival("tree") and UI.EMBER ..
     "Another addon adds nodes by itself, too. The pointer asks which one stays.|r" or "")
   BN.HeadLine("I remember every step")
 end

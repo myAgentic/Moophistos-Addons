@@ -59,6 +59,10 @@ function page.build(frame)
   part.why:SetTextColor(0.72, 0.67, 0.74)
   y = y - 60
 
+  -- the same as the choice above the list, for those who look for it here
+  part.here = UI.Tick(frame, "Only the zone I'm in", 0, y, LEFT, function(value) Portals.Choose(value and "here" or "all") end)
+  UI.Tip(part.here, "Only the zone I'm in", "Moophisto only leads you to portals in the zone where you are. When none is open there he waits, and doesn't send you to another zone. It's the same as \"The zone I'm in\" above the list.")
+  y = y - 20
   part.fits = UI.Tick(frame, "Only zones for my level", 0, y, LEFT, function(value)
     BN.opt.portalfit = value
     Portals.Think()
@@ -79,6 +83,12 @@ function page.build(frame)
     BN.Changed()
   end)
   UI.Tip(part.rich, "Only with many humanoids (10x the gold)", "Humanoids carry about ten times the gold of all others. With the tick Moophisto only leads you to portals where at least half of the horde are humanoids. The cache, ashes and shards are the same everywhere.")
+
+  part.count = UI.Tick(frame, "Countdown on the screen", 0, y - 80, LEFT, function(value)
+    BN.opt.portalbar = value
+    BN.PortalBar.Look()
+  end)
+  UI.Tip(part.count, "Countdown on the screen", "A bar counts down until the portal ends, and after that until you can open the next one. Drag it anywhere, and right-click it for more.")
 
   -- at the right: the list
   part.head = UI.Line(frame, "GameFontNormalLarge", LEFT + 12, -2, RIGHT - WHERE - 8)
@@ -150,10 +160,14 @@ function page.refresh()
   part.ready:SetText(wait and UI.EMBER .. BN.Speak("Drained for %s", BN.Tongue(wait)) .. "|r" or UI.GREEN .. BN.Tongue("You can open one") .. "|r")
   part.why:SetText(wait and "You can't open another one until then" or count > 0 and format("You've survived %s so far", BN.Plural(count, "portal")) or
     "After one you're drained for about 15 minutes")
+  part.here:Set(Portals.Pick() == "here")
   part.fits:Set(BN.opt.portalfit)
+  -- with one zone it doesn't matter what level that one is
+  part.fits:Usable(not Portals.Only())
   part.trip:Set(BN.opt.portaltrip)
   part.map:Set(BN.opt.portalmap)
   part.rich:Set(BN.opt.portalrich)
+  part.count:Set(BN.opt.portalbar)
   part.head:SetText(state == "known" and BN.Speak("%d open", #all) or "Open right now")
   UI.Show(part.zone, state == "known" or state == "asking")
   part.zone:Refresh()

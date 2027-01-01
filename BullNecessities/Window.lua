@@ -1171,7 +1171,7 @@ local HELP = {
   { "money", "MooMoney: what you pick up while you farm goes where it brings the most" },
   { "level", "begins Moovelong, or ends it" },
   { "school", "the guide to Ebonhold, by topic. /bull school torment opens the one about Torment" },
-  { "new", "asks you again how well you know Ebonhold, and how you want to learn it" },
+  { "new", "asks you again how you want to begin, and which modules you want" },
   { "after", "what to do after level 80, a guide by Redox with your own numbers" },
   { "farmalt", "the build for a hero that farms: Lifeburn first, and no tomes needed" },
   { "next", "goes on to the next place" },
@@ -1214,6 +1214,7 @@ local HELP = {
   { "list", "shows or hides the small list with the Echoes of your build" },
   { "swap", "forgets Echoes that aren't in your build with orbs, and takes what it wants instead" },
   { "upgrade", "makes the Echoes of your build better with orbs: a cheap draw, or a sure upgrade" },
+  { "lasso", "catches the one Echo that you're after, as soon as it comes up or with orbs. /bull lasso swift puts Swift Step on the rope" },
   { "torment", "switches your Torment. /bull torment 30 is Torment XXX, /bull torment normal is Normal" },
   { "ask", "asks your target what it plays: Echoes, talents, gear. /bull ask Moobert asks Moobert" },
   { "web", "shows all Echoes of this life, and your past lives" },
@@ -1229,6 +1230,7 @@ local HELP = {
   { "macros", "your macros, to share one of them in the chat" },
   { "nodes", "herbs, ore, chests and fishing pools around you, and Moophisto leads you from one to the next" },
   { "track", "Find Herbs, Find Minerals and Find Fish take turns by themselves, or stop doing that" },
+  { "rare", "looks out for rare creatures around you and tells you when one is close, or stops that. /bull rare list says who lives around here" },
   { "meter", "shows the bars of the damage meter, or hides them" },
   { "mill", "mills the herbs that you've ticked, five with each press of one key or macro" },
   { "prospect", "the same with ore: a box with a tick for each kind" },
@@ -1428,6 +1430,7 @@ local COMMANDS = {
   reset = function() BN.ResetPointer() end,
   tomes = function() BN.OpenPage("tomes") end,
   upgrade = function() BN.ShowGrades() end,
+  lasso = function(rest) BN.ShowLasso(BN.Lasso.Named(rest)) end,
   swap = function()
     BN.OpenPage("tomes", "swap")
 
@@ -1518,6 +1521,7 @@ local COMMANDS = {
   overlay = function() BN.Over.Switch(not BN.opt.over) end,
   instances = function() BN.ResetAll() end,
   scan = function(name) BN.Spotter.Command(name) end,
+  rare = function(word) BN.Rares.Command(word) end,
   reports = function() BN.MapBug.Show() end,
   target = function(word)
     local at = 1

@@ -97,8 +97,8 @@ local function Advice()
   end
 
   if purse > 0 and Tree.Ready() then
-    list[#list + 1] = { false, format("%s ashes are unspent", BN.Short(purse)), "Spend them", function() BN.OpenPage("ash") end,
-      "Put them into the endless ones in the middle of the tree: their ranks stay after a prestige. A click with Ctrl takes as many ranks as your ashes pay." }
+    -- the prestige does that itself, see Regrow.lua
+    list[#list + 1] = { true, BN.Speak(BN.Regrow.Saves() and "First %s ashes go into steps that stay." or "%s ashes aren't enough for a step that stays.", BN.Short(purse)) }
   end
 
   if rate > 0 and shards > used then
@@ -113,6 +113,19 @@ local function Advice()
 end
 
 Prestige.Advice = Advice
+
+-- the question before it. Like all the others it has the tick "Never ask this again" (Moophisto, December 31, 2026).
+function Prestige.Sure(run)
+  local rank, used = Tree.StepsNow() and #Tree.StepsNow() or 0, tonumber((Ask("GetShardsConsumed"))) or 0
+  local _, essence = Ask("GetPendingEssence")
+  local saves = BN.Regrow.Saves()
+
+  local shards, gives = BN.Plural(used, "Soul Shard"), BN.Speak("%d Soul Essence", tonumber(essence) or 0)
+
+  UI.Ask({ "prestige", "Prestige now?" }, BN.Tongue(rank > 0 and format("%s of your skill tree and all Soul Ashes of all your characters are gone after this. %s become %s.\n\nNobody can undo that.", BN.Plural(rank, "step"), shards,
+    gives) or format("All Soul Ashes of all your characters are gone after this. %s become %s.\n\nNobody can undo that.", shards, gives)) .. (saves and "\n\n" .. BN.Speak("But first, what isn't spent yet goes into steps that stay, for %s:",
+    Tree.Priced(saves.cost)) .. "\n" .. Tree.StepWords(saves.steps, 4) or ""), "Yes, prestige", function() run() end, "Not now", true)
+end
 
 local function Build(frame)
   local head = UI.Box(frame, 0, 0, BN.WIDE, 88, 0.85, 0.55)
@@ -136,7 +149,7 @@ local function Build(frame)
     part.gates[index] = gate
   end
 
-  part.gates[1].title:SetText("Ashes in your skill tree")
+  part.gates[1].title:SetText("Ashes that you've banked")
   part.gates[2].title:SetText("Soul Shards become Soul Essence")
 
   local before = UI.Box(frame, 0, -196, HALF, 128, 0.85, 0.4)
@@ -162,20 +175,18 @@ local function Build(frame)
   part.stays = UI.Label(after, "GameFontHighlightSmall", 164, -30, 146)
   part.stays:SetText(UI.GREEN .. "Your level and your run\nEchoes, tomes and builds\nGear and professions\nEndless and lasting steps\nThe stars of your class\nSoul Essence|r")
 
-  part.auto = UI.Tick(frame, "Buy my skill tree back by itself", 0, -338, 210, Tree.Switch)
+  part.auto = UI.Tick(frame, "Buy my skill tree back by itself", 0, -335, 210, Tree.Switch)
   UI.Tip(part.auto, "Buy my skill tree back by itself", "The steps of your saved tree, in your order, as your ashes come back. You see it five seconds before, with a No.")
+  part.full = UI.Tick(frame, "Fill it when I'm back at level 1", 0, -355, 210, BN.Regrow.Switch)
+  UI.Tip(part.full, "Fill it when I'm back at level 1", BN.Regrow.TIP)
   part.go = UI.Button(frame, "", BN.WIDE - 230, -334, 230, function()
-    local rank, used = Tree.StepsNow() and #Tree.StepsNow() or 0, tonumber((Ask("GetShardsConsumed"))) or 0
-    local _, essence = Ask("GetPendingEssence")
-
-    UI.Ask("Prestige now?", format("%s of your skill tree and all Soul Ashes of all your characters are gone after this. %s become %s.\n\nNobody can undo that.", BN.Plural(rank, "step"), BN.Plural(used, "Soul Shard"),
-      BN.Speak("%d Soul Essence", tonumber(essence) or 0)), "Yes, prestige", function(sure)
-      if not sure then
-        BN.Say("Nothing has happened. Tick \"I know that it can't be undone\" first.")
-      elseif Ask("CanPrestige") and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") then
-        BN.Call(BN.Part("PrestigeService", "DoPrestige"))
-      end
-    end, "Not now", true, nil, { "I know that it can't be undone", false })
+    Prestige.Sure(function()
+      BN.Regrow.Before(function()
+        if Ask("CanPrestige") and not UnitAffectingCombat("player") and not UnitIsDeadOrGhost("player") then
+          BN.Call(BN.Part("PrestigeService", "DoPrestige"))
+        end
+      end)
+    end)
   end, "danger", 28)
   part.quick = UI.Button(frame, "Quick", BN.WIDE - 442, -334, 70, function() BN.OpenPage("quick") end, "quiet", 28)
   part.theirs = UI.Button(frame, "Ebonhold's window", BN.WIDE - 366, -334, 130, function() BN.Switch.Theirs("prestige") end, "quiet", 28)
@@ -263,7 +274,7 @@ function Prestige.Refresh()
 
   part.gates[1].bar:Set(need > 0 and min(1, have / need) or 0, need > 0 and BN.Speak("%s of %s", BN.Number(have), BN.Number(need)) or "")
   part.gates[1].text:SetText(have >= need and need > 0 and "That's enough. All of them are gone after the prestige, spent or not, on every one of your characters." or
-    "So many have to be in your skill tree. All of them are gone after the prestige, spent or not, on every one of your characters.")
+    "An offering or the end of a run banks them. After the prestige all of them are gone, spent or not, on every one of your characters.")
   part.gates[2].bar:Set(rate > 0 and min(1, (tonumber(shards) or 0) / rate) or 0, rate > 0 and BN.Speak("%s of %s for the first one", BN.Number(tonumber(shards) or 0), BN.Number(rate)) or "")
   part.gates[2].text:SetText(missing > 0 and format("%s missing. Shards come from Demonic Portals, contracts and high Torment.", BN.Plural(missing, "shard is", "shards are")) or rate > 0 and format(
     "This prestige turns %s into %s. It buys the Prestige branch of the tree, and no prestige takes that back.", BN.Plural(used, "shard"), BN.Speak("%s Soul Essence", UI.GREEN .. (tonumber(essence) or 0) .. "|r")) or "")
@@ -291,6 +302,7 @@ function Prestige.Refresh()
 
   UI.Show(part.quick, BN.Quick.Allowed())
   part.auto:Set(Tree.Buys())
+  part.full:Set(BN.Regrow.On())
   part.go:Look(can and "danger" or "off")
   part.go:Words(can and "Prestige now" or not there and "Ebonhold hasn't told me yet" or have < need and BN.Speak("%s ashes missing", BN.Short(need - have)) or missing > 0 and BN.Speak("%s missing", BN.Tongue(BN.Plural(missing,
     "shard"))) or "Not yet")

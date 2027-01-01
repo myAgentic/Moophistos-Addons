@@ -19,6 +19,7 @@ local CALM = 3                           -- without a clock in it every third lo
 local FLASH = 1.4                        -- so long a row lights up when something of it was counted
 local HERE = 28                          -- yards: then you're there
 local THING, THINGS = 24, 6              -- the buttons for what a quest wants you to use
+local DIM = 0.6                          -- how bright the cog is while the mouse is elsewhere
 local BELOW = 70                         -- so much of the screen stays free below it
 
 local Bar = {}
@@ -410,6 +411,7 @@ local function Menu(owner)
   end
 
   local list = {
+    { "theirs", "Ebonhold's list instead", "The small cog at that one brings this one back." },
     { "questinfo", "Way, tally and pay below each line", "The small words: how far it is, how often it can still be done, and what it pays.", BN.opt.questinfo },
     { "questall", "All quests of your log", "Also those that you aren't watching.", BN.opt.questall },
     { "questsort", BN.opt.questsort == "near" and "Put first what pays most" or "Put first what's nearest" },
@@ -417,7 +419,6 @@ local function Menu(owner)
     { "questlock", "Keep it where it is", "Then nobody moves it by mistake.", BN.opt.questlock },
     { "back", "Back to its first place", "Where Ebonhold's list is, and as big as it came." },
     { "page", "All choices" },
-    { "theirs", "Ebonhold's list instead", "The settings bring this one back, on their first page." },
   }
 
   UI.Menu(owner, list, nil, 210)
@@ -846,8 +847,8 @@ local function Keep()
   Things(true)
 end
 
-local function Small(place, x, title, words, run)
-  local button = CreateFrame("Button", nil, window.head)
+local function Small(place, x, title, words, run, parent)
+  local button = CreateFrame("Button", nil, parent or window.head)
 
   button:SetWidth(16)
   button:SetHeight(16)
@@ -861,8 +862,8 @@ local function Small(place, x, title, words, run)
 end
 
 function Bar.Off()
-  BN.opt.ownquests = false
-  BN.Say("Ebonhold's own list of objectives is back. The first page of the settings brings Moophisto's one up again, or /bull quests.")
+  BN.opt.ownquests, BN.opt.questcog = false, true
+  BN.Say("Ebonhold's own list of objectives is back. The small cog at its top brings Moophisto's one up again, or /bull quests.")
   BN.Changed()
 end
 
@@ -877,7 +878,7 @@ function Bar.Command(word)
     Bar.Off()
   elseif word == "on" or not BN.opt.ownquests then
     Bar.On()
-    BN.Say("Your objectives are at the right of the screen now. A right-click on their title has all choices, and /bull quests off brings Ebonhold's list back.")
+    BN.Say("Your objectives are at the right of the screen now. The small cog at their top has all choices, and Ebonhold's list.")
   else
     BN.OpenPage("mooquest")
   end
@@ -963,8 +964,10 @@ local function Build()
   end)
   head:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-  window.off = Small("Cross", -4, "Ebonhold's list instead", "The first page of the settings brings this one back, or /bull quests.", Bar.Off)
-  window.more = Small("Down", -22, "More", "What it shows, how big it is, and in which order.", function(self) Menu(self) end)
+  -- the cog is always there, so that everybody finds the way to Ebonhold's list
+  window.more = Small("Wheel", -4, "MooQuest, or Ebonhold's list", "Click: go back to Ebonhold's list, or choose what this one shows and how it looks.", function(self) Menu(self) end)
+  window.more:SetAlpha(DIM)
+  window.off = Small("Cross", -22, "Ebonhold's list instead", "The small cog at that one brings this one back.", Bar.Off)
 
   local grip = CreateFrame("Button", nil, window)
 
@@ -1170,6 +1173,64 @@ function Bar.Draw()
   end
 end
 
+-- Ebonhold's own list
+local function Own()
+  local get = BN.Part("QuestTracker", "GetFrame")
+
+  return get and BN.Call(get) or _G.EbonholdQuestTracker
+end
+
+-- The cog at Ebonhold's list, or at the game's: one click, and MooQuest is back. Only as long as that list is on the screen, and a right-click puts the cog away.
+local cog
+
+local function Cog()
+  local on, side, x, y = false, nil, 0, 0
+
+  if BN.Switch.On("mooquest") and not BN.opt.ownquests and BN.opt.questcog then
+    local own, button = Own(), _G.WatchFrameCollapseExpandButton
+
+    if type(own) == "table" and own.IsVisible and own:IsVisible() and not (type(own.header) == "table" and own.header.IsShown and not own.header:IsShown()) then
+      -- right of the button that folds it up
+      on, side, x, y = own, "TOPRIGHT", 5, 3
+    elseif button and button:IsVisible() then
+      on, side, x, y = button, "TOPLEFT", -2, 0
+    end
+  end
+
+  if on and not cog then
+    cog = Small("Wheel", 0, "MooQuest instead", "Click: Moophisto's list of objectives takes the place of this one. Right-click: this cog goes away. /bull quests brings that list back, too.", function(_, which)
+      GameTooltip:Hide()
+
+      if which == "RightButton" then
+        BN.opt.questcog = false
+        BN.Changed()
+      else
+        Bar.On()
+      end
+    end, UIParent)
+    cog:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    cog:SetFrameStrata("MEDIUM")
+    cog:SetClampedToScreen(true)
+    cog:SetAlpha(DIM)
+    cog:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
+    cog:HookScript("OnLeave", function(self) self:SetAlpha(DIM) end)
+  end
+
+  if cog then
+    if on and cog.at ~= on then
+      cog.at = on
+      cog:ClearAllPoints()
+      cog:SetPoint("TOPRIGHT", on, side, x, y)
+    end
+
+    UI.Show(cog, on)
+  end
+end
+
+function Bar.Cog()
+  return cog
+end
+
 -- everything new: what there is, and in which order
 local function Refresh()
   local on = BN.Does("ownquests")
@@ -1182,10 +1243,12 @@ local function Refresh()
     end
 
     Bar.Theirs()
+    Cog()
 
     return
   end
 
+  Cog()
   data = Quests.Sections()
 
   if data[1] and not window then
@@ -1223,10 +1286,7 @@ Bar.Refresh = Refresh
 -- Ebonhold's list, its one for dungeons, and the game's own go away as long as this one is there
 function Bar.Theirs()
   local gone = BN.Does("ownquests")
-  local get = BN.Part("QuestTracker", "GetFrame")
-  local own = get and BN.Call(get) or _G.EbonholdQuestTracker
-
-  BN.PutAway(own, gone)
+  BN.PutAway(Own(), gone)
   BN.PutAway(_G.ProjectEbonholdInstanceTracker, gone and BN.opt.questplace)
 
   for _, name in ipairs({ "WatchFrameLines", "WatchFrameHeader", "WatchFrameCollapseExpandButton" }) do
@@ -1249,7 +1309,7 @@ local function Tick(_, past)
 
   since = 0
   UI.Show(window.off, over)
-  UI.Show(window.more, over)
+  window.more:SetAlpha(over and 1 or DIM)
   UI.Show(window.grip, over and not BN.opt.questfold and not BN.opt.questlock)
 
   for _, row in ipairs(rows) do
@@ -1282,11 +1342,6 @@ local function Tick(_, past)
 end
 
 BN.Start(function()
-  -- Moophisto has it from the start
-  if BN.db.questsfirst == nil and BN.Bell and BN.Bell.CanRing() then
-    BN.db.questsfirst, BN.opt.ownquests = true, true
-  end
-
   BN.View(Refresh)
   BN.Every(LOOK, function()
     looks = looks + 1

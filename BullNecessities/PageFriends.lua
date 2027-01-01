@@ -19,6 +19,8 @@ local part = {}
 local view, words, online, order = "friends", "", false, "name"
 local chosen                            -- the name of the one that you look at
 local asked = {}                        -- name -> when he was asked
+local whose = "all"                     -- of those that a search has found: "all", "with" this addon or "without"
+local counts = { with = 0, without = 0, all = 0 }
 
 local ORDERS = { { "name", "By name" }, { "level", "By level" }, { "zone", "By place" }, { "rank", "By rank" } }
 -- the same for everybody's builds
@@ -129,6 +131,8 @@ local function List()
 
   local list = {}
 
+  counts.with, counts.without, counts.all = 0, 0, 0
+
   for _, player in ipairs(view == "guild" and Folk.Guild() or view == "find" and (Folk.Found()) or Folk.Friends()) do
     local text = lower(table.concat({ player.name, player.zone or "", player.note, player.rank or "", BN.CLASSES[player.class or ""] or "", player.guild or "", tostring(player.level) }, " "))
 
@@ -137,7 +141,20 @@ local function List()
     -- somebody who's one talk with all characters can be online with another one than the one on your list
     player.as = as and lower(as) ~= lower(player.name) and as or nil
 
-    if (player.on or player.as or not online or view == "find") and (view == "find" or words == "" or find(text, words, 1, true)) then
+    if view == "find" then
+      player.has = Folk.Uses(player.name, true)
+      counts.all, counts.with, counts.without = counts.all + 1, counts.with + (player.has and 1 or 0), counts.without + (player.has == false and 1 or 0)
+
+      local has = BN.Meet.Has(player.name)
+
+      player.tipTitle = player.name
+      player.tip = BN.Speak("Level %d", player.level) .. (player.guild and ", <" .. player.guild .. ">" or "") .. "\n" .. (player.has and BN.Speak("Has Bull Necessities by Moophisto%s", type(has) == "string" and " " .. has or "") or
+        BN.Tongue(player.has == false and "Doesn't have Bull Necessities by Moophisto" or "Nobody knows yet whether this one has Bull Necessities by Moophisto."))
+    end
+
+    if view == "find" and (whose == "all" or whose == "with" and player.has or whose == "without" and player.has == false) then
+      list[#list + 1] = player
+    elseif view ~= "find" and (player.on or player.as or not online) and (words == "" or find(text, words, 1, true)) then
       player.has = player.on and Folk.Has(player.name)
       list[#list + 1] = player
     end
@@ -209,7 +226,12 @@ local function Paint(row, player)
   row.level:SetText(player.level > 0 and player.level or "")
   row.where:SetText(player.as and UI.GREEN .. BN.Speak("playing as %s", player.as) .. "|r" or (player.status ~= "" and UI.EMBER .. player.status .. "|r " or "") .. (player.zone or Folk.Away(player) or ""))
   row.dot:SetVertexColor((player.on or player.as) and 0.5 or 0.45, (player.on or player.as) and 0.85 or 0.42, (player.on or player.as) and 0.58 or 0.48)
-  UI.Show(row.bull, player.has)
+  -- whoever is looked for has it, in color, or doesn't, in gray
+  local gray = view == "find" and player.has == false
+
+  UI.Show(row.bull, player.has or gray)
+  row.bull:SetDesaturated(gray)
+  row.bull:SetAlpha(gray and 0.3 or 1)
 end
 
 -- What's known of the one that you look at: the build, what goes with it, and a sentence on where it's from
@@ -386,6 +408,14 @@ function page.build(frame)
     BN.Changed()
   end, 22)
   part.go = UI.Button(frame, "Search", 192, -28, LEFT - 192, Look, "main", 20)
+  -- only with Moophisto's own key
+  part.every = UI.Button(frame, "", LEFT - 58, -28, 58, function() Folk.Everyone() end, "plain", 20)
+  UI.Tip(part.every, "Everyone", "Everybody who's online. One answer of the server has at most fifty names and only comes every few seconds, so it goes by classes, levels and races and takes some minutes. A click stops it. Only you have this button.")
+  part.whose = UI.Choice(frame, 0, -462, { { "all", "Everybody", 100, "Everybody that the search has found." }, { "with", "With it", 98, "Only those who have Bull Necessities by Moophisto." }, { "without", "Without", 98,
+    "Only those who don't have it." } }, function() return whose end, function(value)
+    whose = value
+    BN.Changed()
+  end, 22)
 
   local box = UI.Box(frame, 0, -54, LEFT, ROWS * LINE + 2)
 
@@ -458,6 +488,18 @@ function page.build(frame)
   UI.Tip(part.link, "Link in chat", "Puts a short link to this build into the line that you're writing, for any chat. Whoever has this addon clicks on it and gets the whole build.")
 end
 
+-- "/who mage 80", and whatever else wants to look for somebody
+function BN.SearchPlayers(text)
+  BN.OpenPage("friends", "find")
+  part.search:Write(text)
+
+  local ok, why = Folk.Search(text)
+
+  if not ok then
+    BN.Say(why)
+  end
+end
+
 -- which of the lists it shows
 function BN.FriendsAt()
   return view
@@ -497,15 +539,31 @@ function page.refresh()
   part.class:Refresh()
   UI.Show(part.order, view ~= "find")
   UI.Show(part.go, view == "find")
-  part.go:Words(looking and "Looking..." or "Search")
+  local mine, going = BN.Quick.Allowed(), Folk.Progress()
+
+  part.go:Wide(mine and 52 or LEFT - 192, 20)
+  part.go:Words((mine and looking and looking.run == nil or Folk.Waits()) and (mine and "..." or "Looking...") or "Search")
+  UI.Show(part.every, view == "find" and mine)
+  part.every:Words(going and going.on and "Stop" or "Everyone")
+
+  part.whose:Show(view == "find")
+  part.whose:Refresh()
+
+  if view == "find" then
+    for index, count in ipairs({ counts.all, counts.with, counts.without }) do
+      part.whose.buttons[index]:Words(BN.Tongue(({ "Everybody", "With it", "Without" })[index]) .. (counts.all > 0 and " " .. BN.Number(count) or ""))
+    end
+  end
   UI.Show(part.online, view ~= "find")
   part.online:Set(online)
-  part.list:Set(list, view == "guild" and not (IsInGuild and IsInGuild()) and "You aren't in a guild." or view == "find" and (looking and "Looking..." or "Type something above and press Enter.\n\nmage 80 or c-\"Mage\" 80-80\nz-\"Dalaran\"\ng-\"Name of a guild\"") or
+  part.list:Set(list, view == "guild" and not (IsInGuild and IsInGuild()) and "You aren't in a guild." or view == "find" and (looking and "Looking..." or counts.all > 0 and (whose == "with" and "None of these has Bull Necessities by Moophisto." or "Nobody here is known to be without Bull Necessities by Moophisto.") or
+    "Type something above and press Enter, or /who and the same words in any chat.\n\nmage 80 or c-\"Mage\" 80-80\nz-\"Dalaran\"\ng-\"Name of a guild\"") or
     view == "builds" and (words ~= "" and "Nobody's build has these words." or online and "Nobody of them is online right now." or "The builds of others come in while you play.") or words ~= "" and "Nobody has these words." or view == "friends" and "No friends on this character yet." or "The server hasn't told yet.")
 
   local motd = view == "guild" and GetGuildRosterMOTD and GetGuildRosterMOTD() or ""
 
-  part.sum:SetText(view == "builds" and BN.Speak("%s, %d online", BN.Tongue(BN.Plural(#list, "build")), count) or view == "find" and (#list > 0 and BN.Speak("%s found", BN.Tongue(BN.Plural(#list, "player"))) or "") or BN.Speak("%d of %d online", count, #all) .. (motd ~= "" and UI.GREY .. "   " .. motd .. "|r" or ""))
+  part.sum:SetText(view == "builds" and BN.Speak("%s, %d online", BN.Tongue(BN.Plural(#list, "build")), count) or view == "find" and (going and (going.on or counts.all > 0 and Folk.Found() == going.list) and BN.Speak("%s of %s online, question %d of %d", BN.Number(counts.all), going.online and BN.Number(going.online) or "?", going.done, going.all) or
+    counts.all > 0 and (counts.with + counts.without < counts.all and BN.Speak("%d of these aren't known yet.", counts.all - counts.with - counts.without) or BN.Tongue("The bull: has Bull Necessities by Moophisto.")) or "") or BN.Speak("%d of %d online", count, #all) .. (motd ~= "" and UI.GREY .. "   " .. motd .. "|r" or ""))
   UI.Show(part.add, view == "friends" or view == "guild" and CanGuildInvite and CanGuildInvite())
   part.add:Words(view == "guild" and "Invite" or "Add")
   UI.Show(part.ranks, view == "guild" and BN.HasPage("ranks"))

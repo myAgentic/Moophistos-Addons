@@ -451,10 +451,21 @@ local function BuildCard(frame, at)
   end
 
   part.text = UI.Label(card, "GameFontHighlightSmall", 12, -86, wide)
-  part.text:SetHeight(100)
+  part.text:SetHeight(74)
   part.text:SetJustifyV("TOP")
-  part.state = UI.Label(card, "GameFontHighlightSmall", 12, -190, wide)
+  part.state = UI.Label(card, "GameFontHighlightSmall", 12, -164, wide)
   part.state:SetHeight(26)
+  part.lasso = UI.Button(card, "", 12, -193, wide, function()
+    local group = part.item.echo.group
+
+    if BN.Lasso.At(group) then
+      BN.Lasso.Off(group)
+    else
+      BN.ShowLasso(group)
+    end
+  end, "main", 24)
+  UI.Flat(part.lasso, 59, 8, -3, 18, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
+  UI.Tip(part.lasso, "Echo Lasso", "Puts this one on the rope: it's caught as soon as it comes up, or orbs hunt for exactly that one. It doesn't have to be in your build.")
 
   part.lock = UI.Button(card, "", 12, -220, half, function() BN.Locks.Set(part.item.echo.group, not part.item.kept) end, "plain", 24)
   UI.Tip(part.lock, "For your next life", "Ebonhold has up to six places that keep an Echo when a life ends.")
@@ -582,6 +593,8 @@ function page.build(frame)
 
   part.spare = UI.Button(frame, "Swap what isn't in my build", 0, last, 200, function() BN.OpenPage("tomes", "swap") end, "quiet", 24)
   UI.Tip(part.spare, "Swap what isn't in my build", "By the Tomes does it one after the other and takes what your build wants. It asks before.")
+  part.rope = UI.Button(frame, "Echo Lasso", 206, last, 110, function() BN.ShowLasso() end, "quiet", 24)
+  UI.Tip(part.rope, "Echo Lasso", "What's on the rope is caught as soon as it comes up, and orbs can hunt for it.")
   part.builds = UI.Button(frame, "By the Tomes", INNER - 340, last, 104, function() BN.OpenPage("tomes") end, "quiet", 24)
   part.web = UI.Button(frame, "Moo's Web", INNER - 230, last, 92, function() BN.OpenPage("web") end, "quiet", 24)
   part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 132, last, 132, function() BN.Switch.Theirs("echoes") end, "quiet", 24)
@@ -671,6 +684,8 @@ local function FillCard(item, places)
   part.lock:Look(item.kept and "on" or "plain")
   part.lock:Usable((item.kept or item.count > 0) and places > 0 and not BN.Locks.Busy())
   part.want:Words(item.wish and "Take it off my build" or "Add it to my build")
+  part.lasso:Words(BN.Lasso.At(echo.group) and "Take it off the rope" or "Lasso it")
+  part.lasso:Look(BN.Lasso.At(echo.group) and "plain" or "main")
 
   local held = item.count > 0 and not item.kept
 
@@ -742,7 +757,7 @@ function page.refresh()
   part.tools:SetText(Echoes.OrbWords() .. ", " .. BN.Tongue(BN.Plural(rerolls, "reroll")) .. ", " .. BN.Tongue(BN.Plural(banishes, "banish", "banishes")) .. ", " .. BN.Tongue(BN.Plural(freezes, "freeze")))
   UI.Show(part.loads, loads)
 
-  for _, one in ipairs({ part.filters, part.hall, part.shelf, part.sum, part.spare }) do
+  for _, one in ipairs({ part.filters, part.hall, part.shelf, part.sum, part.spare, part.rope }) do
     UI.Show(one, not loads)
   end
 

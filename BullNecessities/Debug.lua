@@ -12,7 +12,8 @@ local KEEP = 400                        -- lines
 local MINUTE = 60
 
 -- whose channels these are
-local KNOWN = { bullherd = "Bull Necessities by Moophisto, older versions: builds and setups", mooherd = "Moophisto's addons: builds, offers, and how many players there are", mooservices = "Moophisto's Tradesman Panel, older versions: services and Donation Points",
+local KNOWN = { bullherd = "Bull Necessities by Moophisto, older versions: builds and setups", mooherd = "Moophisto's addons: builds, offers, and how many players there are",
+  mooherd2 = "The same with a password, from 1.6.4 on", mooservices = "Moophisto's Tradesman Panel, older versions: services and Donation Points",
   frostveil2 = "Frostveil Finder: Gifts and Presents", frostveil = "Frostveil Finder, an old version", [lower(BN.OTHER)] = "What other players have: builds, tomes, portals", betterebon = "BetterEbon", wrbuildssync = "Better Nexus: builds",
   ebontomehunternet = "EbonTomeHunter" }
 
@@ -222,8 +223,15 @@ function BN.ToggleDebug(show)
   BN.Changed()
 end
 
+-- what strangers have written that broke something
+BN.Noted(function()
+  local last = MooHerd.junk and MooHerd.junk[#MooHerd.junk]
+
+  return last and format("%d broken lines in hidden channels, the last one %s: %s", MooHerd.junked, last.word, match(last.problem, "([^\\]+)$") or last.problem) or nil
+end)
+
 BN.On("CHAT_MSG_CHANNEL", function(text, who, _, _, _, _, _, _, channel)
-  if window and window:IsShown() and type(channel) == "string" then
+  if window and window:IsShown() and type(channel) == "string" and type(text) == "string" then
     local name = lower(channel)
 
     for _, one in ipairs(BN.Channels()) do

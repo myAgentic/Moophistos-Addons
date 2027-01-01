@@ -16,7 +16,7 @@ function Lead.On()
   return place ~= nil
 end
 
--- spot: { map, x, y, reach = so close is there, in yards, around = what one looks for is all around it }
+-- spot: { map, x, y, reach = so close is there, in yards, around = what one looks for is all around it, how = "crowd" with who or kind = and he leads on from one group of them to the next, see Rounds.lua }
 function Lead.Begin(spot, title)
   place = { spot = spot, title = title }
   BN.SetMode("lead")
@@ -35,7 +35,21 @@ function Lead.Show()
   local stone = BN.Trip(place.spot)
   local there = far and far <= (place.spot.reach or THERE)
 
-  return { title = place.title, line = BN.Where(place.spot), target = place.spot, note = there and (place.spot.around and "They're all around you" or "You're there") or nil,
+  return { title = place.title, line = BN.Where(place.spot), target = BN.Rounds.Stop(place.spot), note = there and (place.spot.around and "They're all around you" or "You're there") or nil,
     button = there and { "Done", function() BN.SetMode(nil) end, "Moophisto is free again." } or stone and { "Teleport", function() BN.Go(stone) end, format("To %s, it's close to it.", stone.name) } or nil,
     other = not there and { "Stop", function() BN.SetMode(nil) end, "Moophisto is free again." } or nil }
 end
+
+-- among many of them it looks twice a second whether he leads to the next group by now
+local shown
+
+BN.Start(function()
+  BN.Every(0.5, function()
+    local target = place and place.spot.how == "crowd" and BN.Rounds.Stop(place.spot) or nil
+
+    if target ~= shown then
+      shown = target
+      BN.Changed()
+    end
+  end)
+end)

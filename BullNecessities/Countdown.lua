@@ -287,6 +287,7 @@ local function Make()
   UI.Drag(timer, "timer")
   timer:SetScript("OnDragStart", function(self)
     if not BN.opt.timerlock then
+      self.moving = true
       self:StartMoving()
     end
   end)
@@ -328,6 +329,7 @@ local function Make()
     GameTooltip:Hide()
   end)
   timer.raids.sign:SetVertexColor(0.72, 0.68, 0.86)
+  UI.Hold(timer.raids, timer)
   timer:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   timer:SetScript("OnClick", function(_, button)
     GameTooltip:Hide()

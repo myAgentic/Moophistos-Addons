@@ -214,6 +214,13 @@ function Got.Better(id, name, quality, orbs)
   end
 end
 
+-- one that was on the rope, see Lasso.lua
+function Got.Caught(id, name, quality, have, most)
+  if BN.opt.got then
+    Got.Show({ id = id, name = name, quality = quality, what = "Caught with your lasso", have = have, most = most, done = have, want = most })
+  end
+end
+
 -- which of its spells is new: the same Echo is another one for each quality
 local function Fresh(ids, was)
   for id, count in pairs(ids or {}) do

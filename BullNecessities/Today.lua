@@ -110,7 +110,7 @@ local PINS = {
     local next, _, shards = Mint.Next(), Mint.Have()
 
     if next.ashes > 0 then
-      return "skill tree", BN.Speak("%s ashes to go", BN.Number(next.ashes))
+      return "ashes", BN.Speak("%s to go", BN.Number(next.ashes))
     elseif next.limit and next.room > 0 then
       return "shards", BN.Speak("%s of %s", BN.Number(shards), BN.Number(next.limit)), shards / next.limit
     end
@@ -176,7 +176,7 @@ Today.GOALS = {
     local empty = plan and plan.steps and #plan.steps == 0
     local fill = empty and { "Best for ashes", function() Today.Pick("ash") end } or { "To the tree", Page("ash", "soul") }
 
-    return { { title = "Fill the skill tree", done = next.ashes == 0, words = next.ashes == 0 and "There's enough in it for the next prestige." or BN.Speak("%s more have to be spent in it.", BN.Number(next.ashes)), button = fill }, { title = "Save up shards", done = next.limit ~= nil and next.room == 0, words = next.limit and BN.Speak("You have %s. This time %s count at the most, and that limit is there until your 16th prestige.",
+    return { { title = "Bank enough ashes", done = next.ashes == 0, words = next.ashes == 0 and "There are enough for the next prestige, spent or not." or BN.Speak("%s are missing. An offering or the end of a run banks what you've collected.", BN.Number(next.ashes)), button = fill }, { title = "Save up shards", done = next.limit ~= nil and next.room == 0, words = next.limit and BN.Speak("You have %s. This time %s count at the most, and that limit is there until your 16th prestige.",
       BN.Number(shards), BN.Number(next.limit)) or BN.Speak("You have %s, and all of them count.", BN.Number(shards)), button = { "Best for shards", function() Today.Pick("shard") end } }, { title = "Prestige", words = next.essence == 0 and
       BN.Speak("You need %s shards for the first Soul Essence.", BN.Number(next.rate)) or BN.Speak("Right now it would bring %s Soul Essence. It takes all ashes and clears the tree, but not what essence has bought.", BN.Number(next.essence)),
       button = prestige } }

@@ -1,5 +1,5 @@
--- Moo School: Ebonhold for everybody who is new to it (Moophisto's order after a talk with a player, December 30, 2026: "it's very overwhelming to have so much information displayed"). Three questions at
--- the beginning say how somebody wants to learn it, see Enrol.lua:
+-- Moo School: Ebonhold for everybody who is new to it (Moophisto's order after a talk with a player, December 30, 2026: "it's very overwhelming to have so much information displayed"). One window at
+-- the beginning asks how somebody wants to learn it, and which modules he wants, see Enrol.lua:
 --   "bit"  bit by bit: only a few modules are there at first. Whatever one runs into is explained on a small card (ViewLesson.lua), and that brings the module for it.
 --   "all"  all modules, and the whole guide to read, see PageSchool.lua.
 --   "off"  all modules and no cards. The guide is still there.
@@ -15,7 +15,7 @@ local SEASON = 3                        -- so many Echoes until the card about r
 local WEB = 10                          -- and until Moo's Web has something to show
 local NEAR = 60                         -- yards to a portal
 
--- What somebody likes to do, and which modules come with it: the first one right away, the second one a bit later. { key, title, words, his picture, modules }
+-- What somebody likes to do, and which modules come with it: the first one right away, the second one a bit later. Up to 1.6.3 the first start asked for that, and whoever has answered it keeps it. { key, title, words, his picture, modules }
 BN.LIKES = {
   { "level", "Leveling up", "The quickest way to 80, with the contracts that pay the most.", 2, { "routes" } },
   { "fight", "Dungeons and raids", "Strong builds, bosses, loot and damage.", 3, { "tomes", "meter", "maker" } },
@@ -120,13 +120,18 @@ local function Layout()
   BN.Changed()
 end
 
--- A module comes in. Returns whether that's new.
+-- A module comes in. Returns whether that's new. One that's switched off doesn't come, but its time has: it's there as soon as somebody switches it on.
 function School.Join(name)
   if not School.Holds(name) or name == "school" then
     return false
   end
 
   Tools()[name] = time()
+
+  if not BN.Switch.On(name) then
+    return false
+  end
+
   Layout()
 
   return true
@@ -351,6 +356,8 @@ local COMES = {
   mooquest = function() return BN.QuestCount() > 0 end,
   elv = function() return IsAddOnLoaded("ElvUI") and true or false end,
   mooui = function() return UnitLevel("player") >= 15 end,
+  maker = function() return UnitLevel("player") >= 20 end,
+  casino = function() return UnitLevel("player") >= 30 end,
   -- it does its work with the books from the shop
   money = function() return BN.Belt.Owns("auction") or BN.Belt.Owns("mail") or BN.Belt.Owns("vendor") end,
 }
@@ -437,7 +444,7 @@ local function Look()
   end
 end
 
--- The questions have been answered. mode: see above. new: somebody who's new to the game itself. likes: the keys of BN.LIKES
+-- The choice has been made. mode: see above. new: somebody who's new to the game itself. likes: the keys of BN.LIKES
 function School.Begin(mode, new, likes)
   local book = Book()
 

@@ -225,6 +225,22 @@ function BN.AimHow()
   return view and view.target and GetTime() - aim.at < 1 and aim.how or nil
 end
 
+-- the frame around the words is faint, and clear when a click there would open something
+local FAINT, CLEAR = 0.16, 0.6
+
+local function Frame()
+  local words = strip.words
+  local lit = not BN.opt.lock and not UnitAffectingCombat("player") and MouseIsOver(words) and true or false
+
+  if words.lit ~= lit then
+    words.lit = lit
+
+    for _, line in ipairs(words.lines) do
+      line:SetAlpha(lit and CLEAR or FAINT)
+    end
+  end
+end
+
 -- turns whoever points
 local function Turn(_, elapsed)
   since = since + elapsed
@@ -238,6 +254,7 @@ local function Turn(_, elapsed)
   local past = BN.CheerAge()
 
   since = 0
+  Frame()
 
   if not target or not x or map ~= target.map then
     target = nil
@@ -517,6 +534,11 @@ local function Draw()
     UI.Show(strip.note, not small and note)
     UI.Show(strip.line, not small or not one)
     strip:SetHeight(high + Buttons(small, x, high, one, two))
+    strip.words:ClearAllPoints()
+    strip.words:SetPoint("TOPLEFT", x - 5, -3)
+    strip.words:SetWidth(wide - x - 1)
+    -- the small one has its button where the second line would be
+    strip.words:SetHeight(small and one and 17 or high - 7)
     strip.bar:SetWidth(max(1, wide * min(1, view.bar or 0)))
     UI.Show(strip.bar, view.bar and view.bar > 0)
     Besides(small, x)
@@ -598,6 +620,11 @@ local function Build()
   strip.bar:SetPoint("BOTTOMLEFT")
   strip.bar:SetHeight(3)
 
+  -- Only a click on the words opens something. Who just misses a button doesn't want a window, and a thin frame shows how far the words go. It takes no mouse itself, so that the pointer can be dragged
+  -- there, too.
+  strip.words = CreateFrame("Frame", nil, strip)
+  strip.words.lines = UI.Edge(strip.words, 1)
+
   for _, name in ipairs({ "one", "two" }) do
     strip[name] = UI.Button(strip, "", 56, -46, 112, function(self)
       if self.action and GetTime() - (self.since or 0) >= FRESH then
@@ -667,7 +694,7 @@ local function Build()
   strip:SetScript("OnMouseDown", function() dragged = nil end)
   -- Not during a fight, so that a click that was meant for the world doesn't open a window
   strip:SetScript("OnMouseUp", function(_, which)
-    if dragged or UnitAffectingCombat("player") then
+    if dragged or UnitAffectingCombat("player") or which == "LeftButton" and not MouseIsOver(strip.words) then
       return
     elseif view and view.click then
       view.click(which)
@@ -681,7 +708,7 @@ local function Build()
     end
 
     return (view and view.line and view.line .. "\n\n" or "") .. (BN.AimHow() == "road" and BN.Tongue("Along the road, there's a mountain in between") .. "\n\n"
-      or view and view.target and BN.Ways.Flies(view.target.map) and BN.Tongue("Straight through the air. On a mount that only walks he leads you along the ground.") .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick: opens the window. Drag: moves it. In the settings you can lock it or make it small."
+      or view and view.target and BN.Ways.Flies(view.target.map) and BN.Tongue("Straight through the air. On a mount that only walks he leads you along the ground.") .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick on the words: opens the window. Drag: moves it. In the settings you can lock it or make it small."
   end)
 
   -- What is about to happen by itself. It's on top of everything, and it shows even when the pointer is hidden.
@@ -778,6 +805,8 @@ end
 function BN.SkipNow()
   if mode == "routes" then
     BN.Routes.Next()
+  elseif BN.Target() and BN.Target().camp and BN.Rounds.Skip() then
+    -- the next group of the camp that you're in
   elseif mode == "level" then
     BN.Level.Skip()
   elseif mode == "farm" then

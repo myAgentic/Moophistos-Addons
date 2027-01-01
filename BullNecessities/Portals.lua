@@ -26,6 +26,7 @@ local STAY = 15                         -- who flies over a border for less than
 local places, placesFrom                -- number -> { id, map, x, y, zone }: all places where one can stand
 local homes = {}                        -- zone -> true: those that have some
 local mine, leftAt                      -- the zone that "the zone I'm in" means, and since when you're out of it
+local goal, least                       -- the portal of that zone that you're on the way to from outside, and the fewest yards it has been so far
 local land                              -- the continent that the server has spoken about
 local open                              -- number -> true: those that are open there
 local shut                              -- or, as it was before: number -> when that one is open again, and all the others are open
@@ -253,6 +254,20 @@ function Portals.Pick()
   return (pick == "here" or Near(zone)) and pick or "all"
 end
 
+-- Whether you're out of "the zone I'm in", but on the way to a portal in it: from a waystone behind the border, or around a mountain. A fight on the way counts, too.
+local function Coming()
+  local far = on and target and target.zone == mine and BN.Far(target)
+
+  if not far then
+    return false
+  elseif goal ~= target or far < least - 5 then
+    goal, least = target, far
+    return true
+  end
+
+  return UnitAffectingCombat("player") and true or false
+end
+
 -- the zone that it's about, or nil for all of them
 function Portals.Only()
   local pick, now = Portals.Pick(), BN.zone
@@ -263,9 +278,11 @@ function Portals.Only()
     return BN.ZONES[tonumber(pick)]
   elseif not now or now == mine or mine and not homes[now] then
     -- in Dalaran, for example, there are never any, so it's still about the zone where you've been before
-    leftAt = nil
+    leftAt, goal = nil, nil
+  elseif mine and mine.map == now.map and Coming() then
+    leftAt = GetTime()
   elseif not mine or not on or mine.map ~= now.map or leftAt and GetTime() - leftAt >= STAY then
-    mine, leftAt = now, nil
+    mine, leftAt, goal = now, nil, nil
   else
     leftAt = leftAt or GetTime()
   end
@@ -403,7 +420,7 @@ end
 -- pick: "all", "here" or the number of a zone
 function Portals.Choose(pick)
   BN.opt.portalzone = tostring(pick)
-  mine, leftAt, first = nil, nil, nil
+  mine, leftAt, goal, first = nil, nil, nil, nil
   Portals.Think()
   BN.Changed()
 end

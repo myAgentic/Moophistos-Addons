@@ -269,6 +269,16 @@ function UI.Strip(one)
   head.word:SetText(one.short)
 
   function bar:Arrange()
+    -- every tab can be used to drag it
+    for _, tab in ipairs(self.tabs) do
+      UI.Hold(tab, self)
+    end
+
+    -- it's at your mouse right now. This comes when you let go.
+    if UI.Moving(self) then
+      return
+    end
+
     local way, look = BN.Way(one.way), BN.BarLook()
     local flat, back = way == "left" or way == "right", way == "left" or way == "up"
     local high = look == "text" and TEXT or look == "plain" and FLAT or one.size
@@ -353,8 +363,17 @@ function UI.Strip(one)
     end
   end
 
-  bar:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  bar:SetScript("OnDragStart", function(self)
+    self.moving = true
+    self:StartMoving()
+  end)
+  bar:SetScript("OnHide", function(self)
+    if self.moving then
+      self:GetScript("OnDragStop")(self)
+    end
+  end)
   bar:SetScript("OnDragStop", function(self)
+    self.moving = nil
     self:StopMovingOrSizing()
 
     local x, y = handle:GetCenter()
@@ -381,9 +400,8 @@ function UI.Strip(one)
   end
 
   head:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  head:RegisterForDrag("LeftButton")
-  head:SetScript("OnDragStart", function() bar:GetScript("OnDragStart")(bar) end)
-  head:SetScript("OnDragStop", function() bar:GetScript("OnDragStop")(bar) end)
+  UI.Hold(head, bar)
+  UI.Hold(fold, bar)
   head:SetScript("OnClick", function(self, which)
     GameTooltip:Hide()
 

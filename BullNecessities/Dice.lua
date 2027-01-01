@@ -70,16 +70,16 @@ local function Height(part)
 end
 
 local function Words(one)
-  local orbs = Echoes.Orbs()
+  local orbs, hunt = Echoes.Orbs(), BN.Swap.Hunted()
 
   if one.good == nil or not one.fell then
-    window.title:SetText(UI.GOLD .. BN.Tongue(BN.Swap.Hunted() and "Drawing for a better one" or "Rolling for your build") .. "|r")
+    window.title:SetText(UI.GOLD .. BN.Tongue(hunt and (hunt.rope and "Throwing the lasso" or "Drawing for a better one") or "Rolling for your build") .. "|r")
     window.line:SetText("one orb for three new Echoes")
   elseif one.good then
     window.title:SetText(one.name)
-    window.line:SetText(UI.GREEN .. BN.Tongue(one.says or "That's one for your build!") .. "|r")
+    window.line:SetText(UI.GREEN .. BN.Tongue(one.says or hunt and hunt.rope and "Caught!" or "That's one for your build!") .. "|r")
   else
-    local draws = BN.Swap.Hunted() ~= nil
+    local draws = hunt ~= nil
 
     window.title:SetText(draws and "Not this time" or "Nothing for your build")
     window.line:SetText(BN.Swap.On() and orbs > 0 and (not draws or BN.Swap.Again()) and "The next one will be better." or "Better luck next time.")

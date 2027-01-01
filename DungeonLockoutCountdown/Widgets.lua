@@ -65,8 +65,12 @@ function UI.Drag(frame, name, after)
   frame:SetClampedToScreen(true)
   frame:EnableMouse(true)
   frame:RegisterForDrag("LeftButton")
-  frame:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  frame:SetScript("OnDragStart", function(self)
+    self.moving = true
+    self:StartMoving()
+  end)
   frame:SetScript("OnDragStop", function(self)
+    self.moving = nil
     self:StopMovingOrSizing()
 
     if name then
@@ -77,6 +81,43 @@ function UI.Drag(frame, name, after)
       after(self)
     end
   end)
+end
+
+-- Is it at your mouse right now? The button counts, too, in case that the game never said that you've let go.
+function UI.Moving(frame)
+  return frame.moving and IsMouseButtonDown("LeftButton") and true or false
+end
+
+-- A button swallows the drag, and on a small window there's hardly anything else to take it by. With this one you can hold the whole window by that
+-- button, too, and a click still does what it did. frame: the window, with its own OnDragStart and OnDragStop.
+function UI.Hold(button, frame)
+  if button.holds then
+    return
+  end
+
+  button.holds = frame
+  button:RegisterForDrag("LeftButton")
+
+  local function LetGo()
+    if frame.gripped == button then
+      frame.gripped = nil
+      frame:GetScript("OnDragStop")(frame)
+    end
+  end
+
+  button:SetScript("OnDragStart", function(self)
+    GameTooltip:Hide()
+    frame.gripped = self
+    frame:GetScript("OnDragStart")(frame, "LeftButton")
+  end)
+  button:SetScript("OnDragStop", LetGo)
+  -- gone while you hold it: the window doesn't stay at the mouse
+  button:HookScript("OnHide", LetGo)
+
+  -- one that's switched off has to feel the mouse, too. Its click does nothing, see UI.Button.
+  if button.usable == false then
+    button:Enable()
+  end
 end
 
 -- puts it where you've left it, or else so far from the middle of the screen. It has its size already.
@@ -307,7 +348,7 @@ function UI.Button(parent, text, x, y, width, onClick, look, height)
     if self.usable ~= on then
       self.usable = on
 
-      if on then
+      if on or self.holds then
         self:Enable()
       else
         self:Disable()
@@ -318,6 +359,11 @@ function UI.Button(parent, text, x, y, width, onClick, look, height)
   end
 
   button:SetScript("OnClick", function(self, which)
+    -- only there to hold its window by, see UI.Hold
+    if self.usable == false then
+      return
+    end
+
     PlaySound("igMainMenuOptionCheckBoxOn")
     -- for a report, in case that something breaks: only the words that it was made with, there's never a name in those
     BN.Step("click", text)
@@ -1119,6 +1165,9 @@ local function BuildMenu()
         BN.Changed()
       end
     end)
+    -- a line that only the game itself may do has a macro for it
+    row.lights = true
+    UI.Cover(row, function() return row.option and row.option[5] end, CloseMenu)
     menu.rows[index] = row
   end
 
@@ -1155,7 +1204,7 @@ local function BuildMenu()
   end
 end
 
--- Shows a list below a button, or closes it again: { { value, words, tip, on }, ... }. value: what's chosen now, if there's such a thing, and with "on" it can be several.
+-- Shows a list below a button, or closes it again: { { value, words, tip, on, macro }, ... }. value: what's chosen now, if there's such a thing, and with "on" it can be several.
 -- owner.set(value) gets what's clicked.
 -- is its list open right now?
 function UI.MenuOf(owner)
@@ -1392,13 +1441,30 @@ end
 -- first piece that's disenchanted the same place has the click for the next one.
 local cover
 local under                             -- our button that the mouse is on: { button, macro, clicked }
+local held                              -- our button that's being dragged by the one on top of it
 local LOOKS_AGAIN = 0.2
 local watch, since = CreateFrame("Frame"), 0
 
 local function Uncover()
-  if cover and cover:IsShown() and not InCombatLockdown() then
+  -- it has the mouse while you drag, and has to stay until you let go
+  if not held and cover and cover:IsShown() and not InCombatLockdown() then
+    if cover.button and cover.button.lights then
+      cover.button:UnlockHighlight()
+    end
+
     cover:Hide()
     GameTooltip:Hide()
+  end
+end
+
+-- the end of a drag
+local function LetGo()
+  local button = held
+
+  held = nil
+
+  if button and button:GetScript("OnDragStop") then
+    button:GetScript("OnDragStop")(button)
   end
 end
 
@@ -1423,6 +1489,18 @@ local function Lay()
       end
     end)
     cover:SetScript("OnLeave", Uncover)
+    -- what can be dragged by our button can be dragged by this one, too
+    cover:RegisterForDrag("LeftButton")
+    cover:SetScript("OnDragStart", function(self)
+      local start = self.button and self.button:GetScript("OnDragStart")
+
+      if start then
+        GameTooltip:Hide()
+        held = self.button
+        start(held, "LeftButton")
+      end
+    end)
+    cover:SetScript("OnDragStop", LetGo)
     cover:HookScript("OnClick", function(self, which)
       local after = self.clicked
 
@@ -1440,7 +1518,10 @@ local function Lay()
 
       BN.After(0.5, BN.Changed)
     end)
-    BN.On("PLAYER_REGEN_DISABLED", Uncover)
+    BN.On("PLAYER_REGEN_DISABLED", function()
+      LetGo()
+      Uncover()
+    end)
   end
 
   local button = under.button
@@ -1451,18 +1532,24 @@ local function Lay()
   cover:SetAttribute("macrotext1", text)
   cover:SetAttribute("macrotext2", other)
   cover:SetFrameStrata("TOOLTIP")
+  -- the lines of a menu are up there, too
+  cover:SetFrameLevel(button:GetFrameLevel() + 3)
   cover:SetWidth(button:GetWidth() * scale)
   cover:SetHeight(button:GetHeight() * scale)
   cover:ClearAllPoints()
   cover:SetPoint("CENTER", UIParent, "BOTTOMLEFT", x * scale, y * scale)
   cover:Show()
+
+  if button.lights then
+    button:LockHighlight()
+  end
 end
 
 watch:Hide()
 watch:SetScript("OnUpdate", function(self, elapsed)
   since = since + elapsed
 
-  if since < LOOKS_AGAIN then
+  if since < LOOKS_AGAIN or held then
     return
   end
 
@@ -1486,7 +1573,13 @@ function UI.Cover(button, macro, clicked, other)
     Lay()
     watch:Show()
   end)
-  button:HookScript("OnHide", Uncover)
+  button:HookScript("OnHide", function(self)
+    if held == self then
+      LetGo()
+    end
+
+    Uncover()
+  end)
 end
 
 -- a frame inside of a window for everything that goes away when it's folded up

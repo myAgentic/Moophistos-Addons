@@ -203,7 +203,7 @@ BN.Start(function()
     if GetTime() - loggedAt <= 5 or UnitAffectingCombat("player") then
       return
     elseif BN.opt.first and not BN.School.Mode() then
-      -- the very first start: Moo School asks what somebody needs. Everything else comes after that, or not at all.
+      -- the very first start: bit by bit or all at once, and which modules? See Enrol.lua. Everything else comes after that, or not at all.
       if not (IsInInstance() or UI.Asking() or BN.GuideOpen() or BN.Echoes.Choice()) then
         BN.School.Enrol()
       end

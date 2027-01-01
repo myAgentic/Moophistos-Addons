@@ -85,8 +85,8 @@ function page.build(frame)
       School.Begin(mode, School.New(), BN.Copy(School.Likes()))
     end
   end, 22)
-  part.again = UI.Button(frame, "The three questions", LEFT + 10 + RIGHT - 150, 0, 150, function() School.Enrol() end, "quiet", 22)
-  UI.Tip(part.again, "The three questions", "How well you know Ebonhold, what you like to do, and how you want to learn it. They decide which modules come first.")
+  part.again = UI.Button(frame, "Choose again", LEFT + 10 + RIGHT - 150, 0, 150, function() School.Enrol() end, "quiet", 22)
+  UI.Tip(part.again, "Choose again", "How you want to begin, bit by bit or all at once, and which modules you want.")
 
   local box = UI.Box(frame, 0, -TOP, LEFT, DEEP)
 

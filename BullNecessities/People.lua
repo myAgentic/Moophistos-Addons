@@ -925,7 +925,7 @@ end
 
 -- somebody has left the hidden channel, so he's offline or on another character
 BN.On("CHAT_MSG_CHANNEL_LEAVE", function(_, sender, _, channel, _, _, _, _, name)
-  if BN.ready and sender and (lower(name or "") == "mooherd" or find(lower(channel or ""), "mooherd", 1, true)) then
+  if BN.ready and MooHerd:Somebody(sender) and MooHerd:Gone(sender, channel, name) then
     Off(sender)
   end
 end)

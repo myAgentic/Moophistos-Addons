@@ -38,7 +38,7 @@ local made, madeOf = {}, nil            -- the branches of each kind, and of how
 local states = {}                       -- kind -> { mark, list }: how far each branch is
 
 -- the numbers that Ebonhold's tree has for the classes
-local CLASS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
+Tree.CLASS = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
 
 -- The same thing comes many times on one branch, with "(Rank 3)" or "Milestone" behind it
 local function Family(name)
@@ -495,11 +495,12 @@ function Tree.UnchooseSet(ids)
   until not next(drop)
 end
 
--- "Max all": as much as can be paid right now, first what's been picked, then always the cheapest one that can come next. Returns { steps = { { node, rank, cost, currency }, ... },
--- cost = { currency -> sum }, missing = steps of this kind that you don't have yet, picked = steps of them that were picked, next = { currency -> the cheapest one that's too expensive } }.
-local function Plan(kind)
+-- As much as can be paid right now, always the cheapest one that can come next. wanted: only what costs one of these currencies. more: { first = function(Try) that takes steps before that: Try(node, rank) returns
+-- whether it has worked, only = function(node) that says whether one may be taken, last = lists of nodes that never end, for what's left }. Returns { steps = { { node, rank, cost, currency }, ... }, cost = { currency ->
+-- sum }, missing = steps that you don't have yet, next = { currency -> the cheapest one that's too expensive } }.
+function Tree.CheapPlan(wanted, more)
   local result = { steps = {}, cost = {}, missing = 0, picked = 0, next = {} }
-  local bridge, wanted = Tree.Bridge(), kinds[kind]
+  local bridge = Tree.Bridge()
 
   if not Tree.Ready() or not wanted then
     return result
@@ -522,20 +523,36 @@ local function Plan(kind)
     pool[currency] = tonumber((BN.Call(bridge.Pool, currency))) or 0
   end
 
+  more = more or {}
+
   for _, node in ipairs(Tree.Nodes()) do
-    if wanted[node.currency or "ash"] and Plain(bridge, node) then
+    if wanted[node.currency or "ash"] and Plain(bridge, node) and (not more.only or more.only(node)) then
       result.missing = result.missing + max(0, (tonumber((BN.Call(bridge.MaxRank, node.id))) or 1) - (have[node.id] or 0))
     end
   end
 
-  -- what was picked can stand behind something of another kind, which isn't bought here
-  for _, step in ipairs(Tree.ChosenState().pay) do
-    local button = BN.Call(bridge.NodeButton, step[1])
+  -- one that somebody wants first can stand behind something of another kind, which isn't bought here
+  local function Try(id, rank)
+    local button = BN.Call(bridge.NodeButton, id)
+    local currency = button and (BN.Call(bridge.Currency, button) or "ash")
 
-    if wanted[step[4]] and (have[step[1]] or 0) == step[2] - 1 and Tree.Allowed(bridge, step[1], have) and not Tree.Locked(button or {}, step[1], step[2], have) then
-      Take(step[1], step[2], step[3], step[4])
-      result.picked = result.picked + 1
+    if not button or button.classId or button.isMultipleChoice or not wanted[currency] or #result.steps >= SEND or (have[id] or 0) ~= rank - 1 or rank > (tonumber((BN.Call(bridge.MaxRank, id))) or 0) then
+      return false
     end
+
+    local cost = tonumber((BN.Call(bridge.Cost, button, rank))) or 0
+
+    if cost > pool[currency] or not Tree.Allowed(bridge, id, have) or Tree.Locked(button, id, rank, have) then
+      return false
+    end
+
+    Take(id, rank, cost, currency)
+
+    return true
+  end
+
+  if more.first then
+    more.first(Try, have)
   end
 
   for _, node in ipairs(Tree.Nodes()) do
@@ -548,7 +565,7 @@ local function Plan(kind)
   local function Open(node)
     local id = node.id
 
-    if seen[id] or not Plain(bridge, node) or not Tree.Allowed(bridge, id, have) then
+    if seen[id] or not Plain(bridge, node) or more.only and not more.only(node) or not Tree.Allowed(bridge, id, have) then
       return
     end
 
@@ -607,7 +624,49 @@ local function Plan(kind)
     result.next[one.currency] = known and min(known, one.cost) or one.cost
   end
 
+  -- What's left goes into those that never end, evenly, because each rank costs more than the one before. One list after the other.
+  for _, list in ipairs(more.last or {}) do
+    local shut = {}
+
+    while true do
+      local best, cost
+
+      for _, id in ipairs(list) do
+        local button = not shut[id] and BN.Call(bridge.NodeButton, id)
+        local this = button and tonumber((BN.Call(bridge.Cost, button, (have[id] or 0) + 1))) or nil
+
+        if this and (not best or this < cost) then
+          best, cost = id, this
+        end
+      end
+
+      if not best then
+        break
+      elseif not Try(best, (have[best] or 0) + 1) then
+        shut[best] = true
+      end
+    end
+  end
+
   return result
+end
+
+-- "Max all", for one kind: first what's been picked. picked: so many of its steps were.
+local function Plan(kind)
+  if not kinds[kind] then
+    return { steps = {}, cost = {}, missing = 0, picked = 0, next = {} }
+  end
+
+  local picked = 0
+  local plan = Tree.CheapPlan(kinds[kind], { first = function(Try)
+    for _, step in ipairs(Tree.ChosenState().pay) do
+      picked = picked + (Try(step[1], step[2]) and 1 or 0)
+    end
+  end })
+
+  plan.picked = picked
+
+  return plan
 end
 
 local plans = {}                        -- kind -> { mark, plan }
@@ -704,7 +763,7 @@ end
 -- The Endless ones: those for everybody and those of your own class. { { id, name, icon, spell, gives, rank, picked, cost, currency, can = ranks that can be paid, why = why not }, ... }
 function Tree.EndlessList()
   local bridge, tiers = Tree.Bridge(), BN.Part("SkillTree", "InfiniteTiers")
-  local list, after, mine = {}, Tree.ChosenAfter(), CLASS[BN.class]
+  local list, after, mine = {}, Tree.ChosenAfter(), Tree.CLASS[BN.class]
 
   if not Tree.Ready() then
     return list

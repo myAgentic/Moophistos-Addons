@@ -1,10 +1,17 @@
-MooRanks 1.2.12
+MooRanks 1.2.13
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once.
 
 This addon is being actively updated, and some info might be wrong. If something is off, say so on the Ebonhold Discord or at
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.2.13
+
+- The hidden channel that Moophisto's addons use to talk to each other has a password now, so nothing else ends up in there by accident.
+  Until February 1, 2027 it uses the old one, too, so players who haven't updated yet don't lose touch.
+- Junk in a channel can't cause an error any more. A line that makes no sense is skipped.
 
 
 NEW IN 1.2.12

@@ -7,9 +7,8 @@ local _, BN = ...
 local max, min = math.max, math.min
 local find, format, gmatch, gsub, lower, match = string.find, string.format, string.gmatch, string.gsub, string.lower, string.match
 
-local LOOKED = 28                       -- yards: close enough to see whether anything is left there
-local STAY = 12                         -- seconds there without a fight, then the hand goes on
-local LOOT = 25                         -- seconds after something has counted: time to loot, skin and drink
+local AREA, SLOW = 60, 1.5               -- where only the area is known: so far around its middle you're there, and it stays so many times as long
+local TOGETHER = 20                     -- yards: what stands this close to a place has been looked at with it
 local BACK = 240                        -- seconds until a place counts again
 local SWITCH = 0.6                      -- another place must be this much closer before the hand changes its mind
 local SPOTS = 14                        -- places that are remembered for a contract
@@ -245,11 +244,22 @@ local function InZone(list, zone)
   return near[1] and near or nil
 end
 
+-- "any creatures": the camps of the zone, each with all of its groups
 local function Farms(zone)
-  local list = {}
+  local list, there = {}, {}
 
   for _, spot in ipairs(BN.SPOTS[zone.id] or {}) do
-    list[#list + 1] = { map = zone.map, x = spot[1], y = spot[2], count = spot[3] }
+    local groups = BN.Rounds.Groups(zone.map, spot[1], spot[2], spot[7])
+
+    for _, one in ipairs(groups[2] and groups or { { map = zone.map, x = spot[1], y = spot[2], count = spot[3] } }) do
+      local key = format("%d:%d", one.x, one.y)
+
+      -- two camps can share a group
+      if not there[key] then
+        there[key] = true
+        list[#list + 1] = one
+      end
+    end
   end
 
   return list[1] and list or nil
@@ -306,10 +316,6 @@ Routes.Places = Places
 
 -- where something was counted, for contracts whose places nobody knows
 BN.OnProgress(function(quest)
-  if run then
-    run.counted = GetTime()
-  end
-
   local one = quest.id and BN.Contract(quest.id)
   local x, y, _, map = BN.Here()
 
@@ -455,9 +461,9 @@ local function Best(zone)
 end
 
 -- The nearest one. The hand stays with the one that it has, unless another one is a good deal closer. first: the contract that somebody has clicked on, then only its places count.
--- only: nothing but these places
+-- only: nothing but these places. When you've just been at all of them it's nil, and the second one is where that's longest ago.
 local function Pick(aims, x, y, first, only)
-  local best, cost, now, nowCost
+  local best, cost, now, nowCost, oldest
   local mine = run.target and SpotKey(run.target)
   local _, _, z, map = BN.Here()
 
@@ -469,6 +475,12 @@ local function Pick(aims, x, y, first, only)
   for _, aim in ipairs(aims) do
     local far = BN.Yards(x, y, aim.x, aim.y) + 25
     local same = mine and aim.x == run.target.x and aim.y == run.target.y
+
+    if (not first or aim.ids[first]) and (not only or only[SpotKey(aim)]) then
+      local was = run.visited[SpotKey(aim)] or 0
+
+      oldest = (not oldest or was < (run.visited[SpotKey(oldest)] or 0)) and aim or oldest
+    end
 
     -- the ones that are too far away to win don't need a closer look
     if (not first or aim.ids[first]) and (not only or only[SpotKey(aim)]) and (same or not best or far / (1 + MORE * MOST) < cost) and not Resting(aim) then
@@ -485,24 +497,31 @@ local function Pick(aims, x, y, first, only)
   end
 
   if now and cost > nowCost * SWITCH then
-    return now
+    return now, oldest
   end
 
-  return best
+  return best, oldest
 end
 
--- the hand has been where it points to, and there's nothing left
-local function Watch(target, x, y)
-  if BN.Yards(x, y, target.x, target.y) > (target.how == "area" and 60 or LOOKED) or UnitAffectingCombat("player") or GetTime() - (run.counted or -LOOT) < LOOT then
-    run.there = nil
-    return
+-- you've been at a place, with everything that stands right next to it
+local function Visit(target)
+  local til = GetTime() + BACK
+
+  run.visited[SpotKey(target)] = til
+
+  for _, aim in ipairs(aimed or {}) do
+    if BN.Yards(aim.x, aim.y, target.x, target.y) <= TOGETHER then
+      run.visited[SpotKey(aim)] = til
+    end
   end
+end
 
-  run.there = run.there or GetTime()
+-- the hand has been where it points to for long enough, see Rounds.lua
+local function Watch(target, x, y)
+  local area = target.how == "area"
 
-  if GetTime() - run.there >= (target.how == "area" and 25 or STAY) then
-    run.visited[SpotKey(target)] = GetTime() + BACK
-    run.there = nil
+  if BN.Rounds.Over(run.stay, target, x, y, area and AREA or nil, nil, area and SLOW or nil) then
+    Visit(target)
   end
 end
 
@@ -598,7 +617,7 @@ function Routes.Count(zone)
 end
 
 -- Decides what to do next. run.state is one of: "go" to a place, "hand" at a board, but it's up to you, "board" back to a board, "busy" at the
--- board, "find" no board known, "wait" until something is back, "lost" no places known, "over" nothing left, "away" in another zone, "dead".
+-- board, "find" no board known, "lost" no places known, "over" nothing left, "away" in another zone, "dead".
 local function Think()
   if not run then
     return
@@ -614,7 +633,7 @@ local function Think()
   end
 
   local list = Mine(run.zone)
-  local state, target = nil, nil
+  local state, target, oldest = nil, nil, nil
   local busy = AtBoard(list)
   local open, done, free = 0, #BN.Finished(), 0
 
@@ -639,20 +658,23 @@ local function Think()
     local first, best = run.first and BN.Quest(run.first), Best(run.zone)
 
     run.first = first and not first.done and run.first or nil
-    target = run.first and (best and Pick(aims, x, y, run.first, best) or Pick(aims, x, y, run.first)) or best and Pick(aims, x, y, nil, best) or Pick(aims, x, y)
-    state = target and "go" or #aims > 0 and "wait" or "lost"
+    target = run.first and (best and Pick(aims, x, y, run.first, best) or Pick(aims, x, y, run.first)) or best and Pick(aims, x, y, nil, best) or nil
 
-    if target then
-      Watch(target, x, y)
+    if not target then
+      target, oldest = Pick(aims, x, y)
+      -- you've been everywhere: to the board when there's something to do, and otherwise it begins again with the place where that's longest ago
+      target = target or done + free == 0 and oldest or nil
     end
+
+    state = target and "go" or not aims[1] and "lost" or nil
   elseif open > 0 then
     state = "away"
   end
 
   -- with nothing to do out here, back to a board
-  if (state == nil or state == "lost" or state == "wait" and done + free > 0) and done + free > 0 then
+  if (state == nil or state == "lost") and done + free > 0 then
     if done == 0 and BN.Room(open) <= 0 then
-      state = "full"
+      target, state = oldest, oldest and "go" or "full"
     elseif BN.CanBoard() then
       state = "hand"
     else
@@ -667,6 +689,10 @@ local function Think()
   end
 
   state = state or "over"
+
+  if state == "go" then
+    Watch(target, x, y)
+  end
 
   if run.target and target and SpotKey(run.target) ~= SpotKey(target) and BN.opt.sound and not target.board then
     PlaySound("igMiniMapOpen")
@@ -697,7 +723,7 @@ function Routes.Begin(zone)
   end
 
   run = nil
-  run = { zone = zone, visited = {}, turned = {}, dropped = {}, claimed = 0, ashes = 0, all = #Mine(zone), began = GetTime() }
+  run = { zone = zone, visited = {}, stay = {}, turned = {}, dropped = {}, claimed = 0, ashes = 0, all = #Mine(zone), began = GetTime() }
   spokeOf = nil
   BN.SetMode("routes")
   BN.AskBoard()
@@ -744,16 +770,7 @@ end
 -- on to the next place, this one comes again later
 function Routes.Next()
   if run and run.target and not run.target.board then
-    run.visited[SpotKey(run.target)] = GetTime() + BACK
-    run.there = nil
-    Think()
-  end
-end
-
--- when all places have been visited: begin again with the first one
-function Routes.Again()
-  if run then
-    run.visited = {}
+    Visit(run.target)
     Think()
   end
 end
@@ -878,9 +895,6 @@ function Routes.Show()
     else
       view.note = "Players say there's one in Dalaran. Can't go there yet? Ask in the world chat."
     end
-  elseif state == "wait" then
-    view.title, view.line = "All places visited", "They're back in a few minutes"
-    view.button = { "Start over", Routes.Again, "Begins again with the first place." }
   elseif state == "lost" then
     view.title, view.line = Lost() or "I don't know where this is", "I don't know where yet, look around"
     view.note = "As soon as something counts I remember the place."

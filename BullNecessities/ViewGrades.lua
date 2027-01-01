@@ -16,7 +16,7 @@ local ROWS, LINE = 6, 22
 local CARDS, TALL = -238, 184           -- where the two ways begin, and how high they are
 local HALF = (INNER - 8) / 2
 local LIMITS = { 1, 5, 10, 25, 50, 100, 250, 500, 1000 }
-local STACKS = { 1, 2, 3, 5, 10, 20 }
+local STACKS, ALL = { 1, 2, 3, 5, 10, 20 }, 999
 local READ = 60                         -- seconds that the last line says how it ended
 local MINI, LOW = 300, 58               -- the small bar: how wide, and how high at least
 
@@ -24,7 +24,8 @@ local window
 local part = {}
 local chosen                            -- the row that the two ways are for: the number of a spell, or "all"
 local extra                             -- an Echo that isn't in the build, but somebody has come here for it
-local stacks = 1                        -- how many of them
+local stacks = 1                        -- how many of them: what was picked last (BN.opt.drawmany), but no more than there are
+local some                              -- the same for "All of them, the lowest first", until the window opens again
 local top = false                       -- up to the best quality at once, or only one step
 local declined = false                  -- you've said no when it asked by itself, so it doesn't until the next login
 local mini                              -- the small bar
@@ -112,7 +113,7 @@ local function State()
 
   local now = { build = build, rows = rows, one = one, all = all, hunt = hunt, most = one and (one.kept and 0 or one.count) or all }
 
-  stacks = hunt and stacks or max(1, min(stacks, now.most))
+  stacks = hunt and stacks or max(1, min(chosen == "all" and (some or ALL) or BN.opt.drawmany, now.most))
   now.list = Grades.Pick(one and { one } or rows, hunt and 1 or stacks)
   now.first = now.list[1]
   now.steps = one and Grades.Goal(one, true) - one.quality or 2
@@ -285,7 +286,7 @@ local function AskDraw()
 
   UI.Ask({ "draw", many == 1 and "Draw for a better one?" or format("Draw for %d better ones?", many) }, (many == 1 and BN.Speak("One %s stack of %s goes away now. Then each orb draws three new Echoes, until a better one of it comes or %s orbs are spent.",
     Quality(one.quality), one.name, N(limit)) or BN.Speak("They go one after the other, never two at once: %s. Each orb draws three new Echoes, until a better one comes. That's %s orbs at most, for all of them together.", Names(now.list), N(limit))) ..
-    "\n\n" .. UI.EMBER .. (many == 1 and BN.Tongue("The risk: if no better one comes, you've lost this Echo for good. You get the best of the last three for it.") or
+    (now.build and " " .. BN.Tongue("When a better one of another Echo of your build comes by, I take that, too, and its poorest stack goes for the same orb.") or "") .. "\n\n" .. UI.EMBER .. (many == 1 and BN.Tongue("The risk: if no better one comes, you've lost this Echo for good. You get the best of the last three for it.") or
     BN.Tongue("The risk: when the orbs run out, the one that it's drawing for is lost for good. You get the best of the last three for it.")) .. "|r" .. (luck and " " .. BN.Speak("The chance that it works is %s.", luck) or "") ..
     (sure and "\n\n" .. sure or "") .. Young() .. Swap.Pace(), "Yes, draw for it", function()
       if Swap.Hunt(now.list, limit, BN.opt.drawany) and UnitAffectingCombat("player") then
@@ -389,7 +390,7 @@ local function Build()
     row.price:SetText(item.price)
   end, function(item)
     if chosen ~= item.id then
-      chosen, stacks = item.id, item.id == "all" and 999 or 1
+      chosen, some = item.id, nil
     end
   end)
 
@@ -407,8 +408,17 @@ local function Build()
     list[#list + 1] = { max(1, most), most > 1 and format("All %d stacks", most) or "1 stack" }
 
     return list
-  end, function() return stacks end, function(count) stacks = count end, 22)
-  UI.Tip(part.many, "How many", "One stack, or several of them one after the other.")
+  end, function() return stacks end, function(count)
+    -- all of them stays all of them, however many the next Echo has
+    count = part.now and count >= part.now.most and count > 1 and ALL or count
+
+    if chosen == "all" then
+      some = count
+    else
+      BN.opt.drawmany = count
+    end
+  end, 22)
+  UI.Tip(part.many, "How many", "One stack, or several of them one after the other, all in one go. It stays like this until you pick something else.")
   -- while it rolls: which one of them it is
   part.turn = UI.Line(window, "GameFontHighlight", WIDE - 18 - 130, -213, 128, "RIGHT")
 
@@ -606,7 +616,7 @@ function BN.ShowGrades(group, id)
     Build()
   end
 
-  extra, stacks, top = group or nil, 1, false
+  extra, top, some = group or nil, false, nil
   chosen = id or nil
 
   for _, row in ipairs(group and not id and Grades.Rows(BN.Build(), group) or {}) do

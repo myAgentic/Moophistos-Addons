@@ -148,12 +148,12 @@ local function Words(key, line, before, plain)
   elseif line.kind == "emote" then
     local text = Links(line.text)
 
-    return time .. (line.who == "me" and "" or BN.Bull(line.name, true)) .. Chat.Rank(line.name) .. line.name .. " " .. (BN.opt.emojis and not plain and BN.Emojis.Dress(text) or text)
+    return time .. (line.who == "me" and "" or BN.Bull(line.name, true)) .. Chat.Rank(line.name) .. "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h " .. (BN.opt.emojis and not plain and BN.Emojis.Dress(text) or text)
   elseif line.who == "me" then
     return time .. Who(line, BN.Tongue("You")) .. ": " .. (key == "#main" and Said(line, plain) or "|cffc9bfd6" .. gsub(Said(line, plain), "|r", "|r|cffc9bfd6") .. "|r")
   end
 
-  return time .. Who(line, group and Name(line) or Called(line)) .. ": " .. Said(line, plain)
+  return time .. Who(line, Name(line)) .. ": " .. Said(line, plain)
 end
 
 -- A line onto the screen. What the game says keeps its color, and in "Main" everything has the one that the game gives it.
@@ -241,7 +241,7 @@ function BN.ChatPartner()
   return current and not Chat.IsGroup(current) and current or nil
 end
 
--- a click on a name opens the talk with him. With Shift it goes into the line that you're writing.
+-- a click on a name opens the talk with him, a right-click has a menu, see NameMenu.lua. With Shift it goes into the line that you're writing.
 local function Name(name)
   local box = IsShiftKeyDown() and BN.ChatFocus()
 
@@ -277,7 +277,13 @@ local function OnLink(talk, link, text, button)
   elseif sub(link, 1, #WEB) == WEB then
     UI.CodeBox("Copy the address", "Ctrl+C copies it. I can't open it from here, the game doesn't allow that. Only open what you trust.", sub(link, #WEB + 1))
   elseif sub(link, 1, #NAME) == NAME then
-    Name(sub(link, #NAME + 1))
+    local name = sub(link, #NAME + 1)
+
+    if button == "RightButton" then
+      BN.NameMenu(talk, name, BN.People.Key(name))
+    else
+      Name(name)
+    end
   elseif sub(link, 1, #KEY) == KEY then
     BN.OpenTalk(sub(link, #KEY + 1), true)
   elseif sub(link, 1, #OLD) == OLD then
@@ -318,11 +324,13 @@ local function OnLink(talk, link, text, button)
   elseif match(link, "^bnseal:") or match(link, "^bnherd:") then
     return                              -- those only have a tooltip
   elseif not Player(link, button) then
-    -- The game's own menu whispers to and invites the name in the link. An old line has the character that he had then, so it gets the one that he's on now.
-    local name = button == "RightButton" and match(link, "^player:([^:]+)")
-    local now = name and BN.People.Where(name)
+    local name, line = match(link, "^player:([^:]+):?(%d*)")
 
-    SetItemRef(now and now ~= name and "player:" .. now .. sub(link, 8 + #name) or link, text, button)
+    if name and button == "RightButton" then
+      BN.NameMenu(talk, name, BN.People.Key(name), tonumber(line))
+    else
+      SetItemRef(link, text, button)
+    end
   end
 end
 
@@ -545,6 +553,7 @@ local function Switch(key)
   end
 
   current, touched = key, GetTime()
+  BN.Pitch.Follow(key)
 
   for _, view in ipairs(views) do
     view.box:Write(key and drafts[key] or "")
@@ -1590,8 +1599,8 @@ function BN.ChatView(frame, w, h, most, place, bar)
     row.spot:SetTexture(one.group and 0.27 or 0.85, one.group and 0.22 or 0.42, one.group and 0.32 or 0.16, 1)
   end, function(one, which)
     if which == "RightButton" then
-      if not one.group and not one.fresh then
-        Forget(one.key)
+      if not one.group then
+        BN.NameMenu(frame, one.key, one.key, nil, not one.fresh and function() Forget(one.key) end or nil)
       end
 
       return
@@ -1634,10 +1643,14 @@ function BN.ChatView(frame, w, h, most, place, bar)
   UI.Tip(view.mail, "Mail", function() return current and BN.Speak("Write a letter to %s, with gold or things in it if you like.", BN.People.Where(current) or current) or "" end)
   view.forget = UI.Button(frame, "", 0, 0, 20, function() Leave() end, "quiet", 20)
   UI.Art(view.forget, "Cross", 6, -6, 8, 8, "OVERLAY"):SetVertexColor(0.86, 0.72, 0.62)
-  UI.Tip(view.forget, "Out of this talk", "It stays at the left. A right-click on the name there deletes it.")
+  UI.Tip(view.forget, "Out of this talk", "It stays at the left. A right-click on the name there can delete it.")
 
-  -- from the right to the left, with how wide each of them is with its word
-  view.deeds = { { view.forget, 20 }, { view.build, 74 }, { view.invite, 52 }, { view.mail, 22 }, { view.alts, 22 } }
+  view.pitch = UI.Button(frame, "", 0, 0, 22, function() BN.Pitch.Toggle(current, view) end, "quiet", 20)
+  UI.Flat(view.pitch, 58, 3, -2, 16, "OVERLAY"):SetVertexColor(0.93, 0.68, 0.24)
+  UI.Tip(view.pitch, "A text for them", "About the addons, made for this person. A click on one of the texts puts it into your line, and you send it.")
+
+  -- from the right to the left, with how wide each of them is with its word, and who has it at all
+  view.deeds = { { view.forget, 20 }, { view.build, 74 }, { view.invite, 52 }, { view.mail, 22 }, { view.alts, 22 }, { view.pitch, 22, BN.Pitch.Allowed } }
 
   -- the last lines of Main, above a talk with one player. A click goes there.
   view.peek = CreateFrame("Button", nil, frame)
@@ -1849,7 +1862,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
 
     for _, one in ipairs(self.deeds) do
       local button, much = one[1], worded and one[2] or min(one[2], 22)
-      local fits = head > 0 and right - much >= x + 70
+      local fits = head > 0 and right - much >= x + 70 and (not one[3] or one[3]())
 
       UI.Show(button, fits)
 
@@ -2705,6 +2718,9 @@ function page.build(frame)
   page.size = UI.Line(frame, "GameFontHighlightSmall", 2, -high - 128, 130)
   page.size:SetText("Letters of the talks")
   page.letters = UI.Drop(frame, 134, -high - 124, 130, BN.CHATLETTERS, function() return BN.opt.chatletters end, function(value) BN.ChatLetters(value) end, 19)
+  tick = UI.Tick(frame, "The Herd: chat with everybody who has this", 282, -high - 124, 290, function(on) BN.HerdChat.Want(on) end)
+  UI.Tip(tick, "The Herd", "A chat channel for everybody on this server who has Bull Necessities by Moophisto, and nobody else. You join it automatically, and it has a tab of its own. Without the tick, or after /leave, you stay out of it.")
+  ticks[#ticks + 1] = { tick, "chatherd" }
   tick = UI.Tick(frame, "Light up", BN.WIDE - 100, -high - 86, 100, function(on) BN.opt.chatflash = on end)
   UI.Tip(tick, "Light up", "Tabs and names with something new light up until you've read it. Without the tick there's only the number.")
   ticks[#ticks + 1] = { tick, "chatflash" }

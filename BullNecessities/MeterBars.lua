@@ -265,6 +265,82 @@ end
 -- the bars come by themselves in dungeons and raids, always, or never. When somebody has another meter, only when it's asked for.
 local OTHERS = { "Details", "Recount", "Skada", "EchoMeter", "TinyDPS", "DamageMeters" }
 
+-- Details comes inside Ebonhold's own addon now, so it isn't in the list of addons, and only its table gives it away. Somebody who has it as an addon of his own wants it, and that one stays alone.
+function Bars.Details()
+  local other = _G._detalhes
+
+  if type(other) == "table" and type(other.tabela_instancias) == "table" and other.parser_frame and not IsAddOnLoaded("Details") then
+    return other
+  end
+end
+
+-- With the tick, and as long as this module is on, its windows are closed and it doesn't count: two of them only do the same work twice. Its files and its settings stay as they are. Without the tick it gets
+-- back what was taken away here, and only that: a window that was closed before stays closed.
+local LINES = "COMBAT_LOG_EVENT_UNFILTERED"
+local quiet                             -- it has been switched off here
+
+local function Hush()
+  local other = Bars.Details()
+
+  if not other or other.initializing then -- it's still on its way
+    return
+  end
+
+  -- whoever had said that he never wants these bars has used that one until now
+  if BN.db.detailsknown == nil then
+    BN.db.detailsknown = true
+
+    if BN.opt.meterbars == "off" then
+      BN.opt.meteralone = false
+    end
+  end
+
+  local shut = BN.Under(BN.me, "detailsshut")
+
+  if BN.opt.meteralone and BN.Switch.On("meter") then
+    other.parser_frame:UnregisterEvent(LINES)
+    quiet = true
+
+    for index, one in ipairs(other.tabela_instancias) do
+      if one.ativa and one.baseframe and one.ShutDown then
+        shut[index] = true
+        one:ShutDown()
+      end
+    end
+  elseif quiet or next(shut) then
+    if quiet then
+      other.parser_frame:RegisterEvent(LINES)
+      quiet = nil
+    end
+
+    -- forgotten first, so that one that can't be opened isn't tried again and again
+    local list = {}
+
+    for index in pairs(shut) do
+      list[#list + 1] = index
+    end
+
+    wipe(shut)
+    table.sort(list)
+
+    for _, index in ipairs(list) do
+      local one = other.tabela_instancias[index]
+
+      if one and not one.ativa and one.AtivarInstancia then
+        one:AtivarInstancia()
+      end
+    end
+  end
+end
+
+function Bars.Hush()
+  local ok, problem = pcall(Hush)
+
+  if not ok then
+    BN.Trouble(problem)
+  end
+end
+
 function Bars.Wanted()
   local how = BN.opt.meterbars
 
@@ -272,6 +348,10 @@ function Bars.Wanted()
     return false
   elseif how == "on" then
     return true
+  end
+
+  if Bars.Details() and not BN.opt.meteralone then
+    return false
   end
 
   for _, name in ipairs(OTHERS) do
@@ -563,6 +643,7 @@ function Bars.Box()
 end
 
 BN.Start(function()
+  BN.Every(1, Bars.Hush)
   BN.Every(EVERY, function()
     if box and (box:IsShown() or Meter.Test()) then
       PaintTest()

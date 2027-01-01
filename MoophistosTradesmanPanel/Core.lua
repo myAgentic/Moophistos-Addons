@@ -10,7 +10,7 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after the /reload.
 -- publish/setver.py writes both of them.
-TP.NUMBER = "1.6.3"
+TP.NUMBER = "1.6.4"
 -- Which files belong to this version, the .toc has the same code, see Size.lua. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
 TP.LIST = "1de9a823"

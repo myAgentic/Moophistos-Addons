@@ -61,7 +61,7 @@ local function Way(missing)
   end
 
   if next.ashes > 0 then
-    lines[3] = BN.Speak("A prestige also needs %s Soul Ashes in your skill tree. %s are missing.", BN.Number(next.gate), BN.Number(next.ashes))
+    lines[3] = BN.Speak("A prestige also needs %s Soul Ashes that you've banked, spent or not. %s are missing.", BN.Number(next.gate), BN.Number(next.ashes))
   end
 
   return table.concat(lines, "\n")
