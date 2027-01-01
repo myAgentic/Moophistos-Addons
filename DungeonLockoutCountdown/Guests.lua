@@ -17,7 +17,7 @@ local ROOM, TAG = "MooCowsino", "MC1"
 local CHANNELS = 10                     -- the game's limit
 local JOIN_AFTER = 12                   -- seconds after login, because the game brings your channels back first
 local GAP = 1.5                         -- seconds between two lines of yours
-local STAY = 600                        -- so long you stay in there after the window is closed, with a sign above your head. As long as you sit at a poker table you stay in any case.
+local STAY = 600                        -- so long you stay in there after the window is closed, with a sign above your head. As long as you sit at a table with others you stay in any case.
 local AGAIN, GONE = 240, 640            -- seconds until you say once more that you're there, and until somebody who doesn't is forgotten
 local FAIR = 70                         -- lines a minute that are taken from one player
 local MOST = 24                         -- so many guests are shown at once
@@ -29,7 +29,7 @@ local Guests = { MOST = MOST, LETTERS = LETTERS }
 BN.Guests = Guests
 
 -- the rooms, and their letters in a line
-Guests.ROOMS = { C = "cowsino", R = "roulette", B = "blackjack", S = "slots", P = "poker" }
+Guests.ROOMS = { C = "cowsino", R = "roulette", B = "blackjack", D = "craps", S = "slots", P = "poker" }
 
 local LETTER = {}
 
@@ -444,7 +444,7 @@ local function Work()
     end
 
     return
-  elseif not open and (not closedAt or now - closedAt > STAY and not BN.Poker.Where() or Channels() >= CHANNELS or not BN.Switch.On("casino")) then
+  elseif not open and (not closedAt or now - closedAt > STAY and not BN.Poker.Where() and not BN.Tables.Where() or Channels() >= CHANNELS or not BN.Switch.On("casino")) then
     -- the game remembers channels, too, so after a login one is in there again. Whoever has ten of them needs the place, and with the Cowsino switched off nobody is in there.
     if now - (closedAt or startedAt) > 20 and now >= tryAt then
       tryAt = now + 20

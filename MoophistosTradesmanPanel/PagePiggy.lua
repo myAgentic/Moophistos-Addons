@@ -99,7 +99,7 @@ local function BuildHow(frame)
 
   how.right = right
   UI.Label(right, "GameFontNormalLarge", 14, -12, 316):SetText("One bank for all of your characters")
-  how.setup = UI.Push(right, "Set it up", TP.WIDE - 336, -9, 100, function() TP.AskPiggy() end)
+  how.setup = UI.Quiet(UI.Push(right, "Set it up", TP.WIDE - 336, -9, 100, function() TP.AskPiggy() end))
   UI.Tip(how.setup, "Set it up", "Asks once more what Moo's Piggy Bank should do by itself, how much gold stays with you, and when it opens and closes.")
 
   local text = UI.Label(right, "GameFontHighlightSmall", 14, -34, 424)

@@ -26,9 +26,9 @@ You're probably here because one of Moophisto's addons has a new version. Here i
 
 | Your computer | Download |
 |---|---|
-| **Windows** 10 or 11 | **[EbonForge-1.4.1-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.1/EbonForge-1.4.1-Windows.zip)** |
-| **Linux with Flatpak,** like Fedora, Linux Mint or the Steam Deck | **[EbonForge-1.4.1-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.1/EbonForge-1.4.1-Linux.flatpak)** |
-| **Linux without Flatpak** | **[EbonForge-1.4.1-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.4.1/EbonForge-1.4.1-Linux.tar.gz)** |
+| **Windows** 10 or 11 | **[EbonForge-1.5.0-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Windows.zip)** |
+| **Linux with Flatpak,** like Fedora, Linux Mint or the Steam Deck | **[EbonForge-1.5.0-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Linux.flatpak)** |
+| **Linux without Flatpak** | **[EbonForge-1.5.0-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Linux.tar.gz)** |
 
 On Windows, unzip it and start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway". For Linux the [front page](https://github.com/myAgentic/Moophistos-Addons#-start-on-linux) says how.
 

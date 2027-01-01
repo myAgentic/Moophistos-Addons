@@ -1,11 +1,11 @@
-EbonForge 1.4.4
+EbonForge 1.5.0
 
 Installs addons for Project Ebonhold, keeps them up to date and starts the game.
 It is being actively updated, and some info might be wrong.
 
 GETTING STARTED ON WINDOWS
 
-1. Unzip EbonForge-1.4.4-Windows.zip and put EbonForge.exe wherever you like, for
+1. Unzip EbonForge-1.5.0-Windows.zip and put EbonForge.exe wherever you like, for
    example on your desktop.
 2. Start it. Windows will say that it doesn't know this program, because it has no
    paid signature. Choose "More info", then "Run anyway".
@@ -19,12 +19,12 @@ GETTING STARTED ON LINUX
 
 It runs natively, without Wine. There are two ways, take one of them:
 
-- The Flatpak, EbonForge-1.4.4-Linux.flatpak. Open it with your app store (Discover or
+- The Flatpak, EbonForge-1.5.0-Linux.flatpak. Open it with your app store (Discover or
   GNOME Software), or type this in the folder that it's in:
-      flatpak install --user ./EbonForge-1.4.4-Linux.flatpak
+      flatpak install --user ./EbonForge-1.5.0-Linux.flatpak
   The first time it also gets the GNOME runtime from Flathub, which is a few hundred
   megabytes. After that EbonForge is in your app menu.
-- Without Flatpak, EbonForge-1.4.4-Linux.tar.gz. Unpack it anywhere and start EbonForge
+- Without Flatpak, EbonForge-1.5.0-Linux.tar.gz. Unpack it anywhere and start EbonForge
   in it. Settings can put it into your app menu. The window uses Chrome, Chromium,
   Brave, Edge or Vivaldi, or WebKit (gjs with WebKitGTK), or else a tab in your browser.
 
@@ -108,15 +108,26 @@ GOOD TO KNOW
 - The compatibility check only reads files. It can't see everything, and two addons
   that share a name don't always get in each other's way.
 - EbonForge only writes to Interface\AddOns. Your settings in the game (WTF) are never
-  changed. It only reads the player numbers there that Moophisto's addons have saved.
-- It only connects to GitHub. A download that breaks off goes on where it stopped.
+  changed. It only reads what Moophisto's addons have saved there: the player numbers,
+  and the fights that Moo's Meter has written down.
+- It adds those fights to a file in its own folder, and to a table for a spreadsheet
+  (Settings, Fight logs). They stay on your computer, unless you share them.
+  You can switch it off there. "Make a file to send" makes one with the day but no time
+  and no names of players, if you'd rather send it to Moophisto yourself, on Discord
+  (ibryguy).
+- As soon as there are fights, EbonForge says what it would share and asks. Before you've
+  said OK nothing is sent. After that your fight logs go to Moophisto's service at
+  Supabase, without your name, so that better builds can be worked out from them. The
+  Settings have the switch, and a button that deletes what you have shared.
+- It only connects to GitHub, and to that service if you share your fights. A download
+  that breaks off goes on where it stopped.
 - A newer EbonForge takes over from an older one that's still open. It also finds older
   copies on this computer and asks if it may remove them. Your addons, settings and saved
   copies stay, and a shortcut to the old one starts the new one after that. If you'd
   rather keep them, they're listed in the Settings, and you can remove them there later.
 - To get rid of EbonForge, choose Uninstall at the end of the Settings. It deletes the
-  program, its settings and the saved copies (%LOCALAPPDATA%\EbonForge, on Linux
-  ~/.local/share/EbonForge). Your game stays, and so do your addons, unless you say
+  program, its settings, the saved copies and the fight logs (%LOCALAPPDATA%\EbonForge,
+  on Linux ~/.local/share/EbonForge). Your game stays, and so do your addons, unless you say
   otherwise. On Windows a program can't delete itself while it runs, so a copy does that.
   The copy stays in the temp folder (EbonForge-uninstall-...), and you can delete it.
 - A shortcut to "EbonForge.exe -play" updates your addons and starts the game without

@@ -984,6 +984,7 @@ function Know.FromLeader(one)
   build.guess = not theirs and (said and said.talents and "talents" or "gear") or nil
   build.role, build.from = given and build.role or role, from
   build.stats, build.values, build.armor = BN.Copy(one.order), BN.Copy(one.values), nil
+  build.macros = theirs and build.macros or nil
 
   for _, top in ipairs(BN.TOP_PLAYERS or {}) do
     if top.class == one.class and (top.main == one.main or not build.armor) then
@@ -1296,6 +1297,7 @@ function Know.Offer()
     and format(", Moo rating %s of 10", one.moo) or "", why), "Take that one", function()
       BN.Follow(BN.AddBuild(build))
       BN.Say("You follow %s. %s", build.name, BN.opt.echoes and "I take its Echoes for you when you level up." or "The pointer says which Echo to pick.")
+      BN.Macros.Came(build)
     end, "Let me choose", false, function()
       BN.OpenPage("tomes", "others")
     end, nil, { "I make my own", function() BN.MyOwn.Ask() end })

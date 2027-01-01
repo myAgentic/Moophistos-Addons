@@ -1,9 +1,9 @@
 ## Interface: 30300
-## Title: |cffffb347Dungeon Lockout Countdown|r |cffffffff+ Cowsino|r 1.0.9 Beta
-## Notes: A timer for Ebonhold's ten dungeons an hour: how many you've done, and when the next one lets you in. The raid lockouts of all your characters. With the Cowsino For Moogenerates to kill the time until then: roulette, blackjack, slots and poker for free cowpies. The Cowsino can be switched off. Type /lockout.
+## Title: |cffffb347Dungeon Lockout Countdown|r |cffffffff+ Cowsino|r 1.0.10 Beta
+## Notes: A timer for Ebonhold's ten dungeons an hour: how many you've done, and when the next one lets you in. The raid lockouts of all your characters. With the Cowsino For Moogenerates to kill the time until then: roulette, blackjack, craps, slots and poker for free cowpies. The Cowsino can be switched off. Type /lockout.
 ## Author: Moophisto
-## Version: 1.0.9
-## X-List: bf585bc2
+## Version: 1.0.10
+## X-List: 1642f90e
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -13,6 +13,7 @@
 Data\Words.lua
 Data\Dolls.lua
 Data\Floor.lua
+Data\Craps.lua
 Size.lua
 Herd.lua
 Report.lua
@@ -48,15 +49,20 @@ ViewTalk.lua
 Feel.lua
 Roulette.lua
 Blackjack.lua
+Craps.lua
 Slots.lua
 Poker.lua
 PokerCows.lua
 PokerTable.lua
+Tables.lua
+TableGames.lua
 ViewFloor.lua
 ViewRoulette.lua
 ViewBlackjack.lua
+ViewCraps.lua
 ViewSlots.lua
 ViewPoker.lua
+ViewTables.lua
 ViewWardrobe.lua
 ViewRiches.lua
 ViewTab.lua

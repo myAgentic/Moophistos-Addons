@@ -19,6 +19,143 @@ local turned = false                    -- its other side, the table of all pres
 
 BN.Prestige = Prestige
 
+-- What your other characters carry and haven't banked. An addon only sees the character that's logged in, so each of them writes down its own, and when that was. (Moophisto, January 1, 2027: "pop up a warning sign
+-- with the amount of unbanked shards/ashes they will lose if they prestige based on unbanked/stored shards/ashes on other characters".)
+--
+-- Ebonhold's own words: a prestige takes "every Soul Ash on the account, banked or spent, on every character", and only banked shards become Soul Essence. But also: you keep your run. Nothing says for sure what
+-- happens to ashes that aren't banked, so the warning doesn't claim to know it.
+local KEY = "unbanked"                  -- of the question, for "Never ask this again"
+local ROWS = 6                          -- so many characters by name
+local WATCH = 5                         -- seconds between two looks at your own
+
+local Unbanked = {}
+
+BN.Unbanked = Unbanked
+
+-- writes down what this character carries, as soon as the server has said it
+function Unbanked.Keep()
+  local run = BN.Run()
+  local ash = tonumber(run.soulPoints)
+
+  if ash then
+    BN.me.unbanked = { ash = ash, shard = tonumber(run.soulShards) or 0, at = time() }
+  end
+end
+
+-- The others of this realm that carry something: a list of { name, ash, shard, at }, the most ashes first, and then all ashes and all shards of them
+function Unbanked.Others()
+  local list, ashes, shards, realm = {}, 0, 0, GetRealmName()
+
+  for who, one in pairs(BN.db.characters) do
+    local name, where = string.match(who, "^(.-)%-(.*)$")
+
+    if one ~= BN.me and where == realm and type(one) == "table" then
+      local kept, life = one.unbanked, type(one.life) == "table" and one.life or {}
+      -- who hasn't been played since the update still has the numbers in the book of his life, without a date
+      local ash = tonumber(type(kept) == "table" and kept.ash or not kept and life.last) or 0
+      local shard = tonumber(type(kept) == "table" and kept.shard or not kept and life.lastShard) or 0
+
+      if ash > 0 or shard > 0 then
+        list[#list + 1] = { name = name, ash = ash, shard = shard, at = type(kept) == "table" and tonumber(kept.at) or nil }
+        ashes, shards = ashes + ash, shards + shard
+      end
+    end
+  end
+
+  table.sort(list, function(a, b)
+    if a.ash ~= b.ash then
+      return a.ash > b.ash
+    elseif a.shard ~= b.shard then
+      return a.shard > b.shard
+    end
+
+    return a.name < b.name
+  end)
+
+  return list, ashes, shards
+end
+
+-- has somebody ticked that he doesn't want to hear it any more?
+function Unbanked.Silent()
+  return UI.Unasked()[KEY] ~= nil
+end
+
+local function Amount(ash, shard)
+  local one, other = BN.Speak("%s ashes", BN.Short(ash)), BN.Tongue(BN.Plural(shard, "shard"))
+
+  return ash > 0 and shard > 0 and one .. ", " .. other or ash > 0 and one or other
+end
+
+function Unbanked.Words()
+  local list, ashes, shards = Unbanked.Others()
+  local lines = { BN.Tongue("Your other characters carry this, and it isn't banked:"), UI.EMBER .. Amount(ashes, shards) .. "|r", "" }
+
+  for index = 1, min(ROWS, #list) do
+    local one = list[index]
+
+    lines[#lines + 1] = UI.GOLD .. one.name .. "|r: " .. Amount(one.ash, one.shard) .. ", " .. (one.at and BN.Speak("seen %s ago", BN.Tongue(BN.Long(max(0, time() - one.at)))) or BN.Tongue("not seen since the update"))
+  end
+
+  if #list > ROWS then
+    lines[#lines + 1] = BN.Speak("and %d more", #list - ROWS)
+  end
+
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = BN.Tongue("Ebonhold says that a prestige takes all Soul Ashes of every character. It doesn't say for sure whether that means these, too, so count on losing them. Only banked shards become Soul Essence.")
+  lines[#lines + 1] = ""
+  lines[#lines + 1] = BN.Tongue("To be safe, log in to them and offer it to a Spirit Healer first. Then the shards count, and the ashes can still buy steps that stay.")
+
+  return table.concat(lines, "\n")
+end
+
+-- The warning. go() comes when you go on, and at once when there's nothing to warn about. no() is for the other button.
+function Unbanked.Warn(go, no)
+  if #Unbanked.Others() == 0 or Unbanked.Silent() then
+    return go()
+  end
+
+  UI.Ask({ KEY, "Not banked on your other characters", sign = true }, Unbanked.Words(), "Go on anyway", function() go() end, "Not now", true, no)
+end
+
+-- the same words without a prestige, out of the list on the page
+function Unbanked.Look()
+  local silent = Unbanked.Silent()
+
+  UI.Ask({ false, "Not banked on your other characters", sign = true }, Unbanked.Words(), "All right", function() end, silent and "Warn me again" or "Don't warn me", nil, function()
+    UI.Unasked()[KEY] = not silent and "yes" or nil
+    BN.Changed()
+  end)
+end
+
+-- Ebonhold's own question for the prestige gets the warning in front of it, too
+local function Watch()
+  local theirs = _G.EbonholdPrestigeConfirmFrame
+
+  if Unbanked.hooked or type(theirs) ~= "table" or not theirs.HookScript then
+    return
+  end
+
+  Unbanked.hooked = true
+  theirs:HookScript("OnShow", function()
+    BN.Safe(Unbanked.Warn, function() end, function() theirs:Hide() end)
+  end)
+  theirs:HookScript("OnHide", function()
+    local question = _G.BullNecessitiesQuestion
+
+    if UI.Asking() and question.key == KEY then
+      question:Hide()
+    end
+  end)
+end
+
+BN.Start(function()
+  BN.Every(WATCH, function()
+    Unbanked.Keep()
+    Watch()
+  end)
+  Watch()
+end)
+
 local function Ask(name, ...)
   return BN.Call(BN.Part("PrestigeService", name), ...)
 end
@@ -96,6 +233,12 @@ local function Advice()
     end }
   end
 
+  local others, ashes, carried = Unbanked.Others()
+
+  if #others > 0 then
+    list[#list + 1] = { Unbanked.Silent(), BN.Speak("On others: %s", Amount(ashes, carried)), "Look", Unbanked.Look, "What each of your other characters carries." }
+  end
+
   if purse > 0 and Tree.Ready() then
     -- the prestige does that itself, see Regrow.lua
     list[#list + 1] = { true, BN.Speak(BN.Regrow.Saves() and "First %s ashes go into steps that stay." or "%s ashes aren't enough for a step that stays.", BN.Short(purse)) }
@@ -115,7 +258,7 @@ end
 Prestige.Advice = Advice
 
 -- the question before it. Like all the others it has the tick "Never ask this again" (Moophisto, December 31, 2026).
-function Prestige.Sure(run)
+local function Really(run)
   local rank, used = Tree.StepsNow() and #Tree.StepsNow() or 0, tonumber((Ask("GetShardsConsumed"))) or 0
   local _, essence = Ask("GetPendingEssence")
   local saves = BN.Regrow.Saves()
@@ -125,6 +268,11 @@ function Prestige.Sure(run)
   UI.Ask({ "prestige", "Prestige now?" }, BN.Tongue(rank > 0 and format("%s of your skill tree and all Soul Ashes of all your characters are gone after this. %s become %s.\n\nNobody can undo that.", BN.Plural(rank, "step"), shards,
     gives) or format("All Soul Ashes of all your characters are gone after this. %s become %s.\n\nNobody can undo that.", shards, gives)) .. (saves and "\n\n" .. BN.Speak("But first, what isn't spent yet goes into steps that stay, for %s:",
     Tree.Priced(saves.cost)) .. "\n" .. Tree.StepWords(saves.steps, 4) or ""), "Yes, prestige", function() run() end, "Not now", true)
+end
+
+-- first what your other characters would lose, and then that one
+function Prestige.Sure(run)
+  Unbanked.Warn(function() Really(run) end)
 end
 
 local function Build(frame)

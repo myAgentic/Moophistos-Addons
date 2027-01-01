@@ -3,7 +3,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Meter, Bars = BN.UI, BN.Meter, BN.MeterBars
+local UI, Meter, Bars, Logs = BN.UI, BN.Meter, BN.MeterBars, BN.Logs
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
@@ -391,14 +391,125 @@ local function RefreshFeed()
   part.feedMove:Words(BN.Feed.moving and "Lock it" or "Put it somewhere else")
 end
 
+-- The fight log: your own fights, to copy them into a spreadsheet or a program
+local NOTES = 236
+local which, chosen, plain, piece = "all", nil, true, 1     -- which fights, a single one of them, as a table, and the part of the text
+local written                           -- what the text box has
+
+local function BuildLog(frame)
+  local view = CreateFrame("Frame", nil, frame)
+
+  view:SetAllPoints()
+  part.log = view
+  part.logWhich = UI.Choice(view, 0, -TOP, { { "all", "All", 50 }, { "boss", "Bosses", 90 }, { "test", "Tests", 90 } }, function() return which end, function(value) which, chosen, piece = value, nil, 1 end, 20)
+
+  local box = UI.Box(view, 0, -TOP - 24, NOTES, HIGH - TOP - 24, 0.7)
+
+  part.logs = UI.List(box, 1, -2, NOTES - 2, floor((HIGH - TOP - 54) / FIGHT), FIGHT, function(row)
+    row.name = UI.Line(row, "GameFontHighlight", 8, -3, NOTES - 24)
+    row.line = UI.Line(row, "GameFontHighlightSmall", 8, -17, NOTES - 24)
+    row.line:SetTextColor(0.7, 0.66, 0.74)
+  end, function(row, one)
+    local on = chosen == one.fight
+
+    BN.Verbatim(row.name, BN.Tongue(one.fight.name or "?"))
+    row.name:SetTextColor(1, on and 0.83 or one.fight.boss and 0.72 or 1, on and 0.45 or one.fight.boss and 0.42 or 1)
+    BN.Verbatim(row.line, format("%s DPS, %s, %s, %s", BN.Short(one.fight.dps or 0), BN.Clock(one.fight.seconds or 0), Level(one.fight), BN.Speak("%s ago", BN.Tongue(BN.Long(time() - (one.fight.at or 0))))))
+  end, function(one)
+    chosen, piece = chosen ~= one.fight and one.fight or nil, 1
+  end)
+  part.logSum = UI.Line(box, "GameFontHighlightSmall", 8, -(HIGH - TOP - 44), NOTES - 16)
+
+  local x = NOTES + GAP
+  local wide = WIDE - x
+
+  part.logOn = UI.Tick(view, "Write down my own fights", x, -TOP, floor(wide / 2) - 6, function(on)
+    BN.opt.fightlog = on
+    BN.Changed()
+  end)
+  UI.Tip(part.logOn, "Write down my own fights", "At level 80, fights of 20 seconds or more, bosses, and every test of your DPS: how much damage, where it came from, and your Echoes, talents, glyphs, gear, affixes and stats. The last 400 are kept.")
+  part.logSend = UI.Tick(view, "Share short results", x + floor(wide / 2), -TOP, floor(wide / 2), function(on)
+    BN.opt.fightsend = on
+    BN.Changed()
+  end)
+  UI.Tip(part.logSend, "Share short results", "So that Moophisto can work out better builds from them. Every five minutes at most, one of your fights at level 80 goes through the hidden channel, in which everybody with this addon already shares builds: damage, the target, where it came from, buffs and debuffs, and your build. Moophisto's addon writes it down without your name.")
+
+  local words = UI.Label(view, "GameFontHighlightSmall", x, -TOP - 24, wide)
+
+  words:SetText("For working out which build is the best one. There's only you in here, without your name. Fights against players aren't written down. Click a fight for that one alone, and click it again for all of them.")
+  words:SetSpacing(2)
+  part.logHow = UI.Choice(view, x, -TOP - 74, { { true, "Table", 90, "For a spreadsheet: one row for each fight. Paste it into the first cell." }, { false, "Everything", 90, "Lines of JSON, for a program or an AI: each fight with all of its numbers, and each build." } },
+    function() return plain end, function(value) plain, piece = value, 1 end, 20)
+  part.logBack = UI.Button(view, "<", x + wide - 150, -TOP - 74, 22, function() piece = piece - 1 end, "quiet", 20)
+  part.logPart = UI.Line(view, "GameFontHighlightSmall", x + wide - 126, -TOP - 79, 102, "CENTER")
+  part.logNext = UI.Button(view, ">", x + wide - 22, -TOP - 74, 22, function() piece = piece + 1 end, "quiet", 20)
+
+  local high = HIGH - TOP - 130
+
+  part.logText = UI.Code(view, x, -TOP - 98, wide, high, 60000)
+  part.logMark = UI.Button(view, "Mark all of it", x, -TOP - 104 - high, 150, function()
+    part.logText:SetFocus()
+    part.logText:HighlightText()
+  end, "main", 24)
+  UI.Tip(part.logMark, "Mark all of it", "Then press Ctrl+C, and paste it wherever you like with Ctrl+V.")
+  part.logClear = UI.Button(view, "Delete the log", x + wide - 130, -TOP - 104 - high, 130, function()
+    UI.Ask({ false, "Delete the log?" }, "All fights that were written down go away, for good. The fights and tests on the other pages stay.", "Delete it", function()
+      chosen, piece = nil, 1
+      Logs.Clear()
+      BN.Changed()
+    end, nil, true)
+  end, "quiet", 24)
+end
+
+local function RefreshLog()
+  local fights, builds = Logs.List(which)
+  local list, there = {}, false
+
+  for index, one in ipairs(fights) do
+    list[index], there = { fight = one }, there or one == chosen
+  end
+
+  chosen = there and chosen or nil
+  part.logWhich:Refresh()
+  part.logHow:Refresh()
+  part.logOn:Set(BN.opt.fightlog)
+  part.logSend:Set(BN.opt.fightsend)
+  part.logSend:Usable(BN.opt.fightlog)
+  part.logs:Set(list, "No fights yet. At level 80 they're written down here by themselves.")
+  part.logSum:SetText((fights[1] and BN.Speak("Fights: %d, builds: %d", #fights, builds) or "") .. (Logs.Others() > 0 and "  " .. BN.Speak("From others: %d", Logs.Others()) or ""))
+
+  -- making the text takes a moment, so only when it's another one
+  local key = format("%d %s %s %s", Logs.Sum(), which, tostring(chosen), tostring(plain))
+
+  if not written or written.key ~= key then
+    written = { key = key, parts = Logs.Export(chosen and { chosen } or fights, plain) }
+  end
+
+  piece = max(1, min(piece, #written.parts))
+
+  if written.piece ~= piece then
+    written.piece = piece
+    part.logText:Write(written.parts[piece] or "")
+  end
+
+  UI.Show(part.logBack, #written.parts > 1)
+  UI.Show(part.logNext, #written.parts > 1)
+  part.logBack:Usable(piece > 1)
+  part.logNext:Usable(piece < #written.parts)
+  part.logPart:SetText(#written.parts > 1 and BN.Speak("Part %d of %d", piece, #written.parts) or "")
+  part.logMark:Usable(fights[1] ~= nil)
+  part.logClear:Usable(#(Logs.List()) > 0)
+end
+
 local function Build(frame)
-  part.tabs = UI.Choice(frame, 0, 0, { { "fights", "Fights", 80 }, { "test", "Test my DPS", 104 }, { "feed", "Combat feed", 98 } }, function() return tab end, function(value) tab = value end, 22, true)
-  UI.Line(frame, "GameFontHighlightSmall", WIDE - 330, -5, 146, "RIGHT"):SetText("Bars on the screen")
+  part.tabs = UI.Choice(frame, 0, 0, { { "fights", "Fights", 60 }, { "test", "Test my DPS", 92 }, { "feed", "Combat feed", 88 }, { "log", "Fight log", 74 } }, function() return tab end, function(value) tab = value end, 22, true)
+  UI.Line(frame, "GameFontHighlightSmall", WIDE - 314, -5, 130, "RIGHT"):SetText("Bars on the screen")
   part.bars = UI.Drop(frame, WIDE - 178, 0, 178, { { "auto", "In dungeons and raids", "They stay away when you have another meter." }, { "on", "Always" }, { "off", "Never", "It goes on counting, and this page has all of it." } },
     function() return BN.opt.meterbars end, function(how) Bars.Set(how) end, 21)
   BuildFights(frame)
   BuildTests(frame)
   BuildFeed(frame)
+  BuildLog(frame)
 end
 
 local function Refresh()
@@ -409,11 +520,14 @@ local function Refresh()
   UI.Show(part.fights, tab == "fights")
   UI.Show(part.tests, tab == "test")
   UI.Show(part.feed, tab == "feed")
+  UI.Show(part.log, tab == "log")
 
   if tab == "fights" then
     RefreshFights()
   elseif tab == "feed" then
     RefreshFeed()
+  elseif tab == "log" then
+    RefreshLog()
   else
     RefreshTests()
   end
@@ -423,7 +537,7 @@ BN.Page({ name = "meter", title = "Moo's Meter", plain = "damage meter", moo = 2
   "Who does how much damage and healing, and where it comes from: your own skills, your Echoes, your affixes. With a clean test of your DPS that you can put into any chat with one click.", build = Build, refresh = Refresh,
   at = function() return tab end,
   show = function(more)
-    if more == "test" or more == "fights" or more == "feed" then
+    if more == "test" or more == "fights" or more == "feed" or more == "log" then
       tab = more
     end
   end,

@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.6.4 Beta
+Bull Necessities by Moophisto 1.6.5 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -14,8 +14,15 @@ By the Tomes   whole builds: Echoes, talents, skills, gear, affixes and stats, r
 Moo's Web      all Echoes of this life as a spider web, with those that were passed over, and all of your past lives
 Skill tree     remembers the order in which you build it, and buys it back after a prestige
 Toolbelt       what the books from Ebonhold's shop can do, in one place, and several of them open at once
+Step by step   every profession from 1 to 450: trainers, materials, places and how many to make, one thing at a time
 Moo's Farm     where to get cloth, leather, ore, herbs, tomes, affixes and Ebonhold's own materials, and Moophisto leads you there.
                With all herbs, ore, chests and fishing pools around you on every map, and a clock for the next ones
+Moo's Bossmods what every boss does next, with bars and big words. It begins with the times of the original game and measures Ebonhold's own.
+               And a timer for when you're away, that says when the game logs you out
+Moo's Herdbook Ebonhold's database in the game: Echoes, affixes, items, bosses and their loot, zones, creatures, herbs and ore. Each has a
+               page, and the pages lead to each other. /bull book and a name looks it up
+Moo's Fishing  one key throws out the line and reels in, with counters for what you catch
+Moo's Zoo      only for hunters: every beast that can be tamed, where it lives, and Moophisto leads you there
 Moo's Portals  the Demonic Portals that are open right now, and Moophisto leads you from one to the next
 Frostveil Finder   Frostveil Gifts and Presents, what all of your characters have found, world bosses and groups for them
 Moo Chat       your whispers and groups in a window of their own
@@ -36,6 +43,73 @@ Macro Maker    macros without typing: drag your skills in, say how they go toget
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.6.5 BETA
+
+- There are new files in this one: close the game before you put it in. /reload isn't enough.
+
+New modules
+- Step by step: all 14 professions from 1 to 450, one thing at a time. The pointer says which trainer to go to, what to get and how many
+  to make. /bull path. A player's wish.
+- Moo's Herdbook: Ebonhold's database in the game, with Echoes, affixes, items, bosses and their loot, zones, creatures, herbs and ore.
+  /bull book and a name looks it up.
+- Moo's Bossmods: bars for what a boss does next, and big words for what to do right now. It begins with the times of the original game and
+  measures Ebonhold's own. With Deadly Boss Mods, BigWigs or Deus Vox Encounters it keeps still. /bull boss
+- Moo's Zoo, only for hunters: every beast that can be tamed, and Moophisto leads you there. /bull zoo
+- Moo's Fishing: one key throws out the line and reels in, and it counts what you catch. /bull fish. A player's wish.
+- A timer for when you're away, that says about when the game logs you out. /bull afk
+
+Echoes and builds
+- What's protected stays: an Echo that the lasso has caught, that you've marked Keep or that's locked for your next life is never swapped,
+  upgraded or banished by itself. "Orbs that stay" is one number for all windows, and each of them keeps to it.
+- Before orbs are spent you see what goes, with every Rare and better Echo by name and a Keep next to each. Afterwards the chat says what
+  was spent, gained and lost.
+- When EchoPicker or Nexus is on, too, the pointer asks once who takes your Echoes, and until then ours only gives advice.
+- A build that you share can bring its macros along: those on your bars that use nothing but skills of your class. You see the list first,
+  and whoever follows it adds the ones he wants with a click. Nothing is added by itself.
+- The Echo Lasso: an orb swap leaves what it has caught, it can't stand at "0 orbs spent" any more, and it says why it waits. Players'
+  reports.
+- A warning before a prestige when your other characters still have ashes or shards that aren't banked.
+
+On your screen
+- Stop: every module has a red Stop in its window while it's doing something, and Moophisto's pointer has a red cross. One click stops what
+  he shows and closes him. He comes back when you start something, or with /bull show.
+- MooQuest says which raid bosses you've looted this week and when they have loot for you again. Contracts that are used up stay in the list,
+  with the time when they're back.
+- The rare creature scan is off until you want it: a tick in the settings, or /bull rare. Was it on for you? Then this update switches it
+  off once.
+- Ebonhold's "You have points to spend!" stays closed. Its button still flashes.
+- Dungeon reset: the new dungeon is ready 1.5 seconds after the loading screen, and the leader's addon tells the group once.
+- When a dungeon can't come up at your level, Moovelong says so and offers to walk in, and doesn't look for it forever.
+- Portals: "Survived!" comes when your reward is there or the cache is open, and not too early. A player's report.
+- The map over the screen: the way through Naxxramas was wrong in places and was made anew.
+
+Moo Chat
+- Share a place: a right-click on the line that you're writing in has where you are, and where Moophisto points. Whoever has this version
+  clicks on it, and Moophisto points the way. Everybody else can read it.
+- Hold your mouse on a name to see that player's levels in Endless Harvest, Growth and Vitality. Both of you need this version.
+- The Herd keeps its tab, and says why when you aren't in there.
+- The tooltip of a link doesn't get stuck on your mouse any more, and links to windows are whole again.
+
+The Cowsino
+- Craps, and Moophisto throws the dice himself.
+- Roulette, blackjack and craps together: one opens a table, and up to five others sit down at it. All of you see the same ball, the same
+  cards and the same dice.
+- The green zero at roulette pays 50 to 1.
+
+Moo's Meter
+- The fight log: it writes down your own fights with the build that you had, and you can copy them for a spreadsheet or for theorycrafting.
+  EbonForge 1.5.0 saves them to a file by itself. A player's wish.
+- New, and on from the start: at most every five minutes a short result of one of your fights at level 80 goes through the hidden channel,
+  so that Moophisto can work out better builds. It has your class, your build and gear, the target and your damage in it. His addon writes
+  it down without your name. The tick "Share short results" in the fight log switches it off.
+
+And more
+- Macro Maker: a skill can go to the next enemy in front of you. A player's wish.
+- The list "Never" for vendors gave an error with some items. A player's report.
+- Runs for hosts and passengers in Moophisto's Tradesman Panel. Its readme has the rest.
+- All of it in French, German and Spanish, too, apart from the Tradesman Panel.
 
 
 NEW IN 1.6.4 BETA
@@ -422,6 +496,54 @@ More ashes for good
   says when you've got one. /bull medals opens it.
 - The Soul Shards on the small bar say how much Soul Essence they make at your next prestige, and how much with this life's shards.
 
+Moo's Bossmods
+
+- In a dungeon or a raid it notices by itself which boss you're fighting. Bars show what he does next, the next one on top, and big words say
+  what to do right now: "Spread out", "Interrupt it", "Get out of it!". Also berserk timers, the next phase, and what's on yourself.
+- It knows 358 bosses from the original game, from AzerothCore's data. Ebonhold can have changed them, so every fight is measured. After a few
+  of them the times that were seen here count, and the page shows both: gray is the original, green was measured here.
+- A boss that it doesn't know yet is learned in the same way.
+- Deadly Boss Mods, BigWigs or Deus Vox Encounters in your game? Then this one shows nothing by itself, so that you don't see everything twice.
+  A tick on its page shows both.
+- "Try it" plays half a minute of a made-up fight, and "Move them" lets you drag the bars and the words anywhere. Right-click them for the size.
+- /bull boss opens the page, /bull boss loken opens him, /bull pull 10 counts down for everybody in your group who has this addon.
+
+When you're away
+- As soon as the game marks you as away, a small timer shows how long already, and about when the game logs you out. That's taken to be half an
+  hour without a key. Is it different for you? /bull afk 20 counts on 20 minutes. It only shows the time and doesn't keep you in the game.
+
+Moo's Fishing
+
+- Pick a key on its page (/bull fish). A press throws out the line. Put the mouse on the bobber, and when it splashes press the same key
+  again: then it's a right-click, and reels in. Side buttons and the wheel of the mouse can be that key, too.
+- The mouse has to be on the bobber, because the game lets no addon reel in without it. And nothing here fishes for you or tells you that a
+  fish bites: listen for the splash.
+- The first press takes your best fishing pole out of your bags, and "Weapons back" puts on what you had in your hands. With a tick it also
+  uses up your lures.
+- It counts what you've caught, what got away, how much that is in an hour and what it's worth, for this session and for all time, for
+  each zone. That works without the key, too.
+- During a fight the key does nothing.
+
+Moo's Zoo: pets for hunters
+
+- Only hunters have this one. /bull zoo opens it, /bull zoo worm opens that family, and /bull zoo winterspring whatever lives there.
+- Devilsaurs and worms come first. The golden families are exotic: to tame one you need the last talent of the tree Beast Mastery.
+- Each beast has a picture, its level, its looks, what it eats and the one skill that only its family has. Green ones you can tame right now.
+- "Lead me there" takes you from one of its places to the next. When one is close there's a sound and a note, and a click on that targets it.
+  Then the pointer has a button that sends your pet away, and one that tames the beast.
+- The beasts and their places are those of the original game 3.3.5a. Ebonhold can have changed some of it.
+
+Step by step: a profession from 1 to 450
+
+- /bull path opens it, /bull path cooking opens that one. Pick one of the 14 professions and click "Lead me". From then on the pointer says one
+  thing at a time: learn this from that trainer, get 40 of these over there, buy the thread, make them until you're at 75.
+- It looks at what you have in your bags and banks, and at the recipes that you know. When you have enough it goes on to the next step by itself.
+- You get the materials yourself, or buy them from other players: that's the choice below the card. For Cooking you also choose meat or fish.
+- Some things come out of others, and it says so: Zesty Clam Meat is inside of clams that creatures at the water carry, for example.
+- The way was worked out from the recipes, trainers, vendors and creatures of the original game 3.3.5a. Ebonhold can have changed some of it.
+  What a trainer wants and how hard a recipe is for you is read from your game, and goes first.
+- At the trainer "Learn it" buys what the way needs, and nothing else. During a fight nothing opens.
+
 Dungeons, portals and the call board
 - "Reset all instances" waits until everybody in your party or raid is out, and does it right then.
 - The call board has tabs of their own for dungeons, raids and Torment contracts.
@@ -522,6 +644,12 @@ Moo's Meter, a damage meter made for Ebonhold
 - "Test my DPS" is a clean test at a training dummy: it begins with your first blow, ends to the second, only counts your own damage, and
   says how much better you are than the last time.
 - One click puts a result into any chat. The bars on the screen come up in dungeons and raids, unless you have another meter.
+- Fight log: your own fights are written down with the build that you had, for theorycrafting. Echoes, talents, glyphs, affixes, gear,
+  stats, the skill tree, Torment, the targets, where the damage came from, and every buff and debuff on you and your target with its uptime.
+  Copy them as a table for a spreadsheet, or as JSON. It has no names of other players in it. At most every five minutes a short form of one
+  fight at level 80 goes through MooHerd, where everybody here shares builds already, so that Moophisto can work out better ones. His addon
+  writes it down without your name. EbonForge can share all of it, after it has told you and you've said OK. Two ticks at the top of the tab
+  switch the log and the sharing off. A player's wish.
 
 Raid Lockouts
 - Which raid bosses each of your characters has looted this week, all of them next to each other, and when it all starts over. The padlock
@@ -1130,6 +1258,11 @@ BY THE TOMES
 - "Affixes" has them by kind and color: offense, defense, mobility and so on. Every line says how it stands with you and has the button for
   the next step: "Enhance" your item in that slot, "Learn" it from a piece in your bags, or "Buy" it at the auction house. An affix on a
   two-handed weapon counts double. With Titan's Grip you can hold two of them, but then only polearms and staves count double.
+- A build that you share has your macros, too: those on your action bars that use nothing but skills of your class. Macros with items, chat,
+  code or names of players in them stay out. Before the build goes out as a code, as a link or with "Share it here" you see the list, can
+  leave some out and say yes or no. It asks again only when the macros on your bars have changed, and "Macros" in the card at the top shows
+  the list at any time. Whoever follows the build sees each macro with its whole text and adds the ones he wants, for all characters or
+  for this one. Nothing is added without a click.
 - "Swap" has the Echoes that aren't in your build. "Swap them all for me" asks once, and then it forgets them for Orbs of Lost Memories, the
   poorest first and as many at once as your build has room for, and takes what your build wants out of each new choice of three, until the
   build is complete or your orbs are spent. One orb is one new choice. It goes on in a fight, too, as far as the server allows it. When a
@@ -1301,9 +1434,9 @@ MOO'S PORTALS
   one. Ebonhold's own map only shows those that you've been close to.
 - "Lead me there" or /bull portal sends Moophisto to the one that you reach first, on foot or with a waystone. When it closes before you're
   there, he goes on to the next one. A click in the list or on the world map picks another one.
-- Half of your life opens a portal. Then you survive its horde for 75 seconds and stay closer than 100 yards: the pointer counts down. After
-  that everybody opens a cache, and you're drained for about 15 minutes, which it shows, too. If the portal itself names another time, that
-  one counts.
+- Half of your life opens a portal. Then you survive its horde for about 75 seconds and stay closer than 100 yards: the pointer counts down.
+  The server doesn't say how long it really takes, so the time comes from your own last portals. "Survived!" only shows when your reward
+  has come or the cache is open. After that you're drained for about 15 minutes, which it shows, too.
 - At the top right you pick where: all of the continent, the zone that you're in, or one by its name. /bull portal here and /bull portal
   icecrown do the same.
 - The column "Humanoids" says how many of a horde are humanoids, because those carry about ten times the gold of all others. With a ~ it's
@@ -1340,6 +1473,8 @@ MOO CHAT
 - The button with the letter writes mail to the player that you talk to. With Moophisto's Tradesman Panel it opens there.
 - The number at the end of the line counts the letters, 250 fit into one message. A longer text goes out as two, or as many as it takes, up
   to ten, and the line above says how many. It's always cut between two words, and links count with the whole code behind them.
+- A right-click on the line that you're writing in shares a place: where you are, or where Moophisto points right now. It goes out as plain
+  words, like [Map: Westfall 41.7, 78.5]. Whoever has this addon clicks on them, and Moophisto points the way there.
 - "Invite" at the top of a talk asks that player into your group. The talk says what becomes of it, and you hear it.
 - R answers whoever has whispered last. "Whisper" in the game's menus opens the talk here, and so does Moophisto's Tradesman Panel.
 - Commands work in the same line, so you see what you type: /roll, /dance or /reload run when you press Enter. /g, /p, /w Name or a
@@ -1400,6 +1535,12 @@ DUNGEON LOCKOUT COUNTDOWN, AND COWSINO FOR MOOGENERATES
   level goes down with it.
 - Roulette with one zero, blackjack against Moophisto (he stands on 17, a blackjack pays 3 to 2), slots with five lines, and Texas Hold'em
   with blinds from 5/10 to 500/1,000.
+- Craps, and Moophisto throws the dice himself: pass line with odds of 3, 4 or 5 times, don't pass, the six numbers, the field, the doubles,
+  and a few bets on a single throw. What isn't decided yet stays on the table for the next throw.
+- Roulette, blackjack and craps together: one opens a table, and up to five others sit down at it. Everybody plays against the house with their
+  own cowpies, and all see the same ball, the same cards and the same dice. Numbers from all of the players make them, and each addon checks
+  them, so nobody can choose what comes. Whoever leaves or loses the connection doesn't cost the others anything. Rounds with others count in
+  the net winnings, but not for a contest. Alone everything is as before.
 - Poker with others: the one who opens the table deals. Before each hand the dealer's addon says the fingerprint of a number, then everybody
   else's addon throws in a number of its own, and all of them together shuffle the cards. After the hand all numbers are told, and each
   addon checks the cards. So nobody can choose or swap them. What no addon can rule out: the dealer's computer knows all cards of a hand,
@@ -1539,7 +1680,8 @@ GOOD TO KNOW
   your chat. Everybody in it can read what's shared: places of call boards, herbs, ore and chests that you've gathered or seen, and what
   you play: the name of your character, its class and level, Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree,
   and what it presses in fights. That's where the list of everybody's builds comes from, and what the builds here learn from. Everybody
-  with this addon shares it, there's no tick for that.
+  with this addon shares it, there's no tick for that. Only the short results of your fights have one, in the fight log of
+  Moo's Meter.
 - Until February an older channel, BullHerd, is used next to it, so that players with older versions see you, too. But only while you're in
   six channels or fewer, so there's always room for yours.
 - Your other addons can stay. But two addons that take Echoes get in each other's way, and so do two that buy the skill tree. When both are
@@ -1594,6 +1736,10 @@ COMMANDS
 /bull maker        the Macro Maker,  /bull macros  your macros, to share one of them in the chat
 /bull portal here  only the Demonic Portals of the zone that you're in,  /bull portal icecrown  only those of that one
 /bull bell         Moophisto's last messages
+/bull boss         Moo's Bossmods,  /bull pull 10  a countdown to the pull,  /bull afk  the timer for when you're away
+/bull fish         Moo's Fishing: one key for it, and the counters
+/bull path         Step by step: a profession from 1 to 450
+/bull zoo          Moo's Zoo, for hunters: every beast that you can tame,  /bull zoo worm  that family
 /bull picker       the Echo picker,  /bull meter  the bars of the damage meter,  /bull dps  a clean test of your own damage
 /bull feed         the combat feed, or not.  /bull feed move  lets you drag it
 /bull ui           MooUI, a look of its own for your screen.  /bull ui move  moves things,  /bull ui market  layouts of others

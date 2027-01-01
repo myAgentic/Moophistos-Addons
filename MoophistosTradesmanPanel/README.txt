@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.6.4
+Moophisto's Tradesman Panel 1.6.5
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,14 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.6.5
+
+- There's a new file in this one: close the game before you put it in. /reload isn't enough.
+- Services: runs for hosts and for players who look for one. A host says how many slots are free, which Torment it is and when it starts, and
+  "I'm looking" puts up what you want and what you pay. "Ask for a slot" asks the host, and after a yes the invitation comes by itself. Both
+  need this version. A player's wish.
 
 
 NEW IN 1.6.4
@@ -377,6 +385,10 @@ Player market
   Services     A list on which players offer runs, Torment unlocks, crafting and other things for gold, by category. One click prepares a
                whisper. "Post yours" puts up to three posts of your own on it. Everybody who has this panel sees them, whichever of your
                characters you play. Or offer one only with a single character: that's a tick in the form.
+Runs           Hosting a run? "Post yours" has boxes for the free slots, the Torment and when it starts. Looking for one? "I'm looking" puts
+               up what you want, what you pay and what you play. A run with free slots has the button "Ask for a slot": its host gets a
+               question with your level, class and role, and after a yes the invitation comes and is taken by itself. The free slots count
+               down. An hour after its start a run goes off the list. Both need this version, with older ones a whisper still works.
 Offline?       Offers and requests stay on all three lists for three days after their owner has logged off. Those are gray and say
                "offline". "Leave a message" writes to that player, and it goes out by itself as soon as they're back, also when you play
                another of your characters by then. Settings has a tick that leaves out everybody who's offline.

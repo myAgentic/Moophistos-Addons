@@ -52,6 +52,23 @@ local function Title(one)
   return one[1] == "herbalism" and (HERBS[GetLocale()] or "Herbalism") or GetSpellInfo(one.line or one[2]) or one[1]
 end
 
+-- the same for one by what it's called here, also when you haven't learned it
+function Trades.Title(name)
+  for _, one in ipairs(LIST) do
+    if one[1] == name then
+      return Title(one)
+    end
+  end
+end
+
+function Trades.Icon(name)
+  for _, one in ipairs(LIST) do
+    if one[1] == name then
+      return ICONS .. one[3]
+    end
+  end
+end
+
 -- How good you are at each of them: the name of the skill -> { rank, the highest that you can have right now }
 local function Ranks()
   local list = {}

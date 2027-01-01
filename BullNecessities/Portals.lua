@@ -14,8 +14,14 @@ local format, gmatch, lower, match = string.format, string.gmatch, string.lower,
 local DRAINED = 902052                  -- what's on you after one: no other portal until it's gone
 local ASK = 30                          -- seconds between two questions to the server
 local CLOSE = 15                        -- yards from which you can talk to it
-local HORDE, AWAY = 75, 100             -- so many seconds you have to survive (Moophisto, December 26), and so many yards away from it you get nothing
-local CACHE = 12                        -- seconds for the cache after that
+local HORDE, AWAY = 75, 100             -- about so many seconds you have to survive (Moophisto, December 26), and so many yards away from it you get nothing
+local CACHE, TAKEN = 45, 3              -- seconds for the cache after that, and so long it still says so once you've opened it
+local SOONEST, LATEST = 40, 300         -- no horde is over before that, and nothing that comes later says how long it was
+local PAID = 10                         -- so many soul shards at once, with ashes, are what the survivors get
+local CALM = 45                         -- after the time is up: so long without a fight, and it's over, whatever happened to the cache
+local KEEP = 5                          -- so many of the last portals say how long the next one takes
+local CHEST = "Champion's Cache"        -- what stands there when you've survived
+local OPENING = { 3365, 6247, 6477, 6478, 21651, 22810 }        -- what you cast when you open something
 local HIGHER = 5                        -- levels that a zone may be above yours
 local CAST = 150                        -- yards that one rather walks than teleports
 local NEARER = 60                       -- yards that another one has to be nearer, so that he doesn't point here and there
@@ -35,7 +41,8 @@ local list, listAt = {}, -99
 local on, target = false, nil
 local first                             -- the number of the one that you've picked yourself
 local skipped = {}                      -- number -> until when
-local fight                             -- { spot, at, hot, over }: the one that you're fighting at
+local fight                             -- { spot, at, hot, over, taken, calm, ash, shard }: the one that you're fighting at
+local opening                           -- when you've begun to open the cache
 
 local function Places()
   local data = BN.Part("PortalData")
@@ -321,9 +328,36 @@ function Portals.Zones()
   return list
 end
 
--- How long the horde has to be survived. The portal's own words say it when you talk to it, so whatever it is there counts from then on.
+-- How long it took at the last portals until the reward came, the newest one last
+local function Took()
+  local list = BN.Under(BN.db, "portaltook")
+
+  for index = #list, 1, -1 do
+    if type(list[index]) ~= "number" then
+      table.remove(list, index)
+    end
+  end
+
+  return list
+end
+
+-- About how long the horde has to be survived. The server never says it. The portal's own words name a time, but the cache comes later than that (a player, January 1, 2027), so they only count when they're
+-- longer. What your own last portals have shown is better than both. It's a guess all the same: that you've survived is only said when the game has shown it, see Watch.
 function Portals.Seconds()
-  return tonumber(BN.db.portalseconds) or HORDE
+  local said, least = tonumber(BN.db.portalseconds) or 0, nil
+
+  for _, seconds in ipairs(Took()) do
+    least = math.min(least or seconds, seconds)
+  end
+
+  return max(said, least or HORDE)
+end
+
+-- the seconds until the last reward, or nil
+function Portals.Last()
+  local list = Took()
+
+  return list[#list]
 end
 
 BN.On("GOSSIP_SHOW", function()
@@ -363,7 +397,7 @@ function Portals.On()
   return on
 end
 
--- the fight at one that you're in: { spot, at, hot, over }, or nil
+-- the fight at one that you're in: { spot, at, hot, over }, or nil. "over" is only there when it's certain.
 function Portals.Fight()
   return fight
 end
@@ -390,29 +424,118 @@ local function Trip()
   end
 end
 
--- The server says at which one you're fighting. From then on it's about staying alive and staying close, and after that about the cache.
+-- It's certain now that you've survived: the reward has come, or the cache is open.
+local function Survived()
+  local took = GetTime() - fight.at
+
+  fight.over = GetTime()
+  BN.me.portals = (BN.me.portals or 0) + 1
+
+  if took >= SOONEST and took <= LATEST then
+    local list = Took()
+
+    list[#list + 1] = math.floor(took + 0.5)
+
+    while #list > KEEP do
+      table.remove(list, 1)
+    end
+  end
+
+  if on then
+    BN.Cheer()
+  end
+
+  BN.Changed()
+end
+
+-- On a Torment every survivor gets ashes and a lot of shards at once. A creature never gives that.
+local function Paid()
+  local run = BN.Run()
+  local ash, shard = tonumber(run.soulPoints), tonumber(run.soulShards)
+  local paid = ash and shard and fight.ash and fight.shard and ash > fight.ash and shard - fight.shard >= PAID
+
+  fight.ash, fight.shard = ash, shard
+
+  return paid and GetTime() - fight.at >= SOONEST
+end
+
+local function Opened()
+  opening = nil
+
+  if fight and not fight.taken then
+    if not fight.over then
+      Survived()
+    end
+
+    fight.taken = GetTime()
+  end
+end
+
+BN.On("UNIT_SPELLCAST_SENT", function(unit, spell, _, name)
+  if unit ~= "player" or not fight then
+    return
+  end
+
+  opening = name == CHEST and spell or nil
+
+  -- the cache may have another name in another language
+  for _, id in ipairs(not opening and GetTime() - fight.at >= SOONEST and OPENING or {}) do
+    if spell and spell == GetSpellInfo(id) then
+      opening = spell
+    end
+  end
+end)
+
+BN.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
+  if unit == "player" and opening and spell == opening then
+    Opened()
+  end
+end)
+
+-- some chests open without a cast that has their name, then it's the one under the mouse
+BN.On("LOOT_OPENED", function()
+  if fight and (opening or GameTooltip:IsShown() and GameTooltipTextLeft1 and GameTooltipTextLeft1:GetText() == CHEST) then
+    Opened()
+  end
+end)
+
+for _, event in ipairs({ "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }) do
+  BN.On(event, function(unit, spell)
+    if unit == "player" and spell == opening then
+      opening = nil
+    end
+  end)
+end
+
+-- The server says at which one you're fighting. From then on it's about staying alive and staying close, and after that about the cache. Nothing says when the horde is over, and the fight can pause between two
+-- waves, so neither the time nor a pause is enough to say that you've survived.
 local function Watch()
   if not fight then
     return
   end
 
-  local since, far = GetTime() - fight.at, fight.spot and BN.Far(fight.spot)
+  local now, far = GetTime(), fight.spot and BN.Far(fight.spot)
 
   fight.hot = fight.hot or UnitAffectingCombat("player") and true or false
 
   if UnitIsDeadOrGhost("player") or IsInInstance() or far and far > AWAY then
-    fight = nil
+    fight, opening = nil, nil
   elseif fight.over then
-    if GetTime() - fight.over >= CACHE then
-      fight = nil
+    if now - fight.over >= CACHE or fight.taken and now - fight.taken >= TAKEN then
+      fight, opening = nil, nil
       Trip()
     end
-  elseif since >= Portals.Seconds() or since > 4 and not fight.hot then
-    fight.over = GetTime()
-    BN.me.portals = (BN.me.portals or 0) + 1
+  elseif Paid() then
+    Survived()
+  elseif now - fight.at < Portals.Seconds() or UnitAffectingCombat("player") then
+    fight.calm = nil
+  else
+    fight.calm = fight.calm or now
 
-    if on then
-      BN.Cheer()
+    if now - fight.calm >= CALM then
+      BN.me.portals = (BN.me.portals or 0) + 1
+      fight, opening = nil, nil
+      Trip()
     end
   end
 end
@@ -545,8 +668,10 @@ function Portals.Show()
   if fight and fight.over then
     view.title, view.line = "Survived!", "Open your cache, then it goes on"
     return view
-  elseif fight and fight.hot then
-    view.title, view.line = "Survive the horde", format("%d s, stay within 100 yards", max(0, ceil(Portals.Seconds() - (GetTime() - fight.at))))
+  elseif fight then
+    local left = ceil(Portals.Seconds() - (GetTime() - fight.at))
+
+    view.title, view.line = "Survive the horde", left > 0 and format("%d s, stay within 100 yards", left) or "any moment now, stay within 100 yards"
     view.target = fight.spot
     return view
   elseif state == "none" then
@@ -600,7 +725,7 @@ function Portals.Show()
   if wait then
     view.note = BN.UI.EMBER .. BN.Speak("Drained for %s, no other portal until then", BN.Tongue(wait)) .. "|r"
   elseif (target.yards or 999) <= CLOSE then
-    view.line, view.note = "Talk to it: half of your life opens it", format("then survive %d seconds next to it", Portals.Seconds())
+    view.line, view.note = "Talk to it: half of your life opens it", format("then survive about %d seconds next to it", Portals.Seconds())
   elseif target.careful then
     view.note = BN.UI.EMBER .. BN.Tongue(format("Careful: level %d and up", target.careful)) .. "|r"
   elseif Portals.Rich(target) then

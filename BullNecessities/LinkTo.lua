@@ -32,16 +32,16 @@ local TABS = {
   level = { { "after", "After level 80" } },
   friends = { { "friends", "Friends" }, { "guild", "Guild" }, { "builds", "Builds" }, { "find", "Find players" } },
   anvil = { { "gear", "Enhance my gear" }, { "learn", "From old gear" }, { "known", "Known" }, { "unknown", "Unknown" } },
-  meter = { { "fights", "Fights" }, { "test", "Test my DPS" }, { "feed", "Combat feed" } },
+  meter = { { "fights", "Fights" }, { "test", "Test my DPS" }, { "feed", "Combat feed" }, { "log", "Fight log" } },
   web = { { "web", "Echo web" }, { "tree", "Skill tree" } },
   tomes = { { "mine", "Yours" }, { "others", "Others" }, { "swap", "Swap" } },
   belt = { { "board", "Call board" }, { "vendor", "Vendor" }, { "loot", "Auto loot" }, { "salvage", "Affixes" } },
-  casino = { { "floor", "The floor" }, { "roulette", "Roulette" }, { "blackjack", "Blackjack" }, { "slots", "Slots" }, { "poker", "Poker" }, { "shop", "Shop" }, { "wardrobe", "Wardrobe" }, { "riches", "Leaderboard" } },
+  casino = { { "floor", "The floor" }, { "roulette", "Roulette" }, { "blackjack", "Blackjack" }, { "craps", "Craps" }, { "slots", "Slots" }, { "poker", "Poker" }, { "shop", "Shop" }, { "wardrobe", "Wardrobe" }, { "riches", "Leaderboard" } },
 }
 
 -- what one can type for a page, when that opens it and does nothing else
 local TYPED = { ash = "ash", echoes = "mine", goals = "goals", stable = "stable", settings = "settings", mooui = "ui", friends = "friends", anvil = "anvil", web = "web", tomes = "tomes", belt = "belt",
-  casino = "casino", raids = "raids", siege = "siege", medals = "medals", moomog = "moomog", nodes = "nodes", maker = "maker", school = "school", farm = "farm", tree = "tree", chat = "chat" }
+  casino = "casino", raids = "raids", bossmods = "boss", siege = "siege", medals = "medals", moomog = "moomog", nodes = "nodes", path = "path", maker = "maker", school = "school", fishing = "fish", zoo = "zoo", farm = "farm", herdbook = "book", tree = "tree", chat = "chat" }
 
 -- the pages without a tab in the bar of modules, besides those that the three dots at its end have (BN.MOREWINDOWS)
 local INSIDE = { siege = "raids", ash = "tree" }
@@ -187,8 +187,9 @@ function To.Has(text)
   return type(text) == "string" and find(text, "[Moo: ", 1, true) ~= nil
 end
 
+-- Moo Chat gets many lines through the game's filters, so they come here a second time. One that's a link already becomes words first, or there'd be a link within the link.
 function To.Dress(text)
-  return (gsub(text, PATTERN, function(words)
+  return (gsub(To.Plain(text), PATTERN, function(words)
     return To.Find(words) and format("%s|Hbnmoo:%s|h[Moo: %s]|h|r", COLOR, words, words) or nil
   end))
 end

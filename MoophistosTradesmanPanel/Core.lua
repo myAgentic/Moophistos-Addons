@@ -10,10 +10,10 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after the /reload.
 -- publish/setver.py writes both of them.
-TP.NUMBER = "1.6.4"
+TP.NUMBER = "1.6.5"
 -- Which files belong to this version, the .toc has the same code, see Size.lua. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-TP.LIST = "1de9a823"
+TP.LIST = "6830a1c5"
 TP.VERSION = MooSize.Files(ADDON, "Moophisto's Tradesman Panel", TP.LIST) and TP.NUMBER or GetAddOnMetadata(ADDON, "Version")
 TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
 TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold
@@ -70,6 +70,7 @@ local DEFAULTS = {
   peernews = true,                      -- the chat says when somebody on the player market wants what you have, or sells what you want
   peerask = true,                       -- a lasso for a tome asks whether other players should see a request for it, too
   all = true,                           -- a new offer or service is one of all of your characters, not only of the one that you play
+  role = "d",                           -- what you play in a run: "d" damage, "h" healer or "t" tank, see Runs.lua
   mine = false,                         -- the page Buy only shows what this character can use
   sellall = false,                      -- on the page Sell everything has a tick from the start, see SellAll.lua
   raw = false,                          -- and raw materials, too

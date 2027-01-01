@@ -11,7 +11,7 @@ local Pieces = {}
 BN.Pieces = Pieces
 
 -- what has to stay in one piece: links, codes like {echo:200523:2} or {star}, a letter that takes several bytes, and "||", which is how the game writes one stroke
-local WHOLE = { "^||", "^|c%x%x%x%x%x%x%x%x|H.-|h.-|h|r", "^|H.-|h.-|h", "^{%a+[%d:]*}", "^%[%u%l+: [^%[%]]- #%w+%]", "^%[Moo: [^%[%]|#]+%]", "^[\192-\255][\128-\191]*" }
+local WHOLE = { "^||", "^|c%x%x%x%x%x%x%x%x|H.-|h.-|h|r", "^|H.-|h.-|h", "^{%a+[%d:]*}", "^%[%u%l+: [^%[%]]- #%w+%]", "^%[Moo: [^%[%]|#]+%]", "^%[Map: [^%[%]|#]+%]", "^[\192-\255][\128-\191]*" }
 
 -- Cuts a text that's too long for one message, between two words. Only a word that doesn't fit into a message of its own is cut itself.
 -- long: a shorter message, for a place with less room

@@ -20,6 +20,7 @@ local startedAt, tryAt, tries = 0, 0, 0
 local number                            -- of the channel in your list, at the last look
 local leaving = false                   -- it's this addon that leaves, and not you
 local before, still = nil, 0
+local full = false                      -- ten channels, so there's no place for this one
 
 MooHerd.locks[lower(NAME)] = WORD
 
@@ -33,6 +34,18 @@ end
 -- do you want to be in there? Without Moo Chat or its tabs for groups nobody goes in.
 local function Wanted()
   return BN.Does("chat") and BN.opt.chatgroups and BN.opt.chatherd and true or false
+end
+
+Room.Wanted = Wanted
+
+-- Why you aren't in there although you want to be, or nil when you are. Its tab stays and says so: a tab that goes away without a word looks broken.
+function Room.Why()
+  if Room.Number() or not Wanted() then
+    return nil
+  end
+
+  return full and "You're in ten channels already, and the game doesn't allow more. Leave one of them, and you join The Herd automatically." or tries >= TRIES and
+    "The Herd didn't let you in. It tries again every ten minutes." or "You're joining The Herd. After a login that takes about a minute."
 end
 
 function Room.Want(on)
@@ -51,7 +64,7 @@ local function Work()
   end
 
   if number then
-    tries = 0
+    tries, full = 0, false
 
     if not Wanted() and now >= tryAt then
       tryAt, leaving = now + SOON, true
@@ -75,6 +88,11 @@ local function Work()
 
   before, still = now_, now_ == before and still + 1 or 0
 
+  if full ~= (count >= CHANNELS) then
+    full = not full
+    BN.Changed()
+  end
+
   if now - startedAt < JOIN_AFTER or still < STILL and now - startedAt < LATEST or not MooHerd:Inside() and now - startedAt < LATEST or now < tryAt or count >= CHANNELS then
     return
   end
@@ -82,6 +100,10 @@ local function Work()
   tries = tries + 1
   tryAt = now + (tries < TRIES and SOON or LATER)
   JoinChannelByName(NAME, WORD, DEFAULT_CHAT_FRAME:GetID())
+
+  if tries == TRIES then
+    BN.Changed()
+  end
 end
 
 -- Whoever leaves it himself, with /leave or in the game's window, doesn't want to be in there, and that's how it stays.
@@ -91,8 +113,11 @@ local function Left(which)
   end
 
   local text = type(which) == "string" and lower(which) or which
+  local at = tonumber(text)
+  -- the number is from the last look, and by now another channel can have it
+  local _, name = GetChannelName(at or NAME)
 
-  if text == lower(NAME) or number and tonumber(text) == number then
+  if text == lower(NAME) or at and at == number and (type(name) ~= "string" or lower(name) == lower(NAME)) then
     Room.Want(false)
   end
 end

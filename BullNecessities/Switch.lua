@@ -13,15 +13,15 @@ local OF = {
   take = "level", travel = "level", home = "level", find = "level", possible = "level", pause = "level", boardtoo = "level", levels = "level", giveup = "level", quests = "level", ward = "level",
   outdoors = "level", grace = "tomes", keep = "tomes", tree = "tree",
   echoes = "tomes", talents = "tomes", swap = "tomes", tomes = "tomes", locks = "tomes", banish = "tomes", special = "tomes", tips = "tomes", got = "tomes", dice = "tomes", tally = "tomes",
-  ownquests = "mooquest", ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes",
+  ownquests = "mooquest", ownechoes = "tomes", picks = "tomes", pickerwin = "tomes", pickspace = "tomes", rarest = "tomes",
   ownash = "tree", ownprestige = "tree",
   autosell = "belt", dust = "belt", belt = "belt", ownvendor = "belt", ownanvil = "belt", ownboard = "belt",
-  portaltrip = "portal", portalbar = "portal", portalmap = "portal", nodes = "farm", nodemap = "farm", nodemini = "farm", trackturns = "farm",
-  chat = "chat",
+  portaltrip = "portal", portalbar = "portal", portalmap = "portal", bossbars = "bossmods", bosswarn = "bossmods", bosssound = "bossmods", bossboth = "bossmods", nodes = "farm", nodemap = "farm", nodemini = "farm", trackturns = "farm",
+  chat = "chat", fishbar = "fishing",
   casinooffer = "casino", casinosound = "casino",
   petalong = "stable", ownstable = "stable",
   elvframes = "elv", mooalone = "mooui", feed = "meter", feedgot = "meter", feedheals = "meter", feednames = "meter",
-  meteralone = "meter",
+  meteralone = "meter", fightlog = "meter", fightsend = "meter",
 }
 
 -- And these need another tick. A player's report: he had switched the first one for the call board off, which only counted for routes, and still got contracts for dungeons. Now that one is the main switch:
@@ -288,6 +288,184 @@ function Switch.Theirs(page, what)
       return
     end
   end
+end
+
+-- The button "Stop": it ends what a module is doing right now, and the module stays on. It's in the head of every window, and small on the pointer.
+
+local Halt = {}
+
+BN.Halt = Halt
+
+-- what the pointer can lead through, as a sentence wants it
+local MODES = { routes = "Moo's Routes", level = "Moovelong", farm = "Moo's Farm", frost = "Frostveil Finder", portal = "Moo's Portals", nodes = "the nodes", path = "the profession", zoo = "Moo's Zoo", lead = "the way" }
+
+function Halt.Mode()
+  return MODES[BN.Mode() or ""]
+end
+
+-- What each page can have going on, besides leading you. add(words, run, how): how = "says" when run() says so itself, "stays" when it's a tick that stays off then
+local function Orbs(add)
+  if BN.Swap.On() then
+    add("swapping Echoes", function() BN.Swap.Stop() end, "says")
+  end
+
+  if BN.Grades.On() then
+    add("upgrading Echoes", BN.Grades.Stop, "says")
+  end
+end
+
+local function Affixes(add)
+  -- the one that it's at is still finished, and then there's nothing left to stop
+  local at, of = BN.Gear.Round()
+
+  if at and at < of then
+    add("putting affixes on your gear", BN.Gear.StopAll)
+  end
+end
+
+local function Steps(add)
+  if BN.Tree.Buys() then
+    add("buying the skill tree", function() BN.Tree.Switch(false) end, "stays")
+  end
+end
+
+local DOES = {
+  echoes = Orbs, anvil = Affixes, tree = Steps, ash = Steps,
+  tomes = function(add)
+    Orbs(add)
+    Affixes(add)
+
+    if not BN.Build() then
+      return
+    end
+
+    if BN.opt.swap then
+      add("swapping by itself at level 80", function() BN.Swap.Switch(false) end, "stays")
+    end
+
+    if BN.MyOwn.Takes() then
+      add("taking Echoes", function() BN.MyOwn.Take(false) end, "stays")
+    end
+
+    if BN.opt.talents then
+      add("learning talents", function() BN.opt.talents = false end, "stays")
+    end
+  end,
+  -- the dungeon finder also looks without Moovelong
+  level = function(add)
+    if BN.Finder.On() and BN.Mode() ~= "level" then
+      add("looking for a dungeon", BN.Finder.Enough)
+    end
+  end,
+  belt = function(add)
+    if BN.Belt.SellsItself() and BN.Belt.Owns("vendor") then
+      add("selling by itself", function() BN.Belt.SetSelling(false) end, "stays")
+    end
+
+    if BN.Belt.Looting() then
+      add("auto loot", function() BN.Belt.SetLooting(false) end, "stays")
+    end
+  end,
+  casino = function(add)
+    if BN.Poker.Where() then
+      add("poker, with what you have in this hand", BN.Poker.Leave)
+    end
+
+    if BN.Tables.Where() then
+      add("the table with others, after this round", BN.Tables.Leave)
+    end
+  end,
+  bossmods = function(add)
+    local pull = BN.Fights.Pulling()
+
+    if BN.Fights.Trying() then
+      add("trying out the timers", function() BN.Fights.Try() end)
+    end
+
+    if pull and pull.who == UnitName("player") and pull.at > GetTime() then
+      add("the countdown to the pull", function() BN.Fights.Pull(0) end)
+    end
+  end,
+  fishing = function(add)
+    if BN.Fishing.Weapons() and not InCombatLockdown() then
+      add("fishing, and your weapons come back", BN.Fishing.Back)
+    end
+  end,
+  meter = function(add)
+    local test = BN.Meter.Test()
+
+    if test and test.state ~= "done" then
+      add("the damage test", BN.Meter.Stop)
+    end
+  end,
+}
+
+-- everything that a module is doing right now: { { words, run, how }, ... }
+function Halt.List(name)
+  local list = {}
+
+  if name and BN.Mode() == name then
+    list[1] = { Halt.Mode(), function() BN.SetMode(nil) end, "says" }
+  end
+
+  if DOES[name] then
+    BN.Safe(DOES[name], function(...) list[#list + 1] = { ... } end)
+  end
+
+  return list
+end
+
+-- "Moo's Farm, taking Echoes", for the chat and for the tooltips. how: leaves out those
+function Halt.Words(list, how)
+  local words = {}
+
+  for _, one in ipairs(list) do
+    words[#words + 1] = (not how or one[3] ~= how) and BN.Tongue(one[1]) or nil
+  end
+
+  return table.concat(words, ", ")
+end
+
+function Halt.Run(list)
+  local words, stays = Halt.Words(list, "says"), false
+
+  for _, one in ipairs(list) do
+    BN.Safe(one[2])
+    stays = stays or one[3] == "stays"
+  end
+
+  if words ~= "" then
+    BN.Say("Stopped: %s.", words)
+  end
+
+  if stays then
+    BN.Say("That stays off. The settings have the ticks for it.")
+  end
+
+  BN.Changed()
+end
+
+-- What the pointer has to stop: the way that it shows, or else your orbs. Never a tick, because those aren't on the pointer.
+function Halt.Way()
+  local list = {}
+
+  if BN.Mode() then
+    list[1] = { Halt.Mode(), function() BN.SetMode(nil) end, "says" }
+  end
+
+  if BN.Finder.On() and BN.Mode() ~= "level" then
+    list[#list + 1] = { "looking for a dungeon", BN.Finder.Enough }
+  end
+
+  return list
+end
+
+function Halt.Orbs()
+  local list = {}
+
+  Orbs(function(...) list[#list + 1] = { ... } end)
+
+  return list
 end
 
 BN.Start(function()

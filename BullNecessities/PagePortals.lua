@@ -15,7 +15,7 @@ local page = { name = "portal", title = "Moo's Portals", plain = "Demonic Portal
 
 -- what happens at one, step by step
 local STEPS = { "Talk to a portal and give half of your life. That opens it, and a horde comes out.",
-  "Survive it for %d seconds, alone or with your group. Don't go further away than 100 yards.",
+  "Survive it for about %d seconds, alone or with your group. Don't go further away than 100 yards.",
   "Everybody who survives opens a cache. On a Torment there are Soul Ashes and Soul Shards, too." }
 
 local part = {}

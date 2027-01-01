@@ -12,10 +12,10 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.6.4", nil
+BN.VERSION, BN.PUBLIC = "1.6.5", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "ec040d0a"
+BN.LIST = "a7888fbc"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
@@ -57,6 +57,7 @@ local DEFAULTS = {
   pursesiege = false,                   -- and with the time until the next battle for Wintergrasp
   siegecall = true,                     -- a question 15 minutes before one, see Siege.lua
   siegemap = true,                      -- who signs one up for it, on the maps of the cities
+  nopoints = true,                      -- Ebonhold's yellow bubble "You have points to spend!" stays closed, see RunWindow.lua
   norun = false,                        -- Ebonhold's own small window with the Torment, ashes and shards is put away, see RunWindow.lua
   bullmark = true,                      -- a tiny green bull in all chats in front of what players with this addon write
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
@@ -133,6 +134,7 @@ local DEFAULTS = {
   sound = true,                         -- a sound when the hand goes on to the next place
   ask = false,                          -- whatever it does for you waits for your click
   resetleft = false,                    -- also after a dungeon that isn't done
+  resettell = true,                     -- as the leader, tell the party or raid which dungeons are new
   nodes = true,                         -- what you gather and point at is remembered, and the others hear of it
   nodeherb = true, nodeore = true, nodepool = true, nodechest = true,  -- what's shown of it
   nodemine = true,                      -- but only what you can gather
@@ -145,7 +147,7 @@ local DEFAULTS = {
   aimwhere = "level",                   -- where attacks take the nearest enemy by themselves: "off", "level" for dungeons below 80, "dungeons" or "all", see Aim.lua
   aimhow = "near",                      -- "near" = the nearest enemy in front of you with every attack, "none" = only without a living target
   scanwhere = "level",                  -- where it looks out for bosses, see Spotter.lua
-  rarescan = true,                      -- out in the world it looks out for rare creatures, see Rares.lua
+  rarescan = false,                     -- out in the world it looks out for rare creatures, when somebody wants that, see Rares.lua
   reset = true,                         -- all instances are reset by itself once every boss of a dungeon is dead and you've left it
   -- Moo's Routes
   again = true,                         -- take a contract again until its tally is full
@@ -189,6 +191,21 @@ local DEFAULTS = {
   portalbar = true,                     -- a bar on the screen counts down until a portal ends, see PortalBar.lua
   portalwait = true,                    -- and until you can open the next one
   portallock = false,                   -- it can't be moved
+  -- Moo's Bossmods
+  bossbars = true,                      -- a bar for everything that a boss does next, see BossBars.lua
+  bosswarn = true,                      -- big words for what to do right now
+  bosssound = true,                     -- and a sound with them
+  bossboth = false,                     -- also when another addon for bosses is on
+  -- The timer for when you're away
+  awaytimer = true,                     -- how long you've been away, and when the game logs you out, see Away.lua
+  awaylimit = 0,                        -- after so many minutes without a key. 0: as the game does it
+  awaysound = false,                    -- a sound five minutes before that
+  -- Moo's Fishing
+  fishpole = true,                      -- a press puts the fishing pole on first, see Fishing.lua
+  fishlure = false,                     -- and the lures of your bags onto it
+  fishloot = true,                      -- what your key has caught is taken by itself
+  fishbar = true,                       -- a small window while you fish, see FishBar.lua
+  fishlock = false,                     -- it can't be moved
   -- By the Tomes
   ear = true,                           -- listen to what other players tell each other about their builds
   echoes = true,                        -- take the Echoes of the build that you follow
@@ -196,6 +213,7 @@ local DEFAULTS = {
   elvframes = true,                     -- Torment and prestige on the frames of ElvUI, see Elv.lua
   picks = "show",                       -- while Echoes aren't taken for you: "show" says which one is best, "off" says nothing, see Picker.lua
   pickerwin = true,                     -- the picker's window comes up by itself when a choice is yours
+  rarest = false,                       -- without a build: take the card with the best quality
   pickspace = false,                    -- the space bar takes the best one then
   grace = 0,                            -- seconds that you have to say no before an Echo is taken. With 0 it's taken at once
   bell = true,                          -- a small note when Moophisto has a message for everybody
@@ -272,6 +290,8 @@ local DEFAULTS = {
   meterbars = "auto",                   -- "auto" = in dungeons and raids, when there's no other meter, "on", or "off"
   metermode = "damage",                 -- what the bars show, see Meter.MODES
   meteralone = true,                    -- Details, which comes inside Ebonhold's own addon, is off while Moo's Meter is on, see MeterBars.lua
+  fightlog = true,                      -- your own fights are written down, see Logs.lua
+  fightsend = true,                     -- and a short form of them goes to Moophisto, see Results.lua
   meterfresh = true,                    -- the sum begins at zero in every new dungeon
   -- the Toolbelt
   belt = true,                          -- its page takes the place of Ebonhold's own two windows
@@ -289,7 +309,8 @@ local function Trouble(problem)
 
   if not failed[problem] then
     failed[problem] = true
-    geterrorhandler()(problem)
+    -- The game's own window for errors can trip over one of ours itself. That must not stop what comes after it.
+    pcall(geterrorhandler(), problem)
   end
 end
 
@@ -612,6 +633,11 @@ local function Load()
     end
 
     BN.opt.questson = true
+  end
+
+  -- The scan for rare creatures was on in 1.6.4, and that was saved for everybody. Now it's off until somebody switches it on. Nobody can tell who wanted it, so it goes off once for all of them.
+  if not BN.opt.rareown then
+    BN.opt.rarescan, BN.opt.rareown = nil, true
   end
 
   for name, value in pairs(DEFAULTS) do

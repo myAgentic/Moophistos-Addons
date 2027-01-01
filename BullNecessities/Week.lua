@@ -116,6 +116,33 @@ function Week.Done(who, boss)
   return (who.locks[boss] or 0) > time()
 end
 
+-- A raid by its name, as the server says it. nil when Ebonhold's list doesn't have it.
+function Week.Raid(name)
+  for _, raid in ipairs(name and All() or {}) do
+    if BN.Plain(raid.name) == BN.Plain(name) then
+      return raid
+    end
+  end
+end
+
+-- The same as Week.Count for the character that you play. nil when the server hasn't said anything since login.
+function Week.Own(raid)
+  if Week.Known() then
+    return Week.Count(Mine(), raid)
+  end
+end
+
+-- How many seconds the loot of a boss is locked for the character that you play. nil when it isn't, or when nobody knows him.
+function Week.Left(place, boss)
+  for _, one in ipairs((Week.Raid(place) or {}).bosses or {}) do
+    if BN.Plain(one.name) == BN.Plain(boss) then
+      local left = (Mine().locks[one.id] or 0) - time()
+
+      return left > 0 and left or nil
+    end
+  end
+end
+
 -- The characters of this realm that can raid, or have. The one that you play comes first, and for the others it's level and name.
 function Week.People()
   local list = {}

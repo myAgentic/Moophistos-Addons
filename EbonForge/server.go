@@ -219,6 +219,13 @@ func (s *server) command(w http.ResponseWriter, name, id, path, link, key, what,
 		s.look()
 		reply(w, err, nil)
 		return
+	case "share":
+		err := s.setShare(on)
+		go s.shareLogs(context.Background())
+		reply(w, err, nil)
+	case "forget":
+		s.forgetShared()
+		reply(w, nil, nil)
 	case "older":
 		if on {
 			s.queue("", "Removing the older EbonForge", func(ctx context.Context) error { return s.removeOlder(ctx, parts) })
@@ -349,6 +356,8 @@ func (s *server) set(what, id, value string, on bool) error {
 			s.s.Auto = on
 		case what == "auto" && in != nil:
 			in.Auto = on
+		case what == "logs":
+			s.s.NoLogs = !on
 		case what == "play" && contains(s.options, value):
 			s.s.Play = value
 		case what == "command" && runtime.GOOS == "linux":
@@ -413,6 +422,14 @@ func (s *server) openThing(what, id string) error {
 		if game != "" {
 			return openPath(addonsDir(game))
 		}
+	case "send":
+		if _, err := s.fileToSend(time.Now()); err != nil {
+			return err
+		}
+		return openPath(s.logsDir())
+	case "logs":
+		os.MkdirAll(s.logsDir(), 0o755)
+		return openPath(s.logsDir())
 	case "backups":
 		dir := filepath.Join(s.dir, "backups")
 		os.MkdirAll(dir, 0o755)
@@ -695,7 +712,7 @@ func (a *app) view() map[string]any {
 		"rev": a.rev, "version": appVersion, "newer": newer, "accepted": !a.s.Accepted.IsZero(), "leaving": a.leaving, "older": a.olderOnes(), "counted": a.cat.Counted,
 		"downloads": sumOf(a.tallies["myagentic/moophistos-addons"].Files, true, "EbonForge"),
 		"game":      a.s.Game, "addons": addons, "guesses": append([]string{}, a.guesses...), "running": a.running,
-		"play": play, "programs": programs, "auto": a.s.Auto, "system": runtime.GOOS, "command": a.s.Command, "antivirus": a.antivirus, "menu": a.menu, "boxed": boxed,
+		"play": play, "programs": programs, "auto": a.s.Auto, "logs": !a.s.NoLogs, "fights": a.fights, "canShare": shareAt != "", "share": a.s.Share, "shareSaid": a.s.ShareSaid, "link": a.link, "sharedAt": a.sharedAt, "shared": a.s.ShareKey != "", "sample": a.sample, "system": runtime.GOOS, "command": a.s.Command, "antivirus": a.antivirus, "menu": a.menu, "boxed": boxed,
 		"busy": a.busy, "waiting": append([]string{}, a.waiting...), "checked": a.checked, "live": a.live, "updated": a.cat.Updated,
 		"compared": a.around.facts != nil, "read": a.around.read, "clashes": append([]clash{}, a.around.clashes...),
 		"others": append([]otherAddon{}, a.around.others...), "needed": a.around.needed, "removed": removed,

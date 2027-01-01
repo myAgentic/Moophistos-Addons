@@ -7,12 +7,12 @@ local UI, Casino, Doll, Emote, Guests, Tokens, Wardrobe = BN.UI, BN.Casino, BN.D
 local floor, max, min = math.floor, math.max, math.min
 local format, gsub = string.format, string.gsub
 
-local NAMES = { cowsino = "Everybody", roulette = "Roulette", blackjack = "Blackjack", slots = "Slots", poker = "Poker" }
+local NAMES = { cowsino = "Everybody", roulette = "Roulette", blackjack = "Blackjack", craps = "Craps", slots = "Slots", poker = "Poker" }
 local ROW, UNIT = 84, 37                -- the row with the figures: how high it is, and how big one of them
 local SEATS = 8                         -- so many are in it
 local LINE = 31                         -- somebody in the list of all who are here
 local CLOSED = "Has closed the window, but is still in here."
-local AT = { roulette = "At the roulette table", blackjack = "At the blackjack table", slots = "At the slots", poker = "At the poker table", bar = "At the bar", shop = "In the shop", wardrobe = "At the wardrobe",
+local AT = { roulette = "At the roulette table", blackjack = "At the blackjack table", craps = "At the craps table", slots = "At the slots", poker = "At the poker table", bar = "At the bar", shop = "In the shop", wardrobe = "At the wardrobe",
   podium = "At the podium", desk = "At Moophisto's desk", jukebox = "At the jukebox", portal = "At the portal" }
 
 local talk = {}                         -- the box

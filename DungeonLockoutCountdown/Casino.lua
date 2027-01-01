@@ -1,4 +1,4 @@
--- Cowsino For Moogenerates: roulette, blackjack, slots and poker, for the time in which no dungeon lets you in. At level 80 there are ten dungeons an hour, and after the last one of them this offers itself
+-- Cowsino For Moogenerates: roulette, blackjack, craps, slots and poker, for the time in which no dungeon lets you in. At level 80 there are ten dungeons an hour, and after the last one of them this offers itself
 -- with a small note, counts down to the next one, and says when it's free.
 --
 -- What one plays for are cowpies, and they're only for fun: they can't be bought, sold or traded, and they have nothing to do with gold. Everybody begins with some and gets more for each dungeon and each

@@ -16,7 +16,7 @@ import (
 
 // How many people use an addon. GitHub knows how often its files were downloaded. Moophisto's own addons also count their
 // players inside the game, through a hidden chat channel, and save the numbers with their settings, so EbonForge only has
-// to read them there. It never sends anything about anybody.
+// to read them there. It doesn't send them anywhere.
 
 // Downloads
 

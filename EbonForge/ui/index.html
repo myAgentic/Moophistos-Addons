@@ -17,11 +17,13 @@
     <button data-page="log">Log</button>
     <button data-page="settings">Settings</button>
     <div id="launch">
+      <button id="light" type="button" hidden><i aria-hidden="true"></i><span></span></button>
       <p id="where"></p>
       <button id="play" type="button">Play</button>
     </div>
   </nav>
   <main>
+    <section id="notice" aria-label="Sharing your fight logs" hidden></section>
     <section id="mine" class="page"></section>
     <section id="get" class="page"></section>
     <section id="compat" class="page"></section>

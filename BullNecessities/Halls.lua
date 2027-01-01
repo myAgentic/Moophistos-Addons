@@ -28,6 +28,7 @@ BN.Halls = Halls
 
 local file                              -- the map that's loaded
 local data                              -- what the addon knows about it
+local ports = {}                        -- teleporters: { point, point, "port", needs = names of bosses, open }
 local net, edges = {}, {}               -- { x, y, z, floor, next = { { point, yards, kind } } } and { point, point, kind }
 local spots = {}                        -- creatures in rooms next to the ways: { x, y, z, floor }
 local steps                             -- yours: { points = { { x, y, z, floor } }, pairs = { { a, b } } }, first = where they begin in the net
@@ -61,6 +62,7 @@ end
 -- The net
 
 local COST = { real = REAL, patrol = PATROL, guess = GUESS, own = OWN, fall = 1 }
+local PORT = 10                         -- and a teleporter counts as so many yards, however far away it takes you
 local BACK = 30                         -- up again where one can only jump down: nobody goes there when there's any other way
 
 -- how long an edge counts, or a share of it, from its first or its second point toward the other one. Where one jumps down the first point is the upper one.
@@ -83,6 +85,26 @@ local function Tie(a, b, kind)
   two.next[#two.next + 1] = { a, back, kind, edge, there }
 
   return edge
+end
+
+-- A teleporter from one point to another, only in that direction, see data/ports.py. It isn't one of the edges, because nobody can stand in the middle of it. needs: the bosses that have to be dead first
+local function Port(a, b, needs)
+  local edge = { a, b, "port", 1e9, needs = needs, open = false }
+
+  ports[#ports + 1] = edge
+  net[a].next[#net[a].next + 1] = { b, PORT, "port", edge, false }
+  net[b].next[#net[b].next + 1] = { a, false, "port", edge, PORT }
+end
+
+-- does a teleporter take you from one of these points of the net to the other one?
+local function Ported(a, b)
+  for _, edge in ipairs(ports) do
+    if net[edge[1]] == a and net[edge[2]] == b then
+      return true
+    end
+  end
+
+  return false
 end
 
 local function Point(x, y, z, level)
@@ -201,7 +223,7 @@ function Halls.Load(name)
 
   file, data = name, BN.HALLS[name]
   tour = {}
-  net, edges, spots, steps, aimed, goals = {}, {}, {}, { points = {}, pairs = {}, first = 0 }, nil, {}
+  net, edges, spots, steps, aimed, goals, ports = {}, {}, {}, { points = {}, pairs = {}, first = 0 }, nil, {}, {}
   changed = changed + 1
 
   if data then
@@ -218,6 +240,10 @@ function Halls.Load(name)
       local count = (at + 3) / 4
 
       Tie(Letters(text, at) + 1, Letters(text, at + 2) + 1, count <= data.real and "real" or count <= data.walked and "patrol" or count <= data.falls and "guess" or "fall")
+    end
+
+    for _, port in ipairs(data.ports or {}) do
+      Port(port[1], port[2], { select(3, unpack(port)) })
     end
 
     text = data.spots
@@ -256,6 +282,14 @@ function Halls.Load(name)
   end
 
   return edges[1] ~= nil
+end
+
+-- Do these two floors lie beside each other, and never one above the other? Then a way that goes from one to the other is a single line on the map of both, like in Naxxramas, whose quarters have a picture each
+-- and the middle one of all of them.
+function Halls.Along(one, other)
+  local flat = data and data.flat
+
+  return one == other or flat ~= nil and one > 0 and other > 0 and one <= flat and other <= flat
 end
 
 -- Which map it is, and a number that's another one whenever there are new ways
@@ -514,8 +548,9 @@ local function Out(heap)
 end
 
 -- From these places outward over the whole net. starts: { edge, part = how far along on it, gap = how far beside it }. Returns for each point how far the nearest of them is, the next point on the way there,
--- and which one it is. away: how far it is from there to each point, and not from each point to there. That's only another number where one can jump down.
-local function Flow(starts, away)
+-- and which one it is. away: how far it is from there to each point, and not from each point to there. That's only another number where one can jump down, or where there's a teleporter. all: also through those
+-- that don't work yet.
+local function Flow(starts, away, all)
   local long, next_, whose = {}, {}, {}
   local heap = {}
 
@@ -537,9 +572,10 @@ local function Flow(starts, away)
 
     if one[1] <= long[now] then
       for _, tie in ipairs(net[now].next) do
-        local this = one[1] + tie[away and 2 or 5]
+        local more = tie[away and 2 or 5]
+        local this = more and (all or tie[3] ~= "port" or tie[4].open) and one[1] + more
 
-        if not long[tie[1]] or this < long[tie[1]] - 1e-6 then
+        if this and (not long[tie[1]] or this < long[tie[1]] - 1e-6) then
           long[tie[1]], next_[tie[1]], whose[tie[1]] = this, now, whose[now]
           Up(heap, { this, tie[1] })
         end
@@ -636,6 +672,27 @@ local function Follow(next, alive)
   table.sort(tour.rest, function(one, two) return Rank(one) < Rank(two) end)
 end
 
+-- which teleporters work, now that these are dead
+local function Open(dead)
+  local gone = {}
+
+  for _, boss in ipairs(dead) do
+    gone[boss.name] = true
+  end
+
+  for _, port in ipairs(ports) do
+    local open = true
+
+    for _, name in ipairs(port.needs) do
+      open = open and gone[name] or false
+    end
+
+    if open ~= port.open then
+      port.open, aimed = open, nil
+    end
+  end
+end
+
 -- Which of the living ones comes next, and those that come after him. Whoever was left behind comes when he's nearer than the next one, or when nobody else is left.
 function Halls.Next(alive, dead, x, y, z, level)
   local key, now = tostring(file), GetTime()
@@ -678,6 +735,7 @@ function Halls.Next(alive, dead, x, y, z, level)
   end
 
   tour.key, tour.at = key, now
+  Open(dead)
 
   local foot, top = OnFoot(alive, x, y, z, level), 0
   local ahead, behind, any
@@ -715,7 +773,8 @@ local function Walk(one, other)
   local list = {}
 
   if from and till and from.edge ~= till.edge then
-    local long, next_ = Flow({ till })
+    -- by then the teleporters on the way work
+    local long, next_ = Flow({ till }, nil, true)
     local a, b = from.edge[1], from.edge[2]
     local point = (long[a] or 1e9) + Yards(from.edge, 2, from.part) <= (long[b] or 1e9) + Yards(from.edge, 1, 1 - from.part) and a or b
 
@@ -728,9 +787,18 @@ local function Walk(one, other)
   return list
 end
 
--- the set way from the boss that comes next past all others that are still alive, up to the last one: points of the net. One on floor -1 stands for a gap.
+-- the set way from the boss that comes next past all others that are still alive, up to the last one: points of the net. One on floor -1 stands for a gap, like the one that a teleporter takes you over.
 function Halls.Trail()
   local list = {}
+
+  local function Add(point)
+    if ports[1] and list[1] and Ported(list[#list], point) then
+      list[#list + 1] = { 0, 0, 0, -1 }
+    end
+
+    list[#list + 1] = point
+  end
+
   local tours, before = data and data.tours, tour.next
 
   if not tours or not before or Rank(before) == 99 then
@@ -743,7 +811,7 @@ function Halls.Trail()
 
     if rank == Rank(before) + 1 and sub(text, 1, 2) == sub(tours[rank - 1], -2) then
       for at = 1, #text, 2 do
-        list[#list + 1] = net[Letters(text, at) + 1]
+        Add(net[Letters(text, at) + 1])
       end
     else
       local piece = Walk(before, boss)
@@ -753,7 +821,7 @@ function Halls.Trail()
       end
 
       for _, point in ipairs(piece) do
-        list[#list + 1] = point
+        Add(point)
       end
     end
 
@@ -788,7 +856,7 @@ end
 
 local gaps, parts = {}, {}
 
--- The way from a place to the nearest goal: points { x, y, z, floor, guess = the piece up to here is only a guess }, the boss, and how many yards it is. nil when nobody knows one.
+-- The way from a place to the nearest goal: points { x, y, z, floor, guess = the piece up to here is only a guess, port = a teleporter takes you here }, the boss, and how many yards it is. nil when nobody knows one.
 function Halls.Way(x, y, z, level)
   -- he's right there: the last few yards are no way any more
   for _, one in ipairs(goals) do
@@ -845,22 +913,23 @@ function Halls.Way(x, y, z, level)
   end
 
   local before, one = at, goals[which[point]]
-  local guess = edge[3] == "guess"
+  local guess, port = edge[3] == "guess", false
 
   while point do
     local now = net[point]
 
     -- a goal that stands next to the last piece isn't run past
-    list[#list + 1] = { now[1], now[2], now[3], now[4], guess = guess or nil }
-    long = long + sqrt((now[1] - before[1]) ^ 2 + (now[2] - before[2]) ^ 2 + (now[3] - before[3]) ^ 2)
+    list[#list + 1] = { now[1], now[2], now[3], now[4], guess = guess or nil, port = port or nil }
+    long = long + (port and 0 or sqrt((now[1] - before[1]) ^ 2 + (now[2] - before[2]) ^ 2 + (now[3] - before[3]) ^ 2))
     before = now
 
     local next = to[point]
 
-    guess = false
+    guess, port = false, false
 
     for _, tie in ipairs(next and now.next or {}) do
       guess = guess or tie[1] == next and tie[3] == "guess"
+      port = port or tie[1] == next and tie[3] == "port"
     end
 
     point = next

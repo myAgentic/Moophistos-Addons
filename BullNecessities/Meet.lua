@@ -16,7 +16,7 @@ local SIGN = "|T" .. BN.ART .. "Icon:14|t "
 Meet.ASKS = 990099
 
 local PREFIX, QUESTION = "BULLN", "get;" .. Meet.ASKS
-local OURS = { BULLN = true, BNMooPeople = true, BNMooLater = true, BNCowsino = true }   -- whoever says something with one of these has it
+local OURS = { BULLN = true, BNMooPeople = true, BNMooLater = true, BNCowsino = true, BNCowTable = true }   -- whoever says something with one of these has it
 local ANSWER = 6                        -- seconds for the answer
 local LABEL = "Bull Necessities by Moophisto"
 local TELLS = "1.5.5"                   -- since then the answer says which version it is

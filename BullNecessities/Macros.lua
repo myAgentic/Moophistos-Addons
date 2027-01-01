@@ -1,5 +1,7 @@
 -- Macros for others. "[Macro: Charge #K7F3QM]" goes into the chat as plain words, and whoever has this addon sees a link, see Links.lua. A click on it brings the macro, and shows all of its text first. What
 -- runs code is marked, and nobody ever gets a macro without a click. For players without this addon its text can go into the line instead.
+-- A build has some, too: those on the action bars of whoever shares it, with nothing in them but skills of his class, and only after he has said yes to the list. They travel in its code, and whoever
+-- follows it reads them and takes the ones he wants.
 
 local _, BN = ...
 
@@ -13,12 +15,13 @@ local BLANK = "Interface\\Icons\\INV_Misc_QuestionMark"
 local TAG = "MAC1~"
 local RED = "|cffff5548"
 local WIDE, LIST, ROWS, HIGH = 440, 178, 12, 21
+local MOST, ROOM = 12, 3900              -- macros in a build, and letters of its whole code. Share.lua sends 4000 at most.
 
 local Macros = {}
 
 BN.Macros = Macros
 
-local pick, card                        -- the window with your macros, and the one with a macro of somebody else
+local pick, card, shelf                 -- the window with your macros, the one with a macro of somebody else, and the one with those of a build
 local chosen                            -- the one that's picked in the first one
 
 -- Your macros as they are right now: { name, icon, body, own = only for this character, index }
@@ -60,13 +63,78 @@ function Macros.Read(code)
     return nil
   end
 
-  icon, name, body = Unpack(icon), strtrim((gsub(Unpack(name), "[%c|]", ""))), gsub(gsub(Unpack(body), "\r\n?", "\n"), "[%z\1-\9\11-\31]", "")
+  return Macros.Clean(Unpack(icon), Unpack(name), Unpack(body))
+end
+
+-- One that the game would take, or nil
+function Macros.Clean(icon, name, body)
+  if type(icon) ~= "string" or type(name) ~= "string" or type(body) ~= "string" then
+    return nil
+  end
+
+  name, body = strtrim((gsub(name, "[%c|]", ""))), gsub(gsub(body, "\r\n?", "\n"), "[%z\1-\9\11-\31]", "")
 
   if name == "" or #name > LETTERS * 3 or #body > LONG or strtrim(body) == "" then
     return nil
   end
 
   return { name = name, icon = match(icon, "^[Ii][Nn][Tt][Ee][Rr][Ff][Aa][Cc][Ee]\\[Ii][Cc][Oo][Nn][Ss]\\[%w_%-%.' ]+$") or BLANK, body = body }
+end
+
+-- The macros of a build. Its code gets copied into chats and websites, so what those change or swallow goes as a number, too, and a space is a plus: "icon;name;text,icon;name;text"
+
+local ICONS = "Interface\\Icons\\"
+
+local function Tight(text)
+  return (gsub(gsub(text, "[^%w %./=%-%[%]!%?]", function(letter) return format("%%%02X", byte(letter)) end), " ", "+"))
+end
+
+local function Loose(text)
+  return Unpack((gsub(text, "%+", " ")))
+end
+
+-- long: so many letters the rest of the build has already
+function Macros.Write(list, long)
+  local parts = {}
+
+  for _, one in ipairs(list or {}) do
+    local icon = lower(sub(one.icon, 1, #ICONS)) == lower(ICONS) and sub(one.icon, #ICONS + 1) or ""
+    local text = Tight(icon) .. ";" .. Tight(one.name) .. ";" .. Tight(one.body)
+
+    if long + #text + 1 > ROOM then
+      break
+    end
+
+    parts[#parts + 1], long = text, long + #text + 1
+  end
+
+  return table.concat(parts, ",")
+end
+
+function Macros.ReadAll(text)
+  local list = {}
+
+  -- what stands behind the code in the same line isn't a part of it
+  for icon, name, body in string.gmatch(match(text or "", "^[%w%+%./=%-%[%]!%?%%;,]*"), "([^;,]*);([^;,]*);([^;,]*)") do
+    list[#list + 1] = { icon = ICONS .. Loose(icon), name = Loose(name), body = Loose(body) }
+  end
+
+  return Macros.Mend(list)
+end
+
+-- brings the macros of a build into order, or returns nil when there are none
+function Macros.Mend(list)
+  local good = {}
+
+  for _, one in ipairs(type(list) == "table" and list or {}) do
+    local clean = type(one) == "table" and Macros.Clean(one.icon, one.name, one.body)
+
+    if clean and #good < MOST and Macros.Skills(clean.body) then
+      good[#good + 1] = clean
+    end
+  end
+
+  return good[1] and good or nil
 end
 
 -- The words of a command, in the language of the game, too: /run and /script are the same one
@@ -96,6 +164,150 @@ local function Hidden(line)
   end
 
   return (word == "/click" or Commands("CLICK")[word]) and (find(rest, "StaticPopup", 1, true) or find(rest, "SendMail", 1, true) or find(rest, "TradeFrame", 1, true)) ~= nil
+end
+
+-- Which macros may go along with a build: those that only use skills. What each command takes: "cast" a skill, "turns" several of them, "skill" one that isn't cast, and "alone" nothing but an if.
+local TAKES = { CAST = "cast", USE = "cast", CASTRANDOM = "turns", USERANDOM = "turns", CASTSEQUENCE = "turns", CANCELAURA = "skill", STARTATTACK = "alone", STOPATTACK = "alone", STOPCASTING = "alone", STOPMACRO = "alone",
+  CANCELFORM = "alone", DISMOUNT = "alone", PET_ATTACK = "alone", PET_FOLLOW = "alone", TARGET_NEAREST_ENEMY = "alone", TARGET_LAST_TARGET = "alone", CLEARTARGET = "alone", FOCUS = "alone", CLEARFOCUS = "alone" }
+local ENGLISH = { PET_ATTACK = "/petattack", PET_FOLLOW = "/petfollow", TARGET_NEAREST_ENEMY = "/targetenemy", TARGET_LAST_TARGET = "/targetlasttarget" }
+local UNITS = { [""] = true, player = true, pet = true, focus = true, mouseover = true, vehicle = true }
+local takes
+
+local function Takes(command)
+  if not takes then
+    takes = {}
+
+    for name, kind in pairs(TAKES) do
+      takes[ENGLISH[name] or "/" .. lower(name)] = kind
+
+      for word in pairs(Commands(name)) do
+        takes[word] = kind
+      end
+    end
+  end
+
+  return takes[command]
+end
+
+-- no names of players in the brackets
+local function Nobody(inside)
+  for word in string.gmatch(lower(inside), "[^,]+") do
+    word = strtrim(word)
+
+    local unit = match(word, "^@(.*)$") or match(word, "^target%s*=%s*(.*)$")
+
+    while unit and sub(unit, -6) == "target" do
+      unit = sub(unit, 1, -7)
+    end
+
+    if unit and not UNITS[unit] and not match(unit, "^party%d$") and not match(unit, "^partypet%d$") and not match(unit, "^raid%d%d?$") and not match(unit, "^raidpet%d%d?$") and not match(unit, "^arena%d$") and
+      not match(unit, "^boss%d$") then
+      return false
+    end
+  end
+
+  return true
+end
+
+-- The skills that a macro uses, in small letters, or nil when there's anything else in it: items, chat, code, somebody's name, or no skill at all
+function Macros.Skills(body)
+  local skills, casts = {}, false
+
+  for line in string.gmatch(body .. "\n", "([^\n]*)\n") do
+    line = strtrim(line)
+
+    local command, rest = match(line, "^(/%S+)%s*(.*)$")
+    local kind = command and Takes(lower(command))
+
+    if line ~= "" and not match(lower(line), "^#show") and not kind then
+      return nil
+    end
+
+    for clause in string.gmatch((kind and rest or "") .. ";", "([^;]*);") do
+      local inside, after = match(clause, "^%s*%[([^%]]*)%](.*)$")
+
+      while inside do
+        if not Nobody(inside) then
+          return nil
+        end
+
+        clause = after
+        inside, after = match(clause, "^%s*%[([^%]]*)%](.*)$")
+      end
+
+      clause = strtrim(clause)
+
+      if kind == "alone" and clause ~= "" then
+        return nil
+      elseif kind == "turns" then
+        clause = gsub(clause, "^[Rr][Ee][Ss][Ee][Tt]=%S+%s*", "")
+      end
+
+      for word in string.gmatch(clause, kind == "turns" and "[^,]+" or ".+") do
+        word = gsub(gsub(strtrim(word), "^!%s*", ""), "%s*%(%)$", "")
+
+        if tonumber(word) or match(word, "^%d+%s+%d+$") or match(lower(word), "^item:") then
+          return nil
+        elseif word ~= "" then
+          skills[#skills + 1], casts = lower(word), casts or kind ~= "skill"
+        end
+      end
+    end
+  end
+
+  return casts and skills or nil
+end
+
+-- the skills of your class that you have, and those of your pet. The first page of the book has what everybody can have: races, professions, mounts.
+local function Book()
+  local book = {}
+
+  for tab = 2, GetNumSpellTabs() or 0 do
+    local _, _, offset, count = GetSpellTabInfo(tab)
+
+    for slot = (offset or 0) + 1, (offset or 0) + (count or 0) do
+      book[lower(GetSpellName(slot, "spell") or "")] = true
+    end
+  end
+
+  for slot = 1, tonumber((HasPetSpells and HasPetSpells())) or 0 do
+    book[lower(GetSpellName(slot, "pet") or "")] = true
+  end
+
+  return book
+end
+
+-- Those of your macros that go along with a build: on the action bars that you have right now, and with nothing in them but skills of your class. In the order of the bars.
+function Macros.Fitting()
+  local list, seen, places, book = {}, {}, {}, Book()
+
+  for _, one in ipairs(Macros.List()) do
+    places[one.index] = one
+  end
+
+  for slot = 1, 120 do
+    local kind, index = GetActionInfo(slot)
+    local one = kind == "macro" and places[index] or nil
+    local skills = one and not seen[index] and Macros.Skills(one.body)
+
+    if one then
+      seen[index] = true
+    end
+
+    for _, name in ipairs(skills or {}) do
+      -- "Frostbolt(Rank 4)" is Frostbolt, and "Faerie Fire (Feral)" is its whole name
+      if not book[name] and not book[gsub(name, "%s*%([^%(%)]*%)$", "")] then
+        skills = nil
+        break
+      end
+    end
+
+    if skills then
+      list[#list + 1] = Macros.Clean(one.icon, one.name, one.body)
+    end
+  end
+
+  return list
 end
 
 -- the lines of a macro that do that
@@ -203,14 +415,13 @@ end
 
 -- A macro of somebody else
 
-local function Take(own)
-  local one, from = card.one, card.from
-
+-- window: where it stands, and who has sent it, when that's known
+local function Take(window, one, own, from)
   local function Go()
     local ok, words = Macros.Add(one, own)
 
-    card.state:SetText((ok and UI.GREEN or UI.EMBER) .. BN.Tongue(words) .. "|r")
-    card:Look()
+    window.state:SetText((ok and UI.GREEN or UI.EMBER) .. BN.Tongue(words) .. "|r")
+    window:Look(true)
   end
 
   if #Macros.Hides(one.body) == 0 then
@@ -232,8 +443,8 @@ local function Card()
   card.back = UI.Box(card, 18, -86, WIDE - 36, 90)
   card.text = UI.Label(card.back, "GameFontHighlightSmall", 10, -8, WIDE - 56)
   card.state = UI.Label(card, "GameFontHighlightSmall", 18, 0, WIDE - 36)
-  card.all = UI.Button(card, "", 18, 0, 198, function() Take(false) end, "main", 24)
-  card.own = UI.Button(card, "", 224, 0, 198, function() Take(true) end, "plain", 24)
+  card.all = UI.Button(card, "", 18, 0, 198, function() Take(card, card.one, false, card.from) end, "main", 24)
+  card.own = UI.Button(card, "", 224, 0, 198, function() Take(card, card.one, true, card.from) end, "plain", 24)
   card.maker = UI.Button(card, "Look at it in the Macro Maker", WIDE - 218, -57, 200, function()
     if BN.Maker.OpenText(card.one) then
       card:Hide()
@@ -287,6 +498,343 @@ function Macros.Show(one, from)
   card.state:SetText(hides > 0 and RED .. BN.Tongue("The red lines run code. Only add it when you trust who it's from.") .. "|r" or "Read it first. Nothing is added without your click.")
   card:Show()
   card:Look()
+end
+
+-- Those of a build
+
+-- is it in this list already?
+local function Within(list, one)
+  for index, other in ipairs(list or {}) do
+    if other.name == one.name and other.body == one.body then
+      return index
+    end
+  end
+end
+
+-- one of the builds in your own list, so you can change it
+local function Yours(build)
+  return build ~= nil and BN.BuildById(build.id) == build
+end
+
+-- does one of your macros have this text?
+local function Owned(one)
+  for _, have in ipairs(Macros.List()) do
+    if have.body == one.body then
+      return true
+    end
+  end
+
+  return false
+end
+
+local function Altered(build)
+  local guess, from = build.guess, build.from
+
+  BN.Touch(build)
+  -- the rest of it is still what it was
+  build.guess, build.from = guess, from
+end
+
+-- Is it a build of this character's, so that his macros belong to it? One that somebody else has made keeps the ones that it came with.
+local function Own(build)
+  return Yours(build) and build.class == BN.class and (not build.by or build.by == "" or build.by == BN.name)
+end
+
+local function Key(one)
+  return Links.Sign(one.name .. "~" .. one.body)
+end
+
+local function Keys(list)
+  local keys = {}
+
+  for index, one in ipairs(list) do
+    keys[index] = Key(one)
+  end
+
+  table.sort(keys)
+
+  return table.concat(keys)
+end
+
+-- do all of these fit into the code of this build?
+local function Fits(build, list)
+  local one = BN.Copy(build)
+
+  one.macros = list
+
+  return #list <= MOST and #(BN.ReadBuild(BN.BuildCode(one)).macros or {}) == #list
+end
+
+function Macros.Out(build, one)
+  local index = Within(build.macros, one)
+
+  if index then
+    table.remove(build.macros, index)
+    build.macros = build.macros[1] and build.macros or nil
+    Altered(build)
+  end
+end
+
+-- the ones that go along, as they're chosen right now
+local function Along(extra)
+  local list = {}
+
+  for _, one in ipairs(shelf.items) do
+    if one.along or one == extra then
+      list[#list + 1] = { name = one.name, icon = one.icon, body = one.body }
+    end
+  end
+
+  return list
+end
+
+-- the list, the one that's picked and its text
+local function Fill(list, empty)
+  local now
+
+  for _, one in ipairs(list) do
+    if one.name and shelf.one and one.name == shelf.one.name and one.body == shelf.one.body then
+      now = one
+    end
+  end
+
+  now = now or list[2]
+  shelf.one, shelf.list.selected = now, now
+  shelf.list:Set(list, empty)
+  UI.Show(shelf.icon, now)
+  shelf.icon:SetTexture(now and now.icon or BLANK)
+  BN.Verbatim(shelf.name, now and now.name or "")
+  BN.Verbatim(shelf.text, now and Painted(now) or "")
+
+  return now
+end
+
+-- before a build goes out: which ones go along
+local function Choosing(kept)
+  local list = {}
+
+  for _, along in ipairs({ true, false }) do
+    local first = true
+
+    for _, one in ipairs(shelf.items) do
+      if one.along == along then
+        if first then
+          list[#list + 1], first = { words = along and "These go along" or "These stay here" }, false
+        end
+
+        list[#list + 1] = one
+      end
+    end
+  end
+
+  local now, count = Fill(list, "None of your macros fits. Only those count that are on your action bars and use nothing but skills of your class."), #Along()
+
+  UI.Show(shelf.yes, count > 0)
+  UI.Show(shelf.none, now)
+  UI.Show(shelf.flip, now)
+  shelf.yes:Words(not shelf.run and "Save" or BN.Speak(count == 1 and "Share with %d macro" or "Share with %d macros", count))
+  shelf.flip:Words(now and now.along and "Leave this one out" or "Take this one along")
+
+  if not kept then
+    shelf.state:SetText(now and "From your action bars, with nothing but skills of your class. Whoever gets the build can read these macros and take them over." or "")
+  end
+end
+
+-- the macros that a build has
+local function Looking(kept)
+  local build, list = shelf.build, {}
+
+  for index, one in ipairs(build.macros or {}) do
+    list[1] = { words = "In this build" }
+    list[index + 1] = { name = one.name, icon = one.icon, body = one.body }
+  end
+
+  local now = Fill(list, "No macros in it.")
+
+  for button, own in pairs({ [shelf.all] = false, [shelf.own] = true }) do
+    local taken, places = Macros.Places(own)
+
+    UI.Show(button, now and (not own or build.class == BN.class))
+    button:Words(BN.Speak(own and "Add for this one (%d of %d)" or "Add for all (%d of %d)", taken, places))
+  end
+
+  UI.Show(shelf.out, now and Yours(build))
+
+  if not kept then
+    shelf.state:SetText(not now and "" or Owned(now) and UI.GREEN .. BN.Tongue("You have this one already.") .. "|r" or "Read it first. Nothing is added without your click.")
+  end
+end
+
+local function Arrange(kept)
+  -- deleted meanwhile
+  if shelf.yours and not Yours(shelf.build) then
+    shelf:Hide()
+    return
+  end
+
+  for _, name in ipairs({ "yes", "none", "flip", "all", "own", "out" }) do
+    UI.Show(shelf[name], false)
+  end
+
+  if shelf.items then
+    Choosing(kept)
+  else
+    Looking(kept)
+  end
+end
+
+-- what has been decided about them stays with the build
+local function Decide(list)
+  local build, run = shelf.build, shelf.run
+  local before = Keys(build.macros or {})
+
+  if not Yours(build) then
+    shelf:Hide()
+    return
+  end
+
+  build.macrosleft = {}
+
+  for _, one in ipairs(shelf.items) do
+    if not Within(list, one) and not one.full then
+      build.macrosleft[Key(one)] = true
+    end
+  end
+
+  build.macros, build.macrosof = list[1] and list or nil, Keys(shelf.items)
+  shelf:Hide()
+
+  if Keys(list) ~= before then
+    Altered(build)
+  end
+
+  if run then
+    run()
+  end
+end
+
+local function Shelf()
+  local x, low = LIST + 28, -48 - ROWS * HIGH
+
+  shelf = UI.Popup("BullNecessitiesBuildMacros", WIDE, 62 + ROWS * HIGH + 96)
+  shelf.Look = function(_, kept) Arrange(kept) end
+  shelf.title = UI.Line(shelf, "GameFontNormal", 18, -16, WIDE - 60)
+  Cross(shelf)
+  shelf.box = UI.Box(shelf, 18, -40, LIST, ROWS * HIGH + 2)
+  shelf.list = UI.List(shelf.box, 1, -1, LIST - 2, ROWS, HIGH, function(row)
+    row.icon = UI.Icon(row, 6, -2, 17)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, LIST - 46)
+    row.words = UI.Line(row, "GameFontNormalSmall", 6, -6, LIST - 20)
+  end, function(row, item)
+    UI.Show(row.icon, item.name)
+    row.icon:SetTexture(item.icon)
+    BN.Verbatim(row.name, item.name or "")
+    row.words:SetText(item.words or "")
+  end, function(item)
+    if item.name then
+      shelf.one = item
+      Arrange()
+    end
+  end)
+  shelf.back = UI.Box(shelf, x, -40, WIDE - x - 18, ROWS * HIGH + 2)
+  shelf.icon = UI.Icon(shelf.back, 10, -10, 26)
+  shelf.name = UI.Line(shelf.back, "GameFontNormal", 44, -16, WIDE - x - 76)
+  shelf.text = UI.Label(shelf.back, "GameFontHighlightSmall", 10, -44, WIDE - x - 38)
+  shelf.all = UI.Button(shelf, "", 18, low, 198, function() Take(shelf, shelf.one, false, "") end, "main", 24)
+  shelf.own = UI.Button(shelf, "", 224, low, 198, function() Take(shelf, shelf.one, true, "") end, "plain", 24)
+  UI.Tip(shelf.all, "Add it for all characters", "It becomes one of your macros and hangs on your mouse, so that you can drop it on an action bar. The game has 36 places for these.")
+  UI.Tip(shelf.own, "Add it only for this one", "The same, only for the character that you're playing. The game has 18 places for these.")
+  shelf.yes = UI.Button(shelf, "", 18, low, 198, function() Decide(Along()) end, "main", 24)
+  shelf.none = UI.Button(shelf, "Without macros", 224, low, 198, function() Decide({}) end, "plain", 24)
+  shelf.flip = UI.Button(shelf, "", 224, low - 30, 198, function()
+    local one = shelf.one
+
+    if not one.along and not Fits(shelf.build, Along(one)) then
+      shelf.state:SetText(UI.EMBER .. BN.Tongue("The code of the build has no room for one more.") .. "|r")
+      return
+    end
+
+    one.along, one.full = not one.along, nil
+    Arrange()
+  end, "quiet", 20)
+  shelf.out = UI.Button(shelf, "Take it out of the build", 224, low - 30, 198, function()
+    Macros.Out(shelf.build, shelf.one)
+    Arrange()
+  end, "quiet", 20)
+  UI.Tip(shelf.out, "Take it out of the build", "Only the build loses it. Your own macros stay as they are.")
+  shelf.state = UI.Label(shelf, "GameFontHighlightSmall", 18, low - 56, WIDE - 36)
+  shelf.state:SetTextColor(0.72, 0.67, 0.74)
+end
+
+local function Open(build, items, run)
+  if not shelf then
+    Shelf()
+  end
+
+  shelf.build, shelf.yours, shelf.one, shelf.items, shelf.run = build, Yours(build), nil, items, run
+  shelf.title:SetText(BN.Speak("Macros of %s", (gsub(build.name, "|", ""))))
+  shelf:Show()
+  Arrange()
+end
+
+-- The question before a build goes out. Everything that fits goes along, unless it was left out the last time. run(): what comes after the answer.
+local function Choose(build, fitting, run)
+  local left = type(build.macrosleft) == "table" and build.macrosleft or {}
+
+  Open(build, {}, run)
+
+  for _, one in ipairs(fitting) do
+    shelf.items[#shelf.items + 1] = one
+    one.along = false
+
+    if not left[Key(one)] then
+      one.along = Fits(build, Along(one))
+      one.full = not one.along or nil
+    end
+  end
+
+  Arrange()
+end
+
+-- Before a build goes out, as a code, as a link or to everybody: asks which macros go along, and asks again only when there are others on the bars. Closing the window shares nothing.
+function Macros.Before(build, run)
+  local fitting = Own(build) and Macros.Fitting() or {}
+
+  if not fitting[1] or build.macrosof == Keys(fitting) then
+    return run()
+  end
+
+  Choose(build, fitting, run)
+end
+
+-- is there something to see or to choose?
+function Macros.Has(build)
+  return build.macros ~= nil or Own(build)
+end
+
+-- opens the window with the macros of a build, and the same button once more closes it
+function Macros.Toggle(build)
+  if shelf and shelf:IsShown() and shelf.build == build then
+    shelf:Hide()
+    return
+  end
+
+  local fitting = Own(build) and Macros.Fitting() or {}
+
+  -- at level 1 most skills are gone, and then the ones that it has stay
+  if Own(build) and (fitting[1] or not build.macros) then
+    Choose(build, fitting)
+  else
+    Open(build)
+  end
+end
+
+-- Somebody follows a build that he has from others: what it brings along. Nothing of it is added before he clicks.
+function Macros.Came(build)
+  if build.macros then
+    BN.Say("%s brings %s along. Read them, and add the ones you want.", build.name, BN.Plural(#build.macros, "macro"))
+    Open(build)
+  end
 end
 
 -- Yours, to pick one for the chat
@@ -407,6 +955,10 @@ BN.On("UPDATE_MACROS", function()
 
   if card and card:IsShown() then
     BN.Safe(card.Look, card)
+  end
+
+  if shelf and shelf:IsShown() then
+    BN.Safe(Arrange, true)
   end
 end)
 

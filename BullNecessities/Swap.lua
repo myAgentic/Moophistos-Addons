@@ -76,7 +76,7 @@ function Swap.Others(build)
     for number in pairs(not one.locked and (not wish or room) and one.ids or {}) do
       local this = Echoes.Quality(number)
 
-      if (not quality or this < quality) and not stuck[number] and not (wish and this >= (wish.q or 0)) then
+      if (not quality or this < quality) and not stuck[number] and not (wish and this >= (wish.q or 0)) and not BN.Lasso.Holds(group, this) then
         id, quality = number, this
       end
     end
@@ -98,6 +98,23 @@ function Swap.Others(build)
   return list
 end
 
+-- The build wants a better one of this, but what's on the rope has taken all of its places, and that stays. So no orb is spent on it.
+function Swap.Roped(mine, wish, echo)
+  local have = mine[wish.g]
+
+  if not have or not BN.Lasso.At(wish.g) or have.count < echo.stacks then
+    return false
+  end
+
+  for id in pairs(have.ids) do
+    if Echoes.Quality(id) < (wish.q or 0) and not BN.Lasso.Holds(wish.g, Echoes.Quality(id)) then
+      return false
+    end
+  end
+
+  return true
+end
+
 -- Every single stack that isn't in the build, the poorest first: { { id, name, points }, ... }. What you want to keep isn't among them.
 local function Singles(build)
   local mine, list, wished = Echoes.Mine(), {}, {}
@@ -112,7 +129,7 @@ local function Singles(build)
     local room = wish and Echoes.Asked(wish, build.class) - Echoes.Have(mine, wish)
 
     for id in pairs(not one.kept and have.ids or {}) do
-      if not stuck[id] and not (wish and Echoes.Quality(id) >= (wish.q or 0)) then
+      if not stuck[id] and not (wish and Echoes.Quality(id) >= (wish.q or 0)) and not BN.Lasso.Holds(one.group, Echoes.Quality(id)) then
         for _ = 1, room and max(0, min(room, Echoes.Free(have, id))) or Echoes.Free(have, id) do
           list[#list + 1] = { id = id, name = one.name, points = Echoes.Worth(id, build) }
         end
@@ -131,6 +148,17 @@ local function Singles(build)
   return list
 end
 
+-- what goes for so many orbs at most, for the question before it
+function Swap.Going(build, most)
+  local list, all = {}, Singles(build)
+
+  for index = 1, min(most, #all) do
+    list[index] = { id = all[index].id, name = all[index].name, quality = Echoes.Quality(all[index].id) }
+  end
+
+  return list
+end
+
 -- so many places the build can still fill with what a choice can bring
 local function Room(build)
   local mine, level, room = Echoes.Mine(), UnitLevel("player"), 0
@@ -138,7 +166,7 @@ local function Room(build)
   for _, wish in ipairs(build.echoes) do
     local echo = Echoes.Echo(wish.g, build.class)
 
-    if echo and echo.level <= level and Echoes.Unlocked(echo) then
+    if echo and echo.level <= level and Echoes.Unlocked(echo) and not Swap.Roped(mine, wish, echo) then
       room = room + max(0, Echoes.Asked(wish, build.class) - Echoes.Have(mine, wish))
     end
   end
@@ -146,14 +174,14 @@ local function Room(build)
   return room
 end
 
--- While it draws for better ones: the stack that's next. One that has gone away in the meantime, or is locked for your next life by now, is left out.
+-- While it draws for better ones: the stack that's next. One that has gone away in the meantime, or is protected by now, is left out.
 local function Prey(hunt)
   local mine = Echoes.Mine()
 
   while hunt.list[hunt.at] do
     local one = hunt.list[hunt.at]
 
-    if Echoes.Free(mine[one.group], one.id) > 0 and not stuck[one.id] then
+    if Echoes.Free(mine[one.group], one.id) > 0 and not stuck[one.id] and (one.hand or not BN.Guard.Why(one.group, one.quality)) then
       return one
     end
 
@@ -187,7 +215,7 @@ function Swap.Missing(build)
     local echo = Echoes.Echo(wish.g, build.class)
 
     if echo and Echoes.Have(mine, wish) < Echoes.Asked(wish, build.class) then
-      if echo.level <= level and Echoes.Unlocked(echo) then
+      if echo.level <= level and Echoes.Unlocked(echo) and not Swap.Roped(mine, wish, echo) then
         can = can + 1
       else
         never[#never + 1] = echo.name
@@ -265,6 +293,11 @@ function Swap.Unsure()
   return GetTime() - run.unsure < LATE
 end
 
+-- why no orb may be spent
+function Swap.Empty()
+  return Echoes.Orbs() > 0 and format("The last %s stay.", BN.Plural(Echoes.Orbs(), "orb")) or "You have no orbs left."
+end
+
 -- why there's nothing to do, or nil
 function Swap.Idle(build)
   local can, never = Swap.Missing(build)
@@ -276,7 +309,7 @@ function Swap.Idle(build)
   elseif not Next(build) then
     return "There's nothing left to forget."
   elseif Swap.Left() < 1 then
-    return Echoes.Orbs() > 0 and format("The last %s stay.", BN.Plural(Echoes.Orbs(), "orb")) or "You have no orbs left."
+    return Swap.Empty()
   end
 end
 
@@ -329,6 +362,16 @@ local function Finish(why)
   end
 
   run, last = nil, { used = one.used, got = one.got, why = why }
+
+  -- what has gone for it, and how many were safe
+  local function Gone()
+    local words = one.gone[1] and BN.Guard.Gone(one.gone) or nil
+
+    if words then
+      BN.Say(one.spared > 0 and BN.Speak("Gone for it: %s. Protected, so still there: %s.", words, BN.Tongue(BN.Plural(one.spared, "stack"))) or BN.Speak("Gone for it: %s.", words))
+    end
+  end
+
   BN.StopSoon("swap")
   BN.StopSoon("echo")
 
@@ -341,6 +384,13 @@ local function Finish(why)
       BN.Say(line)
     end
 
+    if one.used > 0 and not one.hunt.gone[1] then
+      Gone()
+    elseif one.used > 0 and one.spared > 0 then
+      -- the line below says what has gone
+      BN.Say("Protected, so still there: %s.", BN.Plural(one.spared, "stack"))
+    end
+
     (one.hunt.rope and BN.Lasso or BN.Grades).Last(table.concat(lines, " "), one.hunt.better[1] ~= nil)
 
     if one.hunt.better[1] then
@@ -351,6 +401,7 @@ local function Finish(why)
     return
   elseif one.used > 0 then
     BN.Say("%s spent, %s for your build.", BN.Plural(one.used, "orb"), one.got[1] and Names(one.got, 6) or "nothing")
+    Gone()
 
     if one.got[1] then
       BN.Cheer()
@@ -430,8 +481,8 @@ end
 -- Begins, or says why not. id: only this one goes, for one orb. most: so many orbs at most. aims: it's over as soon as you have these: { [group] = true, ... }
 function Swap.Start(id, most, aims)
   local build = BN.Build()
-  local why = not build and "Follow a build first." or BN.Rival("echoes") and "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
-    or not id and Swap.Idle(build) or Echoes.Orbs() < 1 and "You have no orbs left." or Echoes.Choice() and id and "First make the choice that's on the table."
+  local why = not build and "Follow a build first." or BN.Rival("echoes") and BN.RivalWhy()
+    or not id and Swap.Idle(build) or Swap.Left() < 1 and Swap.Empty() or Echoes.Choice() and id and "First make the choice that's on the table."
     or BN.Grades.On() and "Something else is still going on with your orbs."
 
   if why or run then
@@ -441,7 +492,7 @@ function Swap.Start(id, most, aims)
 
   -- whoever begins it himself doesn't have to be asked whether he wants it
   declined, last, BN.db.askedSwap = false, nil, true
-  run = { build = build, only = id, used = 0, got = {}, total = select(2, Echoes.Mine()), calm = 0, most = most, aims = aims }
+  run = { build = build, only = id, used = 0, got = {}, gone = {}, spared = id and 0 or BN.Guard.Spared(build), total = select(2, Echoes.Mine()), calm = 0, most = most, aims = aims }
   BN.Changed()
 
   return true
@@ -450,11 +501,11 @@ end
 -- Draws for better ones: each of these stacks goes away for an orb, one after the other and never two at once. Then every orb more brings three new cards, until a better one of the same Echo is among
 -- them, or so many orbs are spent. So at most one stack is lost when there's no luck.
 -- list: { { id, group, name, quality }, ... }, most = orbs for all of them together, any: another Echo of the build is fine, too, when it's better than what has gone away for it. rope: it draws for what's on the rope
--- instead (Lasso.lua), also without a build, and these stacks are what goes for it.
-function Swap.Hunt(list, most, any, rope)
+-- instead (Lasso.lua), also without a build, and these stacks are what goes for it. spared: so many were left out, because they're protected.
+function Swap.Hunt(list, most, any, rope, spared)
   local build = BN.Build()
-  local why = not build and not rope and "Follow a build first." or BN.Rival("echoes") and "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
-    or Swap.Left() < 1 and "You have no orbs left." or Echoes.Choice() and "First make the choice that's on the table." or not list[1] and (rope and "There's nothing that can go for it." or
+  local why = not build and not rope and "Follow a build first." or BN.Rival("echoes") and BN.RivalWhy()
+    or Swap.Left() < 1 and Swap.Empty() or Echoes.Choice() and "First make the choice that's on the table." or not list[1] and (rope and "There's nothing that can go for it." or
     "There's nothing left that could be better.")
 
   if why or run or BN.Grades.On() then
@@ -463,7 +514,7 @@ function Swap.Hunt(list, most, any, rope)
   end
 
   last = nil
-  run = { build = build, used = 0, got = {}, total = select(2, Echoes.Mine()), calm = 0, hunt = { list = list, at = 1, most = most, any = any, rope = rope or false, better = {}, other = {}, extra = {}, back = {}, gone = {}, instead = {} } }
+  run = { build = build, used = 0, got = {}, gone = {}, spared = spared or 0, total = select(2, Echoes.Mine()), calm = 0, hunt = { list = list, at = 1, most = most, any = any, rope = rope or false, better = {}, other = {}, extra = {}, back = {}, gone = {}, instead = {} } }
   BN.Changed()
 
   return true
@@ -502,6 +553,13 @@ local function Drawn()
     hunt.better[#hunt.better + 1] = Echoes.Color(GetSpellInfo(run.took.spellId) or "?", run.took.quality or 0)
   elseif (now[one.id] or 0) >= (before[one.id] or 1) then
     hunt.back[#hunt.back + 1] = Echoes.Color(one.name, one.quality)
+
+    for index = #run.gone, 1, -1 do
+      if run.gone[index].id == one.id then
+        table.remove(run.gone, index)
+        break
+      end
+    end
   else
     local card = run.took
     local name = card and Echoes.Color(GetSpellInfo(card.spellId) or "?", card.quality or 0) or "?"
@@ -537,6 +595,7 @@ local function Forget(one)
 
   if ok then
     run.used, run.asked, run.spent = run.used + 1, GetTime(), GetTime()
+    run.gone[#run.gone + 1] = { id = one.id }
   else
     Finish(why)
   end
@@ -579,7 +638,19 @@ local function Send()
 
   run.owed, run.used, run.spent, run.asked, run.batch = run.owed + #ids, run.used + #ids, GetTime(), GetTime(), #ids
   run.fought = UnitAffectingCombat("player") and true or false
+
+  for _, id in ipairs(ids) do
+    run.gone[#run.gone + 1] = { id = id }
+  end
+
   BN.Changed()
+end
+
+-- the server hasn't taken the last ones
+local function Undo()
+  for _ = 1, min(run.batch or 1, #run.gone) do
+    table.remove(run.gone)
+  end
 end
 
 -- so many are on their way to the server, but not out yet
@@ -596,6 +667,16 @@ end
 -- Forgets the next ones, all of them in one go: as many as the build still has room for, minus those whose new choice is on its way already. Returns how many.
 function Swap.Fill()
   local fight = UnitAffectingCombat("player") and true or false
+
+  -- what has been protected since the round began stays
+  for index = #run.spare, 1, -1 do
+    local id = run.spare[index].id
+
+    if BN.Guard.Why(Echoes.Group(id), Echoes.Quality(id)) then
+      table.remove(run.spare, index)
+    end
+  end
+
   local most, coming = fight and FEW or MANY, run.owed + Queued()
   local count = min(most - coming, #run.spare, run.room - coming, Swap.Left() - Queued(), run.most and run.most - run.used - Queued() or most)
 
@@ -626,6 +707,18 @@ function Swap.Fill()
   return count
 end
 
+-- Why nothing happens right now, in a few words, or nil: for the window of whoever has begun it
+function Swap.Waits()
+  if not run or run.asked or run.chosen then
+    return
+  end
+
+  local now = BN.SoonNow()
+  local ok, why = Quiet()
+
+  return not ok and why or now and now.key == "swap" and BN.SoonAsks() and "waits for your click on the pointer" or nil
+end
+
 -- Is what the last pick has brought in the server's list by now? That list is a new one each time.
 local function Come()
   local since = GetTime() - run.calm
@@ -649,8 +742,8 @@ local function Work()
   Send()
 
   if Echoes.Choice() or BN.Part("Perks", "pendingSelectSpellId") then
-    -- Echoes.lua looks after the choice
-    run.chosen, run.asked, run.calm = true, nil, GetTime()
+    -- Echoes.lua looks after the choice. One that was there before the first orb went out is none of ours: nothing has gone away for it. (A player's report, January 1, 2027: the lasso stood at 0 orbs for good.)
+    run.chosen, run.asked, run.calm = run.last ~= nil or not run.hunt and run.used > 0, nil, GetTime()
     return
   elseif run.only and run.chosen then
     return Finish()
@@ -661,12 +754,15 @@ local function Work()
       -- nothing has come of it during a fight, so it goes on after that
       peace = true
       BN.Say("The server doesn't take orbs during a fight, so I go on after it.")
-      run.used, run.owed, run.spare, run.queue, run.asked = max(0, run.used - (run.batch or 1)), nil, nil, nil, nil
+      Undo()
+      run.used, run.owed, run.spare, run.queue, run.asked, run.last = max(0, run.used - (run.batch or 1)), nil, nil, nil, nil, nil
     elseif run.spare then
       -- maybe it doesn't like something in the list: then one after the other
+      Undo()
       run.used, run.owed, run.spare, run.queue, run.asked, run.single = max(0, run.used - run.batch), nil, nil, nil, nil, true
     else
       stuck[run.going.id] = true
+      Undo()
       Finish(format("The server hasn't answered when I wanted to forget %s, so I've stopped.", run.going.name))
     end
 
@@ -791,7 +887,7 @@ local function Offer()
   if agreed and BN.opt.strip then
     if not BN.HasSoon("swap") then
       BN.Soon({ key = "swap", click = true, lazy = PATIENT, text = format("Swap %s?", BN.Plural(Count(build), "Echo", "Echoes")), why = format("not in your build, for up to %s",
-        BN.Plural(Swap.Left(), "orb")), more = Names(names, 6) .. ".", run = Yes, stop = No })
+        BN.Plural(Swap.Left(), "orb")), more = BN.Guard.Before(Swap.Going(build, Swap.Left()), true), run = Yes, stop = No })
     end
 
     return
@@ -800,9 +896,9 @@ local function Offer()
   end
 
   asking, BN.db.askedSwap = true, true
-  BN.UI.Ask({ "orbs", "Use your Orbs of Lost Memories?", offer = true }, BN.Speak("You have %s, and %s not in your build %s: %s.\n\nI can forget them, as many at once as your build has room for, and take what it wants out of "
+  BN.Guard.Ask({ "orbs", "Use your Orbs of Lost Memories?", offer = true }, function() return BN.Speak("You have %s, and %s not in your build %s: %s.\n\nI can forget them, as many at once as your build has room for, and take what it wants out of "
     .. "three new ones for each. Every new choice costs one orb, so that's up to %d. What's forgotten is gone for good.\n\nNo orb is spent without your Yes.", BN.Tongue(BN.Plural(Swap.Left(), "orb")),
-    BN.Tongue(BN.Plural(Count(build), "Echo that's", "Echoes that are")), build.name, BN.Tongue(Names(names, 6)), Swap.Left()) .. Swap.Pace(), "Yes, use my orbs", Yes, "Not now", nil, No)
+    BN.Tongue(BN.Plural(Count(build), "Echo that's", "Echoes that are")), build.name, BN.Tongue(Names(names, 6)), Swap.Left()) .. Swap.Pace() end, function() return Swap.Going(build, Swap.Left()) end, "Yes, use my orbs", Yes, "Not now", nil, No, true, true)
 end
 
 -- What the pointer says meanwhile

@@ -137,15 +137,15 @@ local READ = {
       BN.Changed()
     end
   end,
-  -- "The Deadmines|0|0|0|0|3|0|0|Rhahk'Zor~1~0;Cookie~1~0;Edwin VanCleef~0~0": the fourth is 1 when all are dead, and every boss has a 1 when it's
+  -- "The Deadmines|0|0|0|0|3|0|0|Rhahk'Zor~1~0;Cookie~1~0;Edwin VanCleef~0~0": the second is 1 in a raid, the fourth when all are dead, and every boss has a 1 when it's
   -- dead, and one more when this week's loot of him is yours. In between is what it pays when all are dead: shards, orbs, a cache. Nothing at all: you're not in a dungeon.
   ["1293"] = function(text)
-    local place, cleared, shards, orbs, cache, list = match(text, "^([^|]*)|[^|]*|[^|]*|([^|]*)|([^|]*)|([^|]*)|([^|]*)|[^|]*|(.*)$")
+    local place, raid, cleared, shards, orbs, cache, list = match(text, "^([^|]*)|([^|]*)|[^|]*|([^|]*)|([^|]*)|([^|]*)|([^|]*)|[^|]*|(.*)$")
 
     bosses = nil
 
     for name, dead, looted in gmatch(list or "", "([^~;]+)~(%d)~?(%d?)") do
-      bosses = bosses or { place = place, cleared = cleared == "1", shards = tonumber(shards), orbs = tonumber(orbs), cache = tonumber(cache) }
+      bosses = bosses or { place = place, raid = raid == "1", cleared = cleared == "1", shards = tonumber(shards), orbs = tonumber(orbs), cache = tonumber(cache) }
       bosses[#bosses + 1] = { name = match(name, "^%s*(.-)%s*$"), dead = dead == "1", looted = looted == "1" }
     end
 
@@ -371,9 +371,9 @@ function BN.RaidQueue()
   return raiding
 end
 
--- what the first run with the finder still brings at level 80: ten times the orbs today, and a cache this week. Both false when it isn't known.
+-- what the first run with the finder still brings at level 80: ten times the orbs today, and a cache this week, and whether it's known at all.
 function BN.FinderBonus()
-  return bonus ~= nil and bonus.day, bonus ~= nil and bonus.week
+  return bonus ~= nil and bonus.day, bonus ~= nil and bonus.week, bonus ~= nil
 end
 
 -- The other addon that many players have can do some of this by itself, too: its folder, whether it does that right now, and its own way to switch
@@ -390,8 +390,62 @@ local RIVALS = {
   tree = { BN.OTHER .. "-SkilltreeAutoload", function() return _G.SkillTreeAutoLoad.Data.IsAutoAdd() end, function() _G.SkillTreeAutoLoad.Data.SetAutoAdd(false) end },
 }
 
+-- Other addons that pick Echoes, with their own folder. on = does it do that right now? nil when it doesn't say. where = where its switch is. Nothing in them is ever changed from here.
+local PICKERS = {
+  { name = "Nexus", on = function()
+    local auto = _G.Nexus.AutomationRuntime
+
+    -- an older one keeps it to itself
+    if type(auto) ~= "table" or type(auto.AutoEnabled) ~= "function" then
+      return nil
+    end
+
+    return auto.AutoEnabled() and true or false
+  end, where = "/nexus auto switches it off there." },
+  { name = "EchoPicker", on = function() return nil end, where = "Its switch is in its own window." },
+}
+
+-- What you've said about one that doesn't tell: "mine" = it only watches there, "theirs" = it takes them, and this addon doesn't
+local function Said()
+  return BN.Under(BN.me, "pickers")
+end
+
+local told = {}                         -- its name -> true: you've said that it's this addon's job, and it only has to be switched off over there. No need to ask again.
+
+-- the one that picks Echoes by itself, as far as anybody can know: its entry, and true as the second one when that's only a question yet
+local function Picking()
+  for _, one in ipairs(PICKERS) do
+    if IsAddOnLoaded(one.name) then
+      local ok, on = pcall(one.on)
+
+      if not ok then
+        on = nil
+      end
+
+      if on or on == nil and Said()[one.name] ~= "mine" then
+        return one, on == nil and Said()[one.name] == nil
+      end
+    end
+  end
+end
+
+-- you want this addon to take them again, so it asks once more about the others
+function BN.PickAgain()
+  for _, one in ipairs(PICKERS) do
+    told[one.name] = nil
+
+    if Said()[one.name] == "theirs" then
+      Said()[one.name] = nil
+    end
+  end
+end
+
 -- does it do the same by itself right now? It can be switched on and off while the game runs, so this looks every time.
 function BN.Rival(what)
+  if what == "echoes" and Picking() then
+    return true
+  end
+
   if type(_G[BN.OTHER]) ~= "table" or not IsAddOnLoaded(RIVALS[what][1]) then
     return false
   end
@@ -401,11 +455,76 @@ function BN.Rival(what)
   return ok and on and true or false
 end
 
+-- why no orbs go as long as another one picks
+function BN.RivalWhy()
+  local one, open = Picking()
+
+  if not one then
+    return "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
+  elseif open then
+    return BN.Speak("%s is on, too, and it doesn't say whether it picks by itself. Answer the pointer's question first: who takes your Echoes?", one.name)
+  end
+
+  return BN.Speak("%s takes your Echoes, and two at once would use up each other's orbs.", one.name) .. " " .. BN.Tongue(Said()[one.name] == "theirs" and "To change that, click \"Takes them\" in the Echo picker, /bull picker." or one.where)
+end
+
+-- is there one that only you can say something about?
+function BN.RivalOpen()
+  return select(2, Picking()) or false
+end
+
+-- The question who picks. It never comes in a fight, and until there's an answer this addon only says which card is best. off = what "the other one" does here.
+local function Who(one, open, off)
+  return { title = "Who takes your Echoes?", line = BN.Speak("%s is on, too, and one is enough.", one.name), sign = "Head", button = { "Bull Necessities", function()
+    if open then
+      Said()[one.name] = "mine"
+    end
+
+    told[one.name] = true
+    BN.Say(open and BN.Speak("Alright, I do it. Make sure that %s doesn't pick by itself.", one.name) .. " " .. BN.Tongue(one.where) or BN.Speak("I begin as soon as %s has stopped.", one.name) .. " " .. BN.Tongue(one.where))
+    BN.Changed()
+  end, "Nothing is changed in the other addon. The chat says where its switch is." }, other = { one.name, function()
+    if open then
+      Said()[one.name] = "theirs"
+    end
+
+    off()
+    BN.Changed()
+  end, "It goes on, and I don't take any. I still say which card is best." } }
+end
+
+-- The same question in the middle of the screen, for whoever has hidden the pointer. True when it's one of these addons and the question is there.
+function BN.RivalAsk(off)
+  local one, open = Picking()
+  local view = one and BN.RivalView("echoes", nil, off)
+
+  if view then
+    BN.UI.Ask({ false, view.title }, view.line .. " " .. BN.Tongue(view.button[3]), view.button[1], view.button[2], view.other[1], false, view.other[2])
+  end
+
+  return view ~= nil
+end
+
+-- is it one of those?
+function BN.RivalPicks()
+  return Picking() ~= nil
+end
+
 -- Two at once would use up each other's rerolls and ashes. So as long as both are on the pointer asks which one stays, and this addon waits.
 -- does: "takes Echoes", off = what "Leave it on" does here
 function BN.RivalView(what, does, off)
   if not BN.Rival(what) then
     return nil
+  end
+
+  local one, open
+
+  if what == "echoes" then
+    one, open = Picking()
+  end
+
+  if one then
+    return not UnitAffectingCombat("player") and (open or Said()[one.name] ~= "theirs") and not told[one.name] and Who(one, open, off) or nil
   end
 
   return { title = format("Another addon %s, too", does), line = "two at once get in each other's way", sign = "Head", button = { "Switch it off", function()

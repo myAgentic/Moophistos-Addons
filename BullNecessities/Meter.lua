@@ -17,6 +17,7 @@ local concat, find, format, gsub, lower, sub = table.concat, string.find, string
 
 local MINE, GROUP, PLAYER = 1, 7, 0x400 -- of the flags that the game gives to everybody in its lines: yours, one of the group (you, party, raid), and a player
 local FRIEND = 0x10
+local THEIRS = 0x500                    -- a player, or something that belongs to one
 local KEPT, GREAT = 14, 14              -- so many fights stay, and so many against bosses
 local IDLE = 3                          -- seconds without a blow until a fight is over, when nobody is fighting any more
 local LEAST = 8                         -- a shorter one is only in the sum, unless it was a boss
@@ -27,6 +28,7 @@ local MELEE, SHOT = 6603, 75
 local MUTE, EMPTIES = 1.5, 5            -- so many seconds may the lines be missing although somebody loses health, and from one emptying of their list to the next one
 local REACH = 200                       -- so many yards away the game should still tell what happens, as far as it lets us
 local PREFIX, TELLS = "BULLM", 2        -- what you've done yourself, for the others in your group: every so many seconds
+local PAUSE = 3                         -- a longer gap between two blows of yours isn't fighting
 local SOME = 0.03                       -- a smaller part of somebody's sum than this that nobody has seen here isn't worth a line
 
 local Meter = { fights = {}, KINDS = { "own", "echo", "affix", "pet", "other" }, TIMES = { 30, 60, 180, 300 } }
@@ -150,7 +152,9 @@ local function Place()
 end
 
 local function Fight()
-  return { at = time(), started = Time(), last = Time(), torment = Torment(), zone = Place(), inside = IsInInstance() and true or nil, people = {}, foes = {} }
+  local raid = GetNumRaidMembers() or 0
+
+  return { at = time(), started = Time(), last = Time(), torment = Torment(), zone = Place(), inside = IsInInstance() and true or nil, count = raid > 0 and raid or (GetNumPartyMembers() or 0) + 1, people = {}, foes = {} }
 end
 
 local function Of(fight, guid, name)
@@ -185,6 +189,19 @@ local function Put(book, name, id, amount, critical, over)
   end
 end
 
+-- For the fight log, see Logs.lua: whom you've hit yourself, and how long you've been at it. A fight with a player doesn't go in there.
+local function Mine(person, name, flags, amount)
+  local foes = person.foes or {}
+
+  person.active = (person.active or 0) + min(PAUSE, Time() - (person.hitAt or Time()))
+  person.foes, person.hitAt = foes, Time()
+  foes[name or "?"] = (foes[name or "?"] or 0) + amount
+
+  if band(flags, THEIRS) ~= 0 then
+    now.players = true
+  end
+end
+
 local function Book(person, pet)
   if not pet then
     return person.skills
@@ -215,6 +232,10 @@ local function Blow(source, sourceName, sourceFlags, dest, destName, destFlags, 
       Count(person, "damage", real)
       Put(Book(person, pet), name, id, real, critical)
 
+      if guid == UnitGUID("player") then
+        Mine(person, destName, destFlags, real)
+      end
+
       if test and test.state ~= "done" and guid == test.person.guid then
         if test.state == "ready" then
           test.state, test.started, test.at, test.torment = "runs", Time(), time(), Torment()
@@ -225,6 +246,7 @@ local function Blow(source, sourceName, sourceFlags, dest, destName, destFlags, 
         if test.last - test.started <= test.seconds then
           test.person.damage = test.person.damage + real
           test.foes[destName or "?"] = (test.foes[destName or "?"] or 0) + real
+          test.players = test.players or band(destFlags, THEIRS) ~= 0
           Put(Book(test.person, pet), name, id, real, critical)
         end
       end
@@ -315,6 +337,9 @@ local EVENTS = {
 
       Count(person, "deaths", 1)
       sum = sum + 1
+    elseif now and band(destFlags, THEIRS) == 0 then
+      now.gone = now.gone or {}
+      now.gone[destName or "?"] = true
     end
   end,
 }
@@ -442,6 +467,7 @@ local function Close()
 
   Meter.latest = fight
   sum = sum + 1
+  BN.Safe(BN.Logs.Fight, fight)
 
   -- a new beginning for those: the pets of your group are found again with the next blow
   if owned > ENOUGH then
@@ -944,6 +970,8 @@ local function Foreign()
   return list
 end
 
+Meter.Foreign = Foreign
+
 function Meter.Test()
   return test
 end
@@ -1008,6 +1036,12 @@ local function Finish()
   end
 
   sum = sum + 1
+
+  if now then
+    now.tested = true
+  end
+
+  BN.Safe(BN.Logs.Test, one)
   PlaySound("ReadyCheck")
   BN.Changed()
 end
@@ -1252,6 +1286,7 @@ BN.Start(function()
     end
 
     Bosses()
+    BN.Safe(BN.Logs.Look, now, test and test.state == "runs" and test or nil)
     Stuck()
     TellMine()
 

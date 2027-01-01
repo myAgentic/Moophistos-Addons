@@ -18,11 +18,11 @@ local BUBBLE, READ, STAY = 156, 120, 4.5        -- how wide what somebody says c
 local ARRIVE = 0.35                     -- seconds until a game opens when you've come to its table
 
 -- what stands on the floor -> the place that a click on it leads to
-local LEADS = { roulette = "roulette", blackjack = "blackjack", poker = "poker", slots = "slots", bar = "bar", stool = "bar", closet = "shop", mirror = "wardrobe", podium = "podium", desk = "desk", jukebox = "jukebox", portal = "portal" }
+local LEADS = { roulette = "roulette", blackjack = "blackjack", craps = "craps", poker = "poker", slots = "slots", bar = "bar", stool = "bar", closet = "shop", mirror = "wardrobe", podium = "podium", desk = "desk", jukebox = "jukebox", portal = "portal" }
 -- the place -> the tab that opens there
-local OPENS = { roulette = "roulette", blackjack = "blackjack", poker = "poker", slots = "slots", shop = "shop", wardrobe = "wardrobe", podium = "riches", desk = "tab" }
+local OPENS = { roulette = "roulette", blackjack = "blackjack", craps = "craps", poker = "poker", slots = "slots", shop = "shop", wardrobe = "wardrobe", podium = "riches", desk = "tab" }
 local SIGNS = {
-  roulette = { "Roulette", "A click walks you to the table and opens it." }, blackjack = { "Blackjack", "A click walks you to the table and opens it." }, poker = { "Poker", "A click walks you to the table and opens it." },
+  roulette = { "Roulette", "A click walks you to the table and opens it." }, blackjack = { "Blackjack", "A click walks you to the table and opens it." }, craps = { "Craps", "A click walks you to the table and opens it." }, poker = { "Poker", "A click walks you to the table and opens it." },
   slots = { "Slots", "A click walks you to this one and opens it." }, bar = { "Moo Bar", "Milk, fresh from the owner. On the house." }, shop = { "Moodiste's shop", "Hats, capes, necklaces and little pets for cowpies. Trying on costs nothing." }, wardrobe = { "Wardrobe", "Who do you want to be, and what do you wear?" },
   podium = { "The best three", "Who has won the most at the tables, all losses taken off. A click shows the whole list." },
   desk = { "Moophisto's desk", "Ask him for cowpies, pay back what you owe, and see who owes the most." }, jukebox = { "Jukebox", "Music on, or off again." }, portal = { "To the dungeons", "Closes the Cowsino. Moovelong goes on by itself, and without it the dungeon finder opens." },
@@ -33,6 +33,8 @@ local KEEPERS = {
   { "roulette", "Clover", { race = "Draenei", skin = 1, hair = "Bun", tone = 5, hat = "Dealer's visor", top = "Waistcoat", legs = "Suit trousers" }, "Place your bets!", "The wheel is hungry." },
   { "blackjack", "Buttercup", { race = "Goblin", skin = 1, hair = 0, hat = "Dealer's visor", top = "Tuxedo", legs = "Suit trousers" }, "Twenty-one or bust!", "The house always stands at 17." },
   { "poker", "Sirloin", { race = "Undead", skin = 1, hair = 0, hat = "Top hat", top = "Waistcoat", legs = "Suit trousers" }, "Shuffle up and deal!", "Take a seat, if you dare." },
+  -- he throws the dice himself
+  { "craps", "Moophisto", { race = "Tauren", skin = 4, hat = "Dealer's visor", top = "Cow tabard", neck = "Gold chain" }, "Come on, seven!", "These dice are honest. I raised them myself." },
   { "bar", "Buttermilk", { race = "Pandaren", skin = 1, hat = "Chef hat", top = "Dungarees" }, "Fresh milk!", "Shaken, not churned." },
   { "shop", "Moodiste", { race = "Gnome", skin = 1, hair = "Pigtails", tone = 8, face = "Round glasses", top = "Winter sweater", legs = "Kilt" }, "Darling, that hide needs a hat!", "Horns are in this year." },
   { "desk", "Moolah", { race = "Tauren", skin = 6, hat = "Dealer's visor", top = "Cow tabard" }, "Moophisto never forgets a debt.", "Out of cowpies? Fill in this form." },
@@ -380,7 +382,7 @@ local function Stroll(one, now)
     Emote.Do(one.doll, ({ "dance", "rage", "laugh", "cry", "flex", "cheer", "sleep", "moo" })[random(8)])
     return
   elseif dice < 0.45 then
-    local place = ({ "roulette", "blackjack", "slots", "bar", "bar", "shop", "podium" })[random(7)]
+    local place = ({ "roulette", "blackjack", "craps", "slots", "bar", "bar", "shop", "podium" })[random(8)]
     local number, spot = Floor.Spot(place, Taken, random() * Floor.WIDE, random() * Floor.DEEP)
 
     one.walker:Go(spot[1], spot[2], spot[3])
@@ -401,7 +403,8 @@ function Casino.House(place)
   for _, one in ipairs(people) do
     if one.kind == "cow" and one.walker.place == place and not one.walker:Moves() then
       table.insert(at, 1, { name = one.name, letters = one.letters })
-    elseif one.kind == "keeper" and one.place == place then
+    -- when the real Moophisto sits at his own table he isn't in the row twice
+    elseif one.kind == "keeper" and one.place == place and one.name ~= BN.name and not Guests.Get(one.name) then
       at[#at + 1] = { name = one.name, letters = one.letters }
     end
   end

@@ -79,6 +79,8 @@ function TP.ShoutLine(kind, one)
     return #line + #END <= BYTES and line .. END or line
   elseif TP.AboutShop(one) and not TP.IsExact(one) then
     return nil, "That's about things from the shop, and for those Ebonhold's rules want the exact price in public. Put one in first."
+  elseif kind == "service" and one.run and one.run.look then
+    return nil, "A request for a run only goes on the list."
   elseif kind == "service" then
     text = (match(lower(one.text), "^wt[sb]%A") and "" or "WTS ") .. one.text
     more = one.dp and format("paid with things from Ebonhold's shop worth exactly %s DP%s", TP.Number(one.dp), one.each and " a slot" or "") or one.gold > 0 and Gold(one.gold) ..

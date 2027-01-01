@@ -1147,6 +1147,7 @@ end
 
 local function Follow()
   local build, mine = Shown()
+  local came = build and not mine and build.macros
 
   if build and not mine then
     build = BN.AddBuild(BN.Copy(build))
@@ -1166,11 +1167,13 @@ local function Follow()
     BN.me.steps.talents, BN.me.steps.move = nil, nil
     SayFollowing()
   end
+
+  if came then
+    BN.Macros.Came(build)
+  end
 end
 
-local function ShareIt()
-  local build = Shown()
-
+local function ShareCode(build)
   local ways = { { "Everything", format("All of it, for players with Bull Necessities by Moophisto. Copy it with Ctrl+C, it works at any time. Or share it here: every %s with this addon sees it under "
     .. "Others, as long as you're online.", BN.CLASSES[build.class]), BN.BuildCode(build) } }
 
@@ -1207,6 +1210,12 @@ local function ShareIt()
         end)
       end
     end, #ways > 1 and ways or nil, build.shared and "quiet" or "main")
+end
+
+local function ShareIt()
+  local build = Shown()
+
+  BN.Macros.Before(build, function() ShareCode(build) end)
 end
 
 local function Rename()
@@ -1248,6 +1257,11 @@ local function BuildCard(frame)
 
   part.card = card
   part.name = UI.Line(card, "GameFontNormalLarge", 12, -9, 316)
+  part.macros = UI.Button(card, "", 252, -10, 80, function() BN.Macros.Toggle((Shown())) end, "quiet", 18)
+  UI.Tip(part.macros, "Macros", function()
+    return part.macros.own and "Macros on your action bars that use nothing but skills of your class go along when you share this build. It asks first, and here you can look at them and leave some out." or
+      "The macros that come with this build. You read each one first, and only the ones you click become yours."
+  end)
   part.follow = UI.Button(card, "", 340, -8, 100, Follow, "main", 22)
   UI.Tip(part.follow, function() return preview and "Save and follow" or "Follow this build" end, function()
     return preview and "Puts it into your own list, where you can change it, and goes by it." or Shown() == BN.Build() and
@@ -1268,8 +1282,14 @@ local function BuildCard(frame)
     local build, mine = Shown()
     local setup = not mine and rated and rated.setup or nil
 
-    if build then
+    local function Put()
       BN.Links.Put(BN.Links.Text(build, setup, mine and BN.name or build.by))
+    end
+
+    if build and mine then
+      BN.Macros.Before(build, Put)
+    elseif build then
+      Put()
     end
   end, "quiet", 18)
   UI.Tip(part.link, "Link in chat", "Puts a short link to this build into the line that you're writing, for any chat. Whoever has this addon clicks on it and gets the whole build. The six letters at its end alone are enough, too: under \"Paste a build\".")
@@ -1347,21 +1367,21 @@ local function SwapAll()
   elseif why then
     BN.Say(why)
   else
-    UI.Ask("Swap them all?", BN.Speak("I forget what isn't in your build, the poorest first and many at once, and take what your build wants out of each new choice. That goes on until your build is complete or %s "
+    BN.Guard.Ask({ "Swap them all?", "Swap them all?" }, function() return BN.Speak("I forget what isn't in your build, the poorest first and many at once, and take what your build wants out of each new choice. That goes on until your build is complete or %s "
       .. "are spent. What's forgotten is gone for good.%s", BN.Tongue(BN.Plural(BN.Swap.Left(), "orb")), UnitLevel("player") < BN.Swap.TOP and BN.Speak("\n\nYou're level %d. Up to level %d every level "
-      .. "brings a new choice for nothing, so most players keep their orbs until then.", UnitLevel("player"), BN.Swap.TOP) or "") .. BN.Swap.Pace(), "Swap them all", function()
+      .. "brings a new choice for nothing, so most players keep their orbs until then.", UnitLevel("player"), BN.Swap.TOP) or "") .. BN.Swap.Pace() end, function() return BN.Swap.Going(Shown(), BN.Swap.Left()) end, "Swap them all", function()
         FollowIt()
         BN.Swap.Start()
-      end, "Not now")
+      end, "Not now", nil, nil, true, true)
   end
 end
 
 local function SwapOne(item)
-  UI.Ask("Forget one stack?", format("One Orb of Lost Memories takes one %s stack of %s away. Of the new choice of three I take the best one for your build.", lower(BN.QUALITY[item.quality]
-    or ""), item.name), "Swap it for an orb", function()
+  BN.Guard.Ask({ "Forget one stack?", "Forget one stack?" }, function() return format("One Orb of Lost Memories takes one %s stack of %s away. Of the new choice of three I take the best one for your build.", lower(BN.QUALITY[item.quality]
+    or ""), item.name) end, function() return { { id = item.id, hand = true } } end, "Swap it for an orb", function()
       FollowIt()
       BN.Swap.Start(item.id)
-    end, "Keep it")
+    end, "Keep it", nil, nil, false, false, true)
 end
 
 local function SwapPart(box)
@@ -1377,9 +1397,7 @@ local function SwapPart(box)
   end)
   frame.auto = UI.Tick(frame, "Ask me at level 80", 12, -36, 170, function(on) BN.Swap.Switch(on) end)
   UI.Tip(frame.auto, "Ask me at level 80", "When you have three orbs or more and your build misses something, it asks whether to use them. It waits for the end of a fight or a dungeon, and no orb is spent without your Yes.")
-  frame.ask = UI.Line(frame, "GameFontHighlightSmall", 252, -39, 136, "RIGHT")
-  frame.ask:SetText("Orbs that stay")
-  frame.stay = UI.Input(frame, 394, -35, 48, 4, "0", function(text) BN.opt.orbkeep = tonumber(match(text, "%d+")) or 0 end)
+  frame.stay = BN.Guard.Stay(frame, 252, -39, 136)
   frame.list = UI.List(frame, 1, -60, MAIN - 2, 6, HIGH, function(row)
     row.icon = UI.Icon(row, 6, -3, 16)
     row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 270)
@@ -1395,7 +1413,7 @@ local function SwapPart(box)
     UI.Show(row.keep, item.id)
     UI.Show(row.swap, item.id)
     row.keep:Look(item.kept and "on" or "quiet")
-    row.swap:Usable(not item.kept and not BN.Swap.On() and Echoes.Orbs() > 0)
+    row.swap:Usable(not item.kept and not BN.Swap.On() and BN.Swap.Left() > 0)
   end)
 end
 
@@ -1750,12 +1768,23 @@ end
 
 -- Swap: what isn't in the build, and the last choices
 local function SwapItems(others)
-  local list = {}
+  local list, seen = {}, {}
 
   for _, one in ipairs(others) do
+    seen[one.group] = true
     list[#list + 1] = { id = one.id, spell = one.id, group = one.group, kept = one.kept, quality = one.quality, name = one.name, icon = one.echo and one.echo.icon,
       text = Echoes.Color(one.name, one.quality) .. (one.count > 1 and " x" .. one.count or "") .. UI.GREY .. "   " .. BN.Tongue(one.kept and "stays" or one.room
       and "in the way of a better one" or "not on your list") .. "|r" }
+  end
+
+  -- "Keep" works for the Echoes of the build, too, see Guard.lua. Here it can be taken back.
+  for group, have in pairs(Echoes.Mine()) do
+    if BN.Guard.Kept(group) and not seen[group] then
+      local id, echo = next(have.ids), Echoes.Echo(group)
+      local name = echo and echo.name or GetSpellInfo(id) or "?"
+
+      list[#list + 1] = { id = id, spell = id, group = group, kept = true, quality = Echoes.Quality(id), name = name, icon = echo and echo.icon, text = Echoes.Color(name, Echoes.Quality(id)) .. UI.GREY .. "   " .. BN.Tongue("stays") .. "|r" }
+    end
   end
 
   for index, pick in ipairs(BN.Under(BN.me, "picks")) do
@@ -1793,10 +1822,6 @@ local function DrawSwap(build, others)
   part.swap.all:Look(run and "quiet" or "main")
   part.swap.all:Usable(run or Better(build) or not BN.Swap.Idle(build))
   part.swap.auto:Set(BN.opt.swap)
-
-  if not part.swap.stay:HasFocus() then
-    part.swap.stay:Write(BN.opt.orbkeep > 0 and tostring(BN.opt.orbkeep) or "")
-  end
 
   part.swap.list:Set(SwapItems(others), "")
 end
@@ -1851,6 +1876,15 @@ local function Card(build, mine)
     part.follow:Words(on and "Following" or "Follow")
     part.follow:Usable(own)
   end
+
+  local macros = build.macros and #build.macros or 0
+
+  local has = macros > 0 or mine and BN.Macros.Has(build)
+
+  part.macros.own = mine and own and (not build.by or build.by == "" or build.by == BN.name)
+  UI.Show(part.macros, has)
+  part.macros:Words(macros > 0 and BN.Speak("Macros (%d)", macros) or "Macros")
+  part.name:SetWidth(has and 234 or 316)
 
   Rated(build)
   part.edit:Words(editing and "Done" or "Edit")

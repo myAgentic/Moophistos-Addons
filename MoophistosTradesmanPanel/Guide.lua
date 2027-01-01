@@ -88,7 +88,8 @@ local CARDS = {
   { "Player market", "INV_Misc_GroupLooking", "Rare tomes and other valuable things straight from player to player, without the auction house and its fee.\n\n|cffffd100WTB|r is what somebody wants, "
     .. "|cffffd100WTS|r is what somebody sells. When a post fits you, because you have the thing or because it's on your wishlist, the chat tells you.\n\n|cffffd100I want|r asks everybody "
     .. "for it. A lasso for a tome offers that, too. |cffffd100My V affixes|r puts all affixes that you know at rank V up for sale, with one click.", "peers", "peers" },
-  { "Services", "INV_Misc_GroupLooking", "Players offer runs, Torment unlocks and crafting for gold here. You can have three posts of your own, "
+  { "Services", "INV_Misc_GroupLooking", "Players offer runs, Torment unlocks and crafting for gold here. |cffffd100Ask for a slot|r sends your request to the host of a run, and after a yes you're in the group. "
+    .. "|cffffd100I'm looking|r puts up what you want yourself. You can have three posts of your own, "
     .. "with all of your characters or with just one, and they stay for three days after you've logged off. Who's offline is gray, and you can leave them a message.\n\nNobody checks whether a player keeps their word, so agree on when you pay.", "services", "service" },
 }
 

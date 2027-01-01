@@ -10,7 +10,7 @@ local format, gsub, lower, match = string.format, string.gsub, string.lower, str
 
 local WIDTH, HEIGHT = 832, 434
 local TORMENT = 90                     -- how wide the button with your Torment is
-local WALK, ALL = 80, 84                -- and the ones for the walkthroughs and for the overview
+local WALK, ALL, STOP = 80, 84, 54      -- and the ones for the walkthroughs, for the overview, and to stop what the module is doing
 local LEFT, TOP, SIDE = 166, 44, 14     -- where a page begins in the overview, and in a window of its own
 local FOLDED, BAR = 372, 42             -- its size when it's folded up
 local MENU, NEXT, LAST = 146, 29, 411   -- how wide the menu is, how far it is from one door to the next, and where the last one has to end: with more than thirteen they move closer together
@@ -235,6 +235,7 @@ local function Draw()
 
       window.footer:Refresh()
       window.wheel:Look(window.page == "settings" and "on" or "quiet")
+      window:Halts(BN.Halt.List(window.page)[1] ~= nil)
 
       page.broken = page.refresh and not BN.Safe(page.refresh) or false
 
@@ -936,6 +937,36 @@ function Make(key)
     UI.Tip(window.more, "All modules", "The overview: one window with a menu at the left that has everything. Its lowest line brings you back to single windows.")
   end
 
+  -- Only there while there's something to stop, see Switch.lua. In the overview Moophisto sits right next to the walkthrough, so the two share its place.
+  at = all and at or at - 6 - STOP
+  window.stop = UI.Button(body, "Stop", at, -9, all and WALK - 28 or STOP, function(self)
+    if GetTime() - (self.since or 0) >= 0.5 then
+      BN.Halt.Run(BN.Halt.List(window.page))
+    end
+  end, "danger", 22)
+  window.stop:Hide()
+
+  function window:Halts(on)
+    if all and on ~= (self.halts or false) then
+      self.walk:ClearAllPoints()
+      self.walk:SetPoint("TOPLEFT", at + (on and WALK - 22 or 0), -9)
+      self.walk:Wide(on and 22 or WALK, 22)
+      self.walk:Words(on and "?" or "Walkthrough")
+    end
+
+    -- it comes up where something else was, so a click that was meant for that one doesn't count
+    if on and not self.stop:IsShown() then
+      self.stop.since = GetTime()
+    end
+
+    self.halts = on
+    UI.Show(self.stop, on)
+  end
+
+  UI.Tip(window.stop, "Stop", function()
+    return BN.Speak("Stops: %s.", BN.Halt.Words(BN.Halt.List(window.page))) .. "\n\n" .. BN.Tongue("The module itself stays on. /bull stop ends everything at once, whatever it's from.")
+  end)
+
   -- how many use this, and how to reach Moophisto
   window.footer = MooHerd:Footer(body, "B")
   window.footer:SetPoint("TOPLEFT", body, "BOTTOMLEFT", window.left, 15)
@@ -1124,8 +1155,7 @@ function BN.LayoutButton()
     button:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
     button:SetScript("OnClick", function(_, which)
       if which == "RightButton" then
-        BN.opt.strip = not BN.opt.strip
-        BN.Changed()
+        BN.TogglePointer()
       else
         BN.Toggle()
       end
@@ -1178,6 +1208,9 @@ local HELP = {
   { "stop", "stops everything that it does for you" },
   { "where", "says where you are and where Moophisto points" },
   { "farm", "shows where to get cloth, ore, herbs and tomes. /bull farm silk looks for silk" },
+  { "path", "a profession from 1 to 450, one step at a time. /bull path cooking opens that one" },
+  { "book", "Moo's Herdbook: looks up Echoes, affixes, items, bosses, zones and creatures. /bull book onyxia looks for her" },
+  { "fish", "Moo's Fishing: one key throws out the line and reels in, and it counts what you catch" },
   { "frost", "leads you to Frostveil Gifts and Presents, or stops that" },
   { "portal", "leads you to the nearest open Demonic Portal, or stops that. /bull portal here stays in the zone that you're in, /bull portal icecrown only goes to that one" },
   { "map", "shows the map over the screen in dungeons and raids, or hides it. /bull map reset puts it back into the middle, /bull map look opens the small window with its sliders" },
@@ -1199,10 +1232,13 @@ local HELP = {
   { "pet", "calls one of the companions that you like" },
   { "timer", "shows or hides the timer for your ten dungeons an hour" },
   { "dalaran", "takes you to Dalaran with its waystone, like Ctrl-T" },
-  { "casino", "opens the Cowsino: roulette, blackjack, slots and poker for free cowpies" },
+  { "casino", "opens the Cowsino: roulette, blackjack, craps, slots and poker for free cowpies" },
   { "anvil", "opens the affix forge: put affixes on your gear, or learn them" },
   { "friends", "opens your friends and your guild, with what each of them plays" },
   { "moomog", "opens your looks: try them on, put them on, save outfits" },
+  { "boss", "Moo's Bossmods: what each boss does and when. /bull boss loken opens him, /bull boss move lets you drag the bars" },
+  { "pull", "counts down to a pull, for everybody in your group who has this addon. /bull pull 15 begins at 15, /bull pull 0 calls it off" },
+  { "afk", "switches the timer on or off that shows how long you've been away and when the game logs you out" },
   { "raids", "which raid bosses each of your characters has looted this week" },
   { "siege", "when the next battle for Wintergrasp begins, and who signs you up. /bull siege go lets Moophisto lead you there" },
   { "calc", "what any number of ranks in the skill tree costs, also in shards before a prestige. /bull calc 20 begins with 20 ranks" },
@@ -1248,6 +1284,11 @@ local HELP = {
   { "help", "shows how everything works, and this list" },
 }
 
+-- only hunters have a use for it
+if select(2, UnitClass("player")) == "HUNTER" then
+  table.insert(HELP, { "zoo", "Moo's Zoo: every beast that you can tame, and the way to it. /bull zoo worm opens that family" })
+end
+
 BN.HELP = HELP
 
 local COMMANDS = {
@@ -1285,6 +1326,16 @@ local COMMANDS = {
   mine = function() BN.OpenPage("echoes") end,
   moomog = function() BN.OpenPage("moomog") end,
   raids = function() BN.OpenPage("raids") end,
+  boss = function(rest)
+    if rest == "move" then
+      BN.BossBars.Move(not BN.BossBars.Moving())
+    else
+      BN.Fights.Find(rest)
+      BN.OpenPage("bossmods")
+    end
+  end,
+  pull = function(rest) BN.Fights.Pull(rest) end,
+  afk = function(rest) BN.Away.Command(rest) end,
   siege = function(rest)
     if rest == "go" then
       BN.Siege.Go()
@@ -1356,7 +1407,7 @@ local COMMANDS = {
     local off, lasting = {}, false
 
     if BN.Mode() then
-      off[#off + 1] = BN.Mode() == "routes" and "Moo's Routes" or BN.Mode() == "farm" and "Moo's Farm" or BN.Mode() == "frost" and "Frostveil Finder" or BN.Mode() == "portal" and "Moo's Portals" or BN.Mode() == "nodes" and "the nodes" or BN.Mode() == "lead" and "the way" or "Moovelong"
+      off[#off + 1] = BN.Halt.Mode()
     end
 
     if BN.Swap.On() then
@@ -1425,7 +1476,7 @@ local COMMANDS = {
     BN.Say(target and format("Target: %s, %d %d on map %d, %s.", BN.Where(target), target.x, target.y, target.map, BN.Far(target) and BN.Plural(BN.Round(BN.Far(target)), "yard")
       or "another continent") or "No target.")
   end,
-  show = function() BN.opt.strip = not BN.opt.strip end,
+  show = function() BN.TogglePointer() end,
   arrow = function() BN.SwapGuide() end,
   reset = function() BN.ResetPointer() end,
   tomes = function() BN.OpenPage("tomes") end,
@@ -1455,6 +1506,16 @@ local COMMANDS = {
   web = function() BN.OpenPage("web", "web") end,
   live = function() BN.OpenPage("web", "web") end,
   farm = function(rest) BN.OpenPage("farm", rest ~= "" and rest or nil) end,
+  path = function(rest) BN.Path.Command(rest) end,
+  zoo = function(rest)
+    if BN.Zoo then
+      BN.Zoo.Command(rest)
+    else
+      BN.Say("Moo's Zoo is only there for hunters.")
+    end
+  end,
+  book = function(rest) BN.OpenPage("herdbook", rest ~= "" and rest or nil) end,
+  fish = function() BN.OpenPage("fishing") end,
   frost = function()
     if BN.Frost.On() then
       BN.SetMode(nil)
@@ -1654,6 +1715,7 @@ function BN.NameKeys()
   _G["BINDING_NAME_CLICK BullNecessitiesDust:LeftButton"] = BN.Tongue("Disenchant the next thing")
   _G["BINDING_NAME_CLICK BullNecessitiesMill:LeftButton"] = BN.Tongue("Mill the next five herbs")
   _G["BINDING_NAME_CLICK BullNecessitiesProspect:LeftButton"] = BN.Tongue("Prospect the next five pieces of ore")
+  _G["BINDING_NAME_CLICK BullNecessitiesFish:LeftButton"] = BN.Tongue("Fishing: throw out the line, and reel in")
 end
 
 BN.NameKeys()
@@ -1664,7 +1726,7 @@ function BullNecessities_Key(what)
       if what == "window" then
         BN.Toggle()
       elseif what == "pointer" then
-        BN.opt.strip = not BN.opt.strip
+        BN.TogglePointer()
       elseif what == "next" then
         BN.SkipNow()
       elseif what == "yes" then

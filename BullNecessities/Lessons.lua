@@ -68,7 +68,7 @@ BN.LESSONS = {
   { "bank", 4, "Banks", "INV_Misc_Bag_10", "Besides your own bank there's a Warband Bank for all of your heroes together. It's unlocked once, for 1,000 gold, and it takes gold, too.",
     more = "What can't be sent by mail can't go in there.", tool = "panel" },
   { "job", 4, "Professions", "Trade_BlackSmithing", "You learn them from trainers in towns. What you make is worth gold, and the call board has contracts for it. Each of those also pays an Artisan Soul, and these buy a part of the skill tree of their own.",
-    more = "The steps Jack of All Trades in the skill tree let you learn more professions at the same time.", tool = "crafts" },
+    more = "The steps Jack of All Trades in the skill tree let you learn more professions at the same time.", tool = "crafts", see = { "path", nil, "Step by step" } },
   { "belt", 4, "Tools from the shop", "INV_Misc_Wrench_01", "Ebonhold's shop has tools like a mailbox, a bank or a vendor that open anywhere. They're in your Toolbelt. Nobody needs them to play well.",
     more = "The shop takes Donation Points. Some players sell those for gold.", tool = "belt", see = { "belt", nil, "The Toolbelt" } },
   { "trade", 4, "Trading with players", "INV_Misc_Coin_01", "Look at the trade window once more before you accept, because what's gone is gone. When somebody takes your things and doesn't do his part, write a ticket to the GMs.",

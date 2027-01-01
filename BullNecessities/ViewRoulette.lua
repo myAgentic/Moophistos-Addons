@@ -3,7 +3,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Casino, Roulette = BN.UI, BN.Casino, BN.Roulette
+local UI, Casino, Roulette, Tables = BN.UI, BN.Casino, BN.Roulette, BN.Tables
 local cos, floor, max, min, pi, sin = math.cos, math.floor, math.max, math.min, math.pi, math.sin
 local format, sub = string.format, string.sub
 
@@ -21,6 +21,12 @@ local pick = 2                          -- which of the five chips
 local angle = 0                         -- of the wheel
 local spin                              -- { at, number, back, sum, done, from, tick }
 local result                            -- { number, won, sum }
+local history = {}                      -- the last numbers of a table with others: { who = whose table, numbers }
+
+-- the table with others that you sit at, or nil when you play alone
+local function With()
+  return Tables.At("roulette")
+end
 
 -- the wheel and its ball, turned so and so far. The ball lies at an angle of its own.
 local function Turn(ball, far)
@@ -49,6 +55,17 @@ local function Slow(t)
 end
 
 local function End()
+  -- with others the table itself pays, see Tables.lua
+  if spin.round then
+    result = { number = spin.number, won = spin.back - spin.sum, back = spin.back, round = spin.round, looks = spin.looks }
+    spin = nil
+    table.insert(history, 1, result.number)
+    history[SHOWN + 1] = nil
+    BN.Changed()
+
+    return
+  end
+
   spin.done()
   result = { number = spin.number, won = spin.back - spin.sum, back = spin.back }
   spin = nil
@@ -89,6 +106,19 @@ local function Go()
 
   if number then
     result, spin = nil, { at = GetTime(), number = number, back = back, sum = sum, done = done, from = angle % (2 * pi) }
+  end
+end
+
+-- a round with others has its number
+local function Went(table)
+  if table.phase == "over" then
+    local pays = table.pays or {}
+
+    if history.who ~= table.who then
+      history = { who = table.who }
+    end
+
+    result, spin = nil, { at = table.overAt, number = table.state.number, back = pays.back or 0, sum = pays.stake or 0, round = table.round, looks = not table.me, from = angle % (2 * pi) }
   end
 end
 
@@ -149,6 +179,23 @@ local function Cell(field, x, y, wide, high, color, words)
   cell:SetScript("OnClick", function(_, which)
     if spin then
       return
+    elseif With() then
+      if which == "RightButton" then
+        if Tables.Take(field, part.chips:Worth()) then
+          Casino.Sound("igBackPackCoinCancel")
+        end
+      else
+        local put = Tables.Put(field, part.chips:Worth())
+
+        if put then
+          Casino.Sound("igBackPackCoinSelect")
+        elseif put == false then
+          BN.HeadLine(UI.EMBER .. BN.Tongue("You don't have that many cowpies.") .. "|r")
+        end
+      end
+
+      BN.Changed()
+      return
     end
 
     result = nil
@@ -169,7 +216,17 @@ local function Cell(field, x, y, wide, high, color, words)
     local pays = Roulette.FIELDS[field][1] - 1
 
     return format("%s  (%s)", BN.Tongue(Name(field)), BN.Speak("pays %d to 1", pays))
-  end, "Click: puts the cowpie there that you've picked. Right-click: takes one back.")
+  end, function()
+    local lines = { BN.Tongue("Click: puts the cowpie there that you've picked. Right-click: takes one back.") }
+
+    for _, one in ipairs(With() and Tables.Shown() or {}) do
+      if not one.me and one.bets[field] then
+        lines[#lines + 1] = format("%s: %s", one.name, BN.Number(one.bets[field]))
+      end
+    end
+
+    return table.concat(lines, "\n")
+  end)
   part.cells[field] = cell
 end
 
@@ -234,33 +291,67 @@ local function Build(frame)
   part.hint:SetText("Pick a cowpie, and click on the table")
   part.chips = UI.Chooser(frame, LEFT + 2, -230, 36, function() return pick end, function(index) pick = index end)
   part.sum = UI.Line(frame, "GameFontNormal", LEFT + 224, -241, 236)
-  part.go = UI.Button(frame, "Spin", LEFT, -281, 128, Go, "main", 32)
+  part.go = UI.Button(frame, "Spin", LEFT, -281, 128, function()
+    if With() then
+      Tables.Ready()
+    else
+      Go()
+    end
+  end, "main", 32)
   part.again = UI.Button(frame, "Same again", LEFT + 136, -281, 104, function()
-    if Roulette.Again(1) then
+    if With() then
+      Tables.Again()
+    elseif Roulette.Again(1) then
       Go()
     end
   end, "plain", 32)
   UI.Tip(part.again, "Same again", "The cowpies of the last spin once more, and the wheel turns right away.")
-  part.double = UI.Button(frame, "Double", LEFT + 246, -281, 84, function() Roulette.Again(2) end, "quiet", 32)
+  part.double = UI.Button(frame, "Double", LEFT + 246, -281, 84, function()
+    if With() then
+      Tables.Double()
+    else
+      Roulette.Again(2)
+    end
+  end, "quiet", 32)
   UI.Tip(part.double, "Double", "Twice as much on each field that has cowpies.")
-  part.clear = UI.Button(frame, "Clear", LEFT + 336, -281, 84, function() Roulette.Clear() end, "quiet", 32)
+  part.clear = UI.Button(frame, "Clear", LEFT + 336, -281, 84, function()
+    if With() then
+      Tables.Clear()
+    else
+      Roulette.Clear()
+    end
+  end, "quiet", 32)
   part.rules = UI.Label(frame, "GameFontHighlightSmall", LEFT, -326, 456)
   part.rules:SetTextColor(0.6, 0.55, 0.62)
-  part.rules:SetText("A number pays 35 to 1, a dozen or a column 2 to 1, and everything in the lowest row 1 to 1. When it's the zero, only the zero wins.")
   Turn(nil)
 end
 
 local function Refresh()
-  local sum = Roulette.Sum()
-  local bets = next(Roulette.bets) and Roulette.bets or (spin or result) and Roulette.Last() or {}
+  local with = With()
+
+  -- what's left of a round with others, or of one alone
+  if result and result.round ~= (with and with.round or nil) then
+    result = nil
+  end
+
+  if spin and spin.round and not with then
+    spin = nil
+  end
+
+  local own = with and (with.phase == "bets" and with.bets or with.me and with.list[with.me].bets or with.bets)
+  local sum = with and Tables.Sum(own) or Roulette.Sum()
+  local bets = own or next(Roulette.bets) and Roulette.bets or (spin or result) and Roulette.Last() or {}
+  local others = with and Tables.Others() or {}
 
   part.chips:Refresh()
+  part.rules:SetText(BN.Speak("The green zero pays %d to 1, every other number 35 to 1, a dozen or a column 2 to 1, and the lowest row 1 to 1. When it's the zero, only the zero wins.", Roulette.FIELDS.n0[1] - 1))
 
   for field, cell in pairs(part.cells) do
     local chips = bets[field]
     local wins = result and Roulette.FIELDS[field][2](result.number)
     local own = result and field == "n" .. result.number
 
+    Casino.Dots(cell, field, others)
     UI.Show(cell.pile, chips)
     -- the number below a chip would shine through it
     UI.Show(cell.label, not (chips and cell.small))
@@ -282,11 +373,11 @@ local function Refresh()
 
   part.box.back:SetTexture(unpack(COLORS[number and Roulette.Color(number) or "felt"]))
   BN.Verbatim(part.number, number and tostring(number) or "")
-  part.words:SetText(spin and "Nothing goes any more" or number and (number == 0 and "Zero: the house wins" or BN.Speak("The ball lies on %d", number)) or "Place your bets")
-  part.won:SetText(result and (result.back > 0 and BN.Speak("%s cowpies come back, %s", BN.Number(result.back), UI.Won(result.won)) or BN.Speak("%s cowpies", UI.Won(result.won))) or "")
+  part.words:SetText((spin or with and with.phase == "play") and "Nothing goes any more" or number and (number == 0 and (bets.n0 and "Zero: green wins!" or "Zero: the house wins") or BN.Speak("The ball lies on %d", number)) or "Place your bets")
+  part.won:SetText(result and not result.looks and (result.back > 0 and BN.Speak("%s cowpies come back, %s", BN.Number(result.back), UI.Won(result.won)) or BN.Speak("%s cowpies", UI.Won(result.won))) or "")
 
   for index, box in ipairs(part.shown) do
-    local one = Roulette.Shown()[index]
+    local one = (with and (history.who == with.who and history or {}) or Roulette.Shown())[index]
 
     UI.Show(box, one)
 
@@ -297,6 +388,18 @@ local function Refresh()
   end
 
   part.sum:SetText(sum > 0 and BN.Speak("On the table: %s", BN.Tongue(BN.Plural(sum, "cowpie"))) or "")
+
+  if with then
+    part.go:Words(with.ready and not with.closed and with.phase == "bets" and "Waiting..." or "Ready")
+    part.go:Usable(Tables.Bets() and sum > 0 and not with.ready)
+    part.again:Usable(Tables.CanAgain())
+    part.double:Usable(Tables.CanDouble())
+    part.clear:Usable(Tables.Bets() and sum > 0)
+
+    return
+  end
+
+  part.go:Words("Spin")
   part.go:Usable(sum > 0 and not spin)
   part.again:Usable(not spin and Roulette.CanAgain())
   part.double:Usable(not spin and sum > 0 and sum * 2 <= Casino.Chips())
@@ -304,6 +407,6 @@ local function Refresh()
 end
 
 Casino.Views = Casino.Views or {}
-Casino.Views.roulette = { build = Build, refresh = Refresh, busy = function() return spin ~= nil end, parts = function()
-  return { wheel = part.dish, table = part.cells.n0 and { part.cells.n0, part.cells.column1, part.cells.high }, chips = part.chips and part.chips.buttons, go = part.go }
+Casino.Views.roulette = { build = Build, refresh = Refresh, busy = function() return spin ~= nil end, alone = function() return spin ~= nil and not spin.round end, went = Went, parts = function()
+  return { wheel = part.dish, table = part.cells.n0 and { part.cells.n0, part.cells.column1, part.cells.high }, chips = part.chips and part.chips.buttons, go = part.go, cells = part.cells }
 end }

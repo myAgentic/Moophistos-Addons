@@ -16,7 +16,7 @@ local TIMER = {
 }
 
 local COWS = {
-  { "cowsino", "The Cowsino (off: only the timer stays)", "Roulette, blackjack, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.",
+  { "cowsino", "The Cowsino (off: only the timer stays)", "Roulette, blackjack, craps, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.",
     function(on) BN.Switch.Set("casino", on) end, function() return BN.Switch.On("casino") end },
   { "casinooffer", "Offer it when no dungeon is left this hour", "After the last of ten dungeons a small note asks whether you want to go there. Never in a dungeon or a fight." },
   { "casinosound", "Its sounds: cowpies, cards and the wheel" },

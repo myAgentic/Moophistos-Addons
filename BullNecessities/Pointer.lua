@@ -6,11 +6,12 @@ local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
 local atan2, ceil, floor, max, min = math.atan2, math.ceil, math.floor, math.max, math.min
-local find, format = string.find, string.format
+local find, format, gsub = string.find, string.format, string.gsub
 
 local WIDE, HIGH, SMALL, LOW = 300, 48, 230, 40
 local ROW, NOTE = 26, 14                -- what a row of buttons and a third line add to its height
 local FRESH = 0.5                       -- seconds until a button with a new word takes a click, so that a double click doesn't hit what comes after
+local CROSS = 18                        -- the red cross that stops and closes
 local STEP = 0.03                       -- seconds between two turns of the hand
 local CHEER = 2.6                       -- and how long the thumb stays up
 -- Big and small: where the point is that he turns around, his size as Figure.lua wants it, where the words begin, and how far he reaches to the left of the strip,
@@ -31,8 +32,9 @@ local since = 0
 local view                              -- what it shows
 local extra                             -- and what's on the small one next to it, while he leads you
 local mode
+local closed = {}                       -- what somebody has closed with the cross, until something is started or the pointer is called back
 
--- Modes: "routes", "level", "farm", "frost", "portal", "nodes" or "lead". One at a time, because there's only one hand to point with.
+-- Modes: "routes", "level", "farm", "frost", "portal", "nodes", "path", "zoo" or "lead". One at a time, because there's only one hand to point with.
 
 function BN.Mode()
   return mode
@@ -88,6 +90,15 @@ function BN.SetMode(name)
       BN.Nodes.Trip.End()
     end
 
+    if name ~= "path" then
+      BN.Path.End()
+    end
+
+    -- only hunters have that one
+    if name ~= "zoo" and BN.Zoo then
+      BN.Zoo.End()
+    end
+
     if name ~= "lead" then
       BN.Lead.End()
     end
@@ -100,7 +111,7 @@ function BN.SetMode(name)
 
   if name then
     BN.CloseGuide()
-    BN.opt.strip, BN.opt.begun = true, true
+    BN.opt.strip, BN.opt.begun, closed = true, true, {}
   elseif before then
     Farewell(before == "routes" and open or 0)
   end
@@ -164,6 +175,10 @@ local function Way()
     return BN.Portals.Show()
   elseif mode == "nodes" then
     return BN.Nodes.Trip.Show()
+  elseif mode == "path" then
+    return BN.Path.Show()
+  elseif mode == "zoo" then
+    return BN.Zoo and BN.Zoo.Show()
   elseif mode == "lead" then
     return BN.Lead.Show()
   end
@@ -193,7 +208,16 @@ local function View()
     return pinned, true
   end
 
-  return Idle(), mode ~= nil
+  local idle = Idle()
+
+  idle.idle = true
+
+  return idle, mode ~= nil
+end
+
+-- what it is that shows, for the cross: another choice or another question isn't closed with this one, but the same one with another number is
+local function Which(one)
+  return one.idle and "idle" or one.pinned and "goal" or gsub(one.title or "", "%d+", "")
 end
 
 function BN.Target()
@@ -307,6 +331,80 @@ local function Press(button, action)
   UI.Show(button, action)
 end
 
+-- The red cross in the corner. list(): what it stops, see Switch.lua. after(): what it does then.
+local function Cross(parent, list, after)
+  local button = UI.Button(parent, "", 0, 0, CROSS, function(self)
+    if GetTime() - (self.since or 0) >= FRESH then
+      GameTooltip:Hide()
+      BN.Halt.Run(list())
+
+      if after then
+        after()
+      end
+    end
+  end, "danger", CROSS)
+
+  UI.Corner(button, -2, -2)
+  UI.Art(button, "Cross", 3, -3, CROSS - 6, CROSS - 6, "OVERLAY"):SetVertexColor(1, 0.94, 0.88)
+  UI.Tip(button, function() return not list()[1] and "Close" or after and "Stop and close" or "Stop" end, function()
+    local words = BN.Halt.Words(list())
+
+    if words == "" then
+      return "Closes the pointer. It comes back when you start something, or with /bull show."
+    end
+
+    return BN.Speak("Stops: %s.", words) .. "\n\n" .. BN.Tongue("The module itself stays on. /bull stop ends everything at once, whatever it's from.")
+  end)
+
+  return button
+end
+
+local function Stoppable(button, on)
+  if on and not button:IsShown() then
+    button.since = GetTime()
+  end
+
+  UI.Show(button, on)
+end
+
+-- everything that stands on the pointer and on the strip below it: nothing goes on where nobody sees it any more
+local function AtWork()
+  local list = BN.Halt.Way()
+
+  for _, one in ipairs(BN.Halt.Orbs()) do
+    list[#list + 1] = one
+  end
+
+  return list
+end
+
+-- After the stop most of the time nothing is left to show. What still would show, like a pinned goal, goes away, too.
+local function Close()
+  local one, matters = View()
+
+  if matters or BN.opt.idle or not BN.opt.begun then
+    closed[Which(one)] = true
+    BN.Say("The pointer is closed. It comes back when you start something, or with /bull show.")
+    BN.Changed()
+  end
+end
+
+function BN.ShowPointer()
+  BN.opt.strip, closed = true, {}
+  BN.Changed()
+end
+
+-- /bull show, its key, and a right-click on the bull at the minimap
+function BN.TogglePointer()
+  if BN.opt.strip and next(closed) and not strip:IsShown() then
+    closed = {}
+  else
+    BN.opt.strip, closed = not BN.opt.strip, {}
+  end
+
+  BN.Changed()
+end
+
 local function Place()
   local at = BN.opt.at
 
@@ -414,9 +512,15 @@ local function Besides(small, x)
 
   one = not (small and one and QUIET[one[1]]) and one or nil
   beside:SetWidth(wide)
-  beside.title:SetWidth(room)
+
+  -- with a way on the pointer your orbs are down here
+  local stops = BN.Halt.Way()[1] ~= nil and BN.Halt.Orbs()[1] ~= nil
+  local head = room - (stops and CROSS - 4 or 0)
+
+  Stoppable(beside.stop, stops)
+  beside.title:SetWidth(head)
   beside.line:SetWidth(room)
-  Fit(beside.title, room, extra.own, extra.title or "", extra.brief or false)
+  Fit(beside.title, head, extra.own, extra.title or "", extra.brief or false)
   Fit(beside.line, room, false, color .. words .. "|r", extra.less and color .. extra.less .. "|r" or false)
   Press(beside.one, one)
   Press(beside.two, two)
@@ -496,7 +600,7 @@ local function Draw()
   local small = BN.opt.small
   local now = BN.SoonNow()
   -- when nothing is on it's out of your way, but not before you've started something for the first time
-  local on = BN.opt.strip and (matters or not now and (BN.opt.idle or not BN.opt.begun))
+  local on = BN.opt.strip and (matters or not now and (BN.opt.idle or not BN.opt.begun)) and not closed[Which(view)]
 
   UI.Show(strip, on and not Covered())
 
@@ -516,8 +620,10 @@ local function Draw()
 
     one = not (small and one and QUIET[one[1]]) and one or nil
 
-    strip.title:SetWidth(room - 14)
-    Fit(strip.title, room - 14, view.own, view.title or "", view.brief or false)
+    local head = room - CROSS - 16
+
+    strip.title:SetWidth(head)
+    Fit(strip.title, head, view.own, view.title or "", view.brief or false)
     strip.line:ClearAllPoints()
     strip.line:SetPoint("TOPLEFT", x + far, small and -23 or -26)
     strip.line:SetWidth(room - far)
@@ -632,6 +738,8 @@ local function Build()
       end
     end, name == "one" and "main" or "quiet", 20)
     UI.Tip(strip[name], function(self) return self.action and self.action[1] end, function(self) return self.action and self.action[3] end)
+    -- what the game only does with a click on a button of its own
+    UI.Cover(strip[name], function() return strip[name].action and strip[name].action.macro end, function() BN.Changed() end)
   end
 
   beside = CreateFrame("Frame", "BullNecessitiesBeside", strip)
@@ -654,7 +762,7 @@ local function Build()
   end
 
   strip.hide = CreateFrame("Button", nil, strip)
-  strip.hide:SetPoint("TOPRIGHT", -1, -1)
+  strip.hide:SetPoint("TOPRIGHT", -CROSS - 5, -4)
   strip.hide:SetWidth(14)
   strip.hide:SetHeight(14)
   strip.hide.sign = UI.Art(strip.hide, "Minus", 0, 0, 14)
@@ -676,6 +784,10 @@ local function Build()
     BN.Say("The pointer is hidden, everything goes on. /bull show brings it back.")
     BN.Changed()
   end)
+
+  strip.stop = Cross(strip, AtWork, Close)
+  beside.stop = Cross(beside, BN.Halt.Orbs)
+  beside.stop:Hide()
 
   local dragged
 
@@ -846,7 +958,7 @@ function BN.SwapGuide()
 end
 
 function BN.ResetPointer()
-  BN.opt.at, BN.opt.strip = nil, true
+  BN.opt.at, BN.opt.strip, closed = nil, true, {}
   Place()
   BN.Changed()
 end
@@ -879,6 +991,10 @@ BN.Start(function()
       BN.Portals.Resume()
     elseif BN.me.mode == "nodes" then
       BN.Nodes.Trip.Begin()
+    elseif BN.me.mode == "path" then
+      BN.Path.Begin()
+    elseif BN.me.mode == "zoo" and BN.Zoo then
+      BN.Zoo.Resume()
     end
 
     -- only a start of your own brings a hidden pointer back

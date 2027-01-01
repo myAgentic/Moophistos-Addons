@@ -11,7 +11,7 @@ local UI = {}
 
 BN.UI = UI
 
-UI.GOLD, UI.GREY, UI.GREEN, UI.EMBER, UI.WHITE = "|cffffd166", "|cffa99fae", "|cff7fd894", "|cffff8b57", "|cfff3ecdf"
+UI.GOLD, UI.GREY, UI.GREEN, UI.EMBER, UI.WHITE, UI.RED = "|cffffd166", "|cffa99fae", "|cff7fd894", "|cffff8b57", "|cfff3ecdf", "|cffff5b50"
 
 local TWICE = 0.35                      -- seconds between the two clicks of a double-click
 local LARGE = 20                        -- a gold button has larger words when it's at least this high
@@ -1746,14 +1746,17 @@ function UI.Silent()
 end
 
 -- a question with two buttons
+local GOING = 5                         -- so many lines of what goes at once
 local question
 
 -- danger: what it does can't be undone, so its button isn't gold. other: what the second button does, when that's more than nothing. also: { text, on }, a tick on top of
 -- the buttons, and run gets to know whether it's on.
 -- third: { words, run }, one more button between the two.
 -- title: the words at the top. When those change it's { key, words }, and { false, words } for one that always has to be asked. offer = true in there: it comes by itself and not after a click, so a no can be meant for
--- good, too. Every question has a tick that makes it the last time (Moophisto's order, December 30, 2026), but not one with a tick or a third button of its own, which is a choice, unless it comes by itself. When it's never asked again
+-- good, too. sign = true: with a warning sign. Every question has a tick that makes it the last time (Moophisto's order, December 30, 2026), but not one with a tick or a third button of its own, which is a choice, unless it comes by itself. When it's never asked again
 -- run(nil, true) or other(nil, true) goes at once.
+-- must = a function in there: when it says true a yes from before doesn't count, and it asks all the same. goes = a function: the Echoes that go, see Guard.Sum, as a list with a "Keep" next to each. text can be a
+-- function, too, because that list can change it while the question is open.
 function UI.Ask(title, text, yes, run, no, danger, other, also, third)
   local ask = type(title) == "table" and title or { title, title }
   local key = not also and (not third or ask.offer) and ask[1] or nil
@@ -1761,14 +1764,30 @@ function UI.Ask(title, text, yes, run, no, danger, other, also, third)
 
   title = ask[2]
 
-  if known == "yes" then
+  if known == "yes" and not (ask.must and ask.must()) then
     return run(nil, true)
-  elseif known then
+  elseif known and known ~= "yes" then
     return other and other(nil, true)
   elseif not question then
     question = UI.Popup("DungeonLockoutCountdownQuestion", 400, 150)
     question.title = UI.Line(question, "GameFontNormal", 20, -18, 360)
+    question.sign = question:CreateTexture(nil, "ARTWORK")
+    question.sign:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
+    question.sign:SetPoint("TOPLEFT", 16, -8)
+    question.sign:SetWidth(30)
+    question.sign:SetHeight(30)
     question.text = UI.Label(question, "GameFontHighlightSmall", 20, -42, 360)
+    question.goes = UI.List(question, 20, 0, 360, GOING, 20, function(row)
+      row.name = UI.Line(row, "GameFontHighlightSmall", 6, -5, 270)
+      row.keep = UI.Button(row, "Keep", 290, -2, 54, function()
+        BN.Swap.Keep(row.item.group, true)
+        question.fill()
+      end, "quiet", 16)
+      UI.Tip(row.keep, "Keep", "This one stays, whatever your build says. By the Tomes has the same button under Swap, and takes it back.")
+    end, function(row, one)
+      BN.Verbatim(row.name, BN.Echoes.Color(one.name, one.quality) .. (one.count > 1 and " x" .. one.count or ""))
+      UI.Show(row.keep, not one.hand)
+    end)
     question.yes = UI.Button(question, "", 20, 0, 176, function()
       question:Hide()
 
@@ -1802,13 +1821,14 @@ function UI.Ask(title, text, yes, run, no, danger, other, also, third)
     end, "plain", 26)
   end
 
-  local height = ceil(question.text:GetHeight())
+  local height
 
   question.run, question.other, question.key, question.offer = run, other, key, ask.offer
   question.yes:Look(danger and "danger" or "main")
   question.title:SetText(title)
-  question.text:SetText(text)
-  height = ceil(question.text:GetHeight())
+  question.title:ClearAllPoints()
+  question.title:SetPoint("TOPLEFT", ask.sign and 52 or 20, -18)
+  UI.Show(question.sign, ask.sign)
   UI.Show(question.third, third)
   question.more = third and third[2]
 
@@ -1820,28 +1840,55 @@ function UI.Ask(title, text, yes, run, no, danger, other, also, third)
 
   UI.Show(question.also, also)
   UI.Show(question.never, key)
+  UI.Show(question.goes, ask.goes)
 
   if key then
-    question.never:ClearAllPoints()
-    question.never:SetPoint("TOPLEFT", 20, -52 - height)
     question.never:Set(false)
     UI.Tip(question.never, "Never ask this again", BN.Tongue(ask.offer and "Your answer counts from then on, whichever button you click." or "It's always done from then on, right after your click.") .. " "
-      .. BN.Tongue("The settings have a button that brings all questions back."))
-    height = height + 26
+      .. BN.Tongue("The settings have a button that brings all questions back.") .. (ask.must and " " .. BN.Tongue("Only when something Rare or better goes, something that you protect, or when nothing but the last orb ends it, it still asks.") or ""))
   end
 
   if also then
-    question.also:ClearAllPoints()
-    question.also:SetPoint("TOPLEFT", 20, -52 - height)
     question.also.label:SetText(also[1])
     question.also:Set(also[2])
-    height = height + 26
   end
 
-  question.yes:SetPoint("TOPLEFT", 20, -58 - height)
-  question.third:SetPoint("TOPLEFT", 142, -58 - height)
-  question.no:SetPoint("TOPLEFT", third and 264 or 204, -58 - height)
-  question:SetHeight(height + 102)
+  -- all of this moves with how long the words are
+  function question.fill()
+    local rows = ask.goes and ask.goes() or {}
+
+    question.text:SetText(type(text) == "function" and text() or text)
+    height = ceil(question.text:GetHeight())
+
+    if ask.goes then
+      question.goes:ClearAllPoints()
+      question.goes:SetPoint("TOPLEFT", 20, -50 - height)
+      question.goes:Set(rows, "Nothing is left that could go.")
+      question.yes:Usable(rows[1])
+      height = height + 12 + 20 * max(1, min(GOING, #rows))
+    else
+      question.yes:Usable(true)
+    end
+
+    if key then
+      question.never:ClearAllPoints()
+      question.never:SetPoint("TOPLEFT", 20, -52 - height)
+      height = height + 26
+    end
+
+    if also then
+      question.also:ClearAllPoints()
+      question.also:SetPoint("TOPLEFT", 20, -52 - height)
+      height = height + 26
+    end
+
+    question.yes:SetPoint("TOPLEFT", 20, -58 - height)
+    question.third:SetPoint("TOPLEFT", 142, -58 - height)
+    question.no:SetPoint("TOPLEFT", third and 264 or 204, -58 - height)
+    question:SetHeight(height + 102)
+  end
+
+  question.fill()
   question:Show()
   question:Raise()
 end

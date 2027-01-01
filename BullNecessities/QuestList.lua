@@ -5,13 +5,14 @@
 
 local _, BN = ...
 
-local abs, floor, max = math.abs, math.floor, math.max
+local abs, ceil, floor, max = math.abs, math.ceil, math.floor, math.max
 local find, format, lower, match = string.find, string.format, string.lower, string.match
 
 local SPAN, LATE, LEAST = 300, 100, 3   -- the pace: counts of the last so many seconds, the last one not longer ago than that, and at least so many
 local MOST = 12                         -- so many counts are remembered
 local FROM = 15                         -- Spirit Healers have contracts from this level on
 local JOURNEY, TIL = 610010, 610016     -- Ebonhold's own row of quests for level 80 is always there, and first
+local TOP = 80
 local CRITERIA = 5                      -- so many open parts of an achievement
 
 local Quests = {}
@@ -191,12 +192,45 @@ local function Row(quest, one, clocks)
   end
 
   if one then
-    row.zone, row.ashes, row.tally, row.left = BN.Routes.ZoneOf(one), one.ashes or 0, (one.max or 1) > 1 and one.max or nil, BN.Left(one)
+    row.zone, row.ashes, row.tally, row.left = BN.Routes.ZoneOf(one), one.ashes or 0, ((one.max or 1) > 1 or one.cadence == 0 or one.cadence == 1) and (one.max or 1) or nil, BN.Left(one)
+    row.again = Quests.Again(one)
   elseif find(lower(quest.title .. (row.part and row.part.text or "")), "spirit healer", 1, true) then
     row.healer = true
   end
 
   return row
+end
+
+-- What comes only once a day or once a week: how long it takes until it's there again.
+
+-- "4d 6h", "5h 12m", "9 min", and brief "4d", "5h"
+function Quests.Until(seconds, brief)
+  local minutes = max(1, ceil(seconds / 60))
+
+  if brief and minutes >= 60 then
+    return minutes >= 1440 and BN.Speak("%dd", floor(minutes / 1440)) or BN.Speak("%dh", floor(minutes / 60))
+  end
+
+  if minutes >= 1440 then
+    return BN.Speak("%dd %dh", floor(minutes / 1440), floor(minutes / 60) % 24)
+  elseif minutes >= 60 then
+    return BN.Speak("%dh %dm", floor(minutes / 60), minutes % 60)
+  end
+
+  return BN.Speak("%d min", minutes)
+end
+
+-- seconds until the loot and the shards of a raid are there again
+function Quests.Weekly()
+  return BN.Week.Reset() - time()
+end
+
+-- seconds until a contract counts from zero again. nil for one that only works once, and as long as the board hasn't said it.
+function Quests.Again(one)
+  local daily, weekly = BN.Resets()
+  local left = one.cadence == 0 and daily or one.cadence == 1 and weekly or 0
+
+  return left > 0 and left or nil
 end
 
 -- where you are, out in the world and in a dungeon
@@ -300,14 +334,54 @@ local function Bosses(add)
   local left = 0
 
   for _, boss in ipairs(list or {}) do
+    local again = BN.Week.Left(place, boss.name) or boss.looted and Quests.Weekly() or nil
+
     left = left + (boss.dead and 0 or 1)
-    add("place", { key = "b" .. boss.name, title = boss.name, boss = true, done = boss.dead, kind = "boss", parts = {}, looted = boss.looted, next = goal and goal.name == boss.name and goal.yards or nil })
+    add("place", { key = "b" .. boss.name, title = boss.name, boss = true, done = boss.dead, kind = "boss", parts = {}, raid = list.raid, looted = again ~= nil, again = again, next = goal and goal.name == boss.name and goal.yards or nil })
   end
 
   return place, list, left
 end
 
--- What it pays when all bosses are dead. The server says minus one when this week's reward is yours already.
+-- What of this place comes only once a week or once a day, and whether you've had it: the loot of a raid's bosses, and at level 80 what the dungeon finder gives on top
+local function Once(bosses, rows, feet)
+  if bosses.raid then
+    local had = 0
+
+    for _, row in ipairs(rows) do
+      had = had + (row.looted and 1 or 0)
+    end
+
+    feet[#feet + 1] = BN.Speak("Looted: %d of %d, all new in %s", had, #bosses, Quests.Until(Quests.Weekly()))
+
+    -- the server says minus one when they're yours already, and nothing at all when there are none
+    if bosses.shards == -1 then
+      feet[#feet + 1] = BN.Speak("Shards: had them, new in %s", Quests.Until(Quests.Weekly()))
+    end
+
+    return
+  end
+
+  local day, week, known = BN.FinderBonus()
+
+  if known and UnitLevel("player") >= TOP then
+    feet[#feet + 1] = week and BN.Tongue("Finder's weekly cache: not yet") or BN.Speak("Finder's weekly cache: had it, new in %s", Quests.Until(Quests.Weekly()))
+    feet[#feet + 1] = BN.Tongue(day and "Finder's daily orbs: not yet" or "Finder's daily orbs: had them today")
+  end
+end
+
+-- The contracts for this place that you've turned in as often as they count. Without a line they'd just be gone from the list.
+local function Over(add, raid, dungeon)
+  local board = BN.Board()
+
+  for _, one in ipairs((raid or dungeon) and board and board.quests or {}) do
+    if (one.category == 1 or one.category == 2) and BN.State(one) == BN.OVER and Quests.Again(one) and (raid and BN.Raids.About(one, raid) or not raid and BN.Level.About(one, dungeon)) then
+      add("place", { key = "o" .. one.questId, title = Short(one.title), one = one, over = true, done = true, kind = "quest", parts = {}, ashes = one.ashes or 0, again = Quests.Again(one) })
+    end
+  end
+end
+
+-- What it pays when all bosses are dead. Shards that are yours already have their line in Once.
 local function Pays(list)
   local words = {}
 
@@ -325,8 +399,6 @@ local function Pays(list)
 
   if words[1] then
     return BN.Speak("All dead: %s", table.concat(words, ", "))
-  elseif list.shards == -1 then
-    return BN.Tongue("You've had this week's reward")
   end
 end
 
@@ -367,7 +439,7 @@ local function Medals(add)
   end
 end
 
--- All of it: a list of sections, each { key, title, color, sign, rows, note, foot, all, done, waits }. Only what there is, and only what's ticked. whole: everything that's in the quest log, for the page.
+-- All of it: a list of sections, each { key, title, color, sign, rows, note, feet, all, done, waits }. Only what there is, and only what's ticked. whole: everything that's in the quest log, for the page.
 function Quests.Sections(whole)
   local by, order = {}, {}
 
@@ -392,8 +464,11 @@ function Quests.Sections(whole)
   if bosses then
     by.place.title = place ~= "" and place or by.place.title
     by.place.note = left == 0 and BN.Tongue("all dead") or BN.Speak("%d of %d left", left, #bosses)
-    by.place.foot = left > 0 and Pays(bosses) or nil
+    by.place.feet = { left > 0 and Pays(bosses) or nil }
+    Once(bosses, by.place.rows, by.place.feet)
   end
+
+  Over(Add, raid, dungeon)
 
   Healers(Add, dungeon)
   Medals(Add)
@@ -417,6 +492,14 @@ function Quests.Sections(whole)
         other.all, other.ready = other.all + 1, other.ready + (row.done and 1 or 0)
       else
         row.spot = key == "inside" and not row.done and Quests.Door(one) or nil
+
+        -- one for a raid: how much of that raid you've looted already
+        local there = key == "inside" and one.category == 2 and row.spot and BN.Week.Raid(row.spot.name)
+
+        if there then
+          row.looted, row.bosses = BN.Week.Own(there)
+        end
+
         Add(key, row)
       end
     end
@@ -477,7 +560,9 @@ function Quests.Sections(whole)
       end
     end
 
-    by.board.note, by.board.part = times > 0 and BN.Speak("%d more today", times) or nil, most > 0 and (most - times) / most or nil
+    local daily = BN.Resets()
+
+    by.board.note, by.board.part = times > 0 and BN.Speak("%d more today", times) or most > 0 and daily > 0 and BN.Speak("all done, new in %s", Quests.Until(daily)) or nil, most > 0 and (most - times) / most or nil
   end
 
   local have, need = 0, 0
@@ -499,7 +584,7 @@ end
 
 -- The order inside of a section: what can be done now, the nearest first, then what's in other zones, and what's done comes last.
 local function Rank(row)
-  return row.first and 0 or row.done and 4 or row.away and 3 or row.far and 1 or 2
+  return row.first and 0 or row.over and 5 or row.done and 4 or row.away and 3 or row.far and 1 or 2
 end
 
 -- places: key -> number, the order that it has had so far, when nothing may jump
@@ -565,7 +650,9 @@ end
 
 -- Moophisto leads to it, or whatever else a click on it does. Returns whether there was something to do.
 function Quests.Lead(row)
-  if row.away then
+  if row.over then
+    return false
+  elseif row.away then
     return BN.Routes.Begin(row.zone)
   elseif row.done and row.one then
     if BN.CanBoard() then

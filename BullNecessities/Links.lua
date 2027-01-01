@@ -79,7 +79,7 @@ end
 
 -- is there one of them in this text?
 local function Has(text)
-  return type(text) == "string" and (find(text, "[Build: ", 1, true) or find(text, "[Macro: ", 1, true) or BN.LinkTo.Has(text)) and true or false
+  return type(text) == "string" and (find(text, "[Build: ", 1, true) or find(text, "[Macro: ", 1, true) or BN.LinkTo.Has(text) or BN.Coords.Has(text)) and true or false
 end
 
 -- What's in such a code: the build, and the setup that it's from, if it is one. nil when it isn't anything.
@@ -164,6 +164,8 @@ function Links.Dress(text, who)
   who = gsub(who or "", "[:|]", "")
   -- windows of this addon, see LinkTo.lua
   text = BN.LinkTo.Has(text) and BN.LinkTo.Dress(text) or text
+  -- places, see Coords.lua
+  text = BN.Coords.Has(text) and BN.Coords.Dress(text, who) or text
   text = gsub(text, PATTERN, function(title, sign) return format("%s|Hbnbuild:%s:%s|h[Build: %s]|h|r", COLOR, who, sign, title) end)
 
   return (gsub(text, MACRO, function(title, sign) return format("%s|Hbnmacro:%s:%s|h[Macro: %s]|h|r", GOLDEN, who, sign, title) end))
@@ -171,7 +173,7 @@ end
 
 -- And back into words. The server doesn't know this kind of link, so it may never go out as one.
 function Links.Plain(text)
-  text = BN.LinkTo.Plain(text)
+  text = BN.Coords.Plain(BN.LinkTo.Plain(text))
 
   for _, kind in ipairs({ "bnbuild", "bnmacro" }) do
     if type(text) == "string" and find(text, "|H" .. kind .. ":", 1, true) then
@@ -365,6 +367,10 @@ if type(ItemRefTooltip) == "table" and ItemRefTooltip.SetHyperlink then
       HideUIPanel(self)
 
       return BN.Safe(BN.LinkTo.Open, sub(link, 7))
+    elseif match(link or "", "^bnmap:") then
+      HideUIPanel(self)
+
+      return BN.Safe(BN.Coords.Open, sub(link, 7))
     end
 
     return show(self, link, ...)

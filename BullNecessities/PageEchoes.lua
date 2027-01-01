@@ -304,8 +304,8 @@ local function Click(item)
     table.remove(marks, place)
   elseif item.kept and item.count <= 1 then
     BN.Say("That one is kept for your next life. Unlock it first.")
-  elseif #marks >= Echoes.Orbs() then
-    BN.Say(format("You have %s, and every one that you pick takes one.", BN.Plural(Echoes.Orbs(), "orb")))
+  elseif #marks >= BN.Swap.Left() then
+    BN.Say(Echoes.Orbs() > BN.Swap.Left() and BN.Speak("%d orbs may go, the others stay, and every one that you pick takes one.", BN.Swap.Left()) or format("You have %s, and every one that you pick takes one.", BN.Plural(Echoes.Orbs(), "orb")))
   else
     marks[#marks + 1] = item.id
   end
@@ -315,26 +315,28 @@ end
 
 -- One stack goes away, and a new choice of three comes. More orbs make a better quality more likely.
 local function Forget()
-  local item, count = part.item, min(orbs, max(1, Echoes.Orbs()))
+  local item, count = part.item, min(orbs, max(1, BN.Swap.Left()))
   local spare = false
 
   for _, one in ipairs(BN.Build() and BN.Swap.Others(BN.Build()) or {}) do
     spare = spare or one.id == item.id
   end
 
-  UI.Ask("Forget one stack?", (count > 1 and BN.Speak("%d Orbs of Lost Memories take one stack of %s away and bring one new choice of three. Each orb after the first one adds 1%% to the chance for the best quality.",
+  BN.Guard.Ask({ "Forget one stack?", "Forget one stack?" }, function() return (count > 1 and BN.Speak("%d Orbs of Lost Memories take one stack of %s away and bring one new choice of three. Each orb after the first one adds 1%% to the chance for the best quality.",
     count, item.echo.name) or BN.Speak("One Orb of Lost Memories takes one stack of %s away and brings a new choice of three.", item.echo.name)) .. (item.wish and "\n\n" .. UI.EMBER ..
-    BN.Tongue("Your build wants this one.") .. "|r" or ""), count > 1 and format("Swap it for %d orbs", count) or "Swap it for an orb", function()
+    BN.Tongue("Your build wants this one.") .. "|r" or "") end, function() return { { id = item.id, hand = true } } end, count > 1 and format("Swap it for %d orbs", count) or "Swap it for an orb", function()
     if spare and count == 1 then
       BN.Swap.Start(item.id)
     else
+      BN.Guard.Watch()
+
       local ok, why = Echoes.Forget(item.id, count)
 
       if not ok then
         BN.Say(why or "That didn't work.")
       end
     end
-  end, "Keep it", item.wish ~= nil)
+  end, "Keep it", item.wish ~= nil, nil, false, false, true)
 end
 
 -- The two ways to a better quality, side by side: see ViewGrades.lua. With the quality that you're looking at, when you have that one.
@@ -356,8 +358,20 @@ local function Several()
     end
   end
 
-  UI.Ask({ "forgetmany", format("Forget %d Echoes?", #marks) }, BN.Speak("One stack of each of them goes away for one orb each, and as many new choices of three come one after the other: %s.", table.concat(names, ", ")) ..
-    (wanted > 0 and "\n\n" .. UI.EMBER .. BN.Speak("Your build wants %d of them.", wanted) .. "|r" or ""), format("Swap them for %s", BN.Plural(#marks, "orb")), function()
+  local function List()
+    local list = {}
+
+    for index, id in ipairs(marks or {}) do
+      list[index] = { id = id, hand = true }
+    end
+
+    return list
+  end
+
+  BN.Guard.Ask({ "forgetmany", format("Forget %d Echoes?", #marks) }, function() return BN.Speak("One stack of each of them goes away for one orb each, and as many new choices of three come one after the other: %s.", table.concat(names, ", ")) ..
+    (wanted > 0 and "\n\n" .. UI.EMBER .. BN.Speak("Your build wants %d of them.", wanted) .. "|r" or "") end, List, format("Swap them for %s", BN.Plural(#marks, "orb")), function()
+    BN.Guard.Watch()
+
     local ok, why = Echoes.ForgetMany(marks or {})
 
     if ok then
@@ -365,7 +379,7 @@ local function Several()
     else
       BN.Say(why or "That didn't work.")
     end
-  end, "Keep them", wanted > 0)
+  end, "Keep them", wanted > 0, nil, false, false, true)
 end
 
 -- marks what the build doesn't want, the poorest first, as far as the orbs go
@@ -373,7 +387,7 @@ local function MarkOthers()
   marks = {}
 
   for _, one in ipairs(BN.Build() and BN.Swap.Others(BN.Build()) or {}) do
-    if #marks < Echoes.Orbs() and not one.kept then
+    if #marks < BN.Swap.Left() and not one.kept then
       marks[#marks + 1] = one.id
     end
   end
@@ -477,13 +491,14 @@ local function BuildCard(frame, at)
     local list = {}
 
     for _, count in ipairs(MANY) do
-      if count == 1 or count <= Echoes.Orbs() then
+      if count == 1 or count <= BN.Swap.Left() then
         list[#list + 1] = { count, BN.Plural(count, "orb"), count > 1 and "It's still one stack and one new choice. Each orb after the first one adds 1% to the chance for the best quality." or nil }
       end
     end
 
     return list
-  end, function() return min(orbs, max(1, Echoes.Orbs())) end, function(count) orbs = count end, 24)
+  end, function() return min(orbs, max(1, BN.Swap.Left())) end, function(count) orbs = count end, 24)
+  part.stay = BN.Guard.Stay(card, 12, -280, 2 * half - 44)
   part.raise = UI.Button(card, "", 18 + half, -247, half, Raise, "plain", 24)
   UI.Tip(part.raise, "Upgrade it", function()
     return part.item and part.item.count > 0 and (part.rises and "Orbs of Lost Memories make it better: a draw costs little and can go wrong, an upgrade costs more and is certain. Click: shows both. It asks before an orb is spent."
@@ -696,8 +711,8 @@ local function FillCard(item, places)
     part.rises = part.rises or Echoes.Quality(id) < echo.best and Echoes.Free(mine, id) > 0
   end
 
-  part.swap:Usable(held and Echoes.Orbs() > 0 and not BN.Swap.On())
-  part.orbs:Usable(held and Echoes.Orbs() > 1)
+  part.swap:Usable(held and BN.Swap.Left() > 0 and not BN.Swap.On())
+  part.orbs:Usable(held and BN.Swap.Left() > 1)
   part.orbs:Refresh()
   part.raise:Words("Upgrade it")
   part.raise:Usable(part.rises)
@@ -754,7 +769,7 @@ function page.refresh()
   local rerolls, banishes, freezes = Echoes.Tools()
 
   part.views:Refresh()
-  part.tools:SetText(Echoes.OrbWords() .. ", " .. BN.Tongue(BN.Plural(rerolls, "reroll")) .. ", " .. BN.Tongue(BN.Plural(banishes, "banish", "banishes")) .. ", " .. BN.Tongue(BN.Plural(freezes, "freeze")))
+  part.tools:SetText(BN.Guard.Words() .. ", " .. BN.Tongue(BN.Plural(rerolls, "reroll")) .. ", " .. BN.Tongue(BN.Plural(banishes, "banish", "banishes")) .. ", " .. BN.Tongue(BN.Plural(freezes, "freeze")))
   UI.Show(part.loads, loads)
 
   for _, one in ipairs({ part.filters, part.hall, part.shelf, part.sum, part.spare, part.rope }) do
@@ -833,7 +848,7 @@ function page.refresh()
   part.sum:SetText(marks and (#marks > 0 and BN.Speak("%s picked.", BN.Tongue(BN.Plural(#marks, "Echo", "Echoes"))) or BN.Tongue("Click the Echoes that shall go. A second click takes one off again.")) or text)
   UI.Show(part.far, far and not marks)
   part.far:Set(far or 0)
-  UI.Show(part.several, view == "mine" and not marks and list[1] and Echoes.Orbs() > 0)
+  UI.Show(part.several, view == "mine" and not marks and list[1] and BN.Swap.Left() > 0)
   UI.Show(part.others, marks and build)
 
   for _, one in ipairs({ part.go, part.stop }) do

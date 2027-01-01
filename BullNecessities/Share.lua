@@ -266,6 +266,11 @@ local function Give(name, number)
 
   wants[key] = GetTime()
 
+  -- the levels for the tooltip of a name
+  if number == BN.NameTip.ASKS then
+    return Whisper(name, BN.NameTip.Answer())
+  end
+
   -- number 0 is everything that you have
   local code = number == 0 and BN.Setups.Answer() or nil
 

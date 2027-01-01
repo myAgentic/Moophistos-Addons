@@ -349,10 +349,15 @@ local WHEN = {
 
 -- the modules that come without a lesson
 local COMES = {
+  path = function() return BN.Trades.Mine()[1] ~= nil end,
+  bossmods = function() return UnitLevel("player") >= 15 end,
+  fishing = function() return BN.Fishing.Skill() ~= nil end,
+  zoo = function() return UnitLevel("player") >= 10 end,
   web = function() return Echoes() >= WEB end,
   frost = function() return BN.FrostState() == "on" and UnitLevel("player") >= 5 end,
   ranks = function() return IsInGuild() and (IsGuildLeader() or CanGuildPromote() or CanGuildDemote()) and true or false end,
   farm = function() return UnitLevel("player") >= 25 end,
+  herdbook = function() return UnitLevel("player") >= 10 end,
   mooquest = function() return BN.QuestCount() > 0 end,
   elv = function() return IsAddOnLoaded("ElvUI") and true or false end,
   mooui = function() return UnitLevel("player") >= 15 end,

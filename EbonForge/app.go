@@ -77,6 +77,18 @@ type app struct {
 	countedAt  time.Time
 	countPause time.Duration
 
+	logging   sync.Mutex        // guards the two below, see logs.go
+	logStamps map[string]string // the saved files that were read, by their size and time
+	logFailed bool              // and it was said already
+	fights    int               // how many there are in the folder, as far as it's known
+
+	sharing   sync.Mutex // one round of sending at a time, and it guards the next one
+	shareWait time.Time
+	lookNext  time.Time // when to see again whether the service is there
+	link      string    // what the light shows, and when something was sent the last time. mu guards these two
+	sharedAt  time.Time
+	sample    string // the newest fight, the way it would be sent
+
 	comparing sync.Mutex    // one comparison at a time
 	again     chan struct{} // asks for a new one
 }

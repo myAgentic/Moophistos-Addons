@@ -45,6 +45,8 @@ local function Ends(hand, dealer)
   return result, result == "blackjack" and floor(hand.bet * 2.5) or result == "win" and hand.bet * 2 or result == "push" and hand.bet or 0
 end
 
+Blackjack.STANDS, Blackjack.Ends = STANDS, Ends
+
 -- Whoever leaves in the middle of a hand stands on what he has. Moophisto's cards are the next ones of the stack then, so nobody gets a better hand by leaving.
 local function Leaves()
   local his, at, alive, back = {}, #stack, false, 0

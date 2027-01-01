@@ -237,6 +237,12 @@ local function Join()
     return
   end
 
+  -- it would go on forever
+  if not hunt.any and BN.Possible.Never(hunt.dungeon) then
+    Stuck("At your level the dungeon finder never picks it.")
+    return
+  end
+
   hunt.tries, hunt.rest = hunt.tries + 1, hunt.rest - 1
   Set("queued")
 

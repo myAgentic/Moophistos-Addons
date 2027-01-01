@@ -184,6 +184,9 @@ local function Move(steps, done)
   Next()
 end
 
+-- for what moves gear after a click of yours, like the fishing pole. steps and done: see above
+Lock.Move = Move
+
 -- The question
 
 local function Named(link)

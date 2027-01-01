@@ -1,8 +1,17 @@
-Dungeon Lockout Countdown 1.0.9 Beta
+Dungeon Lockout Countdown 1.0.10 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
 lets you in.
+
+
+NEW IN 1.0.10 BETA
+
+- There are new files in this one: close the game before you put it in. /reload isn't enough.
+- Craps in the Cowsino, and Moophisto throws the dice himself.
+- Roulette, blackjack and craps together: one opens a table, and up to five others sit down at it. All of you see the same ball, the same
+  cards and the same dice.
+- The green zero at roulette pays 50 to 1.
 
 
 NEW IN 1.0.9 BETA
@@ -112,13 +121,15 @@ RAID LOCKOUTS
 THE COWSINO FOR MOOGENERATES
 
 - The time killer until then: a casino floor that you walk around on with everybody else who has this addon or Bull Necessities by
-  Moophisto. Click somewhere, and you walk there. Click a table, and you walk to it and its game opens: roulette, blackjack, slots, and
-  poker with cows or with real players. The mouse wheel zooms.
+  Moophisto. Click somewhere, and you walk there. Click a table, and you walk to it and its game opens: roulette, blackjack, craps,
+  slots, and poker with cows or with real players. The mouse wheel zooms.
 - Your figure is one of 40 races, with hair, beard and clothes, and 102 things more in the shop: hats, necklaces, capes, auras and little
   pets. It pulls a face for everything that happens to you. All eyes follow your mouse. Move it around in quick circles, and they get dizzy.
 - At the poker table sit cows, and one to three of them are wild cards: Mad Maddie goes all in without a look at her cards, Moojito has had
   one too many, Count Brisket takes every raise as an insult, Mrrgl is a murloc and bets like one, Fizzle asks his die, and Bony Tony never
   folds.
+- At roulette, blackjack and craps up to six players can share a table: everybody plays against the house with their own cowpies, and all see
+  the same ball, the same cards and the same dice.
 - With real players at the table everybody throws in a number before each hand, and all of these together shuffle the cards, so whoever
   deals can't choose them. After the hand each addon checks that. The dealer's computer still knows all cards of a hand, so play for fun,
   with people that you like.

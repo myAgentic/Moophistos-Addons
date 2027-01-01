@@ -38,7 +38,7 @@ local function Grade(echo)
 
   for quality = 0, 4 do
     if echo.ids[quality] then
-      list[#list + 1] = { quality, #list == 0 and "Any quality" or quality == echo.best and Echoes.Color(BN.Tongue(BN.QUALITY[quality]), quality) or BN.Speak("%s or better", Echoes.Color(BN.Tongue(BN.QUALITY[quality]), quality)) }
+      list[#list + 1] = { quality, quality == echo.best and Echoes.Color(BN.Tongue(BN.QUALITY[quality]), quality) or BN.Speak("%s or better", Echoes.Color(BN.Tongue(BN.QUALITY[quality]), quality)) }
     end
   end
 
@@ -55,14 +55,21 @@ local function Ask()
   end
 
   local limit, _, count = Lasso.Limit(), Lasso.Open()
-  local list = Lasso.Goes(min(count, limit))
   local chance = Lasso.Chance()
 
-  UI.Ask({ "lasso", "Throw the lasso?" }, (#list == 1 and BN.Speak("One stack of %s goes away now. Then each orb brings three new Echoes, until %s is among them or %d orbs are spent.", Echoes.Color(list[1].name, list[1].quality),
-    Lasso.Names(3), limit) or BN.Speak("Each orb brings three new Echoes, until you have %s, or %d orbs are spent. For every catch one stack goes away, never two at once, and %s is the first.", Lasso.Names(3), limit,
-    Echoes.Color(list[1].name, list[1].quality))) .. "\n\n" .. UI.EMBER .. BN.Tongue("The risk: when nothing comes, that stack is gone for good. You get the best of the last three for it.") .. "|r" .. (chance and " " ..
-    BN.Speak("The chance for a catch is %s.", Percent(Grades.Luck(chance, limit))) or "") .. (UnitLevel("player") < Swap.TOP and "\n\n" ..
-    BN.Speak("You're level %d. Up to level %d every level brings a new choice for nothing.", UnitLevel("player"), Swap.TOP) or "") .. Swap.Pace(), "Yes, throw it", Lasso.Throw, "No, keep it", true)
+  local function List()
+    return Lasso.Goes(min(count, limit))
+  end
+
+  BN.Guard.Ask({ "lasso", "Throw the lasso?" }, function()
+    local list = List()
+
+    return (not list[1] and "" or #list == 1 and BN.Speak("One stack of %s goes away now. Then each orb brings three new Echoes, until %s is among them or %d orbs are spent.", Echoes.Color(list[1].name, list[1].quality),
+      Lasso.Names(3), limit) or BN.Speak("Each orb brings three new Echoes, until you have %s, or %d orbs are spent. For every catch one stack goes away, never two at once, and %s is the first.", Lasso.Names(3), limit,
+      Echoes.Color(list[1].name, list[1].quality))) .. "\n\n" .. UI.EMBER .. BN.Tongue("The risk: when nothing comes, that stack is gone for good. You get the best of the last three for it.") .. "|r" .. (chance and " " ..
+      BN.Speak("The chance for a catch is %s.", Percent(Grades.Luck(chance, limit))) or "") .. (UnitLevel("player") < Swap.TOP and "\n\n" ..
+      BN.Speak("You're level %d. Up to level %d every level brings a new choice for nothing.", UnitLevel("player"), Swap.TOP) or "") .. Swap.Pace()
+  end, List, "Yes, throw it", Lasso.Throw, "No, keep it", true, nil, BN.Guard.Endless(limit), count > 1)
 end
 
 local function Tied(index)
@@ -85,6 +92,7 @@ local function Tied(index)
   row.least = UI.Drop(row, 252, -9, 86, function() return row.one and Echoes.Echo(row.one.g) and Grade(Echoes.Echo(row.one.g)) or {} end, function() return row.one and row.one.q or 0 end, function(quality)
     Lasso.Least(row.one.g, quality)
   end, 20)
+  UI.Tip(row.least, "Which quality counts", "Only this quality or a better one is a catch. Poorer ones are left alone. What has been caught stays on you as long as it's on the rope: no swap for your build forgets it.")
   row.off = UI.Button(row, "", INNER - 22, -10, 18, function() Lasso.Off(row.one.g) end, "quiet", 18)
   UI.Art(row.off, "Cross", 4, -4, 10, 10, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
   UI.Tip(row.off, "Take it off the rope")
@@ -199,6 +207,7 @@ local function Build()
 
     return list
   end, function() return BN.opt.lassoorbs end, function(count) BN.opt.lassoorbs = count end, 20)
+  part.stay = BN.Guard.Stay(box, 204, -33, 96)
   UI.Line(box, "GameFontHighlightSmall", 12, -57, 90):SetText("Goes for it")
   part.goes = UI.Drop(box, 102, -53, INNER - 114, function()
     local list = {}
@@ -252,7 +261,8 @@ local function Paint(row, one, mine)
   row.one = one
   row.icon:SetTexture(echo and echo.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
   row.icon:SetVertexColor(why and 0.5 or 1, why and 0.5 or 1, why and 0.5 or 1)
-  BN.Verbatim(row.name, echo and Echoes.Color(echo.name, echo.best) or "?")
+  -- in the color of what counts as a catch: a blue name that a white one is enough for would promise too much
+  BN.Verbatim(row.name, echo and Echoes.Color(echo.name, max(one.q, echo.least)) or "?")
   row.name:SetWidth(most > 1 and 140 or 204)
   row.state:SetText(have >= one.n and UI.GREEN .. (one.n > 1 and BN.Speak("caught, all %d of them", one.n) or BN.Tongue("caught")) .. "|r" or why and UI.EMBER .. BN.Tongue(why) .. "|r" or BN.Speak("%d of %d caught", have, one.n))
 
@@ -267,8 +277,8 @@ local function Paint(row, one, mine)
   row.least:Refresh()
 
   -- "Uncommon or better" is too long for the closed one
-  if echo and one.q > echo.least and one.q < echo.best then
-    row.least:Words(Echoes.Color(BN.Tongue(BN.QUALITY[one.q]) .. " +", one.q))
+  if echo and one.q < echo.best then
+    row.least:Words(Echoes.Color(BN.Tongue(BN.QUALITY[max(one.q, echo.least)]) .. " +", max(one.q, echo.least)))
   end
 
   for _, line in ipairs(row.edge) do
@@ -305,11 +315,11 @@ local function Refresh()
   part.low:SetPoint("TOPLEFT", 0, -TOP - high)
   window:SetHeight(TOP + high + LOW)
   part.take:Set(BN.opt.lassotake)
-  part.orbs:SetText(Echoes.OrbWords())
+  part.orbs:SetText(BN.Guard.Words())
 
   local run, hunting = Swap.State(), Lasso.On()
   local idle, chance, limit = Lasso.Idle(), Lasso.Chance(), Lasso.Limit()
-  local last = Lasso.Last()
+  local last, waits = Lasso.Last(), hunting and Swap.Waits()
 
   part.most:Words(BN.Tongue(BN.Plural(limit, "orb")))
   part.goes:Refresh()
@@ -318,7 +328,7 @@ local function Refresh()
     part.goes:Words("Pick one")
   end
 
-  part.chance:SetText(hunting and BN.Speak("%s, %d of %d orbs spent.", Lasso.Names(2), run.used, run.hunt.most) or last and GetTime() - last.at < READ and (last.good and UI.GREEN or UI.EMBER) .. last.text .. "|r" or
+  part.chance:SetText(hunting and BN.Speak("%s, %d of %d orbs spent.", Lasso.Names(2), run.used, run.hunt.most) .. (waits and "\n" .. UI.EMBER .. BN.Tongue(waits) .. "|r" or "") or last and GetTime() - last.at < READ and (last.good and UI.GREEN or UI.EMBER) .. last.text .. "|r" or
     idle and rope[1] and UI.GREY .. BN.Tongue(idle) .. "|r" or chance and (limit > 1 and BN.Speak("The chance for a catch: %s with one orb, %s with %d.", Percent(chance), Percent(Grades.Luck(chance, limit)), limit) or
     BN.Speak("The chance for a catch: %s.", Percent(chance))) or rope[1] and "It costs one stack of another Echo, and it asks before." or "")
   part.throw:Words(hunting and "Stop it" or "Throw the lasso")

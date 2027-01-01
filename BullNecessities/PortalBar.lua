@@ -22,7 +22,7 @@ BN.PortalBar = Bar
 local bar
 local most = REST                       -- the longest that the game has said so far
 
--- What there is to count: { kind, left, all, far }. "horde" = survive it, "cache" = survived, "wait" = no other portal until then. nil when there's nothing.
+-- What there is to count: { kind, left, all, far }. "horde" = survive it, "soon" = the time is up, but the game hasn't shown yet that it's over, "cache" = survived, "wait" = no other portal until then. nil when there's nothing.
 function Bar.Now()
   local fight = Portals.Fight()
 
@@ -32,8 +32,9 @@ function Bar.Now()
     return { kind = "cache", left = 0, all = 1 }
   elseif fight then
     local all = Portals.Seconds()
+    local left = max(0, all - (GetTime() - fight.at))
 
-    return { kind = "horde", left = max(0, all - (GetTime() - fight.at)), all = all, far = fight.spot and BN.Far(fight.spot) or nil }
+    return { kind = left > 0 and "horde" or "soon", left = left, all = all, far = fight.spot and BN.Far(fight.spot) or nil }
   end
 
   local left = BN.opt.portalwait and Portals.Drained() or nil
@@ -49,6 +50,11 @@ local function Tip(self)
   GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
   GameTooltip:SetText(BN.Tongue("Demonic Portals"), 1, 0.82, 0.4)
   GameTooltip:AddLine(BN.Tongue("Until the portal ends, and after that until you can open the next one."), 0.8, 0.78, 0.74, true)
+
+  if Portals.Last() then
+    GameTooltip:AddLine(BN.Speak("Your last cache came after %d seconds.", Portals.Last()), 0.8, 0.78, 0.74, true)
+  end
+
   GameTooltip:AddLine(BN.Tongue("Click: all open portals"), 0.56, 0.86, 0.6)
   GameTooltip:AddLine(BN.Tongue("Right-click: what it can do. Drag it anywhere."), 0.56, 0.86, 0.6)
   GameTooltip:Show()
@@ -134,13 +140,15 @@ local function Draw(now)
     red, green, blue, words = 0.72, 0.6, 1, "Next portal in"
   elseif now.far and now.far > EDGE then
     red, green, blue, words = 1, 0.3, 0.2, BN.Speak("Too far away: %d yards", now.far)
+  elseif now.kind == "soon" then
+    words = "Any moment now, hold on"
   end
 
   bar.title:SetText(words)
   bar.title:SetTextColor(red, green, blue)
   bar.strip:SetTexture(red, green, blue, 1)
-  bar.strip:SetWidth(max(1, LONG * (now.kind == "cache" and 1 or min(1, now.left / now.all))))
-  UI.Show(bar.time, now.kind ~= "cache")
+  bar.strip:SetWidth(max(1, LONG * ((now.kind == "cache" or now.kind == "soon") and 1 or min(1, now.left / now.all))))
+  UI.Show(bar.time, now.kind ~= "cache" and now.kind ~= "soon")
   bar.time:Set(math.ceil(now.left), red, green, blue)
 end
 

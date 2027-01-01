@@ -1,23 +1,26 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.6.4 Beta
+## Title: |cffffb347Bull Necessities by Moophisto|r 1.6.5 Beta
 ## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.6.4
-## X-List: ec040d0a
+## Version: 1.6.5
+## X-List: a7888fbc
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
-## SavedVariables: BullNecessitiesDB
+## SavedVariables: BullNecessitiesDB, BullNecessitiesLogs
 ## OptionalDeps: ProjectEbonhold, MoophistosTradesmanPanel, FrostveilFinder, MooRanks
 
 Data\Zones.lua
 Data\Nodes.lua
 Data\Creatures.lua
+Data\Levels.lua
 Data\Ways.lua
 Data\Spots.lua
 Data\Places.lua
 Data\Farms.lua
+Data\Crafts.lua
+Data\Pets.lua
 Data\People.lua
 Data\Leaders.lua
 Data\Trees.lua
@@ -28,8 +31,10 @@ Data\Mini.lua
 Data\Samurai.lua
 Data\Fall.lua
 Data\Dice.lua
+Data\Craps.lua
 Data\Sets.lua
 Data\Torments.lua
+Data\Fights.lua
 Data\Words.lua
 Data\Spelling.lua
 Data\Dolls.lua
@@ -109,6 +114,8 @@ Ear.lua
 Relay.lua
 Feats.lua
 Meter.lua
+Results.lua
+Logs.lua
 Setups.lua
 Far.lua
 Links.lua
@@ -171,6 +178,7 @@ PageLevel.lua
 PageTomes.lua
 PageWeb.lua
 ViewGoals.lua
+Guard.lua
 ViewGrades.lua
 ViewLasso.lua
 PageTree.lua
@@ -193,13 +201,18 @@ Instead.lua
 PageBelt.lua
 ViewDrops.lua
 PageFarm.lua
+Path.lua
+PagePath.lua
 PagePortals.lua
+Herdbook.lua
+PageHerdbook.lua
 PageNodes.lua
 PageFrost.lua
 Chat.xml
 Later.lua
 Invite.lua
 NameMenu.lua
+NameTip.lua
 Spelling.lua
 Emotes.lua
 Emojis.lua
@@ -209,6 +222,11 @@ Gryphons.lua
 GameMenu.lua
 RunWindow.lua
 GearLock.lua
+Fishing.lua
+FishBar.lua
+PageFishing.lua
+Zoo.lua
+PageZoo.lua
 QuestList.lua
 QuestBar.lua
 BullMark.lua
@@ -236,12 +254,17 @@ Dice.lua
 Modules.lua
 Seek.lua
 LinkTo.lua
+Coords.lua
 PageSeek.lua
 Trades.lua
 Purse.lua
 Cards.lua
 Countdown.lua
 PortalBar.lua
+Fights.lua
+BossBars.lua
+PageFights.lua
+Away.lua
 Till.lua
 Twin.lua
 Casino.lua
@@ -258,15 +281,20 @@ ViewTalk.lua
 Feel.lua
 Roulette.lua
 Blackjack.lua
+Craps.lua
 Slots.lua
 Poker.lua
 PokerCows.lua
 PokerTable.lua
+Tables.lua
+TableGames.lua
 ViewFloor.lua
 ViewRoulette.lua
 ViewBlackjack.lua
+ViewCraps.lua
 ViewSlots.lua
 ViewPoker.lua
+ViewTables.lua
 ViewWardrobe.lua
 ViewRiches.lua
 ViewTab.lua

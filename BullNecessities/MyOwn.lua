@@ -258,6 +258,10 @@ end
 
 -- the tick "Take Echoes for me", wherever it is
 function MyOwn.Take(on)
+  if on then
+    BN.PickAgain()
+  end
+
   if on and MyOwn.On() then
     MyOwn.Stop(true)
   else

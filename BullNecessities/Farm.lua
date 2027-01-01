@@ -103,6 +103,8 @@ local function Places(texts)
   return list
 end
 
+Farm.Places = Places
+
 -- What Ebonhold's own journal says about bosses: { boss, place, raid, chance on Normal, the best one on a Torment, dungeon }, the best one first
 
 local drops, dropsFrom
@@ -652,6 +654,8 @@ function Farm.Begin(thing, place, goal)
     before = { "routes", BN.Routes.Run().zone.id }
   elseif BN.Mode() == "level" then
     before = { "level" }
+  elseif BN.Mode() == "path" then
+    before = { "path" }
   end
 
   run = { thing = thing, place = place, goal = goal and goal > 0 and goal or nil, began = GetTime(), had = (Count(thing.id)), visited = {}, stay = {}, kills = 0, before = before, names = {} }
@@ -722,6 +726,8 @@ local function Back()
     BN.Routes.Begin(BN.ZONES[before[2]])
   elseif before and before[1] == "level" then
     BN.Level.Begin()
+  elseif before and before[1] == "path" then
+    BN.Path.Begin()
   else
     Farm.End()
     BN.SetMode(nil)
@@ -770,7 +776,7 @@ function Farm.Think()
   -- a tome that you've got, or that somebody has learned: there's nothing left to do
   local count = Count(run.thing.id)
 
-  run.full = run.goal and count >= run.goal or (run.thing.tome or run.thing.affix) and count > run.had or false
+  run.full = run.goal and count >= run.goal or (run.thing.tome or run.thing.affix) and count > run.had or run.path and not run.path() or false
 
   if run.place.boss then
     local dungeon = run.place.dungeon
@@ -867,7 +873,7 @@ function Farm.Show()
     view.target = nil
     view.line = (thing.tome or thing.affix) and "You've got it!" or "That's enough"
     view.note = banks > 0 and not thing.tome and format("%d of them are in your banks", banks) or nil
-    view.button = { run.before and (run.before[1] == "routes" and "Back to the route" or "Back to leveling") or "Done", Back, run.before and "Goes on with what was on before." or "Ends the farming." }
+    view.button = { run.before and (run.before[1] == "routes" and "Back to the route" or run.before[1] == "path" and "Next step" or "Back to leveling") or "Done", Back, run.before and "Goes on with what was on before." or "Ends the farming." }
 
     if not thing.tome then
       view.other = { "Go on", function()
@@ -880,6 +886,11 @@ function Farm.Show()
   end
 
   view.note = Sum()
+
+  -- a step on the way of a profession
+  if run.path and run.path() then
+    view.note = run.path() .. (view.note ~= "" and ", " .. view.note or "")
+  end
 
   local late, now = Farm.Locked(place)
   local inside = IsInInstance()

@@ -2302,7 +2302,7 @@ An arrow points now. /bull arrow brings Moophisto back, and the settings have a 
 takes a simple arrow instead of Moophisto, or brings him back	prend une simple flèche à la place de Moophisto, ou le fait revenir	nimmt einen einfachen Pfeil statt Moophisto oder holt ihn zurück	pone una flecha simple en lugar de Moophisto, o lo trae de vuelta
 All Demonic Portals that are open on your continent right now, and Moophisto leads you to the nearest one. Ebonhold's own map only shows those that you've been close to.	Tous les Portails démoniaques ouverts en ce moment sur ton continent, et Moophisto te mène au plus proche. La carte d'Ebonhold ne montre que ceux dont tu t'es approché.	Alle Dämonischen Portale, die auf deinem Kontinent gerade offen sind, und Moophisto führt dich zum nächsten. Ebonholds eigene Karte zeigt nur die, denen du schon nahe warst.	Todos los Portales demoníacos que están abiertos ahora en tu continente, y Moophisto te lleva al más cercano. El mapa de Ebonhold solo muestra aquellos a los que ya te has acercado.
 Talk to a portal and give half of your life. That opens it, and a horde comes out.	Parle à un portail et donne la moitié de ta vie. Une horde en sort.	Sprich ein Portal an und gib die Hälfte deines Lebens. Das öffnet es, und eine Horde kommt heraus.	Habla con un portal y da la mitad de tu vida. Eso lo abre, y sale una horda.
-Survive it for %d seconds, alone or with your group. Don't go further away than 100 yards.	Survis %d secondes, seul ou avec ton groupe. Ne t'éloigne pas à plus de 100 mètres.	Überlebe sie %d Sekunden lang, allein oder mit deiner Gruppe. Geh nicht weiter weg als 100 Meter.	Sobrevive %d segundos, solo o con tu grupo. No te alejes más de 100 metros.
+Survive it for about %d seconds, alone or with your group. Don't go further away than 100 yards.	Survis environ %d secondes, seul ou avec ton groupe. Ne t'éloigne pas à plus de 100 mètres.	Überlebe sie etwa %d Sekunden lang, allein oder mit deiner Gruppe. Geh nicht weiter weg als 100 Meter.	Sobrevive unos %d segundos, solo o con tu grupo. No te alejes más de 100 metros.
 Everybody who survives opens a cache. On a Torment there are Soul Ashes and Soul Shards, too.	Chaque survivant ouvre une cache. En Tourment, il y a aussi des Cendres d'âme et des Éclats d'âme.	Jeder Überlebende öffnet eine Truhe. Mit Torment gibt es auch Seelenasche und Seelensplitter.	Cada superviviente abre un alijo. En un Torment también hay Cenizas de alma y Fragmentos de alma.
 Only zones for my level	Seulement les zones de mon niveau	Nur Zonen für meine Stufe	Solo zonas de mi nivel
 Moophisto leaves out zones that are more than five levels above you. They're in the list, but he only goes there when you click on one.	Moophisto laisse de côté les zones de plus de cinq niveaux au-dessus de toi. Elles sont dans la liste, mais il n'y va que si tu cliques dessus.	Moophisto lässt Zonen aus, die mehr als fünf Stufen über dir liegen. Sie stehen in der Liste, aber er geht nur hin, wenn du eine anklickst.	Moophisto deja fuera las zonas que están más de cinco niveles por encima de ti. Están en la lista, pero solo va allí si haces clic en una.
@@ -2335,6 +2335,7 @@ the next portal is near it	le prochain portail est tout près	das nächste Porta
 Open your cache, then it goes on	Ouvre ta cache, puis on continue	Öffne deine Truhe, dann geht es weiter	Abre tu alijo y seguimos
 Survive the horde	Survis à la horde	Überlebe die Horde	Sobrevive a la horda
 %d s, stay within 100 yards	%d s, reste à moins de 100 mètres	%d s, bleib näher als 100 Meter	%d s, quédate a menos de 100 metros
+any moment now, stay within 100 yards	d'un instant à l'autre, reste à moins de 100 mètres	jeden Moment, bleib näher als 100 Meter	en cualquier momento, quédate a menos de 100 metros
 Ebonhold's own addon doesn't know any	L'addon d'Ebonhold n'en connaît aucun	Ebonholds eigenes Addon kennt keine	El addon de Ebonhold no conoce ninguno
 asking the server which ones are open	je demande au serveur lesquels sont ouverts	der Server wird gefragt, welche offen sind	preguntando al servidor cuáles están abiertos
 none open for you right now	aucun d'ouvert pour toi en ce moment	gerade keins für dich offen	ninguno abierto para ti ahora
@@ -2342,7 +2343,7 @@ there are some in harder zones	il y en a dans des zones plus dures	in schwereren
 Moophisto leads you into zones above your level, too.	Moophisto te mène aussi dans des zones au-dessus de ton niveau.	Moophisto führt dich auch in Zonen über deiner Stufe.	Moophisto te lleva también a zonas por encima de tu nivel.
 Drained for %s, no other portal until then	Épuisé pendant %s, pas d'autre portail d'ici là	Ausgelaugt für %s, so lange kein Portal	Agotado %s, ningún portal hasta entonces
 Talk to it: half of your life opens it	Parle-lui : la moitié de ta vie l'ouvre	Sprich es an: kostet das halbe Leben	Háblale: la mitad de tu vida lo abre
-then survive %d seconds next to it	puis survis %d secondes à côté	dann überlebe %d Sekunden daneben	luego sobrevive %d segundos al lado
+then survive about %d seconds next to it	puis survis environ %d secondes à côté	dann überlebe etwa %d Sekunden daneben	luego sobrevive unos %d segundos al lado
 leads you to the nearest open Demonic Portal, or stops that	te mène au Portail démoniaque ouvert le plus proche, ou arrête ça	führt dich zum nächsten offenen Dämonischen Portal oder beendet das	te lleva al Portal demoníaco abierto más cercano, o lo detiene
 %d portal	%d portail	%d Portal	%d portal
 %d portals	%d portails	%d Portale	%d portales
@@ -3450,7 +3451,7 @@ Where it is	Où c'est	Wo es das gibt	Dónde está
 Creatures with their level, how often they have it and how many stand together. For an affix: which raids and dungeons, and the chance on each Torment.	Des créatures avec leur niveau, combien de fois elles l'ont et combien sont ensemble. Pour un affixe : quels raids et donjons, et la chance pour chaque Torment.	Kreaturen mit ihrer Stufe, wie oft sie es haben und wie viele zusammenstehen. Bei einem Affix: welche Schlachtzüge und Dungeons, und die Chance auf jedem Torment.	Criaturas con su nivel, con qué frecuencia lo tienen y cuántas están juntas. Para un afijo: qué bandas y mazmorras, y la probabilidad en cada Torment.
 Moophisto goes to the nearest group, and on to the next one when you've been there. It counts what you get. What was on before waits, and one click brings it back.	Moophisto va au groupe le plus proche, puis au suivant quand tu y as été. Ça compte ce que tu trouves. Ce qui était activé avant attend, et un clic le ramène.	Moophisto geht zur nächsten Gruppe, und zur nächsten weiter, wenn du dort warst. Es zählt, was du bekommst. Was vorher an war, wartet, und ein Klick holt es zurück.	Moophisto va al grupo más cercano, y al siguiente cuando has estado allí. Cuenta lo que consigues. Lo que estaba activado antes espera, y un clic lo trae de vuelta.
 How a portal works	Comment marche un portail	Wie ein Portal funktioniert	Cómo funciona un portal
-Give half of your life to open it, survive 75 seconds within 100 yards, and everybody who survives opens a cache.	Donne la moitié de ta vie pour l'ouvrir, survis 75 secondes à moins de 100 mètres, et chaque survivant ouvre une cache.	Gib die Hälfte deines Lebens, um es zu öffnen, überleb 75 Sekunden im Umkreis von 100 Metern, und jeder Überlebende öffnet eine Truhe.	Da la mitad de tu vida para abrirlo, sobrevive 75 segundos a menos de 100 metros, y todos los que sobreviven abren un alijo.
+Give half of your life to open it, survive about 75 seconds within 100 yards, and everybody who survives opens a cache.	Donne la moitié de ta vie pour l'ouvrir, survis environ 75 secondes à moins de 100 mètres, et chaque survivant ouvre une cache.	Gib die Hälfte deines Lebens, um es zu öffnen, überleb etwa 75 Sekunden im Umkreis von 100 Metern, und jeder Überlebende öffnet eine Truhe.	Da la mitad de tu vida para abrirlo, sobrevive unos 75 segundos a menos de 100 metros, y todos los que sobreviven abren un alijo.
 Can you open one?	Peux-tu en ouvrir un ?	Kannst du eins öffnen?	¿Puedes abrir uno?
 After each one you're drained for about fifteen minutes. This says how long it still takes.	Après chacun tu es épuisé pendant environ quinze minutes. Ici c'est écrit combien de temps encore.	Nach jedem bist du etwa fünfzehn Minuten erschöpft. Hier steht, wie lange es noch dauert.	Tras cada uno estás agotado unos quince minutos. Aquí dice cuánto falta.
 The open ones	Ceux qui sont ouverts	Die offenen	Los abiertos
@@ -4379,8 +4380,9 @@ You're all in.	Tu as tout misé.	Du hast alles gesetzt.	Lo has puesto todo.
 %s's table, blinds %s	Table de %s, blindes %s	Tisch von %s, Blinds %s	Mesa de %s, ciegas %s
 pays %d to 1	paie %d contre 1	zahlt %d zu 1	paga %d a 1
 Same again	Encore pareil	Noch mal so	Otra igual
-A number pays 35 to 1, a dozen or a column 2 to 1, and everything in the lowest row 1 to 1. When it's the zero, only the zero wins.	Un numéro paie 35 contre 1, une douzaine ou une colonne 2 contre 1, et tout ce qui est dans la rangée du bas 1 contre 1. Si c'est le zéro, seul le zéro gagne.	Eine Zahl zahlt 35 zu 1, ein Dutzend oder eine Kolonne 2 zu 1, und alles in der untersten Reihe 1 zu 1. Kommt die Null, gewinnt nur die Null.	Un número paga 35 a 1, una docena o una columna 2 a 1, y todo lo de la fila de abajo 1 a 1. Si sale el cero, solo gana el cero.
+The green zero pays %d to 1, every other number 35 to 1, a dozen or a column 2 to 1, and the lowest row 1 to 1. When it's the zero, only the zero wins.	Le zéro vert paie %d contre 1, tout autre numéro 35 contre 1, une douzaine ou une colonne 2 contre 1, et la rangée du bas 1 contre 1. Si c'est le zéro, seul le zéro gagne.	Die grüne Null zahlt %d zu 1, jede andere Zahl 35 zu 1, ein Dutzend oder eine Kolonne 2 zu 1, und die unterste Reihe 1 zu 1. Kommt die Null, gewinnt nur die Null.	El cero verde paga %d a 1, cualquier otro número 35 a 1, una docena o una columna 2 a 1, y la fila de abajo 1 a 1. Si sale el cero, solo gana el cero.
 Nothing goes any more	Rien ne va plus	Nichts geht mehr	No va más
+Zero: green wins!	Zéro : le vert gagne !	Null: Grün gewinnt!	Cero: ¡gana el verde!
 Zero: the house wins	Zéro : la maison gagne	Null: Das Haus gewinnt	Cero: gana la casa
 The ball lies on %d	La bille est sur le %d	Die Kugel liegt auf der %d	La bola está en el %d
 Place your bets	Faites vos jeux	Mach dein Spiel	Hagan juego
@@ -4538,7 +4540,7 @@ All right	D'accord	In Ordnung	De acuerdo
 Cowpies worth %s	Des bouses d'une valeur de %s	Kuhfladen im Wert von %s	Boñigas por valor de %s
 You're in 10 chat channels, and the game doesn't allow more. So you can't see the others here. /chatlist shows yours, and /leave 7 leaves number 7.	Tu es dans 10 canaux de discussion, et le jeu n'en permet pas plus. Tu ne peux donc pas voir les autres ici. /chatlist montre les tiens, et /leave 7 quitte le numéro 7.	Du bist in 10 Chatkanälen, und mehr erlaubt das Spiel nicht. Deshalb siehst du die anderen hier nicht. /chatlist zeigt deine, und /leave 7 verlässt Nummer 7.	Estás en 10 canales de chat y el juego no permite más. Por eso no puedes ver a los demás aquí. /chatlist muestra los tuyos y /leave 7 sale del número 7.
 Gear level	Niveau d'équipement	Ausrüstungsstufe	Nivel de equipo
-Roulette, blackjack, slots or poker for free cowpies, until the next dungeon is free.	Roulette, blackjack, machine à sous ou poker avec des bouses gratuites, jusqu'à ce que le prochain donjon soit libre.	Roulette, Blackjack, Spielautomat oder Poker um kostenlose Kuhfladen, bis der nächste Dungeon frei ist.	Ruleta, blackjack, tragaperras o póker con boñigas gratis, hasta que la próxima mazmorra quede libre.
+Roulette, blackjack, craps, slots or poker for free cowpies, until the next dungeon is free.	Roulette, blackjack, craps, machine à sous ou poker avec des bouses gratuites, jusqu'à ce que le prochain donjon soit libre.	Roulette, Blackjack, Craps, Spielautomat oder Poker um kostenlose Kuhfladen, bis der nächste Dungeon frei ist.	Ruleta, blackjack, craps, tragaperras o póker con boñigas gratis, hasta que la próxima mazmorra quede libre.
 There's nothing to show yet: this character has no Echoes.	Il n'y a encore rien à montrer : ce personnage n'a pas d'Échos.	Es gibt noch nichts zu zeigen: Dieser Charakter hat keine Echos.	Todavía no hay nada que mostrar: este personaje no tiene Ecos.
 Nobody who has this build is online right now. Try it again later.	Personne qui a ce build n'est en ligne. Réessaie plus tard.	Niemand mit diesem Build ist gerade online. Versuch es später noch mal.	Nadie que tenga esta build está conectado. Prueba más tarde.
 Getting the build%s...	Je récupère le build%s...	Hole den Build%s...	Trayendo la build%s...
@@ -4555,7 +4557,7 @@ The most that you ever had: %s. Finished dungeons and raids bring you more, and 
 At level 80 there are ten dungeons an hour for your whole account. When they're done, this counts down until the next one lets you in, and a small note tells you. A click puts it on your screen, too, and another one takes it away again.	Au niveau 80, il y a dix donjons par heure pour tout ton compte. Quand ils sont faits, ceci compte à rebours jusqu'à ce que le prochain te laisse entrer, et une petite note te le dit. Un clic le met aussi sur ton écran, et un autre l'enlève.	Auf Stufe 80 gibt es zehn Dungeons pro Stunde für deinen ganzen Account. Sind sie gemacht, zählt das hier herunter, bis dich der nächste hineinlässt, und eine kleine Notiz sagt es dir. Ein Klick legt die Uhr auch auf deinen Bildschirm, ein zweiter nimmt sie wieder weg.	A nivel 80 hay diez mazmorras por hora para toda tu cuenta. Cuando están hechas, esto cuenta atrás hasta que la próxima te deje entrar, y una pequeña nota te avisa. Un clic lo pone también en tu pantalla, y otro lo quita.
 Only he can give you more cowpies. It goes on your tab with him, and that's how one becomes a Moogenerate.	Lui seul peut te donner plus de bouses. Ça va sur ton ardoise chez lui, et c'est ainsi qu'on devient un Moogenerate.	Nur er kann dir mehr Kuhfladen geben. Das kommt auf deinen Deckel bei ihm, und so wird man ein Moogenerate.	Solo él puede darte más boñigas. Va a tu cuenta con él, y así se convierte uno en un Moogenerate.
 kills time until the next dungeon	tue le temps jusqu'au prochain donjon	vertreibt die Zeit bis zum nächsten Dungeon	mata el tiempo hasta la próxima mazmorra
-The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, slots and poker, for cowpies that nobody can buy or trade.	Le passe-temps jusqu'à ce que le prochain donjon te laisse entrer : promène-toi avec tous les autres et joue à la roulette, au blackjack, aux machines à sous et au poker, pour des bouses que personne ne peut acheter ou échanger.	Der Zeitvertreib, bis dich der nächste Dungeon hineinlässt: Lauf mit allen anderen herum und spiel Roulette, Blackjack, Spielautomat und Poker, um Kuhfladen, die niemand kaufen oder tauschen kann.	El pasatiempo hasta que la próxima mazmorra te deje entrar: pasea con todos los demás y juega a la ruleta, al blackjack, a las tragaperras y al póker, por boñigas que nadie puede comprar ni cambiar.
+The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, craps, slots and poker, for cowpies that nobody can buy or trade.	Le passe-temps jusqu'à ce que le prochain donjon te laisse entrer : promène-toi avec tous les autres et joue à la roulette, au blackjack, au craps, aux machines à sous et au poker, pour des bouses que personne ne peut acheter ou échanger.	Der Zeitvertreib, bis dich der nächste Dungeon hineinlässt: Lauf mit allen anderen herum und spiel Roulette, Blackjack, Craps, Spielautomat und Poker, um Kuhfladen, die niemand kaufen oder tauschen kann.	El pasatiempo hasta que la próxima mazmorra te deje entrar: pasea con todos los demás y juega a la ruleta, al blackjack, al craps, a las tragaperras y al póker, por boñigas que nadie puede comprar ni cambiar.
 A build	Un build	Ein Build	Una build
 Click: opens it, with Echoes, talents, affixes and gear.\nShift-click: into the line that you're writing.	Clic : l'ouvre, avec Échos, talents, affixes et équipement.\nMaj-clic : le met dans la ligne que tu écris.	Klick: öffnet ihn, mit Echos, Talenten, Affixen und Ausrüstung.\nUmschalt-Klick: in die Zeile, die du gerade schreibst.	Clic: la abre, con Ecos, talentos, afijos y equipo.\nMayús-clic: en la línea que estás escribiendo.
 What everybody plays who has this addon: search it, sort it, and look at each of them.	Ce que jouent tous ceux qui ont cet addon : cherche, trie, et regarde chacun d'eux.	Was alle spielen, die dieses Addon haben: such darin, sortier es und schau dir jeden Build an.	Lo que juegan todos los que tienen este addon: busca, ordena y mira cada una.
@@ -4579,7 +4581,7 @@ Also when there was no dungeon in the last hour	Aussi sans donjon dans la derni�
 Say when the next dungeon is free	Dire quand le prochain donjon est libre	Sagen, wann der nächste Dungeon frei ist	Avisar cuando la próxima mazmorra quede libre
 With a small note and a sound, never in a fight.	Avec une petite note et un son, jamais en combat.	Mit einer kleinen Notiz und einem Ton, nie im Kampf.	Con una pequeña nota y un sonido, nunca en combate.
 The Cowsino (off: only the timer stays)	Le Cowsino (décoché : seul le minuteur reste)	Das Cowsino (aus: nur der Timer bleibt)	El Cowsino (apagado: solo queda el temporizador)
-Roulette, blackjack, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.	Roulette, blackjack, machine à sous et poker avec des bouses gratuites, dans une salle avec tous les autres. Sans la coche, il disparaît complètement, avec ses notes et son canal caché, et il ne reste que le minuteur.	Roulette, Blackjack, Spielautomat und Poker um kostenlose Kuhfladen, in einem Saal mit allen anderen. Ohne den Haken ist es ganz weg, mit seinen Notizen und seinem versteckten Chatkanal, und nur der Timer bleibt.	Ruleta, blackjack, tragaperras y póker con boñigas gratis, en una sala con todos los demás. Sin la marca desaparece del todo, con sus notas y su canal oculto, y solo queda el temporizador.
+Roulette, blackjack, craps, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.	Roulette, blackjack, craps, machine à sous et poker avec des bouses gratuites, dans une salle avec tous les autres. Sans la coche, il disparaît complètement, avec ses notes et son canal caché, et il ne reste que le minuteur.	Roulette, Blackjack, Craps, Spielautomat und Poker um kostenlose Kuhfladen, in einem Saal mit allen anderen. Ohne den Haken ist es ganz weg, mit seinen Notizen und seinem versteckten Chatkanal, und nur der Timer bleibt.	Ruleta, blackjack, craps, tragaperras y póker con boñigas gratis, en una sala con todos los demás. Sin la marca desaparece del todo, con sus notas y su canal oculto, y solo queda el temporizador.
 After the last of ten dungeons a small note asks whether you want to go there. Never in a dungeon or a fight.	Après le dernier des dix donjons, une petite note demande si tu veux y aller. Jamais dans un donjon ou en combat.	Nach dem letzten von zehn Dungeons fragt eine kleine Notiz, ob du dorthin willst. Nie in einem Dungeon oder im Kampf.	Tras la última de diez mazmorras, una pequeña nota pregunta si quieres ir. Nunca en una mazmorra ni en combate.
 Its sounds: cowpies, cards and the wheel	Ses sons : bouses, cartes et la roue	Seine Geräusche: Kuhfladen, Karten und das Rad	Sus sonidos: boñigas, cartas y la rueda
 What everybody shares	Ce que tout le monde partage	Was alle teilen	Lo que todos comparten
@@ -4620,7 +4622,7 @@ Closer, or the whole floor	Plus près, ou toute la salle	Näher heran, oder der 
 The mouse wheel does it, too. Hold the right mouse button and pull to look around.	La molette le fait aussi. Maintiens le bouton droit et tire pour regarder autour.	Das Mausrad macht es auch. Halt die rechte Maustaste und zieh, um dich umzusehen.	La rueda del ratón también lo hace. Mantén el botón derecho y arrastra para mirar alrededor.
 Everybody sees what your figure does. In the chat /dance, /moo and the others work, too.	Tout le monde voit ce que fait ta figurine. Dans la discussion, /dance, /moo et les autres marchent aussi.	Alle sehen, was deine Figur macht. Im Chat gehen auch /dance, /moo und die anderen.	Todos ven lo que hace tu figura. En el chat también funcionan /dance, /moo y los demás.
 What's said in here is only seen in here. Each game has a chat of its own, and "Everybody" is for the whole Cowsino.	Ce qui se dit ici ne se voit qu'ici. Chaque jeu a sa propre discussion, et "Tout le monde" est pour tout le Cowsino.	Was hier gesagt wird, sieht man nur hier. Jedes Spiel hat seinen eigenen Chat, und "Alle" ist für das ganze Cowsino.	Lo que se dice aquí solo se ve aquí. Cada juego tiene su propio chat, y "Todos" es para todo el Cowsino.
-Pick one of the five below, then click a number, a color or a dozen. A right-click takes it back. A number pays 35 to 1, everything in the lowest row 1 to 1.	Choisis l'une des cinq en bas, puis clique sur un numéro, une couleur ou une douzaine. Un clic droit la reprend. Un numéro paie 35 contre 1, tout ce qui est dans la rangée du bas 1 contre 1.	Such dir unten einen der fünf aus und klick dann auf eine Zahl, eine Farbe oder ein Dutzend. Ein Rechtsklick nimmt ihn zurück. Eine Zahl zahlt 35 zu 1, alles in der untersten Reihe 1 zu 1.	Elige una de las cinco de abajo y haz clic en un número, un color o una docena. Un clic derecho la retira. Un número paga 35 a 1, y todo lo de la fila de abajo 1 a 1.
+Pick one of the five below, then click a number, a color or a dozen. A right-click takes it back. A number pays 35 to 1, the green zero even more, and everything in the lowest row 1 to 1.	Choisis l'une des cinq en bas, puis clique sur un numéro, une couleur ou une douzaine. Un clic droit la reprend. Un numéro paie 35 contre 1, le zéro vert encore plus, et tout ce qui est dans la rangée du bas 1 contre 1.	Such dir unten einen der fünf aus und klick dann auf eine Zahl, eine Farbe oder ein Dutzend. Ein Rechtsklick nimmt ihn zurück. Eine Zahl zahlt 35 zu 1, die grüne Null noch mehr, und alles in der untersten Reihe 1 zu 1.	Elige una de las cinco de abajo y haz clic en un número, un color o una docena. Un clic derecho la retira. Un número paga 35 a 1, el cero verde aún más, y todo lo de la fila de abajo 1 a 1.
 The wheel turns, and the ball says who's right. "Same again" puts the same down once more and spins right away.	La roue tourne, et la bille dit qui a raison. "Encore pareil" remet la même mise et lance tout de suite.	Das Rad dreht sich, und die Kugel sagt, wer recht hat. "Noch mal so" legt dasselbe noch einmal hin und dreht sofort.	La rueda gira y la bola dice quién tiene razón. "Otra igual" pone lo mismo otra vez y gira enseguida.
 Three reels and five lines. The same hat three times in a line pays what stands beside it, for each cowpie on that line. "By itself" pulls until you stop it.	Trois rouleaux et cinq lignes. Le même chapeau trois fois sur une ligne paie ce qui est écrit à côté, pour chaque bouse sur cette ligne. "Tout seul" tire jusqu'à ce que tu l'arrêtes.	Drei Walzen und fünf Linien. Derselbe Hut dreimal in einer Linie zahlt, was daneben steht, für jeden Kuhfladen auf dieser Linie. "Von selbst" zieht, bis du es anhältst.	Tres rodillos y cinco líneas. El mismo sombrero tres veces en una línea paga lo que pone al lado, por cada boñiga en esa línea. "Solo" tira hasta que lo pares.
 Moodiste's shop	La boutique de Moodiste	Moodistes Laden	La tienda de Moodiste
@@ -4632,7 +4634,7 @@ Out of cowpies?	Plus de bouses ?	Keine Kuhfladen mehr?	¿Sin boñigas?
 Only Moophisto hands out more. He sees who asks him, and it goes on your tab. Every 15,000 that you owe him make you a level more of a Moogenerate.	Seul Moophisto en donne plus. Il voit qui lui en demande, et ça va sur ton ardoise. Tous les 15 000 que tu lui dois, tu montes d'un niveau de Moogenerate.	Nur Moophisto gibt noch welche her. Er sieht, wer ihn fragt, und es kommt auf deinen Deckel. Je 15.000, die du ihm schuldest, bist du eine Stufe mehr Moogenerate.	Solo Moophisto reparte más. Ve quién se las pide, y va a tu cuenta. Cada 15.000 que le debes te hacen un nivel más Moogenerate.
 Getting out of it	S'en sortir	Wieder rauskommen	Salir de ahí
 What you pay back makes your debt smaller, and your level, too, until you're out of it.	Ce que tu rembourses fait baisser ta dette, et ton niveau aussi, jusqu'à ce que tu en sois sorti.	Was du zurückzahlst, macht deine Schulden kleiner und deine Stufe auch, bis du raus bist.	Lo que devuelves reduce tu deuda, y también tu nivel, hasta que estés fuera.
-Roulette, blackjack, slots and poker for free cowpies, for the time in which no dungeon lets you in. It has nothing to do with gold.	Roulette, blackjack, machine à sous et poker avec des bouses gratuites, pour le temps où aucun donjon ne te laisse entrer. Rien à voir avec l'or.	Roulette, Blackjack, Spielautomat und Poker um kostenlose Kuhfladen, für die Zeit, in der dich kein Dungeon hineinlässt. Mit Gold hat das nichts zu tun.	Ruleta, blackjack, tragaperras y póker con boñigas gratis, para el rato en que ninguna mazmorra te deja entrar. No tiene nada que ver con el oro.
+Roulette, blackjack, craps, slots and poker for free cowpies, for the time in which no dungeon lets you in. It has nothing to do with gold.	Roulette, blackjack, craps, machine à sous et poker avec des bouses gratuites, pour le temps où aucun donjon ne te laisse entrer. Rien à voir avec l'or.	Roulette, Blackjack, Craps, Spielautomat und Poker um kostenlose Kuhfladen, für die Zeit, in der dich kein Dungeon hineinlässt. Mit Gold hat das nichts zu tun.	Ruleta, blackjack, craps, tragaperras y póker con boñigas gratis, para el rato en que ninguna mazmorra te deja entrar. No tiene nada que ver con el oro.
 everybody who plays with Bull Necessities by Moophisto, and with the timer alone	tous ceux qui jouent avec Bull Necessities by Moophisto, et avec le minuteur seul	alle, die mit Bull Necessities by Moophisto spielen, und mit dem Timer allein	todos los que juegan con Bull Necessities by Moophisto, y con el temporizador solo
 As much as I have. Keep your cowpies.	Autant que moi. Garde tes bouses.	So viel wie ich. Behalt deine Kuhfladen.	Lo mismo que yo. Quédate tus boñigas.
 Click a cowpie	Clique sur une bouse	Klick auf einen Kuhfladen	Haz clic en una boñiga
@@ -4754,7 +4756,7 @@ Buy it for %s	L'acheter pour %s	Kaufen für %s	Comprar por %s
 "You've bought everything, darling. I can retire."	"Tu as tout acheté, très cher. Je peux prendre ma retraite."	"Du hast alles gekauft, Schätzchen. Ich kann in Rente gehen."	"Lo has comprado todo, cariño. Ya puedo jubilarme."
 "Look around, darling. Trying on costs nothing."	"Regarde partout, très cher. Essayer ne coûte rien."	"Sieh dich um, Schätzchen. Anprobieren kostet nichts."	"Mira, mira, cariño. Probarse cosas no cuesta nada."
 shows or hides the timer for your ten dungeons an hour	montre ou cache le minuteur pour tes dix donjons par heure	zeigt oder versteckt den Timer für deine zehn Dungeons pro Stunde	muestra u oculta el temporizador de tus diez mazmorras por hora
-opens the Cowsino: roulette, blackjack, slots and poker for free cowpies	ouvre le Cowsino : roulette, blackjack, machine à sous et poker avec des bouses gratuites	öffnet das Cowsino: Roulette, Blackjack, Spielautomat und Poker um kostenlose Kuhfladen	abre el Cowsino: ruleta, blackjack, tragaperras y póker con boñigas gratis
+opens the Cowsino: roulette, blackjack, craps, slots and poker for free cowpies	ouvre le Cowsino : roulette, blackjack, craps, machine à sous et poker avec des bouses gratuites	öffnet das Cowsino: Roulette, Blackjack, Craps, Spielautomat und Poker um kostenlose Kuhfladen	abre el Cowsino: ruleta, blackjack, craps, tragaperras y póker con boñigas gratis
 %d cowpie	%d bouse	%d Kuhfladen	%d boñiga
 %d cowpies	%d bouses	%d Kuhfladen	%d boñigas
 Say something	Dis quelque chose	Sag etwas	Di algo
@@ -5181,14 +5183,12 @@ Their best	Leur meilleure	Ihre beste	La mejor
 One step up, or as far as it goes at once.	Un pas vers le haut, ou aussi loin que ça va d'un coup.	Eine Stufe hinauf, oder auf einmal so weit, wie es geht.	Un paso hacia arriba, o de una vez hasta donde llegue.
 It asks before an orb is spent.	Ça demande avant de dépenser un orbe.	Es fragt, bevor eine Kugel ausgegeben wird.	Pregunta antes de gastar un orbe.
 All of them, the lowest first	Tous, les plus bas d'abord	Alle, die niedrigsten zuerst	Todos, los más bajos primero
-White ones first, in the order of your build, then the green ones. They go one after the other, and it ends when the orbs run out.	Les blancs d'abord, dans l'ordre de ton build, puis les verts. Ils passent l'un après l'autre, et ça s'arrête quand il n'y a plus d'orbes.	Zuerst die weißen, in der Reihenfolge deines Builds, dann die grünen. Sie kommen nacheinander dran, und es endet, wenn die Kugeln ausgehen.	Primero los blancos, en el orden de tu build, luego los verdes. Van uno tras otro, y termina cuando se acaban los orbes.
 locked for your next life	verrouillé pour ta prochaine vie	für dein nächstes Leben gesperrt	bloqueado para tu próxima vida
 %d orbs each	%d orbes chacune	je %d Kugeln	%d orbes cada una
 %d of %d orbs spent, no better %s yet.	%d orbes dépensés sur %d, pas encore de meilleur %s.	%d von %d Kugeln ausgegeben, noch kein besseres %s.	%d de %d orbes gastados, todavía ningún %s mejor.
 %d stacks for certain cost %s orbs. A draw takes %s at most for all of them, but one can get lost.	%d charges à coup sûr coûtent %s orbes. Un tirage en prend %s au plus pour toutes, mais une peut se perdre.	%d Stapel kosten sicher %s Kugeln. Eine Ziehung nimmt höchstens %s für alle, aber einer kann verloren gehen.	%d acumulaciones seguras cuestan %s orbes. Un sorteo gasta %s como máximo para todas, pero una se puede perder.
 The difference: the certain way costs %s orbs more than this draw at most, and you can't lose the Echo.	La différence : le chemin sûr coûte %s orbes de plus que ce tirage au plus, et tu ne peux pas perdre l'Écho.	Der Unterschied: Der sichere Weg kostet %s Kugeln mehr als diese Ziehung höchstens, und du kannst das Echo nicht verlieren.	La diferencia: el camino seguro cuesta %s orbes más que este sorteo como máximo, y no puedes perder el Eco.
 The certain way costs %s orbs, so it isn't dearer than this draw can get.	Le chemin sûr coûte %s orbes, donc il n'est pas plus cher que ce que ce tirage peut coûter.	Der sichere Weg kostet %s Kugeln, er ist also nicht teurer, als diese Ziehung werden kann.	El camino seguro cuesta %s orbes, así que no es más caro de lo que puede costar este sorteo.
-%d kept back	%d gardés	%d bleiben	%d guardados
 What you have for %s in a lower quality. Pick one, then a way.	Ce que tu as pour %s dans une qualité plus basse. Choisis-en un, puis un chemin.	Was du für %s in einer niedrigeren Qualität hast. Wähle eins, dann einen Weg.	Lo que tienes para %s en una calidad más baja. Elige uno, y luego un camino.
 Follow a build, and what you have of it in a lower quality is here.	Suis un build, et ce que tu en as dans une qualité plus basse est ici.	Folge einem Build, und was du davon in einer niedrigeren Qualität hast, steht hier.	Sigue un build, y aquí está lo que tienes de él en una calidad más baja.
 Nothing to upgrade: what you have of your build is already as good as it gets.	Rien à améliorer : ce que tu as de ton build est déjà aussi bon que possible.	Nichts zu verbessern: Was du von deinem Build hast, ist schon so gut, wie es geht.	Nada que mejorar: lo que tienes de tu build ya es lo mejor posible.
@@ -5221,6 +5221,7 @@ Upgrading Echoes	Amélioration des Échos	Echos verbessern	Mejora de Ecos
 Upgrading %s	Amélioration de %s	Verbessere %s	Mejorando %s
 %s of %d	%s sur %d	%s von %d	%s de %d
 goes on after the choice on the table	continue après le choix sur la table	geht nach der Wahl auf dem Tisch weiter	sigue después de la elección sobre la mesa
+waits for your click on the pointer	attend ton clic sur le pointeur	wartet auf deinen Klick auf dem Zeiger	espera tu clic en el puntero
 %d of %d orbs	%d orbes sur %d	%d von %d Kugeln	%d de %d orbes
 Ebonhold doesn't sell a better quality of it. Only luck brings one.	Ebonhold n'en vend pas de meilleure qualité. Seule la chance en apporte une.	Ebonhold verkauft keine bessere Qualität davon. Nur Glück bringt eine.	Ebonhold no vende una calidad mejor. Solo la suerte trae una.
 Orbs can still make its Echoes better: /bull upgrade shows how.	Des orbes peuvent encore améliorer ses Échos : /bull upgrade montre comment.	Kugeln können seine Echos noch besser machen: /bull upgrade zeigt, wie.	Los orbes aún pueden mejorar sus Ecos: /bull upgrade muestra cómo.
@@ -5272,6 +5273,8 @@ Raid lockouts of all characters	Raids verrouillés de tous les personnages	Schla
 Which raid bosses each of them has looted this week.	Quels boss de raid chacun d'eux a pillés cette semaine.	Welche Schlachtzugsbosse jeder von ihnen diese Woche geplündert hat.	Qué jefes de banda ha saqueado cada uno esta semana.
 Button for the raid lockouts	Bouton pour les raids verrouillés	Knopf für die Schlachtzugs-IDs	Botón para las bandas bloqueadas
 At the right end of the timer.	Au bout droit du minuteur.	Am rechten Ende des Timers.	En el extremo derecho del temporizador.
+Tell my group when dungeons are reset	Prévenir mon groupe quand des donjons sont réinitialisés	Meiner Gruppe sagen, wenn Dungeons zurückgesetzt sind	Avisar a mi grupo cuando se restablezcan mazmorras
+When you're the leader: one line in party or raid chat that says which ones are new, so that everybody knows when to go back in.	Quand tu es le chef : une ligne dans le chat de groupe ou de raid qui dit lesquels sont nouveaux, pour que tout le monde sache quand y retourner.	Wenn du der Anführer bist: eine Zeile im Gruppen- oder Schlachtzugschat, die sagt, welche neu sind, damit alle wissen, wann sie wieder hineinkönnen.	Cuando eres el líder: una línea en el chat de grupo o de banda que dice cuáles son nuevas, para que todos sepan cuándo volver a entrar.
 Reset all instances	Réinitialiser toutes les instances	Alle Instanzen zurücksetzen	Restablecer todas las estancias
 It tries until all of them are new. In a group only the leader can do it.	Il essaie jusqu'à ce qu'elles soient toutes neuves. Dans un groupe, seul le chef peut le faire.	Es versucht es, bis alle neu sind. In einer Gruppe kann das nur der Anführer.	Lo intenta hasta que todas sean nuevas. En un grupo solo puede hacerlo el líder.
 Worth a lot of experience, and it's done in here.	Ça vaut beaucoup d'expérience, et ça se fait ici même.	Bringt viel Erfahrung, und es ist gleich hier drin erledigt.	Vale mucha experiencia, y se hace aquí mismo.
@@ -5369,6 +5372,7 @@ Shift-click: a macro for that, for your action bar.	Maj-clic : une macro pour ç
 Echo picker	Choix des Échos	Echo-Wähler	Selector de Ecos
 A small window: takes Echoes for you or shows the best one, says what's missing, and hunts for it with orbs.	Une petite fenêtre : prend les Échos pour toi ou montre le meilleur, dit ce qui manque, et le cherche avec des orbes.	Ein kleines Fenster: nimmt Echos für dich oder zeigt das beste, sagt, was fehlt, und sucht es mit Kugeln.	Una ventana pequeña: toma los Ecos por ti o muestra el mejor, dice qué falta y lo busca con orbes.
 , the way comes after a few steps	, le chemin vient après quelques pas	, der Weg kommt nach ein paar Schritten	, el camino sale tras unos pasos
+, through the portal	, par le portail	, durch das Portal	, por el portal
 From old gear	Du vieil équipement	Aus alter Ausrüstung	De equipo viejo
 All affixes that you've learned, what they do, and what they can go on.	Tous les affixes que tu as appris, ce qu'ils font, et sur quoi ils vont.	Alle Affixe, die du gelernt hast, was sie tun und worauf sie passen.	Todos los afijos que has aprendido, qué hacen y en qué se ponen.
 All affixes that you're still missing: where they drop, what they cost, and who has them.	Tous les affixes qui te manquent encore : où ils tombent, ce qu'ils coûtent, et qui les a.	Alle Affixe, die dir noch fehlen: wo es sie gibt, was sie kosten und wer sie hat.	Todos los afijos que te faltan: dónde salen, cuánto cuestan y quién los tiene.
@@ -6491,6 +6495,8 @@ your focus, or else your target	ta focalisation, sinon ta cible	deinen Fokus, od
 your focus, or target	ta focalisation, ou cible	dein Fokus, oder Ziel	tu foco, u objetivo
 your target's target	la cible de ta cible	das Ziel deines Ziels	el objetivo de tu objetivo
 your pet	ton familier	dein Begleiter	tu mascota
+the next enemy in front of you, if you have none	le prochain ennemi devant toi, si tu n'en as pas	den nächsten Gegner vor dir, wenn du keinen hast	el próximo enemigo frente a ti, si no tienes ninguno
+next enemy in front of you	prochain ennemi devant toi	nächster Gegner vor dir	próximo enemigo frente a ti
 Start attacking	Commencer à attaquer	Angriff beginnen	Empezar a atacar
 Target the nearest enemy	Cibler l'ennemi le plus proche	Den nächsten Gegner anvisieren	Fijar al enemigo más cercano
 Stop the cast that's running	Arrêter le sort en cours	Den laufenden Zauber abbrechen	Parar el hechizo en curso
@@ -7085,7 +7091,7 @@ Mounts, games and more	Montures, jeux et plus	Reittiere, Spiele und mehr	Montura
 Gifts and Presents are hidden all over the world, and it's over on January 2.	Des Gifts et des Presents sont cachés partout dans le monde, et c'est fini le 2 janvier.	Gifts und Presents sind in der ganzen Welt versteckt, und am 2. Januar ist es vorbei.	Hay Gifts y Presents escondidos por todo el mundo, y se acaba el 2 de enero.
 You have %d of %d mounts. The list says where the others come from.	Tu as %d montures sur %d. La liste dit d'où viennent les autres.	Du hast %d von %d Reittieren. Die Liste sagt, woher die anderen kommen.	Tienes %d de %d monturas. La lista dice de dónde salen las demás.
 Try on whole sets, and look like you want.	Essaie des ensembles entiers, et aie l'air que tu veux.	Probier ganze Sets an und sieh aus, wie du willst.	Pruébate conjuntos enteros y ten el aspecto que quieras.
-Roulette, blackjack, slots and poker for free cowpies, never for gold.	Roulette, blackjack, machines à sous et poker pour des cowpies gratuits, jamais pour de l'or.	Roulette, Blackjack, Slots und Poker um kostenlose Cowpies, nie um Gold.	Ruleta, blackjack, tragaperras y póker por cowpies gratis, nunca por oro.
+Roulette, blackjack, craps, slots and poker for free cowpies, never for gold.	Roulette, blackjack, craps, machines à sous et poker pour des cowpies gratuits, jamais pour de l'or.	Roulette, Blackjack, Craps, Slots und Poker um kostenlose Cowpies, nie um Gold.	Ruleta, blackjack, craps, tragaperras y póker por cowpies gratis, nunca por oro.
 Not sure what to do? Pick what you want, and see the three best ways to it, with your own numbers. It also says whether you're ready for the next Torment.	Tu ne sais pas quoi faire ? Choisis ce que tu veux, et vois les trois meilleures façons d'y arriver, avec tes propres chiffres. Ça dit aussi si tu es prêt pour le prochain Torment.	Weißt du nicht, was du machen sollst? Wähl, was du willst, und sieh die drei besten Wege dahin, mit deinen eigenen Zahlen. Es sagt auch, ob du für den nächsten Torment bereit bist.	¿No sabes qué hacer? Elige lo que quieres y mira las tres mejores formas de conseguirlo, con tus propios números. También dice si estás listo para el próximo Torment.
 Your mounts and companions, and where the missing ones come from.	Tes montures et compagnons, et d'où viennent ceux qui manquent.	Deine Reittiere und Haustiere, und woher die fehlenden kommen.	Tus monturas y mascotas, y de dónde salen las que faltan.
 Moo's Goals: what to do today	Moo's Goals : que faire aujourd'hui	Moo's Goals: was heute ansteht	Moo's Goals: qué hacer hoy
@@ -7359,7 +7365,7 @@ A window of this addon	Une fenêtre de cet addon	Ein Fenster dieses Addons	Una v
 Pick a module, a tab or a setting. Whoever has this addon clicks on the link and is right there, and sees how to get there the next time.	Choisis un module, un onglet ou un réglage. Ceux qui ont cet addon cliquent sur le lien et y sont directement, et voient comment y aller la prochaine fois.	Wähle ein Modul, einen Reiter oder eine Einstellung. Wer dieses Addon hat, klickt auf den Link und ist gleich dort, und sieht, wie er das nächste Mal hinkommt.	Elige un módulo, una pestaña o un ajuste. Quien tenga este addon hace clic en el enlace y está justo allí, y ve cómo llegar la próxima vez.
 Its name and version	Son nom et sa version	Sein Name und die Version	Su nombre y su versión
 The same as typing #BN in any chat line: it becomes the name of this addon with the version that you have.	Comme taper #BN dans n'importe quelle ligne de chat : ça devient le nom de cet addon avec ta version.	Dasselbe wie #BN in einer Chatzeile zu tippen: Daraus wird der Name dieses Addons mit deiner Version.	Lo mismo que escribir #BN en cualquier línea de chat: se convierte en el nombre de este addon con la versión que tienes.
-Your build, one of your macros, or a window of this addon. It goes into the line as a short link, and whoever has this addon clicks on it.\n\nA text with several lines goes in from here, too.	Ton build, une de tes macros, ou une fenêtre de cet addon. Ça va dans la ligne sous forme de lien court, et ceux qui ont cet addon cliquent dessus.\n\nUn texte de plusieurs lignes entre par ici aussi.	Dein Build, eins deiner Makros oder ein Fenster dieses Addons. Es kommt als kurzer Link in die Zeile, und wer dieses Addon hat, klickt darauf.\n\nEin Text mit mehreren Zeilen kommt auch von hier hinein.	Tu build, una de tus macros, o una ventana de este addon. Va a la línea como un enlace corto, y quien tenga este addon hace clic en él.\n\nUn texto con varias líneas también entra por aquí.
+Where you are, your build, one of your macros, or a window of this addon. It goes into the line as a short link, and whoever has this addon clicks on it.\n\nA text with several lines goes in from here, too.	Où tu es, ton build, une de tes macros, ou une fenêtre de cet addon. Ça va dans la ligne sous forme de lien court, et ceux qui ont cet addon cliquent dessus.\n\nUn texte de plusieurs lignes entre par ici aussi.	Wo du bist, dein Build, eins deiner Makros oder ein Fenster dieses Addons. Es kommt als kurzer Link in die Zeile, und wer dieses Addon hat, klickt darauf.\n\nEin Text mit mehreren Zeilen kommt auch von hier hinein.	Dónde estás, tu build, una de tus macros, o una ventana de este addon. Va a la línea como un enlace corto, y quien tenga este addon hace clic en él.\n\nUn texto con varias líneas también entra por aquí.
 Loot, experience, and the lines of the server and of addons, Moophisto's too, show up in the tab Main as well. Without the tick they're only in the tab Game. What you ask for with a command, rolls and achievements are in Main all the same.	Le butin, l'expérience et les lignes du serveur et des addons, ceux de Moophisto aussi, apparaissent aussi dans l'onglet Principal. Sans la coche, ils ne sont que dans l'onglet Jeu. Ce que tu demandes par une commande, les jets de dés et les hauts faits sont de toute façon dans Principal.	Beute, Erfahrung und die Zeilen vom Server und von Addons, auch von Moophistos, stehen dann auch im Reiter Übersicht. Ohne das Häkchen sind sie nur im Reiter Spiel. Was du mit einem Befehl abfragst, Würfe und Erfolge stehen in jedem Fall in der Übersicht.	El botín, la experiencia y las líneas del servidor y de los addons, también los de Moophisto, salen además en la pestaña Principal. Sin la marca solo están en la pestaña Juego. Lo que pides con un comando, las tiradas y los logros están en Principal de todos modos.
 With all those dots and procs nobody can tell from floating numbers what did what. The combat feed has one line for each skill: its picture, all that it has done in the last seconds, and how often it has hit.	Avec tous ces DoT et ces procs, personne ne peut dire d'après des chiffres qui flottent ce qui a fait quoi. Le fil du combat a une ligne par technique : son image, tout ce qu'elle a fait ces dernières secondes, et combien de fois elle a touché.	Bei all den DoTs und Procs kann niemand an schwebenden Zahlen erkennen, was was gemacht hat. Die Kampfanzeige hat eine Zeile für jede Fähigkeit: ihr Bild, alles, was sie in den letzten Sekunden gemacht hat, und wie oft sie getroffen hat.	Con todos esos DoTs y procs nadie puede saber por números flotantes qué hizo qué. El registro en vivo tiene una línea por habilidad: su imagen, todo lo que ha hecho en los últimos segundos, y cuántas veces ha golpeado.
 Show the combat feed	Afficher le fil du combat	Die Kampfanzeige zeigen	Mostrar el registro en vivo
@@ -8055,6 +8061,8 @@ Also until the next portal	Aussi jusqu'au prochain portail	Auch bis zum nächste
 Hide the countdown	Cacher le compte à rebours	Countdown ausblenden	Ocultar la cuenta atrás
 The tick on the page of Moo's Portals brings it back.	La coche sur la page de Moo's Portals le ramène.	Der Haken auf der Seite von Moo's Portals holt ihn zurück.	La casilla en la página de Moo's Portals la trae de vuelta.
 Survived! Open your cache	Survécu ! Ouvre ta cache	Überlebt! Öffne deine Cache	¡Sobreviviste! Abre tu cache
+Any moment now, hold on	Bientôt fini, tiens bon	Gleich vorbei, halt durch	Ya casi, aguanta
+Your last cache came after %d seconds.	Ta dernière cache est arrivée après %d secondes.	Deine letzte Truhe kam nach %d Sekunden.	Tu último alijo llegó tras %d segundos.
 Next portal in	Prochain portail dans	Nächstes Portal in	Próximo portal en
 Too far away: %d yards	Trop loin : %d mètres	Zu weit weg: %d Meter	Demasiado lejos: %d metros
 Countdown on the screen	Compte à rebours à l'écran	Countdown auf dem Bildschirm	Cuenta atrás en la pantalla
@@ -8217,4 +8225,787 @@ Caught!	Attrapé !	Gefangen!	¡Cazado!
 Echo Lasso	Lasso à Échos	Echo-Lasso	Lazo de Ecos
 Without	Sans	Ohne	Sin él
 Lasso: %s	Lasso : %s	Lasso: %s	Lazo: %s
+Stop it	Arrêter	Stopp	Parar
+You're away	Tu es absent	Du bist weg	Estás ausente
+How long already, and below that about when the game logs you out. That's half an hour without a key, as far as it's known. This only shows the time, and doesn't keep you in the game.	Depuis combien de temps déjà, et en dessous, à peu près quand le jeu te déconnecte. C'est une demi-heure sans une touche, d'après ce qu'on sait. Ça montre seulement le temps, et ne te garde pas en jeu.	Wie lange schon, und darunter, wann das Spiel dich ungefähr ausloggt. Das ist eine halbe Stunde ohne Taste, soweit man weiß. Das hier zeigt nur die Zeit und hält dich nicht im Spiel.	Cuánto tiempo llevas ya, y debajo, más o menos cuándo te desconecta el juego. Es media hora sin tocar una tecla, por lo que se sabe. Esto solo muestra el tiempo, y no te mantiene en el juego.
+A sound five minutes before the logout	Un son cinq minutes avant la déconnexion	Ein Ton fünf Minuten vor dem Ausloggen	Un sonido cinco minutos antes de la desconexión
+The tick in the settings brings it back, and so does /bull afk.	La coche dans les réglages le fait revenir, et /bull afk aussi.	Der Haken in den Einstellungen holt sie zurück, und /bull afk auch.	La marca en los ajustes lo trae de vuelta, y /bull afk también.
+Logout in about %s	Déconnexion dans %s environ	Ausloggen in etwa %s	Desconexión en unos %s
+Logout any moment	Déconnexion d'un instant à l'autre	Ausloggen jeden Moment	Desconexión en cualquier momento
+The timer now counts on a logout after %d minutes without a key.	Le minuteur compte maintenant sur une déconnexion après %d minutes sans une touche.	Die Uhr rechnet jetzt mit dem Ausloggen nach %d Minuten ohne Taste.	El temporizador cuenta ahora con una desconexión tras %d minutos sin tocar una tecla.
+The timer counts on a logout after %d minutes without a key, like the game does it.	Le minuteur compte sur une déconnexion après %d minutes sans une touche, comme le fait le jeu.	Die Uhr rechnet mit dem Ausloggen nach %d Minuten ohne Taste, so wie das Spiel es macht.	El temporizador cuenta con una desconexión tras %d minutos sin tocar una tecla, como lo hace el juego.
+The timer for when you're away is on. It comes up as soon as the game marks you as away.	Le minuteur d'absence est activé. Il apparaît dès que le jeu te marque comme absent.	Die Uhr fürs Wegsein ist an. Sie erscheint, sobald das Spiel dich als abwesend markiert.	El temporizador de ausencia está activado. Aparece en cuanto el juego te marca como ausente.
+The timer for when you're away is off.	Le minuteur d'absence est désactivé.	Die Uhr fürs Wegsein ist aus.	El temporizador de ausencia está desactivado.
+Done moving	Fini de déplacer	Fertig verschoben	Ya está movido
+Drag me. Right-click when it's fine.	Fais-moi glisser. Clic droit quand c'est bon.	Zieh mich. Rechtsklick, wenn es passt.	Arrástrame. Clic derecho cuando esté bien.
+%s is on you!	%s est sur toi !	%s ist auf dir!	¡Tienes %s encima!
+Away from the others	Éloigne-toi des autres	Weg von den anderen	Aléjate de los demás
+Spread out	Dispersez-vous	Verteilt euch	Separaos
+You need a healer	Il te faut un soigneur	Du brauchst einen Heiler	Necesitas un sanador
+Get out of it!	Sors de là !	Raus da!	¡Sal de ahí!
+Something new begins at %d%%	Quelque chose de nouveau commence à %d%%	Bei %d%% beginnt etwas Neues	Algo nuevo empieza al %d%%
+Berserk in %d seconds	Berserk dans %d secondes	Berserker in %d Sekunden	Rabia en %d segundos
+Pull in %d seconds	Pull dans %d secondes	Pull in %d Sekunden	Pull en %d segundos
+No pull yet	Pas encore de pull	Noch kein Pull	Todavía no hay pull
+%s is defeated	%s est vaincu	%s ist besiegt	%s ha caído
+%s, your best time so far	%s, ton meilleur temps jusqu'ici	%s, deine beste Zeit bisher	%s, tu mejor tiempo hasta ahora
+Words for right now	Les mots du moment	Worte für genau jetzt	Palabras de ahora
+and what to do	et quoi faire	und was zu tun ist	y qué hacer
+New to me. I'll learn what he does.	Je ne le connais pas encore. J'apprendrai ce qu'il fait.	Den kenne ich noch nicht. Ich lerne, was er macht.	A este no lo conozco. Aprenderé lo que hace.
+Don't stand in it	Ne reste pas dedans	Nicht drin stehen	No te quedes dentro
+Get away from him	Éloigne-toi de lui	Weg von ihm	Aléjate de él
+Away from the others, if it's on you	Loin des autres, si c'est sur toi	Weg von den anderen, wenn du es hast	Lejos de los demás, si lo tienes tú
+Stand together	Restez groupés	Zusammen stehen	Quedaos juntos
+Interrupt it	Interromps-le	Unterbrechen	Interrúmpelo
+Dispel it	Dissipe-le	Bannen	Disípalo
+Watch the tank	Surveille le tank	Auf den Tank achten	Vigila al tanque
+A hard hit for the tank	Un gros coup pour le tank	Ein harter Schlag für den Tank	Un golpe duro para el tanque
+New enemies	Nouveaux ennemis	Neue Gegner	Enemigos nuevos
+Change your target	Change de cible	Ziel wechseln	Cambia de objetivo
+Hide behind something	Cache-toi derrière quelque chose	Hinter etwas verstecken	Escóndete detrás de algo
+Stop casting	Arrête d'incanter	Nicht mehr zaubern	Deja de lanzar
+Don't stand in front of him	Ne reste pas devant lui	Nicht vor ihm stehen	No te pongas delante de él
+Don't stand behind him	Ne reste pas derrière lui	Nicht hinter ihm stehen	No te pongas detrás de él
+Look away	Détourne le regard	Wegschauen	Aparta la mirada
+Everybody gets hurt	Tout le monde prend des dégâts	Alle bekommen Schaden	Todos reciben daño
+Free them	Libère-les	Befreie sie	Libéralos
+He's enraged	Il est enragé	Er ist wütend	Está enfurecido
+He makes you run in fear	Il te fait fuir de peur	Er lässt dich vor Angst weglaufen	Te hace huir de miedo
+Somebody fights for him now	Quelqu'un se bat pour lui maintenant	Jemand kämpft jetzt für ihn	Alguien lucha ahora por él
+Pull him away from it	Éloigne-le de là	Zieh ihn davon weg	Llévatelo lejos de eso
+Look at your charge, then pick your side	Regarde ta charge, puis choisis ton côté	Schau auf deine Ladung, dann wähl deine Seite	Mira tu carga y elige tu lado
+Heal them	Soigne-les	Heile sie	Cúralos
+Get on a pile of snow	Monte sur un tas de neige	Auf einen Schneehaufen	Súbete a un montón de nieve
+Into a black hole	Entre dans un trou noir	In ein schwarzes Loch	Entra en un agujero negro
+Get out of his way	Écarte-toi de son chemin	Geh ihm aus dem Weg	Apártate de su camino
+Look at the color, and change yours	Regarde la couleur, et change la tienne	Schau auf die Farbe und wechsle deine	Mira el color y cambia el tuyo
+Another one of them counts now	C'est un autre d'entre eux qui compte maintenant	Jetzt zählt ein anderer von ihnen	Ahora cuenta otro de ellos
+Keep it up in the air	Garde-le en l'air	Halte sie in der Luft	Mantenla en el aire
+Bite somebody in time	Mords quelqu'un à temps	Beiß rechtzeitig jemanden	Muerde a alguien a tiempo
+Into the portals	Dans les portails	In die Portale	A los portales
+Away from the beam	Éloigne-toi du rayon	Weg vom Strahl	Aléjate del rayo
+Light or dark	Lumière ou ténèbres	Licht oder Dunkel	Luz u oscuridad
+Moo's Bossmods is switched off.	Moo's Bossmods est désactivé.	Moo's Bossmods ist ausgeschaltet.	Moo's Bossmods está desactivado.
+In a raid only the leader and the assistants can count down to a pull.	En raid, seuls le chef et les assistants peuvent lancer un compte à rebours.	Im Schlachtzug können nur der Anführer und die Assistenten einen Pull herunterzählen.	En una banda solo el líder y los ayudantes pueden hacer la cuenta atrás.
+Not in the middle of a fight.	Pas au milieu d'un combat.	Nicht mitten im Kampf.	No en medio de un combate.
+boss timers	minuteurs de boss	Bosstimer	tiempos de jefes
+Bars for what a boss does next, and big words when there's something to do. It knows the times of the original game, measures what Ebonhold's bosses really do, and goes by that.	Des barres pour ce qu'un boss fait ensuite, et de grands mots quand il y a quelque chose à faire. Il connaît les temps du jeu d'origine, mesure ce que font vraiment les boss d'Ebonhold, et s'y tient.	Balken für das, was ein Boss als Nächstes macht, und große Worte, wenn es etwas zu tun gibt. Es kennt die Zeiten des Originalspiels, misst, was Ebonholds Bosse wirklich machen, und richtet sich danach.	Barras para lo que un jefe hace después, y palabras grandes cuando hay algo que hacer. Conoce los tiempos del juego original, mide lo que hacen de verdad los jefes de Ebonhold, y se guía por eso.
+Original game: first after %s seconds	Jeu d'origine : la première fois après %s secondes	Originalspiel: zuerst nach %s Sekunden	Juego original: primero tras %s segundos
+Original game: every %s seconds	Jeu d'origine : toutes les %s secondes	Originalspiel: alle %s Sekunden	Juego original: cada %s segundos
+Seen here: first after %s seconds	Vu ici : la première fois après %s secondes	Hier gesehen: zuerst nach %s Sekunden	Visto aquí: primero tras %s segundos
+Seen here: every %s seconds	Vu ici : toutes les %s secondes	Hier gesehen: alle %s Sekunden	Visto aquí: cada %s segundos
+Click: show it again	Clic : le montrer à nouveau	Klick: wieder zeigen	Clic: mostrarlo otra vez
+Click: don't show this one	Clic : ne plus le montrer	Klick: das nicht zeigen	Clic: no mostrar este
+You haven't fought this one with the Bossmods yet	Tu ne l'as pas encore combattu avec les Bossmods	Gegen den hast du mit den Bossmods noch nicht gekämpft	Aún no has luchado contra este con los Bossmods
+Won %s, lost %s	Gagné %s, perdu %s	Gewonnen %s, verloren %s	Ganado %s, perdido %s
+best time %s	meilleur temps %s	beste Zeit %s	mejor tiempo %s
+Which raid or dungeon	Quel raid ou donjon	Welcher Schlachtzug oder Dungeon	Qué banda o mazmorra
+The green one is where you are right now.	Le vert est celui où tu es en ce moment.	Der grüne ist der, in dem du gerade bist.	El verde es donde estás ahora mismo.
+Bars for what comes next	Barres pour ce qui vient	Balken für das, was kommt	Barras para lo que viene
+The next one is on top. A red one can come any moment.	Le prochain est en haut. Un rouge peut arriver à tout moment.	Der nächste ist oben. Ein roter kann jeden Moment kommen.	El siguiente está arriba. Uno rojo puede llegar en cualquier momento.
+Big words for what to do	Grands mots pour quoi faire	Große Worte, was zu tun ist	Palabras grandes para qué hacer
+Like "Spread out" or "Stop casting", right when it matters, and a bit before when you have to get ready.	Comme « Dispersez-vous » ou « Arrête d'incanter », juste quand ça compte, et un peu avant quand il faut se préparer.	Wie "Verteilt euch" oder "Nicht mehr zaubern", genau wenn es zählt, und etwas vorher, wenn du dich vorbereiten musst.	Como "Separaos" o "Deja de lanzar", justo cuando importa, y un poco antes cuando hay que prepararse.
+With sounds	Avec des sons	Mit Tönen	Con sonidos
+The game's own sound for raid warnings, and a quieter one for what matters less.	Le son du jeu pour les alertes de raid, et un plus discret pour ce qui compte moins.	Der Ton des Spiels für Schlachtzugswarnungen, und ein leiserer für das, was weniger zählt.	El sonido del juego para los avisos de banda, y uno más suave para lo que importa menos.
+Also next to another boss addon	Aussi à côté d'un autre addon de boss	Auch neben einem anderen Bossaddon	También junto a otro addon de jefes
+With Deadly Boss Mods, BigWigs or Deus Vox Encounters in your game this module shows nothing by itself, so that you don't see everything twice. It still measures and counts. With the tick both show what they know.	Avec Deadly Boss Mods, BigWigs ou Deus Vox Encounters dans ton jeu, ce module ne montre rien de lui-même, pour que tu ne voies pas tout en double. Il mesure et compte quand même. Avec la coche, les deux montrent ce qu'ils savent.	Mit Deadly Boss Mods, BigWigs oder Deus Vox Encounters im Spiel zeigt dieses Modul von sich aus nichts, damit du nicht alles doppelt siehst. Es misst und zählt trotzdem. Mit dem Haken zeigen beide, was sie wissen.	Con Deadly Boss Mods, BigWigs o Deus Vox Encounters en tu juego, este módulo no muestra nada por sí mismo, para que no lo veas todo dos veces. Aun así mide y cuenta. Con la marca los dos muestran lo que saben.
+What he does	Ce qu'il fait	Was er macht	Lo que hace
+What you do	Ce que tu fais	Was du machst	Lo que haces tú
+Then every	Puis chaque	Dann alle	Luego cada
+Half a minute of a made-up fight against this boss. Nothing of it is counted.	Une demi-minute d'un combat inventé contre ce boss. Rien n'en est compté.	Eine halbe Minute eines ausgedachten Kampfes gegen diesen Boss. Nichts davon wird gezählt.	Medio minuto de un combate inventado contra este jefe. No se cuenta nada.
+Then you can drag the bars and the words anywhere. Right-click them for bigger and smaller.	Ensuite tu peux glisser les barres et les mots où tu veux. Clic droit dessus pour plus grand et plus petit.	Dann kannst du die Balken und die Worte überallhin ziehen. Rechtsklick darauf für größer und kleiner.	Después puedes arrastrar las barras y las palabras a donde quieras. Clic derecho en ellas para más grande y más pequeño.
+Countdown to the pull	Compte à rebours du pull	Countdown zum Pull	Cuenta atrás para el pull
+Everybody in your group who has this addon sees it. In a raid only the leader and the assistants can do that. /bull pull 15 counts from 15.	Tous ceux de ton groupe qui ont cet addon le voient. En raid, seuls le chef et les assistants peuvent le faire. /bull pull 15 compte à partir de 15.	Jeder in deiner Gruppe mit diesem Addon sieht ihn. Im Schlachtzug können das nur der Anführer und die Assistenten. /bull pull 15 zählt ab 15.	Lo ven todos los de tu grupo que tienen este addon. En una banda solo pueden hacerlo el líder y los ayudantes. /bull pull 15 cuenta desde 15.
+No bosses are known here.	Aucun boss n'est connu ici.	Hier sind keine Bosse bekannt.	Aquí no se conoce ningún jefe.
+I don't know yet what this one does. After a few fights it stands here.	Je ne sais pas encore ce que fait celui-ci. Après quelques combats, ce sera écrit ici.	Ich weiß noch nicht, was der hier macht. Nach ein paar Kämpfen steht es hier.	Todavía no sé lo que hace este. Tras unos combates estará aquí.
+Gray: seconds in the original game	Gris : secondes dans le jeu d'origine	Grau: Sekunden im Originalspiel	Gris: segundos en el juego original
+Green: measured here	Vert : mesuré ici	Grün: hier gemessen	Verde: medido aquí
+%s is on, so this one is silent and only measures	%s est actif, alors celui-ci se tait et ne fait que mesurer	%s ist an, also ist dieses hier still und misst nur	%s está activo, así que este calla y solo mide
+Times from the original game, until it has measured its own	Temps du jeu d'origine, puis les siens	Zeiten aus dem Originalspiel, bis eigene da sind	Tiempos del juego original, hasta medir los suyos
+No boss is called like that: %s	Aucun boss ne s'appelle comme ça : %s	Kein Boss heißt so: %s	Ningún jefe se llama así: %s
+When you're away	Quand tu es absent	Wenn du weg bist	Cuando estás ausente
+Show how long I've been away	Montrer depuis combien de temps je suis absent	Zeigen, wie lange ich schon weg bin	Mostrar cuánto tiempo llevo ausente
+As soon as the game marks you as away, a small timer counts how long already, and about when the game logs you out. It only shows that, and doesn't keep you in the game. /bull afk does the same.	Dès que le jeu te marque comme absent, un petit minuteur compte depuis combien de temps, et à peu près quand le jeu te déconnecte. Il montre seulement ça, et ne te garde pas en jeu. /bull afk fait pareil.	Sobald das Spiel dich als abwesend markiert, zählt eine kleine Uhr, wie lange schon, und wann das Spiel dich ungefähr ausloggt. Sie zeigt das nur und hält dich nicht im Spiel. /bull afk macht dasselbe.	En cuanto el juego te marca como ausente, un pequeño temporizador cuenta cuánto tiempo llevas, y más o menos cuándo te desconecta el juego. Solo muestra eso, y no te mantiene en el juego. /bull afk hace lo mismo.
+With a sound five minutes before the logout	Avec un son cinq minutes avant la déconnexion	Mit einem Ton fünf Minuten vor dem Ausloggen	Con un sonido cinco minutos antes de la desconexión
+What every boss does and when, with bars and big words while you fight him. It measures Ebonhold's own times, so it gets better with every fight.	Ce que fait chaque boss et quand, avec des barres et de grands mots pendant que tu le combats. Il mesure les temps propres à Ebonhold, alors il s'améliore à chaque combat.	Was jeder Boss macht und wann, mit Balken und großen Worten, während du gegen ihn kämpfst. Es misst Ebonholds eigene Zeiten, wird also mit jedem Kampf besser.	Lo que hace cada jefe y cuándo, con barras y palabras grandes mientras luchas contra él. Mide los tiempos propios de Ebonhold, así que mejora con cada combate.
+Moo's Bossmods: timers for bosses	Moo's Bossmods : des minuteurs pour les boss	Moo's Bossmods: Timer für Bosse	Moo's Bossmods: temporizadores para jefes
+All raids and dungeons. The one that you're in right now is green.	Tous les raids et donjons. Celui où tu es en ce moment est en vert.	Alle Schlachtzüge und Dungeons. Der, in dem du gerade bist, ist grün.	Todas las bandas y mazmorras. En la que estás ahora mismo está en verde.
+Its bosses, and how often you've defeated each of them.	Ses boss, et combien de fois tu as vaincu chacun d'eux.	Seine Bosse, und wie oft du jeden davon besiegt hast.	Sus jefes, y cuántas veces has vencido a cada uno.
+Each skill, what you do about it, and when it comes. Gray numbers are from the original game, green ones were measured here. A click on a line hides it.	Chaque technique, ce que tu fais contre elle, et quand elle arrive. Les chiffres gris viennent du jeu d'origine, les verts ont été mesurés ici. Un clic sur une ligne la cache.	Jede Fähigkeit, was du dagegen machst, und wann sie kommt. Graue Zahlen sind aus dem Originalspiel, grüne wurden hier gemessen. Ein Klick auf eine Zeile blendet sie aus.	Cada habilidad, qué haces contra ella, y cuándo llega. Los números grises son del juego original, los verdes se midieron aquí. Un clic en una línea la oculta.
+What you see of it	Ce que tu en vois	Was du davon siehst	Lo que ves de ello
+Bars for what comes next, big words for what to do right now, and sounds.	Des barres pour ce qui vient, de grands mots pour quoi faire tout de suite, et des sons.	Balken für das, was kommt, große Worte für das, was jetzt zu tun ist, und Töne.	Barras para lo que viene, palabras grandes para qué hacer ahora mismo, y sonidos.
+Half a minute of a made-up fight. Next to it you can move the bars and the words to where you want them.	Une demi-minute d'un combat inventé. À côté, tu peux déplacer les barres et les mots où tu les veux.	Eine halbe Minute eines ausgedachten Kampfes. Daneben kannst du die Balken und die Worte dahin schieben, wo du sie willst.	Medio minuto de un combate inventado. Al lado puedes mover las barras y las palabras a donde las quieras.
+A countdown that everybody in your group with this addon sees.	Un compte à rebours que tous ceux de ton groupe avec cet addon voient.	Ein Countdown, den jeder in deiner Gruppe mit diesem Addon sieht.	Una cuenta atrás que ven todos los de tu grupo con este addon.
+Moo's Bossmods: what each boss does and when. /bull boss loken opens him, /bull boss move lets you drag the bars	Moo's Bossmods : ce que fait chaque boss et quand. /bull boss loken l'ouvre, /bull boss move te laisse déplacer les barres	Moo's Bossmods: was jeder Boss macht und wann. /bull boss loken öffnet ihn, mit /bull boss move kannst du die Balken verschieben	Moo's Bossmods: qué hace cada jefe y cuándo. /bull boss loken lo abre, /bull boss move te deja arrastrar las barras
+counts down to a pull, for everybody in your group who has this addon. /bull pull 15 begins at 15, /bull pull 0 calls it off	compte à rebours jusqu'au pull, pour tous ceux de ton groupe qui ont cet addon. /bull pull 15 commence à 15, /bull pull 0 l'annule	zählt bis zum Pull herunter, für jeden in deiner Gruppe mit diesem Addon. /bull pull 15 beginnt bei 15, /bull pull 0 bricht ab	cuenta atrás hasta el pull, para todos los de tu grupo que tienen este addon. /bull pull 15 empieza en 15, /bull pull 0 la cancela
+switches the timer on or off that shows how long you've been away and when the game logs you out	active ou désactive le minuteur qui montre depuis combien de temps tu es absent et quand le jeu te déconnecte	schaltet die Uhr ein oder aus, die zeigt, wie lange du schon weg bist und wann das Spiel dich ausloggt	activa o desactiva el temporizador que muestra cuánto tiempo llevas ausente y cuándo te desconecta el juego
+First	D'abord	Zuerst	Primero
+Away	Absent	Weg	Ausente
+Torment X and up	Torment X et plus	Torment X und höher	Torment X y más
+Two-handed axe	Hache à deux mains	Zweihandaxt	Hacha de dos manos
+Two-handed mace	Masse à deux mains	Zweihandstreitkolben	Maza de dos manos
+Two-handed sword	Épée à deux mains	Zweihandschwert	Espada de dos manos
+Fist weapon	Arme de pugilat	Faustwaffe	Arma de puño
+Fishing pole	Canne à pêche	Angelrute	Caña de pescar
+Quest item	Objet de quête	Questgegenstand	Objeto de misión
+Bow	Arc	Bogen	Arco
+Gun	Arme à feu	Schusswaffe	Arma de fuego
+Mace	Masse	Streitkolben	Maza
+Polearm	Arme d'hast	Stangenwaffe	Arma de asta
+Staff	Bâton	Stab	Bastón
+Dagger	Dague	Dolch	Daga
+Thrown	Arme de jet	Wurfwaffe	Arma arrojadiza
+Crossbow	Arbalète	Armbrust	Ballesta
+Wand	Baguette	Zauberstab	Varita
+Shield	Bouclier	Schild	Escudo
+Libram	Libram	Buchband	Tratado
+Idol	Idole	Götze	Ídolo
+Totem	Totem	Totem	Tótem
+Sigil	Cachet	Siegel	Sigilo
+Consumable	Consommable	Verbrauchbares	Consumible
+Bag	Sac	Tasche	Bolsa
+Gem	Gemme	Edelstein	Gema
+Reagent	Composant	Reagenz	Componente
+Material	Matériau	Material	Material
+Recipe	Recette	Rezept	Receta
+Quiver	Carquois	Köcher	Carcaj
+Key	Clé	Schlüssel	Llave
+Weapon	Arme	Waffe	Arma
+Items	Objets	Gegenstände	Objetos
+Zones	Zones	Zonen	Zonas
+Creature	Créature	Kreatur	Criatura
+Materials	Matériaux	Materialien	Materiales
+Beast	Bête	Wildtier	Bestia
+Demon	Démon	Dämon	Demonio
+Elemental	Élémentaire	Elementar	Elemental
+Giant	Géant	Riese	Gigante
+Humanoid	Humanoïde	Humanoid	Humanoide
+Critter	Bestiole	Kleintier	Alimaña
+Mechanical	Mécanique	Mechanisch	Mecánico
+Eastern Kingdoms	Royaumes de l'est	Östliche Königreiche	Reinos del Este
+Waystones	Waystones	Waystones	Waystones
+yours	à toi	deine	tuya
+elite	élite	Elite	élite
+Rare creature	Créature rare	Seltene Kreatur	Criatura rara
+Rare creatures	Créatures rares	Seltene Kreaturen	Criaturas raras
+Forward	En avant	Vorwärts	Adelante
+List	Liste	Liste	Lista
+Map	Carte	Karte	Mapa
+In Moo's Farm	Dans Moo's Farm	In Moo's Farm zeigen	En Moo's Farm
+Book	Livre	Buch	Libro
+Herbs, ore and more	Herbes, minerais et plus	Kräuter, Erz und mehr	Hierbas, menas y más
+Every class	Toutes les classes	Jede Klasse	Todas las clases
+%d classes	%d classes	%d Klassen	%d clases
+From release %d of the realm on.	À partir de la version %d du royaume.	Ab Version %d des Realms.	A partir de la versión %d del reino.
+On another Torment	Sur un autre Torment	Auf einem anderen Torment	En otro Torment
+Not on this Torment, but on another one	Pas sur ce Torment, mais sur un autre	Nicht auf diesem Torment, aber auf einem anderen	No en este Torment, pero sí en otro
+up to %d of them	jusqu'à %d	bis zu %d davon	hasta %d
+from level %d on	à partir du niveau %d	ab Stufe %d	a partir del nivel %d
+Its qualities	Ses qualités	Seine Qualitäten	Sus calidades
+Nobody has written down where this one drops.	Personne n'a noté où on l'obtient.	Niemand hat aufgeschrieben, wo man es bekommt.	Nadie ha anotado dónde se consigue.
+Its ranks	Ses rangs	Seine Ränge	Sus rangos
+Who drops it, on %s	Qui le donne, sur %s	Wer es hat, auf %s	Quién lo suelta, en %s
+No boss in Ebonhold's journal has it.	Aucun boss du journal d'Ebonhold ne l'a.	Kein Boss in Ebonholds Journal hat es.	Ningún jefe del diario de Ebonhold lo tiene.
+The Echo that it teaches	L'Écho qu'il apprend	Das Echo, das es lehrt	El Eco que enseña
+Out in the world	Dans le monde	Draußen in der Welt	En el mundo
+On a Torment there are stronger ones of it, too.	Sur un Torment, il en existe aussi de plus puissants.	Auf einem Torment gibt es auch stärkere davon.	En un Torment también los hay más fuertes.
+What it drops, on %s	Ce qu'il donne, sur %s	Was er hat, auf %s	Lo que suelta, en %s
+Nothing is written down for it on this Torment.	Rien n'est noté pour lui sur ce Torment.	Für diesen Torment ist nichts aufgeschrieben.	No hay nada anotado para este Torment.
+Where its door is	Où se trouve l'entrée	Wo der Eingang ist	Dónde está la entrada
+not found yet	pas encore trouvée	noch nicht gefunden	aún no encontrada
+A click teleports you there.	Un clic t'y téléporte.	Ein Klick teleportiert dich dorthin.	Un clic te teletransporta allí.
+A click leads you there.	Un clic t'y guide.	Ein Klick führt dich dorthin.	Un clic te guía hasta allí.
+On the map: doors of dungeons and raids, and where rare creatures can be.	Sur la carte : les entrées des donjons et des raids, et où peuvent être les créatures rares.	Auf der Karte: die Eingänge der Dungeons und Schlachtzüge, und wo seltene Kreaturen sein können.	En el mapa: las entradas de mazmorras y bandas, y dónde puede haber criaturas raras.
+Where it lives	Où elle vit	Wo sie lebt	Dónde vive
+What people farm it for	Pourquoi on la farme	Wofür man sie farmt	Para qué se farmea
+level %s	niveau %s	Stufe %s	nivel %s
+It can be at any of these places, one at a time.	Elle peut être à n'importe lequel de ces endroits, un seul à la fois.	Sie kann an jedem dieser Orte sein, immer nur an einem.	Puede estar en cualquiera de estos sitios, en uno a la vez.
+%d of them in the world.	%d dans le monde.	%d davon in der Welt.	%d en el mundo.
+The best rounds	Les meilleures tournées	Die besten Runden	Las mejores rondas
+The best places	Les meilleurs endroits	Die besten Orte	Los mejores sitios
+Ebonhold's database	la base d'Ebonhold	Ebonholds Datenbank	La base de datos de Ebonhold
+Look anything up: Echoes, affixes, items, bosses and their loot, dungeons, zones, creatures, herbs and ore. Each has a page, the pages lead to each other, and Moophisto leads you to the place.	Cherche tout ce que tu veux : Échos, affixes, objets, boss et leur butin, donjons, zones, créatures, herbes et minerais. Chacun a sa page, les pages mènent les unes aux autres, et Moophisto te guide sur place.	Schlag alles nach: Echos, Affixe, Gegenstände, Bosse und ihre Beute, Dungeons, Zonen, Kreaturen, Kräuter und Erz. Alles hat eine Seite, die Seiten führen zueinander, und Moophisto führt dich an den Ort.	Busca lo que quieras: Ecos, afijos, objetos, jefes y su botín, mazmorras, zonas, criaturas, hierbas y menas. Cada cosa tiene su página, unas llevan a otras, y Moophisto te guía hasta el sitio.
+What do you look for?	Que cherches-tu ?	Was suchst du?	¿Qué buscas?
+What you look for	Ce que tu cherches	Was du suchst	Lo que buscas
+One kind of things, or everything at once.	Une seule sorte de choses, ou tout à la fois.	Eine Art von Dingen, oder alles auf einmal.	Un solo tipo de cosas, o todo a la vez.
+Only some of them	Seulement certains	Nur manche davon	Solo algunos
+For a class, a continent, a kind of item or of creature.	Pour une classe, un continent, une sorte d'objet ou de créature.	Für eine Klasse, einen Kontinent, eine Art von Gegenstand oder Kreatur.	Para una clase, un continente, un tipo de objeto o de criatura.
+Nothing there.	Rien par là.	Da ist nichts.	Ahí no hay nada.
+On which Torment	Sur quel Torment	Auf welchem Torment	En qué Torment
+What drops and how often is different on each Torment. It begins with yours.	Ce qui tombe, et à quelle fréquence, change sur chaque Torment. Ça commence par le tien.	Was es gibt und wie oft, ist auf jedem Torment anders. Es beginnt mit deinem.	Lo que cae y con qué frecuencia cambia en cada Torment. Empieza con el tuyo.
+The zones that have it, the best one first.	Les zones qui l'ont, la meilleure d'abord.	Die Zonen, die es haben, die beste zuerst.	Las zonas que lo tienen, la mejor primero.
+The map shows where it is, and the list what's in there.	La carte montre où c'est, et la liste ce qu'il y a dedans.	Die Karte zeigt, wo es ist, und die Liste, was es dort gibt.	El mapa muestra dónde está, y la lista lo que hay dentro.
+Moophisto shows you the way.	Moophisto te montre le chemin.	Moophisto zeigt dir den Weg.	Moophisto te muestra el camino.
+All of its places with the way there, one after the other, and how many you have.	Tous ses endroits avec le chemin, l'un après l'autre, et combien tu en as.	Alle Orte mit dem Weg dorthin, einer nach dem anderen, und wie viele du hast.	Todos sus sitios con el camino, uno tras otro, y cuántos tienes.
+Type a name at the left, or pick one of the kinds. What you find here leads from one page to the next: from a boss to what it drops, from an item to everybody who has it, from a zone to who lives there.	Écris un nom à gauche, ou choisis une des sortes. Ce que tu trouves ici mène d'une page à l'autre : d'un boss à son butin, d'un objet à tous ceux qui l'ont, d'une zone à ceux qui y vivent.	Schreib links einen Namen, oder wähl eine der Arten. Was du hier findest, führt von einer Seite zur nächsten: von einem Boss zu seiner Beute, von einem Gegenstand zu allen, die ihn haben, von einer Zone zu denen, die dort leben.	Escribe un nombre a la izquierda o elige uno de los tipos. Lo que encuentras aquí lleva de una página a otra: de un jefe a su botín, de un objeto a todos los que lo tienen, de una zona a quienes viven en ella.
+Nobody lives here, or you're in a dungeon.	Personne ne vit ici, ou tu es dans un donjon.	Hier lebt niemand, oder du bist in einem Dungeon.	Aquí no vive nadie, o estás en una mazmorra.
+The first %d of %s	Les %d premiers sur %s	Die ersten %d von %s	Los primeros %d de %s
+Moo's Herdbook: looks up Echoes, affixes, items, bosses, zones and creatures. /bull book onyxia looks for her	Moo's Herdbook : cherche Échos, affixes, objets, boss, zones et créatures. /bull book onyxia la cherche	Moo's Herdbook: schlägt Echos, Affixe, Gegenstände, Bosse, Zonen und Kreaturen nach. /bull book onyxia sucht nach ihr	Moo's Herdbook: busca Ecos, afijos, objetos, jefes, zonas y criaturas. /bull book onyxia la busca
+Ebonhold's database in the game: look up Echoes, items, bosses, zones and creatures, and click from one to the next.	La base de données d'Ebonhold dans le jeu : cherche Échos, objets, boss, zones et créatures, et clique de l'un à l'autre.	Ebonholds Datenbank im Spiel: Schlag Echos, Gegenstände, Bosse, Zonen und Kreaturen nach und klick dich von einem zum nächsten.	La base de datos de Ebonhold en el juego: busca Ecos, objetos, jefes, zonas y criaturas, y pasa de uno a otro con un clic.
+Moo's Herdbook: look anything up	Moo's Herdbook : tout chercher	Moo's Herdbook: alles nachschlagen	Moo's Herdbook: búscalo todo
+A part of the name is enough, and several words in any order. Affixes are found by what they do, too. Enter opens the first one.	Une partie du nom suffit, et plusieurs mots dans n'importe quel ordre. Les affixes se trouvent aussi par leur effet. Entrée ouvre le premier.	Ein Teil des Namens genügt, und mehrere Wörter in beliebiger Reihenfolge. Affixe findet man auch über das, was sie tun. Enter öffnet den ersten Treffer.	Basta una parte del nombre, y varias palabras en cualquier orden. Los afijos también se encuentran por lo que hacen. Intro abre el primero.
+Pick Echoes, items, creatures or another kind, and next to it only a class, a continent or a sort of them.	Choisis Échos, objets, créatures ou une autre sorte, et à côté seulement une classe, un continent ou un type.	Wähl Echos, Gegenstände, Kreaturen oder eine andere Art, und daneben nur eine Klasse, einen Kontinent oder eine Sorte davon.	Elige Ecos, objetos, criaturas u otro tipo, y al lado solo una clase, un continente o una variedad.
+What it has found	Ce qui a été trouvé	Was gefunden wurde	Lo que ha encontrado
+A click opens it at the right. With the mouse on an item or an Echo you see the game's own tooltip, and Shift-click links it in the chat.	Un clic l'ouvre à droite. Avec la souris sur un objet ou un Écho, tu vois l'infobulle du jeu, et Maj-clic le met en lien dans le chat.	Ein Klick öffnet es rechts. Mit der Maus auf einem Gegenstand oder Echo siehst du den Tooltip des Spiels, und Umschalt-Klick verlinkt es im Chat.	Un clic lo abre a la derecha. Con el ratón sobre un objeto o un Eco ves la descripción del juego, y Mayús-clic lo enlaza en el chat.
+Its page	Sa page	Seine Seite	Su página
+Everything with a picture in here has a page of its own, so click on it. The two arrows go back and forth, and some pages have a map and a button that leads you there.	Tout ce qui a une image ici a sa propre page, alors clique dessus. Les deux flèches vont en arrière et en avant, et certaines pages ont une carte et un bouton qui te guide sur place.	Alles mit einem Bild hat eine eigene Seite, also klick darauf. Die zwei Pfeile gehen vor und zurück, und manche Seiten haben eine Karte und einen Knopf, der dich hinführt.	Todo lo que tiene una imagen aquí tiene su propia página, así que haz clic. Las dos flechas van atrás y adelante, y algunas páginas tienen un mapa y un botón que te guía hasta allí.
+How long the line is still out, and what you've caught since you began.	Combien de temps la ligne reste encore dans l'eau, et ce que tu as pêché depuis le début.	Wie lange die Angel noch draußen ist, und was du gefangen hast, seit du angefangen hast.	Cuánto tiempo sigue el sedal en el agua, y lo que has pescado desde que empezaste.
+Click: all counters	Clic : tous les compteurs	Klick: alle Zähler	Clic: todos los contadores
+Hide this window	Masquer cette fenêtre	Dieses Fenster ausblenden	Ocultar esta ventana
+The tick on the page Moo's Fishing brings it back.	La case sur la page Moo's Fishing la fait revenir.	Der Haken auf der Seite Moo's Fishing holt es zurück.	La casilla de la página Moo's Fishing la trae de vuelta.
+%s: throw out the line	%s : lancer la ligne	%s: die Angel auswerfen	%s: lanzar el sedal
+Throw out the line again	Relance la ligne	Wirf die Angel wieder aus	Lanza el sedal otra vez
+On the bobber. When it splashes: %s	Sur le flotteur. Quand ça éclabousse : %s	Auf dem Schwimmer. Wenn es platscht: %s	Sobre el corcho. Cuando salpique: %s
+On the bobber. When it splashes: right-click	Sur le flotteur. Quand ça éclabousse : clic droit	Auf dem Schwimmer. Wenn es platscht: Rechtsklick	Sobre el corcho. Cuando salpique: clic derecho
+Put the mouse on the bobber	Mets la souris sur le flotteur	Geh mit der Maus auf den Schwimmer	Pon el ratón sobre el corcho
+%s caught, %s got away	%s pêchés, %s échappés	%s gefangen, %s entwischt	%s pescados, %s escapados
+Not all of your weapons are back in your hands. Please look into your bags.	Toutes tes armes ne sont pas revenues dans tes mains. Regarde dans tes sacs.	Nicht alle deine Waffen sind wieder in deinen Händen. Bitte schau in deine Taschen.	No todas tus armas han vuelto a tus manos. Mira en tus bolsas.
+This character hasn't learned Fishing. A fishing trainer teaches it.	Ce personnage n'a pas appris la pêche. Un maître de pêche l'enseigne.	Dieser Charakter hat Angeln nicht gelernt. Ein Angellehrer bringt es ihm bei.	Este personaje no ha aprendido pesca. Un instructor de pesca la enseña.
+Your gear is locked, so I don't put on your fishing pole. Put it on yourself, or open the lock.	Ton équipement est verrouillé, donc je ne mets pas ta canne à pêche. Mets-la toi-même, ou ouvre le verrou.	Deine Ausrüstung ist gesperrt, also lege ich deine Angelrute nicht an. Leg sie selbst an, oder öffne das Schloss.	Tu equipo está bloqueado, así que no te pongo la caña de pescar. Póntela tú, o abre el candado.
+I don't put on your fishing pole: you couldn't put %s on again at your level.	Je ne mets pas ta canne à pêche : tu ne pourrais pas remettre %s à ton niveau.	Ich lege deine Angelrute nicht an: Auf deiner Stufe könntest du %s nicht wieder anlegen.	No te pongo la caña de pescar: a tu nivel no podrías volver a ponerte %s.
+one key, all counters	une touche, compteurs	eine Taste, alle Zähler	una tecla, contadores
+One key throws out your line and reels in the fish. And it counts what you've caught, what got away and what it's worth, for each zone.	Une touche lance ta ligne et remonte le poisson. Et elle compte ce que tu as pêché, ce qui s'est échappé et ce que ça vaut, pour chaque zone.	Eine Taste wirft deine Angel aus und holt den Fisch ein. Und es wird gezählt, was du gefangen hast, was entwischt ist und was es wert ist, für jedes Gebiet.	Una tecla lanza el sedal y recoge el pez. Y cuenta lo que has pescado, lo que se escapó y lo que vale, en cada zona.
+Press %s: out goes the line.	Appuie sur %s : la ligne part.	Drück %s: Die Angel fliegt aus.	Pulsa %s: sale el sedal.
+Put the mouse on the bobber and leave it there.	Mets la souris sur le flotteur et laisse-la là.	Geh mit der Maus auf den Schwimmer und bleib da.	Pon el ratón sobre el corcho y déjalo ahí.
+When it splashes, press %s once more.	Quand ça éclabousse, appuie encore sur %s.	Wenn es platscht, drück noch einmal %s.	Cuando salpique, pulsa %s otra vez.
+%s is your key for fishing from now on. Before that it was the key for "%s".	%s est désormais ta touche pour pêcher. Avant, c'était la touche pour « %s ».	%s ist ab jetzt deine Taste zum Angeln. Vorher war sie die Taste für „%s“.	%s es ahora tu tecla para pescar. Antes era la tecla de «%s».
+One key	Une seule touche	Eine Taste	Una sola tecla
+Your key for fishing	Ta touche pour pêcher	Deine Taste zum Angeln	Tu tecla para pescar
+Click, then press the key that you want, also with Shift, Ctrl or Alt. For a side button or the wheel of your mouse click with it on here. Right-click: takes the key away again.	Clique, puis appuie sur la touche que tu veux, aussi avec Maj, Ctrl ou Alt. Pour un bouton latéral ou la molette de ta souris, clique ici avec. Clic droit : enlève la touche.	Klick, dann drück die Taste, die du willst, auch mit Umschalt, Strg oder Alt. Für eine Seitentaste oder das Rad deiner Maus klick damit hier drauf. Rechtsklick: nimmt die Taste wieder weg.	Haz clic y pulsa la tecla que quieras, también con Mayús, Ctrl o Alt. Para un botón lateral o la rueda del ratón, haz clic aquí con él. Clic derecho: quita la tecla.
+Throw out the line	Lancer la ligne	Die Angel auswerfen	Lanzar el sedal
+The same as your key. To reel in, right-click the bobber, or press your key with the mouse on it.	Comme ta touche. Pour remonter, clic droit sur le flotteur, ou appuie sur ta touche avec la souris dessus.	Dasselbe wie deine Taste. Zum Einholen: Rechtsklick auf den Schwimmer, oder drück deine Taste mit der Maus darauf.	Lo mismo que tu tecla. Para recoger, clic derecho en el corcho, o pulsa tu tecla con el ratón encima.
+The mouse has to be on the bobber: the game lets no addon reel in without it. And you have to listen for the splash yourself, nothing here fishes for you.	La souris doit être sur le flotteur : sans ça, le jeu ne laisse aucun addon remonter la ligne. Et c'est à toi d'écouter le plouf, rien ici ne pêche à ta place.	Die Maus muss auf dem Schwimmer sein: Ohne sie lässt das Spiel kein Addon die Angel einholen. Und auf das Platschen musst du selbst hören, hier angelt nichts für dich.	El ratón tiene que estar sobre el corcho: sin eso el juego no deja que ningún addon recoja. Y tienes que escuchar tú el chapoteo, aquí nada pesca por ti.
+Put on my fishing pole	Mettre ma canne à pêche	Meine Angelrute anlegen	Ponerme la caña de pescar
+When you don't hold one, the first press takes the best one out of your bags. Your weapons come back with the button below.	Si tu n'en tiens pas, le premier appui prend la meilleure de tes sacs. Tes armes reviennent avec le bouton plus bas.	Wenn du keine hältst, nimmt der erste Druck die beste aus deinen Taschen. Deine Waffen kommen mit dem Knopf darunter zurück.	Si no llevas una, la primera pulsación coge la mejor de tus bolsas. Tus armas vuelven con el botón de abajo.
+Use up my lures	Utiliser mes appâts	Meine Köder verbrauchen	Gastar mis cebos
+When there's no lure on your pole, a press puts the best one of your bags on it, as far as your skill is enough for it.	Quand il n'y a pas d'appât sur ta canne, un appui y met le meilleur de tes sacs, si ta compétence suffit.	Wenn kein Köder an deiner Angelrute ist, macht ein Druck den besten aus deinen Taschen dran, soweit deine Fertigkeit dafür reicht.	Cuando tu caña no tiene cebo, una pulsación le pone el mejor de tus bolsas, si tu habilidad alcanza.
+Take the catch by itself	Ramasser la prise toute seule	Den Fang von selbst nehmen	Recoger la captura sola
+What your key has caught goes into your bags, also without the game's own auto loot.	Ce que ta touche a pêché va dans tes sacs, même sans le butin automatique du jeu.	Was deine Taste gefangen hat, kommt in deine Taschen, auch ohne das automatische Plündern des Spiels.	Lo que ha pescado tu tecla va a tus bolsas, también sin el botín automático del juego.
+Small window while I fish	Petite fenêtre pendant la pêche	Kleines Fenster beim Angeln	Ventana pequeña mientras pesco
+What to do next, how long the line is still out, and what you've caught. Drag it anywhere, and right-click it for more.	Quoi faire ensuite, combien de temps la ligne reste dans l'eau, et ce que tu as pêché. Déplace-la où tu veux, clic droit pour plus.	Was als Nächstes kommt, wie lange die Angel noch draußen ist, und was du gefangen hast. Zieh es irgendwohin, und ein Rechtsklick kann mehr.	Qué hacer ahora, cuánto sigue el sedal en el agua, y lo que has pescado. Arrástrala donde quieras, y clic derecho para más.
+Weapons back	Reprendre les armes	Waffen zurück	Armas de vuelta
+Puts what you had in your hands before the fishing pole back on.	Remet ce que tu avais en main avant la canne à pêche.	Legt wieder an, was du vor der Angelrute in den Händen hattest.	Te vuelve a poner lo que tenías en las manos antes de la caña.
+Step by step	Pas à pas	Schritt für Schritt	Paso a paso
+How to get from your first line to the highest skill: which trainer, and where to fish.	Comment aller de ta première ligne à la plus haute compétence : quel maître, et où pêcher.	Wie du vom ersten Auswerfen zur höchsten Fertigkeit kommst: welcher Lehrer, und wo du angelst.	Cómo llegar del primer lanzamiento a la habilidad más alta: qué instructor, y dónde pescar.
+This session	Cette session	Diese Sitzung	Esta sesión
+All time	Depuis toujours	Insgesamt	Desde siempre
+Got away	Échappés	Entwischt	Escapados
+Too early	Trop tôt	Zu früh	Muy pronto
+In an hour	En une heure	Pro Stunde	En una hora
+Begin a new session	Nouvelle session	Neue Sitzung	Nueva sesión
+Sets the counters of this session back to zero. "All time" stays.	Remet les compteurs de cette session à zéro. « Depuis toujours » reste.	Setzt die Zähler dieser Sitzung auf null zurück. „Insgesamt“ bleibt.	Pone a cero los contadores de esta sesión. «Desde siempre» se queda.
+your key	ta touche	deine Taste	tu tecla
+This character hasn't learned Fishing	Ce personnage n'a pas appris la pêche	Dieser Charakter hat Angeln nicht gelernt	Este personaje no ha aprendido pesca
+The line is out	La ligne est dans l'eau	Die Angel ist draußen	El sedal está en el agua
+Nothing caught yet.	Rien pêché pour l'instant.	Noch nichts gefangen.	Nada pescado todavía.
+Nothing caught yet in this session.	Rien pêché pour l'instant dans cette session.	In dieser Sitzung noch nichts gefangen.	Nada pescado todavía en esta sesión.
+%s, and %s of skill	%s, et %s de compétence	%s, und %s Fertigkeit	%s, y %s de habilidad
+Moo's Fishing: one key for it	Moo's Fishing : une seule touche	Moo's Fishing: eine Taste dafür	Moo's Fishing: una sola tecla
+One key throws out the line. Then put the mouse on the bobber, and when it splashes the same key reels in.	Une touche lance la ligne. Ensuite mets la souris sur le flotteur, et quand ça éclabousse la même touche remonte la prise.	Eine Taste wirft die Angel aus. Dann geh mit der Maus auf den Schwimmer, und wenn es platscht, holt dieselbe Taste sie ein.	Una tecla lanza el sedal. Luego pon el ratón sobre el corcho, y cuando salpique la misma tecla recoge.
+Click here and press the key that you want. Without one, the big button throws out the line, and a right-click on the bobber reels in.	Clique ici et appuie sur la touche que tu veux. Sans touche, le grand bouton lance la ligne, et un clic droit sur le flotteur la remonte.	Klick hier und drück die Taste, die du willst. Ohne eine wirft der große Knopf die Angel aus, und ein Rechtsklick auf den Schwimmer holt sie ein.	Haz clic aquí y pulsa la tecla que quieras. Sin una, el botón grande lanza el sedal, y un clic derecho en el corcho lo recoge.
+The counters	Les compteurs	Die Zähler	Los contadores
+What you've caught, what got away, and how much that is in an hour. For this session or for all time, and for each zone.	Ce que tu as pêché, ce qui s'est échappé, et combien ça fait en une heure. Pour cette session ou depuis toujours, et pour chaque zone.	Was du gefangen hast, was entwischt ist, und wie viel das pro Stunde ist. Für diese Sitzung oder insgesamt, und für jedes Gebiet.	Lo que has pescado, lo que se escapó, y cuánto es en una hora. De esta sesión o desde siempre, y en cada zona.
+Your catch	Ta pêche	Dein Fang	Tu pesca
+Everything that has come out of the water, with what it's worth.	Tout ce qui est sorti de l'eau, avec ce que ça vaut.	Alles, was aus dem Wasser gekommen ist, mit dem, was es wert ist.	Todo lo que ha salido del agua, con lo que vale.
+Moo's Fishing: one key throws out the line and reels in, and it counts what you catch	Moo's Fishing : une touche lance la ligne et remonte la prise, et elle compte ce que tu pêches	Moo's Fishing: eine Taste wirft die Angel aus und holt sie ein, und es zählt, was du fängst	Moo's Fishing: una tecla lanza el sedal y recoge, y cuenta lo que pescas
+Fishing: throw out the line, and reel in	Pêche : lancer la ligne, et la remonter	Angeln: die Angel auswerfen und einholen	Pesca: lanzar el sedal y recoger
+%d cast	%d lancer	%d Wurf	%d lanzamiento
+%d casts	%d lancers	%d Würfe	%d lanzamientos
+Caught	Pêchés	Gefangen	Pescados
+Junk	Camelote	Plunder	Basura
+Time	Temps	Zeit	Tiempo
+Worth	Valeur	Wert	Valor
+Skill	Compétence	Fertigkeit	Habilidad
+Fishing	Pêche	Angeln	Pesca
+Next step	Étape suivante	Nächster Schritt	Siguiente paso
+Get it myself	Je m'en charge	Selbst besorgen	Lo consigo yo
+Moophisto leads you to where the materials are: creatures, ore, herbs. Only what a vendor sells is bought.	Moophisto te mène là où sont les matériaux : créatures, minerai, herbes. Seul ce qu'un marchand vend est acheté.	Moophisto führt dich dorthin, wo das Material ist: Kreaturen, Erz, Kräuter. Gekauft wird nur, was ein Händler hat.	Moophisto te lleva adonde están los materiales: criaturas, minerales, hierbas. Solo se compra lo que vende un vendedor.
+What you don't have yet is bought from other players. That's quicker and costs more.	Ce que tu n'as pas encore est acheté à d'autres joueurs. C'est plus rapide et plus cher.	Was dir noch fehlt, wird von anderen Spielern gekauft. Das geht schneller und kostet mehr.	Lo que aún no tienes se compra a otros jugadores. Es más rápido y más caro.
+You cook what creatures drop, and get a skill point from nearly each of them.	Tu cuisines ce que les créatures laissent, et presque chaque plat donne un point.	Du kochst, was Kreaturen fallen lassen, und bekommst fast jedes Mal einen Punkt.	Cocinas lo que sueltan las criaturas, y casi cada plato da un punto.
+You cook what you catch. That's for somebody who fishes anyway.	Tu cuisines ce que tu pêches. C'est pour ceux qui pêchent de toute façon.	Du kochst, was du angelst. Das ist für alle, die sowieso angeln.	Cocinas lo que pescas. Es para quien pesca de todos modos.
+Potions, elixirs and flasks. Needs herbs, so Herbalism goes well with it.	Potions, élixirs et flacons. Il faut des herbes, alors l'Herboristerie va bien avec.	Tränke, Elixiere und Fläschchen. Braucht Kräuter, deshalb passt Kräuterkunde gut dazu.	Pociones, elixires y frascos. Necesita hierbas, así que Herboristería va bien con ella.
+Plate armor and weapons. Needs a lot of ore, so Mining goes well with it.	Armures en plaques et armes. Il faut beaucoup de minerai, alors le Minage va bien avec.	Plattenrüstung und Waffen. Braucht viel Erz, deshalb passt Bergbau gut dazu.	Armadura de placas y armas. Necesita mucho mineral, así que Minería va bien con ella.
+Makes gear better, and takes green gear apart for that. Needs no other profession.	Améliore l'équipement, et démonte pour cela les objets verts. N'a besoin d'aucun autre métier.	Macht Ausrüstung besser und zerlegt dafür grüne Teile. Braucht keinen anderen Beruf.	Mejora el equipo, y para eso deshace piezas verdes. No necesita otra profesión.
+Bombs, gadgets and ammunition. Needs a lot of ore, so Mining goes well with it.	Bombes, gadgets et munitions. Il faut beaucoup de minerai, alors le Minage va bien avec.	Bomben, Apparate und Munition. Braucht viel Erz, deshalb passt Bergbau gut dazu.	Bombas, aparatos y munición. Necesita mucho mineral, así que Minería va bien con ella.
+Glyphs and scrolls. Needs herbs, so Herbalism goes well with it.	Glyphes et parchemins. Il faut des herbes, alors l'Herboristerie va bien avec.	Glyphen und Schriftrollen. Braucht Kräuter, deshalb passt Kräuterkunde gut dazu.	Glifos y pergaminos. Necesita hierbas, así que Herboristería va bien con ella.
+Cuts gems and makes rings. Needs ore to prospect, so Mining goes well with it.	Taille des gemmes et fait des anneaux. Il faut du minerai à prospecter, alors le Minage va bien avec.	Schleift Edelsteine und macht Ringe. Braucht Erz zum Sondieren, deshalb passt Bergbau gut dazu.	Talla gemas y hace anillos. Necesita mineral para prospectar, así que Minería va bien con ella.
+Leather and mail armor. Needs leather, so Skinning goes well with it.	Armures en cuir et en mailles. Il faut du cuir, alors le Dépeçage va bien avec.	Leder- und Kettenrüstung. Braucht Leder, deshalb passt Kürschnerei gut dazu.	Armadura de cuero y de malla. Necesita cuero, así que Desuello va bien con ella.
+Cloth armor and bags. Needs cloth, which humanoids drop, and no other profession.	Armures en tissu et sacs. Il faut du tissu, que les humanoïdes laissent, et aucun autre métier.	Stoffrüstung und Taschen. Braucht Stoff, den Humanoide fallen lassen, und keinen anderen Beruf.	Armadura de tela y bolsas. Necesita tela, que sueltan los humanoides, y ninguna otra profesión.
+Herbs for Alchemy and Inscription. You learn it while you walk through the world.	Des herbes pour l'Alchimie et la Calligraphie. Ça s'apprend en parcourant le monde.	Kräuter für Alchemie und Inschriftenkunde. Du lernst es, während du durch die Welt ziehst.	Hierbas para Alquimia e Inscripción. Se aprende mientras recorres el mundo.
+Leather from beasts that somebody has killed.	Le cuir des bêtes que quelqu'un a tuées.	Leder von Wildtieren, die jemand getötet hat.	Cuero de bestias que alguien ha matado.
+Food that makes you stronger for a while. Everybody can learn it, besides the others.	Des plats qui te rendent plus fort un moment. Tout le monde peut l'apprendre, en plus des autres.	Essen, das dich eine Weile stärker macht. Das kann jeder zusätzlich zu den anderen lernen.	Comida que te hace más fuerte un rato. Cualquiera puede aprenderla, además de las otras.
+Bandages out of cloth. Everybody can learn it, besides the others.	Des bandages en tissu. Tout le monde peut l'apprendre, en plus des autres.	Verbände aus Stoff. Das kann jeder zusätzlich zu den anderen lernen.	Vendas de tela. Cualquiera puede aprenderla, además de las otras.
+Fish for the cook, and now and then something better. Everybody can learn it, besides the others.	Du poisson pour le cuisinier, et parfois mieux. Tout le monde peut l'apprendre, en plus des autres.	Fisch für den Koch, und ab und zu etwas Besseres. Das kann jeder zusätzlich zu den anderen lernen.	Pescado para el cocinero, y a veces algo mejor. Cualquiera puede aprenderla, además de las otras.
+It comes with the profession	Elle vient avec le métier	Das kommt mit dem Beruf	Viene con la profesión
+A trainer teaches it	Un maître l'enseigne	Ein Lehrer bringt es dir bei	La enseña un instructor
+A vendor has the recipe	Un marchand vend la recette	Ein Händler hat das Rezept	Un vendedor tiene la receta
+For awards of Dalaran's daily cooking quest	Contre les récompenses de la quête de cuisine journalière de Dalaran	Für Auszeichnungen der täglichen Kochquest in Dalaran	Por premios de la misión diaria de cocina de Dalaran
+Creatures drop the recipe	Des créatures laissent la recette	Kreaturen lassen das Rezept fallen	Las criaturas sueltan la receta
+Every profession from 1 to 450, one step at a time: which trainer, what to get and where, what to buy, and how many to make. Moophisto leads you through all of it.	Chaque métier de 1 à 450, une étape à la fois : quel maître, quoi récolter et où, quoi acheter, et combien en faire. Moophisto te guide tout du long.	Jeder Beruf von 1 bis 450, ein Schritt nach dem anderen: welcher Lehrer, was du wo holst, was du kaufst und wie viele du machst. Moophisto führt dich durch alles.	Cada profesión del 1 al 450, un paso cada vez: qué instructor, qué conseguir y dónde, qué comprar y cuántos hacer. Moophisto te guía por todo.
+from skill %d on	à partir de %d	ab Fertigkeit %d	desde habilidad %d
+Moophisto leads you from one step to the next, and the pointer says what to do. It goes on after the next login.	Moophisto te mène d'une étape à l'autre, et le pointeur dit quoi faire. Ça continue après la prochaine connexion.	Moophisto führt dich von einem Schritt zum nächsten, und der Zeiger sagt, was zu tun ist. Nach dem nächsten Einloggen geht es weiter.	Moophisto te lleva de un paso al siguiente, y el puntero dice qué hacer. Sigue después de la próxima conexión.
+Fish in any water	Pêche dans n'importe quelle eau	Angle in irgendeinem Gewässer	Pesca en cualquier agua
+about %d	environ %d	etwa %d	unos %d
+Beasts of the right level	Des bêtes du bon niveau	Wildtiere der passenden Stufe	Bestias del nivel adecuado
+Worked out from the original game. What your trainers and recipes say here goes first.	Calculé d'après le jeu d'origine. Ce que disent tes maîtres et recettes ici passe avant.	Nach dem Originalspiel berechnet. Was deine Lehrer und Rezepte hier sagen, geht vor.	Calculado según el juego original. Lo que digan aquí tus instructores y recetas va primero.
+%s, now	%s, maintenant	%s, jetzt	%s, ahora
+%s, level %d to %d	%s, niveau %d à %d	%s, Stufe %d bis %d	%s, nivel %d a %d
+%s, level %d	%s, niveau %d	%s, Stufe %d	%s, nivel %d
+That's above you, level %d. Level first, or buy it	C'est trop fort pour toi, niveau %d. Monte d'abord, ou achète-le	Das ist zu schwer für dich, Stufe %d. Erst leveln, oder kaufen	Es demasiado para ti, nivel %d. Sube antes, o cómpralo
+The trainer wants level %d, you're %d	Le maître veut le niveau %d, tu es %d	Der Lehrer will Stufe %d, du bist %d	El instructor pide nivel %d, tú eres %d
+Leveling first, then it goes on here	D'abord monter de niveau, puis ça continue ici	Erst leveln, dann geht es hier weiter	Primero sube de nivel, luego sigue aquí
+Learn it from %s	Apprends-le auprès de %s	Lerne es bei %s	Apréndelo de %s
+Learn it from a trainer	Apprends-le auprès d'un maître	Lerne es bei einem Lehrer	Apréndelo de un instructor
+It costs %s, you have %s	Ça coûte %s, tu as %s	Es kostet %s, du hast %s	Cuesta %s, tienes %s
+from a trainer	auprès d'un maître	bei einem Lehrer	de un instructor
+The recipe is in your bags, use it	La recette est dans tes sacs, utilise-la	Das Rezept ist in deinen Taschen, benutze es	La receta está en tus bolsas, úsala
+from a vendor	chez un marchand	bei einem Händler	de un vendedor
+He can be out of them for a while	Il peut ne plus en avoir pendant un moment	Manchmal hat er eine Weile keine mehr	Puede que no le queden durante un rato
+He takes the awards of Dalaran's daily cooking quest	Il prend les récompenses de la quête de cuisine journalière de Dalaran	Er nimmt die Auszeichnungen der täglichen Kochquest in Dalaran	Acepta los premios de la misión diaria de cocina de Dalaran
+Creatures drop this recipe, or it's at the auction house	Des créatures laissent cette recette, ou elle est à l'hôtel des ventes	Kreaturen lassen dieses Rezept fallen, oder es ist im Auktionshaus	Las criaturas sueltan esta receta, o está en la casa de subastas
+Make %d x %s	Fais %d x %s	Mach %d x %s	Haz %d x %s
+until %d, you're at %d	jusqu'à %d, tu es à %d	bis %d, du bist bei %d	hasta %d, tienes %d
+It goes into the next one	Il en faut pour le suivant	Das brauchst du für das nächste	Hace falta para lo siguiente
+at an anvil	à une enclume	an einem Amboss	en un yunque
+at a forge	à une forge	an einer Schmiede	en una forja
+Click it, then the piece of yours that gets it	Clique, puis choisis la pièce qui le reçoit	Klick es an, dann das Teil, das es bekommt	Haz clic y luego en la pieza que lo recibe
+Get %d x %s	Récupère %d x %s	Hol dir %d x %s	Consigue %d x %s
+You have %d of them	Tu en as %d	Du hast %d davon	Tienes %d
+Pearls are in clams. Open every clam that drops	Les perles sont dans les palourdes. Ouvre-les toutes	Perlen sind in Muscheln. Öffne jede, die du findest	Las perlas están en las almejas. Ábrelas todas
+It's inside of %s, open those	C'est dans %s, ouvre-les	Es steckt in %s, öffne sie	Está dentro de %s, ábrelas
+Right-click %d of %s	Clic droit sur %d de %s	Rechtsklick auf %d von %s	Clic derecho en %d de %s
+%d green pieces in your bags are right for it	%d pièces vertes dans tes sacs conviennent	%d grüne Teile in deinen Taschen passen dafür	%d piezas verdes de tus bolsas sirven para eso
+Green gear for %s	Équipement vert pour %s	Grüne Ausrüstung für %s	Equipo verde para %s
+%d of %d pieces, item level %d to %d	%d pièces sur %d, niveau d'objet %d à %d	%d von %d Teilen, Gegenstandsstufe %d bis %d	%d de %d piezas, nivel de objeto %d a %d
+You get cloth on top of it	Tu auras du tissu en plus	Stoff bekommst du noch dazu	Además consigues tela
+about %d stacks of five %s	environ %d piles de cinq %s	etwa %d Stapel zu fünf %s	unos %d montones de cinco %s
+The last bosses of Northrend's heroic dungeons have it	Les derniers boss des donjons héroïques du Norfendre l'ont	Die letzten Bosse der heroischen Dungeons in Nordend haben es	Lo tienen los últimos jefes de las mazmorras heroicas de Rasganorte
+From the daily cooking quest in Dalaran	De la quête de cuisine journalière à Dalaran	Von der täglichen Kochquest in Dalaran	De la misión diaria de cocina en Dalaran
+Ask around, or look at the auction house	Demande autour de toi, ou regarde à l'hôtel des ventes	Frag herum oder schau ins Auktionshaus	Pregunta por ahí, o mira en la casa de subastas
+You'd need %s for it	Il te faudrait %s pour ça	Dafür bräuchtest du %s	Para eso necesitarías %s
+Learn that one too, or buy it at the auction house	Apprends-le aussi, ou achète à l'hôtel des ventes	Lerne das auch, oder kauf es im Auktionshaus	Apréndela también, o cómpralo en la casa de subastas
+%s makes it, ask around or buy it	%s en fait : demande ou achète	%s stellt es her, frag herum oder kauf es	%s lo hace, pregunta o cómpralo
+Catch %d x %s	Pêche %d x %s	Fang %d x %s	Pesca %d x %s
+It's in one of your banks	C'est dans une de tes banques	Es ist in einer deiner Banken	Está en uno de tus bancos
+Open %s once	Ouvre %s une fois	Öffne %s einmal	Abre %s una vez
+So that I see which recipes you have	Pour que je voie quelles recettes tu as	Damit ich sehe, welche Rezepte du hast	Para que vea qué recetas tienes
+%d so far	%d pour l'instant	%d bis jetzt	%d por ahora
+Any water in %s will do	N'importe quelle eau convient : %s	Jedes Gewässer passt: %s	Sirve cualquier agua: %s
+Much gets away below %d, a lure helps	Beaucoup s'échappe sous %d, un appât aide	Unter %d entkommt viel, ein Köder hilft	Por debajo de %d se escapa mucho, un cebo ayuda
+You're at %d, that's all there is	Tu es à %d, c'est le maximum	Du bist bei %d, mehr gibt es nicht	Tienes %d, no hay más
+Fish up to %d	Pêche jusqu'à %d	Angle bis %d	Pesca hasta %d
+Skin beasts up to %d	Dépèce des bêtes jusqu'à %d	Häute Wildtiere bis %d	Desuella bestias hasta %d
+%s up to %d	%s jusqu'à %d	%s bis %d	%s hasta %d
+You're at %d	Tu es à %d	Du bist bei %d	Tienes %d
+You can make it once a day, so tomorrow it goes on	Une fois par jour seulement, ça continue demain	Das geht einmal am Tag, morgen geht es weiter	Solo una vez al día, mañana sigue
+Something for it is missing, its recipe says what	Il manque quelque chose, sa recette dit quoi	Etwas dafür fehlt, das Rezept sagt was	Falta algo, su receta dice qué
+%s for %s, all that the way needs from him.	%s pour %s, tout ce qu'il te faut de lui.	%s für %s, alles was du von ihm brauchst.	%s por %s, todo lo que necesitas de él.
+Lights a campfire where you stand.	Allume un feu de camp là où tu es.	Macht ein Lagerfeuer, wo du stehst.	Enciende una hoguera donde estás.
+Makes them one after the other. Stand still until it's done.	Les fait l'un après l'autre. Ne bouge pas jusqu'à la fin.	Macht sie nacheinander. Bleib stehen, bis es fertig ist.	Los hace uno tras otro. No te muevas hasta que acabe.
+Opens the window of the profession. The next click makes them.	Ouvre la fenêtre du métier. Le clic suivant les fait.	Öffnet das Fenster des Berufs. Der nächste Klick macht sie.	Abre la ventana de la profesión. El siguiente clic los hace.
+Opens the window of the profession.	Ouvre la fenêtre du métier.	Öffnet das Fenster des Berufs.	Abre la ventana de la profesión.
+Uses the recipe in your bags.	Utilise la recette de tes sacs.	Benutzt das Rezept in deinen Taschen.	Usa la receta de tus bolsas.
+Shows what goes, one thing after the other.	Montre ce qui part, une chose après l'autre.	Zeigt, was wegkommt, eins nach dem anderen.	Muestra lo que se va, una cosa tras otra.
+One stack of five with each click.	Une pile de cinq à chaque clic.	Ein Stapel zu fünf mit jedem Klick.	Un montón de cinco con cada clic.
+Go anyway	Y aller quand même	Trotzdem hin	Ir igualmente
+Moophisto leads you there all the same.	Moophisto t'y mène quand même.	Moophisto führt dich trotzdem hin.	Moophisto te lleva de todos modos.
+Start fishing	Pêcher	Angeln	Pescar
+Opens the page for fishing, with one button for all of it.	Ouvre la page de pêche, avec un bouton pour tout.	Öffnet die Seite zum Angeln, mit einem Knopf für alles.	Abre la página de pesca, con un botón para todo.
+Throws out your line.	Lance ta ligne.	Wirft deine Angel aus.	Lanza el sedal.
+Looks for it in Moophisto's Tradesman Panel.	Le cherche dans Moophisto's Tradesman Panel.	Sucht es in Moophisto's Tradesman Panel.	Lo busca en Moophisto's Tradesman Panel.
+Shows all professions.	Montre tous les métiers.	Zeigt alle Berufe.	Muestra todas las profesiones.
+It's in %s, for level %d and up	C'est à %s, à partir du niveau %d	Es ist in %s, ab Stufe %d	Está en %s, desde nivel %d
+I don't know a place for it	Je ne connais pas d'endroit pour ça	Dafür kenne ich keinen Ort	No conozco un lugar para eso
+From 1 to 450, step by step	De 1 à 450, pas à pas	Von 1 bis 450, Schritt für Schritt	Del 1 al 450, paso a paso
+Any profession, one thing at a time: which trainer, what to get and where, and how many to make.	N'importe quel métier, une chose à la fois : quel maître, quoi récolter et où, et combien en faire.	Jeder Beruf, eins nach dem anderen: welcher Lehrer, was du wo holst und wie viele du machst.	Cualquier profesión, una cosa cada vez: qué instructor, qué conseguir y dónde, y cuántos hacer.
+Step by step: a profession from 1 to 450	Pas à pas : un métier de 1 à 450	Schritt für Schritt: ein Beruf von 1 bis 450	Paso a paso: una profesión del 1 al 450
+Which one	Lequel	Welcher	Cuál
+All 14 professions. Yours are on top, with how good you are.	Les 14 métiers. Les tiens sont en haut, avec ton niveau.	Alle 14 Berufe. Deine stehen oben, mit deiner Fertigkeit.	Las 14 profesiones. Las tuyas están arriba, con tu habilidad.
+Always one thing: go to this trainer, get so many of these, buy those, make them until you're at 60.	Toujours une seule chose : va voir ce maître, récupère tant de ceci, achète cela, fais-en jusqu'à 60.	Immer nur eins: geh zu diesem Lehrer, hol so viele davon, kauf das, mach sie bis 60.	Siempre una sola cosa: ve a este instructor, consigue tantos de estos, compra eso, hazlos hasta llegar a 60.
+Moophisto goes ahead to every place, and the pointer says what to do there. When you have enough he goes on to the next step by himself.	Moophisto va devant à chaque endroit, et le pointeur dit quoi y faire. Quand tu en as assez, il passe tout seul à l'étape suivante.	Moophisto geht zu jedem Ort voraus, und der Zeiger sagt, was dort zu tun ist. Wenn du genug hast, geht er von selbst zum nächsten Schritt.	Moophisto va delante a cada lugar, y el puntero dice qué hacer allí. Cuando tienes suficiente, pasa solo al siguiente paso.
+Where the materials come from	D'où viennent les matériaux	Woher das Material kommt	De dónde vienen los materiales
+Once you have the profession, you choose here: get them yourself, or buy them from other players. For Cooking also meat or fish.	Une fois le métier appris, tu choisis ici : te les procurer toi-même, ou les acheter à d'autres joueurs. Pour la Cuisine, aussi viande ou poisson.	Sobald du den Beruf hast, wählst du hier: selbst besorgen oder von anderen Spielern kaufen. Beim Kochen auch Fleisch oder Fisch.	Cuando tengas la profesión, eliges aquí: conseguirlos tú o comprarlos a otros jugadores. En Cocina, también carne o pescado.
+The whole way	Tout le chemin	Der ganze Weg	Todo el camino
+Every step up to 450, with the ranks that a trainer teaches. Put the mouse on one to see what it takes.	Chaque étape jusqu'à 450, avec les rangs qu'un maître enseigne. Passe la souris dessus pour voir ce qu'il faut.	Jeder Schritt bis 450, mit den Rängen, die ein Lehrer beibringt. Halte die Maus darauf und du siehst, was du brauchst.	Cada paso hasta 450, con los rangos que enseña un instructor. Pasa el ratón por encima para ver qué hace falta.
+a profession from 1 to 450, one step at a time. /bull path cooking opens that one	un métier de 1 à 450, une étape à la fois. /bull path cooking ouvre celui-là	ein Beruf von 1 bis 450, ein Schritt nach dem anderen. /bull path cooking öffnet diesen	una profesión del 1 al 450, un paso cada vez. /bull path cooking abre esa
+the profession	le métier	der Beruf	la profesión
+Learn: %s	À apprendre : %s	Lernen: %s	Aprender: %s
+Buy: %s	À acheter : %s	Kaufen: %s	Comprar: %s
+Buy %s	Achète %s	Kauf %s	Compra %s
+Get %s	Trouve %s	Besorg %s	Consigue %s
+Disenchant for %s	Désenchante pour %s	Entzaubere für %s	Desencanta para %s
+Prospect for %s	Prospecte pour %s	Sondiere für %s	Prospecta para %s
+Mill for %s	Broie pour %s	Mahle für %s	Muele para %s
+Fetch %s	Va chercher %s	Hol %s	Recoge %s
+Trainer: %s	Maître : %s	Lehrer: %s	Instructor: %s
+Make %d	En faire %d	%d machen	Hacer %d
+Campfire	Feu de camp	Lagerfeuer	Hoguera
+Apprentice	Apprenti	Lehrling	Aprendiz
+Journeyman	Compagnon	Geselle	Oficial
+Artisan	Artisan	Fachmann	Artesano
+Grand Master	Grand maître	Großmeister	Gran maestro
+Steps	Étapes	Schritte	Pasos
+More for professions	Encore pour les métiers	Mehr für Berufe	Más para profesiones
+from 1 to 450	de 1 à 450	von 1 bis 450	del 1 al 450
+Prospect	Prospecter	Sondieren	Prospectar
+Mill	Broyer	Mahlen	Moler
+Learned for %s: %s.	Appris pour %s : %s.	Gelernt für %s: %s.	Aprendido para %s: %s.
+Expert	Expert	Experte	Experto
+Master	Maître	Meister	Maestro
+Fish	Poisson	Fisch	Pescado
+The trainer is %s	Le maître est %s	Der Lehrer ist %s	El instructor es %s
+The vendor is %s	Le marchand est %s	Der Händler ist %s	El vendedor es %s
+your lasso waits for a better one	ton lasso en attend un meilleur	dein Lasso wartet auf ein besseres	tu lazo espera uno mejor
+Which quality counts	Quelle qualité compte	Welche Qualität zählt	Qué calidad cuenta
+Only this quality or a better one is a catch. Poorer ones are left alone. What has been caught stays on you as long as it's on the rope: no swap for your build forgets it.	Seule cette qualité ou une meilleure compte comme prise. Les moins bonnes sont laissées de côté. Ce qui a été pris reste tant que c'est sur la corde : aucun échange pour ton build ne l'oublie.	Nur diese Qualität oder eine bessere zählt als Fang. Schlechtere bleiben liegen. Was gefangen ist, behältst du, solange es an der Leine hängt: Kein Tausch für deinen Build vergisst es.	Solo cuenta esta calidad o una mejor. Las peores se dejan. Lo que has cazado se queda contigo mientras esté en la cuerda: ningún cambio para tu build lo olvida.
+Close Ebonhold's "You have points to spend!"	Fermer « Tu as des points à dépenser ! » d'Ebonhold	Ebonholds „Ihr habt Punkte zu verteilen!“ schließen	Cerrar «¡Tienes puntos para gastar!» de Ebonhold
+The yellow bubble over the game's small buttons, which comes back with every ash that you get. The button under it still flashes, and when a class of yours reaches a new level the bubble still says so. Without the tick it comes as before.	La bulle jaune au-dessus des petits boutons du jeu, qui revient avec chaque cendre que tu reçois. Le bouton en dessous clignote toujours, et quand une de tes classes atteint un nouveau niveau, la bulle le dit encore. Sans la coche, elle vient comme avant.	Die gelbe Blase über den kleinen Knöpfen des Spiels, die mit jeder Asche wiederkommt, die du bekommst. Der Knopf darunter blinkt weiter, und wenn eine deiner Klassen eine neue Stufe erreicht, sagt die Blase das immer noch. Ohne das Häkchen kommt sie wie vorher.	El globo amarillo sobre los botones pequeños del juego, que vuelve con cada ceniza que recibes. El botón de debajo sigue parpadeando, y cuando una de tus clases alcanza un nivel nuevo, el globo todavía lo dice. Sin la marca aparece como antes.
+This player's version of Bull Necessities is too old to tell the levels.	La version de Bull Necessities de ce joueur est trop ancienne pour donner les niveaux.	Die Version von Bull Necessities bei diesem Spieler ist zu alt, um die Stufen zu verraten.	La versión de Bull Necessities de este jugador es demasiado antigua para decir los niveles.
+The levels aren't known: this player doesn't use Bull Necessities.	Les niveaux ne sont pas connus : ce joueur n'utilise pas Bull Necessities.	Die Stufen sind nicht bekannt: Dieser Spieler benutzt Bull Necessities nicht.	No se saben los niveles: este jugador no usa Bull Necessities.
+The levels aren't known. They come from players who are online and have Bull Necessities, too.	Les niveaux ne sont pas connus. Ils viennent des joueurs qui sont en ligne et qui ont aussi Bull Necessities.	Die Stufen sind nicht bekannt. Sie kommen von Spielern, die online sind und auch Bull Necessities haben.	No se saben los niveles. Vienen de jugadores que están conectados y también tienen Bull Necessities.
+Levels from %s	Niveaux : %s	Stufen: %s	Niveles: %s
+Your other characters carry this, and it isn't banked:	Tes autres personnages portent ceci, et ce n'est pas encore en banque :	Deine anderen Charaktere tragen das bei sich, und es ist noch nicht auf der Bank:	Tus otros personajes llevan esto, y aún no está en el banco:
+seen %s ago	vu il y a %s	Stand %s alt	visto hace %s
+not seen since the update	pas vu depuis la mise à jour	seit dem Update nicht gesehen	no visto desde la actualización
+Ebonhold says that a prestige takes all Soul Ashes of every character. It doesn't say for sure whether that means these, too, so count on losing them. Only banked shards become Soul Essence.	Ebonhold dit qu'un prestige prend toutes les Soul Ashes de chaque personnage. Il ne dit pas clairement si celles-ci en font partie, alors compte sur leur perte. Seuls les éclats en banque deviennent de la Soul Essence.	Ebonhold sagt, dass ein Prestige alle Soul Ashes jedes Charakters nimmt. Ob diese hier auch gemeint sind, sagt es nicht eindeutig, also rechne damit, dass du sie verlierst. Nur Splitter auf der Bank werden zu Soul Essence.	Ebonhold dice que un prestigio se lleva todas las Soul Ashes de cada personaje. No deja claro si también se refiere a estas, así que cuenta con perderlas. Solo los fragmentos del banco se convierten en Soul Essence.
+To be safe, log in to them and offer it to a Spirit Healer first. Then the shards count, and the ashes can still buy steps that stay.	Pour être sûr, connecte-toi avec eux et offre tout à un Spirit Healer d'abord. Alors les éclats comptent, et les cendres peuvent encore acheter des étapes qui restent.	Um sicherzugehen, logge dich erst mit ihnen ein und opfere es bei einem Spirit Healer. Dann zählen die Splitter, und die Asche kann noch Schritte kaufen, die bleiben.	Para ir sobre seguro, entra antes con ellos y ofrécelo a un Spirit Healer. Así los fragmentos cuentan, y las cenizas aún pueden comprar pasos que se quedan.
+Not banked on your other characters	Pas en banque sur tes autres personnages	Nicht auf der Bank bei deinen anderen Charakteren	Sin guardar en tus otros personajes
+Go on anyway	Continuer quand même	Trotzdem weiter	Seguir de todos modos
+Warn me again	Me prévenir à nouveau	Wieder warnen	Volver a avisarme
+Don't warn me	Ne plus me prévenir	Nicht mehr warnen	No avisarme más
+On others: %s	Sur d'autres : %s	Bei anderen: %s	En otros: %s
+What each of your other characters carries.	Ce que porte chacun de tes autres personnages.	Was jeder deiner anderen Charaktere bei sich hat.	Lo que lleva cada uno de tus otros personajes.
+Look	Voir	Ansehen	Ver
+The module itself stays on. /bull stop ends everything at once, whatever it's from.	Le module lui-même reste activé. /bull stop arrête tout d'un coup, d'où que ça vienne.	Das Modul selbst bleibt an. /bull stop beendet alles auf einmal, egal woher es kommt.	El módulo en sí sigue activado. /bull stop lo para todo de una vez, venga de donde venga.
+putting affixes on your gear	la pose d'affixes sur ton équipement	das Aufbringen von Affixen auf deine Ausrüstung	poner afijos en tu equipo
+looking for a dungeon	la recherche d'un donjon	die Suche nach einem Dungeon	buscar una mazmorra
+selling by itself	la vente automatique	das automatische Verkaufen	vender automáticamente
+auto loot	le butin automatique	Auto-Loot	el botín automático
+poker, with what you have in this hand	le poker, avec ce que tu as misé dans cette main	Poker, mit dem, was du in dieser Hand gesetzt hast	el póker, con lo que has apostado en esta mano
+trying out the timers	l'essai des minuteurs	das Ausprobieren der Timer	la prueba de los temporizadores
+the countdown to the pull	le compte à rebours du pull	der Countdown zum Pull	la cuenta atrás del pull
+fishing, and your weapons come back	la pêche, et tes armes reviennent	das Angeln, und deine Waffen kommen zurück	la pesca, y tus armas vuelven
+the damage test	le test de dégâts	der Schadenstest	la prueba de daño
+Stops: %s.	Arrête : %s.	Beendet: %s.	Para: %s.
+Fight log	Journal des combats	Kampflog	Registro de combates
+Write down my own fights	Noter mes propres combats	Meine eigenen Kämpfe aufschreiben	Anotar mis propios combates
+So that Moophisto can work out better builds from them. Every five minutes at most, one of your fights at level 80 goes through the hidden channel, in which everybody with this addon already shares builds: damage, the target, where it came from, buffs and debuffs, and your build. Moophisto's addon writes it down without your name.	Pour que Moophisto puisse trouver de meilleurs builds. Toutes les cinq minutes au plus, un de tes combats au niveau 80 passe par le canal caché, où tous ceux qui ont cet addon partagent déjà leurs builds : les dégâts, la cible, leur origine, les améliorations et les affaiblissements, et ton build. L'addon de Moophisto le note sans ton nom.	Damit Moophisto daraus bessere Builds ermitteln kann. Höchstens alle fünf Minuten geht einer deiner Kämpfe auf Stufe 80 durch den versteckten Kanal, in dem alle mit diesem Addon schon ihre Builds teilen: Schaden, Ziel, woher er kam, Stärkungs- und Schwächungszauber und dein Build. Moophistos Addon schreibt ihn ohne deinen Namen auf.	Para que Moophisto pueda averiguar mejores builds. Como mucho cada cinco minutos, uno de tus combates a nivel 80 pasa por el canal oculto, en el que todos los que tienen este addon ya comparten sus builds: el daño, el objetivo, de dónde vino, los beneficios y perjuicios, y tu build. El addon de Moophisto lo anota sin tu nombre.
+From others: %d	D'autres : %d	Von anderen: %d	De otros: %d
+Share short results	Partager des résultats courts	Kurze Ergebnisse teilen	Compartir resultados cortos
+At level 80, fights of 20 seconds or more, bosses, and every test of your DPS: how much damage, where it came from, and your Echoes, talents, glyphs, gear, affixes and stats. The last 400 are kept.	Au niveau 80, les combats de 20 secondes ou plus, les boss et chaque test de ton DPS : combien de dégâts, d'où ils viennent, et tes Echoes, talents, glyphes, équipement, affixes et stats. Les 400 derniers sont gardés.	Auf Stufe 80: Kämpfe ab 20 Sekunden, Bosse und jeder Test deiner DPS. Wie viel Schaden, woher er kam, und deine Echoes, Talente, Glyphen, Ausrüstung, Affixe und Werte. Die letzten 400 werden behalten.	En el nivel 80, los combates de 20 segundos o más, los jefes y cada prueba de tu DPS: cuánto daño, de dónde vino, y tus Echoes, talentos, glifos, equipo, afijos y estadísticas. Se guardan los últimos 400.
+For working out which build is the best one. There's only you in here, without your name. Fights against players aren't written down. Click a fight for that one alone, and click it again for all of them.	Pour trouver quel build est le meilleur. Il n'y a que toi là-dedans, sans ton nom. Les combats contre des joueurs ne sont pas notés. Clique sur un combat pour n'avoir que celui-là, et clique encore pour les avoir tous.	Um herauszufinden, welcher Build der beste ist. Hier stehst nur du drin, ohne deinen Namen. Kämpfe gegen Spieler werden nicht aufgeschrieben. Klick auf einen Kampf für nur diesen, und noch einmal für alle.	Para averiguar qué build es la mejor. Aquí solo estás tú, sin tu nombre. Los combates contra jugadores no se anotan. Haz clic en un combate para ver solo ese, y otra vez para verlos todos.
+For a spreadsheet: one row for each fight. Paste it into the first cell.	Pour un tableur : une ligne par combat. Colle-le dans la première cellule.	Für eine Tabellenkalkulation: eine Zeile für jeden Kampf. Füg es in die erste Zelle ein.	Para una hoja de cálculo: una fila por combate. Pégalo en la primera celda.
+Lines of JSON, for a program or an AI: each fight with all of its numbers, and each build.	Des lignes JSON, pour un programme ou une IA : chaque combat avec tous ses chiffres, et chaque build.	Zeilen aus JSON, für ein Programm oder eine KI: jeder Kampf mit allen Zahlen, und jeder Build.	Líneas JSON, para un programa o una IA: cada combate con todos sus números, y cada build.
+Mark all of it	Tout sélectionner	Alles markieren	Marcar todo
+Then press Ctrl+C, and paste it wherever you like with Ctrl+V.	Puis appuie sur Ctrl+C, et colle-le où tu veux avec Ctrl+V.	Dann drück Strg+C und füg es mit Strg+V ein, wo du willst.	Luego pulsa Ctrl+C y pégalo donde quieras con Ctrl+V.
+Delete the log	Supprimer le journal	Log löschen	Borrar el registro
+Delete the log?	Supprimer le journal ?	Das Log löschen?	¿Borrar el registro?
+All fights that were written down go away, for good. The fights and tests on the other pages stay.	Tous les combats notés disparaissent pour de bon. Les combats et les tests des autres pages restent.	Alle aufgeschriebenen Kämpfe sind dann endgültig weg. Die Kämpfe und Tests auf den anderen Seiten bleiben.	Todos los combates anotados desaparecen para siempre. Los combates y las pruebas de las otras páginas se quedan.
+No fights yet. At level 80 they're written down here by themselves.	Pas encore de combats. Au niveau 80, ils sont notés ici tout seuls.	Noch keine Kämpfe. Auf Stufe 80 werden sie hier von selbst aufgeschrieben.	Aún no hay combates. En el nivel 80 se anotan aquí solos.
+Fights: %d, builds: %d	Combats : %d, builds : %d	Kämpfe: %d, Builds: %d	Combates: %d, builds: %d
+Table	Tableau	Tabelle	Tabla
+Your own fights with your build in each of them, to copy into a spreadsheet or a program.	Tes propres combats avec ton build dans chacun, à copier dans un tableur ou un programme.	Deine eigenen Kämpfe mit deinem Build in jedem davon, zum Kopieren in eine Tabelle oder ein Programm.	Tus propios combates con tu build en cada uno, para copiarlos en una hoja de cálculo o un programa.
+export logs theorycraft theory craft best build json csv table data simulate	export journaux combats optimiser build json csv tableau données simuler	Export Logs Kampflog Build ausrechnen json csv Tabelle Daten simulieren	exportar registros combates optimizar build json csv tabla datos simular
+For working out builds	Pour trouver de bons builds	Um Builds auszutüfteln	Para pensar builds
+Your own fights at level 80 are written down here with your build in each of them. Copy them into a spreadsheet, or give them to a program. Only you are in there, without your name.	Tes propres combats au niveau 80 sont notés ici avec ton build dans chacun. Copie-les dans un tableur, ou donne-les à un programme. Il n'y a que toi là-dedans, sans ton nom.	Deine eigenen Kämpfe auf Stufe 80 stehen hier, mit deinem Build in jedem davon. Kopier sie in eine Tabelle oder gib sie einem Programm. Nur du stehst da drin, ohne deinen Namen.	Tus propios combates en el nivel 80 se anotan aquí con tu build en cada uno. Cópialos en una hoja de cálculo o dáselos a un programa. Solo estás tú ahí, sin tu nombre.
+Moophisto throws two dice. Put something on the pass line: the first throw wins with a 7 or 11 and loses with a 2, 3 or 12. Any other number is the point, and it has to come again before a 7. Hold your mouse over a field for what it does.	Moophisto lance deux dés. Mise quelque chose sur la ligne de passe : le premier lancer gagne avec un 7 ou un 11 et perd avec un 2, un 3 ou un 12. Tout autre nombre est le point, et il doit revenir avant un 7. Passe la souris sur une case pour voir ce qu'elle fait.	Moophisto wirft zwei Würfel. Setz etwas auf die Pass-Linie: Der erste Wurf gewinnt mit einer 7 oder 11 und verliert mit einer 2, 3 oder 12. Jede andere Zahl ist der Punkt, und die muss noch einmal kommen, bevor eine 7 kommt. Halt die Maus über ein Feld, dann steht da, was es macht.	Moophisto tira dos dados. Pon algo en la línea de pase: la primera tirada gana con un 7 o un 11 y pierde con un 2, un 3 o un 12. Cualquier otro número es el punto, y tiene que volver a salir antes que un 7. Pasa el ratón por una casilla para ver qué hace.
+Throw the dice	Lancer les dés	Würfeln	Tirar los dados
+He shakes them, blows on them and throws. What isn't decided yet stays on the table for the next throw. With a right-click you take back what can still be taken back.	Il les secoue, souffle dessus et lance. Ce qui n'est pas encore décidé reste sur la table pour le lancer suivant. Un clic droit reprend ce qui peut encore être repris.	Er schüttelt sie, pustet darauf und wirft. Was noch nicht entschieden ist, bleibt für den nächsten Wurf auf dem Tisch. Ein Rechtsklick nimmt zurück, was noch zurückgenommen werden kann.	Los agita, les sopla y los tira. Lo que aún no está decidido se queda en la mesa para la siguiente tirada. Con un clic derecho recuperas lo que todavía se puede recuperar.
+Wins each time that this number comes, and stays there until a 7 takes it.	Gagne chaque fois que ce nombre sort, et reste là jusqu'à ce qu'un 7 l'emporte.	Gewinnt jedes Mal, wenn diese Zahl kommt, und bleibt da, bis eine 7 es holt.	Gana cada vez que sale este número, y se queda ahí hasta que un 7 se lo lleva.
+Wins when this number comes with two equal dice, and stays there. It's lost when the number comes in another way, or with a 7.	Gagne quand ce nombre sort avec deux dés égaux, et reste là. C'est perdu quand le nombre sort autrement, ou avec un 7.	Gewinnt, wenn diese Zahl mit zwei gleichen Würfeln kommt, und bleibt da. Verloren ist es, wenn die Zahl anders kommt oder mit einer 7.	Gana cuando este número sale con dos dados iguales, y se queda ahí. Se pierde cuando el número sale de otra forma, o con un 7.
+Only for the next throw.	Seulement pour le prochain lancer.	Nur für den nächsten Wurf.	Solo para la próxima tirada.
+Pass line	Ligne de passe	Pass-Linie	Línea de pase
+The first throw wins with a 7 or 11 and loses with a 2, 3 or 12. Any other number is the point, and then it has to come again before a 7. With a point nothing can be changed here.	Le premier lancer gagne avec un 7 ou un 11 et perd avec un 2, un 3 ou un 12. Tout autre nombre est le point, et il doit alors revenir avant un 7. Avec un point, on ne peut plus rien changer ici.	Der erste Wurf gewinnt mit einer 7 oder 11 und verliert mit einer 2, 3 oder 12. Jede andere Zahl ist der Punkt, und die muss dann vor einer 7 noch einmal kommen. Mit einem Punkt lässt sich hier nichts mehr ändern.	La primera tirada gana con un 7 o un 11 y pierde con un 2, un 3 o un 12. Cualquier otro número es el punto, y entonces tiene que volver a salir antes que un 7. Con un punto ya no se puede cambiar nada aquí.
+Don't pass	Contre la passe	Gegen die Linie	Contra el pase
+The other way around. At the first throw a 2 or 3 wins, a 7 or 11 loses, and with a 12 it stays there. With a point the 7 wins. Nothing can be changed here then.	C'est l'inverse. Au premier lancer, un 2 ou un 3 gagne, un 7 ou un 11 perd, et avec un 12 la mise reste là. Avec un point, c'est le 7 qui gagne. On ne peut alors plus rien changer ici.	Andersherum. Beim ersten Wurf gewinnt eine 2 oder 3, eine 7 oder 11 verliert, und bei einer 12 bleibt es liegen. Mit einem Punkt gewinnt die 7. Dann lässt sich hier nichts mehr ändern.	Al revés. En la primera tirada gana un 2 o un 3, pierde un 7 o un 11, y con un 12 se queda ahí. Con un punto gana el 7. Entonces ya no se puede cambiar nada aquí.
+More on the pass line as soon as there's a point. It pays 2 to 1 for a 4 or 10, 3 to 2 for a 5 or 9, and 6 to 5 for a 6 or 8, so the house keeps nothing of it. At most 3, 4 or 5 times what lies on the line.	Plus sur la ligne de passe dès qu'il y a un point. Ça paie 2 contre 1 pour un 4 ou un 10, 3 contre 2 pour un 5 ou un 9, et 6 contre 5 pour un 6 ou un 8, donc la maison n'en garde rien. Au plus 3, 4 ou 5 fois ce qui est sur la ligne.	Mehr auf die Pass-Linie, sobald es einen Punkt gibt. Es zahlt 2 zu 1 für eine 4 oder 10, 3 zu 2 für eine 5 oder 9 und 6 zu 5 für eine 6 oder 8, das Haus behält also nichts davon. Höchstens das 3-, 4- oder 5-Fache von dem, was auf der Linie liegt.	Más en la línea de pase en cuanto hay un punto. Paga 2 a 1 por un 4 o un 10, 3 a 2 por un 5 o un 9, y 6 a 5 por un 6 o un 8, así que la casa no se queda con nada. Como mucho 3, 4 o 5 veces lo que hay en la línea.
+Only for the next throw. A 2 pays 2 to 1, a 12 pays 3 to 1, and the others 1 to 1.	Seulement pour le prochain lancer. Un 2 paie 2 contre 1, un 12 paie 3 contre 1, et les autres 1 contre 1.	Nur für den nächsten Wurf. Eine 2 zahlt 2 zu 1, eine 12 zahlt 3 zu 1 und die anderen 1 zu 1.	Solo para la próxima tirada. Un 2 paga 2 a 1, un 12 paga 3 a 1, y los demás 1 a 1.
+2, 3 or 12	2, 3 ou 12	2, 3, 12	2, 3 o 12
+Place your bets. I've warmed them up.	Faites vos jeux. Je les ai réchauffés.	Macht eure Einsätze. Ich hab sie schon angewärmt.	Hagan sus apuestas. Ya los he calentado.
+These dice are honest. I raised them myself.	Ces dés sont honnêtes. Je les ai élevés moi-même.	Diese Würfel sind ehrlich. Ich hab sie selbst großgezogen.	Estos dados son honrados. Los he criado yo mismo.
+Who wants a 7? Everybody wants a 7.	Qui veut un 7 ? Tout le monde veut un 7.	Wer will eine 7? Alle wollen eine 7.	¿Quién quiere un 7? Todos quieren un 7.
+Now the same once more, and no 7!	Maintenant le même encore une fois, et pas de 7 !	Jetzt dasselbe noch einmal, und keine 7!	Ahora lo mismo otra vez, ¡y nada de 7!
+Don't say that number with the 7.	Ne dis pas ce nombre, le 7.	Sag bloß nicht die Zahl mit der 7.	No digas ese número, el 7.
+Winner! Who taught you that?	Gagné ! Qui t'a appris ça ?	Gewonnen! Wer hat dir das beigebracht?	¡Ganador! ¿Quién te enseñó eso?
+My wrist is worth every cowpie.	Mon poignet vaut chaque bouse.	Mein Handgelenk ist jeden Kuhfladen wert.	Mi muñeca vale cada boñiga.
+Moo-ney for you.	De la meuh-nnaie pour toi.	Muhneten für dich.	Muuu-cho para ti.
+Blame the dice, not the bull.	C'est la faute des dés, pas du taureau.	Gib den Würfeln die Schuld, nicht dem Bullen.	Échale la culpa a los dados, no al toro.
+That was the wind.	C'était le vent.	Das war der Wind.	Ha sido el viento.
+It stays there until the point or a 7 comes.	Ça reste là jusqu'à ce que le point ou un 7 sorte.	Das bleibt da, bis der Punkt oder eine 7 kommt.	Se queda ahí hasta que salga el punto o un 7.
+Odds only go there with a point.	Les odds ne se posent qu'avec un point.	Odds gehen da nur mit einem Punkt hin.	Las odds solo van ahí con un punto.
+Not any more: there's a point already.	Trop tard : il y a déjà un point.	Nicht mehr: Es gibt schon einen Punkt.	Ya no: ya hay un punto.
+More odds than that aren't possible.	Plus d'odds que ça, ce n'est pas possible.	Mehr Odds als das gehen nicht.	No se pueden poner más odds.
+For odds something has to lie on the pass line.	Pour les odds, il faut une mise sur la ligne de passe.	Für Odds muss etwas auf der Pass-Linie liegen.	Para las odds tiene que haber algo en la línea de pase.
+pays %s	paie %s	zahlt %s	paga %s
+What was there at the last throw and isn't any more goes there once more, and he throws right away.	Ce qui était là au dernier lancer et n'y est plus y retourne encore une fois, et il lance aussitôt.	Was beim letzten Wurf da lag und jetzt nicht mehr, kommt noch einmal hin, und er wirft sofort.	Lo que había en la última tirada y ya no está vuelve a ponerse, y él tira enseguida.
+Takes everything back that can be taken back. With a point the line stays there.	Reprend tout ce qui peut être repris. Avec un point, la ligne reste là.	Nimmt alles zurück, was zurückgenommen werden kann. Mit einem Punkt bleibt die Linie liegen.	Recupera todo lo que se puede recuperar. Con un punto, la línea se queda ahí.
+The point is %d	Le point est %d	Der Punkt ist %d	El punto es %d
+The first throw	Le premier lancer	Der erste Wurf	La primera tirada
+It has to come before a 7.	Il doit sortir avant un 7.	Er muss vor einer 7 kommen.	Tiene que salir antes que un 7.
+7 and 11 win on the pass line.	7 et 11 gagnent sur la ligne de passe.	7 und 11 gewinnen auf der Pass-Linie.	7 y 11 ganan en la línea de pase.
+The point is made!	Le point est fait !	Der Punkt ist da!	¡Ha salido el punto!
+Seven out	Un 7, perdu	Die 7, aus	Un 7, se acabó
+The point is still %d	Le point est toujours %d	Der Punkt ist immer noch %d	El punto sigue siendo %d
+That's the point now	C'est le point maintenant	Das ist jetzt der Punkt	Ese es el punto ahora
+The pass line wins	La ligne de passe gagne	Die Pass-Linie gewinnt	La línea de pase gana
+Craps: the pass line loses	Craps : la ligne de passe perd	Craps: Die Pass-Linie verliert	Craps: la línea de pase pierde
+%d and %d make %d	%d et %d font %d	%d und %d macht %d	%d y %d suman %d
+Come on, seven!	Allez, sept !	Komm schon, sieben!	¡Vamos, siete!
+At the craps table	À la table de craps	Am Craps-Tisch	En la mesa de craps
+Any 7	Tout 7	Jede 7	Cualquier 7
+Field: 2 3 4 9 10 11 12	Champ : 2 3 4 9 10 11 12	Feld: 2 3 4 9 10 11 12	Campo: 2 3 4 9 10 11 12
+There are no coordinates in a dungeon.	Il n'y a pas de coordonnées dans un donjon.	In einem Dungeon gibt es keine Koordinaten.	En una mazmorra no hay coordenadas.
+I don't know where you are right now. Is the world map open? Close it and try again.	Je ne sais pas où tu es en ce moment. La carte du monde est ouverte ? Ferme-la et réessaie.	Ich weiß gerade nicht, wo du bist. Ist die Weltkarte offen? Schließ sie und versuch es noch einmal.	No sé dónde estás ahora mismo. ¿Está abierto el mapa del mundo? Ciérralo e inténtalo de nuevo.
+Where I am: %s	Où je suis : %s	Wo ich bin: %s	Dónde estoy: %s
+Where I am	Où je suis	Wo ich bin	Dónde estoy
+Your zone and your coordinates. Whoever has this addon clicks on them, and Moophisto points the way. All others can read them.	Ta zone et tes coordonnées. Ceux qui ont cet addon cliquent dessus, et Moophisto montre le chemin. Tous les autres peuvent les lire.	Deine Zone und deine Koordinaten. Wer dieses Addon hat, klickt darauf, und Moophisto zeigt den Weg. Alle anderen können sie lesen.	Tu zona y tus coordenadas. Quien tenga este addon hace clic en ellas, y Moophisto señala el camino. Todos los demás pueden leerlas.
+Where Moophisto points: %s	Où Moophisto pointe : %s	Wohin Moophisto zeigt: %s	Adónde señala Moophisto: %s
+The place that he leads you to right now.	L'endroit où il te mène en ce moment.	Der Ort, zu dem er dich gerade führt.	El lugar al que te lleva ahora mismo.
+He isn't pointing anywhere any more.	Il ne montre plus rien.	Er zeigt nirgendwo mehr hin.	Ya no señala a ningún sitio.
+Shared by %s	Partagé par %s	Geteilt von %s	Compartido por %s
+A shared place	Un endroit partagé	Ein geteilter Ort	Un lugar compartido
+%s yards from you	à %s mètres de toi	%s Meter von dir	a %s metros de ti
+Click: Moophisto points the way there.\nShift-click: into the line that you're writing.	Clic : Moophisto montre le chemin.\nMaj-clic : dans la ligne que tu écris.	Klick: Moophisto zeigt den Weg dorthin.\nUmschalt-Klick: in die Zeile, die du schreibst.	Clic: Moophisto señala el camino.\nMayús-clic: a la línea que estás escribiendo.
+Click: Moophisto leaves what he's doing and points the way there.\nShift-click: into the line that you're writing.	Clic : Moophisto laisse ce qu'il fait et montre le chemin.\nMaj-clic : dans la ligne que tu écris.	Klick: Moophisto lässt liegen, was er gerade tut, und zeigt den Weg dorthin.\nUmschalt-Klick: in die Zeile, die du schreibst.	Clic: Moophisto deja lo que está haciendo y señala el camino.\nMayús-clic: a la línea que estás escribiendo.
+first:	premier :	erste:	primera:
+You were still sitting there. Try it once more.	Tu y étais encore assis. Essaie encore une fois.	Du hast dort noch gesessen. Versuch es noch einmal.	Todavía estabas sentado allí. Inténtalo otra vez.
+Your answer took too long, so the others went on without you. Your cowpies are back.	Ta réponse a mis trop de temps, alors les autres ont continué sans toi. Tes bouses sont revenues.	Deine Antwort hat zu lange gedauert, also haben die anderen ohne dich weitergemacht. Deine Kuhfladen sind wieder bei dir.	Tu respuesta tardó demasiado, así que los demás siguieron sin ti. Tus boñigas han vuelto.
+Whoever had the table is gone. Your cowpies are back.	Celui qui tenait la table est parti. Tes bouses sont revenues.	Wem der Tisch gehört, der ist weg. Deine Kuhfladen sind wieder bei dir.	Quien tenía la mesa se ha ido. Tus boñigas han vuelto.
+You haven't played for a while, so you got up from the table.	Tu n'as pas joué depuis un moment, alors tu t'es levé de la table.	Du hast eine Weile nicht gespielt, also bist du vom Tisch aufgestanden.	Llevas un rato sin jugar, así que te has levantado de la mesa.
+Something at that table doesn't fit together, so you got up. Your cowpies are back.	Quelque chose ne colle pas à cette table, alors tu t'es levé. Tes bouses sont revenues.	An diesem Tisch passt etwas nicht zusammen, also bist du aufgestanden. Deine Kuhfladen sind wieder bei dir.	Algo no cuadra en esa mesa, así que te has levantado. Tus boñigas han vuelto.
+%s was passed over, but says that the answer was on its way. If that happens again, better leave this table.	%s n'a pas été pris en compte, mais dit que sa réponse était en route. Si ça se reproduit, mieux vaut quitter cette table.	%s wurde übergangen, sagt aber, dass die Antwort unterwegs war. Passiert das noch einmal, verlass diesen Tisch besser.	A %s lo han saltado, pero dice que su respuesta estaba en camino. Si vuelve a pasar, mejor deja esta mesa.
+%s has seen something else than you. Better leave this table.	%s a vu autre chose que toi. Mieux vaut quitter cette table.	%s hat etwas anderes gesehen als du. Verlass diesen Tisch besser.	%s ha visto algo distinto que tú. Mejor deja esta mesa.
+It's your turn at the blackjack table	C'est à toi à la table de blackjack	Du bist am Blackjacktisch dran	Te toca en la mesa de blackjack
+has %d	a %d	hat %d	tiene %d
+Blackjack. I only take your first bet.	Blackjack. Je ne prends que ta première mise.	Blackjack. Ich nehme nur deinen ersten Einsatz.	Blackjack. Solo me quedo tu primera apuesta.
+You're in the next round.	Tu joues au prochain tour.	In der nächsten Runde bist du dabei.	Entras en la próxima ronda.
+You get up after this round	Tu te lèves après ce tour	Du stehst nach dieser Runde auf	Te levantas después de esta ronda
+The next round comes	Le prochain tour arrive	Gleich kommt die nächste Runde	Ya viene la próxima ronda
+Your turn: %d seconds	À toi : %d secondes	Du bist dran: %d Sekunden	Te toca: %d segundos
+The others are still playing	Les autres jouent encore	Die anderen spielen noch	Los demás siguen jugando
+%d seconds for your bets	%d secondes pour tes mises	%d Sekunden für deinen Einsatz	%d segundos para tus apuestas
+Your table is open. Others can sit down.	Ta table est ouverte. D'autres peuvent s'asseoir.	Dein Tisch ist offen. Andere können sich dazusetzen.	Tu mesa está abierta. Otros pueden sentarse.
+It begins with the first bet	Ça commence avec la première mise	Es geht mit dem ersten Einsatz los	Empieza con la primera apuesta
+Your table	Ta table	Dein Tisch	Tu mesa
+Open a table	Ouvrir une table	Tisch aufmachen	Abrir una mesa
+Up to five others with this addon can sit down with you. Everybody plays against the house with their own cowpies, and all of you see the same. What comes up is made by all of you together, so nobody can choose it. For a contest only rounds without others count.	Jusqu'à cinq autres joueurs avec cet addon peuvent s'asseoir avec toi. Chacun joue contre la maison avec ses propres bouses, et vous voyez tous la même chose. Ce qui sort est fait par vous tous ensemble, donc personne ne peut le choisir. Pour un concours, seuls comptent les tours sans les autres.	Bis zu fünf andere mit diesem Addon können sich zu dir setzen. Jeder spielt mit seinen eigenen Kuhfladen gegen das Haus, und ihr seht alle dasselbe. Was kommt, entsteht aus euch allen zusammen, also kann es sich niemand aussuchen. Für einen Wettbewerb zählen nur Runden ohne andere.	Hasta cinco jugadores más con este addon pueden sentarse contigo. Cada uno juega contra la casa con sus propias boñigas, y todos veis lo mismo. Lo que sale lo hacéis entre todos, así que nadie puede elegirlo. Para un concurso solo cuentan las rondas sin otros.
+You sit down there and play with your own cowpies. When you get up in the middle of a round you do it after that round, so nothing is lost.	Tu t'y assois et joues avec tes propres bouses. Si tu te lèves au milieu d'un tour, ça se fait après ce tour, donc rien n'est perdu.	Du setzt dich dazu und spielst mit deinen eigenen Kuhfladen. Stehst du mitten in einer Runde auf, gilt das nach dieser Runde, also geht nichts verloren.	Te sientas allí y juegas con tus propias boñigas. Si te levantas en medio de una ronda, será después de esa ronda, así que no se pierde nada.
+It's your table, so it closes for everybody, after the round that's on. Nobody loses anything by that.	C'est ta table, donc elle ferme pour tout le monde, après le tour en cours. Personne n'y perd rien.	Es ist dein Tisch, also schließt er für alle, nach der laufenden Runde. Dadurch verliert niemand etwas.	Es tu mesa, así que se cierra para todos, después de la ronda en curso. Nadie pierde nada por eso.
+In the middle of a round you get up after it. Nothing is lost.	Au milieu d'un tour, tu te lèves après ce tour. Rien n'est perdu.	Mitten in einer Runde stehst du erst danach auf. Nichts geht verloren.	En medio de una ronda te levantas cuando acaba. No se pierde nada.
+What comes up is made out of numbers of everybody at the table, and your addon checks each of them.	Ce qui sort est fait avec des nombres de tous ceux qui sont à la table, et ton addon vérifie chacun d'eux.	Was kommt, entsteht aus Zahlen von allen am Tisch, und dein Addon prüft jede davon.	Lo que sale se hace con números de todos los que están en la mesa, y tu addon comprueba cada uno.
+Sit down with %s (%d)	S'asseoir avec %s (%d)	Zu %s setzen (%d)	Sentarse con %s (%d)
+You sit at a table: %s	Tu es assis à une table : %s	Du sitzt an einem Tisch: %s	Estás sentado en una mesa: %s
+Play together: open a table, and up to five others can sit down.	Jouer ensemble : ouvre une table, et jusqu'à cinq autres peuvent s'asseoir.	Zusammen spielen: Mach einen Tisch auf, und bis zu fünf andere können sich dazusetzen.	Jugar juntos: abre una mesa, y hasta cinco más pueden sentarse.
+the table with others, after this round	la table avec les autres, après ce tour	der Tisch mit den anderen, nach dieser Runde	la mesa con los demás, después de esta ronda
+Together at one table	Ensemble à une table	Zusammen an einem Tisch	Juntos en una mesa
+At roulette, blackjack and craps you can open a table here, or sit down at somebody else's. Everybody plays with their own cowpies, and all of you see the same ball, the same cards and the same dice.	À la roulette, au blackjack et au craps, tu peux ouvrir une table ici ou t'asseoir à celle de quelqu'un d'autre. Chacun joue avec ses propres bouses, et vous voyez tous la même bille, les mêmes cartes et les mêmes dés.	Bei Roulette, Blackjack und Craps kannst du hier einen Tisch aufmachen oder dich zu jemandem setzen. Jeder spielt mit seinen eigenen Kuhfladen, und ihr seht alle dieselbe Kugel, dieselben Karten und dieselben Würfel.	En la ruleta, el blackjack y los craps puedes abrir una mesa aquí o sentarte en la de otro. Cada uno juega con sus propias boñigas, y todos veis la misma bola, las mismas cartas y los mismos dados.
+First your own round has to end. Then you can play with others.	Termine d'abord ton propre tour. Après, tu peux jouer avec d'autres.	Erst muss deine eigene Runde zu Ende sein. Dann kannst du mit anderen spielen.	Primero tiene que acabar tu propia ronda. Luego puedes jugar con otros.
+At your level the dungeon finder never picks it.	À ton niveau, la recherche de donjon ne le choisit jamais.	Auf deiner Stufe wählt der Dungeonfinder ihn nie.	A tu nivel, el buscador de mazmorras nunca la elige.
+find your pet	trouve ton familier	finde dein Tier	encuentra tu mascota
+Every beast that a hunter can tame, devilsaurs and worms first: its level, its looks, and where it lives. Moophisto leads you there.	Toutes les bêtes qu'un chasseur peut apprivoiser, les diablosaures et les vers d'abord : leur niveau, leur apparence et où elles vivent. Moophisto t'y mène.	Alle Wildtiere, die ein Jäger zähmen kann, Teufelssaurier und Würmer zuerst: Stufe, Aussehen und wo sie leben. Moophisto führt dich hin.	Todas las bestias que un cazador puede domar, primero los demosaurios y los gusanos: su nivel, su aspecto y dónde viven. Moophisto te lleva.
+Any look	Toute apparence	Jedes Aussehen	Cualquier aspecto
+rare elite	élite rare	seltener Elite	élite raro
+Name or zone	Nom ou zone	Name oder Gebiet	Nombre o zona
+Its looks	Son apparence	Sein Aussehen	Su aspecto
+Only beasts that look like that. The words come from the names of the game's own pictures, so a color can be a little different from what you see.	Seulement les bêtes de cette apparence. Les mots viennent des noms des images du jeu, donc une couleur peut être un peu différente de ce que tu vois.	Nur Tiere, die so aussehen. Die Wörter kommen von den Namen der Bilder im Spiel, also kann eine Farbe etwas anders sein als das, was du siehst.	Solo bestias con ese aspecto. Las palabras salen de los nombres de las imágenes del juego, así que un color puede ser algo distinto de lo que ves.
+Only those that I can tame now	Seulement celles que je peux apprivoiser	Nur die, die ich jetzt zähmen kann	Solo las que puedo domar ahora
+Leaves out those above your level, and the exotic ones as long as you don't have the last talent of the tree Beast Mastery.	Laisse de côté celles au-dessus de ton niveau, et les exotiques tant que tu n'as pas le dernier talent de l'arbre Maîtrise des bêtes.	Lässt die über deiner Stufe weg, und die exotischen, solange du das letzte Talent im Baum Tierherrschaft nicht hast.	Deja fuera las que están por encima de tu nivel, y las exóticas mientras no tengas el último talento del árbol Dominio de bestias.
+The game has no picture of it yet. It comes when you've seen one.	Le jeu n'en a pas encore d'image. Elle vient quand tu en as vu une.	Das Spiel hat noch kein Bild davon. Es kommt, wenn du eins gesehen hast.	El juego aún no tiene una imagen de ella. Llega cuando hayas visto una.
+Only this family has it.	Seule cette famille l'a.	Nur diese Familie hat das.	Solo la tiene esta familia.
+The number says how many of them there are, or in how many places a rare one can turn up.	Le nombre dit combien il y en a, ou à combien d'endroits une rare peut apparaître.	Die Zahl sagt, wie viele es davon gibt, oder an wie vielen Stellen ein seltenes auftauchen kann.	El número dice cuántas hay, o en cuántos sitios puede aparecer una rara.
+Moophisto leads you from one of its places to the next. When one is close there's a sound and a note, and a click on that targets it.	Moophisto te mène d'un de ses endroits au suivant. Quand une est proche, il y a un son et une note, et un clic dessus la cible.	Moophisto führt dich von einem seiner Plätze zum nächsten. Ist eins in der Nähe, kommen ein Ton und ein Hinweis, und ein Klick darauf nimmt es ins Ziel.	Moophisto te lleva de uno de sus sitios al siguiente. Cuando hay una cerca, suena un aviso con una nota, y un clic en ella la marca como objetivo.
+On the map	Sur la carte	Auf der Karte	En el mapa
+Its page in Moo's Herdbook, with a map of its places.	Sa page dans Moo's Herdbook, avec une carte de ses endroits.	Seine Seite in Moo's Herdbook, mit einer Karte seiner Plätze.	Su página en Moo's Herdbook, con un mapa de sus sitios.
+Exotic: only hunters with the last talent of the tree Beast Mastery can tame it.	Exotique : seuls les chasseurs avec le dernier talent de l'arbre Maîtrise des bêtes peuvent l'apprivoiser.	Exotisch: Nur Jäger mit dem letzten Talent im Baum Tierherrschaft können es zähmen.	Exótica: solo la doman cazadores con el último talento del árbol Dominio de bestias.
+None like that. Try fewer words, or another look.	Aucune comme ça. Essaie moins de mots, ou une autre apparence.	Keins davon. Versuch es mit weniger Wörtern oder einem anderen Aussehen.	Ninguna así. Prueba con menos palabras o con otro aspecto.
+Only there in a phase of this zone.	Seulement là dans une phase de cette zone.	Nur in einer Phase dieses Gebiets da.	Solo está en una fase de esta zona.
+Rare: it isn't always there, and other hunters look for it, too.	Rare : elle n'est pas toujours là, et d'autres chasseurs la cherchent aussi.	Selten: Es ist nicht immer da, und andere Jäger suchen es auch.	Rara: no siempre está, y otros cazadores también la buscan.
+You can tame this one.	Tu peux apprivoiser celle-ci.	Dieses kannst du zähmen.	Esta la puedes domar.
+Moo's Zoo: find your pet	Moo's Zoo : trouve ton familier	Moo's Zoo: finde dein Tier	Moo's Zoo: encuentra tu mascota
+The families	Les familles	Die Familien	Las familias
+Devilsaurs and worms come first. The golden ones are exotic: those take the last talent of the tree Beast Mastery.	Les diablosaures et les vers viennent d'abord. Les dorées sont exotiques : il faut le dernier talent de l'arbre Maîtrise des bêtes.	Teufelssaurier und Würmer kommen zuerst. Die goldenen sind exotisch: Dafür braucht es das letzte Talent im Baum Tierherrschaft.	Los demosaurios y los gusanos van primero. Las doradas son exóticas: piden el último talento del árbol Dominio de bestias.
+Its beasts	Ses bêtes	Ihre Tiere	Sus bestias
+Those that you can tame now come first, with a green level. A plus means elite, and blue is rare.	Celles que tu peux apprivoiser viennent d'abord, avec un niveau vert. Un plus veut dire élite, et le bleu rare.	Die du jetzt zähmen kannst, kommen zuerst, mit grüner Stufe. Ein Plus heißt Elite, und Blau ist selten.	Las que puedes domar ahora van primero, con el nivel en verde. Un más significa élite, y azul es rara.
+A look that you like	Une apparence qui te plaît	Ein Aussehen, das dir gefällt	Un aspecto que te guste
+Only the white ones, for example. Next to it you can have only those of the zone that you're in.	Seulement les blanches, par exemple. À côté, tu peux n'avoir que celles de la zone où tu es.	Zum Beispiel nur die weißen. Daneben gibt es nur die aus dem Gebiet, in dem du bist.	Solo las blancas, por ejemplo. Al lado puedes dejar solo las de la zona en la que estás.
+Moophisto leads you from one of its places to the next, and tells you as soon as one is close.	Moophisto te mène d'un de ses endroits au suivant, et te le dit dès qu'une est proche.	Moophisto führt dich von einem seiner Plätze zum nächsten und sagt es dir, sobald eins in der Nähe ist.	Moophisto te lleva de uno de sus sitios al siguiente, y te avisa en cuanto haya una cerca.
+Moo's Zoo: every beast that you can tame, and the way to it. /bull zoo worm opens that family	Moo's Zoo : toutes les bêtes que tu peux apprivoiser, et le chemin. /bull zoo worm ouvre cette famille	Moo's Zoo: alle Tiere, die du zähmen kannst, und der Weg dorthin. /bull zoo worm öffnet diese Familie	Moo's Zoo: todas las bestias que puedes domar, y el camino. /bull zoo worm abre esa familia
+Moo's Zoo is only there for hunters.	Moo's Zoo n'est là que pour les chasseurs.	Moo's Zoo gibt es nur für Jäger.	Moo's Zoo solo está para cazadores.
+It's on your side, so you can't attack it.	Elle est de ton côté, donc tu ne peux pas l'attaquer.	Es ist auf deiner Seite, also kannst du es nicht angreifen.	Está de tu lado, así que no puedes atacarla.
+Hunters tame their first beast at level 10.	Les chasseurs apprivoisent leur première bête au niveau 10.	Jäger zähmen ihr erstes Tier mit Stufe 10.	Los cazadores doman su primera bestia en el nivel 10.
+You have to be level %d for it.	Il te faut être niveau %d pour elle.	Dafür musst du Stufe %d sein.	Tienes que ser de nivel %d para ella.
+It's exotic: that takes the last talent of the tree Beast Mastery.	Elle est exotique : il faut le dernier talent de l'arbre Maîtrise des bêtes.	Es ist exotisch: Dafür braucht es das letzte Talent im Baum Tierherrschaft.	Es exótica: pide el último talento del árbol Dominio de bestias.
+On to the next of its places.	Vers le prochain de ses endroits.	Weiter zum nächsten seiner Plätze.	Al siguiente de sus sitios.
+It's close! Send your pet away first	Elle est proche ! Renvoie d'abord ton familier	Es ist nah! Schick erst dein Tier weg	¡Está cerca! Despide antes a tu mascota
+You can only tame a beast while you have no pet with you.	Tu ne peux apprivoiser une bête que sans familier avec toi.	Du kannst nur zähmen, solange du kein Tier bei dir hast.	Solo puedes domar una bestia si no llevas mascota.
+It's close! Stand still while you tame it	Elle est proche ! Ne bouge pas en l'apprivoisant	Es ist nah! Steh still, während du es zähmst	¡Está cerca! No te muevas mientras la domas
+Tame it	Apprivoise-la	Zähm es	Dómala
+Targets it and begins to tame it. It bites you meanwhile, so be healthy.	La cible et commence à l'apprivoiser. Elle te mord pendant ce temps, alors sois en bonne santé.	Nimmt es ins Ziel und fängt an, es zu zähmen. Es beißt dich dabei, also sei gesund.	La marca y empieza a domarla. Mientras tanto te muerde, así que ve con buena salud.
+It's close!	Elle est proche !	Es ist nah!	¡Está cerca!
+It's in here, look around	Elle est ici, regarde autour de toi	Es ist hier drin, sieh dich um	Está aquí dentro, mira alrededor
+It's inside of this dungeon	Elle est dans ce donjon	Es ist in diesem Dungeon	Está dentro de esta mazmorra
+Only there in a phase of this zone	Seulement là dans une phase de cette zone	Nur in einer Phase dieses Gebiets da	Solo está en una fase de esta zona
+It's yours: %s. Give it a name and something to eat.	Elle est à toi : %s. Donne-lui un nom et à manger.	Es gehört dir: %s. Gib ihm einen Namen und etwas zu fressen.	Es tuya: %s. Dale un nombre y algo de comer.
+Eats %s	Mange : %s	Frisst %s	Come %s
+Zoo	Zoo	Zoo	Zoo
+exotic	exotique	exotisch	exótica
+Ferocity	Férocité	Wildheit	Ferocidad
+Tenacity	Ténacité	Hartnäckigkeit	Tenacidad
+Cunning	Ruse	Gerissenheit	Astucia
+meat	viande	Fleisch	carne
+fish	poisson	Fisch	pescado
+cheese	fromage	Käse	queso
+bread	pain	Brot	pan
+fungus	champignon	Pilze	hongos
+fruit	fruits	Obst	fruta
+white	blanc	weiß	blanco
+black	noir	schwarz	negro
+brown	brun	braun	marrón
+grey	gris	grau	gris
+red	rouge	rot	rojo
+blue	bleu	blau	azul
+green	vert	grün	verde
+yellow	jaune	gelb	amarillo
+orange	orange	orange	naranja
+purple	violet	lila	morado
+pink	rose	rosa	rosa
+golden	doré	golden	dorado
+silver	argenté	silbern	plateado
+beige	beige	beige	beis
+turquoise	turquoise	türkis	turquesa
+bronze	bronze	bronzen	bronce
+ghostly	spectral	geisterhaft	espectral
+bone spider	araignée d'os	Knochenspinne	araña de hueso
+dire wolf	loup redoutable	Terrorwolf	lobo temible
+eagle	aigle	Adler	águila
+giant spider	araignée géante	Riesenspinne	araña gigante
+jormungar	jormungar	Jormungar	jormungar
+lion	lion	Löwe	león
+lioness	lionne	Löwin	leona
+lynx	lynx	Luchs	lince
+owl	hibou	Eule	búho
+parrot	perroquet	Papagei	loro
+sabre cat	sabre	Säbelkatze	sable
+tarantula	tarentule	Tarantel	tarántula
+worg	worg	Worg	huargo
+Bat	Chauve-souris	Fledermaus	Murciélago
+Bear	Ours	Bär	Oso
+Bird of Prey	Oiseau de proie	Raubvogel	Ave rapaz
+Boar	Sanglier	Eber	Jabalí
+Carrion Bird	Charognard	Aasvogel	Carroñero
+Cat	Félin	Katze	Felino
+Chimaera	Chimère	Schimäre	Quimera
+Core Hound	Chien du magma	Kernhund	Can del Núcleo
+Crab	Crabe	Krebs	Cangrejo
+Crocolisk	Crocilisque	Krokilisk	Crocolisco
+Devilsaur	Diablosaure	Teufelssaurier	Demosaurio
+Dragonhawk	Faucon-dragon	Drachenfalke	Dracohalcón
+Gorilla	Gorille	Gorilla	Gorila
+Hyena	Hyène	Hyäne	Hiena
+Moth	Phalène	Motte	Palomilla
+Nether Ray	Raie du Néant	Netherrochen	Raya abisal
+Raptor	Raptor	Raptor	Raptor
+Ravager	Ravageur	Felshetzer	Devastador
+Rhino	Rhinocéros	Rhinozeros	Rinoceronte
+Scorpid	Scorpide	Skorpid	Escórpido
+Serpent	Serpent	Schlange	Serpiente
+Silithid	Silithide	Silithid	Silítido
+Spider	Araignée	Spinne	Araña
+Spirit Beast	Esprit de bête	Geisterbestie	Bestia espíritu
+Sporebat	Sporoptère	Sporensegler	Esporiélago
+Tallstrider	Haut-trotteur	Weitschreiter	Zancaalta
+Turtle	Tortue	Schildkröte	Tortuga
+Warp Stalker	Traqueur dimensionnel	Sphärenjäger	Acechador deformado
+Wasp	Guêpe	Wespe	Avispa
+Wind Serpent	Serpent des vents	Windnatter	Serpiente alada
+Wolf	Loup	Wolf	Lobo
+Worm	Ver	Wurm	Gusano
+/nexus auto switches it off there.	/nexus auto le coupe là-bas.	/nexus auto schaltet es dort aus.	/nexus auto lo desactiva allí.
+Its switch is in its own window.	Son interrupteur est dans sa propre fenêtre.	Der Schalter dafür ist in seinem eigenen Fenster.	Su interruptor está en su propia ventana.
+%s is on, too, and it doesn't say whether it picks by itself. Answer the pointer's question first: who takes your Echoes?	%s est actif aussi, et il ne dit pas s'il choisit tout seul. Réponds d'abord à la question du pointeur : qui prend tes Échos ?	%s ist auch an und sagt nicht, ob es von selbst wählt. Beantworte zuerst die Frage am Zeiger: Wer nimmt deine Echos?	%s también está activo y no dice si elige por sí solo. Responde primero a la pregunta del puntero: ¿quién toma tus Ecos?
+%s takes your Echoes, and two at once would use up each other's orbs.	%s prend tes Échos, et à deux on se volerait les orbes.	%s nimmt deine Echos, und zwei zugleich würden sich die Kugeln wegnehmen.	%s toma tus Ecos, y dos a la vez se gastarían los orbes el uno al otro.
+To change that, click "Takes them" in the Echo picker, /bull picker.	Pour changer ça, clique sur « Les prend » dans le Choix des Échos, /bull picker.	Um das zu ändern, klick im Echo-Wähler auf „Nimmt sie“, /bull picker.	Para cambiarlo, haz clic en «Los toma» en el Selector de Ecos, /bull picker.
+Who takes your Echoes?	Qui prend tes Échos ?	Wer nimmt deine Echos?	¿Quién toma tus Ecos?
+%s is on, too, and one is enough.	%s est actif aussi, un seul suffit.	%s ist auch an, und einer reicht.	%s también está activo, y basta uno.
+Alright, I do it. Make sure that %s doesn't pick by itself.	D'accord, je m'en occupe. Vérifie que %s ne choisit pas tout seul.	Gut, ich mache es. Achte darauf, dass %s nicht von selbst wählt.	De acuerdo, lo hago yo. Asegúrate de que %s no elija por sí solo.
+I begin as soon as %s has stopped.	Je commence dès que %s s'est arrêté.	Ich fange an, sobald %s aufgehört hat.	Empiezo en cuanto %s haya parado.
+Nothing is changed in the other addon. The chat says where its switch is.	Rien ne change dans l'autre addon. Le chat dit où est son interrupteur.	Im anderen Addon wird nichts geändert. Der Chat sagt, wo sein Schalter ist.	No se cambia nada en el otro addon. El chat dice dónde está su interruptor.
+It goes on, and I don't take any. I still say which card is best.	Il continue, et je n'en prends aucun. Je dis quand même quelle carte est la meilleure.	Es macht weiter, und ich nehme keine. Ich sage trotzdem, welche Karte die beste ist.	Sigue, y yo no tomo ninguno. Aun así digo qué carta es la mejor.
+the best quality of the three	la meilleure qualité des trois	die beste Qualität der drei	la mejor calidad de los tres
+That takes %d orbs, and %d of your %d shall stay.	Il faut %d orbes, et %d de tes %d doivent rester.	Das braucht %d Kugeln, und %d von deinen %d sollen bleiben.	Hacen falta %d orbes, y %d de tus %d deben quedarse.
+on your lasso	sur ton lasso	an deinem Lasso	en tu lazo
+none held back	aucun mis de côté	keine zurückgelegt	ninguno reservado
+all of them stay	tous restent	alle bleiben	todos se quedan
+%d stay	%d restent	%d bleiben	%d se quedan
+So many orbs are never spent, whatever takes some: the hunt, the lasso, a swap, an upgrade, or My Echoes. It's one number for all of them.	Ce nombre d'orbes n'est jamais dépensé, quoi qui en prenne : la chasse, le lasso, un échange, une amélioration ou Mes Échos. C'est un seul nombre pour tous.	So viele Kugeln werden nie ausgegeben, egal wofür: die Jagd, das Lasso, ein Tausch, eine Verbesserung oder Meine Echos. Es ist eine Zahl für alle.	Esta cantidad de orbes nunca se gasta, los use lo que los use: la caza, el lazo, un cambio, una mejora o Mis Ecos. Es un solo número para todos.
+At most these go: %s.	Au plus, ceux-ci partent : %s.	Höchstens diese gehen weg: %s.	Como máximo se van estos: %s.
+These go: %s.	Ceux-ci partent : %s.	Diese gehen weg: %s.	Se van estos: %s.
+Rare or better among them: %s.	Rares ou mieux parmi eux : %s.	Selten oder besser darunter: %s.	Raros o mejores entre ellos: %s.
+You protect this, and it would go anyway: %s.	Tu protèges ceci, et ça partirait quand même : %s.	Das schützt du, und es ginge trotzdem weg: %s.	Proteges esto, y se iría de todos modos: %s.
+Banish it?	Le bannir ?	Verbannen?	¿Desterrarlo?
+%s is one that you want: %s.	%s est un de ceux que tu veux : %s.	%s ist eines, das du willst: %s.	%s es uno de los que quieres: %s.
+After a banish it doesn't come any more in this life, in none of its qualities.	Une fois banni, il ne vient plus dans cette vie, dans aucune qualité.	Nach dem Verbannen kommt es in diesem Leben nicht mehr, in keiner Qualität.	Tras desterrarlo ya no sale en esta vida, en ninguna calidad.
+Yes, banish it	Oui, le bannir	Ja, verbannen	Sí, desterrarlo
+That card isn't on the table any more.	Cette carte n'est plus sur la table.	Diese Karte liegt nicht mehr auf dem Tisch.	Esa carta ya no está en la mesa.
+No, leave it	Non, le laisser	Nein, lassen	No, dejarlo
+%s spent. New: %s. Gone: %s.	%s dépensés. Nouveau : %s. Parti : %s.	%s ausgegeben. Neu: %s. Weg: %s.	%s gastados. Nuevo: %s. Perdido: %s.
+%d orbs may go, the others stay, and every one that you pick takes one.	%d orbes peuvent partir, les autres restent, et chaque Écho que tu choisis en prend un.	%d Kugeln dürfen weg, die anderen bleiben, und jedes Echo, das du wählst, braucht eine.	Pueden irse %d orbes, los demás se quedan, y cada Eco que eliges gasta uno.
+Without a build: take the best quality	Sans build : prendre la meilleure qualité	Ohne Build: die beste Qualität nehmen	Sin build: tomar la mejor calidad
+Only while you follow no build and "Take Echoes for me" is on: of three Echoes it takes the one with the best quality. Your specialization, an Echo from your memory and what orbs bring stay yours. The best quality isn't always what's good for your class.	Seulement si tu ne suis aucun build et que « Prendre les Échos pour moi » est activé : sur trois Échos, il prend celui de la meilleure qualité. Ta spécialisation, un Écho de ta mémoire et ce que les orbes apportent restent à toi. La meilleure qualité n'est pas toujours ce qui est bon pour ta classe.	Nur solange du keinem Build folgst und „Echos für mich nehmen“ an ist: Von drei Echos nimmt es das mit der besten Qualität. Deine Spezialisierung, ein Echo aus deiner Erinnerung und was Kugeln bringen, bleiben deine Wahl. Die beste Qualität ist nicht immer das, was für deine Klasse gut ist.	Solo si no sigues ninguna build y «Tomar los Ecos por mí» está activado: de tres Ecos toma el de mejor calidad. Tu especialización, un Eco de tu memoria y lo que traen los orbes siguen siendo tu elección. La mejor calidad no siempre es lo bueno para tu clase.
+Gone for it: %s. Protected, so still there: %s.	Partis pour ça : %s. Protégés, donc toujours là : %s.	Dafür weg: %s. Geschützt und noch da: %s.	Se fueron por ello: %s. Protegidos, así que siguen ahí: %s.
+Gone for it: %s.	Partis pour ça : %s.	Dafür weg: %s.	Se fueron por ello: %s.
+Protected, so still there: %s.	Protégés, donc toujours là : %s.	Geschützt und noch da: %s.	Protegidos, así que siguen ahí: %s.
+You protect all of these. Click one yourself when it shall go anyway.	Tu les protèges tous. Clique toi-même sur l'un d'eux s'il doit partir quand même.	Du schützt sie alle. Klick selbst eines an, wenn es trotzdem weg soll.	Los proteges todos. Haz clic tú mismo en uno si debe irse de todos modos.
+White ones first, in the order of your build, then the green ones. They go one after the other, and it ends when the orbs run out. What's on your lasso or marked with Keep is left out.	Les blancs d'abord, dans l'ordre de ton build, puis les verts. Ils passent l'un après l'autre, et ça s'arrête quand il n'y a plus d'orbes. Ce qui est sur ton lasso ou marqué Garder est laissé de côté.	Zuerst die weißen, in der Reihenfolge deines Builds, dann die grünen. Sie kommen nacheinander dran, und es endet, wenn die Kugeln ausgehen. Was an deinem Lasso ist oder mit Behalten markiert, bleibt außen vor.	Primero los blancos, en el orden de tu build, luego los verdes. Van uno tras otro, y termina cuando se acaban los orbes. Lo que está en tu lazo o marcado con Conservar se deja fuera.
+This one stays, whatever your build says. By the Tomes has the same button under Swap, and takes it back.	Celui-ci reste, quoi que dise ton build. By the Tomes a le même bouton sous Échanger, et l'annule.	Das hier bleibt, egal was dein Build sagt. By the Tomes hat denselben Knopf unter Tauschen und nimmt es zurück.	Este se queda, diga lo que diga tu build. By the Tomes tiene el mismo botón en Cambiar, y lo deshace.
+Only when something Rare or better goes, something that you protect, or when nothing but the last orb ends it, it still asks.	Seulement quand quelque chose de Rare ou mieux part, quelque chose que tu protèges, ou quand seul le dernier orbe l'arrête, il demande encore.	Nur wenn etwas Seltenes oder Besseres weggeht, etwas, das du schützt, oder wenn erst die letzte Kugel es beendet, fragt es trotzdem.	Solo cuando se va algo Raro o mejor, algo que proteges, o cuando nada lo detiene salvo el último orbe, sigue preguntando.
+Nothing is left that could go.	Il ne reste rien qui puisse partir.	Es ist nichts mehr übrig, das weg könnte.	No queda nada que pueda irse.
+You're in ten channels already, and the game doesn't allow more. Leave one of them, and you join The Herd automatically.	Tu es déjà dans dix canaux, et le jeu n'en permet pas plus. Quittes-en un, et tu entres automatiquement dans The Herd.	Du bist schon in zehn Kanälen, und mehr erlaubt das Spiel nicht. Verlass einen davon, dann kommst du von selbst in The Herd.	Ya estás en diez canales, y el juego no permite más. Sal de uno de ellos y entrarás automáticamente en The Herd.
+The Herd didn't let you in. It tries again every ten minutes.	The Herd ne t'a pas laissé entrer. Un nouvel essai a lieu toutes les dix minutes.	The Herd hat dich nicht hineingelassen. Alle zehn Minuten wird es wieder versucht.	The Herd no te ha dejado entrar. Se vuelve a intentar cada diez minutos.
+You're joining The Herd. After a login that takes about a minute.	Tu entres dans The Herd. Après une connexion, cela prend environ une minute.	Du kommst gleich in The Herd. Nach dem Einloggen dauert das etwa eine Minute.	Estás entrando en The Herd. Después de conectarte tarda alrededor de un minuto.
+Stop and close	Arrêter et fermer	Stoppen und schließen	Parar y cerrar
+Closes the pointer. It comes back when you start something, or with /bull show.	Ferme le pointeur. Il revient quand tu lances quelque chose, ou avec /bull show.	Schließt den Zeiger. Er kommt zurück, wenn du etwas startest, oder mit /bull show.	Cierra el puntero. Vuelve cuando empieces algo, o con /bull show.
+The pointer is closed. It comes back when you start something, or with /bull show.	Le pointeur est fermé. Il revient quand tu lances quelque chose, ou avec /bull show.	Der Zeiger ist geschlossen. Er kommt zurück, wenn du etwas startest, oder mit /bull show.	El puntero está cerrado. Vuelve cuando empieces algo, o con /bull show.
+These go along	Celles-ci partent avec	Die gehen mit	Estas van incluidas
+These stay here	Celles-ci restent ici	Die bleiben hier	Estas se quedan aquí
+None of your macros fits. Only those count that are on your action bars and use nothing but skills of your class.	Aucune de tes macros ne convient. Seules comptent celles qui sont sur tes barres d'action et n'utilisent que des techniques de ta classe.	Keins deiner Makros passt. Es zählen nur die, die auf deinen Aktionsleisten liegen und nur Fähigkeiten deiner Klasse benutzen.	Ninguna de tus macros sirve. Solo cuentan las que están en tus barras de acción y usan solo habilidades de tu clase.
+Share with %d macro	Partager avec %d macro	Mit %d Makro teilen	Compartir con %d macro
+Share with %d macros	Partager avec %d macros	Mit %d Makros teilen	Compartir con %d macros
+Leave this one out	Laisser celle-ci ici	Das hier weglassen	Dejar esta fuera
+Take this one along	Prendre celle-ci aussi	Das hier mitgeben	Incluir esta también
+From your action bars, with nothing but skills of your class. Whoever gets the build can read these macros and take them over.	De tes barres d'action, avec seulement des techniques de ta classe. Ceux qui reçoivent le build peuvent lire ces macros et les reprendre.	Von deinen Aktionsleisten, nur mit Fähigkeiten deiner Klasse. Wer den Build bekommt, kann diese Makros lesen und übernehmen.	De tus barras de acción, solo con habilidades de tu clase. Quien reciba el build puede leer estas macros y quedárselas.
+In this build	Dans ce build	In diesem Build	En este build
+No macros in it.	Aucune macro dedans.	Keine Makros darin.	No tiene macros.
+You have this one already.	Tu as déjà celle-ci.	Das hast du schon.	Esta ya la tienes.
+Without macros	Sans macros	Ohne Makros	Sin macros
+The code of the build has no room for one more.	Le code du build n'a plus de place pour une autre.	Im Code des Builds ist kein Platz für noch eins.	En el código del build no cabe otra más.
+Take it out of the build	La retirer du build	Aus dem Build nehmen	Quitarla del build
+Only the build loses it. Your own macros stay as they are.	Seul le build la perd. Tes propres macros restent comme elles sont.	Nur der Build verliert es. Deine eigenen Makros bleiben, wie sie sind.	Solo la pierde el build. Tus propias macros se quedan como están.
+%s brings %s along. Read them, and add the ones you want.	%s apporte %s. Lis-les et ajoute celles que tu veux.	%s bringt %s mit. Lies sie und nimm die, die du willst.	%s trae %s. Léelas y añade las que quieras.
+Macros on your action bars that use nothing but skills of your class go along when you share this build. It asks first, and here you can look at them and leave some out.	Les macros sur tes barres d'action qui n'utilisent que des techniques de ta classe partent avec ce build quand tu le partages. On te demande d'abord, et ici tu peux les regarder et en laisser de côté.	Makros auf deinen Aktionsleisten, die nur Fähigkeiten deiner Klasse benutzen, gehen mit, wenn du diesen Build teilst. Vorher wirst du gefragt, und hier kannst du sie ansehen und welche weglassen.	Las macros de tus barras de acción que solo usan habilidades de tu clase van con este build cuando lo compartes. Antes te pregunta, y aquí puedes mirarlas y dejar alguna fuera.
+The macros that come with this build. You read each one first, and only the ones you click become yours.	Les macros qui viennent avec ce build. Tu lis d'abord chacune, et seules celles sur lesquelles tu cliques deviennent les tiennes.	Die Makros, die zu diesem Build gehören. Du liest jedes zuerst, und nur die, die du anklickst, werden deine.	Las macros que vienen con este build. Primero lees cada una, y solo las que pulses pasan a ser tuyas.
+%d macro	%d macro	%d Makro	%d macro
+%d macros	%d macros	%d Makros	%d macros
+Macros	Macros	Makros	Macros
+Macros (%d)	Macros (%d)	Makros (%d)	Macros (%d)
+Macros of %s	Macros de %s	Makros von %s	Macros de %s
+%dd %dh	%dj %dh	%dT %dh	%dd %dh
+%dh %dm	%dh %dm	%dh %dm	%dh %dm
+%dd	%dj	%dT	%dd
+%dh	%dh	%dh	%dh
+looted %s	pillé, %s	geplündert, %s	saqueado, %s
+not looted	pas pillé	nicht geplündert	sin saquear
+%d/%d looted	%d/%d pillés	%d/%d geplündert	%d/%d saqueados
+Looted: %d of %d, all new in %s	Pillés : %d sur %d, tout revient dans %s	Geplündert: %d von %d, alles neu in %s	Saqueados: %d de %d, todo nuevo en %s
+Shards: had them, new in %s	Éclats : déjà eus, de retour dans %s	Splitter: schon gehabt, neu in %s	Fragmentos: ya los tuviste, nuevos en %s
+Finder's weekly cache: not yet	Coffre hebdo du chercheur : pas encore	Wochentruhe der Suche: noch nicht	Cofre semanal del buscador: aún no
+Finder's weekly cache: had it, new in %s	Coffre hebdo : déjà eu, de retour dans %s	Wochentruhe: schon gehabt, neu in %s	Cofre semanal: ya lo tuviste, nuevo en %s
+Finder's daily orbs: not yet	Orbes du jour du chercheur : pas encore	Tageskugeln der Suche: noch nicht	Orbes diarios del buscador: aún no
+Finder's daily orbs: had them today	Orbes du jour du chercheur : déjà eus	Tageskugeln der Suche: heute schon gehabt	Orbes diarios del buscador: ya los tuviste
+all done, new in %s	tout fait, retour dans %s	alles fertig, neu in %s	todo hecho, nuevo en %s
+Had today, new in %s	Déjà eu aujourd'hui, de retour dans %s	Heute schon gehabt, neu in %s	Hecho hoy, nuevo en %s
+Had this week, new in %s	Déjà eu cette semaine, de retour dans %s	Diese Woche schon gehabt, neu in %s	Hecho esta semana, nuevo en %s
+You haven't had his loot this week.	Tu n'as pas encore eu son butin cette semaine.	Seine Beute hattest du diese Woche noch nicht.	Aún no has tenido su botín esta semana.
+New in	De retour dans	Neu in	Nuevo en
+It starts again in	Ça recommence dans	Es beginnt neu in	Vuelve a empezar en
 ]]

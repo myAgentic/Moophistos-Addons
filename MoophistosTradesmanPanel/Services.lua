@@ -3,6 +3,8 @@
 -- The posts travel through the hidden channel, see Channel.lua:
 --   offer;<1-3>;<category>;<gold>;<1: a slot, 0: in all>;<minutes since it was posted>;<text>;?p<DP>
 --   gone;<1-3>;?               taken off the list
+-- Runs have more, after the ?: ;r<h: hosts it, w: wants it>,<free slots>,<Torment>,<d, h or t: what that one plays>,<minute at which it starts, in the time of the whole world>
+-- with a - for what isn't said. Older versions stop reading at the ?, so for them a request begins with WTB. Joining a run is in Runs.lua.
 -- The p only stands there when it's about things from the shop, and it says that this was said in the world chat with its exact price, see Public.lua. The number after it: it's paid with
 -- things from the shop that cost so many DP.
 -- Every player has three places, and everybody else only listens to those three, so nobody can fill the list. The three are for all of your characters together: the one
@@ -20,6 +22,10 @@ local MOST = 214748                     -- gold that a character can carry
 local LIST = 400                        -- posts that are kept, far more than anybody reads
 local RETURN = 3 * 86400                -- seconds after a logout in which your posts come back by themselves
 local MOST_DP = 99999
+local RUNBYTES = 180                    -- the text of a run is a bit shorter in other alphabets, because its line has more in it
+local OVER = 3600                       -- seconds after its start in which a run is still on the list
+TP.RUNS = 4                             -- the first so many categories are runs, with slots, a start and so on
+TP.RUN_SLOTS, TP.RUN_TIER, TP.RUN_AHEAD = 39, 99, 4320
 local IN_ITEMS = " (for shop items worth %d DP)"  -- older versions only know gold, so the text says it to them, too
 
 TP.SERVICES = {
@@ -52,6 +58,46 @@ local function Clean(text)
   end
 
   return text
+end
+
+-- A run: { look = somebody wants one and doesn't offer it, left = free slots, tier = Torment, role, start = minutes, in the time of the whole world }. Gives back what makes sense of it, or nil.
+function TP.CleanRun(run, category)
+  if type(run) ~= "table" then
+    return nil
+  end
+
+  local function Whole(value, least, most)
+    value = tonumber(value)
+
+    return value and value >= least and value <= most and floor(value) or nil
+  end
+
+  local isRun = (TP.SERVICES[category] and category or #TP.SERVICES) <= TP.RUNS
+  local clean = { look = run.look and true or nil }
+
+  if isRun then
+    clean.left = not clean.look and Whole(run.left, 0, TP.RUN_SLOTS) or nil
+    clean.tier = Whole(run.tier, 1, TP.RUN_TIER)
+    clean.role = clean.look and (run.role == "d" or run.role == "h" or run.role == "t") and run.role or nil
+    clean.start = Whole(run.start, 1, 99999999)
+  end
+
+  return next(clean) and clean or nil
+end
+
+-- it has begun so long ago that nobody can join it any more
+function TP.RunOver(run)
+  return run ~= nil and run.start ~= nil and run.start * 60 + OVER < time()
+end
+
+local function WriteRun(run)
+  return run and format(";r%s,%s,%s,%s,%s", run.look and "w" or "h", run.left or "-", run.tier or "-", run.role or "-", run.start or "-") or ""
+end
+
+local function ReadRun(text, category)
+  local way, left, tier, role, start = match(text, "^;r([hw]),([%d%-]+),([%d%-]+),([dht%-]),([%d%-]+)")
+
+  return way and TP.CleanRun({ look = way == "w", left = left, tier = tier, role = role, start = start }, category) or nil
 end
 
 function TP.PostPrice(post)
@@ -89,8 +135,8 @@ for place = 1, PLACES do
 
     local items = post.dp and format(IN_ITEMS, post.dp) or ""
 
-    return format("offer;%d;%d;%d;%d;%d;%s;?%s", place, post.category, post.gold, post.each and 1 or 0, max(0, floor((time() - post.since) / 60)),
-      Channel.Sober(post.text .. (#post.text + #items <= BYTES and items or "")), TP.AboutShop(post) and "p" .. (post.dp or "") or "")
+    return format("offer;%d;%d;%d;%d;%d;%s;?%s%s", place, post.category, post.gold, post.each and 1 or 0, max(0, floor((time() - post.since) / 60)),
+      Channel.Sober((post.run and post.run.look and "WTB " or "") .. post.text .. (#post.text + #items <= (post.run and RUNBYTES or BYTES) and items or "")), TP.AboutShop(post) and "p" .. (post.dp or "") or "", WriteRun(post.run))
   end)
 end
 
@@ -105,16 +151,27 @@ local function Say(place)
 end
 
 -- Puts a post on the list, a new one or in the place of an old one. only: the one character that offers it. dp: it's paid with things from the shop that cost so many DP, instead of
--- gold. Returns true and its place, or false and why not.
-function TP.PutPost(place, category, gold, each, text, only, dp)
-  text = Clean(text)
+-- gold. run: see TP.CleanRun. Returns true and its place, or false and why not.
+function TP.PutPost(place, category, gold, each, text, only, dp, run)
+  text, run = Clean(text), TP.CleanRun(run, category)
+
+  if run and run.look then
+    text = strtrim((gsub(text, "^[wW][tT][bB]%A+", "")))
+  end
+
   gold, dp = floor(tonumber(gold) or 0), floor(tonumber(dp) or 0)
 
   local post = { category = TP.SERVICES[category] and category or #TP.SERVICES, gold = dp > 0 and 0 or gold, dp = dp > 0 and dp or nil, each = each and true or false, text = text, since = time(),
-    on = true, only = only }
+    on = true, only = only, run = run }
 
   if #text < 4 then
-    return false, "Say what you offer, for example: Torment 10 unlock."
+    return false, run and run.look and "Say what you're looking for, for example: Naxxramas, full clear." or "Say what you offer, for example: Torment 10 unlock."
+  elseif run and #text > RUNBYTES then
+    return false, "That text is too long for a run. Make it a bit shorter."
+  elseif run and run.look and TP.AboutShop(post) then
+    return false, "A request goes by gold here. For things from Ebonhold's shop there's the DP market."
+  elseif run and TP.RunOver(run) then
+    return false, "That start is long over. Put in a new one."
   elseif gold > MOST then
     return false, format("Nobody can carry more than %s gold.", TP.Number(MOST))
   elseif dp > MOST_DP then
@@ -129,6 +186,10 @@ function TP.PutPost(place, category, gold, each, text, only, dp)
 
   if not place then
     return false, format("You have %d posts already, that's the most. Delete one first.", PLACES)
+  end
+
+  if not Mine()[place] then
+    TP.ForgetRiders(place)
   end
 
   post.said = Mine()[place] and Mine()[place].said
@@ -152,10 +213,26 @@ function TP.SwitchPost(place, on)
   if on then
     -- whoever puts it up with another character wants it there, too
     post.since, post.only = time(), post.only and TP.name or nil
+
+    if TP.RunOver(post.run) then
+      post.run.start = nil
+      post.run = TP.CleanRun(post.run, post.category)
+    end
   end
 
   Say(place)
   TP.Changed()
+end
+
+-- how many slots of a run of yours are free now
+function TP.SetLeft(place, left)
+  local post = Mine()[place]
+
+  if post and post.run and post.run.left then
+    post.run.left = max(0, min(TP.RUN_SLOTS, left))
+    Say(place)
+    TP.Changed()
+  end
 end
 
 function TP.DropPost(place)
@@ -173,12 +250,14 @@ function TP.IsHidden(name)
   return hidden[name] or false
 end
 
--- The list: yours first, then the newest. category: only those, "mine": only yours, nil: all. words: that are in the text or the name.
-function TP.Posts(category, words)
+-- The list: yours first, then the newest. category: only those, "mine": only yours, nil: all. words: that are in the text or the name. way: "offer" or "want" for only those.
+function TP.Posts(category, words, way)
   local list = {}
 
   local function Add(post)
-    if (not category or category == "mine" and post.mine or category == post.category) and (TP.HasWord(post.text, words)
+    local look = post.run and post.run.look or false
+
+    if (not way or look == (way == "want")) and (not category or category == "mine" and post.mine or category == post.category) and (TP.HasWord(post.text, words)
       or TP.HasWord(post.who, words)) then
       list[#list + 1] = post
     end
@@ -188,12 +267,12 @@ function TP.Posts(category, words)
     -- one that isn't on the list only shows among your own
     if TP.Offered(post) or category == "mine" then
       Add({ who = TP.name, place = place, category = post.category, gold = post.gold, dp = post.dp, each = post.each, since = post.since,
-        text = post.text, on = post.on, only = post.only, said = post.said, mine = true })
+        text = post.text, on = post.on, only = post.only, said = post.said, run = post.run, mine = true })
     end
   end
 
   for _, post in pairs(posts) do
-    if not hidden[post.who] and (not post.away or TP.opt.offline) then
+    if not hidden[post.who] and (not post.away or TP.opt.offline) and not TP.RunOver(post.run) then
       Add(post)
     end
   end
@@ -220,12 +299,22 @@ end
 -- What others say
 
 Channel.On("offer", function(rest, sender)
-  local place, category, gold, each, minutes, text, more = match(rest, "^([1-9]);(%d+);(%d+);([01]);(%d+);([^;]*);%?(%w*)")
+  local place, category, gold, each, minutes, text, more, tail = match(rest, "^([1-9]);(%d+);(%d+);([01]);(%d+);([^;]*);%?(%w*)(.*)$")
   local dp = tonumber(match(more or "", "^p(%d+)"))
 
   place, category, gold, minutes = tonumber(place), tonumber(category), tonumber(gold), tonumber(minutes)
   text = text and Channel.Unsober(text) or ""
   text = Clean(dp and gsub(text, " %(for shop items worth %d+ DP%)$", "") or text)
+
+  local run = ReadRun(tail or "", category)
+
+
+  -- before there were requests, people wrote them as offers
+  if not run and not dp and match(text, "^[wW][tT][bB]%A+%w") and not TP.AboutShop({ category = category, text = text }) then
+    run = { look = true }
+  end
+
+  text = run and run.look and gsub(text, "^[wW][tT][bB]%A+", "") or text
 
   if not place or place > PLACES or gold > MOST or text == "" or dp and (dp < 1 or dp > MOST_DP) then
     return
@@ -235,10 +324,10 @@ Channel.On("offer", function(rest, sender)
 
   if posts[key] or Count() < LIST then
     local one = { who = sender, place = place, category = TP.SERVICES[category] and category or #TP.SERVICES, gold = gold, dp = dp, each = each == "1",
-      since = Channel.Time() - min(minutes, 100000) * 60, heard = GetTime(), text = text, public = match(more, "^p") ~= nil, away = Channel.Away() }
+      since = Channel.Time() - min(minutes, 100000) * 60, heard = GetTime(), text = text, public = match(more, "^p") ~= nil, away = Channel.Away(), run = run }
 
     -- older versions could ask for things from the shop without an exact price. The rules don't allow that, so it isn't shown.
-    posts[key] = (not TP.AboutShop(one) or TP.IsExact(one)) and one or nil
+    posts[key] = (not TP.AboutShop(one) or TP.IsExact(one) and not (run and run.look)) and one or nil
     TP.Changed()
 
     if not posts[key] then
@@ -318,11 +407,17 @@ TP.OnStart(function()
 
   local back, late, longest = 0, 0, 0
 
+  for _, post in pairs(Mine()) do
+    if type(post) == "table" then
+      post.run = TP.CleanRun(post.run, post.category)
+    end
+  end
+
   for place, post in pairs(Mine()) do
     if type(place) ~= "number" or place < 1 or place > PLACES or type(post) ~= "table" or type(post.text) ~= "string"
       or type(post.gold) ~= "number" or type(post.category) ~= "number" or type(post.since) ~= "number" or post.dp ~= nil and type(post.dp) ~= "number" then
       Mine()[place] = nil
-    elseif TP.Offered(post) then
+    elseif TP.Offered(post) and not TP.RunOver(TP.CleanRun(post.run, post.category)) then
       local away = post.only and time() - (TP.me.left or 0) or TP.Away()
 
       longest = max(longest, away)

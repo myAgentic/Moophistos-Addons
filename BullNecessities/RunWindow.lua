@@ -63,6 +63,25 @@ function BN.HideRunWindow(on)
   BN.Changed()
 end
 
+-- Ebonhold's yellow bubble "You have points to spend! Open your Skill Tree." comes with every change of the ashes. It's closed as soon as it opens, and the button under it goes on flashing. The same
+-- bubble also says that a class has reached a new level. Ebonhold marks that one as pinned, and it stays.
+function BN.PointsBubble()
+  local bubble = _G.SkillTreeMicroButtonAlert
+
+  if BN.opt.nopoints and type(bubble) == "table" and bubble.IsShown and bubble:IsShown() and not bubble.pinned then
+    bubble:Hide()
+  end
+end
+
+BN.Start(function()
+  local bubble = _G.SkillTreeMicroButtonAlert
+
+  if type(bubble) == "table" and bubble.Show then
+    hooksecurefunc(bubble, "Show", BN.PointsBubble)
+    BN.PointsBubble()
+  end
+end)
+
 -- Ebonhold makes it when the first numbers come from the server, and a fight can be in the way
 BN.Start(function()
   BN.RunWindow()

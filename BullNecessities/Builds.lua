@@ -1,5 +1,5 @@
 -- By the Tomes: builds. A build says which Echoes you want and in which order, which ones never, your talents, which affixes, which stats count
--- most, which type of armor it wears, and if somebody has shared all of that, their glyphs and gear, too.
+-- most, which type of armor it wears, and if somebody has shared all of that, their glyphs and gear, too. Macros only when somebody has put them in.
 -- You can make one from what you have, bring one in with a code or a link, and give yours to others.
 
 local _, BN = ...
@@ -102,6 +102,7 @@ local function Mend(build)
   build.spots = type(build.spots) == "table" and next(build.spots) and build.spots or nil
   build.glyphs, build.gear = BN.Glyphs.Mend(build.glyphs), BN.Gear.Mend(build.gear)
   build.glyphs = not BN.Glyphs.Filled(build.glyphs) and build.glyphs or nil
+  build.macros = BN.Macros.Mend(build.macros)
 
   for _, name in ipairs({ "echoes", "never", "affixes", "stats" }) do
     build[name] = type(build[name]) == "table" and build[name] or {}
@@ -447,8 +448,9 @@ local function Join(list, run)
   return table.concat(parts, ",")
 end
 
--- "BULL1:My build:Mfc:echoes:never:affixes:stats:by:note:armor:talents:glyphs:gear:spots:locks". The three letters are class, goal and role, armor is one letter,
--- the talents are a digit for each, see Talents.lua, for the gear see Gear.lua, and spots is where the affixes are, see Affixes.lua.
+-- "BULL1:My build:Mfc:echoes:never:affixes:stats:by:note:armor:talents:glyphs:gear:spots:locks:macros". The three letters are class, goal and role, armor is one letter,
+-- the talents are a digit for each, see Talents.lua, for the gear see Gear.lua, and spots is where the affixes are, see Affixes.lua. The macros are in Macros.lua, and older
+-- versions don't look at them.
 function BN.BuildCode(build)
   local spots = BN.WriteSpots(build.affixes, build.spots)
   local code = table.concat({ "BULL1", Clean(build.name, NAME), LETTERS[build.class] .. sub(build.goal, 1, 1) .. sub(build.role, 1, 1), Join(build.echoes, function(wish)
@@ -463,7 +465,11 @@ function BN.BuildCode(build)
     locks[#locks + 1] = wish.k and wish.g or nil
   end
 
-  if spots ~= "" or locks[1] then
+  if build.macros then
+    code = code .. ":" .. spots .. ":" .. Join(locks, Pack)
+
+    return code .. ":" .. BN.Macros.Write(build.macros, #code)
+  elseif spots ~= "" or locks[1] then
     return code .. ":" .. spots .. (locks[1] and ":" .. Join(locks, Pack) or "")
   end
 
@@ -531,7 +537,8 @@ local function ReadOwn(code)
 
   local build = { name = parts[2], class = class, goal = ByLetter(BN.GOALS, sub(parts[3], 2, 2), "farm"), role = ByLetter(BN.ROLES, sub(parts[3], 3, 3)),
     echoes = {}, never = {}, affixes = {}, stats = {}, by = Clean(parts[8], 12), note = parts[9],
-    armor = parts[10] and parts[10] ~= "" and ByLetter(BN.ARMORS, parts[10]) or nil, talents = parts[11], gear = BN.Gear.Read(parts[13]) }
+    armor = parts[10] and parts[10] ~= "" and ByLetter(BN.ARMORS, parts[10]) or nil, talents = parts[11], gear = BN.Gear.Read(parts[13]),
+    macros = BN.Macros.ReadAll(parts[16]) }
 
   if parts[12] and parts[12] ~= "" then
     build.glyphs = {}

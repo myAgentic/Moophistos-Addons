@@ -666,7 +666,7 @@ end
 
 -- and for those who'd rather sit down for a while: a table in the Cowsino
 local function Cowsino()
-  return BN.Switch.On("casino") and { "Cowsino", function() BN.OpenPage("casino") end, "Roulette, blackjack, slots or poker for free cowpies, until the next dungeon is free." } or nil
+  return BN.Switch.On("casino") and { "Cowsino", function() BN.OpenPage("casino") end, "Roulette, blackjack, craps, slots or poker for free cowpies, until the next dungeon is free." } or nil
 end
 
 -- In a dungeon: who is still alive, as the server says it. In the Deadmines the finder is content before Captain Greenskin and VanCleef are dead.

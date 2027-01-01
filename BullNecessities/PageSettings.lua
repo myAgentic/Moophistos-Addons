@@ -20,6 +20,7 @@ local SELF = { {
     .. "done yet, it waits for your click, because that one starts over, too. In a party or raid it waits until everybody is out, and does it right then. Only the leader can do it. The dungeon finder "
     .. "always makes a new one, so it does nothing there. /bull instances does it at any time." },
   { "resetleft", "Also when I leave one that isn't done", "For those who only want the first boss again and again. Never when you've died and run back." },
+  { "resettell", "Tell my group when dungeons are reset", "When you're the leader: one line in party or raid chat that says which ones are new, so that everybody knows when to go back in." },
   { "getdown", "A skill gets me down from a mount in the air, too", "Press a skill or click it on a bar: you're off your mount, and it's done at once. You fall from where you are then, so stay close to the ground with it. On the ground it's always like that.",
     function(on) BN.Stable.GetDown(on) end, function() return BN.Stable.GetsDown() end },
   { "findlevel", "Dungeon and raid finder: on my own Torment", "Every queue that you start is on the Torment that you're on right now. Ebonhold's two finders have one of their own, and the raid finder's is Normal after every login. With this tick both "
@@ -69,6 +70,8 @@ local TOMES = { {
   "By the Tomes",
   { "echoes", "Take Echoes for me", "Only with a build that you follow. It takes them at once, the chat says which one and why, and Ebonhold's window for it stays away. Without this the pointer only says which one to pick.", function(on) BN.MyOwn.Take(on) end, function() return BN.MyOwn.Takes() end },
   { "pickerwin", "Echo picker comes up when a choice is mine", "Only while Echoes aren't taken for you, or when you want to be asked. It's a small window that says which card is best for your build, and why. /bull picker opens it, too." },
+  { "rarest", "Without a build: take the best quality", "Only while you follow no build and \"Take Echoes for me\" is on: of three Echoes it takes the one with the best quality. Your specialization, an Echo from your memory and what orbs "
+    .. "bring stay yours. The best quality isn't always what's good for your class." },
   { "grace", "Seconds to say no", "0: each Echo is taken at once, and orbs go as fast as the server answers. With more seconds the bar says first which one it's going to be, with a No.", low = 0, high = 10, step = 1, look = "%d s" },
   { "banish", "Banish what my build doesn't want", "A banish takes an Echo out of this life and puts another card in its place. What's on your never list goes first. As long as something of your build is missing, others go that it doesn't "
     .. "want, so that the right ones come sooner." },
@@ -147,6 +150,8 @@ local ROOMS = { {
   { "nogryphons", "Hide the gryphons at the action bar", "The two at the ends of the game's own bar. Without the tick they're back.", function() BN.Gryphons() end },
   { "norun", "Hide Ebonhold's Torment window", "The small one with your Torment, your ashes and your shards. The bar with ashes, shards, orbs and essence has all of that, too. Without the tick it's back at its place.",
     function(on) BN.HideRunWindow(on) end },
+  { "nopoints", "Close Ebonhold's \"You have points to spend!\"", "The yellow bubble over the game's small buttons, which comes back with every ash that you get. The button under it still flashes, and when a class of yours reaches a new level the bubble still says so. Without the tick it comes as before.",
+    function() BN.PointsBubble() end },
   { "button", "Button at the minimap", "A click opens the window, a right-click hides the pointer or brings it back.", function() BN.LayoutButton() end },
   { "gamemenu", "Two buttons in the game's menu", "The menu that Escape opens: \"Bull Necessities\" opens the window, and with \"MooUI\" you move the pieces of your own layout.", function() BN.LayoutGameMenu() end },
   { "bell", "Messages from Moophisto", "When he has something to say to everybody who plays with this addon, a small note comes up at the top of the screen, never during a fight, and it goes away by itself. "
@@ -164,8 +169,11 @@ local ROOMS = { {
   { "timer", "Timer on the screen", "Ten marks for the ten dungeons an hour of your account, and when all of them are taken it counts down until the next one lets you in. Drag it anywhere, and right-click it for more. /bull timer does the same.", function() BN.Countdown.Look() end },
   { "timeridle", "Also when there was no dungeon in the last hour", nil, function() BN.Countdown.Look() end },
   { "timernote", "Say when the next dungeon is free", "With a small note and a sound, never in a fight." },
+  "When you're away",
+  { "awaytimer", "Show how long I've been away", "As soon as the game marks you as away, a small timer counts how long already, and about when the game logs you out. It only shows that, and doesn't keep you in the game. /bull afk does the same.", function() BN.Away.Look() end },
+  { "awaysound", "With a sound five minutes before the logout" },
   "Cowsino For Moogenerates",
-  { "cowsino", "The Cowsino (off: only the timer stays)", "Roulette, blackjack, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.", function(on) BN.Switch.Set("casino", on) end,
+  { "cowsino", "The Cowsino (off: only the timer stays)", "Roulette, blackjack, craps, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.", function(on) BN.Switch.Set("casino", on) end,
     function() return BN.Switch.On("casino") end },
   { "casinooffer", "Offer it when no dungeon is left this hour", "After the last of ten dungeons a small note asks whether you want to go there. Never in a dungeon or a fight." },
   { "casinosound", "Its sounds: cowpies, cards and the wheel" },

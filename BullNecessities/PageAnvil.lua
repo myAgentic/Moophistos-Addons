@@ -14,6 +14,8 @@ local ROWS, LINE, LIST, ROW = 17, 21, 9, 20
 local TOP = 5
 local STRONGEST = 4                     -- the highest step for a legendary: Torment X
 local COLORS = { [0] = "|cffa8a2ae", [1] = "|cffffffff", [2] = "|cff3fe03f", [3] = "|cff4fa3ff", [4] = "|cffc27bff", [5] = "|cffff9a33", [6] = "|cffe6cc80", [7] = "|cffe6cc80" }
+-- one with a quality that isn't in here is white, instead of an error (a player's report, January 1, 2027)
+setmetatable(COLORS, { __index = function() return "|cffffffff" end })
 
 local page = { name = "anvil", label = "Affix forge", moo = 6, big = { WIDE, HIGH } }
 local part = {}

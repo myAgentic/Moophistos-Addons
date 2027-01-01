@@ -561,8 +561,8 @@ local function FinderLevels(list)
   end
 end
 
--- why the dungeon finder can't bring you there at your level, or nil when it can
-function BN.NotInFinder(dungeon)
+-- why the dungeon finder can't bring you there at your level, or nil when it can: by the levels of the dungeon alone
+function BN.NotAtLevel(dungeon)
   local level = UnitLevel("player")
   local from, til = dungeon.from or dungeon.level or 0, dungeon.til or 0
 
@@ -571,6 +571,11 @@ function BN.NotInFinder(dungeon)
   elseif til > 0 and level > til then
     return format("The dungeon finder only has it up to level %d.", til)
   end
+end
+
+-- The same, and the server has the last word: at 59 the random dungeon is one of Outland, so Stratholme never comes up, whatever its levels say. Looking for it would go on forever.
+function BN.NotInFinder(dungeon)
+  return BN.NotAtLevel(dungeon) or BN.Possible.Never(dungeon) and "At your level the dungeon finder never picks it." or nil
 end
 
 function BN.Dungeons()

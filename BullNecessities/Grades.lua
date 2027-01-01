@@ -25,7 +25,7 @@ local run                               -- the upgrades that are going on: { lis
 local last                              -- how it ended the last time, also after drawing: { text, good, at }
 
 -- What could be better: a row for each Echo of the build and each quality that you have of it and that isn't its best one, in the order of the build:
--- { id, group, echo, name, icon, quality, count, place, kept = all of them are locked for your next life, so the server doesn't change them }. extra: this Echo, too, although it isn't in the build.
+-- { id, group, echo, name, icon, quality, count, place, kept = all of them are locked for your next life, so the server doesn't change them, safe = why it's protected, see Guard.lua }. extra: this Echo, too, although it isn't in the build.
 function Grades.Rows(build, extra)
   local mine, list, seen = Echoes.Mine(), {}, {}
 
@@ -42,7 +42,7 @@ function Grades.Rows(build, extra)
       local quality, free = Echoes.Quality(id), Echoes.Free(have, id)
 
       if quality < echo.best then
-        list[#list + 1] = { id = id, group = group, echo = echo, name = echo.name, icon = echo.icon, quality = quality, count = free > 0 and free or count, place = place, kept = free < 1 }
+        list[#list + 1] = { id = id, group = group, echo = echo, name = echo.name, icon = echo.icon, quality = quality, count = free > 0 and free or count, place = place, kept = free < 1, safe = BN.Guard.Why(group, quality) }
       end
     end
   end
@@ -66,19 +66,19 @@ function Grades.Rows(build, extra)
   return list
 end
 
--- how many stacks that is
-function Grades.Count(rows)
+-- how many stacks that is. open: without the protected ones
+function Grades.Count(rows, open)
   local count = 0
 
   for _, row in ipairs(rows) do
-    count = count + (row.kept and 0 or row.count)
+    count = count + ((row.kept or open and row.safe) and 0 or row.count)
   end
 
   return count
 end
 
--- So many stacks out of these rows, one entry for each: { id, group, name, quality }. The poorest ones go first, because those get better most easily, and then it's the order of the build.
-function Grades.Pick(rows, count)
+-- So many stacks out of these rows, one entry for each: { id, group, name, quality, hand }. hand: you've picked the row yourself. Without that the protected ones are left out. The poorest ones go first, because those get better most easily, and then it's the order of the build.
+function Grades.Pick(rows, count, hand)
   local list, sorted = {}, {}
 
   for index, row in ipairs(rows) do
@@ -94,9 +94,9 @@ function Grades.Pick(rows, count)
   end)
 
   for _, row in ipairs(sorted) do
-    for _ = 1, row.kept and 0 or row.count do
+    for _ = 1, (row.kept or row.safe and not hand) and 0 or row.count do
       if #list < count then
-        list[#list + 1] = { id = row.id, group = row.group, name = row.name, quality = row.quality }
+        list[#list + 1] = { id = row.id, group = row.group, name = row.name, quality = row.quality, hand = hand }
       end
     end
   end

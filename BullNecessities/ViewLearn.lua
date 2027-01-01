@@ -8,6 +8,9 @@ local UI, Belt = BN.UI, BN.Belt
 local format = string.format
 
 local COLORS = { [0] = "|cffa8a2ae", [1] = "|cffffffff", [2] = "|cff3fe03f", [3] = "|cff4fa3ff", [4] = "|cffc27bff", [5] = "|cffff9a33", [6] = "|cffe6cc80", [7] = "|cffe6cc80" }
+-- one with a quality that isn't in here is white, instead of an error (a player's report, January 1, 2027)
+setmetatable(COLORS, { __index = function() return "|cffffffff" end })
+
 local HIGH = 20
 local chosen                            -- the piece that somebody has picked: its link and place
 local ATONCE = 8                        -- so many pieces are destroyed with one yes, because so many names fit into the question

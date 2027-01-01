@@ -424,6 +424,13 @@ local function Judge(card, build, mine)
 
   for index, wish in ipairs(build.echoes) do
     if wish.g == group then
+      local short, least = BN.Lasso.Short(group, mine)
+
+      -- a poorer one than what you've lassoed doesn't take the place that the better one needs
+      if quality < least and short > 0 and echo and min(Asked(wish, build.class) - Have(mine, wish), echo.stacks - (mine[group] and mine[group].count or 0)) <= short then
+        return 3 + quality, "your lasso waits for a better one", false
+      end
+
       if quality < (wish.q or 0) then
         -- while it swaps with orbs, a poor one that leaves no room for the right one would only have to go again
         local full = BN.Swap.On() and (mine[group] and mine[group].count or 0) + 1 >= (echo and echo.stacks or 1)
@@ -486,7 +493,8 @@ local function Trade(judged, mine, hunt, build)
   for _, one in ipairs(hunt.rope and {} or judged) do
     local spare = one.rope and not No("take", one.card) and BN.Lasso.Goes(1)[1]
 
-    if spare and spare.id ~= hunt.id then
+    -- nothing that's protected goes by itself, see Guard.lua
+    if spare and spare.id ~= hunt.id and not BN.Guard.Why(spare.group, spare.quality) then
       return one, { id = spare.id, group = spare.group, name = spare.name, quality = spare.quality, got = Echoes.Color(GetSpellInfo(one.card.spellId) or "?", one.card.quality or 0) }
     end
   end
@@ -503,7 +511,7 @@ local function Trade(judged, mine, hunt, build)
         -- the biggest step up, and then the order of the build
         local worth = (quality - low) * 1000 - place
 
-        if low < quality and Echoes.Free(have, old) > 0 and (not most or worth > most) then
+        if low < quality and Echoes.Free(have, old) > 0 and not BN.Guard.Why(group, low) and (not most or worth > most) then
           best, most, goes = one, worth, { id = old, group = group, name = echo.name, quality = low, got = Echoes.Color(echo.name, quality) }
         end
       end
@@ -740,7 +748,7 @@ local function MoreToCome(build, mine)
   for _, wish in ipairs(build.echoes) do
     local echo = Echoes.Echo(wish.g, build.class)
 
-    if echo and echo.level <= level and Have(mine, wish) < Asked(wish, build.class) and Echoes.Unlocked(echo) then
+    if echo and echo.level <= level and Have(mine, wish) < Asked(wish, build.class) and Echoes.Unlocked(echo) and not BN.Swap.Roped(mine, wish, echo) then
       return true
     end
   end
@@ -758,7 +766,7 @@ local function Nuisance(judged, build, banishes)
     local echo = group and Echoes.Echo(group)
 
     -- one that you can't have more of doesn't come again anyway
-    if echo and not one.wanted and not one.full and not one.listed and not Kept(one.card) and not No("banish", one.card) then
+    if echo and not one.wanted and not one.full and not one.listed and not Kept(one.card) and not BN.Guard.Kept(group) and not No("banish", one.card) then
       local count = 0
 
       for _ in pairs(echo.ids) do
@@ -809,7 +817,8 @@ local function Specialize(cards, build, mine)
 end
 
 -- What to do with a choice: { act = "take", "reroll", "banish", "freeze", "orb", "draw" or "ask", index, card, why, yours, wanted, slow }. yours: it's never done for you,
--- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list. slow: there's more time for a No. only: all but what's on the rope is yours.
+-- the pointer only says it. With "ask" there's nothing to advise either. wanted: the card is on the list. slow: there's more time for a No. only: all but what's on the rope is yours. With "best" nobody
+-- follows a build, and it's the card with the best quality, see Guide.
 function Echoes.Decide(cards, build, only)
   local mine = Now()
   local best, second, memory
@@ -834,7 +843,7 @@ function Echoes.Decide(cards, build, only)
       points, wanted, rope = min(points, ROPE / 2) - ROPE, false, nil
     end
 
-    local one = { index = index, card = card, points = points, why = why, wanted = wanted, never = never, full = full, rope = rope, listed = BN.HasEcho(build, Echoes.Group(card.spellId)) ~= nil }
+    local one = { index = index, card = card, points = points, why = why, wanted = wanted, never = never, full = full, rope = rope, listed = BN.HasEcho(build, Echoes.Group(card.spellId)) ~= nil or BN.Lasso.At(Echoes.Group(card.spellId)) ~= nil }
 
     judged[index] = one
 
@@ -853,7 +862,9 @@ function Echoes.Decide(cards, build, only)
     return { act = "ask", why = "there's nothing to choose from", yours = true }
   end
 
-  if only then
+  if only == "best" and not best.rope and not memory and not OrbOffer() then
+    return { act = "take", index = best.index, card = best.card, why = "the best quality of the three", all = judged }
+  elseif only then
     return best.rope and { act = "take", index = best.index, card = best.card, why = best.why, wanted = true, all = judged } or { act = "ask", why = "none of them is on your rope", yours = true, all = judged }
   end
 
@@ -930,9 +941,11 @@ function Echoes.Decide(cards, build, only)
 
     if roll and BN.Swap.Again(best) then
       return { act = "orb", why = format("nothing for your build, %s left", BN.Plural(BN.Swap.Left(), "orb")), all = judged }
-    elseif roll and not Auto() then
-      local price = tonumber((BN.Call(BN.Part("OrbService", "GetEffectiveRerollSpend")))) or 1
+    end
 
+    local price = tonumber((BN.Call(BN.Part("OrbService", "GetEffectiveRerollSpend")))) or 1
+
+    if roll and not Auto() and price <= BN.Swap.Left() then
       return { act = "orb", why = "none is on your list, costs " .. BN.Plural(price, "orb"), yours = true, all = judged }
     end
   elseif missing then
@@ -1090,11 +1103,14 @@ local function Same(a, b)
 end
 
 -- Whose list decides: the build that you follow. Without one, or when you pick yourself, it's only what's on the rope, see Lasso.lua. Then the second one is true, and all the other choices stay yours.
+-- Whoever follows no build can have the best quality taken, with the tick for it. Then it's "best".
 local function Guide()
   local build = BN.Build()
 
   if build and Auto() then
     return build, false
+  elseif not build and BN.opt.rarest and BN.opt.echoes and not BN.Swap.On() then
+    return BN.Lasso.Blank(), "best"
   elseif BN.Swap.On() or BN.Lasso.Takes() then
     return build or BN.Lasso.Blank(), not BN.Swap.On()
   end
@@ -1279,7 +1295,7 @@ end
 -- What the pointer says while the cards are on the screen and nothing is done for you: which one to pick, with a button for it
 function Echoes.Show()
   local cards, build = Echoes.Choice(), BN.Build()
-  local rival = build and BN.MyOwn.Takes() and BN.RivalView("echoes", "takes Echoes", function() BN.opt.echoes = false end)
+  local rival = (build and BN.MyOwn.Takes() or BN.RivalOpen() and BN.Picker.Mode() ~= "off") and BN.RivalView("echoes", "takes Echoes", function() BN.opt.echoes = false end)
 
   if rival then
     return rival
@@ -1392,7 +1408,9 @@ local function Work()
     return
   elseif BN.Rival("echoes") then
     -- the pointer asks which one stays. When it's hidden the chat has to say it.
-    if not yielded and not only and not BN.opt.strip then
+    if not yielded and not BN.opt.strip and BN.RivalPicks() then
+      yielded = BN.RivalAsk(function() BN.opt.echoes = false end)
+    elseif not yielded and not only and not BN.opt.strip then
       yielded = true
       BN.Say("Another addon takes Echoes by itself, too, so I leave them to it. Switch it off there, or mine on the page By the Tomes.")
     end
@@ -1558,11 +1576,13 @@ function Echoes.OrbWords()
 end
 
 -- why no orb can be spent right now, or nil. count: so many of them. queue: also while there are choices to come, the server lines up the new ones behind those
-local function NoOrb(count, queue)
+local function NoOrb(count, queue, up)
   if Echoes.Orbs() < 1 then
     return "You have no Orb of Lost Memories. The dungeon finder gives three for every dungeon."
   elseif Echoes.Orbs() < count then
     return format("That takes %d orbs, and you have %d.", count, Echoes.Orbs())
+  elseif not up and BN.Swap.Left() < count then
+    return BN.Speak("That takes %d orbs, and %d of your %d shall stay.", count, BN.opt.orbkeep, Echoes.Orbs())
   elseif not queue and (OrbOffer() or Echoes.Choice()) then
     return "Choose the Echo that's waiting first."
   end
@@ -1636,7 +1656,7 @@ function Echoes.NextUp(id)
   end
 
   local mine = Echoes.Mine()[echo.group]
-  local why = NoOrb(cost)
+  local why = NoOrb(cost, nil, true)
 
   if mine and (mine.ids[better] or 0) >= (one.maxStack or 1) then
     why = "You have all stacks of that quality already."
@@ -1676,6 +1696,6 @@ end
 
 -- does something else take Echoes by itself right now, and what does that mean?
 function Echoes.Rival()
-  return BN.Rival("echoes") and "Another addon takes Echoes by itself, too. The pointer asks which one stays." or BN.Setting("autoAcceptLoadoutEchoes") and
+  return BN.Rival("echoes") and BN.RivalPicks() and BN.RivalWhy() or BN.Rival("echoes") and "Another addon takes Echoes by itself, too. The pointer asks which one stays." or BN.Setting("autoAcceptLoadoutEchoes") and
     "Ebonhold's own auto accept is on, too: it goes first, with the Echoes of your loadout there." or nil
 end

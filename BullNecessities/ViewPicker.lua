@@ -60,6 +60,8 @@ local function More(row)
       BN.WantEcho(build, group, 0, 0)
     elseif what == "never" then
       BN.NeverEcho(build, group)
+    elseif what == "banish" then
+      BN.Guard.Banish(one.index)
     else
       Echoes.ByHand(what, one.index)
     end
@@ -197,10 +199,11 @@ local function Build()
       Picker.Most(number)
     end
   end)
-  window.hunt = UI.Button(window.low, "", 124, -107, WIDE - 132, Picker.Hunt, "main", 24)
-  window.space = UI.Tick(window.low, "The space bar takes the golden one", 8, -138, WIDE - 16, function(on) BN.opt.pickspace = on end)
+  window.stay = BN.Guard.Stay(window.low, 124, -112, WIDE - 124 - 58)
+  window.hunt = UI.Button(window.low, "", 8, -134, WIDE - 16, Picker.Hunt, "main", 24)
+  window.space = UI.Tick(window.low, "The space bar takes the golden one", 8, -165, WIDE - 16, function(on) BN.opt.pickspace = on end)
   UI.Tip(window.space, "The space bar takes the golden one", "Only while you choose yourself, with cards on the table, and never during a fight.")
-  window.theirs = UI.Button(window.low, "Take over my lists from EchoPicker", 8, -160, WIDE - 16, function()
+  window.theirs = UI.Button(window.low, "Take over my lists from EchoPicker", 8, -187, WIDE - 16, function()
     Picker.TakeOver()
     BN.db.tookOver = true
   end, "plain", 22)
@@ -328,6 +331,7 @@ local function Refresh()
   local run = Swap.On() and Swap.State()
   local idle = not run and build and missing[1] and Swap.Idle(build)
 
+  -- without "50 stay": the box for it is right below, and there's no room for more
   window.orbs:SetText(Echoes.OrbWords())
   window.aim:SetText(run and BN.Speak("%s spent, %d for your build so far", BN.Tongue(BN.Plural(run.used, "orb")), #run.got) or idle or BN.Speak("Looks for: %s", BN.Tongue((Picker.AimWords(build)))))
   window.hunt:Words(run and "Stop the hunt" or "Start the hunt")
@@ -342,7 +346,7 @@ local function Refresh()
   local theirs = not BN.db.tookOver and type(_G.EchoPickerDB) == "table"
 
   UI.Show(window.theirs, theirs)
-  window:SetHeight(high + (theirs and 190 or 164))
+  window:SetHeight(high + (theirs and 217 or 191))
 end
 
 -- /bull picker, and the buttons for it

@@ -1,4 +1,4 @@
--- The page Cowsino For Moogenerates. At the top your cowpies and the big clock that counts down until the next dungeon lets you in, below it the floor, the four tables, the wardrobe and your tab with
+-- The page Cowsino For Moogenerates. At the top your cowpies and the big clock that counts down until the next dungeon lets you in, below it the floor, the five games, the wardrobe and your tab with
 -- Moophisto behind tabs of their own, and at the right side what everybody says.
 
 local _, BN = ...
@@ -11,9 +11,10 @@ local WIDE, HIGH = 960, 566
 local HEAD, TABS = 54, 32               -- the head with the clock, and the tabs
 local VIEW, GAME = 732, 386             -- what's below them, and how high a game is
 local TALK = 218                        -- the chat
-local TABLES = { { "floor", "The floor", 84 }, { "roulette", "Roulette", 84 }, { "blackjack", "Blackjack", 86 }, { "slots", "Slots", 62 }, { "poker", "Poker", 126 }, { "shop", "Shop", 62 }, { "wardrobe", "Wardrobe", 90 }, { "riches", "Leaderboard", 104 }, { "tab", "Moophisto's tab", 124 } }
+local TABLES = { { "floor", "The floor", 84 }, { "roulette", "Roulette", 84 }, { "blackjack", "Blackjack", 86 }, { "craps", "Craps", 62 }, { "slots", "Slots", 62 }, { "poker", "Poker", 126 }, { "shop", "Shop", 62 }, { "wardrobe", "Wardrobe", 90 }, { "riches", "Leaderboard", 104 }, { "tab", "Moophisto's tab", 124 } }
 local PLACE = { tab = "desk", riches = "podium" }          -- where that is on the floor, when it isn't called the same
-local ROWS = { roulette = true, blackjack = true, slots = true, poker = true }      -- below these there's the row with everybody at the table
+local ROWS = { roulette = true, blackjack = true, craps = true, slots = true, poker = true }      -- below these there's the row with everybody at the table
+local SHARED = { roulette = true, blackjack = true, craps = true }        -- here several players can share a table, see Tables.lua
 local DIGIT, TALL = 25, 34              -- a number of the clock
 
 local frames = {}                       -- a table -> its frame
@@ -35,6 +36,10 @@ local function Go(name)
     BN.Safe(View(name).show)
   end
 
+  if SHARED[name] or name == "floor" then
+    BN.Tables.Ask()
+  end
+
   Casino.At(name)
   Casino.Stand(PLACE[name] or name)
   BN.Changed()
@@ -52,6 +57,12 @@ local function Words(name, words)
 
   if view then
     return view.turn and view.turn == view.me and "Poker: your turn" or "Poker: you sit"
+  elseif SHARED[name] then
+    local where, game = BN.Tables.Where()
+    local count = #BN.Tables.List(name)
+
+    -- green is where you sit. Otherwise how many tables of others there are.
+    return where and game == name and name ~= at and UI.GREEN .. BN.Tongue(words) .. "|r" or not where and count > 0 and BN.Speak("%s (%d)", BN.Tongue(words), count) or words
   elseif name == "tab" then
     local count = Tokens.CanGive() and #Tokens.Asks() or 0
 
@@ -147,6 +158,10 @@ local function Build(frame)
       body.failed = true
     end
 
+    if SHARED[name] then
+      Casino.Bar(body, name, -GAME + 32, VIEW)
+    end
+
     if ROWS[name] then
       Casino.Row(body, name, 0, -GAME - 6, VIEW)
     end
@@ -177,6 +192,10 @@ local function Refresh()
 
   View(at).refresh()
 
+  if SHARED[at] then
+    Casino.BarRefresh(at)
+  end
+
   if ROWS[at] then
     Casino.RowRefresh(at)
   end
@@ -186,20 +205,21 @@ local function Refresh()
 end
 
 BN.Page({ name = "casino", title = "Cowsino For Moogenerates", short = "Cowsino", rest = "For Moogenerates", plain = "a time killer", moo = 17, hat = "casino", big = { WIDE + 28, HIGH + 58 },
-  tip = "The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, slots and poker, for cowpies that nobody can buy or trade.",
+  tip = "The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, craps, slots and poker, for cowpies that nobody can buy or trade.",
   build = Build, refresh = Refresh,
   at = function() return at end,
   show = function(more)
     Casino.Visit()
     Go(View(more or "") and more or at or View(BN.opt.cowstab or "") and BN.opt.cowstab or "floor")
   end,
-  running = function() return BN.Poker.Where() ~= nil end,
+  running = function() return BN.Poker.Where() ~= nil or BN.Tables.Where() ~= nil end,
   parts = function()
     local parts = at and View(at).parts and View(at).parts() or {}
     local talk = Casino.TalkParts()
 
     parts.tabs, parts.count, parts.clock, parts.go, parts.asking, parts.tab, parts.talk, parts.say = tabs and tabs.buttons, purse and purse:GetParent(), clock, go, ask, at, talk.box, talk.input
 
+    parts.bar = SHARED[at] and Casino.BarParts(at) or nil
     parts.timer = BN.Countdown.Shown() and BN.Countdown.Frame() or nil
 
     for index, one in ipairs(TABLES) do

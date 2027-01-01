@@ -122,6 +122,20 @@ function Lasso.Wants(group, quality, mine)
   return false
 end
 
+-- Is one of this Echo in this quality what the rope is for? Then it stays, also when it isn't in the build. (A player's report, January 1, 2027: the rare that the rope had caught was forgotten again by the next swap.)
+function Lasso.Holds(group, quality)
+  local one = Rope()[Lasso.At(group) or 0]
+
+  return one ~= nil and quality >= (one.q or 0)
+end
+
+-- how many of it are still to come, and from which quality on. 0 when it isn't on the rope, or can't come.
+function Lasso.Short(group, mine)
+  local one = Rope()[Lasso.At(group) or 0]
+
+  return one and not Lasso.Why(one) and max(0, one.n - Have(one, mine)) or 0, one and one.q or 0
+end
+
 -- why one of them can't come right now, or nil
 function Lasso.Why(one)
   local echo = Echoes.Echo(one.g)
@@ -196,7 +210,7 @@ function Lasso.Names(most)
   return #names > most and BN.Speak("%s and %d more", concat(names, ", ", 1, most), #names - most) or concat(names, ", ")
 end
 
--- What could go for it: each stack that you have, the one that's missed least first. { { id, group, name, quality, count, listed = it's in your build, kept = you want to keep it }, ... }
+-- What could go for it: each stack that you have, the one that's missed least first. That's the poorest quality, and then what it's worth for the role. { { id, group, name, quality, count, listed = it's in your build, kept = you want to keep it }, ... }
 function Lasso.Spare()
   local build, mine, list = BN.Build(), Echoes.Mine(), {}
   local judge = build or Lasso.Blank()
@@ -209,7 +223,7 @@ function Lasso.Spare()
       local free = Echoes.Free(have, id)
 
       if free > 0 then
-        list[#list + 1] = { id = id, group = group, name = echo and echo.name or GetSpellInfo(id) or "?", quality = Echoes.Quality(id), count = free, listed = listed, kept = kept, points = Echoes.Worth(id, judge) +
+        list[#list + 1] = { id = id, group = group, name = echo and echo.name or GetSpellInfo(id) or "?", quality = Echoes.Quality(id), count = free, listed = listed, kept = kept, points = Echoes.Worth(id, judge) + Echoes.Quality(id) * 100 +
           (listed and 10000 or 0) + (kept and 20000 or 0) }
       end
     end
@@ -238,7 +252,7 @@ function Lasso.Goes(count)
 
   for _, one in ipairs(spare) do
     if one.id == goes then
-      insert(list, { id = one.id, group = one.group, name = one.name, quality = one.quality })
+      insert(list, { id = one.id, group = one.group, name = one.name, quality = one.quality, hand = true })
     end
   end
 
@@ -275,7 +289,7 @@ function Lasso.Idle()
   elseif BN.MyOwn.On() then
     return "Not while you make your own build."
   elseif BN.Rival("echoes") then
-    return "Another addon takes Echoes by itself. Switch that off first."
+    return BN.RivalWhy()
   elseif Swap.Left() < 1 then
     return Echoes.Orbs() > 0 and BN.Speak("The last %s stay.", BN.Tongue(BN.Plural(Echoes.Orbs(), "orb"))) or "You have no orbs left."
   elseif Echoes.Choice() then

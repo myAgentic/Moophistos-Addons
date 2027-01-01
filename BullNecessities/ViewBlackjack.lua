@@ -3,8 +3,8 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Casino, Cards, Blackjack = BN.UI, BN.Casino, BN.Cards, BN.Blackjack
-local max, min, random = math.max, math.min, math.random
+local UI, Casino, Cards, Blackjack, Tables = BN.UI, BN.Casino, BN.Cards, BN.Blackjack, BN.Tables
+local floor, max, min, random = math.floor, math.max, math.min, math.random
 local format = string.format
 
 local WIDE, FELT = 732, 292             -- the table
@@ -33,6 +33,26 @@ local function Done()
   return Blackjack.phase ~= "over" or shown >= #Blackjack.dealer
 end
 
+-- the table with others that you sit at, or nil when you play alone
+local function With()
+  return Tables.At("blackjack")
+end
+
+-- and how many of his cards one sees there
+local function Open(with)
+  local state = with.state
+
+  if not state or #state.dealer == 0 then
+    return 0
+  elseif with.phase ~= "over" then
+    return 1
+  end
+
+  local since = GetTime() - with.overAt
+
+  return since < LAST and 1 or min(#state.dealer, 2 + floor((since - LAST) / PACE))
+end
+
 local function Say(key)
   if not said or said.key ~= key then
     local list = LINES[key]
@@ -44,6 +64,23 @@ local function Say(key)
 end
 
 local function Watch()
+  local with = With()
+
+  if with then
+    local count = Open(with)
+
+    if count ~= part.count then
+      if count > (part.count or 0) then
+        Casino.Sound("igAbiliityPageTurn")
+      end
+
+      part.count = count
+      BN.Changed()
+    end
+
+    return
+  end
+
   if Blackjack.phase == "over" and shown < #Blackjack.dealer and GetTime() - shownAt > (shown < 2 and LAST or PACE) then
     shown, shownAt = shown + 1, GetTime()
     Casino.Sound("igAbiliityPageTurn")
@@ -109,6 +146,26 @@ local function Lay(row, x, y, cards, open, tight)
   end
 end
 
+-- one of the others: his name, his bet and his cards, small, one row for each
+local OTHERS, TALL, TINY = 5, 39, 24
+
+local function Other(felt, index)
+  local row = { cards = {} }
+  local y = -8 - (index - 1) * TALL
+
+  row.name = UI.Line(felt, "GameFontHighlightSmall", 462, y - 3, 92)
+  row.sum = UI.Line(felt, "GameFontHighlightSmall", 462, y - 18, 92)
+
+  for card = 1, MOST * 2 do
+    row.cards[card] = UI.Card(felt, 560, y, TINY)
+    row.cards[card]:SetFrameLevel(felt:GetFrameLevel() + 1 + card)
+  end
+
+  row.y = y
+
+  return row
+end
+
 local function Build(frame)
   local felt = CreateFrame("Frame", nil, frame)
 
@@ -133,6 +190,12 @@ local function Build(frame)
     part.hands[index] = hand
   end
 
+  part.others = {}
+
+  for index = 1, OTHERS do
+    part.others[index] = Other(felt, index)
+  end
+
   part.rules = UI.Label(felt, "GameFontHighlightSmall", 482, -18, 200, "RIGHT")
   part.rules:SetTextColor(0.55, 0.72, 0.6)
   part.rules:SetText("Blackjack pays 3 to 2\nHe stands on every 17\nDouble on any two cards\nSplit a pair once")
@@ -142,62 +205,73 @@ local function Build(frame)
   part.chips = UI.Chooser(frame, 2, y - 1, 36, function() return nil end, function(index)
     local more = Casino.Values()[index]
 
+    if With() then
+      if Tables.Put("bet", more) == false then
+        BN.HeadLine(UI.EMBER .. BN.Tongue("You don't have that many cowpies.") .. "|r")
+      end
+
+      return
+    end
+
     if Blackjack.phase ~= "play" and Done() and bet + more <= Casino.Chips() then
       Blackjack.Away()
       bet, said = bet + more, nil
     end
   end)
   part.sum = UI.Line(frame, "GameFontNormal", 226, y - 13, 140)
-  part.deal = UI.Button(frame, "Deal", 372, y - 4, 128, Deal, "main", 32)
+  part.deal = UI.Button(frame, "Deal", 372, y - 4, 128, function()
+    if not With() then
+      Deal()
+    elseif next(With().bets) then
+      Tables.Ready()
+    else
+      Tables.Again()
+    end
+  end, "main", 32)
   part.clear = UI.Button(frame, "Clear", 508, y - 4, 108, function()
+    if With() then
+      Tables.Clear()
+
+      return
+    end
+
     Blackjack.Away()
     bet, said = 0, nil
   end, "quiet", 32)
   part.moves = {}
 
-  for index, one in ipairs({ { "Hit me", "One more card.", Blackjack.Hit }, { "Stand", "That's enough, now it's his turn.", Blackjack.Stand }, { "Double", "Twice as much, one more card, and then it's his turn.", Blackjack.Double,
-    Blackjack.CanDouble }, { "Split", "Two hands out of a pair, each with its own bet.", Blackjack.Split, Blackjack.CanSplit } }) do
+  for index, one in ipairs({ { "Hit me", "One more card.", Blackjack.Hit, nil, "h" }, { "Stand", "That's enough, now it's his turn.", Blackjack.Stand, nil, "s" }, { "Double", "Twice as much, one more card, and then it's his turn.", Blackjack.Double,
+    Blackjack.CanDouble, "d" }, { "Split", "Two hands out of a pair, each with its own bet.", Blackjack.Split, Blackjack.CanSplit, "p" } }) do
     local button = UI.Button(frame, one[1], 226 + (index - 1) * 127, y - 4, 121, function()
+      if With() then
+        Tables.Do(one[5])
+
+        return
+      end
+
       one[3]()
       After()
     end, index == 1 and "main" or "plain", 32)
 
     UI.Tip(button, one[1], one[2])
-    button.can = one[4]
+    button.can, button.what = one[4], one[5]
     part.moves[index] = button
   end
 
   felt:SetScript("OnUpdate", Watch)
 end
 
-local function Refresh()
-  local phase, done = Blackjack.phase, Done()
-  local playing = phase == "play"
+local WORDS = { lose = UI.EMBER, bust = UI.EMBER, push = UI.GREY }
 
-  bet = phase == "bet" and min(bet, Casino.Chips()) or bet
-  part.chips:Refresh()
-
-  -- his cards
-  local open = playing and 1 or phase == "over" and shown or 0
-
-  Lay(part.dealer, 216, -8, Blackjack.dealer, open)
-
-  local seen = {}
-
-  for index = 1, open do
-    seen[index] = Blackjack.dealer[index]
-  end
-
-  part.his:SetText(#seen > 0 and BN.Speak("Moophisto has %d", Cards.Sum(seen)) or "")
-
-  -- and yours
-  local two = #Blackjack.hands > 1
+-- Your hands, where they lie when you play alone, or further to the left when the others need the room. list: the hands, at: the one that's on, done: one knows how it went
+local function Hands(list, at, playing, done, with)
+  local two = #list > 1
 
   for index, row in ipairs(part.hands) do
-    local hand = Blackjack.hands[index]
-    local x = two and 170 + (index - 1) * 258 or 216
+    local hand = list[index]
+    local x = with and (two and 110 + (index - 1) * 178 or 216) or two and 170 + (index - 1) * 258 or 216
 
-    Lay(row, x, -122, hand and hand.cards or {}, MOST, two and 190 or 400)
+    Lay(row, x, -122, hand and hand.cards or {}, MOST, with and (two and 104 or 230) or two and 190 or 400)
 
     for _, label in ipairs({ row.sum, row.bet }) do
       label:SetText("")
@@ -207,18 +281,20 @@ local function Refresh()
 
     if hand then
       local sum, soft = Cards.Sum(hand.cards)
-      local on = playing and Blackjack.at == index
+      local on = playing and at == index
       local how = done and hand.result
+      local open = soft and sum < 21 and playing
 
       row.sum:ClearAllPoints()
       row.sum:SetPoint("TOPLEFT", x, -216)
+      row.sum:SetWidth(with and two and 174 or 250)
       row.pile:ClearAllPoints()
       row.pile:SetPoint("TOPLEFT", x - 48, -142)
       row.pile:Dye(UI.ChipFor(hand.bet))
       row.bet:ClearAllPoints()
       row.bet:SetPoint("TOPLEFT", x - 76, -180)
-      row.sum:SetText(format("%s%s", BN.Speak(soft and sum < 21 and playing and "You have %d or %d" or "You have %d", soft and sum < 21 and playing and sum - 10 or sum, sum), how and "  " .. (how == "lose"
-        and UI.EMBER or how == "bust" and UI.EMBER or how == "push" and UI.GREY or UI.GREEN) .. BN.Tongue(RESULTS[how]) .. "|r" or on and two and "  " .. UI.GREEN .. BN.Tongue("your turn") .. "|r" or ""))
+      row.sum:SetText(format("%s%s", BN.Speak(open and "You have %d or %d" or "You have %d", open and sum - 10 or sum, sum), how and "  " .. (WORDS[how] or UI.GREEN) .. BN.Tongue(RESULTS[how]) .. "|r"
+        or on and two and "  " .. UI.GREEN .. BN.Tongue("your turn") .. "|r" or ""))
       row.bet:SetText(how and hand.back and UI.Won(hand.back - hand.bet) or BN.Number(hand.bet))
 
       for _, card in ipairs(row.cards) do
@@ -226,24 +302,155 @@ local function Refresh()
       end
     end
   end
+end
 
-  -- what he says
-  local key = phase == "over" and done and Blackjack.hands[1].result or phase
+local function Dealer(cards, open)
+  Lay(part.dealer, 216, -8, cards, open)
 
-  if two and phase == "over" and done then
-    key = (Blackjack.won or 0) > 0 and "win" or (Blackjack.won or 0) == 0 and "push" or "lose"
+  local seen = {}
+
+  for index = 1, open do
+    seen[index] = cards[index]
   end
 
-  part.talk:SetText(LINES[key] and Say(key) or "")
+  part.his:SetText(#seen > 0 and BN.Speak("Moophisto has %d", Cards.Sum(seen)) or "")
+end
 
+local function Buttons(playing, can)
   for index, button in ipairs(part.moves) do
     UI.Show(button, playing)
-    button:Usable(playing and (not button.can or button.can()))
+    button:Usable(playing and can(button) or false)
     button:Look(index == 1 and "main" or "plain")
   end
 
   UI.Show(part.deal, not playing)
   UI.Show(part.clear, not playing)
+end
+
+-- one of the others at the table, or nobody
+local function Neighbor(row, one, state, done)
+  local hands = one and one.seat and state and state.hands[one.seat] or {}
+  local sum, used = one and Tables.Sum(one.bets) or 0, 0
+  local words = sum > 0 and BN.Number(sum) or ""
+
+  BN.Verbatim(row.name, one and one.name or "")
+
+  if one then
+    row.name:SetTextColor(unpack(one.color))
+  end
+
+  for index, hand in ipairs(hands) do
+    local wide = #hands > 1 and 54 or 118
+    local step = #hand.cards > 1 and min(17, (wide - TINY) / (#hand.cards - 1)) or 0
+
+    for place, number in ipairs(hand.cards) do
+      local card = row.cards[used + 1]
+
+      if card then
+        used = used + 1
+        card:ClearAllPoints()
+        card:SetPoint("TOPLEFT", 560 + (index - 1) * 60 + (place - 1) * step, row.y)
+        card:Set(number)
+        card:Gray(hand.result == "bust" or done and hand.result == "lose")
+      end
+    end
+  end
+
+  for index, card in ipairs(row.cards) do
+    UI.Show(card, index <= used)
+  end
+
+  if hands[1] then
+    if done then
+      local put, back = Tables.GAMES.blackjack.Pay(state, one.seat)
+
+      words = UI.Won(back - put)
+    else
+      local hand, number = Tables.Hand(state, one.seat)
+
+      -- which of his hands is on, and what it counts
+      hand = hand or hands[#hands]
+      words = format("%s  %s", BN.Speak("has %d", (Cards.Sum(hand.cards))), number and "" or hand.result == "bust" and UI.EMBER .. BN.Tongue("Bust") .. "|r" or UI.GREY .. BN.Tongue("done") .. "|r")
+    end
+  end
+
+  row.sum:SetText(words)
+end
+
+-- with others at the table
+local function Shared(with)
+  local state, mine = with.state, with.me and with.state and with.state.hands[with.me] or {}
+  local open = Open(with)
+  local done = with.phase == "over" and with.seen and true or false
+  local turn = with.me and state and Tables.GAMES.blackjack.Turns(state, with.me)
+  local _, at = nil, nil
+
+  if turn then
+    _, at = Tables.Hand(state, with.me)
+  end
+
+  -- his second card lies there with its back up, although nobody has drawn it yet
+  local cards = state and { unpack(state.dealer) } or {}
+
+  if #cards == 1 then
+    cards[2] = cards[1]
+  end
+
+  Dealer(cards, open)
+  Hands(mine, at, turn, done, true)
+
+  local others = Tables.Others()
+
+  for index, row in ipairs(part.others) do
+    Neighbor(row, others[index], state, done)
+  end
+
+  local key = done and mine[1] and ((with.won or 0) > 0 and (mine[1].result == "blackjack" and "blackjack" or "win") or (with.won or 0) == 0 and "push" or #mine == 1 and mine[1].result == "bust" and "bust" or "lose")
+    or turn and "play" or with.phase == "bets" and "bet" or nil
+
+  part.talk:SetText(done and state.spared and state.spared[with.me] and "Blackjack. I only take your first bet." or key and Say(key) or "")
+  Buttons(turn, function(button) return Tables.May(button.what) end)
+
+  local bet = Tables.Sum(with.bets)
+
+  part.sum:SetText(turn and "" or with.phase ~= "bets" and (with.me and "" or "You're in the next round.") or bet > 0 and BN.Speak("Your bet: %s", BN.Number(bet)) or "Click a cowpie")
+  part.deal:Words(with.phase == "bets" and (bet > 0 and (with.ready and not with.closed and "Waiting..." or "Ready") or Tables.CanAgain() and "Same again") or "Ready")
+  part.deal:Usable(Tables.Bets() and (bet > 0 and not with.ready or Tables.CanAgain()) or false)
+  part.clear:Usable(Tables.Bets() and bet > 0)
+end
+
+local function Refresh()
+  local with = With()
+
+  part.chips:Refresh()
+  UI.Show(part.rules, not with)
+
+  if with then
+    Shared(with)
+
+    return
+  end
+
+  for _, row in ipairs(part.others) do
+    Neighbor(row)
+  end
+
+  local phase, done = Blackjack.phase, Done()
+  local playing = phase == "play"
+
+  bet = phase == "bet" and min(bet, Casino.Chips()) or bet
+  Dealer(Blackjack.dealer, playing and 1 or phase == "over" and shown or 0)
+  Hands(Blackjack.hands, Blackjack.at, playing, done)
+
+  -- what he says
+  local key = phase == "over" and done and Blackjack.hands[1].result or phase
+
+  if #Blackjack.hands > 1 and phase == "over" and done then
+    key = (Blackjack.won or 0) > 0 and "win" or (Blackjack.won or 0) == 0 and "push" or "lose"
+  end
+
+  part.talk:SetText(LINES[key] and Say(key) or "")
+  Buttons(playing, function(button) return not button.can or button.can() end)
   part.sum:SetText(playing and "" or bet > 0 and BN.Speak("Your bet: %s", BN.Number(bet)) or "Click a cowpie")
   part.deal:Words(phase == "over" and "Deal again" or "Deal")
   part.deal:Usable(done and bet > 0 and bet <= Casino.Chips())
@@ -251,6 +458,6 @@ local function Refresh()
 end
 
 Casino.Views = Casino.Views or {}
-Casino.Views.blackjack = { build = Build, refresh = Refresh, busy = function() return Blackjack.phase == "play" or not Done() end, parts = function()
-  return { table = part.felt, chips = part.chips and part.chips.buttons, deal = part.deal, moves = part.moves }
+Casino.Views.blackjack = { build = Build, refresh = Refresh, busy = function() return Blackjack.phase == "play" or not Done() end, alone = function() return Blackjack.phase == "play" or not Done() end, parts = function()
+  return { table = part.felt, chips = part.chips and part.chips.buttons, deal = part.deal, clear = part.clear, moves = part.moves }
 end }

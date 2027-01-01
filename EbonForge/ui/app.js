@@ -155,6 +155,8 @@ function draw() {
     if (changed("start", data.accepted, data.game, data.guesses, place, choosing)) put($("start"), data.accepted ? chooseGame() : warning());
   } else {
     drawRail();
+    drawLight();
+    drawNotice();
     drawWork();
     drawPage();
   }
@@ -188,6 +190,30 @@ function drawRail() {
     : data.auto ? "Updates your addons, then starts " + starts + "." : "Starts " + starts + ".";
 }
 
+// drawLight shows whether the fight logs get through to Moophisto.
+function drawLight() {
+  const on = data.canShare && data.logs, state = !on ? "" : data.share ? data.link || "trying" : "off";
+  const sent = new Date(data.sharedAt), ever = sent.getFullYear() > 2000;
+  $("light").hidden = !on;
+  $("light").className = state;
+  $("light").lastElementChild.textContent = { off: data.shareSaid ? "Fight logs: not shared" : "Fight logs: not shared yet", trying: "Fight logs: connecting", green: "Fight logs: connected", waits: "Fight logs: connected, but they have to wait", red: "Fight logs: no connection" }[state] || "";
+  $("light").title = { off: "EbonForge doesn't contact the service while you don't share.", trying: "EbonForge looks whether the service for the logs is there.", green: "The service for the logs answers." + (ever ? " The last ones were sent " + ago(sent) + "." : " New fights go there after you log out or reload."),
+    waits: "The service answers, but takes no more logs right now. EbonForge tries again within the hour.", red: "The service for the logs can't be reached. EbonForge tries again every two minutes, and no fight gets lost." }[state] || "";
+}
+
+const SENT = "your class, talents, skill tree, glyphs, Echoes, affixes, gear and stats, what you fought for how long, the damage of each skill, and every buff and debuff in the fight, with the day but not the time. Your name, your account and other files are never sent, and neither are other players. Somebody who knows your gear could recognize your character by it, so the logs themselves aren't published, only the builds that come out of them.";
+
+// drawNotice says that fight logs get shared, before the first one is.
+function drawNotice() {
+  const show = data.canShare && data.logs && !data.shareSaid && data.fights > 0;
+  $("notice").hidden = !show;
+  if (show && changed("notice", data.fights, data.sample)) put($("notice"), h("h2", null, "Your fights help to find better builds"),
+    h("p", null, "EbonForge shares the fights of Moo's Meter with Moophisto, " + (data.fights === 1 ? "the one that's saved already" : "the " + data.fights.toLocaleString("en-US") + " that are saved already") + " and the new ones after you play: " + SENT),
+    h("p", null, "Nothing has been sent yet. You can switch it off and delete what you've shared at any time in the Settings."),
+    data.sample && h("details", null, h("summary", null, "Show what's sent for one fight"), h("pre.sample", null, data.sample)),
+    h("div.buttons", null, button("go", "OK, share them", () => call("share", { on: true }), { "data-key": "share yes" }), button("calm", "Don't share", () => call("share", { on: false }), { "data-key": "share no" })));
+}
+
 function drawWork() {
   const b = data.busy;
   $("work").hidden = !b;
@@ -205,7 +231,7 @@ function drawPage() {
   if (page === "get") drawGet(working, line);
   if (page === "compat" && changed("compat", data.clashes, data.compared, data.read, data.mine.map(m => m.id), data.others, data.list.length, working, line, [...opened])) put($("compat"), pageCompat());
   if (page === "log" && changed("log", data.log, new Date().getDate())) put($("log"), pageLog());
-  if (page === "settings" && changed("settings", data.mine.length, data.removed, data.game, data.addons, data.auto, data.play, data.programs, data.version, data.newer, data.command, data.menu, data.antivirus, data.older, !!data.busy)) put($("settings"), pageSettings());
+  if (page === "settings" && changed("settings", data.mine.length, data.removed, data.game, data.addons, data.auto, data.play, data.programs, data.version, data.newer, data.command, data.menu, data.antivirus, data.older, !!data.busy, data.logs, data.fights, data.share, data.shareSaid, data.shared, data.sample)) put($("settings"), pageSettings());
   heat();
 }
 
@@ -573,16 +599,24 @@ function pageSettings() {
           : "An antivirus looks at every file when there is one that EbonForge can ask. Here there isn't: on Linux it knows ClamAV, and its service (clamd) has to run."),
         h("li", null, "The code is searched for known tricks: mail or gold to a fixed player, hidden code, code from other players, another login server.")),
       h("p.about", null, "If it finds something, you get a question, and an update like that never installs by itself. It's a basic check. It can't find everything.")),
+    one("Fight logs", toggle("Save the fights of Moo's Meter to a file", data.logs, on => call("set", { what: "logs", on }), "logs"),
+      h("p.about", null, "Moo's Meter in Bull Necessities by Moophisto writes down your own fights, each with your build. The game saves them when you log out or reload, and EbonForge then adds the new ones to a file, and to a table for a spreadsheet. " + (data.fights > 0 ? "So far: " + data.fights.toLocaleString("en-US") + (data.fights === 1 ? " fight. " : " fights. ") : "") + (data.share ? "" : "They stay on this computer.")),
+      h("p.about", null, "Want to help with better builds? Make a file and send it to Moophisto on Discord: ibryguy. It has your class, talents, Echoes, gear, stats and fights in it, with the day but not the time, and no names of players. Somebody who knows your gear could recognize your character by it. That file is only sent by you."),
+      h("div.links", null, button("calm", "Make a file to send", () => call("open", { what: "send" }), { "data-key": "send logs" }), button("calm", "Open their folder", () => call("open", { what: "logs" }), { "data-key": "open logs" }))),
+    data.canShare && one("Share your fights", toggle("Share my fight logs with Moophisto, so that better builds can be worked out from them", data.share, on => call("share", { on }), "share"),
+      h("p.about", null, (data.shareSaid ? "" : "Nothing is sent before you've said OK. ") + "While it's on, everything in the folder Fight logs is sent, now and after you play: " + SENT),
+      data.sample && h("details", null, h("summary", null, "Show what's sent for one fight"), h("pre.sample", null, data.sample)),
+      data.shared && button("calm.bad", "Delete what I have shared", () => call("forget", { on: true }), { "data-key": "forget", disabled: !!data.busy })),
     one("Older copies", h("p.path", null, "Before anything gets replaced or removed, EbonForge keeps a copy. The last two of each addon stay."), button("calm", "Open their folder", () => call("open", { what: "backups" }))),
     one("About", h("p.path", null, "EbonForge " + data.version + ". A fan project by Moophisto. It isn't connected to Project Ebonhold, Blizzard or CurseForge."),
       h("p.about", null, "The addons belong to their authors and come straight from their GitHub pages."),
-      h("p.about", null, (data.downloads > 0 ? "EbonForge was downloaded " + (data.downloads === 1 ? "once" : data.downloads.toLocaleString("en-US") + " times") + ". " : "") + "It never sends anything about you, so nobody can see who has it open."),
+      h("p.about", null, (data.downloads > 0 ? "EbonForge was downloaded " + (data.downloads === 1 ? "once" : data.downloads.toLocaleString("en-US") + " times") + ". " : "") + (data.share ? "It only sends the fight logs that you share, and nothing else about you." : "It never sends anything about you, so nobody can see who has it open.")),
       h("div.links", null, button("bare", "EbonForge on GitHub", () => call("open", { what: "project" })))),
     data.menu && one("App menu", toggle("Show EbonForge in the app menu", data.menu === "yes", on => call("menu", { on }), "menu"),
       h("p.about", null, "With a picture, and with a second entry that updates your addons and starts the game.")),
     data.older.length > 0 && one(data.older.length === 1 ? "Older EbonForge" : "Older copies of EbonForge", h("p.path", null, "You only need the newest one, and that's this one. Your addons, settings and saved copies stay when you remove an older one."),
       h("ul.plain", null, data.older.map(o => h("li", null, nameOf(o) + whereOf(o) + " ", button("bare", "Remove", () => call("older", { on: true, parts: [o.path] }), { "data-key": "older " + o.path, "aria-label": "Remove " + nameOf(o) + whereOf(o), disabled: !!data.busy }))))),
-    one("Uninstall", h("p.path", null, "Deletes EbonForge with its settings and saved copies. Your game stays, and so do your addons, unless you say otherwise."),
+    one("Uninstall", h("p.path", null, "Deletes EbonForge with its settings, saved copies and fight logs. Your game stays, and so do your addons, unless you say otherwise."),
       button("calm.bad", "Uninstall EbonForge", uninstall, { "data-key": "uninstall" })))];
 }
 
@@ -717,7 +751,7 @@ function drawOlder() {
 function uninstall() {
   const mine = data.mine.length, box = h("input", { type: "checkbox" });
   ask("Uninstall EbonForge?", [
-    h("p", null, "This deletes " + (linux() ? "EbonForge" : "EbonForge.exe") + ", its settings, and the copies it saved of older addons. Your game and your settings in it stay."),
+    h("p", null, "This deletes " + (linux() ? "EbonForge" : "EbonForge.exe") + ", its settings, and the copies it saved of older addons and of your fights. " + (data.shared ? "If you want to delete the fights that you have shared, do that first under Settings. Afterwards nobody can tell which ones were yours. " : "") + "Your game and your settings in it stay."),
     data.removed.length > 0 && h("p.bad", null, "What you removed can't be put back after this: " + listOf(data.removed.slice(0, 6).map(r => r.name)) + (data.removed.length > 6 ? " and more" : "") + "."),
     mine > 0 && h("label.tick", null, box, h("span", null, "Also remove the " + (mine === 1 ? "addon" : mine + " addons") + " that EbonForge keeps up to date"))],
     "Uninstall", () => { shut(); call("uninstall", { on: box.checked }); }, null, true);
@@ -883,6 +917,7 @@ addEventListener("drop", e => {
 });
 
 for (const b of document.querySelectorAll("#rail button[data-page]")) b.addEventListener("click", () => go(b.dataset.page));
+$("light").onclick = () => go("settings");
 $("play").addEventListener("click", () => call("play"));
 $("stop").addEventListener("click", () => call("stop"));
 $("zips").addEventListener("change", e => { takeZips(e.target.files); e.target.value = ""; });

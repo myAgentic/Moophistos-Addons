@@ -82,6 +82,7 @@ asking 	demande à 	fragt 	pregunta a
 have 	en a 	hat 	tiene 
 You have 	Tu as 	Du hast 	Tienes 
 , by 	, de 	, von 	, de 
+point is	point est	Punkt ist	punto está
 For all	Pour tous	Für alle	Para todos
 , rank 	, rang 	, Rang 	, rango 
 Start over	Recommencer	Neu anfangen	Empezar de nuevo
@@ -95,6 +96,7 @@ are done	sont finis	sind fertig	están hechos
 %s and %d more	%s et %d de plus	%s und %d weitere	%s y %d más
 talent point	point de talent	Talentpunkt	punto de talento
 You know	Tu connais	Du kennst	Conoces
+What it does	Ce qu'il fait	Was es tut	Qué hace
 this week	cette semaine	diese Woche	esta semana
 rank 	rang 	Rang 	rango 
  or 	 ou 	 oder 	 o 
@@ -185,6 +187,7 @@ Yours	Les tiens	Deine	Tuyos
 Others	Autres	Andere	Otros
 Only 	Seulement 	Nur 	Solo 
 Somebody	Quelqu'un	Jemand	Alguien
+Swap	Échanger	Tauschen	Cambiar
 Save	Enregistrer	Speichern	Guardar
 Edit	Modifier	Ändern	Editar
 Share	Partager	Teilen	Compartir
@@ -253,6 +256,7 @@ chest	torse	Brust	pecho
 waist	taille	Taille	cintura
 legs	jambes	Beine	piernas
 feet	pieds	Füße	pies
+wrist	poignets	Handgelenke	muñecas
 hands	mains	Hände	manos
 ring	anneau	Ring	anillo
 back	dos	Rücken	espalda
@@ -317,6 +321,7 @@ Switches it off in the other addon, for this character. Then I do it.	Le désact
 The other addon goes on, and I leave it alone.	L'autre addon continue, et je n'y touche pas.	Das andere Addon macht weiter, und ich halte mich raus.	El otro addon sigue, y yo no me meto.
 Other players	Autres joueurs	Andere Spieler	Otros jugadores
 in the game	dans le jeu	im Spiel	en el juego
+Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs.	Un autre addon prend des Échos tout seul. Désactive ça d'abord, sinon nous dépensons tes orbes à deux.	Ein anderes Addon nimmt von selbst Echos. Schalte das zuerst aus, sonst verbrauchen wir beide deine Kugeln.	Otro addon toma Ecos por sí solo. Desactívalo primero, o los dos gastamos tus orbes.
 Take it back	Le reprendre	Zurücknehmen	Retirarlo
 any boss	n'importe quel boss	jeder Boss	cualquier jefe
 One more	Une de plus	Noch eins	Uno más
@@ -340,6 +345,7 @@ Buy it	L'acheter	Kaufen	Comprarlo
 %d left	reste %d	noch %d	quedan %d
 Ebonhold's own window	La fenêtre d'Ebonhold	Ebonholds eigenes Fenster	La ventana de Ebonhold
 Pick one	Choisis-en un	Such eins aus	Elige uno
+The game's own window	La fenêtre du jeu	Das Fenster des Spiels	La ventana del juego
 The small window	La petite fenêtre	Das kleine Fenster	La ventana pequeña
  and higher	 et plus	 und höher	 y más
 level %d	niveau %d	Stufe %d	nivel %d
@@ -463,6 +469,7 @@ Poker: your turn	Poker : à toi	Poker: du bist dran	Póker: te toca
 Poker: you sit	Poker : tu es assis	Poker: du sitzt da	Póker: estás sentado
 Closes this page. Moovelong goes on by itself, and without it the dungeon finder opens.	Ferme cette page. Moovelong continue tout seul, et sans lui le chercheur de donjons s'ouvre.	Schließt diese Seite. Moovelong macht von selbst weiter, und ohne ihn öffnet sich der Dungeonbrowser.	Cierra esta página. Moovelong sigue solo, y sin él se abre el buscador de mazmorras.
 Offer it when no dungeon is left this hour	Le proposer quand il ne reste plus de donjon cette heure	Anbieten, wenn in dieser Stunde kein Dungeon mehr geht	Ofrecerlo cuando no quedan mazmorras en esta hora
+They fly	Elles volent	Sie fliegen	Vuelan
 with you	avec toi	bei dir	contigo
 Call it	L'appeler	Rufen	Llamarla
 It's your turn at the poker table	C'est à toi à la table de poker	Du bist am Pokertisch dran	Te toca en la mesa de póker
@@ -577,8 +584,9 @@ You're all in.	Tu as tout misé.	Du hast alles gesetzt.	Lo has puesto todo.
 %s's table, blinds %s	Table de %s, blindes %s	Tisch von %s, Blinds %s	Mesa de %s, ciegas %s
 pays %d to 1	paie %d contre 1	zahlt %d zu 1	paga %d a 1
 Same again	Encore pareil	Noch mal so	Otra igual
-A number pays 35 to 1, a dozen or a column 2 to 1, and everything in the lowest row 1 to 1. When it's the zero, only the zero wins.	Un numéro paie 35 contre 1, une douzaine ou une colonne 2 contre 1, et tout ce qui est dans la rangée du bas 1 contre 1. Si c'est le zéro, seul le zéro gagne.	Eine Zahl zahlt 35 zu 1, ein Dutzend oder eine Kolonne 2 zu 1, und alles in der untersten Reihe 1 zu 1. Kommt die Null, gewinnt nur die Null.	Un número paga 35 a 1, una docena o una columna 2 a 1, y todo lo de la fila de abajo 1 a 1. Si sale el cero, solo gana el cero.
+The green zero pays %d to 1, every other number 35 to 1, a dozen or a column 2 to 1, and the lowest row 1 to 1. When it's the zero, only the zero wins.	Le zéro vert paie %d contre 1, tout autre numéro 35 contre 1, une douzaine ou une colonne 2 contre 1, et la rangée du bas 1 contre 1. Si c'est le zéro, seul le zéro gagne.	Die grüne Null zahlt %d zu 1, jede andere Zahl 35 zu 1, ein Dutzend oder eine Kolonne 2 zu 1, und die unterste Reihe 1 zu 1. Kommt die Null, gewinnt nur die Null.	El cero verde paga %d a 1, cualquier otro número 35 a 1, una docena o una columna 2 a 1, y la fila de abajo 1 a 1. Si sale el cero, solo gana el cero.
 Nothing goes any more	Rien ne va plus	Nichts geht mehr	No va más
+Zero: green wins!	Zéro : le vert gagne !	Null: Grün gewinnt!	Cero: ¡gana el verde!
 Zero: the house wins	Zéro : la maison gagne	Null: Das Haus gewinnt	Cero: gana la casa
 The ball lies on %d	La bille est sur le %d	Die Kugel liegt auf der %d	La bola está en el %d
 Place your bets	Faites vos jeux	Mach dein Spiel	Hagan juego
@@ -694,14 +702,14 @@ Counts from level 80 on	Compte à partir du niveau 80	Zählt ab Stufe 80	Cuenta 
 The most that you ever had: %s. Finished dungeons and raids bring you more, and for everything else there's Moophisto. They're only for this page: nobody can buy, sell or trade them, and they have nothing to do with gold.	Le plus que tu aies jamais eu : %s. Les donjons et raids terminés t'en rapportent, et pour tout le reste il y a Moophisto. Elles ne servent que sur cette page : personne ne peut les acheter, les vendre ou les échanger, et elles n'ont rien à voir avec l'or.	So viele hattest du höchstens: %s. Geschaffte Dungeons und Schlachtzüge bringen dir mehr, und für alles andere gibt es Moophisto. Sie gelten nur auf dieser Seite: Niemand kann sie kaufen, verkaufen oder tauschen, und mit Gold haben sie nichts zu tun.	Lo máximo que has tenido: %s. Las mazmorras y bandas terminadas te traen más, y para todo lo demás está Moophisto. Solo valen en esta página: nadie puede comprarlas, venderlas ni cambiarlas, y no tienen nada que ver con el oro.
 At level 80 there are ten dungeons an hour for your whole account. When they're done, this counts down until the next one lets you in, and a small note tells you. A click puts it on your screen, too, and another one takes it away again.	Au niveau 80, il y a dix donjons par heure pour tout ton compte. Quand ils sont faits, ceci compte à rebours jusqu'à ce que le prochain te laisse entrer, et une petite note te le dit. Un clic le met aussi sur ton écran, et un autre l'enlève.	Auf Stufe 80 gibt es zehn Dungeons pro Stunde für deinen ganzen Account. Sind sie gemacht, zählt das hier herunter, bis dich der nächste hineinlässt, und eine kleine Notiz sagt es dir. Ein Klick legt die Uhr auch auf deinen Bildschirm, ein zweiter nimmt sie wieder weg.	A nivel 80 hay diez mazmorras por hora para toda tu cuenta. Cuando están hechas, esto cuenta atrás hasta que la próxima te deje entrar, y una pequeña nota te avisa. Un clic lo pone también en tu pantalla, y otro lo quita.
 Only he can give you more cowpies. It goes on your tab with him, and that's how one becomes a Moogenerate.	Lui seul peut te donner plus de bouses. Ça va sur ton ardoise chez lui, et c'est ainsi qu'on devient un Moogenerate.	Nur er kann dir mehr Kuhfladen geben. Das kommt auf deinen Deckel bei ihm, und so wird man ein Moogenerate.	Solo él puede darte más boñigas. Va a tu cuenta con él, y así se convierte uno en un Moogenerate.
-The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, slots and poker, for cowpies that nobody can buy or trade.	Le passe-temps jusqu'à ce que le prochain donjon te laisse entrer : promène-toi avec tous les autres et joue à la roulette, au blackjack, aux machines à sous et au poker, pour des bouses que personne ne peut acheter ou échanger.	Der Zeitvertreib, bis dich der nächste Dungeon hineinlässt: Lauf mit allen anderen herum und spiel Roulette, Blackjack, Spielautomat und Poker, um Kuhfladen, die niemand kaufen oder tauschen kann.	El pasatiempo hasta que la próxima mazmorra te deje entrar: pasea con todos los demás y juega a la ruleta, al blackjack, a las tragaperras y al póker, por boñigas que nadie puede comprar ni cambiar.
+The time killer until the next dungeon lets you in: walk around with everybody else and play roulette, blackjack, craps, slots and poker, for cowpies that nobody can buy or trade.	Le passe-temps jusqu'à ce que le prochain donjon te laisse entrer : promène-toi avec tous les autres et joue à la roulette, au blackjack, au craps, aux machines à sous et au poker, pour des bouses que personne ne peut acheter ou échanger.	Der Zeitvertreib, bis dich der nächste Dungeon hineinlässt: Lauf mit allen anderen herum und spiel Roulette, Blackjack, Craps, Spielautomat und Poker, um Kuhfladen, die niemand kaufen oder tauschen kann.	El pasatiempo hasta que la próxima mazmorra te deje entrar: pasea con todos los demás y juega a la ruleta, al blackjack, al craps, a las tragaperras y al póker, por boñigas que nadie puede comprar ni cambiar.
 Timer on the screen	Minuteur à l'écran	Timer auf dem Bildschirm	Temporizador en la pantalla
 Ten marks for the ten dungeons an hour of your account, and when all of them are taken it counts down until the next one lets you in. Drag it anywhere, and right-click it for more. /lockout does the same.	Dix marques pour les dix donjons par heure de ton compte, et quand toutes sont prises, il compte à rebours jusqu'à ce que le prochain te laisse entrer. Tire-le où tu veux, et clic droit pour plus. /lockout fait pareil.	Zehn Marken für die zehn Dungeons pro Stunde deines Accounts, und wenn alle vergeben sind, zählt er herunter, bis dich der nächste hineinlässt. Zieh ihn, wohin du willst, und mehr gibt es per Rechtsklick. /lockout macht dasselbe.	Diez marcas para las diez mazmorras por hora de tu cuenta, y cuando todas están ocupadas cuenta atrás hasta que la próxima te deje entrar. Arrástralo donde quieras, y clic derecho para más. /lockout hace lo mismo.
 Also when there was no dungeon in the last hour	Aussi sans donjon dans la dernière heure	Auch wenn in der letzten Stunde kein Dungeon war	También si no hubo mazmorra en la última hora
 Say when the next dungeon is free	Dire quand le prochain donjon est libre	Sagen, wann der nächste Dungeon frei ist	Avisar cuando la próxima mazmorra quede libre
 With a small note and a sound, never in a fight.	Avec une petite note et un son, jamais en combat.	Mit einer kleinen Notiz und einem Ton, nie im Kampf.	Con una pequeña nota y un sonido, nunca en combate.
 The Cowsino (off: only the timer stays)	Le Cowsino (décoché : seul le minuteur reste)	Das Cowsino (aus: nur der Timer bleibt)	El Cowsino (apagado: solo queda el temporizador)
-Roulette, blackjack, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.	Roulette, blackjack, machine à sous et poker avec des bouses gratuites, dans une salle avec tous les autres. Sans la coche, il disparaît complètement, avec ses notes et son canal caché, et il ne reste que le minuteur.	Roulette, Blackjack, Spielautomat und Poker um kostenlose Kuhfladen, in einem Saal mit allen anderen. Ohne den Haken ist es ganz weg, mit seinen Notizen und seinem versteckten Chatkanal, und nur der Timer bleibt.	Ruleta, blackjack, tragaperras y póker con boñigas gratis, en una sala con todos los demás. Sin la marca desaparece del todo, con sus notas y su canal oculto, y solo queda el temporizador.
+Roulette, blackjack, craps, slots and poker for free cowpies, on a floor with everybody else. Without the tick it's completely gone, with its notes and its hidden chat channel, and only the timer stays.	Roulette, blackjack, craps, machine à sous et poker avec des bouses gratuites, dans une salle avec tous les autres. Sans la coche, il disparaît complètement, avec ses notes et son canal caché, et il ne reste que le minuteur.	Roulette, Blackjack, Craps, Spielautomat und Poker um kostenlose Kuhfladen, in einem Saal mit allen anderen. Ohne den Haken ist es ganz weg, mit seinen Notizen und seinem versteckten Chatkanal, und nur der Timer bleibt.	Ruleta, blackjack, craps, tragaperras y póker con boñigas gratis, en una sala con todos los demás. Sin la marca desaparece del todo, con sus notas y su canal oculto, y solo queda el temporizador.
 After the last of ten dungeons a small note asks whether you want to go there. Never in a dungeon or a fight.	Après le dernier des dix donjons, une petite note demande si tu veux y aller. Jamais dans un donjon ou en combat.	Nach dem letzten von zehn Dungeons fragt eine kleine Notiz, ob du dorthin willst. Nie in einem Dungeon oder im Kampf.	Tras la última de diez mazmorras, una pequeña nota pregunta si quieres ir. Nunca en una mazmorra ni en combate.
 Its sounds: cowpies, cards and the wheel	Ses sons : bouses, cartes et la roue	Seine Geräusche: Kuhfladen, Karten und das Rad	Sus sonidos: boñigas, cartas y la rueda
 One of you has an older version. Update it, and you can play together.	L'un de vous a une version plus ancienne. Mettez-la à jour, et vous pourrez jouer ensemble.	Einer von euch hat eine ältere Version. Aktualisiert sie, dann könnt ihr zusammen spielen.	Uno de vosotros tiene una versión más antigua. Actualizadla y podréis jugar juntos.
@@ -735,7 +743,7 @@ Closer, or the whole floor	Plus près, ou toute la salle	Näher heran, oder der 
 The mouse wheel does it, too. Hold the right mouse button and pull to look around.	La molette le fait aussi. Maintiens le bouton droit et tire pour regarder autour.	Das Mausrad macht es auch. Halt die rechte Maustaste und zieh, um dich umzusehen.	La rueda del ratón también lo hace. Mantén el botón derecho y arrastra para mirar alrededor.
 Everybody sees what your figure does. In the chat /dance, /moo and the others work, too.	Tout le monde voit ce que fait ta figurine. Dans la discussion, /dance, /moo et les autres marchent aussi.	Alle sehen, was deine Figur macht. Im Chat gehen auch /dance, /moo und die anderen.	Todos ven lo que hace tu figura. En el chat también funcionan /dance, /moo y los demás.
 What's said in here is only seen in here. Each game has a chat of its own, and "Everybody" is for the whole Cowsino.	Ce qui se dit ici ne se voit qu'ici. Chaque jeu a sa propre discussion, et "Tout le monde" est pour tout le Cowsino.	Was hier gesagt wird, sieht man nur hier. Jedes Spiel hat seinen eigenen Chat, und "Alle" ist für das ganze Cowsino.	Lo que se dice aquí solo se ve aquí. Cada juego tiene su propio chat, y "Todos" es para todo el Cowsino.
-Pick one of the five below, then click a number, a color or a dozen. A right-click takes it back. A number pays 35 to 1, everything in the lowest row 1 to 1.	Choisis l'une des cinq en bas, puis clique sur un numéro, une couleur ou une douzaine. Un clic droit la reprend. Un numéro paie 35 contre 1, tout ce qui est dans la rangée du bas 1 contre 1.	Such dir unten einen der fünf aus und klick dann auf eine Zahl, eine Farbe oder ein Dutzend. Ein Rechtsklick nimmt ihn zurück. Eine Zahl zahlt 35 zu 1, alles in der untersten Reihe 1 zu 1.	Elige una de las cinco de abajo y haz clic en un número, un color o una docena. Un clic derecho la retira. Un número paga 35 a 1, y todo lo de la fila de abajo 1 a 1.
+Pick one of the five below, then click a number, a color or a dozen. A right-click takes it back. A number pays 35 to 1, the green zero even more, and everything in the lowest row 1 to 1.	Choisis l'une des cinq en bas, puis clique sur un numéro, une couleur ou une douzaine. Un clic droit la reprend. Un numéro paie 35 contre 1, le zéro vert encore plus, et tout ce qui est dans la rangée du bas 1 contre 1.	Such dir unten einen der fünf aus und klick dann auf eine Zahl, eine Farbe oder ein Dutzend. Ein Rechtsklick nimmt ihn zurück. Eine Zahl zahlt 35 zu 1, die grüne Null noch mehr, und alles in der untersten Reihe 1 zu 1.	Elige una de las cinco de abajo y haz clic en un número, un color o una docena. Un clic derecho la retira. Un número paga 35 a 1, el cero verde aún más, y todo lo de la fila de abajo 1 a 1.
 The wheel turns, and the ball says who's right. "Same again" puts the same down once more and spins right away.	La roue tourne, et la bille dit qui a raison. "Encore pareil" remet la même mise et lance tout de suite.	Das Rad dreht sich, und die Kugel sagt, wer recht hat. "Noch mal so" legt dasselbe noch einmal hin und dreht sofort.	La rueda gira y la bola dice quién tiene razón. "Otra igual" pone lo mismo otra vez y gira enseguida.
 Three reels and five lines. The same hat three times in a line pays what stands beside it, for each cowpie on that line. "By itself" pulls until you stop it.	Trois rouleaux et cinq lignes. Le même chapeau trois fois sur une ligne paie ce qui est écrit à côté, pour chaque bouse sur cette ligne. "Tout seul" tire jusqu'à ce que tu l'arrêtes.	Drei Walzen und fünf Linien. Derselbe Hut dreimal in einer Linie zahlt, was daneben steht, für jeden Kuhfladen auf dieser Linie. "Von selbst" zieht, bis du es anhältst.	Tres rodillos y cinco líneas. El mismo sombrero tres veces en una línea paga lo que pone al lado, por cada boñiga en esa línea. "Solo" tira hasta que lo pares.
 Moodiste's shop	La boutique de Moodiste	Moodistes Laden	La tienda de Moodiste
@@ -1184,6 +1192,7 @@ That's the key. /lockout bell opens your window for messages, and in the Cowsino
 I'm Moophisto	Je suis Moophisto	Ich bin Moophisto	Soy Moophisto
 You're the bank, so none of your characters is on these lists	Tu es la banque, donc aucun de tes personnages n'est sur ces listes	Du bist die Bank, also steht keiner deiner Charaktere auf diesen Listen	Eres la banca, así que ninguno de tus personajes está en estas listas
 Not this time	Pas cette fois	Diesmal nicht	Esta vez no
+At most	Au plus	Höchstens	Máximo
 Up to	Jusqu'à	Bis zu	Hasta
 at once	aussitôt	sofort	al momento
 from	de	von	de
@@ -1198,6 +1207,7 @@ from level 80 on	à partir du niveau 80	ab Stufe 80	desde el nivel 80
 %d of %d dungeons	%d donjons sur %d	%d von %d Dungeons	%d de %d mazmorras
 pet 	familier 	Begleiter 	mascota 
 skill 	technique 	Fähigkeit 	habilidad 
+Echo picker	Choix des Échos	Echo-Wähler	Selector de Ecos
 %s is on	%s est allumé	%s ist an	%s está encendido
 %s ago	il y a %s	vor %s	hace %s
 Played with this addon %s ago	Joué avec cet addon il y a %s	Mit diesem Addon gespielt vor %s	Jugado con este addon hace %s
@@ -1277,6 +1287,7 @@ all with a closed window	tous avec la fenêtre fermée	alle mit geschlossenem Fe
 with a closed window	avec la fenêtre fermée	mit geschlossenem Fenster	con la ventana cerrada
 one with a closed window	un avec la fenêtre fermée	einer mit geschlossenem Fenster	uno con la ventana cerrada
 %d with a closed window	%d avec la fenêtre fermée	%d mit geschlossenem Fenster	%d con la ventana cerrada
+Takes them	Les prend	Nimmt sie	Los toma
 %s isn't on any of these lists any more, on nobody's screen. The cowpies stay. You can let them back in at any time.	%s n'est plus sur aucune de ces listes, sur aucun écran. Les bouses restent. Tu peux le laisser revenir à tout moment.	%s steht auf keiner dieser Listen mehr, auf niemandes Bildschirm. Die Kuhfladen bleiben. Du kannst ihn jederzeit wieder hereinlassen.	%s ya no está en ninguna de estas listas, en la pantalla de nadie. Las boñigas se quedan. Puedes dejarlo volver cuando quieras.
 %s, %s put in, biggest win %s	%s, %s misés, plus gros gain %s	%s, %s eingesetzt, größter Gewinn %s	%s, %s apostados, mayor premio %s
 A lot for so little put in. One lucky number can do that, or a changed addon.	Beaucoup pour si peu de mise. Un numéro chanceux peut faire ça, ou un addon modifié.	Viel für so wenig Einsatz. Eine Glückszahl kann das, oder ein verändertes Addon.	Mucho para tan poca apuesta. Lo puede hacer un número de la suerte, o un addon modificado.
@@ -1397,6 +1408,7 @@ Take it out	L'enlever	Rausnehmen	Quitarla
 and	et	und	y
 or	ou	oder	o
 otherwise	sinon	sonst	si no
+points to spend	points à dépenser	Punkte zu vergeben	puntos por gastar
 What do you want to do today?	Que veux-tu faire aujourd'hui ?	Was willst du heute machen?	¿Qué quieres hacer hoy?
 Click: who signs you up, and where.	Clic : qui t'inscrit, et où.	Klick: wer dich anmeldet, und wo.	Clic: quién te apunta, y dónde.
 You have	Tu as	Du hast	Tienes
@@ -1436,4 +1448,130 @@ Click: the link. Right-click: put this away until the next version. Drag: move i
 The Herd	The Herd	The Herd	The Herd
 on the rope	sur la corde	an der Leine	en la cuerda
 Without	Sans	Ohne	Sin él
+Then every	Puis chaque	Dann alle	Luego cada
+First	D'abord	Zuerst	Primero
+Away	Absent	Weg	Ausente
+Bow	Arc	Bogen	Arco
+Thrown	Arme de jet	Wurfwaffe	Arma arrojadiza
+Items	Objets	Gegenstände	Objetos
+yours	à toi	deine	tuya
+List	Liste	Liste	Lista
+Book	Livre	Buch	Libro
+your key	ta touche	deine Taste	tu tecla
+Time	Temps	Zeit	Tiempo
+Worth	Valeur	Wert	Valor
+Skill	Compétence	Fertigkeit	Habilidad
+Fishing	Pêche	Angeln	Pesca
+from a vendor	chez un marchand	bei einem Händler	de un vendedor
+Get %s	Trouve %s	Besorg %s	Consigue %s
+Artisan	Artisan	Fachmann	Artesano
+Steps	Étapes	Schritte	Pasos
+Fish	Poisson	Fisch	Pescado
+Look	Voir	Ansehen	Ver
+Table	Tableau	Tabelle	Tabla
+Moophisto throws two dice. Put something on the pass line: the first throw wins with a 7 or 11 and loses with a 2, 3 or 12. Any other number is the point, and it has to come again before a 7. Hold your mouse over a field for what it does.	Moophisto lance deux dés. Mise quelque chose sur la ligne de passe : le premier lancer gagne avec un 7 ou un 11 et perd avec un 2, un 3 ou un 12. Tout autre nombre est le point, et il doit revenir avant un 7. Passe la souris sur une case pour voir ce qu'elle fait.	Moophisto wirft zwei Würfel. Setz etwas auf die Pass-Linie: Der erste Wurf gewinnt mit einer 7 oder 11 und verliert mit einer 2, 3 oder 12. Jede andere Zahl ist der Punkt, und die muss noch einmal kommen, bevor eine 7 kommt. Halt die Maus über ein Feld, dann steht da, was es macht.	Moophisto tira dos dados. Pon algo en la línea de pase: la primera tirada gana con un 7 o un 11 y pierde con un 2, un 3 o un 12. Cualquier otro número es el punto, y tiene que volver a salir antes que un 7. Pasa el ratón por una casilla para ver qué hace.
+Throw the dice	Lancer les dés	Würfeln	Tirar los dados
+He shakes them, blows on them and throws. What isn't decided yet stays on the table for the next throw. With a right-click you take back what can still be taken back.	Il les secoue, souffle dessus et lance. Ce qui n'est pas encore décidé reste sur la table pour le lancer suivant. Un clic droit reprend ce qui peut encore être repris.	Er schüttelt sie, pustet darauf und wirft. Was noch nicht entschieden ist, bleibt für den nächsten Wurf auf dem Tisch. Ein Rechtsklick nimmt zurück, was noch zurückgenommen werden kann.	Los agita, les sopla y los tira. Lo que aún no está decidido se queda en la mesa para la siguiente tirada. Con un clic derecho recuperas lo que todavía se puede recuperar.
+Wins each time that this number comes, and stays there until a 7 takes it.	Gagne chaque fois que ce nombre sort, et reste là jusqu'à ce qu'un 7 l'emporte.	Gewinnt jedes Mal, wenn diese Zahl kommt, und bleibt da, bis eine 7 es holt.	Gana cada vez que sale este número, y se queda ahí hasta que un 7 se lo lleva.
+Wins when this number comes with two equal dice, and stays there. It's lost when the number comes in another way, or with a 7.	Gagne quand ce nombre sort avec deux dés égaux, et reste là. C'est perdu quand le nombre sort autrement, ou avec un 7.	Gewinnt, wenn diese Zahl mit zwei gleichen Würfeln kommt, und bleibt da. Verloren ist es, wenn die Zahl anders kommt oder mit einer 7.	Gana cuando este número sale con dos dados iguales, y se queda ahí. Se pierde cuando el número sale de otra forma, o con un 7.
+Only for the next throw.	Seulement pour le prochain lancer.	Nur für den nächsten Wurf.	Solo para la próxima tirada.
+Pass line	Ligne de passe	Pass-Linie	Línea de pase
+The first throw wins with a 7 or 11 and loses with a 2, 3 or 12. Any other number is the point, and then it has to come again before a 7. With a point nothing can be changed here.	Le premier lancer gagne avec un 7 ou un 11 et perd avec un 2, un 3 ou un 12. Tout autre nombre est le point, et il doit alors revenir avant un 7. Avec un point, on ne peut plus rien changer ici.	Der erste Wurf gewinnt mit einer 7 oder 11 und verliert mit einer 2, 3 oder 12. Jede andere Zahl ist der Punkt, und die muss dann vor einer 7 noch einmal kommen. Mit einem Punkt lässt sich hier nichts mehr ändern.	La primera tirada gana con un 7 o un 11 y pierde con un 2, un 3 o un 12. Cualquier otro número es el punto, y entonces tiene que volver a salir antes que un 7. Con un punto ya no se puede cambiar nada aquí.
+Don't pass	Contre la passe	Gegen die Linie	Contra el pase
+The other way around. At the first throw a 2 or 3 wins, a 7 or 11 loses, and with a 12 it stays there. With a point the 7 wins. Nothing can be changed here then.	C'est l'inverse. Au premier lancer, un 2 ou un 3 gagne, un 7 ou un 11 perd, et avec un 12 la mise reste là. Avec un point, c'est le 7 qui gagne. On ne peut alors plus rien changer ici.	Andersherum. Beim ersten Wurf gewinnt eine 2 oder 3, eine 7 oder 11 verliert, und bei einer 12 bleibt es liegen. Mit einem Punkt gewinnt die 7. Dann lässt sich hier nichts mehr ändern.	Al revés. En la primera tirada gana un 2 o un 3, pierde un 7 o un 11, y con un 12 se queda ahí. Con un punto gana el 7. Entonces ya no se puede cambiar nada aquí.
+More on the pass line as soon as there's a point. It pays 2 to 1 for a 4 or 10, 3 to 2 for a 5 or 9, and 6 to 5 for a 6 or 8, so the house keeps nothing of it. At most 3, 4 or 5 times what lies on the line.	Plus sur la ligne de passe dès qu'il y a un point. Ça paie 2 contre 1 pour un 4 ou un 10, 3 contre 2 pour un 5 ou un 9, et 6 contre 5 pour un 6 ou un 8, donc la maison n'en garde rien. Au plus 3, 4 ou 5 fois ce qui est sur la ligne.	Mehr auf die Pass-Linie, sobald es einen Punkt gibt. Es zahlt 2 zu 1 für eine 4 oder 10, 3 zu 2 für eine 5 oder 9 und 6 zu 5 für eine 6 oder 8, das Haus behält also nichts davon. Höchstens das 3-, 4- oder 5-Fache von dem, was auf der Linie liegt.	Más en la línea de pase en cuanto hay un punto. Paga 2 a 1 por un 4 o un 10, 3 a 2 por un 5 o un 9, y 6 a 5 por un 6 o un 8, así que la casa no se queda con nada. Como mucho 3, 4 o 5 veces lo que hay en la línea.
+Only for the next throw. A 2 pays 2 to 1, a 12 pays 3 to 1, and the others 1 to 1.	Seulement pour le prochain lancer. Un 2 paie 2 contre 1, un 12 paie 3 contre 1, et les autres 1 contre 1.	Nur für den nächsten Wurf. Eine 2 zahlt 2 zu 1, eine 12 zahlt 3 zu 1 und die anderen 1 zu 1.	Solo para la próxima tirada. Un 2 paga 2 a 1, un 12 paga 3 a 1, y los demás 1 a 1.
+2, 3 or 12	2, 3 ou 12	2, 3, 12	2, 3 o 12
+Place your bets. I've warmed them up.	Faites vos jeux. Je les ai réchauffés.	Macht eure Einsätze. Ich hab sie schon angewärmt.	Hagan sus apuestas. Ya los he calentado.
+These dice are honest. I raised them myself.	Ces dés sont honnêtes. Je les ai élevés moi-même.	Diese Würfel sind ehrlich. Ich hab sie selbst großgezogen.	Estos dados son honrados. Los he criado yo mismo.
+Who wants a 7? Everybody wants a 7.	Qui veut un 7 ? Tout le monde veut un 7.	Wer will eine 7? Alle wollen eine 7.	¿Quién quiere un 7? Todos quieren un 7.
+Now the same once more, and no 7!	Maintenant le même encore une fois, et pas de 7 !	Jetzt dasselbe noch einmal, und keine 7!	Ahora lo mismo otra vez, ¡y nada de 7!
+Don't say that number with the 7.	Ne dis pas ce nombre, le 7.	Sag bloß nicht die Zahl mit der 7.	No digas ese número, el 7.
+Winner! Who taught you that?	Gagné ! Qui t'a appris ça ?	Gewonnen! Wer hat dir das beigebracht?	¡Ganador! ¿Quién te enseñó eso?
+My wrist is worth every cowpie.	Mon poignet vaut chaque bouse.	Mein Handgelenk ist jeden Kuhfladen wert.	Mi muñeca vale cada boñiga.
+Moo-ney for you.	De la meuh-nnaie pour toi.	Muhneten für dich.	Muuu-cho para ti.
+Blame the dice, not the bull.	C'est la faute des dés, pas du taureau.	Gib den Würfeln die Schuld, nicht dem Bullen.	Échale la culpa a los dados, no al toro.
+That was the wind.	C'était le vent.	Das war der Wind.	Ha sido el viento.
+It stays there until the point or a 7 comes.	Ça reste là jusqu'à ce que le point ou un 7 sorte.	Das bleibt da, bis der Punkt oder eine 7 kommt.	Se queda ahí hasta que salga el punto o un 7.
+Odds only go there with a point.	Les odds ne se posent qu'avec un point.	Odds gehen da nur mit einem Punkt hin.	Las odds solo van ahí con un punto.
+Not any more: there's a point already.	Trop tard : il y a déjà un point.	Nicht mehr: Es gibt schon einen Punkt.	Ya no: ya hay un punto.
+More odds than that aren't possible.	Plus d'odds que ça, ce n'est pas possible.	Mehr Odds als das gehen nicht.	No se pueden poner más odds.
+For odds something has to lie on the pass line.	Pour les odds, il faut une mise sur la ligne de passe.	Für Odds muss etwas auf der Pass-Linie liegen.	Para las odds tiene que haber algo en la línea de pase.
+pays %s	paie %s	zahlt %s	paga %s
+What was there at the last throw and isn't any more goes there once more, and he throws right away.	Ce qui était là au dernier lancer et n'y est plus y retourne encore une fois, et il lance aussitôt.	Was beim letzten Wurf da lag und jetzt nicht mehr, kommt noch einmal hin, und er wirft sofort.	Lo que había en la última tirada y ya no está vuelve a ponerse, y él tira enseguida.
+Takes everything back that can be taken back. With a point the line stays there.	Reprend tout ce qui peut être repris. Avec un point, la ligne reste là.	Nimmt alles zurück, was zurückgenommen werden kann. Mit einem Punkt bleibt die Linie liegen.	Recupera todo lo que se puede recuperar. Con un punto, la línea se queda ahí.
+The point is %d	Le point est %d	Der Punkt ist %d	El punto es %d
+The first throw	Le premier lancer	Der erste Wurf	La primera tirada
+It has to come before a 7.	Il doit sortir avant un 7.	Er muss vor einer 7 kommen.	Tiene que salir antes que un 7.
+7 and 11 win on the pass line.	7 et 11 gagnent sur la ligne de passe.	7 und 11 gewinnen auf der Pass-Linie.	7 y 11 ganan en la línea de pase.
+The point is made!	Le point est fait !	Der Punkt ist da!	¡Ha salido el punto!
+Seven out	Un 7, perdu	Die 7, aus	Un 7, se acabó
+The point is still %d	Le point est toujours %d	Der Punkt ist immer noch %d	El punto sigue siendo %d
+That's the point now	C'est le point maintenant	Das ist jetzt der Punkt	Ese es el punto ahora
+The pass line wins	La ligne de passe gagne	Die Pass-Linie gewinnt	La línea de pase gana
+Craps: the pass line loses	Craps : la ligne de passe perd	Craps: Die Pass-Linie verliert	Craps: la línea de pase pierde
+%d and %d make %d	%d et %d font %d	%d und %d macht %d	%d y %d suman %d
+Come on, seven!	Allez, sept !	Komm schon, sieben!	¡Vamos, siete!
+At the craps table	À la table de craps	Am Craps-Tisch	En la mesa de craps
+Any 7	Tout 7	Jede 7	Cualquier 7
+Field: 2 3 4 9 10 11 12	Champ : 2 3 4 9 10 11 12	Feld: 2 3 4 9 10 11 12	Campo: 2 3 4 9 10 11 12
+first:	premier :	erste:	primera:
+You were still sitting there. Try it once more.	Tu y étais encore assis. Essaie encore une fois.	Du hast dort noch gesessen. Versuch es noch einmal.	Todavía estabas sentado allí. Inténtalo otra vez.
+Your answer took too long, so the others went on without you. Your cowpies are back.	Ta réponse a mis trop de temps, alors les autres ont continué sans toi. Tes bouses sont revenues.	Deine Antwort hat zu lange gedauert, also haben die anderen ohne dich weitergemacht. Deine Kuhfladen sind wieder bei dir.	Tu respuesta tardó demasiado, así que los demás siguieron sin ti. Tus boñigas han vuelto.
+Whoever had the table is gone. Your cowpies are back.	Celui qui tenait la table est parti. Tes bouses sont revenues.	Wem der Tisch gehört, der ist weg. Deine Kuhfladen sind wieder bei dir.	Quien tenía la mesa se ha ido. Tus boñigas han vuelto.
+You haven't played for a while, so you got up from the table.	Tu n'as pas joué depuis un moment, alors tu t'es levé de la table.	Du hast eine Weile nicht gespielt, also bist du vom Tisch aufgestanden.	Llevas un rato sin jugar, así que te has levantado de la mesa.
+Something at that table doesn't fit together, so you got up. Your cowpies are back.	Quelque chose ne colle pas à cette table, alors tu t'es levé. Tes bouses sont revenues.	An diesem Tisch passt etwas nicht zusammen, also bist du aufgestanden. Deine Kuhfladen sind wieder bei dir.	Algo no cuadra en esa mesa, así que te has levantado. Tus boñigas han vuelto.
+%s was passed over, but says that the answer was on its way. If that happens again, better leave this table.	%s n'a pas été pris en compte, mais dit que sa réponse était en route. Si ça se reproduit, mieux vaut quitter cette table.	%s wurde übergangen, sagt aber, dass die Antwort unterwegs war. Passiert das noch einmal, verlass diesen Tisch besser.	A %s lo han saltado, pero dice que su respuesta estaba en camino. Si vuelve a pasar, mejor deja esta mesa.
+%s has seen something else than you. Better leave this table.	%s a vu autre chose que toi. Mieux vaut quitter cette table.	%s hat etwas anderes gesehen als du. Verlass diesen Tisch besser.	%s ha visto algo distinto que tú. Mejor deja esta mesa.
+It's your turn at the blackjack table	C'est à toi à la table de blackjack	Du bist am Blackjacktisch dran	Te toca en la mesa de blackjack
+has %d	a %d	hat %d	tiene %d
+Blackjack. I only take your first bet.	Blackjack. Je ne prends que ta première mise.	Blackjack. Ich nehme nur deinen ersten Einsatz.	Blackjack. Solo me quedo tu primera apuesta.
+You're in the next round.	Tu joues au prochain tour.	In der nächsten Runde bist du dabei.	Entras en la próxima ronda.
+You get up after this round	Tu te lèves après ce tour	Du stehst nach dieser Runde auf	Te levantas después de esta ronda
+The next round comes	Le prochain tour arrive	Gleich kommt die nächste Runde	Ya viene la próxima ronda
+Your turn: %d seconds	À toi : %d secondes	Du bist dran: %d Sekunden	Te toca: %d segundos
+The others are still playing	Les autres jouent encore	Die anderen spielen noch	Los demás siguen jugando
+%d seconds for your bets	%d secondes pour tes mises	%d Sekunden für deinen Einsatz	%d segundos para tus apuestas
+Your table is open. Others can sit down.	Ta table est ouverte. D'autres peuvent s'asseoir.	Dein Tisch ist offen. Andere können sich dazusetzen.	Tu mesa está abierta. Otros pueden sentarse.
+It begins with the first bet	Ça commence avec la première mise	Es geht mit dem ersten Einsatz los	Empieza con la primera apuesta
+Your table	Ta table	Dein Tisch	Tu mesa
+Open a table	Ouvrir une table	Tisch aufmachen	Abrir una mesa
+Up to five others with this addon can sit down with you. Everybody plays against the house with their own cowpies, and all of you see the same. What comes up is made by all of you together, so nobody can choose it. For a contest only rounds without others count.	Jusqu'à cinq autres joueurs avec cet addon peuvent s'asseoir avec toi. Chacun joue contre la maison avec ses propres bouses, et vous voyez tous la même chose. Ce qui sort est fait par vous tous ensemble, donc personne ne peut le choisir. Pour un concours, seuls comptent les tours sans les autres.	Bis zu fünf andere mit diesem Addon können sich zu dir setzen. Jeder spielt mit seinen eigenen Kuhfladen gegen das Haus, und ihr seht alle dasselbe. Was kommt, entsteht aus euch allen zusammen, also kann es sich niemand aussuchen. Für einen Wettbewerb zählen nur Runden ohne andere.	Hasta cinco jugadores más con este addon pueden sentarse contigo. Cada uno juega contra la casa con sus propias boñigas, y todos veis lo mismo. Lo que sale lo hacéis entre todos, así que nadie puede elegirlo. Para un concurso solo cuentan las rondas sin otros.
+You sit down there and play with your own cowpies. When you get up in the middle of a round you do it after that round, so nothing is lost.	Tu t'y assois et joues avec tes propres bouses. Si tu te lèves au milieu d'un tour, ça se fait après ce tour, donc rien n'est perdu.	Du setzt dich dazu und spielst mit deinen eigenen Kuhfladen. Stehst du mitten in einer Runde auf, gilt das nach dieser Runde, also geht nichts verloren.	Te sientas allí y juegas con tus propias boñigas. Si te levantas en medio de una ronda, será después de esa ronda, así que no se pierde nada.
+It's your table, so it closes for everybody, after the round that's on. Nobody loses anything by that.	C'est ta table, donc elle ferme pour tout le monde, après le tour en cours. Personne n'y perd rien.	Es ist dein Tisch, also schließt er für alle, nach der laufenden Runde. Dadurch verliert niemand etwas.	Es tu mesa, así que se cierra para todos, después de la ronda en curso. Nadie pierde nada por eso.
+In the middle of a round you get up after it. Nothing is lost.	Au milieu d'un tour, tu te lèves après ce tour. Rien n'est perdu.	Mitten in einer Runde stehst du erst danach auf. Nichts geht verloren.	En medio de una ronda te levantas cuando acaba. No se pierde nada.
+What comes up is made out of numbers of everybody at the table, and your addon checks each of them.	Ce qui sort est fait avec des nombres de tous ceux qui sont à la table, et ton addon vérifie chacun d'eux.	Was kommt, entsteht aus Zahlen von allen am Tisch, und dein Addon prüft jede davon.	Lo que sale se hace con números de todos los que están en la mesa, y tu addon comprueba cada uno.
+Sit down with %s (%d)	S'asseoir avec %s (%d)	Zu %s setzen (%d)	Sentarse con %s (%d)
+You sit at a table: %s	Tu es assis à une table : %s	Du sitzt an einem Tisch: %s	Estás sentado en una mesa: %s
+Play together: open a table, and up to five others can sit down.	Jouer ensemble : ouvre une table, et jusqu'à cinq autres peuvent s'asseoir.	Zusammen spielen: Mach einen Tisch auf, und bis zu fünf andere können sich dazusetzen.	Jugar juntos: abre una mesa, y hasta cinco más pueden sentarse.
+Together at one table	Ensemble à une table	Zusammen an einem Tisch	Juntos en una mesa
+At roulette, blackjack and craps you can open a table here, or sit down at somebody else's. Everybody plays with their own cowpies, and all of you see the same ball, the same cards and the same dice.	À la roulette, au blackjack et au craps, tu peux ouvrir une table ici ou t'asseoir à celle de quelqu'un d'autre. Chacun joue avec ses propres bouses, et vous voyez tous la même bille, les mêmes cartes et les mêmes dés.	Bei Roulette, Blackjack und Craps kannst du hier einen Tisch aufmachen oder dich zu jemandem setzen. Jeder spielt mit seinen eigenen Kuhfladen, und ihr seht alle dieselbe Kugel, dieselben Karten und dieselben Würfel.	En la ruleta, el blackjack y los craps puedes abrir una mesa aquí o sentarte en la de otro. Cada uno juega con sus propias boñigas, y todos veis la misma bola, las mismas cartas y los mismos dados.
+First your own round has to end. Then you can play with others.	Termine d'abord ton propre tour. Après, tu peux jouer avec d'autres.	Erst muss deine eigene Runde zu Ende sein. Dann kannst du mit anderen spielen.	Primero tiene que acabar tu propia ronda. Luego puedes jugar con otros.
+fish	poisson	Fisch	pescado
+white	blanc	weiß	blanco
+black	noir	schwarz	negro
+brown	brun	braun	marrón
+red	rouge	rot	rojo
+blue	bleu	blau	azul
+green	vert	grün	verde
+yellow	jaune	gelb	amarillo
+purple	violet	lila	morado
+golden	doré	golden	dorado
+Bear	Ours	Bär	Oso
+Boar	Sanglier	Eber	Jabalí
+Crab	Crabe	Krebs	Cangrejo
+/nexus auto switches it off there.	/nexus auto le coupe là-bas.	/nexus auto schaltet es dort aus.	/nexus auto lo desactiva allí.
+Its switch is in its own window.	Son interrupteur est dans sa propre fenêtre.	Der Schalter dafür ist in seinem eigenen Fenster.	Su interruptor está en su propia ventana.
+%s is on, too, and it doesn't say whether it picks by itself. Answer the pointer's question first: who takes your Echoes?	%s est actif aussi, et il ne dit pas s'il choisit tout seul. Réponds d'abord à la question du pointeur : qui prend tes Échos ?	%s ist auch an und sagt nicht, ob es von selbst wählt. Beantworte zuerst die Frage am Zeiger: Wer nimmt deine Echos?	%s también está activo y no dice si elige por sí solo. Responde primero a la pregunta del puntero: ¿quién toma tus Ecos?
+%s takes your Echoes, and two at once would use up each other's orbs.	%s prend tes Échos, et à deux on se volerait les orbes.	%s nimmt deine Echos, und zwei zugleich würden sich die Kugeln wegnehmen.	%s toma tus Ecos, y dos a la vez se gastarían los orbes el uno al otro.
+To change that, click "Takes them" in the Echo picker, /bull picker.	Pour changer ça, clique sur « Les prend » dans le Choix des Échos, /bull picker.	Um das zu ändern, klick im Echo-Wähler auf „Nimmt sie“, /bull picker.	Para cambiarlo, haz clic en «Los toma» en el Selector de Ecos, /bull picker.
+Who takes your Echoes?	Qui prend tes Échos ?	Wer nimmt deine Echos?	¿Quién toma tus Ecos?
+%s is on, too, and one is enough.	%s est actif aussi, un seul suffit.	%s ist auch an, und einer reicht.	%s también está activo, y basta uno.
+Alright, I do it. Make sure that %s doesn't pick by itself.	D'accord, je m'en occupe. Vérifie que %s ne choisit pas tout seul.	Gut, ich mache es. Achte darauf, dass %s nicht von selbst wählt.	De acuerdo, lo hago yo. Asegúrate de que %s no elija por sí solo.
+I begin as soon as %s has stopped.	Je commence dès que %s s'est arrêté.	Ich fange an, sobald %s aufgehört hat.	Empiezo en cuanto %s haya parado.
+Nothing is changed in the other addon. The chat says where its switch is.	Rien ne change dans l'autre addon. Le chat dit où est son interrupteur.	Im anderen Addon wird nichts geändert. Der Chat sagt, wo sein Schalter ist.	No se cambia nada en el otro addon. El chat dice dónde está su interruptor.
+It goes on, and I don't take any. I still say which card is best.	Il continue, et je n'en prends aucun. Je dis quand même quelle carte est la meilleure.	Es macht weiter, und ich nehme keine. Ich sage trotzdem, welche Karte die beste ist.	Sigue, y yo no tomo ninguno. Aun así digo qué carta es la mejor.
+This one stays, whatever your build says. By the Tomes has the same button under Swap, and takes it back.	Celui-ci reste, quoi que dise ton build. By the Tomes a le même bouton sous Échanger, et l'annule.	Das hier bleibt, egal was dein Build sagt. By the Tomes hat denselben Knopf unter Tauschen und nimmt es zurück.	Este se queda, diga lo que diga tu build. By the Tomes tiene el mismo botón en Cambiar, y lo deshace.
+Only when something Rare or better goes, something that you protect, or when nothing but the last orb ends it, it still asks.	Seulement quand quelque chose de Rare ou mieux part, quelque chose que tu protèges, ou quand seul le dernier orbe l'arrête, il demande encore.	Nur wenn etwas Seltenes oder Besseres weggeht, etwas, das du schützt, oder wenn erst die letzte Kugel es beendet, fragt es trotzdem.	Solo cuando se va algo Raro o mejor, algo que proteges, o cuando nada lo detiene salvo el último orbe, sigue preguntando.
+Nothing is left that could go.	Il ne reste rien qui puisse partir.	Es ist nichts mehr übrig, das weg könnte.	No queda nada que pueda irse.
 ]]

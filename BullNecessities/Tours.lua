@@ -98,12 +98,14 @@ BN.TOURS = {
     { page = "tree", at = { "page" }, title = "Skill tree", text = "It remembers the order in which you build your skill tree. After a prestige one click buys it back." },
     { page = "belt", at = { "tools" }, title = "Toolbelt", text = "What you own from Ebonhold's shop, all in one place: call board, mailbox, auction house, banks, vendor, auto loot, affixes. It also says what's never sold." },
     { page = "farm", at = { "list" }, title = "Moo's Farm", text = "Where to get cloth, ore, herbs, tomes and affixes, and how likely it is. Moophisto leads you there." },
+    { page = "herdbook", at = { "list" }, title = "Moo's Herdbook", text = "Ebonhold's database in the game: look up Echoes, items, bosses, zones and creatures, and click from one to the next." },
     { page = "portal", at = { "list" }, title = "Moo's Portals", text = "The Demonic Portals that are open right now, and the way to them." },
+    { page = "bossmods", at = { "spells" }, title = "Moo's Bossmods", text = "What every boss does and when, with bars and big words while you fight him. It measures Ebonhold's own times, so it gets better with every fight." },
     { page = "frost", at = { "whole", "missing" }, title = "Frostveil Finder", text = "The event's Gifts and Presents: what your whole account has opened, the nearest ones that are left, and the world bosses." },
     { page = "chat", at = { "talk" }, title = "Moo Chat", text = "Whispers, guild, group, world and trade in one window, with quick emotes at its side. It fixes your typos and can take the place of the game's own chat." },
     { page = "chat", at = { "others", "talk" }, title = "Three with a window of their own", text = "MooRanks for your guild's ranks. Professions with one queue for all of your characters. And Moophisto's Tradesman Panel: auction house, tomes, DP "
       .. "market, services, mail and Moo's Piggy Bank." },
-    { page = "casino", at = { "tabs" }, title = "Cowsino", text = "Roulette, blackjack, slots and poker for free cowpies, for the time in which no dungeon lets you in. It has nothing to do with gold." },
+    { page = "casino", at = { "tabs" }, title = "Cowsino", text = "Roulette, blackjack, craps, slots and poker for free cowpies, for the time in which no dungeon lets you in. It has nothing to do with gold." },
     { page = "stable", at = { "tabs" }, title = "Moo's Stable", text = "Your mounts and companions, and where the missing ones come from." },
     { page = "maker", at = { "rows" }, title = "Macro Maker", text = "Drag your skills in, say how they go together and give each one an \"if\". It writes the macro and puts it on your bar." },
     { page = "medals", at = { "top" }, title = "Moo's Medals", text = "Every achievement that makes your ashes worth more for good, how far you are, and a small list of them for your screen." },
@@ -280,6 +282,19 @@ BN.TOURS = {
     { at = { "right" }, title = "Where it is", text = "Creatures with their level, how often they have it and how many stand together. For an affix: which raids and dungeons, and the chance on each Torment." },
     { at = { "gobutton" }, title = "Lead me there", text = "Moophisto goes to the nearest group, and on to the next one when you've been there. It counts what you get. What was on before waits, and one click brings it back." },
   } },
+  { name = "herdbook", title = "Moo's Herdbook: look anything up", page = "herdbook", steps = {
+    { at = { "search" }, title = "Look for it", text = "A part of the name is enough, and several words in any order. Affixes are found by what they do, too. Enter opens the first one." },
+    { at = { "kind" }, title = "Only one kind", text = "Pick Echoes, items, creatures or another kind, and next to it only a class, a continent or a sort of them." },
+    { at = { "list" }, title = "What it has found", text = "A click opens it at the right. With the mouse on an item or an Echo you see the game's own tooltip, and Shift-click links it in the chat." },
+    { at = { "right" }, title = "Its page", text = "Everything with a picture in here has a page of its own, so click on it. The two arrows go back and forth, and some pages have a map and a button that leads you there." },
+  } },
+  { name = "path", title = "Step by step: a profession from 1 to 450", page = "path", steps = {
+    { at = { "box" }, title = "Which one", text = "All 14 professions. Yours are on top, with how good you are." },
+    { at = { "card" }, title = "What to do now", text = "Always one thing: go to this trainer, get so many of these, buy those, make them until you're at 60." },
+    { at = { "go" }, title = "Lead me", text = "Moophisto goes ahead to every place, and the pointer says what to do there. When you have enough he goes on to the next step by himself." },
+    { at = { "sources", "about" }, title = "Where the materials come from", text = "Once you have the profession, you choose here: get them yourself, or buy them from other players. For Cooking also meat or fish." },
+    { at = { "way" }, title = "The whole way", text = "Every step up to 450, with the ranks that a trainer teaches. Put the mouse on one to see what it takes." },
+  } },
   { name = "school", title = "Moo School: how Ebonhold works", page = "school", steps = {
     { at = { "ways" }, title = "How you want to learn it", text = "Bit by bit: only a few modules at first, and a small card for each new thing that you run into. Or everything right away. You can change that whenever you like." },
     { at = { "box" }, title = "The whole guide", text = "Every part of the game, by topic. An orange dot: you've run into it and haven't read about it yet. A check: you've read it." },
@@ -287,8 +302,22 @@ BN.TOURS = {
     { at = { "next", "card" }, title = "Read all of it", text = "This goes on to the next one, from the first Echo to the Endless steps." },
     { at = { "full", "again" }, title = "The modules", text = "The ones that you don't need yet come in with their lesson. With one click you have all of them, and with another one it's only a few again." },
   } },
+  { name = "bossmods", title = "Moo's Bossmods: timers for bosses", page = "bossmods", steps = {
+    { at = { "place" }, title = "Where", text = "All raids and dungeons. The one that you're in right now is green." },
+    { at = { "bosses" }, title = "Who", text = "Its bosses, and how often you've defeated each of them." },
+    { at = { "spells" }, title = "What he does", text = "Each skill, what you do about it, and when it comes. Gray numbers are from the original game, green ones were measured here. A click on a line hides it." },
+    { at = { "bars" }, title = "What you see of it", text = "Bars for what comes next, big words for what to do right now, and sounds." },
+    { at = { "try" }, title = "Try it", text = "Half a minute of a made-up fight. Next to it you can move the bars and the words to where you want them." },
+    { at = { "pull" }, title = "Pull", text = "A countdown that everybody in your group with this addon sees." },
+  } },
+  { name = "fishing", title = "Moo's Fishing: one key for it", page = "fishing", steps = {
+    { at = { "how" }, title = "How it works", text = "One key throws out the line. Then put the mouse on the bobber, and when it splashes the same key reels in." },
+    { at = { "key" }, title = "Your key", text = "Click here and press the key that you want. Without one, the big button throws out the line, and a right-click on the bobber reels in." },
+    { at = { "box" }, title = "The counters", text = "What you've caught, what got away, and how much that is in an hour. For this session or for all time, and for each zone." },
+    { at = { "list" }, title = "Your catch", text = "Everything that has come out of the water, with what it's worth." },
+  } },
   { name = "portal", title = "Moo's Portals: Demonic Portals", page = "portal", steps = {
-    { at = { "how" }, title = "How a portal works", text = "Give half of your life to open it, survive 75 seconds within 100 yards, and everybody who survives opens a cache." },
+    { at = { "how" }, title = "How a portal works", text = "Give half of your life to open it, survive about 75 seconds within 100 yards, and everybody who survives opens a cache." },
     { at = { "box" }, title = "Can you open one?", text = "After each one you're drained for about fifteen minutes. This says how long it still takes." },
     { at = { "list" }, title = "The open ones", text = "On the continent that you're on, the nearest first, with the waystone that's closest." },
     { at = { "zone" }, title = "Only one zone", text = "Pick \"The zone I'm in\", and Moophisto only leads you to those around you. Or pick a zone by its name, or all of them." },
@@ -360,6 +389,7 @@ BN.TOURS = {
     { at = { "start" }, start = function() BN.OpenPage("meter", "test") end, title = "Test your own damage", text = "At a training dummy: the time begins with your first blow and ends to the second, and only your own damage counts. /bull dps does it, too." },
     { at = { "feedOn", "feedMove" }, start = function() BN.OpenPage("meter", "feed") end, title = "What did what damage?", text = "The combat feed has one line for each skill, dot and proc: its picture and all that it has done in the last seconds. At the left is what hits you and heals you. Drag it where you like." },
     { at = { "results" }, start = function() BN.OpenPage("meter", "test") end, title = "Did it help?", text = "Every test stays here. After a new Echo or affix do it once more, and it says how many percent you've gained." },
+    { at = { "logs", "logText" }, start = function() BN.OpenPage("meter", "log") end, title = "For working out builds", text = "Your own fights at level 80 are written down here with your build in each of them. Copy them into a spreadsheet, or give them to a program. Only you are in there, without your name." },
   } },
   { name = "medals", title = "Moo's Medals: more ashes for good", page = "medals", steps = {
     { at = { "top" }, title = "What you have", text = "Many achievements make every Soul Ash worth more, for good and for all of your characters. This is the sum of yours, and how much there is to get." },
@@ -417,6 +447,16 @@ BN.TOURS = {
   { name = "panel", title = "Moophisto's Tradesman Panel", page = "panel", about = "It has a list of its own with a walkthrough for every job: buying and selling, affixes, tomes, DP market, services, gold and mail.", run = function()
     BN.WalkElsewhere("panel") end },
 }
+
+-- only hunters have that page
+if select(2, UnitClass("player")) == "HUNTER" then
+  table.insert(BN.TOURS, { name = "zoo", title = "Moo's Zoo: find your pet", page = "zoo", steps = {
+    { at = { "kinds" }, title = "The families", text = "Devilsaurs and worms come first. The golden ones are exotic: those take the last talent of the tree Beast Mastery." },
+    { at = { "list" }, title = "Its beasts", text = "Those that you can tame now come first, with a green level. A plus means elite, and blue is rare." },
+    { at = { "look" }, title = "A look that you like", text = "Only the white ones, for example. Next to it you can have only those of the zone that you're in." },
+    { at = { "go" }, title = "Lead me there", text = "Moophisto leads you from one of its places to the next, and tells you as soon as one is close." },
+  } })
+end
 
 -- in the tour: a module that's switched off has nothing to show
 for _, step in ipairs(BN.TOURS[1].steps) do

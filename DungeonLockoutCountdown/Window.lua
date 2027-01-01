@@ -195,7 +195,7 @@ end, speak = function(text) return BN.Tongue(text) end, busy = function()
   return UI.Asking() or UnitAffectingCombat("player")
 end, done = function() end })
 
-local GAMES = { floor = true, roulette = true, blackjack = true, slots = true, poker = true, shop = true, wardrobe = true, tab = true, riches = true }
+local GAMES = { floor = true, roulette = true, blackjack = true, craps = true, slots = true, poker = true, shop = true, wardrobe = true, tab = true, riches = true }
 
 SLASH_DUNGEONLOCKOUT1, SLASH_DUNGEONLOCKOUTPLAY1 = "/lockout", "/cowsino"
 

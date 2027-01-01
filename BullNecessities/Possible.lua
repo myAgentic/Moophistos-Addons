@@ -34,7 +34,8 @@ local function Is(id, name, dungeon)
   return one ~= nil and one.id == dungeon.id
 end
 
--- Every dungeon that can come up now: { { id, name, wanted }, ... }, sorted by name, and how many of them are the wanted one. nil when the game doesn't say.
+-- Every dungeon that can come up now: { { id, name, wanted }, ... }, sorted by name, how many of them are the wanted one, and whether the finder has that one at all. At 59 the random dungeon is one of Outland,
+-- and Stratholme is none of those, so "at all" means at any level. The fourth one: the server has answered. nil when the game doesn't say.
 function Possible.List(dungeon)
   if not (GetLFDChoiceOrder and GetLFDChoiceLockedState and GetLFGDungeonInfo) then
     return nil
@@ -57,11 +58,11 @@ function Possible.List(dungeon)
     local name, kind, low, high, _, _, _, from, of, _, difficulty = GetLFGDungeonInfo(max(id, 0))
     local fits = id > 0 and name and (kind == DUNGEON or kind == HEROIC) and ((group or 0) ~= 0 and of == group or (group or 0) == 0 and from == age and (difficulty or 0) == (hard or 0))
 
+    local mine = id > 0 and name and (kind == DUNGEON or kind == HEROIC) and dungeon and dungeon.id and Is(id, name, dungeon) or false
+
+    known = known or mine
+
     if fits then
-      local mine = dungeon and dungeon.id and Is(id, name, dungeon) or false
-
-      known = known or mine
-
       if answered and not locked[id] or not answered and level >= (low or 0) and level <= ((high or 0) > 0 and high or 80) then
         list[#list + 1], wanted = { id = id, name = name, wanted = mine }, wanted + (mine and 1 or 0)
       end
@@ -76,7 +77,23 @@ function Possible.List(dungeon)
     return a.name < b.name
   end)
 
-  return list, wanted, known
+  return list, wanted, known, answered
+end
+
+local nevers = setmetatable({}, { __mode = "k" }) -- a dungeon -> { when, never }
+
+-- Does the server say that this one can't come up at your level? Only when it's sure: the finder has the dungeon, and others can come up.
+function Possible.Never(dungeon)
+  local one = nevers[dungeon]
+
+  if not one or GetTime() - one[1] > 2 or one[3] ~= UnitLevel("player") then
+    local list, wanted, known, answered = Possible.List(dungeon)
+
+    one = { GetTime(), list and list[1] and known and answered and wanted == 0 or false, UnitLevel("player") }
+    nevers[dungeon] = one
+  end
+
+  return one[2]
 end
 
 -- what it says below the list, and whether that's bad news
@@ -86,7 +103,7 @@ function Possible.Words(list, wanted, known, dungeon)
 
     return tries == 1 and "It's the only one, so the first try is the right one." or format("One of these comes up at random, so about %d tries on average.", tries)
   elseif known then
-    return BN.Speak("%s can't come up at level %d.", BN.ShortName(dungeon), UnitLevel("player")) .. " " .. BN.Tongue(BN.NotInFinder(dungeon) or "Your level is too low or too high for it."), true
+    return BN.Speak("%s can't come up at level %d.", BN.ShortName(dungeon), UnitLevel("player")) .. " " .. BN.Tongue(BN.NotAtLevel(dungeon) or "Your level is too low or too high for it."), true
   end
 
   return "One of these comes up at random."

@@ -221,7 +221,8 @@ local ALSO = {}
 -- all: he's only dead when every one of these is
 for _, one in ipairs({ { "Skarvold & Dalronn", "Skarvald & Dalronn", "Skarvald the Constructor & Dalronn the Controller", all = { "Skarvald the Constructor", "Dalronn the Controller" } },
   { "Ramnstein", "Ramstein", "Ramstein the Gorger" }, { "Salram", "Salramm", "Salramm the Fleshcrafter" }, { "Ghaz'rilla", "Gahz'rilla" },
-  { "Blood Council", "Blood Prince Council" } }) do
+  { "Blood Council", "Blood Prince Council" },
+  { "The Four Horsemen", "Four Horsemen", all = { "Thane Korth'azz", "Lady Blaumeux", "Sir Zeliek", "Baron Rivendare" } } }) do
   for _, name in ipairs(one) do
     ALSO[BN.Plain(name)] = one
   end
@@ -399,7 +400,7 @@ local function Trail(next)
     local one = list[index]
     local px, py
 
-    if one and one[4] == level then
+    if one and BN.Halls.Along(one[4], level) then
       px, py = BN.Halls.OnMap(one[1], one[2], level)
     end
 
@@ -464,7 +465,7 @@ local function Way(x, y)
 
       goal = { name = boss.name, yards = far, floor = boss.floor, x = boss.x, y = boss.y }
 
-      -- only as far as it's on this floor. Where it leaves it there are stairs.
+      -- only as far as it's on this floor, or on one beside it. Where it leaves it there are stairs.
       for index, one in ipairs(way) do
         local px, py = Halls.OnMap(one[1], one[2], level)
 
@@ -472,7 +473,11 @@ local function Way(x, y)
           -- a floor that isn't measured yet: that takes a few steps
           goal.blind = true
           break
-        elseif one[4] ~= level and index > 2 and boss.floor ~= level and not (high and abs(one[3] - high) < SAME) then
+        elseif one.port then
+          -- the line ends where the teleporter stands
+          goal.port = true
+          break
+        elseif not Halls.Along(one[4], level) and index > 2 and boss.floor ~= level and not (high and abs(one[3] - high) < SAME) then
           goal.next = one[4]
           break
         end
@@ -739,11 +744,26 @@ local function Clear()
   return CLEAR + (1 - CLEAR) * BN.opt.overalpha / 100
 end
 
+-- where a boss is on the map that's shown, or nil when he's above or below it. A way goes on over the floors beside this one, so whoever it leads to is there, too.
+local function Spot(boss)
+  if boss.floor == level then
+    return boss.x, boss.y
+  elseif BN.Halls.State() == file and BN.Halls.Along(boss.floor, level) then
+    local north, west = BN.Halls.Place(boss)
+
+    if north then
+      return BN.Halls.OnMap(north, west, level)
+    end
+  end
+end
+
 local function Pins()
   local used = 0
 
   for _, boss in ipairs(Inside() and Bosses() or {}) do
-    if boss.floor == level then
+    local x, y = Spot(boss)
+
+    if x then
       used = used + 1
 
       local pin = pins[used]
@@ -777,7 +797,7 @@ local function Pins()
       UI.Show(pin.cross, gone)
       pin.name:SetText(gone and "" or boss.name)
       pin:ClearAllPoints()
-      pin:SetPoint("CENTER", board, "CENTER", Dots(boss.x, boss.y))
+      pin:SetPoint("CENTER", board, "CENTER", Dots(x, y))
       pin:SetAlpha(Clear())
       pin:Show()
     end
@@ -984,7 +1004,7 @@ end
 -- how: how it knows where you are
 local function Words(how)
   if goal and goal.name then
-    local more = goal.blind and BN.Tongue(", the way comes after a few steps") or goal.next and BN.Speak(", first to floor %d", max(1, goal.next)) or goal.guess and BN.Tongue(", straight ahead") or ""
+    local more = goal.blind and BN.Tongue(", the way comes after a few steps") or goal.port and BN.Tongue(", through the portal") or goal.next and BN.Speak(", first to floor %d", max(1, goal.next)) or goal.guess and BN.Tongue(", straight ahead") or ""
 
     words:SetText(format("%s: %s%s", goal.name, BN.Tongue(BN.Plural(BN.Round(goal.yards), "yard")), more))
   elseif goal then

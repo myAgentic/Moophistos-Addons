@@ -12,4 +12,5 @@
 	<Binding name="CLICK BullNecessitiesDust:LeftButton"></Binding>
 	<Binding name="CLICK BullNecessitiesMill:LeftButton"></Binding>
 	<Binding name="CLICK BullNecessitiesProspect:LeftButton"></Binding>
+	<Binding name="CLICK BullNecessitiesFish:LeftButton"></Binding>
 </Bindings>

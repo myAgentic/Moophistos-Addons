@@ -11,6 +11,8 @@ local LEFT, RIGHT = 318, 324            -- how wide the two boxes are
 local DOWN, HIGH = -76, 300             -- where they begin, and how high they are
 local ROWS, ROW = 10, 20
 local COLORS = { [0] = "|cffa8a2ae", [1] = "|cffffffff", [2] = "|cff3fe03f", [3] = "|cff4fa3ff", [4] = "|cffc27bff", [5] = "|cffff9a33", [6] = "|cffe6cc80", [7] = "|cffe6cc80" }
+-- one with a quality that isn't in here is white, instead of an error (a player's report, January 1, 2027)
+setmetatable(COLORS, { __index = function() return "|cffffffff" end })
 
 local page = { name = "belt", title = "Toolbelt", plain = "board, vendor, loot", moo = 6, hat = "HatBelt", tip =
   "The books from Ebonhold's shop in one place: call board, mailbox, banks, auctions, forge, affixes, vendor and auto loot. Each can have a window of its own." }

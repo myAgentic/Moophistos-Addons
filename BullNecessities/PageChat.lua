@@ -311,6 +311,14 @@ local function OnLink(talk, link, text, button)
     else
       BN.LinkTo.Open(sub(link, 7))
     end
+  elseif match(link, "^bnmap:") then
+    local box = IsShiftKeyDown() and BN.ChatFocus()
+
+    if box then
+      box:Insert(BN.Links.Plain(text))
+    else
+      BN.Coords.Open(sub(link, 7))
+    end
   elseif match(link, "^bnlater:") then
     BN.Later.Drop(match(link, "^bnlater:([^:]+):(%d+)"), tonumber(match(link, "(%d+)$")))
   elseif match(link, "^bnperson:") then
@@ -337,7 +345,57 @@ end
 -- the mouse is on a link: what it's about, without a click
 local TIPS = { item = "item", spell = "spell", echo = "spell", enchant = "enchant", talent = "talent", glyph = "glyph", achievement = "achievement", quest = "quest" }
 
+-- The game only says that the mouse has left a link when the link is still there. Once its line has moved on, or the talk has gone or lies under another window, that never comes, and the tooltip hung on the
+-- cursor for good (Moophisto, January 1, 2027). So it's looked after while it's open.
+local pointed                           -- { talk, x, y }: the link with its tooltip open, and where the mouse was when the lines under it moved
+
+local function Unpoint()
+  if pointed and GameTooltip:GetOwner() == pointed.talk then
+    GameTooltip:Hide()
+  end
+
+  pointed = nil
+end
+
+-- the lines of this talk have moved. While the mouse rests, the tooltip can still be read.
+local function Stirred(talk)
+  if pointed and pointed.talk == talk and not pointed.x then
+    pointed.x, pointed.y = GetCursorPosition()
+  end
+end
+
+-- whether another window lies between the mouse and the talk
+local function Covered(talk)
+  local focus = GetMouseFocus()
+
+  while focus and focus ~= talk do
+    if focus == UIParent or focus == WorldFrame then
+      return true
+    end
+
+    focus = focus.GetParent and focus:GetParent()
+  end
+
+  return false
+end
+
+local function Pointing()
+  if not pointed then
+    return
+  end
+
+  local talk, x, y = pointed.talk, GetCursorPosition()
+
+  if not GameTooltip:IsShown() or GameTooltip:GetOwner() ~= talk then
+    pointed = nil                       -- somebody else has it by now
+  elseif not talk:IsVisible() or not MouseIsOver(talk) or Covered(talk) or pointed.x and abs(x - pointed.x) + abs(y - pointed.y) > 2 then
+    Unpoint()
+  end
+end
+
 local function OnPoint(talk, link)
+  pointed = { talk = talk }
+
   local kind, rest = match(link, "^(%a+):(.+)$")
 
   if TIPS[kind] then
@@ -352,6 +410,18 @@ local function OnPoint(talk, link)
     GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
     BN.LinkTo.Tip(GameTooltip, rest)
     GameTooltip:Show()
+  elseif kind == "bnmap" then
+    GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
+    BN.Coords.Tip(GameTooltip, rest)
+    GameTooltip:Show()
+  elseif kind == "bnname" or kind == "player" then
+    local name = Chat.Name(match(rest, "^[^:]+") or "")
+
+    if name then
+      GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
+      BN.NameTip.Fill(GameTooltip, name)
+      GameTooltip:Show()
+    end
   elseif kind == "bnherd" then
     GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
     BN.BullTip(GameTooltip, rest)
@@ -933,13 +1003,19 @@ local function Refresh(view)
     view:Fit(view.wide, view.high)
   end
 
-  -- what a low window leaves out comes with the mouse
-  for _, one in ipairs(view.low and not view.thin and list or {}) do
-    if not one.fresh and (one.last or "") ~= "" then
-      one.hover = function(tooltip)
+  -- what a low window leaves out comes with the mouse, and for a player his levels
+  for _, one in ipairs(not view.thin and list or {}) do
+    local short = view.low and not one.fresh and (one.last or "") ~= ""
+
+    if short or not one.group then
+      local function Head(tooltip)
         local as = not one.group and BN.People.As(one.key) or ""
 
         tooltip:SetText(one.title, 1, 0.82, 0.4)
+
+        if not short then
+          return
+        end
 
         if as ~= "" then
           tooltip:AddLine(as, 0.56, 0.86, 0.6)
@@ -950,6 +1026,10 @@ local function Refresh(view)
         end
 
         tooltip:AddLine(Short(Links(one.last), 220), 0.9, 0.87, 0.82, 1)
+      end
+
+      one.hover = one.group and Head or function(tooltip)
+        BN.NameTip.Fill(tooltip, one.key, Head)
       end
     end
   end
@@ -1019,14 +1099,16 @@ local function Refresh(view)
     view.box.hint:SetText("")
   end
 
-  view.gone:SetText(current and not target and "You aren't in this group any more." or "")
+  local why = current == "#herd" and BN.HerdChat.Why()
+
+  view.gone:SetText(current and not target and (current == "#herd" and "You aren't in The Herd right now." or "You aren't in this group any more.") or "")
 
   if view.key ~= current or not view.filled then
     Fill(view)
   end
 
   BN.CopyFresh(view, current, current and #Chat.Lines(current) or 0)
-  view.none:SetText(not current and "Whispers show up here, one talk per player.\n\nType a name at the top left to write to somebody, or pick one of the tabs." or #Chat.Lines(current) == 0 and (group and
+  view.none:SetText(not current and "Whispers show up here, one talk per player.\n\nType a name at the top left to write to somebody, or pick one of the tabs." or #Chat.Lines(current) == 0 and (why or group and
     "Nothing said since you logged in." or "Nothing yet. Write the first line.") or "")
   UI.Show(view.down, not view.talk:AtBottom())
 end
@@ -1041,6 +1123,20 @@ local LOUD = { "YELL", "EMOTE", "RAID_WARNING" }
 local SHARED = { { "build", "My build", "What you play right now: Echoes, talents, affixes and gear. Whoever has this addon clicks on the link and sees all of it." }, { "macro", "One of my macros",
   "They see its whole text first, and add it with one click." }, { "window", "A window of this addon",
   "Pick a module, a tab or a setting. Whoever has this addon clicks on the link and is right there, and sees how to get there the next time." }, { "name", "Its name and version", "The same as typing #BN in any chat line: it becomes the name of this addon with the version that you have." }, { "paste", "A longer text", "Something with several lines that you've copied, from outside of the game, too." } }
+
+-- All of that, and before it the places, see Coords.lua. cursor: it opens there, with a head and a last line of its own.
+local function Shared(cursor)
+  local list = cursor and { { "", UI.GOLD .. BN.Tongue("Share something") .. "|r" } } or {}
+
+  for _, part in ipairs({ BN.Coords.Menu(), SHARED, cursor and { { "", "Cancel" } } or {} }) do
+    for _, one in ipairs(part) do
+      list[#list + 1] = one
+    end
+  end
+
+  return list
+end
+
 local LETTERS = 240                     -- so many fit into the game's line and through the server
 
 -- Is it one of the game's words for that? They're different in every language: SLASH_GUILD1, SLASH_GUILD2 and so on.
@@ -1695,7 +1791,12 @@ function BN.ChatView(frame, w, h, most, place, bar)
 
   talk:SetScript("OnHyperlinkClick", function(...) BN.Safe(OnLink, ...) end)
   talk:SetScript("OnHyperlinkEnter", function(...) BN.Safe(OnPoint, ...) end)
-  talk:SetScript("OnHyperlinkLeave", function() GameTooltip:Hide() end)
+  talk:SetScript("OnHyperlinkLeave", Unpoint)
+  talk:SetScript("OnHide", Unpoint)
+  hooksecurefunc(talk, "AddMessage", Stirred)
+  hooksecurefunc(talk, "Clear", Stirred)
+  hooksecurefunc(talk, "ScrollUp", Stirred)
+  hooksecurefunc(talk, "ScrollDown", Stirred)
   talk:SetScript("OnMouseWheel", function(self, turn)
     for _ = 1, 3 do
       if turn > 0 then
@@ -1716,12 +1817,18 @@ function BN.ChatView(frame, w, h, most, place, bar)
   UI.Art(view.down, "Down", 5, -5, 10, 10, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
   UI.Tip(view.down, "To the newest line")
   view.box = UI.Input(frame, 0, 0, 40, FULL, "", function(text) Typed(view, text) end, function() Send(view) end)
-  view.own = UI.Button(frame, "", 0, 0, 22, function(self) UI.Menu(self, SHARED, nil, 150) end, "quiet", 22)
+  view.own = UI.Button(frame, "", 0, 0, 22, function(self) UI.Menu(self, Shared(), nil, 150) end, "quiet", 22)
 
   function view.own.set(what)
+    if what == "" then
+      return
+    end
+
     view.box:SetFocus()
 
-    if what == "macro" then
+    if BN.Coords.Put(what) then
+      return
+    elseif what == "macro" then
       BN.Macros.Pick()
     elseif what == "paste" then
       BN.PasteChat(view)
@@ -1736,7 +1843,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
   end
 
   UI.Moo(view.own, 3, 2, -2, 18, "OVERLAY")
-  UI.Tip(view.own, "Share something", "Your build, one of your macros, or a window of this addon. It goes into the line as a short link, and whoever has this addon clicks on it.\n\nA text with several lines goes in from here, too.")
+  UI.Tip(view.own, "Share something", "Where you are, your build, one of your macros, or a window of this addon. It goes into the line as a short link, and whoever has this addon clicks on it.\n\nA text with several lines goes in from here, too.")
 
   view.faces = UI.Button(frame, "", 0, 0, 22, function(self) BN.Emojis.Pick(self, view.box) end, "quiet", 22)
   view.faces.art = UI.Art(view.faces, "Emojis", 2, -2, 18, 18, "OVERLAY")
@@ -1760,6 +1867,21 @@ function BN.ChatView(frame, w, h, most, place, bar)
     self:ClearFocus()
   end)
   view.box:SetHeight(22)
+  -- the same list at the cursor, with a right-click on the line that you're writing
+  view.spot = CreateFrame("Frame", nil, frame)
+  view.spot:SetWidth(1)
+  view.spot:SetHeight(1)
+  view.spot.set = view.own.set
+  view.box:SetScript("OnMouseUp", function(_, which)
+    if which == "RightButton" then
+      local x, y = GetCursorPosition()
+      local scale = view.spot:GetEffectiveScale()
+
+      view.spot:ClearAllPoints()
+      view.spot:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+      UI.Menu(view.spot, Shared(true), nil, 150)
+    end
+  end)
   view.box:SetScript("OnReceiveDrag", function(self)
     self:SetFocus()
     BN.Macros.Dropped()
@@ -2530,6 +2652,7 @@ local function Calm()
 end
 
 BN.Start(function()
+  BN.Every(0.1, Pointing)
   BN.Every(0.2, function()
     Stand()
     Calm()

@@ -15,7 +15,10 @@ local OLD = 3600                        -- so many seconds after you've left one
 local GAP, SLOW, QUICK = 10, 30, 18     -- seconds between two tries, and between two later ones, after so many quick ones
 local ANSWER, MORE = 4, 1               -- seconds for the server to say something, and after each word of it until there are no others
 local AFTER = 30                        -- so many seconds long everything else goes first: contracts that have to be given up, the way to the Spirit Healer
-local CALM = 1.2                        -- seconds after the door, so that those are there before this one
+local CALM = 0.5                        -- seconds after the door until the bar comes. They count as part of its time, so that the new one is there SOON seconds after you're out
+local SOON, USUAL = 1.5, 2               -- seconds until it happens, as long as "Seconds to say no" isn't more than it is for a new player
+local LEAST = 1                         -- seconds that the bar is there at least, for a No
+local SAY = 0.5                         -- seconds for the names of all that are new, before the group hears about it
 local LEFT = 8                          -- seconds for a No when the dungeon wasn't done
 local SILENT = 2                        -- so often it's tried when the server doesn't say a word
 local KNOWN = 10                        -- so many seconds after the door the game says the right name of where you are
@@ -24,7 +27,8 @@ local tried, again, silent = 0, 0, 0    -- how often it has tried, when the next
 local waiting                           -- until when the server may answer
 local fresh, refused = 0, {}            -- what it has said to this try: so many are new, and the names of the others -> why
 local problem                           -- the same in words
-local outside                           -- since when you've been outside
+local news                              -- the names of those that are new and that the party hasn't heard about yet
+local door = 0                          -- when the last loading screen was over
 local hand                              -- { at } when you've started it yourself
 local within                            -- the dungeon that you're in, for the moment when you leave it
 local since                             -- when you've come in there
@@ -162,6 +166,28 @@ local function Judge()
   end
 end
 
+-- How long the bar runs. Right after the door the time since then is taken off. When it had to wait for somebody it's all of it.
+local function Pause()
+  local passed = GetTime() - door
+  local full = BN.opt.pause > USUAL and BN.opt.pause or SOON
+
+  return passed < full and math.max(LEAST, full - passed) or full
+end
+
+-- The leader tells the group which ones are new, also when it was done in the menu on the portrait. The server names them one after another, so it's a moment later and one line for all. In English, because nobody
+-- knows what the others speak.
+local function Tell()
+  local names = table.concat(news, ", ")
+  local text = #news == 1 and format("%s has been reset.", names) or format("%d dungeons have been reset: %s.", #news, names)
+  local raid = GetNumRaidMembers() > 0
+
+  news = nil
+
+  if BN.opt.resettell and (raid and IsRaidLeader() or not raid and GetNumPartyMembers() > 0 and IsPartyLeader()) then
+    SendChatMessage(text:sub(1, 255), raid and "RAID" or "PARTY")
+  end
+end
+
 local function Stop()
   Done()
   BN.Say("They stay as they are. /bull instances resets them later, or \"Reset all instances\" in the menu on your portrait.")
@@ -213,11 +239,11 @@ local function Offer()
   if BN.HasSoon("reset") then
     BN.SoonText("reset", text, why)
     return
-  elseif BN.SoonNow() or GetTime() - (outside or 0) < CALM then
+  elseif BN.SoonNow() or GetTime() - door < CALM then
     return
   end
 
-  BN.Soon({ key = "reset", text = text, why = why, seconds = (tried > 0 or hand) and 0 or done.left and math.max(LEFT, BN.opt.pause) or BN.opt.pause, click = other and tried == 0 or nil, lazy = AFTER, can = Can, run = Run,
+  BN.Soon({ key = "reset", text = text, why = why, seconds = (tried > 0 or hand) and 0 or done.left and math.max(LEFT, BN.opt.pause) or Pause(), click = other and tried == 0 or nil, lazy = AFTER, can = Can, run = Run,
     stop = Stop })
 end
 
@@ -237,7 +263,6 @@ end
 local function Look()
   local inside, kind = IsInInstance()
 
-  outside = not inside and (outside or GetTime()) or nil
   since = inside and since or nil
 
   if not inside then
@@ -246,7 +271,10 @@ local function Look()
       BN.me.cleared, BN.Under(BN.me, "begun")[within] = { name = within, at = time(), left = true }, nil
     end
 
-    within = not UnitIsDeadOrGhost("player") and nil or within
+    if not UnitIsDeadOrGhost("player") then
+      within = nil
+    end
+
     Offer()
   elseif kind == "party" then
     Inside()
@@ -260,6 +288,13 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
   if name then
     BN.Under(BN.me, "begun")[name], mute[name], refused[name] = nil, nil, nil
     fresh = fresh + 1
+
+    if not news then
+      news = {}
+      BN.After(SAY, Tell)
+    end
+
+    news[#news + 1] = name
 
     -- more of them can follow. When it was somebody else who has done it, there's nothing left to do.
     if waiting then
@@ -284,9 +319,8 @@ end)
 
 -- right after the loading screen, because the door is only a step away
 BN.On("PLAYER_ENTERING_WORLD", function()
-  outside = nil
-  BN.After(0.5, Look)
-  BN.After(0.6 + CALM, Look)
+  door = GetTime()
+  BN.After(CALM, Look)
 end)
 
 BN.Start(function()

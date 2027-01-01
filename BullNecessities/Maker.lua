@@ -32,13 +32,16 @@ local CONDITIONS = {
 local NEVER = { fight = "nofight", enemy = "friend", alive = "dead", there = "nobody", stealth = "nostealth", channel = "nochannel", mounted = "nomount", inside = "outside", pet = "nopet", shift = "nokey", ctrl = "nokey",
   alt = "nokey", raid = "alone", group = "alone" }
 
--- who a skill goes to: { key, how it goes on after "on", the game's word for him, orelse = your target when there's nobody, short = the same with less room }
+-- who a skill goes to: { key, how it goes on after "on", the game's word for him, orelse = your target when there's nobody, short = the same with less room, ahead = a line above it takes the next enemy in front of you
+-- as your target when you have none (a player's wish, January 1, 2027) }
 Maker.WHO = {
   { "target", "your target" }, { "mouse", "whoever your mouse is over", "mouseover", short = "under your mouse" },
   { "mouseelse", "whoever your mouse is over, or else your target", "mouseover", orelse = true, short = "under your mouse, or target" }, { "focus", "your focus", "focus" },
   { "focuselse", "your focus, or else your target", "focus", orelse = true, short = "your focus, or target" }, { "me", "yourself", "player" }, { "theirs", "your target's target", "targettarget" },
-  { "pet", "your pet", "pet" },
+  { "pet", "your pet", "pet" }, { "ahead", "the next enemy in front of you, if you have none", ahead = true, short = "next enemy in front of you" },
 }
+
+local AHEAD = "/targetenemy [noexists][dead][help]"     -- a dead one and a friend are none
 
 -- what else can stand in a line: { key, what it does, the command, its picture, the conditions that it begins with }
 Maker.DEEDS = {
@@ -363,9 +366,16 @@ end
 
 -- the text of the macro. show: the game shows the picture and the tooltip of whatever comes next.
 function Maker.Write(recipe)
-  local lines, shows = {}, false
+  local lines, shows, ahead = {}, false, false
 
   for _, line in ipairs(Maker.Lines(recipe)) do
+    for _, clause in ipairs(ahead and {} or line) do
+      if not ahead and clause[1].kind ~= "deed" and clause[1].on == "ahead" then
+        ahead = true
+        lines[#lines + 1] = AHEAD
+      end
+    end
+
     lines[#lines + 1] = Line(recipe, line)
     shows = shows or line[1][1].kind ~= "deed"
   end
@@ -477,7 +487,7 @@ end
 local function Called(step)
   local who = Find(Maker.WHO, step.on or "target")
 
-  return who and who[3] and step.kind ~= "deed" and BN.Speak("%s on %s", Maker.Name(step), BN.Tongue(who[2])) or Maker.Name(step)
+  return who and (who[3] or who.ahead) and step.kind ~= "deed" and BN.Speak("%s on %s", Maker.Name(step), BN.Tongue(who[2])) or Maker.Name(step)
 end
 
 -- when the turns begin anew
@@ -653,8 +663,8 @@ local function Fill(step, groups)
     return false
   end
 
-  for _, one in ipairs(Maker.WHO) do
-    if one[3] == who and (one.orelse or false) == (who ~= nil and plain > 0) then
+  for _, one in ipairs(who and Maker.WHO or {}) do
+    if one[3] == who and (one.orelse or false) == (plain > 0) then
       step.on = one[1]
     end
   end
@@ -737,6 +747,7 @@ end
 
 function Maker.Read(body, name)
   local recipe = { name = name, steps = {}, reset = {} }
+  local ahead                           -- the line that takes the next enemy, until it's clear whose it is
 
   for line in string.gmatch((body or "") .. "\n", "([^\n]*)\n") do
     line = strtrim(line)
@@ -761,6 +772,7 @@ function Maker.Read(body, name)
       end
 
       recipe.steps[#recipe.steps + 1] = step
+      ahead = gsub(lower(line), "%s", "") == gsub(AHEAD, "%s", "") and #recipe.steps or nil
     elseif command == "/cast" or command == "/use" or command == "/castsequence" then
       for index, clause in ipairs({ strsplit(";", rest) }) do
         local groups, after = Opened(clause)
@@ -800,6 +812,13 @@ function Maker.Read(body, name)
             return nil, line
           end
 
+          -- right behind that line it's one piece with it
+          if ahead and not step.on and index == 1 and place == 1 then
+            table.remove(recipe.steps, ahead)
+            step.on = "ahead"
+          end
+
+          ahead = nil
           step.how = place > 1 and "next" or index > 1 and "else" or #recipe.steps > 0 and "also" or nil
           recipe.steps[#recipe.steps + 1] = step
         end

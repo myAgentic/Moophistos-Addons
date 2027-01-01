@@ -19,6 +19,7 @@ local CALM = 3                           -- without a clock in it every third lo
 local FLASH = 1.4                        -- so long a row lights up when something of it was counted
 local HERE = 28                          -- yards: then you're there
 local THING, THINGS = 24, 6              -- the buttons for what a quest wants you to use
+local POUCH = 15                         -- how much room the sign for a boss's loot takes at the right
 local DIM = 0.6                          -- how bright the cog is while the mouse is elsewhere
 local BELOW = 70                         -- so much of the screen stays free below it
 
@@ -134,14 +135,23 @@ end
 
 -- What stands below a row, next to how far it is: how often it can still be done, what it pays, and how long it takes
 
+-- a boss of a raid: has he still loot for you this week?
+local function Loot(row)
+  return row.looted and UI.GREY .. BN.Speak("looted %s", Quests.Until(row.again)) .. "|r" or row.raid and UI.GREEN .. BN.Tongue("not looted") .. "|r" or nil
+end
+
 local SPAN = { [0] = "%d/%d today", [1] = "%d/%d this week" }
 
--- also for the page
-function Bar.Below(row)
+-- also for the page. brief: in fewer letters, for when it doesn't fit
+function Bar.Below(row, brief)
   local words, one = {}, row.one
 
   if row.failed then
     return UI.EMBER .. BN.Tongue("Failed") .. "|r"
+  elseif row.boss and row.done then
+    return Loot(row)
+  elseif row.over then
+    return BN.Speak(row.one.cadence == 1 and "Had this week, new in %s" or "Had today, new in %s", Quests.Until(row.again))
   elseif row.done and row.one then
     return UI.GREEN .. BN.Tongue(BN.CanBoard() and "Done, a click turns it in" or "Done, back to a call board") .. "|r"
   elseif row.done then
@@ -154,12 +164,16 @@ function Bar.Below(row)
     words[1] = (row.adds or 0) > 0 and BN.Speak("+%d%% when it's done", min(BN.TOP_BONUS - row.bonus, row.adds)) or nil
   end
 
+  if row.boss then
+    words[1] = Loot(row)
+  end
+
   if row.til and row.need then
     words[#words + 1] = UI.EMBER .. BN.Clock(max(0, row.til - GetTime())) .. "|r"
   end
 
   if one then
-    words[#words + 1] = row.tally and BN.Speak(SPAN[one.cadence] or "%d/%d", one.done or 0, one.max) or nil
+    words[#words + 1] = row.tally and BN.Speak(not brief and SPAN[one.cadence] or "%d/%d", one.done or 0, row.tally) .. (row.again and " (" .. Quests.Until(row.again, brief) .. ")" or "") or nil
 
     if row.ashes > 0 then
       words[#words + 1] = ASH .. "+" .. BN.Short(row.ashes) .. "|r"
@@ -168,6 +182,10 @@ function Bar.Below(row)
     if (one.shards or 0) > 0 then
       words[#words + 1] = SHARD .. "+" .. BN.Short(one.shards) .. "|r"
     end
+  end
+
+  if row.bosses then
+    words[#words + 1] = BN.Speak("%d/%d looted", row.looted, row.bosses)
   end
 
   local time = row.id and row.part and Quests.Time(row.id, row.part)
@@ -222,7 +240,9 @@ local function Story(quest)
 end
 
 local function Hint(row)
-  if row.away then
+  if row.over then
+    return "Right-click: more."
+  elseif row.away then
     return "Click: Moo's Routes there."
   elseif row.done and row.one then
     return BN.CanBoard() and "Click: turn in everything that's done. Right-click: more." or "Click: Moophisto leads you to a call board. Right-click: more."
@@ -256,8 +276,9 @@ function Bar.Tip(tip, row, color)
       tip:AddLine(BN.Speak("The call board wants him: %s", row.quest.title), 1, 0.83, 0.45, 1)
     end
 
-    if row.looted then
-      tip:AddLine(BN.Tongue("You've had his loot this week."), 0.85, 0.8, 0.88, 1)
+    if row.looted or row.raid then
+      tip:AddLine(BN.Tongue(row.looted and "You've had his loot this week." or "You haven't had his loot this week."), 0.85, 0.8, 0.88, 1)
+      tip:AddDoubleLine(BN.Tongue("New in"), Quests.Until(row.again or Quests.Weekly()), 0.85, 0.8, 0.88, 1, 1, 1)
     end
   elseif row.none then
     tip:AddLine(BN.Tongue("A Spirit Healer has contracts for you. Each one that you finish makes the bonus of this life bigger, up to 400%, and an offering pays it out."), 1, 1, 1, 1)
@@ -304,6 +325,10 @@ function Bar.Tip(tip, row, color)
 
     if row.tally then
       tip:AddDoubleLine(BN.Tongue("How often it can still be done"), BN.Speak(SPAN[one.cadence] and row.left == 1 and "once more" or "%d more times", row.left), 0.85, 0.8, 0.88, 1, 1, 1)
+    end
+
+    if Quests.Again(one) then
+      tip:AddDoubleLine(BN.Tongue("It starts again in"), Quests.Until(Quests.Again(one)), 0.85, 0.8, 0.88, 1, 1, 1)
     end
 
     if (one.payPct or 100) < 100 then
@@ -443,6 +468,9 @@ local function NewRow(index)
   row.count = UI.Line(row, "GameFontHighlight", 0, -1, 60, "RIGHT")
   row.count:ClearAllPoints()
   row.count:SetPoint("TOPRIGHT", -EDGE, -1)
+  row.loot = UI.Flat(row, 51, 0, -1, 12, "ARTWORK")
+  row.loot:ClearAllPoints()
+  row.loot:SetPoint("TOPRIGHT", -EDGE, -2)
   row.arrow = UI.Art(row, "You", IN - 2, -LINE, 13, 13, "ARTWORK")
   row.far = UI.Line(row, "GameFontHighlightSmall", IN + 13, -LINE, 60)
   row.words = UI.Line(row, "GameFontHighlightSmall", IN, -LINE, 100)
@@ -504,13 +532,26 @@ local function Paint(row, one, section, wide)
     local far = Far(one)
 
     count = one.wanted and one.ashes > 0 and ASH .. "+" .. BN.Short(one.ashes) .. "|r" .. (far and "   " or "") or ""
-    count = count .. (far or count == "" and one.looted and UI.GREY .. BN.Tongue("looted") .. "|r" or "")
+    count = count .. (far or "")
   end
+
+  -- the pouch of a raid's boss: green as long as he has loot for you this week, and gray with the time until he has some again. Without a way to him there's room for the words.
+  if one.boss and (one.looted or one.raid) then
+    count = (one.looted or count == "") and (one.wanted and not one.done and one.ashes > 0 and ASH .. "+" .. BN.Short(one.ashes) .. "|r   " or "") .. Loot(one) or count
+  end
+
+  local pouch = one.boss and (one.looted or one.raid) and POUCH or 0
+
+  UI.Show(row.loot, pouch > 0)
+  row.loot:SetVertexColor(unpack(one.looted and { 0.5, 0.48, 0.53 } or { 0.45, 0.9, 0.45 }))
+  row.count:ClearAllPoints()
+  row.count:SetPoint("TOPRIGHT", -EDGE - pouch, -1)
 
   local text = one.done and FAINT or one.away and { 0.8, 0.76, 0.8 } or led and { 1, 0.86, 0.45 } or PALE
 
-  local broad = Fit(row.count, count, 90)
+  local broad = Fit(row.count, count, one.boss and 130 or 90)
 
+  broad = broad + pouch
   row.count:SetTextColor(color[1], color[2], color[3])
   row.title:SetWidth(right - IN - (broad > 0 and broad + 6 or 0))
   BN.Verbatim(row.title, one.title)
@@ -574,7 +615,12 @@ local function Paint(row, one, section, wide)
     row.words:SetWidth(0)
     BN.Verbatim(row.words, below)
 
-    -- when it's too long, the last thing is left out, so that nothing ends in the middle of a word
+    if one.again and not one.over and row.words:GetStringWidth() > right - x then
+      below = Bar.Below(one, true) or below
+      BN.Verbatim(row.words, below)
+    end
+
+    -- when it's still too long, the last thing is left out, so that nothing ends in the middle of a word
     while row.words:GetStringWidth() > right - x and string.find(below, "   ", 1, true) do
       below = string.match(below, "^(.*)   ")
       BN.Verbatim(row.words, below)
@@ -845,6 +891,8 @@ local function Keep()
 
   Bar.Seat()
   Things(true)
+  -- the corner to pull at belongs on the other side now
+  Bar.Draw()
 end
 
 local function Small(place, x, title, words, run, parent)
@@ -1021,8 +1069,8 @@ local function Items()
         list[#list + 1] = { row = row, section = section, high = High(row) }
       end
 
-      if section.foot then
-        list[#list + 1] = { foot = section.foot, high = FOOT + 4 }
+      for index, text in ipairs(section.feet or {}) do
+        list[#list + 1] = { foot = text, high = index == #section.feet and FOOT + 4 or FOOT - 1 }
       end
     end
   end

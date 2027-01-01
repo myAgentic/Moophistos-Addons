@@ -1,4 +1,4 @@
--- Roulette for the Cowsino: one zero, like in Europe, so the house only keeps one chip of 37. One puts chips on numbers, on colors or on a dozen, and Moophisto spins the wheel.
+-- Roulette for the Cowsino: one zero, like in Europe, so the house only keeps one chip of 37, but the green zero pays more than that. One puts chips on numbers, on colors or on a dozen, and Moophisto spins the wheel.
 -- All that's here are the rules. The wheel and the table are in ViewRoulette.lua.
 
 local _, BN = ...
@@ -23,6 +23,13 @@ function Roulette.Color(number)
   return number == 0 and "green" or red[number] and "red" or "black"
 end
 
+-- What the green zero brings back, the stake included: 51 is 50 to 1, and the other numbers pay 35 to 1. With 37 pockets everything above 37 brings more than it takes in the long run, and that's wanted here:
+-- it counts for the net winnings and for a contest like any other win. The page and its tips take the number from here.
+Roulette.GREEN = 51
+
+-- What the table pays, as a word: another one whenever anything in FIELDS pays something else, so that those who play at one table can tell whether they play by the same rules
+Roulette.RULES = "3"
+
 -- the fields of the table: how many times the stake one gets back, and whether a number belongs to it
 Roulette.FIELDS = {
   red = { 2, function(number) return red[number] end },
@@ -39,7 +46,7 @@ for index = 1, 3 do
 end
 
 for number = 0, 36 do
-  Roulette.FIELDS["n" .. number] = { 36, function(other) return other == number end }
+  Roulette.FIELDS["n" .. number] = { number == 0 and Roulette.GREEN or 36, function(other) return other == number end }
 end
 
 -- What's on the table. A field -> chips

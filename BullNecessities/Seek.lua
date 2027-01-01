@@ -139,6 +139,8 @@ local function Fixed()
     { moo = 30, extra = "objectives quests quest tracker log list watch todo contracts bosses" })
   Add(list, "page", "Disenchant with one key", "Each press does the next thing in your bags. The list says what goes, what stays, and why.", function() BN.Dusting.Open() end, "Open it",
     { icon = "Interface\\Icons\\INV_Enchant_Disenchant", extra = "dust shard shards enchanting chain macro key salvage" })
+  Add(list, "page", "Fight log", "Your own fights with your build in each of them, to copy into a spreadsheet or a program.", function() BN.OpenPage("meter", "log") end, "Open it",
+    { icon = "Interface\\Icons\\INV_Misc_Note_01", extra = "export logs theorycraft theory craft best build json csv table data simulate" })
   Add(list, "page", "Combat feed", "One line for each skill, dot and proc, with all that it has done in the last seconds, instead of a screen full of numbers.", function() BN.OpenPage("meter", "feed") end, "Open it",
     { icon = "Interface\\Icons\\Ability_MeleeDamage", extra = "damage list floating combat text scrolling numbers feed" })
   Add(list, "page", "Mounts and companions", "Your collections, with a picture of each mount and companion, where the missing ones come from, and one button for any of those that you like.", function()

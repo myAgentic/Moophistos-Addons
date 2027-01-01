@@ -84,7 +84,7 @@ end
 local function State()
   local build = BN.Build()
   local rows = Grades.Rows(build, extra)
-  local one, all = nil, Grades.Count(rows)
+  local one, all = nil, Grades.Count(rows, true)
 
   for _, row in ipairs(rows) do
     one = one or row.id == chosen and row
@@ -114,7 +114,9 @@ local function State()
   local now = { build = build, rows = rows, one = one, all = all, hunt = hunt, most = one and (one.kept and 0 or one.count) or all }
 
   stacks = hunt and stacks or max(1, min(chosen == "all" and (some or ALL) or BN.opt.drawmany, now.most))
-  now.list = Grades.Pick(one and { one } or rows, hunt and 1 or stacks)
+  -- an Echo that you've clicked is your own choice, and "All of them" leaves out what's protected
+  now.list = Grades.Pick(one and { one } or rows, hunt and 1 or stacks, one and true or false)
+  now.spared = one and 0 or Grades.Count(rows) - all
   now.first = now.list[1]
   now.steps = one and Grades.Goal(one, true) - one.quality or 2
   now.top = top and now.steps > 1
@@ -243,13 +245,13 @@ end
 -- why there's no draw right now, or nil
 local function NoDraw(now)
   if not now.first then
-    return now.one and "It's locked for your next life, and the server doesn't change those." or "There's nothing left that could be better."
+    return now.one and "It's locked for your next life, and the server doesn't change those." or now.spared > 0 and "You protect all of these. Click one yourself when it shall go anyway." or "There's nothing left that could be better."
   elseif not now.build then
     return "Follow a build first. It decides what's taken when no better one comes."
   elseif Swap.On() or Grades.On() then
     return "Something else is still going on with your orbs."
   elseif BN.Rival("echoes") then
-    return "Another addon takes Echoes by itself. Switch that off first, or both of us use up your orbs."
+    return BN.RivalWhy()
   elseif Echoes.Choice() then
     return "First make the choice that's on the table."
   elseif Swap.Left() < 1 then
@@ -284,15 +286,24 @@ local function AskDraw()
   local sure = now.sum and (now.sum > limit and BN.Speak("The certain upgrade costs %s orbs. That's %s more, but nothing can be lost.", N(now.sum), N(now.sum - limit)) or
     BN.Speak("The certain upgrade costs %s orbs, so it isn't dearer than this draw can get. Nothing can be lost there.", N(now.sum)))
 
-  UI.Ask({ "draw", many == 1 and "Draw for a better one?" or format("Draw for %d better ones?", many) }, (many == 1 and BN.Speak("One %s stack of %s goes away now. Then each orb draws three new Echoes, until a better one of it comes or %s orbs are spent.",
+  local function Words()
+    local now = State()
+    local one, many = now.first, #now.list
+
+    return one and (many == 1 and BN.Speak("One %s stack of %s goes away now. Then each orb draws three new Echoes, until a better one of it comes or %s orbs are spent.",
     Quality(one.quality), one.name, N(limit)) or BN.Speak("They go one after the other, never two at once: %s. Each orb draws three new Echoes, until a better one comes. That's %s orbs at most, for all of them together.", Names(now.list), N(limit))) ..
     (now.build and " " .. BN.Tongue("When a better one of another Echo of your build comes by, I take that, too, and its poorest stack goes for the same orb.") or "") .. "\n\n" .. UI.EMBER .. (many == 1 and BN.Tongue("The risk: if no better one comes, you've lost this Echo for good. You get the best of the last three for it.") or
     BN.Tongue("The risk: when the orbs run out, the one that it's drawing for is lost for good. You get the best of the last three for it.")) .. "|r" .. (luck and " " .. BN.Speak("The chance that it works is %s.", luck) or "") ..
-    (sure and "\n\n" .. sure or "") .. Young() .. Swap.Pace(), "Yes, draw for it", function()
-      if Swap.Hunt(now.list, limit, BN.opt.drawany) and UnitAffectingCombat("player") then
+    (sure and "\n\n" .. sure or "") .. Young() .. Swap.Pace() or ""
+  end
+
+  BN.Guard.Ask({ "draw", many == 1 and "Draw for a better one?" or format("Draw for %d better ones?", many) }, Words, function() return State().list end, "Yes, draw for it", function()
+      local now = State()
+
+      if Swap.Hunt(now.list, limit, BN.opt.drawany, nil, now.spared) and UnitAffectingCombat("player") then
         Fight()
       end
-    end, "No, keep it", true)
+    end, "No, keep it", true, nil, BN.Guard.Endless(limit), many > 1, now.one and true or false)
 end
 
 -- list: the stacks that go up, no more than the orbs pay for. cost: what that is. other, third: see UI.Ask.
@@ -361,8 +372,9 @@ end
 
 local function Build()
   window = UI.Popup("BullNecessitiesGrades", WIDE, HIGH)
-  UI.Line(window, "GameFontNormalLarge", 20, -16, 300):SetText("Upgrade Echoes")
-  part.orbs = UI.Line(window, "GameFontHighlight", WIDE - 276, -19, 200, "RIGHT")
+  UI.Line(window, "GameFontNormalLarge", 20, -16, 140):SetText("Upgrade Echoes")
+  part.orbs = UI.Line(window, "GameFontHighlight", WIDE - 246, -19, 174, "RIGHT")
+  part.stay = BN.Guard.Stay(window, 160, -19, 96)
 
   local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
 
@@ -499,14 +511,14 @@ local function Items(now)
 
   if #now.rows > 1 then
     list[1] = { id = "all", words = UI.GOLD .. BN.Tongue("All of them, the lowest first") .. "|r", have = BN.Tongue(BN.Plural(now.all, "stack")), price = "", tipTitle = "All of them, the lowest first", tip =
-      "White ones first, in the order of your build, then the green ones. They go one after the other, and it ends when the orbs run out." }
+      "White ones first, in the order of your build, then the green ones. They go one after the other, and it ends when the orbs run out. What's on your lasso or marked with Keep is left out." }
   end
 
   for _, row in ipairs(now.rows) do
     local cost, better = Echoes.Price(row.quality + 1), row.echo.ids[row.quality + 1]
 
     list[#list + 1] = { id = row.id, spell = row.id, echoid = row.id, quality = row.quality, icon = row.icon, kept = row.kept, words = Echoes.Color(row.name, row.quality) .. (row.place > 0 and "" or UI.GREY .. "  " ..
-      BN.Tongue("not in your build") .. "|r"), have = Echoes.Color(row.count .. " " .. BN.Tongue(BN.QUALITY[row.quality]), row.quality), price = UI.GREY .. (row.kept and BN.Tongue("locked for your next life") or
+      BN.Tongue("not in your build") .. "|r") .. (row.safe and UI.GOLD .. "  " .. BN.Tongue(row.safe) .. "|r" or ""), have = Echoes.Color(row.count .. " " .. BN.Tongue(BN.QUALITY[row.quality]), row.quality), price = UI.GREY .. (row.kept and BN.Tongue("locked for your next life") or
       cost and BN.Speak("%d orbs each", cost) or "") .. "|r", tip = better and Quality(row.quality + 1) .. ": " .. (BN.SpellText(better) or "") or nil }
   end
 
@@ -546,10 +558,9 @@ local function Refresh()
   local one, first, many = now.one, now.first, #now.list
   local items = Items(now)
   local draw, sure = part.draw, part.sure
-  local stay = Echoes.Orbs() - Swap.Left()
 
   part.now = now
-  part.orbs:SetText(Echoes.OrbWords() .. (stay > 0 and UI.GREY .. ", " .. BN.Speak("%d kept back", stay) .. "|r" or ""))
+  part.orbs:SetText(BN.Guard.Words())
   part.about:SetText(now.build and BN.Speak("What you have for %s in a lower quality. Pick one, then a way.", now.build.name) or "Follow a build, and what you have of it in a lower quality is here.")
   part.list.selected = nil
 

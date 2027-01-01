@@ -244,7 +244,7 @@ Today.GOALS = {
       "%d that your build needs aren't learned yet. Moo's Farm says where each one drops.", tomes), button = { "Where they drop", Page("farm", tomes > 0 and "tomebuild" or nil) } } }
   end },
   { "job", "Professions", "Trade_BlackSmithing", "Each contract for something that you craft also pays an Artisan Soul.", status = function() return BN.Speak("%s so far", BN.Tongue(BN.Plural(BN.Purse.Amount("artisan") or 0, "Artisan Soul", "Artisan Souls"))) end, ways = function()
-    return { { key = "quests", title = "Contracts for crafted things", words = "The call board asks for something new every day. Make it or buy it, and bring it to a board.", button = { "What they want", Panel("quests") } }, { key = "crafts",
+    return { { key = "path", title = "From 1 to 450, step by step", words = "Any profession, one thing at a time: which trainer, what to get and where, and how many to make.", button = { "Show me", Page("path") } }, { key = "quests", title = "Contracts for crafted things", words = "The call board asks for something new every day. Make it or buy it, and bring it to a board.", button = { "What they want", Panel("quests") } }, { key = "crafts",
       title = "What you can make", words = "All recipes of all your professions, one queue, and what's on cooldown on any of your characters.", button = { "Professions", Page("crafts") } }, { key = "nodes", title = "Herbs, ore and pools",
       words = "What's around you, and when the next one is due.", button = { "Show me", Page("nodes") } } }
   end },
@@ -255,7 +255,7 @@ Today.GOALS = {
 
     list[#list + 1] = { key = "mounts", title = "Mounts and companions", words = BN.Speak("You have %d of %d mounts. The list says where the others come from.", mounts, all), button = { "Moo's Stable", Page("stable", "mounts") } }
     list[#list + 1] = { key = "looks", title = "Moomog", words = "Try on whole sets, and look like you want.", button = { "Moomog", Page("moomog") } }
-    list[#list + 1] = BN.Switch.On("casino") and { key = "casino", title = "The Cowsino", words = "Roulette, blackjack, slots and poker for free cowpies, never for gold.", button = { "Moo in", Page("casino") } } or nil
+    list[#list + 1] = BN.Switch.On("casino") and { key = "casino", title = "The Cowsino", words = "Roulette, blackjack, craps, slots and poker for free cowpies, never for gold.", button = { "Moo in", Page("casino") } } or nil
 
     return list
   end },
@@ -364,8 +364,8 @@ end
 function Today.PinIt(goal)
   BN.me.pinned = goal and goal[1] or nil
 
-  if goal and not BN.opt.strip then
-    BN.opt.strip = true                 -- that's where it shows
+  if goal then
+    BN.ShowPointer()                    -- that's where it shows
   end
 
   BN.Changed()

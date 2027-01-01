@@ -403,8 +403,8 @@ function Chat.List(words)
   end
 
   for _, one in ipairs(all) do
-    -- what your group has said can still be read when it's gone
-    if Here(one[1]) or rooms[one[1]] and rooms[one[1]].lines[1] and (one[1] == "#party" or one[1] == "#raid" or one[1] == "#battle") then
+    -- what your group has said can still be read when it's gone, and The Herd has its tab as long as you want to be in there, also while you aren't
+    if Here(one[1]) or one[1] == "#herd" and BN.HerdChat.Wanted() or rooms[one[1]] and rooms[one[1]].lines[1] and (one[1] == "#party" or one[1] == "#raid" or one[1] == "#battle") then
       local room = Room(one[1])
       local last = room.lines[#room.lines]
       local has = words == "" or find(lower(one[2]), words, 1, true) ~= nil
@@ -637,7 +637,7 @@ local function Way(key)
   elseif key == "#world" then
     return Chat.World() or false, "You aren't in the world chat."
   elseif key == "#herd" then
-    return BN.HerdChat.Number() or false, "You aren't in The Herd right now."
+    return BN.HerdChat.Number() or false, BN.HerdChat.Why() or "You aren't in The Herd right now."
   elseif one and one[3] == "CHANNEL" then
     return Chat.Number(key) or false, "You aren't in this channel any more."
   elseif not Chat.Writes(key) then
