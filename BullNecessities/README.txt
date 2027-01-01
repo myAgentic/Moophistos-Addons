@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.6.5 Beta
+Bull Necessities by Moophisto 1.6.6 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -43,6 +43,13 @@ Macro Maker    macros without typing: drag your skills in, say how they go toget
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.6.6 BETA
+
+- There's a new file in this one: close the game before you put it in. /reload isn't enough.
+- The world map should stay on the zone that you've picked now. For some players it jumped back to the zone they were in, so they couldn't
+  look at other zones or use the waystones there. Does it still do that? Then tell Moophisto which other addons you have.
 
 
 NEW IN 1.6.5 BETA
