@@ -41,7 +41,7 @@ local TABS = {
 
 -- what one can type for a page, when that opens it and does nothing else
 local TYPED = { ash = "ash", echoes = "mine", goals = "goals", stable = "stable", settings = "settings", mooui = "ui", friends = "friends", anvil = "anvil", web = "web", tomes = "tomes", belt = "belt",
-  casino = "casino", raids = "raids", siege = "siege", medals = "medals", moomog = "moomog", nodes = "nodes", maker = "maker", school = "school", farm = "farm", tree = "tree", chat = "chat" }
+  casino = "casino", raids = "raids", siege = "siege", medals = "medals", moomog = "moomog", nodes = "nodes", maker = "maker", school = "school", farm = "farm", herdbook = "book", tree = "tree", chat = "chat" }
 
 -- the pages without a tab in the bar of modules, besides those that the three dots at its end have (BN.MOREWINDOWS)
 local INSIDE = { siege = "raids", ash = "tree" }

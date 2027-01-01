@@ -8046,4 +8046,112 @@ Get off when you use a skill?	Descendre quand tu utilises une compétence ?	Abst
 The game doesn't do a skill while you're in the air on a mount. Shall a skill take you off it from now on, all by itself? You fall from where you are then, so stay close to the ground with it. Moo's Stable has a tick for that, too.	Le jeu ne lance pas de compétence tant que tu es en vol sur une monture. Une compétence doit-elle désormais t'en faire descendre toute seule ? Tu tombes alors de là où tu es, donc reste près du sol. Moo's Stable a aussi une case pour ça.	Das Spiel führt keine Fähigkeit aus, solange du auf einem Reittier in der Luft bist. Soll dich eine Fähigkeit ab jetzt von selbst herunterholen? Du fällst dann von da, wo du bist, also bleib damit nah am Boden. Moo's Stable hat dafür auch ein Häkchen.	El juego no lanza ninguna habilidad mientras estás en el aire sobre una montura. ¿Quieres que a partir de ahora una habilidad te baje por sí sola? Entonces caes desde donde estés, así que quédate cerca del suelo. Moo's Stable también tiene una casilla para eso.
 Yes, in the air, too	Oui, en vol aussi	Ja, auch in der Luft	Sí, también en el aire
 Only on the ground	Seulement au sol	Nur am Boden	Solo en el suelo
+Torment X and up	Torment X et plus	Torment X und höher	Torment X y más
+Two-handed axe	Hache à deux mains	Zweihandaxt	Hacha de dos manos
+Two-handed mace	Masse à deux mains	Zweihandstreitkolben	Maza de dos manos
+Two-handed sword	Épée à deux mains	Zweihandschwert	Espada de dos manos
+Fist weapon	Arme de pugilat	Faustwaffe	Arma de puño
+Fishing pole	Canne à pêche	Angelrute	Caña de pescar
+Quest item	Objet de quête	Questgegenstand	Objeto de misión
+Bow	Arc	Bogen	Arco
+Gun	Arme à feu	Schusswaffe	Arma de fuego
+Mace	Masse	Streitkolben	Maza
+Polearm	Arme d'hast	Stangenwaffe	Arma de asta
+Staff	Bâton	Stab	Bastón
+Dagger	Dague	Dolch	Daga
+Thrown	Arme de jet	Wurfwaffe	Arma arrojadiza
+Crossbow	Arbalète	Armbrust	Ballesta
+Wand	Baguette	Zauberstab	Varita
+Shield	Bouclier	Schild	Escudo
+Libram	Libram	Buchband	Tratado
+Idol	Idole	Götze	Ídolo
+Totem	Totem	Totem	Tótem
+Sigil	Cachet	Siegel	Sigilo
+Consumable	Consommable	Verbrauchbares	Consumible
+Bag	Sac	Tasche	Bolsa
+Gem	Gemme	Edelstein	Gema
+Reagent	Composant	Reagenz	Componente
+Material	Matériau	Material	Material
+Recipe	Recette	Rezept	Receta
+Quiver	Carquois	Köcher	Carcaj
+Key	Clé	Schlüssel	Llave
+Weapon	Arme	Waffe	Arma
+Items	Objets	Gegenstände	Objetos
+Zones	Zones	Zonen	Zonas
+Creature	Créature	Kreatur	Criatura
+Materials	Matériaux	Materialien	Materiales
+Beast	Bête	Wildtier	Bestia
+Demon	Démon	Dämon	Demonio
+Elemental	Élémentaire	Elementar	Elemental
+Giant	Géant	Riese	Gigante
+Humanoid	Humanoïde	Humanoid	Humanoide
+Critter	Bestiole	Kleintier	Alimaña
+Mechanical	Mécanique	Mechanisch	Mecánico
+Eastern Kingdoms	Royaumes de l'est	Östliche Königreiche	Reinos del Este
+Waystones	Waystones	Waystones	Waystones
+yours	à toi	deine	tuya
+elite	élite	Elite	élite
+Rare creature	Créature rare	Seltene Kreatur	Criatura rara
+Rare creatures	Créatures rares	Seltene Kreaturen	Criaturas raras
+Forward	En avant	Vorwärts	Adelante
+List	Liste	Liste	Lista
+Map	Carte	Karte	Mapa
+In Moo's Farm	Dans Moo's Farm	In Moo's Farm zeigen	En Moo's Farm
+Book	Livre	Buch	Libro
+Herbs, ore and more	Herbes, minerais et plus	Kräuter, Erz und mehr	Hierbas, menas y más
+Every class	Toutes les classes	Jede Klasse	Todas las clases
+%d classes	%d classes	%d Klassen	%d clases
+From release %d of the realm on.	À partir de la version %d du royaume.	Ab Version %d des Realms.	A partir de la versión %d del reino.
+On another Torment	Sur un autre Torment	Auf einem anderen Torment	En otro Torment
+Not on this Torment, but on another one	Pas sur ce Torment, mais sur un autre	Nicht auf diesem Torment, aber auf einem anderen	No en este Torment, pero sí en otro
+up to %d of them	jusqu'à %d	bis zu %d davon	hasta %d
+from level %d on	à partir du niveau %d	ab Stufe %d	a partir del nivel %d
+Its qualities	Ses qualités	Seine Qualitäten	Sus calidades
+Nobody has written down where this one drops.	Personne n'a noté où on l'obtient.	Niemand hat aufgeschrieben, wo man es bekommt.	Nadie ha anotado dónde se consigue.
+Its ranks	Ses rangs	Seine Ränge	Sus rangos
+Who drops it, on %s	Qui le donne, sur %s	Wer es hat, auf %s	Quién lo suelta, en %s
+No boss in Ebonhold's journal has it.	Aucun boss du journal d'Ebonhold ne l'a.	Kein Boss in Ebonholds Journal hat es.	Ningún jefe del diario de Ebonhold lo tiene.
+The Echo that it teaches	L'Écho qu'il apprend	Das Echo, das es lehrt	El Eco que enseña
+Out in the world	Dans le monde	Draußen in der Welt	En el mundo
+On a Torment there are stronger ones of it, too.	Sur un Torment, il en existe aussi de plus puissants.	Auf einem Torment gibt es auch stärkere davon.	En un Torment también los hay más fuertes.
+What it drops, on %s	Ce qu'il donne, sur %s	Was er hat, auf %s	Lo que suelta, en %s
+Nothing is written down for it on this Torment.	Rien n'est noté pour lui sur ce Torment.	Für diesen Torment ist nichts aufgeschrieben.	No hay nada anotado para este Torment.
+Where its door is	Où se trouve l'entrée	Wo der Eingang ist	Dónde está la entrada
+not found yet	pas encore trouvée	noch nicht gefunden	aún no encontrada
+A click teleports you there.	Un clic t'y téléporte.	Ein Klick teleportiert dich dorthin.	Un clic te teletransporta allí.
+A click leads you there.	Un clic t'y guide.	Ein Klick führt dich dorthin.	Un clic te guía hasta allí.
+On the map: doors of dungeons and raids, and where rare creatures can be.	Sur la carte : les entrées des donjons et des raids, et où peuvent être les créatures rares.	Auf der Karte: die Eingänge der Dungeons und Schlachtzüge, und wo seltene Kreaturen sein können.	En el mapa: las entradas de mazmorras y bandas, y dónde puede haber criaturas raras.
+Where it lives	Où elle vit	Wo sie lebt	Dónde vive
+What people farm it for	Pourquoi on la farme	Wofür man sie farmt	Para qué se farmea
+level %s	niveau %s	Stufe %s	nivel %s
+It can be at any of these places, one at a time.	Elle peut être à n'importe lequel de ces endroits, un seul à la fois.	Sie kann an jedem dieser Orte sein, immer nur an einem.	Puede estar en cualquiera de estos sitios, en uno a la vez.
+%d of them in the world.	%d dans le monde.	%d davon in der Welt.	%d en el mundo.
+The best rounds	Les meilleures tournées	Die besten Runden	Las mejores rondas
+The best places	Les meilleurs endroits	Die besten Orte	Los mejores sitios
+Ebonhold's database	la base d'Ebonhold	Ebonholds Datenbank	La base de datos de Ebonhold
+Look anything up: Echoes, affixes, items, bosses and their loot, dungeons, zones, creatures, herbs and ore. Each has a page, the pages lead to each other, and Moophisto leads you to the place.	Cherche tout ce que tu veux : Échos, affixes, objets, boss et leur butin, donjons, zones, créatures, herbes et minerais. Chacun a sa page, les pages mènent les unes aux autres, et Moophisto te guide sur place.	Schlag alles nach: Echos, Affixe, Gegenstände, Bosse und ihre Beute, Dungeons, Zonen, Kreaturen, Kräuter und Erz. Alles hat eine Seite, die Seiten führen zueinander, und Moophisto führt dich an den Ort.	Busca lo que quieras: Ecos, afijos, objetos, jefes y su botín, mazmorras, zonas, criaturas, hierbas y menas. Cada cosa tiene su página, unas llevan a otras, y Moophisto te guía hasta el sitio.
+What do you look for?	Que cherches-tu ?	Was suchst du?	¿Qué buscas?
+What you look for	Ce que tu cherches	Was du suchst	Lo que buscas
+One kind of things, or everything at once.	Une seule sorte de choses, ou tout à la fois.	Eine Art von Dingen, oder alles auf einmal.	Un solo tipo de cosas, o todo a la vez.
+Only some of them	Seulement certains	Nur manche davon	Solo algunos
+For a class, a continent, a kind of item or of creature.	Pour une classe, un continent, une sorte d'objet ou de créature.	Für eine Klasse, einen Kontinent, eine Art von Gegenstand oder Kreatur.	Para una clase, un continente, un tipo de objeto o de criatura.
+Nothing there.	Rien par là.	Da ist nichts.	Ahí no hay nada.
+On which Torment	Sur quel Torment	Auf welchem Torment	En qué Torment
+What drops and how often is different on each Torment. It begins with yours.	Ce qui tombe, et à quelle fréquence, change sur chaque Torment. Ça commence par le tien.	Was es gibt und wie oft, ist auf jedem Torment anders. Es beginnt mit deinem.	Lo que cae y con qué frecuencia cambia en cada Torment. Empieza con el tuyo.
+The zones that have it, the best one first.	Les zones qui l'ont, la meilleure d'abord.	Die Zonen, die es haben, die beste zuerst.	Las zonas que lo tienen, la mejor primero.
+The map shows where it is, and the list what's in there.	La carte montre où c'est, et la liste ce qu'il y a dedans.	Die Karte zeigt, wo es ist, und die Liste, was es dort gibt.	El mapa muestra dónde está, y la lista lo que hay dentro.
+Moophisto shows you the way.	Moophisto te montre le chemin.	Moophisto zeigt dir den Weg.	Moophisto te muestra el camino.
+All of its places with the way there, one after the other, and how many you have.	Tous ses endroits avec le chemin, l'un après l'autre, et combien tu en as.	Alle Orte mit dem Weg dorthin, einer nach dem anderen, und wie viele du hast.	Todos sus sitios con el camino, uno tras otro, y cuántos tienes.
+Type a name at the left, or pick one of the kinds. What you find here leads from one page to the next: from a boss to what it drops, from an item to everybody who has it, from a zone to who lives there.	Écris un nom à gauche, ou choisis une des sortes. Ce que tu trouves ici mène d'une page à l'autre : d'un boss à son butin, d'un objet à tous ceux qui l'ont, d'une zone à ceux qui y vivent.	Schreib links einen Namen, oder wähl eine der Arten. Was du hier findest, führt von einer Seite zur nächsten: von einem Boss zu seiner Beute, von einem Gegenstand zu allen, die ihn haben, von einer Zone zu denen, die dort leben.	Escribe un nombre a la izquierda o elige uno de los tipos. Lo que encuentras aquí lleva de una página a otra: de un jefe a su botín, de un objeto a todos los que lo tienen, de una zona a quienes viven en ella.
+Nobody lives here, or you're in a dungeon.	Personne ne vit ici, ou tu es dans un donjon.	Hier lebt niemand, oder du bist in einem Dungeon.	Aquí no vive nadie, o estás en una mazmorra.
+The first %d of %s	Les %d premiers sur %s	Die ersten %d von %s	Los primeros %d de %s
+Moo's Herdbook: looks up Echoes, affixes, items, bosses, zones and creatures. /bull book onyxia looks for her	Moo's Herdbook : cherche Échos, affixes, objets, boss, zones et créatures. /bull book onyxia la cherche	Moo's Herdbook: schlägt Echos, Affixe, Gegenstände, Bosse, Zonen und Kreaturen nach. /bull book onyxia sucht nach ihr	Moo's Herdbook: busca Ecos, afijos, objetos, jefes, zonas y criaturas. /bull book onyxia la busca
+Ebonhold's database in the game: look up Echoes, items, bosses, zones and creatures, and click from one to the next.	La base de données d'Ebonhold dans le jeu : cherche Échos, objets, boss, zones et créatures, et clique de l'un à l'autre.	Ebonholds Datenbank im Spiel: Schlag Echos, Gegenstände, Bosse, Zonen und Kreaturen nach und klick dich von einem zum nächsten.	La base de datos de Ebonhold en el juego: busca Ecos, objetos, jefes, zonas y criaturas, y pasa de uno a otro con un clic.
+Moo's Herdbook: look anything up	Moo's Herdbook : tout chercher	Moo's Herdbook: alles nachschlagen	Moo's Herdbook: búscalo todo
+A part of the name is enough, and several words in any order. Affixes are found by what they do, too. Enter opens the first one.	Une partie du nom suffit, et plusieurs mots dans n'importe quel ordre. Les affixes se trouvent aussi par leur effet. Entrée ouvre le premier.	Ein Teil des Namens genügt, und mehrere Wörter in beliebiger Reihenfolge. Affixe findet man auch über das, was sie tun. Enter öffnet den ersten Treffer.	Basta una parte del nombre, y varias palabras en cualquier orden. Los afijos también se encuentran por lo que hacen. Intro abre el primero.
+Pick Echoes, items, creatures or another kind, and next to it only a class, a continent or a sort of them.	Choisis Échos, objets, créatures ou une autre sorte, et à côté seulement une classe, un continent ou un type.	Wähl Echos, Gegenstände, Kreaturen oder eine andere Art, und daneben nur eine Klasse, einen Kontinent oder eine Sorte davon.	Elige Ecos, objetos, criaturas u otro tipo, y al lado solo una clase, un continente o una variedad.
+What it has found	Ce qui a été trouvé	Was gefunden wurde	Lo que ha encontrado
+A click opens it at the right. With the mouse on an item or an Echo you see the game's own tooltip, and Shift-click links it in the chat.	Un clic l'ouvre à droite. Avec la souris sur un objet ou un Écho, tu vois l'infobulle du jeu, et Maj-clic le met en lien dans le chat.	Ein Klick öffnet es rechts. Mit der Maus auf einem Gegenstand oder Echo siehst du den Tooltip des Spiels, und Umschalt-Klick verlinkt es im Chat.	Un clic lo abre a la derecha. Con el ratón sobre un objeto o un Eco ves la descripción del juego, y Mayús-clic lo enlaza en el chat.
+Its page	Sa page	Seine Seite	Su página
+Everything with a picture in here has a page of its own, so click on it. The two arrows go back and forth, and some pages have a map and a button that leads you there.	Tout ce qui a une image ici a sa propre page, alors clique dessus. Les deux flèches vont en arrière et en avant, et certaines pages ont une carte et un bouton qui te guide sur place.	Alles mit einem Bild hat eine eigene Seite, also klick darauf. Die zwei Pfeile gehen vor und zurück, und manche Seiten haben eine Karte und einen Knopf, der dich hinführt.	Todo lo que tiene una imagen aquí tiene su propia página, así que haz clic. Las dos flechas van atrás y adelante, y algunas páginas tienen un mapa y un botón que te guía hasta allí.
 ]]

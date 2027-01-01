@@ -98,6 +98,7 @@ BN.TOURS = {
     { page = "tree", at = { "page" }, title = "Skill tree", text = "It remembers the order in which you build your skill tree. After a prestige one click buys it back." },
     { page = "belt", at = { "tools" }, title = "Toolbelt", text = "What you own from Ebonhold's shop, all in one place: call board, mailbox, auction house, banks, vendor, auto loot, affixes. It also says what's never sold." },
     { page = "farm", at = { "list" }, title = "Moo's Farm", text = "Where to get cloth, ore, herbs, tomes and affixes, and how likely it is. Moophisto leads you there." },
+    { page = "herdbook", at = { "list" }, title = "Moo's Herdbook", text = "Ebonhold's database in the game: look up Echoes, items, bosses, zones and creatures, and click from one to the next." },
     { page = "portal", at = { "list" }, title = "Moo's Portals", text = "The Demonic Portals that are open right now, and the way to them." },
     { page = "frost", at = { "whole", "missing" }, title = "Frostveil Finder", text = "The event's Gifts and Presents: what your whole account has opened, the nearest ones that are left, and the world bosses." },
     { page = "chat", at = { "talk" }, title = "Moo Chat", text = "Whispers, guild, group, world and trade in one window, with quick emotes at its side. It fixes your typos and can take the place of the game's own chat." },
@@ -279,6 +280,12 @@ BN.TOURS = {
     { at = { "list" }, title = "Or pick it from the list", text = "What your contracts and your queue want stands on top. Below the materials are the tomes: those your build still needs, those for your class, and the rest. The affixes are at the end." },
     { at = { "right" }, title = "Where it is", text = "Creatures with their level, how often they have it and how many stand together. For an affix: which raids and dungeons, and the chance on each Torment." },
     { at = { "gobutton" }, title = "Lead me there", text = "Moophisto goes to the nearest group, and on to the next one when you've been there. It counts what you get. What was on before waits, and one click brings it back." },
+  } },
+  { name = "herdbook", title = "Moo's Herdbook: look anything up", page = "herdbook", steps = {
+    { at = { "search" }, title = "Look for it", text = "A part of the name is enough, and several words in any order. Affixes are found by what they do, too. Enter opens the first one." },
+    { at = { "kind" }, title = "Only one kind", text = "Pick Echoes, items, creatures or another kind, and next to it only a class, a continent or a sort of them." },
+    { at = { "list" }, title = "What it has found", text = "A click opens it at the right. With the mouse on an item or an Echo you see the game's own tooltip, and Shift-click links it in the chat." },
+    { at = { "right" }, title = "Its page", text = "Everything with a picture in here has a page of its own, so click on it. The two arrows go back and forth, and some pages have a map and a button that leads you there." },
   } },
   { name = "school", title = "Moo School: how Ebonhold works", page = "school", steps = {
     { at = { "ways" }, title = "How you want to learn it", text = "Bit by bit: only a few modules at first, and a small card for each new thing that you run into. Or everything right away. You can change that whenever you like." },

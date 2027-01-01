@@ -16,6 +16,8 @@ Skill tree     remembers the order in which you build it, and buys it back after
 Toolbelt       what the books from Ebonhold's shop can do, in one place, and several of them open at once
 Moo's Farm     where to get cloth, leather, ore, herbs, tomes, affixes and Ebonhold's own materials, and Moophisto leads you there.
                With all herbs, ore, chests and fishing pools around you on every map, and a clock for the next ones
+Moo's Herdbook Ebonhold's database in the game: Echoes, affixes, items, bosses and their loot, zones, creatures, herbs and ore. Each has a
+               page, and the pages lead to each other. /bull book and a name looks it up
 Moo's Portals  the Demonic Portals that are open right now, and Moophisto leads you from one to the next
 Frostveil Finder   Frostveil Gifts and Presents, what all of your characters have found, world bosses and groups for them
 Moo Chat       your whispers and groups in a window of their own

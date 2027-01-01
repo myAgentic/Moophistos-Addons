@@ -1178,6 +1178,7 @@ local HELP = {
   { "stop", "stops everything that it does for you" },
   { "where", "says where you are and where Moophisto points" },
   { "farm", "shows where to get cloth, ore, herbs and tomes. /bull farm silk looks for silk" },
+  { "book", "Moo's Herdbook: looks up Echoes, affixes, items, bosses, zones and creatures. /bull book onyxia looks for her" },
   { "frost", "leads you to Frostveil Gifts and Presents, or stops that" },
   { "portal", "leads you to the nearest open Demonic Portal, or stops that. /bull portal here stays in the zone that you're in, /bull portal icecrown only goes to that one" },
   { "map", "shows the map over the screen in dungeons and raids, or hides it. /bull map reset puts it back into the middle, /bull map look opens the small window with its sliders" },
@@ -1452,6 +1453,7 @@ local COMMANDS = {
   web = function() BN.OpenPage("web", "web") end,
   live = function() BN.OpenPage("web", "web") end,
   farm = function(rest) BN.OpenPage("farm", rest ~= "" and rest or nil) end,
+  book = function(rest) BN.OpenPage("herdbook", rest ~= "" and rest or nil) end,
   frost = function()
     if BN.Frost.On() then
       BN.SetMode(nil)

@@ -15,7 +15,7 @@ BN.LETTER = "B"                         -- the one that it has in the hidden cha
 BN.VERSION, BN.PUBLIC = "1.6.3", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "f70c86d9"
+BN.LIST = "b4d7ee22"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one

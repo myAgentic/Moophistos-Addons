@@ -34,6 +34,7 @@ local SIGNS = {
   tree = { 5, 0.3, 0.6, 0.24, "Tree" },
   belt = { 6, 0.76, 0.44, 0.18, "Tools" },
   farm = { 7, 0.61, 0.64, 0.17, "Farm" },
+  herdbook = { 45, 0.2, 0.47, 0.74, "Book" },
   portal = { 8, 0.12, 0.71, 0.45, "Portals" },
   frost = { 9, 0.24, 0.56, 0.86, "Gifts" },
   chat = { 10, 0.85, 0.33, 0.5, "Chat" },

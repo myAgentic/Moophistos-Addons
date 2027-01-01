@@ -4,7 +4,7 @@
 ## Author: Moophisto
 ## X-Contributors: Alandessa
 ## Version: 1.6.3
-## X-List: f70c86d9
+## X-List: b4d7ee22
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -14,6 +14,7 @@
 Data\Zones.lua
 Data\Nodes.lua
 Data\Creatures.lua
+Data\Levels.lua
 Data\Ways.lua
 Data\Spots.lua
 Data\Places.lua
@@ -187,6 +188,8 @@ PageBelt.lua
 ViewDrops.lua
 PageFarm.lua
 PagePortals.lua
+Herdbook.lua
+PageHerdbook.lua
 PageNodes.lua
 PageFrost.lua
 Chat.xml
