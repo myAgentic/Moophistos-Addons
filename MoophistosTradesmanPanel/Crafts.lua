@@ -83,55 +83,78 @@ local own = false                       -- this panel has opened the profession,
 local readAt = 0
 local version = 0                       -- goes up when there are other recipes than before
 
-local function Read()
-  local linked = IsTradeSkillLinked and IsTradeSkillLinked()
-  local line, rank, top = GetTradeSkillLine()
-  local trade = byLine[line or ""]
+-- A profession can have hundreds of recipes, and the game wants a dozen questions for each of them. So it's read a few at a time, a part with each picture, and nobody feels it.
+local ASKS = 400                        -- so many questions for one picture
+local WHOLE, SHORT = 13, 3              -- a recipe takes about that many, and one that has been read since the login only a few
+local TURNS = 4                         -- so often it begins once more when the game has changed something meanwhile
 
-  if linked or not trade then
-    return nil
+local reading                           -- { trade, line, rank, top, own, index, list, count, whole, dones = who waits for it, stale = begin once more, turns }
+local seen = {}                         -- spell -> what's in front of its color in its text, and what's behind it. Only since the login: a patch can change the materials.
+
+-- what the texts of two recipes have in common when only the color is another one, and the color
+local function Apart(text)
+  local front, kind, rest = match(text, "^(%d+|%d+|%d+|)([^|]*)(|.*)$")
+
+  return front and front .. rest or text, kind
+end
+
+-- the recipe at this place of the list. Returns how many questions that took
+local function ReadOne(one, index)
+  local name, kind = GetTradeSkillInfo(index)
+
+  if not name or kind == "header" or kind == "subheader" then
+    return 1
   end
 
-  local old = Store()[trade[1]]
-  local list, count, whole, news = {}, 0, true, false
+  local recipe = GetTradeSkillRecipeLink(index)
+  local spell = tonumber(match(recipe or "", "enchant:(%d+)"))
+  local known = spell and seen[spell]
 
-  for index = 1, GetNumTradeSkills() do
-    local name, kind = GetTradeSkillInfo(index)
+  if known and known[3] == name then
+    one.list[spell], one.count = known[1] .. (kind or "?") .. known[2], one.count + 1
+    TP.SawCooldown(spell, name, one.trade, GetTradeSkillCooldown(index))
 
-    if name and kind ~= "header" and kind ~= "subheader" then
-      local made, recipe = GetTradeSkillItemLink(index), GetTradeSkillRecipeLink(index)
-      local spell = tonumber(match(recipe or "", "enchant:(%d+)") or match(made or "", "enchant:(%d+)"))
-      local low, high = GetTradeSkillNumMade(index)
-      local parts, fine = {}, true
-
-      for at = 1, GetTradeSkillNumReagents(index) do
-        local _, _, need = GetTradeSkillReagentInfo(index, at)
-        local id = match(GetTradeSkillReagentItemLink(index, at) or "", "item:(%d+)")
-
-        parts[at] = format("%s*%d", id or "0", need or 0)
-        fine = fine and id ~= nil and need ~= nil
-      end
-
-      if spell and fine then
-        list[spell] = format("%s|%d|%d|%s|%s|%s", match(made or "", "item:(%d+)") or "0", max(1, low or 1), max(1, high or low or 1), kind or "?", table.concat(parts, ","), name)
-        count = count + 1
-        TP.SawCooldown(spell, name, trade[1], GetTradeSkillCooldown(index))
-      else
-        whole = false                   -- the game doesn't know all of the materials yet, a moment later it does
-      end
-    end
+    return SHORT
   end
+
+  local made = GetTradeSkillItemLink(index)
+  local low, high = GetTradeSkillNumMade(index)
+  local parts, fine = {}, true
+
+  spell = spell or tonumber(match(made or "", "enchant:(%d+)"))
+
+  for at = 1, GetTradeSkillNumReagents(index) do
+    local _, _, need = GetTradeSkillReagentInfo(index, at)
+    local id = match(GetTradeSkillReagentItemLink(index, at) or "", "item:(%d+)")
+
+    parts[at] = format("%s*%d", id or "0", need or 0)
+    fine = fine and id ~= nil and need ~= nil
+  end
+
+  if spell and fine then
+    local front = format("%s|%d|%d|", match(made or "", "item:(%d+)") or "0", max(1, low or 1), max(1, high or low or 1))
+    local rest = format("|%s|%s", table.concat(parts, ","), name)
+
+    -- without the link to what it makes the game isn't done with it yet
+    seen[spell] = made and { front, rest, name } or nil
+    one.list[spell], one.count = front .. (kind or "?") .. rest, one.count + 1
+    TP.SawCooldown(spell, name, one.trade, GetTradeSkillCooldown(index))
+  else
+    one.whole = false                   -- the game doesn't know all of the materials yet, a moment later it does
+  end
+
+  return WHOLE
+end
+
+-- all of it has been read: what's other than before? Returns false when there was nothing in it
+local function Keep(one)
+  local old, list, count = Store()[one.trade], one.list, one.count
+  local news, hues = not old, {}
 
   if count == 0 then
-    return nil
-  elseif not old or not own then
-    -- somebody has it open, perhaps with a filter: what's missing here isn't gone
-    for spell, text in pairs(old and old.list or {}) do
-      if not list[spell] then
-        list[spell], count = text, count + 1
-      end
-    end
-  elseif not whole then
+    return false
+  elseif old and (not one.own or not one.whole) then
+    -- somebody has it open, perhaps with a filter: what's missing here isn't gone. The same when the game didn't know all of it.
     for spell, text in pairs(old.list) do
       if not list[spell] then
         list[spell], count = text, count + 1
@@ -139,21 +162,115 @@ local function Read()
     end
   end
 
-  for spell, text in pairs(list) do
-    news = news or not old or old.list[spell] ~= text
+  for spell, text in pairs(old and list or {}) do
+    local before = old.list[spell]
+
+    if not before then
+      news = true
+    elseif before ~= text then
+      local is, kind = Apart(text)
+      local was, color = Apart(before)
+
+      news = news or is ~= was or kind == "trivial" or color == "trivial"
+      hues[spell] = kind
+    end
   end
 
-  news = news or old and old.count ~= count
-  Store()[trade[1]] = { rank = rank, top = top, seen = time(), count = count, list = list }
+  news = news or old.count ~= count
+  Store()[one.trade] = { rank = one.rank, top = one.top, seen = time(), count = count, list = list }
   readAt = GetTime()
 
   if news then
     version = version + 1
     TP.Turn()
     TP.NewRecipes()
+  elseif next(hues) then
+    -- Only easier than before, like after every few points of skill. For that nothing has to be put together anew.
+    TP.Recolor(hues)
+    TP.Turn()
   end
 
-  return trade[1], whole
+  return true
+end
+
+local function Ended(one, trade, whole)
+  if reading == one then
+    reading = nil
+  end
+
+  for _, done in ipairs(one.dones) do
+    done(trade, whole)
+  end
+end
+
+local function Begun(one)
+  one.index, one.list, one.count, one.whole, one.stale, one.all = 1, {}, 0, true, nil, GetNumTradeSkills() or 0
+end
+
+local function ReadOn(one)
+  if reading ~= one then
+    return
+  end
+
+  local line, rank, top = GetTradeSkillLine()
+
+  -- somebody has shut it, or has opened another one
+  if line ~= one.line or IsTradeSkillLinked and IsTradeSkillLinked() then
+    return Ended(one)
+  elseif one.stale or GetNumTradeSkills() ~= one.all then
+    one.turns = one.turns + 1
+
+    if one.turns <= TURNS then
+      Begun(one)
+    else
+      -- it doesn't come to rest. What has been read counts, and nothing that's missing is taken away.
+      one.stale, one.all, one.whole = nil, GetNumTradeSkills(), false
+    end
+  end
+
+  local asks = 0
+
+  while one.index <= one.all and asks < ASKS do
+    asks = asks + ReadOne(one, one.index)
+    one.index = one.index + 1
+  end
+
+  if one.index <= one.all then
+    return TP.After(0, function() ReadOn(one) end)
+  end
+
+  one.rank, one.top = rank, top
+
+  if Keep(one) then
+    Ended(one, one.trade, one.whole)
+  else
+    Ended(one)
+  end
+end
+
+-- Reads the profession that's open. done(trade, whole), without anything when that wasn't possible. whole: the game knew all of the materials.
+local function Read(done)
+  local line = GetTradeSkillLine()
+  local trade = byLine[line or ""]
+  local before = reading
+
+  done = done or function() end
+
+  if IsTradeSkillLinked and IsTradeSkillLinked() or not trade then
+    return done()
+  elseif before and before.line == line then
+    before.dones[#before.dones + 1], before.stale = done, true
+    return
+  end
+
+  reading = { trade = trade[1], line = line, own = own, turns = 0, dones = { done } }
+  Begun(reading)
+
+  if before then
+    Ended(before)
+  end
+
+  ReadOn(reading)
 end
 
 -- Recipes, ready to be used: { spell, trade, name, item, key, low, high, kind, parts = { { id, need }, ... } }
@@ -207,6 +324,17 @@ function TP.Recipes()
   end)
 
   return recipes
+end
+
+-- the same recipes, only their colors are other ones: spell -> color
+function TP.Recolor(hues)
+  if recipesFrom == version then
+    for spell, kind in pairs(hues) do
+      if bySpell[spell] then
+        bySpell[spell].kind = kind
+      end
+    end
+  end
 end
 
 function TP.Recipe(spell)
@@ -506,20 +634,20 @@ end
 
 local ReadNext                          -- ReadNext(true) right after a click
 
-local function ReadOne(tries)
-  local _, whole = Read()
+local function ReadTrade(tries)
+  Read(function(_, whole)
+    -- names of materials that the game has never seen come from the server
+    if not whole and tries < 6 then
+      return TP.After(0.5, function() ReadTrade(tries + 1) end)
+    end
 
-  -- names of materials that the game has never seen come from the server
-  if not whole and tries < 6 then
-    return TP.After(0.5, function() ReadOne(tries + 1) end)
-  end
+    if job then
+      job.at = job.at + 1
+      TP.After(0.2, function() ReadNext() end)
+    end
 
-  if job then
-    job.at = job.at + 1
-    TP.After(0.2, function() ReadNext() end)
-  end
-
-  TP.Changed()
+    TP.Changed()
+  end)
 end
 
 function ReadNext(click)
@@ -547,7 +675,7 @@ function ReadNext(click)
   Open(trade.name, function(ok)
     if ok then
       Unfilter()
-      ReadOne(1)
+      ReadTrade(1)
     else
       job.more = true                   -- the game wants a click for this one
       TP.Changed()
@@ -622,7 +750,7 @@ local function Rest()
   local function Look()
     if resting ~= mine or run or job then
       return
-    elseif opening or GetTime() < till and (again or TP.QueueInSight() and Ready()) then
+    elseif opening or reading or GetTime() < till and (again or TP.QueueInSight() and Ready()) then
       return TP.After(1, Look)
     end
 
@@ -633,11 +761,15 @@ local function Rest()
 
   resting = mine
   -- the game only tells a cooldown while that profession is open, so the next one waits for that
-  TP.After(TP.WaitsForCooldown() and 1.3 or 0.5, function()
-    if resting == mine then
+  local function Next()
+    if resting == mine and reading then
+      TP.After(0.1, Next)
+    elseif resting == mine then
       Ahead()
     end
-  end)
+  end
+
+  TP.After(TP.WaitsForCooldown() and 1.3 or 0.5, Next)
   TP.After(3, Look)
 end
 
@@ -844,16 +976,25 @@ end
 TP.On("TRADE_SKILL_SHOW", function()
   Learn()
 
+  if reading then
+    reading.stale = true
+  end
+
   if opening then
     if Line() == opening.trade then
       Opened(true)
     end
   elseif not own then
-    TP.After(0.3, Read)
+    TP.After(0.3, function() Read() end)
   end
 end)
 
 TP.On("TRADE_SKILL_UPDATE", function()
+  -- it may have another order now
+  if reading then
+    reading.stale = true
+  end
+
   -- somebody has the game's own window open
   if TP.me and not opening and not job and not run and GetTime() - readAt > 2 then
     readAt = GetTime()
@@ -908,16 +1049,20 @@ TP.On("UNIT_SPELLCAST_SUCCEEDED", function(unit, spell)
   end
 
   -- something with a cooldown: a moment later the game knows until when
-  for _, one in ipairs(TP.Recipes()) do
-    if TP.IsSlow(one.spell) and (one.name == spell or GetSpellInfo(one.spell) == spell) then
-      TP.MadeSlow(one.spell)
-      TP.After(1, function()
-        if Line() == one.trade then
-          Read()
-        end
-      end)
-      break
+  local slow, trade = TP.SlowOne(spell)
+
+  if slow then
+    -- what's being read right now would find it without a cooldown, because the server hasn't told it yet
+    if reading then
+      Ended(reading)
     end
+
+    TP.MadeSlow(slow)
+    TP.After(1, function()
+      if Line() == trade then
+        Read()
+      end
+    end)
   end
 
   -- what you make by hand counts for the queue, too

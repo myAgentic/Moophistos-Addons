@@ -205,6 +205,7 @@ local function Live()
   end
 end
 
+local rests = {}                        -- recipe -> when it can be made again
 local EASY = { optimal = "o", medium = "m", easy = "e", trivial = "t" }
 
 -- Keeps which recipes you have, and how hard the game finds them. There can be a filter on, so nothing is taken away here.
@@ -228,6 +229,13 @@ local function Learn()
 
       if spell then
         book[spell] = EASY[kind] or "o"
+      end
+
+      -- a recipe that rests until tomorrow says so in its window
+      if spell and DAILY[spell] then
+        local wait = GetTradeSkillCooldown and GetTradeSkillCooldown(index)
+
+        rests[spell] = wait and GetTime() + wait or nil
       end
     end
   end
@@ -265,8 +273,6 @@ local function Gray(recipe)
 
   return book ~= nil and book[recipe.spell] == "t"
 end
-
-local rests = {}                        -- recipe -> when it can be made again
 
 local function Resting(spell)
   return rests[spell] ~= nil and rests[spell] > GetTime()
@@ -1403,9 +1409,20 @@ BN.Start(function()
     end
   end)
 
-  for _, event in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE" }) do
-    BN.On(event, function() BN.Safe(Learn) end)
-  end
+  BN.On("TRADE_SKILL_SHOW", function() BN.Safe(Learn) end)
+
+  -- The game says this several times in a row, and for a profession with hundreds of recipes each look is a long one. So all of them together are one look, a moment later.
+  local looks = false
+
+  BN.On("TRADE_SKILL_UPDATE", function()
+    if not looks then
+      looks = true
+      BN.After(0.2, function()
+        looks = false
+        Learn()
+      end)
+    end
+  end)
 
   BN.On("TRADE_SKILL_CLOSE", function()
     stamp = -99
@@ -1453,18 +1470,6 @@ BN.Start(function()
       end
     end)
   end
-
-  -- a recipe that rests until tomorrow says so in its window
-  BN.On("TRADE_SKILL_UPDATE", function()
-    for spell in pairs(DAILY) do
-      local index = Live() and Index(spell)
-      local wait = index and GetTradeSkillCooldown and GetTradeSkillCooldown(index)
-
-      if index then
-        rests[spell] = wait and GetTime() + wait or nil
-      end
-    end
-  end)
 
   -- from one step to the next: to the farm and back, without a click
   local said

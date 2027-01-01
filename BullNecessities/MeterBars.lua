@@ -276,8 +276,30 @@ end
 
 -- With the tick, and as long as this module is on, its windows are closed and it doesn't count: two of them only do the same work twice. Its files and its settings stay as they are. Without the tick it gets
 -- back what was taken away here, and only that: a window that was closed before stays closed.
-local LINES = "COMBAT_LOG_EVENT_UNFILTERED"
+local LINES, FIGHT = "COMBAT_LOG_EVENT_UNFILTERED", "PLAYER_REGEN_DISABLED"
 local quiet                             -- it has been switched off here
+local watched = {}                      -- the frames of its windows that can't come up by themselves any more
+
+-- A window of it can be closed and still be seen: it fades its windows in again a moment after a fight or a change of the group, also those that have been closed in between, and when it stumbles while it closes one
+-- it takes it for closed already. So what counts is whether the frames are to be seen, and they go as soon as they come. The rows have a frame of their own.
+local function Gone(frame)
+  if not frame then
+    return
+  end
+
+  if not watched[frame] then
+    watched[frame] = true
+    frame:HookScript("OnShow", function(self)
+      if quiet then
+        self:Hide()
+      end
+    end)
+  end
+
+  if frame:IsShown() then
+    frame:Hide()
+  end
+end
 
 local function Hush()
   local other = Bars.Details()
@@ -299,17 +321,37 @@ local function Hush()
 
   if BN.opt.meteralone and BN.Switch.On("meter") then
     other.parser_frame:UnregisterEvent(LINES)
+
+    -- it doesn't begin a fight any more, but one that it's in right now still ends
+    if other.listener then
+      other.listener:UnregisterEvent(FIGHT)
+    end
+
     quiet = true
 
     for index, one in ipairs(other.tabela_instancias) do
       if one.ativa and one.baseframe and one.ShutDown then
         shut[index] = true
-        one:ShutDown()
+
+        -- one that stumbles doesn't keep the others open
+        local ok, problem = pcall(one.ShutDown, one)
+
+        if not ok then
+          BN.Trouble(problem)
+        end
       end
+
+      Gone(one.baseframe)
+      Gone(one.rowframe)
     end
   elseif quiet or next(shut) then
     if quiet then
       other.parser_frame:RegisterEvent(LINES)
+
+      if other.listener then
+        other.listener:RegisterEvent(FIGHT)
+      end
+
       quiet = nil
     end
 

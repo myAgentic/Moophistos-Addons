@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.6.7
+Moophisto's Tradesman Panel 1.7
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -26,6 +26,11 @@ It opens by itself at the auction house, with three tabs of its own. The game's 
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
 
+
+NEW IN 1.7
+
+- Less lag when a profession opens: its recipes are read a few at a time, and no longer all at once. Players' reports.
+- While you loot with this window open, it draws itself again less often.
 
 NEW IN 1.6.7
 

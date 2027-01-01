@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.6.7 Beta
+Bull Necessities by Moophisto 1.7 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -45,6 +45,13 @@ This is a beta: it's new, it's being actively updated, and some info might be wr
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
 
+
+NEW IN 1.7 BETA
+
+- Less lag when the world map opens: the dots for herbs and ore no longer come all at once. You see them a moment after the map.
+- Less work when many bags change one after the other, and with a profession window open.
+- The Tradesman Panel reads the recipes of a profession a few at a time. Players' reports.
+- "Switch Details off" at Moo's Meter now keeps Details off, also after a fight and when you join a group. A player's report.
 
 NEW IN 1.6.7 BETA
 

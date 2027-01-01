@@ -26,7 +26,7 @@ end
 local window, content
 local pages, order = {}, {}
 local current                           -- the page that shows
-local news, seen, clock = 0, 0, 0       -- news goes up with every change, so each window knows whether it's behind
+local news, clock = 0, 0                -- news goes up with every change, so each window knows whether it's behind
 local docked = false                    -- lies on top of the auction house
 local away = false                      -- the auction house is open in the background, see "In the background" below
 local tabs = {}
@@ -428,9 +428,29 @@ function TP.Changed()
   news = news + 1
 end
 
+local loot = 0                          -- the same for the bags alone
+local PACE = 0.4                        -- seconds between two times that a window is made anew only because of the bags. The first time comes at once.
+
+function TP.BagsChanged()
+  loot = loot + 1
+end
+
+-- Is it time to make a window anew? one: { seen, loot, lootAt }, clock = seconds since the last time
+local function Due(one, clock)
+  if clock < 0.1 or clock < 1 and one.seen == news and (one.loot == loot or GetTime() - (one.lootAt or 0) < PACE) then
+    return false
+  elseif one.loot ~= loot then
+    one.lootAt = GetTime()
+  end
+
+  one.seen, one.loot = news, loot
+
+  return true
+end
+
 -- how often something has changed: for windows that stay on the screen when this one is shut
 function TP.News()
-  return news
+  return news + loot
 end
 
 -- a line at the bottom of every open window: what has just happened, or why something didn't
@@ -765,8 +785,8 @@ local function BuildOut(name)
 
     self.aside:Look(not self.strip:IsShown())
 
-    if self.clock >= (self.seen ~= news and 0.1 or 1) then
-      self.clock, self.seen = 0, news
+    if Due(self, self.clock) then
+      self.clock = 0
 
       if self.tool then
         local there = name == "mail" and TP.AtMail() and "The mailbox is open" or name == "piggy" and TP.AtBank() and "The bank is open"
@@ -1605,8 +1625,8 @@ function Build()
     UI.Show(window.footer, not window.strip:IsShown())
     window.aside:Look(not window.strip:IsShown())
 
-    if clock >= (seen ~= news and 0.1 or 1) then
-      clock, seen = 0, news
+    if Due(window, clock) then
+      clock = 0
       Refresh()
     end
   end)
@@ -1669,7 +1689,7 @@ function TP.Go(name)
     end
   end
 
-  seen, clock = news, 0
+  window.seen, window.loot, clock = news, loot, 0
   Refresh()
   window.asked = nil
   TP.Safe(Stretch, window, page)

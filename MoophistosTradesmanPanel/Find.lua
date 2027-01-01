@@ -407,8 +407,16 @@ TP.OnStart(function()
       TP.Safe(RefreshView)
     end
   end)
+  local soon = false
+
   TP.On("BAG_UPDATE", function()
+    if soon then
+      return
+    end
+
+    soon = true
     TP.After(0.5, function()
+      soon = false
       Look()
 
       -- what you track goes up while you loot

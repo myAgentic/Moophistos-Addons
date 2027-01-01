@@ -377,7 +377,17 @@ function TP.GuardYours()
   end
 end
 
-TP.On("BAG_UPDATE", function() TP.After(0.5, function() TP.Safe(TP.GuardYours) end) end)
+local soon = false
+
+TP.On("BAG_UPDATE", function()
+  if not soon then
+    soon = true
+    TP.After(0.5, function()
+      soon = false
+      TP.Safe(TP.GuardYours)
+    end)
+  end
+end)
 
 TP.OnStart(function()
   TP.me.yours = type(TP.me.yours) == "table" and TP.me.yours or {}

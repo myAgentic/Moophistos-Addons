@@ -166,8 +166,13 @@ end
 
 local DOTS = 420                        -- so many at most
 local CLOSE = 7                         -- the mouse is on one from so many dots away
+local AHEAD = 300                       -- so much is done in one picture: a new dot counts 10, one that stays 3, a place that's looked at 2
 local holder
 local dots, list, listFor = {}, {}, nil
+local drawnFor                          -- the zone and the size that the dots stand for
+local work, workFor                     -- what's being drawn right now, a bit with each picture
+local spent, due = 0, false
+local ahead = AHEAD                     -- with fewer pictures a second it's more in each, or the dots would take too long
 
 local function Shows()
   local zone = BN.opt.nodemap and BN.Does("nodemap") and BN.Does("nodes") and WorldMapButton:IsVisible() and BN.ZoneOnMap() or nil
@@ -175,14 +180,155 @@ local function Shows()
   return zone and zone.key ~= "Dalaran" and zone or nil
 end
 
-local function Draw()
-  local zone = Shows()
-  local used = 0
+local function Pause(cost)
+  spent = spent + cost
 
-  if zone and not holder then
+  if spent >= ahead then
+    spent = 0
+    coroutine.yield()
+  end
+end
+
+-- one dot, and nothing that it already shows. true if there was something to draw.
+local function Dot(index, zone, one, wide, high)
+  local dot = dots[index]
+
+  if not dot then
+    dot = { round = holder:CreateTexture(nil, "ARTWORK") }
+    dot.round:SetTexture(BN.ART .. "Dot")
+    dots[index] = dot
+  end
+
+  local status, number = Nodes.Status(one)
+  local kind = Nodes.What(one)
+  local there = status == "there"
+  local new = not dot.on
+
+  if dot.one ~= one or dot.wide ~= wide or dot.high ~= high then
+    local px, py = BN.Percent(zone, one.north, one.west)
+
+    dot.one, dot.wide, dot.high = one, wide, high
+    dot.x, dot.y = px / 100 * wide, py / 100 * high
+    dot.status, new = nil, true
+    dot.round:SetPoint("CENTER", WorldMapDetailFrame, "TOPLEFT", dot.x, -dot.y)
+  end
+
+  dot.place = one
+
+  if dot.status ~= status or dot.kind ~= kind then
+    local tint = Nodes.TINT[Nodes.Kind(kind)[1]]
+    local size = there and 16 or 6
+
+    dot.status, dot.kind, new = status, kind, true
+    dot.round:SetWidth(size)
+    dot.round:SetHeight(size)
+
+    if status == "gone" then
+      dot.round:SetVertexColor(0.5, 0.48, 0.5, 0.9)
+    else
+      dot.round:SetVertexColor(tint[1], tint[2], tint[3], there and 1 or 0.55 + min(100, number) / 250)
+    end
+
+    if there then
+      dot.pic = dot.pic or UI.Icon(holder, 0, 0, 11, "OVERLAY")
+      dot.pic:SetTexture(Nodes.Icon(kind))
+      dot.pic:ClearAllPoints()
+      dot.pic:SetPoint("CENTER", dot.round)
+    end
+
+    if dot.pic then
+      UI.Show(dot.pic, there)
+    end
+  end
+
+  if not dot.on then
+    dot.on = true
+    dot.round:Show()
+
+    if dot.pic then
+      UI.Show(dot.pic, there)
+    end
+  end
+
+  return new
+end
+
+local function Dots(zone, now, place, wide, high)
+  if now ~= listFor then
+    local fresh = Nodes.InZone(zone, DOTS, Pause)
+
+    listFor, list = now, fresh
+  end
+
+  for index, one in ipairs(list) do
+    Pause(Dot(index, zone, one, wide, high) and 10 or 3)
+  end
+
+  for index = #list + 1, #dots do
+    local dot = dots[index]
+
+    dot.place = nil
+
+    if dot.on then
+      dot.on = false
+      dot.round:Hide()
+
+      if dot.pic then
+        dot.pic:Hide()
+      end
+
+      Pause(3)
+    end
+  end
+
+  drawnFor = place
+  UI.Show(holder, #list > 0)
+end
+
+local function GoOn(elapsed)
+  if not work then
+    return
+  end
+
+  ahead = AHEAD * max(1, min(3, elapsed * 60))
+
+  local mine = work
+  local ok, problem = coroutine.resume(mine)
+
+  if not ok or coroutine.status(mine) == "dead" then
+    work, workFor = nil, nil
+  end
+
+  if not ok then
+    geterrorhandler()(problem)
+  end
+end
+
+-- Hundreds of dots in one picture are a stop that everybody feels when the map opens. So they're drawn a bit at a time and come into sight together, a moment after the map.
+local function Draw()
+  due = false
+
+  local zone = Shows()
+
+  if not zone then
+    work, workFor, drawnFor = nil, nil, nil
+
+    for _, dot in ipairs(dots) do
+      dot.place = nil
+    end
+
+    if holder then
+      holder:Hide()
+    end
+
+    return
+  end
+
+  if not holder then
     holder = CreateFrame("Frame", nil, WorldMapButton)
     holder:SetAllPoints(WorldMapDetailFrame)
     holder:SetFrameLevel(WorldMapButton:GetFrameLevel() + 3)
+    holder:Hide()
     holder:SetScript("OnUpdate", function(self, elapsed)
       self.since = (self.since or 0) + elapsed
 
@@ -193,61 +339,19 @@ local function Draw()
     end)
   end
 
-  if zone then
-    local wide, high = WorldMapDetailFrame:GetWidth(), WorldMapDetailFrame:GetHeight()
-    local now = table.concat({ zone.id, Nodes.Turn(), tostring(BN.opt.nodeherb), tostring(BN.opt.nodeore), tostring(BN.opt.nodepool), tostring(BN.opt.nodechest), tostring(BN.opt.nodemine) }, " ")
+  local wide, high = WorldMapDetailFrame:GetWidth(), WorldMapDetailFrame:GetHeight()
+  local now = table.concat({ zone.id, Nodes.Turn(), tostring(BN.opt.nodeherb), tostring(BN.opt.nodeore), tostring(BN.opt.nodepool), tostring(BN.opt.nodechest), tostring(BN.opt.nodemine) }, " ")
+  local place = table.concat({ zone.id, wide, high }, " ")
 
-    if now ~= listFor then
-      listFor, list = now, Nodes.InZone(zone, DOTS)
-    end
-
-    for index, one in ipairs(list) do
-      local dot = dots[index]
-
-      if not dot then
-        dot = { round = holder:CreateTexture(nil, "ARTWORK"), pic = UI.Icon(holder, 0, 0, 11, "OVERLAY") }
-        dot.round:SetTexture(BN.ART .. "Dot")
-        dots[index] = dot
-      end
-
-      local status, number = Nodes.Status(one)
-      local kind = Nodes.What(one)
-      local tint = Nodes.TINT[Nodes.Kind(kind)[1]]
-      local px, py = BN.Percent(zone, one.north, one.west)
-      local size = status == "there" and 16 or 6
-
-      used = index
-      dot.place, dot.x, dot.y = one, px / 100 * wide, py / 100 * high
-      dot.round:SetWidth(size)
-      dot.round:SetHeight(size)
-      dot.round:ClearAllPoints()
-      dot.round:SetPoint("CENTER", WorldMapDetailFrame, "TOPLEFT", dot.x, -dot.y)
-
-      if status == "gone" then
-        dot.round:SetVertexColor(0.5, 0.48, 0.5, 0.9)
-      else
-        dot.round:SetVertexColor(tint[1], tint[2], tint[3], status == "there" and 1 or 0.55 + min(100, number) / 250)
-      end
-
-      dot.round:Show()
-      UI.Show(dot.pic, status == "there")
-
-      if status == "there" then
-        dot.pic:SetTexture(Nodes.Icon(kind))
-        dot.pic:ClearAllPoints()
-        dot.pic:SetPoint("CENTER", dot.round)
-      end
-    end
+  -- what stood there for another zone goes at once
+  if drawnFor ~= place then
+    drawnFor = nil
+    holder:Hide()
   end
 
-  for index = used + 1, #dots do
-    dots[index].place = nil
-    dots[index].round:Hide()
-    dots[index].pic:Hide()
-  end
-
-  if holder then
-    UI.Show(holder, used > 0)
+  if not work or workFor ~= now .. place then
+    spent, workFor = 0, now .. place
+    work = coroutine.create(function() Dots(zone, now, place, wide, high) end)
   end
 end
 
@@ -286,6 +390,11 @@ function Trip.Point()
   end
 end
 
+-- The game says several times in a row that the map has changed, above all when it opens. Once is enough, and not at all if the dots stand for that map already.
+local function Changed()
+  due = true
+end
+
 -- for tests
 function Trip.Dots()
   return list, dots
@@ -293,7 +402,7 @@ end
 
 Trip.Draw = Draw
 
-BN.On("WORLD_MAP_UPDATE", Draw)
+BN.On("WORLD_MAP_UPDATE", Changed)
 BN.Start(function()
   BN.Every(1, function() Trip.Think() end)
   BN.Every(2, function()
@@ -303,6 +412,14 @@ BN.Start(function()
   end)
 
   if WorldMapButton then
-    WorldMapButton:HookScript("OnShow", function() BN.Safe(Draw) end)
+    WorldMapButton:HookScript("OnShow", Changed)
+    -- it only runs while the map is open
+    CreateFrame("Frame", nil, WorldMapButton):SetScript("OnUpdate", function(_, elapsed)
+      if due then
+        BN.Safe(Draw)
+      elseif work then
+        BN.Safe(GoOn, elapsed)
+      end
+    end)
   end
 end)

@@ -10,7 +10,7 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after the /reload.
 -- publish/setver.py writes both of them.
-TP.NUMBER = "1.6.7"
+TP.NUMBER = "1.7"
 -- Which files belong to this version, the .toc has the same code, see Size.lua. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
 TP.LIST = "6830a1c5"
@@ -260,6 +260,10 @@ TP.turn = 0
 function TP.Turn()
   TP.turn = TP.turn + 1
   TP.Changed()
+end
+
+-- The same for what the bags say. While you loot that comes many times a second, so the windows take a little more time for it. Window.lua puts something real here, too.
+function TP.BagsChanged()
 end
 
 -- What gets saved
@@ -727,7 +731,8 @@ end
 
 TP.On("BAG_UPDATE", function(bag)
   looks[bag] = nil
-  TP.Turn()
+  TP.turn = TP.turn + 1
+  TP.BagsChanged()
 end)
 
 -- everything in the bags: run(bag, slot, link, count, locked)

@@ -94,6 +94,15 @@ function TP.IsSlow(spell)
   return TP.me ~= nil and Mine(TP.me)[spell] ~= nil
 end
 
+-- Which of them has this name in the game? Its spell and its profession, or nil. This is asked at every spell of yours, in a fight, too, so it only goes through those few.
+function TP.SlowOne(name)
+  for spell, one in pairs(name and Mine(TP.me) or {}) do
+    if (one[2] == name or GetSpellInfo(spell) == name) and TP.Recipe(spell) then
+      return spell, one[3]
+    end
+  end
+end
+
 -- how many seconds until this character can make it again, or nil
 function TP.Cooldown(spell)
   local one = TP.me and Mine(TP.me)[spell]

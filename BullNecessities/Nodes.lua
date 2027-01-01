@@ -759,12 +759,24 @@ function Nodes.Names(place)
 end
 
 -- those of a zone that you want to see, at most so many: the places as they are
-function Nodes.InZone(zone, most)
+-- pause: is called with what each step costs, for whoever wants to do it a bit at a time
+function Nodes.InZone(zone, most, pause)
   local list, step = {}, 0
 
   for column = floor(zone.bottom / CELL), floor(zone.top / CELL) do
     for row = floor(zone.right / CELL), floor(zone.left / CELL) do
-      for _, place in ipairs(Square(zone.map, column, row)) do
+      local fresh = not squares[zone.map .. ":" .. column .. ":" .. row]
+      local here = Square(zone.map, column, row)
+
+      if pause then
+        pause(fresh and 5 + 3 * #here or 2)
+      end
+
+      for _, place in ipairs(here) do
+        if pause then
+          pause(2)
+        end
+
         if place.north <= zone.top and place.north >= zone.bottom and place.west <= zone.left and place.west >= zone.right and Nodes.Wants(place) and BN.ZoneAt(zone.map, place.north, place.west) == zone then
           Id(place)
           list[#list + 1] = place
@@ -778,6 +790,10 @@ function Nodes.InZone(zone, most)
     local kept = {}
 
     for index, place in ipairs(list) do
+      if pause then
+        pause(1)
+      end
+
       step = step + most
 
       if #kept < most and (step >= #list or Nodes.Status(place) ~= "maybe") then

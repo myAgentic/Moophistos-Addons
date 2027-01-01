@@ -633,9 +633,16 @@ local function WithTomes(run, ...)
   return result
 end
 
+-- While you loot, each bag says so on its own, many times a second. All of that is one look, a moment later. Right before a sale it looks once more in any case, see below.
+local looks = false
+
 BN.On("BAG_UPDATE", function()
-  if BN.ready then
-    BN.Safe(Belt.KeepSaved)
+  if BN.ready and not looks then
+    looks = true
+    BN.After(0, function()
+      looks = false
+      Belt.KeepSaved()
+    end)
   end
 end)
 BN.Start(function()

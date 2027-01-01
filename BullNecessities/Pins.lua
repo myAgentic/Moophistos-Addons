@@ -74,8 +74,17 @@ BN.Start(function()
     return
   end
 
-  BN.On("WORLD_MAP_UPDATE", BN.Pins)
-  WorldMapButton:HookScript("OnShow", function() BN.Safe(BN.Pins) end)
+  -- the game says it several times in a row when the map opens
+  local due = false
+
+  BN.On("WORLD_MAP_UPDATE", function() due = true end)
+  WorldMapButton:HookScript("OnShow", function() due = true end)
+  CreateFrame("Frame", nil, WorldMapButton):SetScript("OnUpdate", function()
+    if due then
+      due = false
+      BN.Safe(BN.Pins)
+    end
+  end)
   BN.Every(2, function()
     if WorldMapButton:IsVisible() then
       BN.Pins()
