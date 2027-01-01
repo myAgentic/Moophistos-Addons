@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.6.6 Beta
+Bull Necessities by Moophisto 1.6.7 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -23,6 +23,7 @@ Moo's Herdbook Ebonhold's database in the game: Echoes, affixes, items, bosses a
                page, and the pages lead to each other. /bull book and a name looks it up
 Moo's Fishing  one key throws out the line and reels in, with counters for what you catch
 Moo's Zoo      only for hunters: every beast that can be tamed, where it lives, and Moophisto leads you there
+Moodex         gotta mount 'em all: every mount with its picture, which ones you have, and how to get the others
 Moo's Portals  the Demonic Portals that are open right now, and Moophisto leads you from one to the next
 Frostveil Finder   Frostveil Gifts and Presents, what all of your characters have found, world bosses and groups for them
 Moo Chat       your whispers and groups in a window of their own
@@ -43,6 +44,52 @@ Macro Maker    macros without typing: drag your skills in, say how they go toget
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.6.7 BETA
+
+- There are new files in this one: close the game before you put it in. /reload isn't enough.
+
+New
+- The Moodex: gotta mount 'em all! 260 mounts with their picture, which ones you have, and how to get the others. "Lead me there" takes you
+  to the vendor or to the door of the dungeon. What it knows is from the original game, and Ebonhold can have changed it. The page says for
+  each mount whether Ebonhold's own list has it. /bull moodex
+- Affix forge, "For others": puts affixes that you know on gear in your bags that isn't bound to you, several at once, and lays it into an
+  open trade. So you can share your affixes with other players. It asks before anything is enhanced, with the price and with every affix that
+  would be lost.
+
+The Herd
+- The Herd is the place for help with this addon now. It's the second tab in Moo Chat, in gold, and it flashes until you've read what's new.
+  The tick "Light up" under Choices switches that off.
+- "Ask The Herd", the small button at the top of a window, opens it with a link to that window in your line. You write your question, and
+  nothing goes out by itself.
+- Messages in The Herd may be saved to help with bug reports. The top of its tab says so, too.
+- Somebody you know still has an old Frostveil Finder? The window "New versions" can write a whisper to them, with the link. You read it first,
+  and only you send it.
+
+Vendor and queue
+- The vendor can sell tomes and recipes, epic ones, too: a tick in the Toolbelt, Vendor. It's off until you want it, and what you can still
+  learn stays. A player's wish.
+- "Contracts go in by themselves" at the professions: a daily contract comes into the queue again on the next day, and also those that
+  you took before you logged in, or that are in a folded part of the quest log. When nothing comes in, it says why. It's off unless you tick
+  it. A player's report.
+
+On your screen
+- Hold your mouse on an emoji, and it's shown large: in Moo Chat, in the list of emojis and in the game's own chat.
+- The minimap could lose its ground, with only the dots left. The likely cause was the second minimap for the map over the screen, so "The
+  minimap's own dots, too" is off now, once for everybody. You can switch it on again in the settings.
+
+Herbs and ore
+- Buttons for Mill, Prospect and Disenchant at the top of the herbs and ore, for whoever can do it. A player's wish.
+- One key for milling and prospecting isn't new, but it was hard to find. Now the chat tells you about it, once, and "Find anything" knows
+  "mass prospecting" and "mass mill". The search also works in the language that you've picked.
+
+And more
+- Ring of Blood: when you've done a fight already, Moovelong goes on with the next one, and there's "Skip it" when a quest isn't offered. He
+  also says what often helps then: a boss that somebody left alive in there has to be killed first. A player's report.
+- Affix forge: "From old gear" is called "Learn new affixes" now.
+- One bag in Moophisto's Tradesman Panel works with Disenchant, and the Piggy Bank can have a limit. Its readme has the rest.
+- All of it in French, German and Spanish, too, apart from the Tradesman Panel.
 
 
 NEW IN 1.6.6 BETA
@@ -530,6 +577,18 @@ Moo's Fishing
 - It counts what you've caught, what got away, how much that is in an hour and what it's worth, for this session and for all time, for
   each zone. That works without the key, too.
 - During a fight the key does nothing.
+
+Moodex: gotta mount 'em all
+
+- /bull moodex opens it, and /bull moodex raven looks for that word: a name, a place, a vendor or a boss. A number works, too.
+- 260 mounts, each with a number and a picture that turns. The golden horseshoe means that it's yours. A right-click on one of those
+  takes it.
+- The card says how to get it: who sells it and for how much, which boss drops it and how often, or which quest, achievement, event or
+  profession it comes from. "Lead me there" takes you to the vendor or to the door of the dungeon.
+- "Only those for me" leaves out what only the other side or another class can have. Without it you see all of them.
+- All of this is how it was in the original game 3.3.5a, and Ebonhold can have changed it. So the line at the bottom of the card says
+  whether Ebonhold's own list has the mount, too, and what it says shows up when the mouse is on that line.
+- Mounts that only Ebonhold has come last, as soon as you have them or Ebonhold's list does.
 
 Moo's Zoo: pets for hunters
 
@@ -1100,7 +1159,8 @@ that shows the game's or Ebonhold's own window, and the first page of the settin
 - Affix forge: your gear, the affixes that fit, and "Enhance". It also learns affixes from old gear and makes legendary ones stronger with
   Marks of Torment. "Ask for affixes" writes to the world chat or your guild for the ones that your build wants and you don't know. Somebody
   who knows one can engrave it on a BoE of yours for 200g, you take it out again for 1,000g, and then you know it, too. When a player
-  offers one already, his name and price stand next to it. "Sell mine" offers all of your own to the others. /bull anvil.
+  offers one already, his name and price stand next to it. "Sell mine" offers all of your own to the others. "For others" puts affixes that
+  you know on gear in your bags that isn't bound to you, several at once, and lays it into an open trade. /bull anvil.
 - Prestige: your rank, what the next one brings, what to do before, what stays, and a table of all 75 of them with what's still missing. A
   tick buys your skill tree back afterwards. It's a tab of Moo's Stable, next to your mounts and companions. /bull prestige.
 
@@ -1369,7 +1429,7 @@ TOOLBELT
   the gear that you wear. "Unknown" has all that you're still missing: where they drop, what rank V costs at the auction house, which of
   your other characters knows it, "Buy V", the way there, and "Ask for it" for the world chat or your guild. A gold dot marks what your
   build wants. Dropdowns pick a class and a kind, and the search looks through all of them.
-- "From old gear" shows the gear in your bags that has an affix, whether you know it already, and what the thing brings at the auction
+- "Learn new affixes" shows the gear in your bags that has an affix, whether you know it already, and what the thing brings at the auction
   house. Learning an affix destroys the item, so it always asks first, with the names of everything that would go, eight at once at most.
   What's in one of the game's equipment sets is never in the big button.
 - Five ticks save things for good: one for Ebonhold's own items, like Tormented Cloth and tomes, one for materials, like linen, wool,
@@ -1746,6 +1806,7 @@ COMMANDS
 /bull boss         Moo's Bossmods,  /bull pull 10  a countdown to the pull,  /bull afk  the timer for when you're away
 /bull fish         Moo's Fishing: one key for it, and the counters
 /bull path         Step by step: a profession from 1 to 450
+/bull moodex       the Moodex: every mount and how to get it,  /bull moodex raven  looks for that word
 /bull zoo          Moo's Zoo, for hunters: every beast that you can tame,  /bull zoo worm  that family
 /bull picker       the Echo picker,  /bull meter  the bars of the damage meter,  /bull dps  a clean test of your own damage
 /bull feed         the combat feed, or not.  /bull feed move  lets you drag it

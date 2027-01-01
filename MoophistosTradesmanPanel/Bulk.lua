@@ -92,19 +92,39 @@ local function Why(id)
   end
 end
 
-local list, going, listAt = nil, 0, nil
+-- How many of each material are in the Warband bank already. Without an open bank it goes by what was in there the last time.
+local function InThere()
+  local there = {}
+  local _, told = TP.BankStacks()
+
+  for _, stack in ipairs(told.warband and (TP.BankStacks()) or TP.LastSeen()) do
+    if stack.place == "warband" and stack.id then
+      there[stack.id] = (there[stack.id] or 0) + (stack.count or 1)
+    end
+  end
+
+  return there
+end
+
+-- Is there enough of this material in there? Stacks stay whole, so the last one can go a little above it.
+local function Enough(id, there)
+  return TP.opt.bulkmost > 0 and (there[id] or 0) >= TP.opt.bulkmost and Material(id)
+end
+
+local list, going, listAt, full = nil, 0, nil, false
 
 -- What would go: { { key, id, name, quality, count, why, words, stays = you've taken it off, places = { { bag, slot, count }, ... } }, ... }, the tomes
--- first, and how many of them would really go
+-- first, how many of them would really go, and whether something stays because there's enough of it in there
 function TP.Bulk()
   if list and listAt == TP.turn .. GetTime() then
-    return list, going
+    return list, going, full
   end
 
   local needed, folded = Needed()
+  local there = InThere()
   local byKey = {}
 
-  list, listAt = {}, TP.turn .. GetTime()
+  list, listAt, full = {}, TP.turn .. GetTime(), false
 
   for bag = 0, 4 do
     for slot = 1, GetContainerNumSlots(bag) or 0 do
@@ -124,8 +144,12 @@ function TP.Bulk()
           -- as much as a quest or the queue wants stays here, in whole stacks
           if (needed[id] or 0) > 0 then
             needed[id] = needed[id] - count
+          elseif why == "board" and Enough(id, there) then
+            full = true
           else
             local one = byKey[key]
+
+            there[id] = (there[id] or 0) + count
 
             if not one then
               local name, _, quality = GetItemInfo(link)
@@ -161,7 +185,7 @@ function TP.Bulk()
     going = going + (one.stays and 0 or one.count)
   end
 
-  return list, going
+  return list, going, full
 end
 
 local matches, matching, matchAt = nil, 0, nil
@@ -175,6 +199,7 @@ function TP.Matches()
 
   local needed, folded = Needed()
   local there, byKey = {}, {}
+  local inside = InThere()
 
   matches, matching, matchAt = {}, 0, TP.turn .. GetTime()
 
@@ -206,8 +231,10 @@ function TP.Matches()
           to = nil
         elseif (needed[id] or 0) > 0 then
           needed[id] = needed[id] - count
-        else
+        elseif to ~= "warband" or not Enough(id, inside) then
           local one = byKey[key .. to]
+
+          inside[id] = (inside[id] or 0) + (to == "warband" and count or 0)
 
           if not one then
             local name, _, quality = GetItemInfo(link)

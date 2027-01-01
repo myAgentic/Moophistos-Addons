@@ -1,10 +1,16 @@
-MooRanks 1.2.13
+MooRanks 1.2.14
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once.
 
 This addon is being actively updated, and some info might be wrong. If something is off, say so on the Ebonhold Discord or at
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.2.14
+
+- Somebody you know still has an old Frostveil Finder? The window "New versions" can write a whisper to them, with the link. You read it first,
+  and only you send it.
 
 
 NEW IN 1.2.13

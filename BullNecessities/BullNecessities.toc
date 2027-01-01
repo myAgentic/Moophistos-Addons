@@ -1,14 +1,14 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.6.6 Beta
+## Title: |cffffb347Bull Necessities by Moophisto|r 1.6.7 Beta
 ## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.6.6
-## X-List: 067c2f48
+## Version: 1.6.7
+## X-List: 1f7ae268
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
-## SavedVariables: BullNecessitiesDB, BullNecessitiesLogs
+## SavedVariables: BullNecessitiesDB, BullNecessitiesLogs, BullNecessitiesHerdLog
 ## OptionalDeps: ProjectEbonhold, MoophistosTradesmanPanel, FrostveilFinder, MooRanks
 
 Data\Zones.lua
@@ -21,6 +21,7 @@ Data\Places.lua
 Data\Farms.lua
 Data\Crafts.lua
 Data\Pets.lua
+Data\Mounts.lua
 Data\People.lua
 Data\Leaders.lua
 Data\Trees.lua
@@ -166,6 +167,7 @@ ViewPeek.lua
 Wanted.lua
 ViewAffix.lua
 ViewLearn.lua
+ViewGive.lua
 ViewSkills.lua
 Lessons.lua
 School.lua
@@ -228,6 +230,8 @@ FishBar.lua
 PageFishing.lua
 Zoo.lua
 PageZoo.lua
+Moodex.lua
+PageMoodex.lua
 QuestList.lua
 QuestBar.lua
 BullMark.lua
@@ -235,6 +239,7 @@ ChatCopy.lua
 PageChat.lua
 ChatGame.lua
 Debug.lua
+HerdLog.lua
 Panel.lua
 Little.lua
 Picker.lua

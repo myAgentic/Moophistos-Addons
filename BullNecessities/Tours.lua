@@ -260,6 +260,7 @@ BN.TOURS = {
     { at = { "affixes" }, skip = Bare, title = "Pick an affix", text = "What fits on this piece. The one that your build wants here is at the top. Your rank stands behind the name, and more of what it does is in the tooltip." },
     { at = { "put" }, skip = Bare, title = "Enhance", text = "Puts it on, after a question. When it's gray, the words above it say what's missing: gold, an anvil, or that you haven't learned it yet." },
     { at = { "all", "sum" }, title = "All at once", text = "With a build that you follow, this button puts on everything that you've learned at rank V, each on the same piece as in the build." },
+    { at = { "give" }, start = function() BN.OpenPage("anvil", "others") end, title = "For others", text = "Share what you know. Click the affixes, and each one gets a piece in your bags that isn't bound to you. One button puts all of them on. With a trade open, another one lays them in." },
     { at = { "learn" }, start = function() BN.OpenPage("anvil", "learn") end, title = "Learn new ones", text = "Old gear in your bags teaches you its affix, and is destroyed for that. Only rank V is offered, and it always asks before." },
     { at = { "views" }, start = function() BN.OpenPage("anvil", "unknown") end, title = "Known and Unknown", text = "Your library: what you've learned, and what's still missing. A gold dot marks what your build wants. For the missing ones it says where they drop, what they cost, and who can put them on for you." },
     { at = { "asks" }, skip = Whole, title = "Nobody sells it?", text = "Then ask. This button writes a question for the world chat or your guild: who can engrave what you're missing on a BoE of yours? Say how much gold you pay, or leave that empty and they tell you a price." },
@@ -273,7 +274,7 @@ BN.TOURS = {
     { at = { "view" }, start = Tool("vendor"), title = "Vendor: what gets sold", text = "At the left you say how much of your gear goes. At the right you see what would go right now and what it brings. A click keeps something for good, a right-click always sells it." },
     { at = { "saves" }, start = Tool("vendor"), title = "What's never sold", text = "Ebonhold's own items, materials for contracts, good gear, and BoEs in the range of item levels that you set. With Enchanting, gear can also be disenchanted instead of sold, in a range of its own." },
     { at = { "view" }, start = Tool("loot"), title = "Auto loot", text = "For Scavenger's Eye: for each quality leave, take, disenchant or destroy, and which kinds of things." },
-    { at = { "view" }, start = Tool("salvage"), title = "Affixes", text = "\"Known\" is what you've learned, and \"Enhance\" puts one of those on what you wear. \"Unknown\" is what's missing: \"Buy V\" looks at the auction house, \"Where it drops\" leads you there. \"From old gear\" "
+    { at = { "view" }, start = Tool("salvage"), title = "Affixes", text = "\"Known\" is what you've learned, and \"Enhance\" puts one of those on what you wear. \"Unknown\" is what's missing: \"Buy V\" looks at the auction house, \"Where it drops\" leads you there. \"Learn new affixes\" "
       .. "teaches you what your bags have: that destroys the item, so it always asks." },
   } },
   { name = "farm", title = "Moo's Farm: where to get what", page = "farm", steps = {
@@ -333,6 +334,7 @@ BN.TOURS = {
   } },
   { name = "chat", title = "Moo Chat: whispers, guild, world", page = "chat", steps = {
     { at = { "tabs" }, title = "The tabs", text = "Main has all of it in one, the world chat, too. Trade and other channels have a tab of their own. A number says how many lines are new." },
+    { at = { "herd", "tabs" }, skip = function() return not BN.CanAskHerd() end, title = "The Herd", text = "The place for help: everybody in there has this addon. Ask what you don't know, and answer what you do. Its tab flashes until you've read what's new. In the windows of the modules a small button at the top asks there, with a link to that window." },
     { at = { "side" }, title = "One talk per player", text = "The newest on top, kept for 30 days. Type a name above the list to write to somebody new. Pull at the line next to the names for more or less room, and a click on it folds them away." },
     { at = { "talk" }, title = "What was said", text = "A click on a name opens the talk with that player. When somebody isn't online, your message can wait until he's back. The small button in the corner lets you mark and copy the text." },
     { at = { "alts", "talk" }, title = "All of their characters", text = "The button with the two heads makes it one talk with all characters of that player. They're asked first. Then your messages find the one that's online, and all characters of yours have the talk. With players who have this addon it goes by itself: you both say yes once, for all talks." },
@@ -447,6 +449,13 @@ BN.TOURS = {
   { name = "panel", title = "Moophisto's Tradesman Panel", page = "panel", about = "It has a list of its own with a walkthrough for every job: buying and selling, affixes, tomes, DP market, services, gold and mail.", run = function()
     BN.WalkElsewhere("panel") end },
 }
+
+table.insert(BN.TOURS, { name = "moodex", title = "Moodex: gotta mount 'em all", page = "moodex", steps = {
+  { at = { "grid" }, title = "Every mount that there is", text = "Each has its number and its picture. The golden horseshoe means that it's yours, and the wheel turns the pages." },
+  { at = { "kind" }, title = "Where they come from", text = "Only those from vendors, bosses, quests, achievements and so on. Next to it you can have only those that fly." },
+  { at = { "card" }, title = "How to get it", text = "Who has it, what it costs, and how often it drops. That's from the original game, and the line at the bottom says whether Ebonhold's own list has it, too." },
+  { at = { "go" }, title = "Lead me there", text = "Moophisto leads you to whoever sells it, or to the door of the dungeon." },
+} })
 
 -- only hunters have that page
 if select(2, UnitClass("player")) == "HUNTER" then

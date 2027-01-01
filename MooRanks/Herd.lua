@@ -29,7 +29,7 @@
 -- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 13
+local VERSION = 14
 
 local old = _G.MooHerd
 
@@ -44,6 +44,8 @@ local MOO = "Moophisto"                 -- the character that gets the tips
 local DISCORD = "ibryguy"               -- Moophisto's name on Discord
 local MAILED = 10000                    -- the most gold that a mail can carry
 local LINK = "https://github.com/myAgentic/Moophistos-Addons/releases/latest"     -- where the newest versions of all of them are
+
+local HOME = "github.com/myAgentic/Moophistos-Addons"     -- and the page about all of them, with EbonForge. Short, because nobody can click it in the chat.
 
 local CHANNEL, TAG = "MooHerd", "MOO1"
 local LOCKED, WORD = "MooHerd2", "HayBeforeNoon"       -- the room with a password. The first one who goes in there makes it, with that word.
@@ -541,8 +543,8 @@ local function Behind()
     for letter, version in pairs(now - one.at <= long and one.versions or {}) do
       local best = Best(letter)
 
-      -- the modules come with the suite
-      if best and Newer(best, version) and (letter == "B" or not one.versions.B) and (not worst or letter < worst) then
+      -- the modules come with the suite. Frostveil Finder goes before the others, because its line tells about the suite, too.
+      if best and Newer(best, version) and (letter == "B" or not one.versions.B) and (not worst or letter == "F" or worst ~= "F" and letter < worst) then
         worst = letter
       end
     end
@@ -1585,19 +1587,49 @@ end
 -- New versions: what's out, where it is, and who else has an old one
 
 local news
+local drafted = {}                      -- name -> the version that a line about it is ready for, and not sent yet
+
+-- remembers that somebody knows about a version, so that nobody hears it twice
+local function Told(name, version)
+  for _, mine in pairs(addons) do
+    mine.db.told = type(mine.db.told) == "table" and mine.db.told or {}
+    mine.db.told[name] = version
+  end
+end
+
+-- Whoever has an old Frostveil Finder without the suite hears of Bull Necessities and EbonForge, too (Moophisto's wish, January 1). That's more than a note about a version, so it's only written into your
+-- line: you read it, change it if you want, and send it yourself. It has to stay under 240 letters, or Moo Chat makes two lines of it. herd.Draft(name, text) is from the suite, and true when Moo Chat has taken it.
+local function Draft(one)
+  local text = format("Hey! There's a newer Frostveil Finder: %s, and you have %s. It's also in Bull Necessities by Moophisto, the free all-in-one addon. EbonForge installs and updates both with one click: %s", one.best, one.version, HOME)
+
+  drafted[one.name] = one.best
+
+  if not (type(herd.Draft) == "function" and herd.Draft(one.name, text)) then
+    ChatFrame_OpenChat("/w " .. one.name .. " " .. text)
+  end
+end
+
+-- a whisper of yours has gone out. Was it that one? You may have changed it, but EbonForge is still in it.
+local function Gone(text, name)
+  if name and drafted[name] and find(text or "", "EbonForge", 1, true) then
+    Told(name, drafted[name])
+    drafted[name] = nil
+
+    if news and news:IsShown() then
+      herd:Update()
+    end
+  end
+end
 
 local function Tell(row)
   local one = row.one
 
-  if one then
+  if one and one.letter == "F" then
+    Draft(one)
+  elseif one then
     -- your click sends it, and nobody gets it twice for the same version
     SendChatMessage(format("There's a newer %s: %s, and you have %s. EbonForge updates it with one click, or get it here: %s", row.what, one.best, one.version, LINK), "WHISPER", nil, one.name)
-
-    for _, mine in pairs(addons) do
-      mine.db.told = type(mine.db.told) == "table" and mine.db.told or {}
-      mine.db.told[one.name] = one.best
-    end
-
+    Told(one.name, one.best)
     herd:Update()
   end
 end
@@ -1693,6 +1725,7 @@ function herd:Update()
       row.words:SetPoint("TOPLEFT", 24, y - 5)
       row:ClearAllPoints()
       row:SetPoint("TOPLEFT", 316, y)
+      row:SetText(Speak(row.one.letter == "F" and "Write to them" or "Tell them"))
       row.words:Show()
       row:Show()
       y = y - 25
@@ -2129,7 +2162,7 @@ local clock, slow = 0, 0
 
 herd.frame = frame
 
-for _, event in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_CHANNEL", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_NOTICE_USER", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "UI_ERROR_MESSAGE" }) do
+for _, event in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_CHANNEL", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_WHISPER_INFORM", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "UI_ERROR_MESSAGE" }) do
   frame:RegisterEvent(event)
 end
 
@@ -2153,6 +2186,8 @@ frame:SetScript("OnEvent", function(_, event, ...)
     end
   elseif event == "CHAT_MSG_CHANNEL_NOTICE_USER" then
     Safe(Owns, text, sender, channel, name)
+  elseif event == "CHAT_MSG_WHISPER_INFORM" then
+    Gone(text, sender)
   elseif event == "MAIL_SHOW" then
     atMail = true
 

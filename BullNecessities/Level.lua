@@ -40,7 +40,7 @@ Level.ROAD = {
   { "mines", 1, "Level to 15 in Moonbrook", "Defias Pillagers and Looters, next to the waystone of the Deadmines. Without that waystone it begins near you." },
   { "contracts", 15, "Contracts and dungeons", "The Deadmines first, then always the highest bonus. The contracts are from the Spirit Healer.", "Dungeons, one after the other",
     "With the finder, whichever comes, for experience and orbs. Creatures in between. No contracts." },
-  { "arena", 65, "Ring of Blood in Nagrand", "Six fights in a row, for a lot of experience. In the second one kill both twins: the quest is complete after one of them, but the next fight only comes when both are dead." },
+  { "arena", 65, "Ring of Blood in Nagrand", "Six fights in a row, for a lot of experience. In the second one kill both twins: the quest is complete after one of them, but the next fight only comes when both are dead. No quest at Gurgthock? Then somebody has left a boss alive there, mostly one of the twins. Kill it, and it goes on." },
   { "north", 71, "Valiance Keep and Warsong Hold", "Four short quests, all within a few steps." },
   { "dalaran", 74, "The way to Dalaran", "Two quests that are done in minutes." },
   { "last", 75, "Not 80 yet?", "A small chain right next to Warsong Hold." },
@@ -189,6 +189,9 @@ local WHAT = {
   [12790] = "Use the teleport crystal behind her, then the one there back to Dalaran" }
 local BROTHERS, TWIN = 9967, 18399      -- their quest is complete when one of them is dead, but the next fight only comes when both are
 local BOTH = "Kill both twins, or the next fight won't come"
+local BESIDE_GIVER = 12                 -- yards: you stand in front of whoever gives a quest
+local ASK_AGAIN = 60                    -- seconds until the server is asked again which quests are done
+local askedAt = -ASK_AGAIN
 
 local function QuestDone(step)
   local mine = BN.Under(BN.me, "quests")
@@ -232,10 +235,29 @@ function Level.InLog(step)
   return InLog(step)
 end
 
+-- In the arena each fight only comes after the one before. So whoever has a later one in the log, or behind them, is done with all before it, also when the server didn't say so.
+local function FirstOpen(name)
+  if name == "arena" then
+    for index = #BN.CHAINS[name], 1, -1 do
+      local step = BN.CHAINS[name][index]
+
+      if QuestDone(step) then
+        return index + 1
+      elseif InLog(step) then
+        return index
+      end
+    end
+  end
+
+  return 1
+end
+
 -- where a chain is: the step, its number and the quest in your log. nil when it's done.
 local function ChainAt(name)
+  local first = FirstOpen(name)
+
   for index, step in ipairs(BN.CHAINS[name]) do
-    if not QuestDone(step) then
+    if index >= first and not QuestDone(step) then
       return step, index, InLog(step)
     end
   end
@@ -281,6 +303,18 @@ local function ChainView(name)
     view.target = Person(giver)
     view.title = "Talk to " .. giver[1]
     view.line = format("Take \"%s\"", step[2])
+
+    -- Right in front of them, and the quest still isn't in the log: maybe it's done already, and nobody else knows that but the server. It's asked again, and there's a way on.
+    if (BN.Far(view.target) or BESIDE_GIVER) < BESIDE_GIVER then
+      if QueryQuestsCompleted and GetTime() - askedAt > ASK_AGAIN then
+        askedAt = GetTime()
+        QueryQuestsCompleted()
+      end
+
+      -- in the arena a boss that somebody has left alive stops the quests for everybody, mostly one of the twins
+      view.note = name == "arena" and "No quest? Kill the boss left here" or "Not offered? Then skip it"
+      view.other = { "Skip it", function() Level.Skip() end, "Goes on with what comes after it." }
+    end
   elseif quest.done or #quest.parts == 0 and not WHAT[id] then
     view.target = Person(step[4])
     view.title = "Talk to " .. step[4][1]
@@ -292,7 +326,7 @@ local function ChainView(name)
   end
 
   view.button = Trip(view.target)
-  view.note = id == BROTHERS and quest and BOTH or nil
+  view.note = id == BROTHERS and quest and BOTH or view.note
 
   if not BN.Walk(view.target) then
     return { step = name, title = "Go to " .. BN.LANDS[view.target.map], line = "You have no waystone there yet", note = "Moophisto goes on when you arrive.", other = {

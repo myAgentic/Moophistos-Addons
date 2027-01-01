@@ -106,6 +106,8 @@ local function Build(frame)
   part.prestige:SetHeight(HIGH - TOP)
 
   part.theirs = UI.Button(frame, "Ebonhold's window", WIDE - 130, 0, 130, function() BN.Switch.Theirs("stable") end, "quiet", 24)
+  part.dex = UI.Button(frame, "Moodex", WIDE - 236, 0, 100, function() BN.OpenPage("moodex") end, "quiet", 24)
+  UI.Tip(part.dex, "Moodex", "Every mount that there is with its picture, and how to get it.")
 
   local herd = part.herd
 
@@ -224,6 +226,7 @@ local function Refresh()
   UI.Show(part.herd, tab ~= "prestige")
   UI.Show(part.prestige, tab == "prestige")
   UI.Show(part.theirs, tab ~= "prestige")
+  UI.Show(part.dex, tab == "mounts" and BN.HasPage("moodex"))
 
   if tab == "prestige" then
     -- it can be in Moo's Goals meanwhile, and comes back when that one is closed

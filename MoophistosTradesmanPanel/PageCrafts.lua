@@ -648,7 +648,7 @@ local function BuildQueue(page)
   UI.Tip(view.farm, "Farm it", "Shows where to get what the queue needs, and tracks what you want to farm.")
   view.clear = UI.Quiet(UI.Push(frame, "Empty it", 398, -294, 70, TP.QueueClear))
   view.board = UI.Tick(frame, 472, -293, 204, "Contracts go in by themselves", TP.QueueContracts)
-  UI.Tip(view.board, "Contracts go in by themselves", "As soon as you've taken a profession contract from the call board, what it wants comes into this queue, if you know the recipe.")
+  UI.Tip(view.board, "Contracts go in by themselves", "As soon as you've taken a profession contract from the call board, what it wants comes into this queue, if you know the recipe. Without the tick none of them do. What's in the queue already stays there until you take it off.")
 end
 
 local function RefreshQueue()

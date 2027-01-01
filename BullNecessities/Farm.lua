@@ -1014,8 +1014,11 @@ function door.SellsItself()
 end
 
 -- why this addon has put an item on Ebonhold's list of what's never sold: "better", "affix", "auction", "own", "board", "boe", "dust", "yours", "new", or nil
+-- "learn", a tome or recipe that you can still learn, isn't told: the panel has no word for it and then says that it's protected
 function door.Saves(id)
-  return BN.db and BN.db.saved and BN.Belt.ReasonOf(id) or nil
+  local why = BN.db and BN.db.saved and BN.Belt.ReasonOf(id) or nil
+
+  return why ~= "learn" and why or nil
 end
 
 -- Does the pointer have the button for what waits to be disenchanted? Whoever has switched that popup off doesn't want the panel's either.

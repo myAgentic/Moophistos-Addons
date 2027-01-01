@@ -95,7 +95,7 @@ local function Said(line, plain)
 
   local text = Web(BN.Links.Dress(Links(line.text), line.who == "me" and BN.name or line.name))
 
-  return BN.opt.emojis and BN.Emojis.Dress(text) or text
+  return BN.opt.emojis and BN.Emojis.Dress(text, true) or text
 end
 
 -- What stands there for him: your own name for somebody whose talk goes on with all characters, or else the character's
@@ -148,7 +148,7 @@ local function Words(key, line, before, plain)
   elseif line.kind == "emote" then
     local text = Links(line.text)
 
-    return time .. (line.who == "me" and "" or BN.Bull(line.name, true)) .. Chat.Rank(line.name) .. "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h " .. (BN.opt.emojis and not plain and BN.Emojis.Dress(text) or text)
+    return time .. (line.who == "me" and "" or BN.Bull(line.name, true)) .. Chat.Rank(line.name) .. "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h " .. (BN.opt.emojis and not plain and BN.Emojis.Dress(text, true) or text)
   elseif line.who == "me" then
     return time .. Who(line, BN.Tongue("You")) .. ": " .. (key == "#main" and Said(line, plain) or "|cffc9bfd6" .. gsub(Said(line, plain), "|r", "|r|cffc9bfd6") .. "|r")
   end
@@ -180,12 +180,19 @@ local function Short(text, most)
   return (gsub(gsub(sub(text, 1, most), "[\192-\255][\128-\191]*$", ""), "%s+$", "")) .. "..."
 end
 
+local KEPT = "Messages here may be saved to help with bug reports."      -- see HerdLog.lua
+
 -- writes the whole talk
 local function Fill(view)
   local talk, lines = view.talk, current and Chat.Lines(current) or {}
   local first, last = max(1, #lines - (later[current] or OLDER) + 1), nil
 
   talk:Clear()
+
+  -- whoever writes in there should know it
+  if current == "#herd" and lines[1] then
+    talk:AddMessage("|cff8a7f90" .. BN.Tongue(KEPT) .. "|r")
+  end
 
   if first > 1 then
     talk:AddMessage(format("|cff8fc7ff|H%s1|h%s|h|r", OLD, BN.Tongue(BN.Plural(first - 1, "more line") .. " from before, click here")))
@@ -331,6 +338,12 @@ local function OnLink(talk, link, text, button)
     end
   elseif match(link, "^bnseal:") or match(link, "^bnherd:") then
     return                              -- those only have a tooltip
+  elseif BN.Emojis.Sign(link) then
+    local box = IsShiftKeyDown() and BN.ChatFocus()
+
+    if box then
+      box:Insert(BN.Emojis.Sign(link) .. " ")
+    end
   elseif not Player(link, button) then
     local name, line = match(link, "^player:([^:]+):?(%d*)")
 
@@ -355,6 +368,7 @@ local function Unpoint()
   end
 
   pointed = nil
+  BN.Emojis.Unpoint()
 end
 
 -- the lines of this talk have moved. While the mouse rests, the tooltip can still be read.
@@ -394,6 +408,15 @@ local function Pointing()
 end
 
 local function OnPoint(talk, link)
+  -- a tauren has a window of its own, which looks after itself
+  if BN.Emojis.Sign(link) then
+    Unpoint()
+    BN.Emojis.Point(talk, link)
+
+    return
+  end
+
+  BN.Emojis.Unpoint()
   pointed = { talk = talk }
 
   local kind, rest = match(link, "^(%a+):(.+)$")
@@ -767,10 +790,11 @@ local BUILDS = "#builds"
 local GLOW = 0.32                       -- how bright something new is when it doesn't get brighter and darker any more
 
 -- does it light up, and does it move? at: when the last line came
-local function Lights(count, at)
+-- always: it goes on until you've read it, because somebody may wait for help there
+local function Lights(count, at, always)
   local on = count > 0 and BN.opt.chatflash
 
-  return on, on and time() - (at or 0) < LIT
+  return on, on and (always or time() - (at or 0) < LIT)
 end
 
 -- The tabs, as many lines of them as they need. Returns how high all of them are.
@@ -886,14 +910,21 @@ local function Tabs(view, list)
     UI.Show(tab, one)
 
     if one then
-      tab:Look(one.key == current and "tabon" or "tab")
+      tab:Look(one.key == current and "tabon" or one.key == "#herd" and "tabherd" or "tab")
       UI.Show(tab.under, one.key == current)
 
       local new = one.key ~= current and one.unread or 0
-      local on, moves = Lights(new, one.at)
+      local herd = one.key == "#herd"
+      local on, moves = Lights(new, one.at, herd)
+
+      -- the same button can have been another tab before
+      if tab.beat ~= herd then
+        tab.beat = herd
+        UI.Pulse(tab.glow, false, nil, nil, GLOW)
+      end
 
       UI.Show(tab.glow, on)
-      UI.Pulse(tab.glow, moves, 0.12, 0.62, GLOW)
+      UI.Pulse(tab.glow, moves, herd and 0 or 0.12, herd and 0.85 or 0.62, GLOW)
       UI.Show(tab.sign, new > 0)
       tab.sign:SetWidth(new > 9 and 18 or 12)
       tab.sign.words:SetText(new > 99 and "99" or new > 0 and new or "")
@@ -973,9 +1004,9 @@ local function Refresh(view)
     Chat.Seen(current)
   end
 
-  -- "Main" shows what your groups say, so that's read, too
+  -- "Main" shows what your groups say, so that's read, too. Only The Herd goes on flashing: a question there is easily lost between all the other lines.
   for _, one in ipairs(current == "#main" and tabs or {}) do
-    if Chat.InMain(one.key) then
+    if one.key ~= "#herd" and Chat.InMain(one.key) then
       Chat.Seen(one.key)
       one.unread = 0
     end
@@ -1042,6 +1073,7 @@ local function Refresh(view)
   UI.Show(view.send, target)
   UI.Show(view.own, target)
   UI.Show(view.peek, peeks)
+  UI.Show(view.log, current == "#herd" and BN.HerdLog.On())
 
   if peeks then
     local lines = Around(view.peekrows)
@@ -1092,7 +1124,7 @@ local function Refresh(view)
   where = target and BN.People.Where(target)
 
   local uses = view.mark:IsShown() and (view.mark.has and UI.GREEN .. BN.Tongue("has this addon, too") or UI.GREY .. BN.Tongue("doesn't have this addon")) .. "|r"
-  view.box.hint:SetText(not target and "" or where and where ~= target and BN.Speak("Goes to %s", where) or uses or BN.Does("chat") and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
+  view.box.hint:SetText(not target and "" or where and where ~= target and BN.Speak("Goes to %s", where) or uses or target == "#herd" and "Ask something, or help somebody" or BN.Does("chat") and BN.opt.chatenter and BN.EnterKey and BN.EnterKey() and BN.Speak("Press %s to write", BN.EnterKey()) or "Click here to write")
 
   -- half a hint is worse than none
   if view.box.hint:GetStringWidth() > view.box.hint:GetWidth() then
@@ -1108,7 +1140,8 @@ local function Refresh(view)
   end
 
   BN.CopyFresh(view, current, current and #Chat.Lines(current) or 0)
-  view.none:SetText(not current and "Whispers show up here, one talk per player.\n\nType a name at the top left to write to somebody, or pick one of the tabs." or #Chat.Lines(current) == 0 and (why or group and
+  view.none:SetText(not current and "Whispers show up here, one talk per player.\n\nType a name at the top left to write to somebody, or pick one of the tabs." or #Chat.Lines(current) == 0 and (why or current == "#herd" and
+    "Questions about this addon? Ask here, and help others when you know the answer.\n\nThe open book next to the line links any window of this addon: whoever clicks on it lands right there.\n\nMessages here may be saved to help with bug reports." or group and
     "Nothing said since you logged in." or "Nothing yet. Write the first line.") or "")
   UI.Show(view.down, not view.talk:AtBottom())
 end
@@ -1457,6 +1490,12 @@ local function Copying(view)
   view.copy:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
   view.copy:HookScript("OnLeave", function(self) self:SetAlpha(0.5) end)
   UI.Art(view.copy, "Sheets", 2, -2, 16, 16, "OVERLAY")
+  -- what was said in The Herd before, only for Moophisto
+  view.log = UI.Button(view.back, "Log", 0, 0, 36, function() BN.HerdLog.Toggle() end, "quiet", 20)
+  view.log:ClearAllPoints()
+  view.log:SetPoint("TOPRIGHT", view.copy, "TOPLEFT", -3, 0)
+  view.log:SetFrameLevel(talk:GetFrameLevel() + 3)
+  UI.Tip(view.log, "Log", "Everything that was said in The Herd while you were logged in, to search and to copy.")
   UI.Tip(view.copy, "Copy text", "Turns this talk into text that you can mark with the mouse. Ctrl+C copies it, and Ctrl+V pastes it wherever you like, outside of the game, too.\n\nA click on the time in front of a line marks "
     .. "that line.")
   talk:SetScript("OnMouseDown", function()
@@ -2688,10 +2727,10 @@ BN.View(function()
   end
 
   -- after that, because what you're reading isn't new any more
-  local count = Chat.Unread()
+  local count, herd = Chat.Unread(), BN.opt.chatgroups and Chat.New("#herd") or 0
 
   if window and window:IsShown() then
-    window.words:SetText("Moo Chat" .. (count > 0 and UI.EMBER .. format("  %d new|r", count) or ""))
+    window.words:SetText("Moo Chat" .. (count > 0 and UI.EMBER .. format("  %d new|r", count) or "") .. (herd > 0 and UI.GOLD .. format("  The Herd: %d|r", herd) or ""))
     UI.Show(window.words, window.folded or not BN.opt.chatgroups)
   end
 end)
@@ -2946,7 +2985,13 @@ page.parts = function()
     marks[index] = one[1]
   end
 
-  return view and { tabs = view.tabs, side = view.thin and view.split or { view.find, view.side }, split = view.split, talk = view.back, alts = view.alts:IsShown() and view.alts or nil, write = { view.box, view.send }, emotes = page.emotes, ticks = marks, small = page.small, share = view.own, peek = view.peek:IsShown() and view.peek or nil } or {}
+  local herd
+
+  for _, tab in ipairs(view and view.tabs or {}) do
+    herd = herd or tab.key == "#herd" and tab:IsShown() and tab or nil
+  end
+
+  return view and { tabs = view.tabs, herd = herd, side = view.thin and view.split or { view.find, view.side }, split = view.split, talk = view.back, alts = view.alts:IsShown() and view.alts or nil, write = { view.box, view.send }, emotes = page.emotes, ticks = marks, small = page.small, share = view.own, peek = view.peek:IsShown() and view.peek or nil } or {}
 end
 
 BN.Page(page)
@@ -3034,6 +3079,41 @@ function BN.WriteTo(name, text, letters)
       view.box:Write(text)
     end
   end
+end
+
+-- Is there a Herd that one can ask? Not when you've left it, or without Moo Chat.
+function BN.CanAskHerd()
+  return BN.HerdChat.Wanted()
+end
+
+-- To The Herd, with a link to the window that you need help with already in the line. You write the question, and nothing goes out by itself. name: of its page, or nil
+function BN.AskHerd(name)
+  if not BN.CanAskHerd() then
+    return BN.Say("The Herd is off. Moo Chat has a tick for it, under Choices.")
+  end
+
+  local words = name and BN.LinkTo.Here(name)
+  local link = words and BN.LinkTo.Text(words) .. " "
+
+  Switch("#herd")
+
+  if not BN.PageOpen("chat") then
+    BN.OpenTalk()
+  end
+
+  -- what you've begun to write there stays
+  for _, view in ipairs(views) do
+    local text = view.box:GetText()
+
+    if link and not find(text, link, 1, true) then
+      view.box:Write(strtrim(text) == "" and link or text .. " " .. link)
+    end
+
+    drafts["#herd"] = view.box:GetText()
+  end
+
+  BN.Changed()
+  Write()
 end
 
 -- the key that answers: opens it with the one who has written last

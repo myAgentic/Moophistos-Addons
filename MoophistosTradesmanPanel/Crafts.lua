@@ -150,6 +150,7 @@ local function Read()
   if news then
     version = version + 1
     TP.Turn()
+    TP.NewRecipes()
   end
 
   return trade[1], whole
@@ -985,21 +986,55 @@ function TP.LassoForQueue()
 end
 
 -- Contracts from the call board that want something made: as soon as you've taken one, it goes into the queue, if you like. Each of them only once, so that
--- what you take off the queue stays off.
+-- what you take off the queue stays off. The same contract can come back after the daily reset, and then it counts as a new one.
+local logged = false                    -- the quest log has come from the server
+
+-- contracted: title/item -> when it went into the queue, below zero as soon as that quest has left the log
+local function Forget()
+  local reset = time() + (GetQuestResetTime and GetQuestResetTime() or 0) - DAY
+  local there, folded = {}, false
+
+  for index = 1, (GetNumQuestLogEntries()) do
+    local title, _, _, _, header, closed = GetQuestLogTitle(index)
+
+    if header then
+      folded = folded or closed and true or false
+    elseif title then
+      there[title], logged = true, true
+    end
+  end
+
+  for key, when in pairs(TP.me.contracted) do
+    local here = there[match(key, "^(.*)/") or key]
+
+    -- the game doesn't tell what's in a part of the log that is folded up
+    if when > 0 and logged and not folded and not here then
+      when = -when
+    end
+
+    if when < 0 and -when < reset then
+      when = nil
+    elseif when < 0 and here then
+      when = -when                      -- taken once more on the same day
+    end
+
+    TP.me.contracted[key] = when
+  end
+end
+
+-- Returns how many came into the queue, and why the others didn't: { words, ... }
 local function Contracts()
+  local added, why = 0, {}
+
   if type(TP.me.contracted) ~= "table" then
     TP.me.contracted = {}
   end
 
-  for key, when in pairs(TP.me.contracted) do
-    if time() - when > 7 * DAY then
-      TP.me.contracted[key] = nil
-    end
+  if not TP.opt.trade then
+    return added, why
   end
 
-  if not TP.opt.trade then
-    return
-  end
+  Forget()
 
   for _, item in ipairs((TP.QuestItems(true, true))) do
     local quest
@@ -1008,43 +1043,69 @@ local function Contracts()
       quest = quest or one.profession and one or nil
     end
 
-    if quest and item.missing > 0 then
+    if quest and item.missing <= 0 then
+      why[#why + 1] = format("You have all %d %s already, in your bags or in a bank.", item.need, item.name)
+    elseif quest then
       local key, recipe = quest.title .. "/" .. item.name, nil
 
       for _, one in ipairs(TP.Recipes()) do
-        if one.item and (one.item == TP.Id(item.key) or (TP.Thing(one.key)) == item.name) then
+        if one.item and (one.item == TP.Id(item.key) or (TP.Thing(one.key)) == item.name or lower(one.name) == lower(item.name)) then
           recipe = one
           break
         end
       end
 
-      if recipe and not TP.me.contracted[key] then
+      if not recipe then
+        why[#why + 1] = format("I don't know a recipe of yours for %s. If you have one, press \"Read my professions\" on the tab Recipes.", item.name)
+      elseif not TP.me.contracted[key] then
         TP.me.contracted[key] = time()
         TP.QueueAdd(recipe, ceil(item.missing / TP.Average(recipe)), quest.title)
         TP.Say("%s wants %d %s, so it's in your queue on the page Professions.", quest.title, item.missing, item.name)
+        added = added + 1
       end
     end
   end
+
+  return added, why
 end
 
 local waiting = false
 
-TP.On("QUEST_LOG_UPDATE", function()
+-- the quest log, the board or your recipes have changed
+local function Again()
   if TP.me and TP.opt.trade and not waiting then
     waiting = true
     TP.After(2, function()
       waiting = false
+
+      -- it says which quests are contracts, and after a login it isn't there yet
+      if TP.opt.trade and not TP.Board() then
+        TP.AskBoard()
+      end
+
       Contracts()
     end)
   end
-end)
+end
+
+TP.On("QUEST_LOG_UPDATE", Again)
+TP.NewRecipes = Again
 
 function TP.QueueContracts(on)
   TP.opt.trade = on
 
   if on then
     TP.me.contracted = {}
-    Contracts()
+
+    local added, why = Contracts()
+
+    if not TP.Board() then
+      TP.AskBoard()
+    end
+
+    if added == 0 then
+      TP.Tell(why[1] or not TP.Board() and "Open the call board once, then I know which of your quests are its contracts." or "You haven't taken a profession contract yet. Take one from the call board, then it comes in here.")
+    end
   end
 
   TP.Turn()
@@ -1062,4 +1123,5 @@ end
 TP.OnStart(function()
   Learn()
   Watch()
+  TP.OnBoard(Again)
 end)

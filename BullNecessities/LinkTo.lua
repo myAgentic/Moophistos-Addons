@@ -31,7 +31,7 @@ local TABS = {
   mooui = { { "styles", "Layouts" }, { "pieces", "Show and hide" }, { "market", "Marketplace" } },
   level = { { "after", "After level 80" } },
   friends = { { "friends", "Friends" }, { "guild", "Guild" }, { "builds", "Builds" }, { "find", "Find players" } },
-  anvil = { { "gear", "Enhance my gear" }, { "learn", "From old gear" }, { "known", "Known" }, { "unknown", "Unknown" } },
+  anvil = { { "gear", "Enhance my gear" }, { "others", "For others" }, { "learn", "Learn new affixes" }, { "known", "Known" }, { "unknown", "Unknown" } },
   meter = { { "fights", "Fights" }, { "test", "Test my DPS" }, { "feed", "Combat feed" }, { "log", "Fight log" } },
   web = { { "web", "Echo web" }, { "tree", "Skill tree" } },
   tomes = { { "mine", "Yours" }, { "others", "Others" }, { "swap", "Swap" } },
@@ -41,13 +41,13 @@ local TABS = {
 
 -- what one can type for a page, when that opens it and does nothing else
 local TYPED = { ash = "ash", echoes = "mine", goals = "goals", stable = "stable", settings = "settings", mooui = "ui", friends = "friends", anvil = "anvil", web = "web", tomes = "tomes", belt = "belt",
-  casino = "casino", raids = "raids", bossmods = "boss", siege = "siege", medals = "medals", moomog = "moomog", nodes = "nodes", path = "path", maker = "maker", school = "school", fishing = "fish", zoo = "zoo", farm = "farm", herdbook = "book", tree = "tree", chat = "chat" }
+  casino = "casino", raids = "raids", bossmods = "boss", siege = "siege", medals = "medals", moomog = "moomog", nodes = "nodes", path = "path", maker = "maker", school = "school", fishing = "fish", zoo = "zoo", moodex = "moodex", farm = "farm", herdbook = "book", tree = "tree", chat = "chat" }
 
 -- the pages without a tab in the bar of modules, besides those that the three dots at its end have (BN.MOREWINDOWS)
 local INSIDE = { siege = "raids", ash = "tree" }
 
 -- what a link was called before, when a window gets another name: old words = new words, both in small letters
-local BEFORE = {}
+local BEFORE = { ["affix forge, from old gear"] = "affix forge, learn new affixes" }
 
 local LEAD = { page = "", lesson = "Guide, ", tour = "Walkthrough, ", set = "Settings, ", panel = "Tradesman Panel, " }
 

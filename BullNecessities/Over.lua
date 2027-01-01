@@ -1040,6 +1040,10 @@ local function Mini(away)
   elseif not away and hidden then
     MinimapCluster:Show()
     hidden = not MinimapCluster:IsShown()
+
+    if not hidden then
+      Over.Ground()
+    end
   end
 end
 

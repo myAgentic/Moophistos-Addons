@@ -10,6 +10,8 @@ local FIVE = 5                          -- so many of a kind it takes at once, a
 local BEGINS = 0.6                      -- seconds until one can see that the server has begun with it
 local LOOTS = 6                         -- so long after a press what comes out of it is taken by itself
 local CALM = 5                          -- seconds until it says the same once more
+local MANY = 4                          -- presses that your bags have to be good for before the chat says that there's a key
+local RESTS = 3                         -- seconds after a change in your bags until it looks
 
 -- what can be milled or prospected, and the skill that it takes: { item, skill, its English name as long as the game doesn't know it }
 local HERBS = { { 2447, 1, "Peacebloom" }, { 765, 1, "Silverleaf" }, { 2449, 1, "Earthroot" }, { 785, 1, "Mageroyal" }, { 2450, 25, "Briarthorn" }, { 2452, 25, "Swiftthistle" }, { 2453, 25, "Bruiseweed" }, { 3820, 25, "Stranglekelp" },
@@ -28,9 +30,9 @@ BN.Grind = Grind
 
 Grind.ORDER = { "mill", "prospect" }
 Grind.KINDS = {
-  mill = { spell = 51005, trade = 45357, button = "BullNecessitiesMill", macro = "Moo Mill", icon = "INV_Inscription_Tradeskill01", things = HERBS, title = "Milling", does = "Mill %s, %d left", none = "This character can't mill.",
+  mill = { spell = 51005, trade = 45357, button = "BullNecessitiesMill", macro = "Moo Mill", icon = "INV_Inscription_Tradeskill01", things = HERBS, title = "Milling", told = "One key can mill your herbs, five with each press. %s", page = "Mill herbs with one key", does = "Mill %s, %d left", none = "This character can't mill.",
     empty = "Nothing left to mill: five of a kind, with a tick.", go = "Mill 5 %s" },
-  prospect = { spell = 31252, trade = 25229, button = "BullNecessitiesProspect", macro = "Moo Prospect", icon = "INV_Misc_Gem_01", things = ORES, title = "Prospecting", does = "Prospect %s, %d left", none = "This character can't prospect.",
+  prospect = { spell = 31252, trade = 25229, button = "BullNecessitiesProspect", macro = "Moo Prospect", icon = "INV_Misc_Gem_01", things = ORES, title = "Prospecting", told = "One key can prospect your ore, five with each press. %s", page = "Prospect ore with one key", does = "Prospect %s, %d left", none = "This character can't prospect.",
     empty = "Nothing left to prospect: five of a kind, with a tick.", go = "Prospect 5 %s" },
 }
 
@@ -293,6 +295,31 @@ end
 function Grind.PutMacro(kind)
   BN.PutMacro(Of(kind).macro, "/click " .. Of(kind).button, Of(kind).icon)
 end
+
+-- Most people who ask for mass prospecting don't know that it's here. So whoever can do it, has a lot of it in the bags and has never said yes to the list reads it in the chat, once and never again.
+local looks
+
+local function Tell()
+  looks = nil
+
+  if BN.opt.grindtold or BN.opt.grindseen or BN.opt.first or InCombatLockdown() then
+    return
+  end
+
+  for _, kind in ipairs(Grind.ORDER) do
+    if Grind.Can(kind) and select(2, Grind.Next(kind)) >= MANY then
+      BN.opt.grindtold = true
+
+      return BN.Say(BN.Speak(Of(kind).told, BN.LinkTo.Dress(BN.LinkTo.Text(Of(kind).page))))
+    end
+  end
+end
+
+BN.On("BAG_UPDATE", function()
+  if BN.ready and not looks and not BN.opt.grindtold and not BN.opt.grindseen then
+    looks = BN.After(RESTS, Tell)
+  end
+end)
 
 BN.On("LOOT_OPENED", function()
   if pressed and GetTime() - pressed.at < LOOTS then

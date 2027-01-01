@@ -613,6 +613,37 @@ function Gear.Bagged()
   return list
 end
 
+-- Can somebody else have this piece of Gear.Bagged? Not when it's bound to you. Only its tooltip says so.
+local KEPT = { "ITEM_SOULBOUND", "ITEM_BIND_ON_PICKUP", "ITEM_BIND_QUEST", "ITEM_BIND_TO_ACCOUNT", "ITEM_ACCOUNTBOUND", "ITEM_CONJURED" }
+local gives, givesAt = {}, 0            -- "bag:place:link" -> true or false, and since when that's known
+
+function Gear.Gives(piece)
+  local key = format("%d:%d:%s", piece.bag, piece.at, piece.link)
+
+  if GetTime() - givesAt > 10 then
+    gives, givesAt = {}, GetTime()
+  end
+
+  if gives[key] == nil then
+    local lines = BN.TipLines(function(tip) tip:SetBagItem(piece.bag, piece.at) end)
+
+    -- the game doesn't know the thing yet
+    if not lines[1] then
+      return false
+    end
+
+    gives[key] = true
+
+    for _, line in ipairs(lines) do
+      for _, name in ipairs(KEPT) do
+        gives[key] = gives[key] and not (_G[name] and line == _G[name])
+      end
+    end
+  end
+
+  return gives[key]
+end
+
 -- How good what you wear there is, by the game's level of items. An off hand next to a two-handed weapon isn't empty.
 local function LevelAt(place)
   local now = Gear.Worn(place)
@@ -934,13 +965,14 @@ local function Next()
   local old = round.list[round.at]
 
   if not old then
-    return Finish()
+    return Finish(round.moved and BN.Speak("%s isn't where it was any more.", round.moved))
   end
 
-  -- what you wear may have changed since the click
-  local one = Gear.For(old.affix.family, old.slot)
+  -- what you wear may have changed since the click, and so may your bags
+  local one = old.worn.bag and old or Gear.For(old.affix.family, old.slot)
 
-  if not one or not one.worn or one.worn.link ~= old.worn.link then
+  if not one or not one.worn or one.worn.link ~= old.worn.link or not Gear.Still(one) then
+    round.moved = round.moved or old.worn.bag and old.worn.name
     return Next()
   end
 
@@ -997,6 +1029,60 @@ function Gear.AskAll(build)
 
   BN.UI.Ask({ "enhance", #list == 1 and "Enhance this item?" or format("Enhance %d items?", #list) }, BN.Tongue(how) .. "\n\n" .. table.concat(lines, "\n") .. "\n\n" .. BN.Speak("All of it costs %s.", BN.Money(sum))
     .. (BN.CanPay(sum) and "" or " " .. BN.Tongue("You don't have that much, so I do as many as it's enough for.")), "Enhance them", function() Gear.PutAll(list) end, "Not now")
+end
+
+-- The same for pieces in your bags that go to somebody else. list: what Gear.On gives
+function Gear.AskGive(list)
+  local lines, sum, loses = {}, 0, false
+
+  if not list[1] or Gear.Putting() then
+    return
+  end
+
+  for index, one in ipairs(list) do
+    local ok, why = Gear.CanPut(one)
+    local old = one.worn.affix and one.worn.affix ~= one.affix.family and BN.Affix(one.worn.affix)
+
+    if not ok then
+      return BN.Say(why)
+    end
+
+    sum, loses = sum + one.affix.cost, loses or old ~= nil and old ~= false
+    lines[index] = one.worn.name .. ": " .. BN.Kind(one.affix.sort, one.affix.name .. " " .. (BN.ROMAN[one.affix.rank] or one.affix.rank))
+      .. (old and BN.UI.EMBER .. ", " .. BN.Tongue("instead of") .. " " .. old.name .. " " .. (BN.ROMAN[one.worn.rank] or one.worn.rank) .. "|r" or "")
+  end
+
+  -- an affix that's lost is asked about every time
+  BN.UI.Ask({ not loses and "give", #list == 1 and "Enhance this item?" or format("Enhance %d items?", #list) }, table.concat(lines, "\n") .. "\n\n" .. BN.Speak("All of it costs %s.", BN.Money(sum))
+    .. (BN.CanPay(sum) and "" or " " .. BN.Tongue("You don't have that much, so I do as many as it's enough for.")), #list == 1 and "Enhance it" or "Enhance them", function() Gear.PutAll(list) end, "Not now")
+end
+
+-- Lays pieces from your bags into the open trade, as many as there's room for. Nothing is traded before you accept it in the game's own window. How many it was.
+local ROOM = 6                          -- the seventh place of the game's window isn't traded
+
+function Gear.Trade(list)
+  local place, count = 1, 0
+
+  if not TradeFrame or not TradeFrame:IsShown() or CursorHasItem() then
+    return 0
+  end
+
+  for _, piece in ipairs(list) do
+    while place <= ROOM and GetTradePlayerItemLink(place) do
+      place = place + 1
+    end
+
+    if place <= ROOM and GetContainerItemLink(piece.bag, piece.at) == piece.link and not select(3, GetContainerItemInfo(piece.bag, piece.at)) then
+      PickupContainerItem(piece.bag, piece.at)
+
+      if CursorHasItem() then
+        ClickTradeButton(place)
+        place, count = place + 1, count + 1
+      end
+    end
+  end
+
+  return count
 end
 
 local function Watch()

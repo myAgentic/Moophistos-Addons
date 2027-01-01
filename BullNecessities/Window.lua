@@ -237,6 +237,10 @@ local function Draw()
       window.wheel:Look(window.page == "settings" and "on" or "quiet")
       window:Halts(BN.Halt.List(window.page)[1] ~= nil)
 
+      if window.ask then
+        UI.Show(window.ask, BN.CanAskHerd())
+      end
+
       page.broken = page.refresh and not BN.Safe(page.refresh) or false
 
       -- what a page has only made now takes part in a longer window, too, and a page can get its first list later than itself
@@ -932,6 +936,11 @@ function Make(key)
       return BN.Heads.On() and "The menu lists all modules below each other again." or "Five headings, and one of them is unfolded at a time. The small bar on your screen stays as it is."
     end)
   else
+    -- help from others, right where one needs it
+    at = at - 6 - 22
+    window.ask = UI.Button(body, "", at, -9, 22, function() BN.AskHerd(window.page) end, "plain", 22)
+    UI.Moo(window.ask, 12, 2, -2, 18, "OVERLAY")
+    UI.Tip(window.ask, "Ask The Herd", "Stuck here? This opens the chat with everybody who has this addon, with a link to this window already in the line. You write your question and send it.")
     at = at - 6 - ALL
     window.more = UI.Button(body, "All modules", at, -9, ALL, function() BN.SetOverview(true, window) end, "plain", 22)
     UI.Tip(window.more, "All modules", "The overview: one window with a menu at the left that has everything. Its lowest line brings you back to single windows.")
@@ -1228,6 +1237,7 @@ local HELP = {
   { "ready", "whether you're ready for the next Torment, and what you're still missing" },
   { "prestige", "shows how far you are, and what's worth doing before a prestige. /bull prestige table has all of them up to the 75th" },
   { "stable", "opens your mounts and companions" },
+  { "moodex", "every mount that there is, with its picture and how to get it. /bull moodex raven looks for that word" },
   { "mount", "takes one of the mounts that you like, or gets you down again. For a macro, too" },
   { "pet", "calls one of the companions that you like" },
   { "timer", "shows or hides the timer for your ten dungeons an hour" },
@@ -1255,6 +1265,7 @@ local HELP = {
   { "ask", "asks your target what it plays: Echoes, talents, gear. /bull ask Moobert asks Moobert" },
   { "web", "shows all Echoes of this life, and your past lives" },
   { "chat", "opens Moo Chat. /bull chat Moobert writes to Moobert" },
+  { "herd", "opens The Herd, the chat for help with this addon" },
   { "bell", "shows Moophisto's last messages again" },
   { "debug", "shows what addons say to each other in hidden channels" },
   { "show", "brings the pointer back, or hides it" },
@@ -1398,6 +1409,8 @@ local COMMANDS = {
   end,
   macro = function() BN.Macros.Pick() end,
   debug = function() BN.ToggleDebug() end,
+  herdlog = function(rest) BN.HerdLog.Toggle(rest) end,
+  herd = function() BN.AskHerd() end,
   bell = function(word) BN.Bell.Open(lower(word or "")) end,
   -- Moophisto's own seal in the chats, see Badge.lua. It isn't on the list of commands, because nobody else has one.
   badge = function() BN.Badge.Switch() end,
@@ -1514,6 +1527,7 @@ local COMMANDS = {
       BN.Say("Moo's Zoo is only there for hunters.")
     end
   end,
+  moodex = function(rest) BN.Moodex.Command(rest) end,
   book = function(rest) BN.OpenPage("herdbook", rest ~= "" and rest or nil) end,
   fish = function() BN.OpenPage("fishing") end,
   frost = function()

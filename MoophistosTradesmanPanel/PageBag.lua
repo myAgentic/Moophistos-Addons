@@ -10,6 +10,7 @@ local format = string.format
 
 local SIZE, STEP = 30, 33               -- of a place, and from one to the next
 local ROWS, MANY = 7, 20                -- lines, and how many places a line has
+local HALF = 10                         -- by place: so many of them are for your own bags at the left. Then comes a gap, and the rest is for the banks.
 local HIGH = ROWS * STEP + 6
 local SMALL, NEXT = 25, 27              -- a bag in the line below, and from one to the next
 local SPARES = 4                        -- so many bags that could be put on have room there
@@ -161,6 +162,12 @@ local function FetchOld(stack)
 end
 
 local function Click(stack)
+  -- A spell like Disenchant waits for a thing. In your bags a button of the game's own kind takes that click, see TP.AimCover, so it only gets here when there is none. Nothing may move then.
+  if TP.Aiming() then
+    return TP.Tell(stack.place ~= "bags" and "Your spell only reaches what's in your bags. Press Escape, take this out with a click, and cast it again."
+      or InCombatLockdown() and "In a fight the game doesn't let a spell go on something in here. Its own bags can do that." or "Your spell still waits for a thing. Click without Shift, Ctrl or Alt.", true)
+  end
+
   if stack.old then
     FetchOld(stack)
   elseif stack.place ~= "bags" then
@@ -299,6 +306,8 @@ local function Enter(self)
     GameTooltip:Show()
   elseif not stack or held then
     return
+  elseif stack.place == "bags" and TP.AimCover(self, stack.bag, stack.slot, Still) then
+    return
   elseif stack.place == "bags" and TP.Study(self, stack.bag, stack.slot, function() Click(stack) end, Note(stack), Still) then
     return
   elseif stack.place == "bags" and TP.UseCover(self, stack.bag, stack.slot, Note(stack), function() Click(stack) end, function() return Several(stack) end, Still) then
@@ -337,12 +346,14 @@ local function Cell(row, index)
   cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   cell:RegisterForDrag("LeftButton")
   cell:SetScript("OnClick", function(self, which)
-    local lock = which == "RightButton" and self.stack and self.stack.place == "bags" and not CursorHasItem() and not TP.AtBank() and TP.GearLock(self.stack.link)
+    local lock = which == "RightButton" and not TP.Aiming() and self.stack and self.stack.place == "bags" and not CursorHasItem() and not TP.AtBank() and TP.GearLock(self.stack.link)
 
     if lock then
       lock.TryGear(self.stack.bag, self.stack.slot)
     elseif Receive(self.bagplace) then
       return
+    elseif self.stack and TP.Aiming() then
+      Click(self.stack)
     elseif self.stack and not Several(self.stack) and not UI.LinkItem(self.stack.link or TP.Link(self.stack.key)) then
       Click(self.stack)
       TP.Changed()
@@ -393,18 +404,20 @@ local function Paint(row, line)
   end
 end
 
--- everything as lines: each place on lines of its own, or all of it by kind. The free places of each one are a single one with a number.
+-- everything as lines: your bags at the left and the banks at the right, each place on lines of its own, or all of it by kind. The free places of each one are a single one with a number.
 local function Lines(stacks)
   local lines, byPlace = {}, {}
 
-  local function Add(list)
+  -- from: the line above the first one. left and wide: which part of the lines it takes. Returns its last line.
+  local function Add(list, from, left, wide)
     for index, one in ipairs(list) do
-      if (index - 1) % MANY == 0 then
-        lines[#lines + 1] = {}
-      end
+      local line = from + math.ceil(index / wide)
 
-      lines[#lines][#lines[#lines] + 1] = one
+      lines[line] = lines[line] or {}
+      lines[line][left + (index - 1) % wide + 1] = one
     end
+
+    return from + math.ceil(#list / wide)
   end
 
   local function Free(list, place)
@@ -424,12 +437,12 @@ local function Lines(stacks)
       end
     end
 
-    Add(list)
+    Add(list, 0, 0, MANY)
 
-    return lines, #list
+    return lines, #list, false
   end
 
-  local many = 0
+  local many, last, banks = 0, 0, false
 
   for _, stack in ipairs(stacks) do
     byPlace[stack.place] = byPlace[stack.place] or {}
@@ -437,16 +450,29 @@ local function Lines(stacks)
   end
 
   for _, place in ipairs(PLACES) do
+    banks = banks or place[1] ~= "bags" and Seen(place[1])
+  end
+
+  local apart = banks and Seen("bags")
+
+  for _, place in ipairs(PLACES) do
     if Seen(place[1]) then
       local list = Sorted(byPlace[place[1]] or {})
 
       Free(list, place[1])
-      Add(list)
       many = many + #list
+
+      if not apart then
+        last = Add(list, last, 0, MANY)
+      elseif place[1] == "bags" then
+        Add(list, 0, 0, HALF)
+      else
+        last = Add(list, last, HALF + 1, MANY - HALF - 1)
+      end
     end
   end
 
-  return lines, many
+  return lines, many, apart
 end
 
 -- The four at the top: what their colors mean, how full they are, and a click hides one of them
@@ -589,6 +615,25 @@ local function Spare(page, index)
   return square
 end
 
+-- A spell that waits for a thing can come or go while the mouse already lies on one
+local function Watch(page)
+  local watch, aiming = CreateFrame("Frame", nil, page), false
+
+  watch:SetScript("OnUpdate", function()
+    if TP.Aiming() == aiming then
+      return
+    end
+
+    aiming = not aiming
+
+    local over = GetMouseFocus()
+
+    if type(over) == "table" and over.bagplace and over.stack then
+      Enter(over)
+    end
+  end)
+end
+
 -- Building and showing
 
 local function Build(page)
@@ -602,7 +647,7 @@ local function Build(page)
   end
 
   view.order = UI.Push(page, "", x + 2, 0, 70, function() TP.opt.bagorder = TP.opt.bagorder ~= "kind" and "kind" or "place" end)
-  UI.Tip(view.order, "The order", "By place: each of the four on lines of its own. By kind: all cloth next to each other and so on, and the colors say where each stack lies.")
+  UI.Tip(view.order, "The order", "By place: your bags at the left and the banks at the right, each on lines of its own. By kind: all cloth next to each other and so on, and the colors say where each stack lies.")
   view.input = UI.Input(page, x + 82, 0, TP.WIDE - x - 84, 40, "Search", function(value)
     words = value
     TP.Changed()
@@ -612,6 +657,12 @@ local function Build(page)
 
   view.box = box
   view.grid = UI.List(box, 1, -3, TP.WIDE - 2, ROWS, STEP, {}, Paint, function() end)
+  -- between your bags and the banks
+  view.apart = box:CreateTexture(nil, "ARTWORK")
+  view.apart:SetTexture(0.71, 0.68, 0.64, 0.45)
+  view.apart:SetPoint("TOPLEFT", 4 + HALF * STEP + 15, -4)
+  view.apart:SetPoint("BOTTOMLEFT", 4 + HALF * STEP + 15, 4)
+  view.apart:SetWidth(1)
   view.none = UI.Label(box, "GameFontHighlight", 100, -90, TP.WIDE - 200, "CENTER")
 
   for index = 1, 11 do
@@ -671,6 +722,7 @@ local function Build(page)
   end)
   view.note = UI.Label(page, "GameFontHighlightSmall", 1, -HIGH - 92, TP.WIDE - 4)
   view.note:SetText("|cffffb85cThe auction house, vendors and the mailbox only see your bags, the brown ones.|r Click a thing in a bank to move it there.")
+  Watch(page)
 end
 
 local function Refresh()
@@ -690,9 +742,10 @@ local function Refresh()
     end
   end
 
-  local lines, many = Lines(here)
+  local lines, many, apart = Lines(here)
 
   view.grid:Set(lines)
+  UI.Show(view.apart, apart and many > 0)
   view.none:SetText(many > 0 and "" or words ~= "" and "Nothing has this name." or "Click one of the four at the top to see what lies there.")
 
   for index, chip in ipairs(view.chips) do

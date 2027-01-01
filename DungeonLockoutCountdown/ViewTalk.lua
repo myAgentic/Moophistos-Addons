@@ -30,7 +30,7 @@ local function Line(name, text)
 
   -- little taurens for :) and the like. The small addon with only the timer and the Cowsino doesn't have them.
   if BN.Emojis and BN.opt.emojis then
-    text = BN.Emojis.Dress(text)
+    text = BN.Emojis.Dress(text, true)
   end
 
   return format("%s|Hplayer:%s|h|cff%s%s|r|h: %s", title and format("|cfffab8dc%s|r ", BN.Tongue(title)) or "", name, name == BN.name and "ffd473" or "9ad8ff", name, text)
@@ -160,6 +160,12 @@ function Casino.Talk(frame, x, y, wide, high)
     end
   end)
   lines:SetScript("OnHyperlinkClick", function(_, link, text, button) SetItemRef(link, text, button) end)
+
+  if BN.Emojis then
+    lines:SetScript("OnHyperlinkEnter", function(self, link) BN.Safe(BN.Emojis.Point, self, link) end)
+    lines:SetScript("OnHyperlinkLeave", BN.Emojis.Unpoint)
+  end
+
   talk.lines = lines
   talk.input = UI.Input(box, 6, -high + 28, wide - 46, 1000, "Say something", Count, function(text)
     text = strtrim(text)

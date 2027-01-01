@@ -267,6 +267,20 @@ function Stable.List(kind)
   return list
 end
 
+-- What Ebonhold's own list says about one: whether it's in there, where it comes from, and whether nobody gets it any more. nil when there's no such list.
+function Stable.Listed(kind, id)
+  local all = Catalog(kind)
+  local info = all[id]
+
+  if not next(all) then
+    return nil
+  elseif type(info) ~= "table" then
+    return false
+  end
+
+  return true, Words(info[7]), Has(tonumber(info[3]) or 0, GONE[kind])
+end
+
 -- how many of them are yours, and how many there are
 function Stable.Count(kind)
   local have, all = 0, 0

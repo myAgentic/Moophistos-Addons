@@ -168,6 +168,14 @@ end
 
 -- The page
 
+local function Where(parent)
+  return UI.Choice(parent, 8, -7, { { "worn", "What I wear", 110 }, { "bags", "In my bags", 110, "Gear that's rare or better. Affixes don't go on anything else." }, { "others", "For others", 110,
+    "Puts affixes that you know on gear in your bags that isn't bound to you, several at once. Whoever gets it can wear it, or learn the affix from it." } }, function() return from end, function(value)
+    from, chosen, picked = value, nil, nil
+    BN.Changed()
+  end, 21, true)
+end
+
 local function BuildGear(frame)
   local gear = CreateFrame("Frame", nil, frame)
 
@@ -178,10 +186,7 @@ local function BuildGear(frame)
 
   local left = UI.Box(gear, 0, 0, LEFT, TALL)
 
-  part.from = UI.Choice(left, 8, -7, { { "worn", "What I wear", 110 }, { "bags", "In my bags", 110, "Gear that's rare or better. Affixes don't go on anything else." } }, function() return from end, function(value)
-    from, chosen, picked = value, nil, nil
-    BN.Changed()
-  end, 21, true)
+  part.from = Where(left)
   part.pieces = UI.List(left, 1, -34, LEFT - 2, ROWS, LINE, function(row)
     row.icon = UI.Icon(row, 6, -2, 17)
     row.name = UI.Line(row, "GameFontHighlightSmall", 29, -4, 166)
@@ -289,7 +294,7 @@ local function BuildGear(frame)
 end
 
 function page.build(frame)
-  part.views = UI.Choice(frame, 0, 0, { { "gear", "Enhance my gear", 116 }, { "learn", "From old gear", 98, "Gear in your bags with affixes of rank V that you can learn." }, { "known", "Known", 84,
+  part.views = UI.Choice(frame, 0, 0, { { "gear", "Enhance my gear", 116 }, { "learn", "Learn new affixes", 106, "Gear in your bags with affixes of rank V that you can learn." }, { "known", "Known", 84,
     "All affixes that you've learned, what they do, and what they can go on." }, { "unknown", "Unknown", 92, "All affixes that you're still missing: where they drop, what they cost, and who has them." } }, function() return view end, function(value) view = value BN.Changed() end, 22, true)
   part.sell = UI.Button(frame, "", INNER - 342, 0, 104, BN.SellAffixes, "plain", 22)
   UI.Tip(part.sell, "Sell your V affixes", "All affixes that you know at rank V go up for sale on the player market, with one click. You put one onto the gear of somebody else, as often as you like. You see everything before it goes out.")
@@ -297,6 +302,7 @@ function page.build(frame)
   UI.Tip(part.asks, "Ask for affixes", "Shows who puts them onto your gear. Or you ask for them: a question in the world chat or to your guild for what your build still needs. You say how much gold you pay, or you ask for a price. You see the line before it goes out.")
   part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 112, 0, 112, function() BN.Switch.Theirs("anvil") end, "quiet", 22)
   BuildGear(frame)
+  part.give = BN.GiveView(frame, DOWN, INNER, TALL, LEFT, Where)
 
   local box = UI.Box(frame, 0, DOWN, INNER, TALL)
 
@@ -306,6 +312,12 @@ function page.build(frame)
 end
 
 function page.show(more)
+  if more == "others" then
+    view, from = "gear", more
+  elseif more == "gear" and from == "others" then
+    from = "worn"
+  end
+
   if more == "learn" or more == "known" or more == "unknown" or more == "gear" then
     view = more
   end
@@ -441,12 +453,15 @@ function page.refresh()
   UI.Show(part.asks, missing > 0)
   part.asks:Words(has > 0 and BN.Speak("Players have %d", has) or BN.Speak("Ask for affixes (%d)", missing))
   part.asks:Look(has > 0 and "main" or "plain")
-  UI.Show(part.gear, view == "gear")
+  UI.Show(part.gear, view == "gear" and from ~= "others")
+  UI.Show(part.give, view == "gear" and from == "others")
   UI.Show(part.box, view ~= "gear")
   UI.Show(part.learn, view == "learn")
   UI.Show(part.list, view == "known" or view == "unknown")
 
-  if view == "gear" then
+  if view == "gear" and from == "others" then
+    part.give:Refresh()
+  elseif view == "gear" then
     RefreshGear()
   else
     part[view == "learn" and "learn" or "list"]:Refresh(view)
@@ -459,7 +474,7 @@ page.parts = function() return part end
 
 -- which tab shows, for a link to it (LinkTo.lua)
 function page.at()
-  return view
+  return view == "gear" and from == "others" and from or view
 end
 
 BN.Page(page)
@@ -506,6 +521,14 @@ end)
 for _, event in ipairs({ "UNIT_INVENTORY_CHANGED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_MONEY" }) do
   BN.On(event, function()
     if BN.PageOpen("anvil") then
+      BN.Changed()
+    end
+  end)
+end
+
+for _, event in ipairs({ "BAG_UPDATE", "TRADE_SHOW", "TRADE_CLOSED", "TRADE_PLAYER_ITEM_CHANGED" }) do
+  BN.On(event, function()
+    if BN.PageOpen("anvil") and view == "gear" and from == "others" then
       BN.Changed()
     end
   end)

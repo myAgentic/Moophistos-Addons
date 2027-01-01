@@ -247,6 +247,11 @@ function BN.TakeWhisper(name, text)
   return false
 end
 
+-- a line for somebody with an old Frostveil Finder, ready to read and send (Herd.lua)
+if MooHerd then
+  MooHerd.Draft = BN.TakeWhisper
+end
+
 -- Hiding the game's chat. Its windows get a parent that nobody sees. So they stay as they are, and nothing about them is changed in the game's own settings.
 
 local away = CreateFrame("Frame")

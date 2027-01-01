@@ -257,7 +257,7 @@ TP.TOURS = {
   } },
   { name = "onebag", title = "Bags and all banks as one bag", icon = "INV_Misc_Bag_09", page = "piggy", steps = {
     { page = "piggy", at = { "banks" }, title = "Everything in one place", start = function() TP.SetPiggy("bag") end,
-      text = "Your bags, the game's bank, the Extended bank and Moo's Piggy Bank. A click on a thing in a bank puts it into your bags, and one in your bags puts it away." },
+      text = "Your bags are at the left. The game's bank, the Extended bank and Moo's Piggy Bank are at the right. A click on a thing in a bank puts it into your bags, and one in your bags puts it away." },
     { page = "piggy", at = { "places" }, title = "The color says where it lies", start = function() TP.SetPiggy("bag") end,
       text = "Brown: your bags. Blue: the bank. Green: the Extended bank. Red: the Piggy Bank. A click hides one of them, a right-click shows only that one, and you can drag things from color to color." },
     { page = "piggy", at = { "note" }, title = "Before you sell something", start = function() TP.SetPiggy("bag") end,

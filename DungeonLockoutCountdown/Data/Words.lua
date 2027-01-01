@@ -169,6 +169,7 @@ Keep 	Garder 	Behalte 	Guardar
 Affixes	Affixes	Affixe	Afijos
 Affix	Affixe	Affix	Afijo
 Today	Aujourd'hui	Heute	Hoy
+Write to 	Écrire à 	Schreib an 	Escribir a 
 Invite	Inviter	Einladen	Invitar
 Send	Envoyer	Senden	Enviar
 Boss	Boss	Boss	Jefe
@@ -268,6 +269,7 @@ here	ici	hier	aquí
 for %s	pour %s	für %s	por %s
 skip	passé	übersprungen	saltado
 prestige	prestige	Prestige	prestigio
+epic	épique	episch	épico
 rare	rare	selten	raro
 common	commun	gewöhnlich	común
 Northrend	Norfendre	Nordend	Rasganorte
@@ -278,6 +280,7 @@ Once	Une fois	Einmal	Una vez
 Monday	lundi	Montag	lunes
 Tuesday	mardi	Dienstag	martes
 Thursday	jeudi	Donnerstag	jueves
+January	janvier	Januar	enero
 February	février	Februar	febrero
 December	décembre	Dezember	diciembre
 Ebonhold's own	propre à Ebonhold	nur auf Ebonhold	propio de Ebonhold
@@ -368,6 +371,7 @@ Version %s is out!	La version %s est sortie !	Version %s ist da!	¡Ha salido la 
 New versions	Nouvelles versions	Neue Versionen	Versiones nuevas
 Players with this addon tell each other which version they have. Click for the link, and for people you know who have an old one.	Les joueurs avec cet addon se disent quelle version ils ont. Clique pour le lien, et pour les gens que tu connais qui en ont une vieille.	Spieler mit diesem Addon sagen einander, welche Version sie haben. Klick für den Link, und für Bekannte, die eine alte haben.	Los jugadores con este addon se dicen qué versión tienen. Clic para el enlace, y para la gente que conoces que tiene una vieja.
 You know these players, and theirs is old:	Tu connais ces joueurs, et la leur est vieille :	Du kennst diese Spieler, und ihre ist alt:	Conoces a estos jugadores, y la suya es vieja:
+Write to them	Lui écrire	Anschreiben	Escribirle
 Tell them	Leur dire	Sag es ihnen	Avisarles
 %s %s is out, and you have %s.	%s %s est sorti, et tu as la %s.	%s %s ist da, und du hast %s.	Ha salido %s %s, y tienes la %s.
 You have the newest version that anybody here knows of.	Tu as la version la plus récente que quelqu'un connaît ici.	Du hast die neueste Version, die hier jemand kennt.	Tienes la versión más nueva que alguien conoce aquí.
@@ -1574,4 +1578,8 @@ It goes on, and I don't take any. I still say which card is best.	Il continue, e
 This one stays, whatever your build says. By the Tomes has the same button under Swap, and takes it back.	Celui-ci reste, quoi que dise ton build. By the Tomes a le même bouton sous Échanger, et l'annule.	Das hier bleibt, egal was dein Build sagt. By the Tomes hat denselben Knopf unter Tauschen und nimmt es zurück.	Este se queda, diga lo que diga tu build. By the Tomes tiene el mismo botón en Cambiar, y lo deshace.
 Only when something Rare or better goes, something that you protect, or when nothing but the last orb ends it, it still asks.	Seulement quand quelque chose de Rare ou mieux part, quelque chose que tu protèges, ou quand seul le dernier orbe l'arrête, il demande encore.	Nur wenn etwas Seltenes oder Besseres weggeht, etwas, das du schützt, oder wenn erst die letzte Kugel es beendet, fragt es trotzdem.	Solo cuando se va algo Raro o mejor, algo que proteges, o cuando nada lo detiene salvo el último orbe, sigue preguntando.
 Nothing is left that could go.	Il ne reste rien qui puisse partir.	Es ist nichts mehr übrig, das weg könnte.	No queda nada que pueda irse.
+For others	Pour d'autres	Für andere	Para otros
+Quest	Quête	Quest	Misión
+Event	Événement	Ereignis	Evento
+Class	Classe	Klasse	Clase
 ]]

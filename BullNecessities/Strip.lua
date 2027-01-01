@@ -38,6 +38,7 @@ local SIGNS = {
   herdbook = { 45, 0.2, 0.47, 0.74, "Book" },
   fishing = { icon = "Interface\\Icons\\Trade_Fishing", nil, 0.16, 0.45, 0.62, "Fishing" },
   zoo = { icon = "Interface\\Icons\\Ability_Hunter_BeastTaming", nil, 0.45, 0.5, 0.2, "Zoo" },
+  moodex = { icon = "Interface\\Icons\\Ability_Mount_Drake_Red", nil, 0.74, 0.22, 0.24, "Moodex" },
   path = { icon = "Interface\\Icons\\INV_Misc_Book_09", nil, 0.62, 0.42, 0.16, "Steps" },
   portal = { 8, 0.12, 0.71, 0.45, "Portals" },
   frost = { 9, 0.24, 0.56, 0.86, "Gifts" },

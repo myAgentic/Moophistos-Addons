@@ -20,7 +20,7 @@ BN.LIKES = {
   { "level", "Leveling up", "The quickest way to 80, with the contracts that pay the most.", 2, { "routes" } },
   { "fight", "Dungeons and raids", "Strong builds, bosses, loot and damage.", 3, { "tomes", "meter", "maker" } },
   { "gold", "Making gold", "Selling, buying, professions and farming.", 7, { "panel", "farm" } },
-  { "collect", "Collecting things", "Mounts, companions, looks and achievements.", 18, { "stable", "medals" } },
+  { "collect", "Collecting things", "Mounts, companions, looks and achievements.", 18, { "stable", "medals", "moodex" } },
   { "people", "Being with others", "Friends, chat, guild, and a round of cards.", 12, { "chat", "casino" } },
 }
 
@@ -353,6 +353,7 @@ local COMES = {
   bossmods = function() return UnitLevel("player") >= 15 end,
   fishing = function() return BN.Fishing.Skill() ~= nil end,
   zoo = function() return UnitLevel("player") >= 10 end,
+  moodex = function() return UnitLevel("player") >= 20 end,
   web = function() return Echoes() >= WEB end,
   frost = function() return BN.FrostState() == "on" and UnitLevel("player") >= 5 end,
   ranks = function() return IsInGuild() and (IsGuildLeader() or CanGuildPromote() or CanGuildDemote()) and true or false end,

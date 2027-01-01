@@ -1,8 +1,14 @@
-Dungeon Lockout Countdown 1.0.10 Beta
+Dungeon Lockout Countdown 1.0.11 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
 lets you in.
+
+
+NEW IN 1.0.11 BETA
+
+- Somebody you know still has an old Frostveil Finder? The window "New versions" can write a whisper to them, with the link. You read it first,
+  and only you send it.
 
 
 NEW IN 1.0.10 BETA

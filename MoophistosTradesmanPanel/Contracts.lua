@@ -4,7 +4,7 @@
 local _, TP = ...
 
 local max = math.max
-local format, match = string.format, string.match
+local format, gsub, match = string.format, string.gsub, string.match
 
 local FRESH = 600                       -- seconds that a price stays good enough
 local KEEP = 3 * 86400                  -- and that something can be in the mailbox without anybody looking after it
@@ -145,7 +145,8 @@ function TP.QuestItems(all, mine)
         local name, have, need
 
         if kind == "item" then
-          name, have, need = match(text or "", "^%s*(.-)%s*:%s*(%d+)%s*/%s*(%d+)")
+          -- some languages have a space before the colon that isn't an ordinary one
+          name, have, need = match((gsub(text or "", "\194\160", " ")), "^%s*(.-)%s*:%s*(%d+)%s*/%s*(%d+)")
         end
 
         -- without a name the game doesn't know the item yet, a moment later it does
@@ -160,20 +161,25 @@ function TP.QuestItems(all, mine)
           end
 
           item.quests[#item.quests + 1] = { title = title, when = CADENCE[cadence or ""] or "Quest", profession = contract
-            and contract.profession, copper = (contract and contract.copper or 0) * turns, turns = turns }
+            and contract.profession or not contract and TP.realm.jobs[id or 0] or nil, copper = (contract and contract.copper or 0) * turns, turns = turns }
         end
       end
     end
   end
 
   -- those that are still on the board
-  for id, contract in pairs(TP.opt.allturns and not mine and board or {}) do
-    if contract.profession and contract.asks and contract.left > 0 and not inLog[id] and not contract.taken and not contract.done then
+  -- and those that you've taken, when they're in a part of the log that is folded up
+  for id, contract in pairs(board) do
+    local open = TP.opt.allturns and not mine and not contract.taken
+
+    if contract.profession and contract.asks and contract.left > 0 and not inLog[id] and not contract.done and (open or contract.taken and folded) then
       local item = Item(contract.asks)
 
-      Add(item, contract.amount, contract.left)
+      local turns = open and contract.left or Turns(contract)
+
+      Add(item, contract.amount, turns)
       item.contract = true
-      item.quests[#item.quests + 1] = { title = contract.title, when = CADENCE[contract.cadence] or "Quest", profession = true, copper = contract.copper * contract.left, turns = contract.left, open = true }
+      item.quests[#item.quests + 1] = { title = contract.title, when = CADENCE[contract.cadence] or "Quest", profession = true, copper = contract.copper * turns, turns = turns, open = open or nil }
     end
   end
 

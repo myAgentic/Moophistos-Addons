@@ -92,7 +92,7 @@ local function Saves(parent, x, y, width)
   end, 16)
   UI.Tip(saves.which, "Which materials", "All of them, or only those that something is known to need: a profession contract on the call board, something that's made for one, like bolts and bars, or a recipe of yours that isn't gray. "
     .. "The others go by your rules then. The tooltip of each one says who needs it.")
-  UI.Tip(saves.saveown, "Save Ebonhold's items", "What only exists on Ebonhold is never sold, whatever the rules say, and auto loot picks it up. Gear of a Torment isn't meant by that, it's sold by your rules.")
+  UI.Tip(saves.saveown, "Save Ebonhold's items", "What only exists on Ebonhold is never sold, whatever the rules say, and auto loot picks it up. Gear of a Torment isn't meant by that, it's sold by your rules. Tomes go when you've ticked \"Tomes and recipes\" for the vendor.")
   UI.Tip(saves.saveboard, "Save materials", "Cloth, leather, ore, herbs, meat, essences and the like, and whatever a profession contract on the call board has ever asked for. It's never sold, "
     .. "whatever the rules say, and auto loot picks it up.")
 
@@ -136,7 +136,25 @@ local function BuildVendor(frame)
       "Only things of the kinds that are on below.", function() Belt.SetRule(one[1], not Belt.Rule(one[1])) end)
   end
 
-  Title(left, 12, -95, "and what it is")
+  Title(left, 12, -95, "and what it is"):SetWidth(126)
+  vendor.tomes = UI.Tick(left, "Tomes and recipes, epics too", 140, -92, 168, function(on)
+    local function Go()
+      BN.opt.selltomes = on
+      shelf = on and "next" or shelf
+      Belt.KeepSaved(true)
+      BN.Changed()
+    end
+
+    if not on then
+      return Go()
+    end
+
+    UI.Ask("Sell tomes and recipes?", "From now on they're sold with everything else that fits your rules, whatever their quality. Some are worth a lot to other players, and not every price is known. The list "
+      .. "\"Would be sold\" opens now: look at it before you sell.\n\nWhat you can still learn stays, and so does what's on Never.", "Sell them", Go, "Keep them")
+    BN.Changed()
+  end)
+  UI.Tip(vendor.tomes, "Sell tomes and recipes", "For farming: tomes of Echoes and recipes go to the vendor, epic ones too, whatever is on above and below. What stays: what this character can still learn, tomes that the build of another "
+    .. "character of yours wants, what's on Never, and what the ticks below save, like good prices and mail. The list at the right shows all that would go, and a click there keeps one.")
 
   for index, one in ipairs(Belt.TYPES) do
     vendor.rules[one[1]] = Switch(left, one[2], 12 + (index - 1) % 4 * 74, -111 - math.floor((index - 1) / 4) * 23, 70, nil, function() Belt.SetRule(one[1], not Belt.Rule(one[1])) end)
@@ -266,6 +284,7 @@ local function RefreshVendor()
   vendor.savegood:Set(BN.opt.savegood)
   vendor.saveboe:Set(BN.opt.saveboe)
   vendor.saveyours:Set(BN.opt.saveyours)
+  vendor.tomes:Set(BN.opt.selltomes)
   vendor.boes:Refresh()
   vendor.dust:Set(BN.Dust.On())
   vendor.dust:Usable(BN.Dust.Can())
@@ -356,7 +375,7 @@ local function RefreshVendor()
   UI.Show(vendor.epics, all)
   -- sentences that stand together are each said in the player's language
   vendor.note:SetText(all and UI.EMBER .. BN.Tongue("\"Sell EVERYTHING\" is on in Ebonhold's merchant window.|r Epics go, too.") or (good and BN.Speak("Your gear is at %d%%.%s ", good, cost > 0 and
-    BN.Tongue(" A repair costs ") .. BN.Money(cost) .. "." or "") or "") .. (mine and BN.Tongue("Epics are never sold.") or not Belt.Ready() and BN.Tongue("Asking the server what you own...") or
+    BN.Tongue(" A repair costs ") .. BN.Money(cost) .. "." or "") or "") .. (mine and BN.Tongue(BN.opt.selltomes and "Of epics only tomes and recipes are sold." or "Epics are never sold.") or not Belt.Ready() and BN.Tongue("Asking the server what you own...") or
     UI.EMBER .. BN.Tongue("No Vendor book.|r Your rules work at every merchant, with \"Sell now\".")))
 end
 
@@ -479,7 +498,7 @@ local function BuildSalvage(frame)
 
   part.salvage = salvage
   salvage.choice = UI.Choice(whole, 8, -7, { { "known", "Known", 84, "All affixes that you've learned, what they do, and what they can go on." }, { "unknown", "Unknown", 92,
-    "All affixes that you're still missing: where they drop, what they cost, and who has them." }, { "learn", "From old gear", 98, "Gear in your bags with affixes of rank V that you can learn." } }, function() return affixes end, function(value) affixes = value end, 21, true)
+    "All affixes that you're still missing: where they drop, what they cost, and who has them." }, { "learn", "Learn new affixes", 106, "Gear in your bags with affixes of rank V that you can learn." } }, function() return affixes end, function(value) affixes = value end, 21, true)
   salvage.view = BN.AffixView(whole, BN.WIDE, HIGH)
   salvage.learn = BN.LearnView(whole, BN.WIDE, HIGH)
 end

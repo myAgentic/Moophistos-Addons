@@ -154,6 +154,16 @@ local function BuildBulk(side)
     UI.Tip(bulk.ticks[one[1]], one[2], one[4])
   end
 
+  bulk.mostBox = UI.Box(side, TP.WIDE - 172, 1, 172, 22, 0.8)
+  bulk.most = UI.Count(side, TP.WIDE - 58, 0, 56, 6, function(text)
+    TP.opt.bulkmost = math.max(0, math.floor(tonumber(text) or 0))
+    TP.Turn()
+    TP.Changed()
+  end)
+  bulk.mostText = UI.Label(bulk.mostBox, "GameFontHighlightSmall", 4, -6, 102, "RIGHT")
+  bulk.mostText:SetText("At most of each")
+  UI.Tip(bulk.most, "At most of each", "As soon as so many of a material lie in Moo's Piggy Bank, the rest of it stays in your bags. Whole stacks go in, so it can be a few more. Empty or 0: no limit.")
+
   local box = UI.Box(side, 0, -50, TP.WIDE, ROWS * HIGH + 6)
 
   for _, head in ipairs({ { "Item", 48, 200 }, { "How many", 254, 60, "RIGHT" }, { "Why", 334, 200 } }) do
@@ -185,7 +195,7 @@ end
 
 local function RefreshBulk()
   local there = which == "there"
-  local list, count = (there and TP.Matches or TP.Bulk)()
+  local list, count, full = (there and TP.Matches or TP.Bulk)()
   local busy = TP.Storing()
   local open = TP.realm.warband.open
 
@@ -196,12 +206,20 @@ local function RefreshBulk()
     UI.Show(tick, (name == "match") == there)
   end
 
+  UI.Show(bulk.most, not there and TP.opt.bulkgoods)
+  UI.Show(bulk.mostBox, not there and TP.opt.bulkgoods)
+
+  if not bulk.most:HasFocus() then
+    bulk.most:SetText(TP.opt.bulkmost > 0 and TP.opt.bulkmost or "")
+  end
+
   for _, one in ipairs(list) do
     one.tipTitle, one.tip = one.name, (one.stays and "It stays with this character. A click ticks it again." or "A click takes the tick off, then it stays with this character.")
   end
 
   bulk.list:Set(list)
   bulk.none:SetText(list[1] and "" or there and "Nothing in your bags has more of it in a bank. As much as your quests and your queue want stays here." or TP.BulkBlind() and ""
+    or full and "There's enough of these materials in Moo's Piggy Bank. The number at the top says how many that is."
     or "Nothing in your bags fits. As much as your quests and your queue want stays here, and so does everything that's soulbound.")
   -- the game doesn't list the quests below a headline that's folded up, so nobody knows what your contracts still want
   bulk.blind:SetText(TP.BulkBlind() and UI.ORANGE .. "Materials stay here for now: a headline in your quest log is folded up, so I can't see what your contracts still want.|r" or "")

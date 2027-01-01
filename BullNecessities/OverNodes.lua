@@ -147,6 +147,7 @@ Over.Layer(Paint)
 
 -- The dots of the game's own minimap: whatever you're tracking, your group, quest givers. No addon gets to know where they are, but the game can draw them once more: a second minimap that has no ground, as
 -- wide as the same piece of the world is on this map. When the game doesn't want that there's simply nothing to be seen.
+-- Off unless somebody wants it: the game seems to keep only one shape for all minimaps, and with the see-through one of the second the first had no ground left, only its dots (seen on a picture, 2027-01-01).
 
 local mini, failed                      -- that second minimap
 local zoomed                            -- how close the first one was before
@@ -162,6 +163,30 @@ local function Turned(on)
   end
 end
 
+-- The ground of the first minimap. After it has been away the game doesn't always draw it again before it's zoomed, and when there has been a second one it gets its own shape back, too.
+function Over.Ground()
+  if not Minimap then
+    return
+  elseif mini then
+    local dragon = _G.DragonUI
+    local part = type(dragon) == "table" and dragon.MinimapModule
+
+    if type(part) == "table" and type(part.ReapplyMinimapTextures) == "function" then
+      part.activeMask = nil             -- it only sets a shape that it doesn't think is there already
+      BN.Call(part.ReapplyMinimapTextures)
+    else
+      local shape = _G.GetMinimapShape
+
+      Minimap:SetMaskTexture(type(shape) == "function" and shape() == "SQUARE" and "Interface\\Buttons\\WHITE8X8" or "Textures\\MinimapMask")
+    end
+  end
+
+  local zoom = Minimap:GetZoom()
+
+  Minimap:SetZoom(zoom < 2 and zoom + 1 or zoom - 1)
+  Minimap:SetZoom(zoom)
+end
+
 local function Away()
   if mini and mini:IsShown() then
     mini:Hide()
@@ -172,6 +197,7 @@ local function Away()
     end
 
     zoomed = nil
+    Over.Ground()
   end
 end
 

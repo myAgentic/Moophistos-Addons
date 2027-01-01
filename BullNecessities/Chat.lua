@@ -24,13 +24,13 @@ BN.Chat = Chat
 
 -- the ones that aren't about a single player: { key, title, how to send there, its events, quiet = there's always something new }
 local GROUPS = {
+  { "#herd", "The Herd", "CHANNEL", {} },            -- right after Main: here players help each other with this addon (Moophisto's wish)
   { "#say", "Nearby", "SAY", { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_EMOTE", "CHAT_MSG_TEXT_EMOTE" }, quiet = true },
   { "#guild", "Guild", "GUILD", { "CHAT_MSG_GUILD" } },
   { "#officer", "Officers", "OFFICER", { "CHAT_MSG_OFFICER" } },
   { "#party", "Party", "PARTY", { "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER" } },
   { "#raid", "Raid", "RAID", { "CHAT_MSG_RAID", "CHAT_MSG_RAID_LEADER", "CHAT_MSG_RAID_WARNING" } },
   { "#battle", "Battleground", "BATTLEGROUND", { "CHAT_MSG_BATTLEGROUND", "CHAT_MSG_BATTLEGROUND_LEADER" } },
-  { "#herd", "The Herd", "CHANNEL", {} },
   { "#world", "World", "CHANNEL", {}, quiet = true },
 }
 -- these two only show, nobody can write there
@@ -39,7 +39,7 @@ local GAME = { "#game", "Game", nil, {}, quiet = true }
 local ABOUT = { ["#main"] = "All in one: whispers, what's said around you, your guild, your group and the world chat. Trade and other channels only have their own tabs, and so does what the game says, as long as you want that.",
   ["#say"] = "What's said, yelled and done around you.", ["#guild"] = "Your guild.", ["#officer"] = "The officers of your guild.", ["#party"] = "Your party.", ["#raid"] = "Your raid.",
   ["#battle"] = "Everybody on your side of the battleground.", ["#world"] = "The world chat of the server.",
-  ["#herd"] = "Everybody on this server who has Bull Necessities by Moophisto, and nobody else. Questions, groups, or just a moo.", ["#game"] =
+  ["#herd"] = "Ask about this addon here, and help others with it. Everybody in here has Bull Necessities by Moophisto, so links to its windows, builds and places work for all of them. The tab flashes until you've read what's new.", ["#game"] =
   "What the game says: loot, experience, messages of the server and of addons, Moophisto's too. A tick under Choices brings that into Main as well." }
 local KIND = { CHAT_MSG_YELL = "yell", CHAT_MSG_EMOTE = "emote", CHAT_MSG_TEXT_EMOTE = "sentence" }
 -- what has a talk of its own doesn't show up in "Game" as well
@@ -475,6 +475,11 @@ function Chat.Unread()
   end
 
   return count
+end
+
+-- how many lines in one of the chats with many
+function Chat.New(key)
+  return rooms[key] and rooms[key].unread or 0
 end
 
 function Chat.Seen(key)

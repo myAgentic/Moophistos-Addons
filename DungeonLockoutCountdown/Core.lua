@@ -12,7 +12,7 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.0.10", nil
+BN.VERSION, BN.PUBLIC = "1.0.11", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
 BN.LIST = "1642f90e"
@@ -61,6 +61,7 @@ local DEFAULTS = {
   norun = false,                        -- Ebonhold's own small window with the Torment, ashes and shards is put away, see RunWindow.lua
   bullmark = true,                      -- a tiny green bull in all chats in front of what players with this addon write
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
+  selltomes = false,                    -- the vendor gets tomes and recipes, epic ones too, but none that you can still learn, see Belt.lua
   savemats = "all",                     -- which materials that means: "all", or "needed" for those that something is known to need, see Belt.lua
   saveboard = true,                     -- and so are materials that profession contracts ask for
   typos = true,                         -- fixes them while you write in Moo Chat
@@ -99,6 +100,7 @@ local DEFAULTS = {
   dustyours = true,                     -- and what has come by mail, from a vendor or in a trade
   dusttomes = false,                    -- and it takes tomes of Echoes that you know
   grindseen = false,                    -- the same for milling and prospecting
+  grindtold = false,                    -- the chat has said once that there's a key for it
   dustseen = false,                     -- you've seen what it does and said yes to it
   dustmost = 3,                         -- green 2, blue 3 or purple 4 at most
   saveyours = true,                     -- what comes by mail, from a vendor or in a trade isn't sold by itself, see Yours.lua
@@ -129,7 +131,7 @@ local DEFAULTS = {
   askgoal = false,                      -- "What do you want to do today?" at the login, see PageGoals.lua
   overnodes = true,                     -- herbs, ore, chests and fishing pools on it, see Nodes.lua and OverNodes.lua
   overplaces = true,                    -- out in the world: where he leads you, portals, Gifts and Presents, waystones and the doors of dungeons, see OverPlaces.lua
-  overdots = true,                      -- and the dots of the game's own minimap while that's gone
+  overdots = false,                     -- and the dots of the game's own minimap while that's gone. Off: the second minimap that it takes can leave the first one without its ground, see OverNodes.lua
   overbig = false,                      -- and the first size, which was small?
   sound = true,                         -- a sound when the hand goes on to the next place
   ask = false,                          -- whatever it does for you waits for your click
@@ -638,6 +640,11 @@ local function Load()
   -- The scan for rare creatures was on in 1.6.4, and that was saved for everybody. Now it's off until somebody switches it on. Nobody can tell who wanted it, so it goes off once for all of them.
   if not BN.opt.rareown then
     BN.opt.rarescan, BN.opt.rareown = nil, true
+  end
+
+  -- The dots of the minimap on the map over the screen were on up to 1.6.5, and with them Moophisto's minimap had no ground any more. So they go off once for all, too.
+  if not BN.opt.dotsown then
+    BN.opt.overdots, BN.opt.dotsown = nil, true
   end
 
   for name, value in pairs(DEFAULTS) do

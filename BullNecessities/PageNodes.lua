@@ -18,6 +18,15 @@ local PACE = {
   { "2", "every 2 seconds" }, { "3", "every 3 seconds" }, { "5", "every 5 seconds" }, { "10", "every 10 seconds" },
 }
 
+local KEY = 84                          -- how wide the button of each one is
+-- what you do with what you've gathered, each with a window of its own: name, word, tip, what a click does, and whether this character can do it
+local KEYS = {
+  { "mill", "Mill", "Tick the herbs that may go, and each press takes the next five.", function() BN.Grind.Open("mill") end, function() return BN.Grind.Can("mill") end },
+  { "prospect", "Prospect", "Tick the ores that may go, and each press takes the next five.", function() BN.Grind.Open("prospect") end, function() return BN.Grind.Can("prospect") end },
+  { "dust", "Disenchant", "Each press does the next thing in your bags. The list says what goes, what stays, and why.", function() BN.Dusting.Open() end,
+    function() return GetSpellInfo(GetSpellInfo(13262) or "") ~= nil end },
+}
+
 local part = {}
 
 local function Set(option)
@@ -98,7 +107,13 @@ local function Build(frame)
   end, 19)
   UI.Tip(part.pace, "How often", "The more often, the less you miss while you're fast.")
 
-  part.head = UI.Line(frame, "GameFontNormal", AT + 2, -3, WIDE - AT - 4)
+  part.head = UI.Line(frame, "GameFontNormal", AT + 2, -3, 120)
+  part.keys = {}
+
+  for _, one in ipairs(KEYS) do
+    part.keys[one[1]] = UI.Button(frame, one[2], 0, 0, KEY, one[4], "quiet", 19)
+    UI.Tip(part.keys[one[1]], one[2], one[3])
+  end
 
   local box = UI.Box(frame, AT, -22, WIDE - AT, ROWS * ROW + 2)
 
@@ -176,6 +191,22 @@ local function Refresh()
   local known, added, hour = Nodes.Count()
 
   part.head:SetText("Around you")
+
+  local x = WIDE
+
+  for index = #KEYS, 1, -1 do
+    local button, can = part.keys[KEYS[index][1]], KEYS[index][5]()
+
+    UI.Show(button, can)
+
+    if can then
+      x = x - KEY
+      button:ClearAllPoints()
+      button:SetPoint("TOPLEFT", x, 0)
+      x = x - 4
+    end
+  end
+
   part.list:Set(list, map and (BN.opt.nodemine and Nodes.Skill("h") + Nodes.Skill("o") + Nodes.Skill("f") == 0 and "You can't gather herbs or ore and you can't fish yet, so only chests are shown. Take the tick at \"Only what I can gather\" out and you see all of it." or "Nothing of that around here.") or "In here nobody knows where something comes up.")
   part.go:Words(Nodes.Trip.On() and "Stop" or "Lead me from node to node")
   part.go:Usable(Nodes.Trip.On() or map and not IsInInstance())

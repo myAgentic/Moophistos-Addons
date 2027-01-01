@@ -580,6 +580,19 @@ function TP.Asked(words)
   return (gsub(words, " to the .+$", ""))
 end
 
+-- done() comes whenever the server has sent the board
+function TP.OnBoard(done)
+  local listen = Part("Callboard", "OnChanged")
+
+  if type(listen) == "function" then
+    Call(listen, function(what)
+      if what == "board" then
+        done()
+      end
+    end)
+  end
+end
+
 function TP.Board()
   local quests = Part("Callboard", "board", "quests")
 
@@ -599,6 +612,7 @@ function TP.Board()
       board[id] = { title = tostring(one.title or ""), cadence = cadence, profession = one.category == PROFESSION,
         copper = tonumber(one.copper) or 0, taken = state == 1 or state == 2, done = state == 3, left = max(0, (tonumber(one.max) or 1) - (tonumber(one.done) or 0)) }
       TP.realm.contracts[id] = cadence
+      TP.realm.jobs[id] = one.category == PROFESSION or nil
 
       -- "Deliver 10 Dragonbreath Chili to the Call Board.": what profession contracts have ever asked for, see Bulk.lua. The item that the board sends along is what it pays.
       local amount, asks = match(one.category == PROFESSION and tostring(one.objectives or "") or "", "^%S+ (%d+) (.-)%.?%s*$")

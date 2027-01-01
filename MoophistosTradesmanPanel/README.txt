@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.6.5
+Moophisto's Tradesman Panel 1.6.7
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,20 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 1.6.7
+
+- One bag: a spell like Disenchant goes on a thing in your bags with a click now. Before, the click picked the thing up or put it into the
+  bank. A player's report.
+- One bag, "By place": your bags are at the left and the banks at the right, with a line between them.
+- Professions: with "Contracts go in by themselves" ticked, a daily contract comes into the queue again on the next day, and also
+  those that you took before you logged in, or that are in a folded part of the quest log. When nothing comes in, it says why. It's off
+  unless you tick it. A player's report.
+- Moo's Piggy Bank, "At most of each": when there's enough of a material in there, the rest stays in your bags. Off until you want it. A
+  player's wish.
+- Somebody you know still has an old Frostveil Finder? The window "New versions" can write a whisper to them, with the link. You read it first,
+  and only you send it.
 
 
 NEW IN 1.6.5
@@ -463,10 +477,11 @@ Moo's Piggy Bank
                opened a bank yourself and the gold goes in by itself, the bank stays open, unless you tick "Then close the bank again".
   One bag      Your own bags, the game's bank, the Extended bank and the Piggy Bank in one window, each with a color of its own behind its
                things. A click takes a stack out, or puts it into the bank that you've picked, and you can drag things from one color to
-               another. "By place" shows one after the other, "By kind" puts things of one kind next to each other. It comes up by itself
-               at every bank, there's a tick for that, and /mtp bag opens it anywhere. Another tick puts it on the key for your bags.
-               Without a bank you see what was in there the last time. With the Toolbelt's bank, a click on such a thing opens the bank and
-               takes it out.
+               another. "By place" has your bags at the left and the banks at the right, "By kind" puts things of one kind next to each
+               other. A spell like Disenchant goes on a thing in your bags with a click, like in the game's own. It comes up by itself at
+               every bank, there's a tick for that, and /mtp bag opens it anywhere. Another tick puts it on the key for your bags. Without a
+               bank you see what was in there the last time. With the Toolbelt's bank, a click on such a thing opens the bank and takes it
+               out.
                The auction house, vendors and the mailbox only see what's in your own bags, the brown ones. So move things there first. When
                one of those opens, the bank closes by itself, so they don't get in each other's way.
                New bags show up below the things, with how many places they have. One click puts one on, in place of the smallest one or of

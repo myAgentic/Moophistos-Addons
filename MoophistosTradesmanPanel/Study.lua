@@ -14,7 +14,7 @@ local LINE = "Right-click: learns it. The bank closes for a moment."
 
 local cover
 -- { owner = the button that it lies on, bag, slot, link, left = what a left click does, or nil in the game's own bags, use = it isn't about a tome: the right-click uses what lies there, first = what a click with Ctrl or Alt does,
--- still = does its owner still show the same thing? }
+-- still = does its owner still show the same thing?, aimed = a spell like Disenchant waits for a thing, and any click gives it this one }
 local on
 local learning                          -- { item, count = how many of it were in the bags, till, back = the Toolbelt's bank comes back }
 local guild = false                     -- is the guild's bank open?
@@ -25,6 +25,11 @@ function TP.Unlearnt(link)
   local tome = id and TP.Tome(id)
 
   return tome ~= nil and tome ~= false and TP.Suits(tome, select(2, UnitClass("player"))) and TP.Knows(id) == false
+end
+
+-- A spell like Disenchant, Milling or a sharpening stone is on the cursor and waits for a thing. Only a button of the game's own kind may give it one.
+function TP.Aiming()
+  return (SpellCanTargetItem or SpellIsTargeting)() and true or false
 end
 
 local function Away()
@@ -43,7 +48,9 @@ local function Tip(self)
     GameTooltip:AddLine(on.note, 0.71, 0.68, 0.64, 1)
   end
 
-  if not on.use then
+  if on.aimed then
+    GameTooltip:AddLine("Click: your spell goes on this.", 0.5, 0.86, 0.55)
+  elseif not on.use then
     GameTooltip:AddLine(LINE, 0.5, 0.86, 0.55)
   end
 
@@ -71,14 +78,14 @@ local function Build()
   cover:RegisterForDrag("LeftButton")
   cover:SetAttribute("type2", "macro")
   cover:SetScript("PreClick", function(_, which)
-    if which == "RightButton" and on and not on.use then
+    if which == "RightButton" and on and not on.use and not on.aimed then
       Shut()
     end
   end)
   cover:HookScript("OnClick", function(_, which)
     local one = on
 
-    if which == "RightButton" or not one then
+    if which == "RightButton" or not one or one.aimed then
       return Away()
     elseif one.use and (one.first() or TP.UI.LinkItem(one.link)) then
       return Away()
@@ -103,7 +110,7 @@ local function Build()
   cover:SetScript("OnLeave", Away)
   -- the bank has closed, or something else lies there now
   cover:SetScript("OnUpdate", function()
-    if not on or not on.owner:IsVisible() or ((TP.AtBank() or guild) and true or false) == (on.use or false) or GetContainerItemLink(on.bag, on.slot) ~= on.link or on.still and not on.still() then
+    if not on or not on.owner:IsVisible() or TP.Aiming() ~= (on.aimed or false) or not on.aimed and ((TP.AtBank() or guild) and true or false) == (on.use or false) or GetContainerItemLink(on.bag, on.slot) ~= on.link or on.still and not on.still() then
       Away()
     end
   end)
@@ -124,6 +131,8 @@ local function Lay(owner, bag, slot, link)
 
   on.owner, on.bag, on.slot, on.link = owner, bag, slot, link
   cover:SetAttribute("macrotext2", format("/use %d %d", bag, slot))
+  cover:SetAttribute("type1", on.aimed and "macro" or nil)
+  cover:SetAttribute("macrotext1", on.aimed and format("/use %d %d", bag, slot) or nil)
   cover:SetFrameStrata("TOOLTIP")
   cover:SetWidth(owner:GetWidth() * scale)
   cover:SetHeight(owner:GetHeight() * scale)
@@ -139,7 +148,7 @@ end
 function TP.Study(owner, bag, slot, left, note, still)
   local link = bag and slot and bag >= 0 and bag <= 4 and GetContainerItemLink(bag, slot)
 
-  if not link or owner == cover or InCombatLockdown() or not (TP.AtBank() or guild) or CursorHasItem() or not TP.Unlearnt(link) then
+  if not link or owner == cover or InCombatLockdown() or not (TP.AtBank() or guild) or CursorHasItem() or TP.Aiming() or not TP.Unlearnt(link) then
     return false
   end
 
@@ -165,6 +174,19 @@ function TP.UseCover(owner, bag, slot, note, left, first, still)
   end
 
   on = { left = left, note = note, use = true, first = first, still = still }
+
+  return Lay(owner, bag, slot, link)
+end
+
+-- And for One bag while a spell waits for a thing, with a bank open or without one. The gear lock has nothing to say here, because nothing goes on.
+function TP.AimCover(owner, bag, slot, still)
+  local link = GetContainerItemLink(bag, slot)
+
+  if not link or owner == cover or InCombatLockdown() or CursorHasItem() or not TP.Aiming() then
+    return false
+  end
+
+  on = { aimed = true, still = still }
 
   return Lay(owner, bag, slot, link)
 end

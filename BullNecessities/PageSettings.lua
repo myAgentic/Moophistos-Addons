@@ -114,7 +114,7 @@ local LOOK = { {
   { "overmini", "Hide the minimap meanwhile", nil, function() BN.Over.Look() end },
   { "overnodes", "Herbs, ore, chests and pools on it", "Small dots: places where one can come up. A picture: somebody has seen it there. Gray with a clock: it's been gathered, and that's when the next one is due." },
   { "overplaces", "Portals, Gifts, waystones and doors on it", "Out in the world: where Moophisto leads you, open Demonic Portals, Gifts and Presents that you haven't opened, waystones and the doors of dungeons." },
-  { "overdots", "The minimap's own dots, too (beta)", "What you're tracking, quest givers and so on, as long as the minimap is gone. Nobody but the game knows where those are, so it draws them once more. Without the tick it doesn't." },
+  { "overdots", "The minimap's own dots, too (beta)", "What you're tracking, quest givers and so on, as long as the minimap is gone. Nobody but the game knows where those are, so it draws them once more. If your minimap has no ground afterwards, take the tick out and type /reload." },
   { "overroute", "Show the way to the next boss", "Each dungeon has one set route, from the door to the last boss. The way to the next one has the moving arrows. It goes around every wall, and where Ebonhold has changed a dungeon it learns from your own steps.", function() BN.Over.Look() end },
   { "overtour", "And the rest of the route", "A thin line from the next boss to all the others, so that you see where it goes.", function() BN.Over.Look() end },
   { "overcut", "Only the rooms and corridors of a dungeon", "Cuts away the empty picture around them. Where you've walked always stays.", function() BN.Over.Look() end },

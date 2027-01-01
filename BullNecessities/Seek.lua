@@ -43,7 +43,7 @@ local ALSO = {
   addon = "module", ui = "mooui windows elvui", interface = "mooui windows elvui", layout = "mooui", layouts = "mooui", frames = "mooui", unitframes = "mooui", castbar = "mooui", procs = "mooui", gryphons = "mooui", dragonui = "mooui", bars = "bar", die = "death", dead = "death", died = "death", stone = "waystone", teleport = "waystone", tp = "waystone", travel = "waystone", waypoint = "waystone",
   tome = "tomes", money = "gold", craft = "professions", profession = "professions", same = "lives", last = "lives", previous = "lives", past = "lives", history = "lives", life = "lives", old = "lives",
   copy = "copy chat", paste = "paste chat", bags = "bag", inventory = "bag", backpack = "bag", slots = "bag", smithing = "blacksmithing professions", trainer = "learn profession", herbs = "herbalism nodes", herb = "nodes", ore = "mining nodes", mining = "ore", node = "nodes herbs", vein = "ore nodes", tracking = "track nodes", gather = "nodes", gathering = "nodes", castsequence = "macro",
-  sequence = "macro", macros = "macro", rotation = "skills macro", leather = "skinning", fish = "fishing",
+  sequence = "macro", macros = "macro", rotation = "skills macro", leather = "skinning", fish = "fishing", jc = "jewelcrafting",
 }
 
 -- and the same in the other three languages, for what most people ask about. The lessons keep Ebonhold's own names.
@@ -96,7 +96,7 @@ local function Add(list, kind, title, text, run, button, more)
   local one = more or {}
 
   one.kind, one.title, one.text, one.run, one.button = kind, title, text or "", run, button
-  one.name, one.words = Plain(title), Plain(text) .. " " .. lower(one.extra or "")
+  one.name, one.words = Plain(title), Plain(text) .. " " .. Plain(one.extra)
   list[#list + 1] = one
 end
 
@@ -105,13 +105,13 @@ local function Command(text)
 end
 
 local function Fixed()
-  if fixed and speaks == BN.opt.language then
+  if fixed and speaks == BN.opt.lang then
     return fixed
   end
 
   local list = {}
 
-  fixed, speaks = list, BN.opt.language
+  fixed, speaks = list, BN.opt.lang
 
   for _, page in ipairs(BN.AllPages()) do
     Add(list, "page", page.title .. (page.second and " " .. page.second or ""), page.tip, function() BN.OpenPage(BN.Modules.Door(page)) end, "Open it", { moo = page.moo, page = page.name, extra = page.plain })
@@ -130,15 +130,15 @@ local function Fixed()
   Add(list, "page", "Pick up local quests", "Everything that the call board has for the zone where you are, with one click, a key or a macro, or by itself in every zone.", function() BN.OpenPage("routes") end, "Open it",
     { moo = 1, extra = "pickup accept take all contracts board zone quest quests" })
   Add(list, "page", "Mill herbs with one key", "Tick the herbs that may go, and each press takes the next five.", function() BN.Grind.Open("mill") end, "Open it",
-    { icon = "Interface\\Icons\\INV_Inscription_Tradeskill01", extra = "milling mill herb herbs pigment pigments ink inscription macro key" })
+    { icon = "Interface\\Icons\\INV_Inscription_Tradeskill01", extra = "milling mill herb herbs pigment pigments ink inscription macro key hotkey mass bulk all auto spam" })
   Add(list, "page", "Prospect ore with one key", "Tick the ores that may go, and each press takes the next five.", function() BN.Grind.Open("prospect") end, "Open it",
-    { icon = "Interface\\Icons\\INV_Misc_Gem_01", extra = "prospecting prospect ore ores gem gems jewelcrafting macro key" })
+    { icon = "Interface\\Icons\\INV_Misc_Gem_01", extra = "prospecting prospect ore ores gem gems jewelcrafting macro key hotkey mass bulk all auto spam" })
   Add(list, "page", "Lock your gear", "Nothing goes on or comes off without your yes. The padlock is on your character window, too.", function() BN.GearLock.Set(not BN.GearLock.On()) end, "Lock or unlock it",
     { icon = "Interface\\Icons\\INV_Misc_Key_14", extra = "gear lock equip equipment equipped wear armor weapon protect accident wrong click" })
   Add(list, "page", "Your objectives", "Contracts, bosses, professions and quests in one list at the right of your screen, in the place of Ebonhold's.", function() BN.OpenPage("mooquest") end, "Open it",
     { moo = 30, extra = "objectives quests quest tracker log list watch todo contracts bosses" })
   Add(list, "page", "Disenchant with one key", "Each press does the next thing in your bags. The list says what goes, what stays, and why.", function() BN.Dusting.Open() end, "Open it",
-    { icon = "Interface\\Icons\\INV_Enchant_Disenchant", extra = "dust shard shards enchanting chain macro key salvage" })
+    { icon = "Interface\\Icons\\INV_Enchant_Disenchant", extra = "dust shard shards enchanting chain macro key salvage hotkey mass bulk all auto spam" })
   Add(list, "page", "Fight log", "Your own fights with your build in each of them, to copy into a spreadsheet or a program.", function() BN.OpenPage("meter", "log") end, "Open it",
     { icon = "Interface\\Icons\\INV_Misc_Note_01", extra = "export logs theorycraft theory craft best build json csv table data simulate" })
   Add(list, "page", "Combat feed", "One line for each skill, dot and proc, with all that it has done in the last seconds, instead of a screen full of numbers.", function() BN.OpenPage("meter", "feed") end, "Open it",
@@ -213,8 +213,8 @@ end
 local living, livedAt
 
 local function All()
-  if not living or GetTime() - livedAt > 60 or living.speaks ~= BN.opt.language then
-    living, livedAt = { speaks = BN.opt.language }, GetTime()
+  if not living or GetTime() - livedAt > 60 or living.speaks ~= BN.opt.lang then
+    living, livedAt = { speaks = BN.opt.lang }, GetTime()
 
     for _, one in ipairs(Fixed()) do
       living[#living + 1] = one

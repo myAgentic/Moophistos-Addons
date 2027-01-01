@@ -1,6 +1,6 @@
 -- Emojis: little taurens in the place of :) ;) =P XD t(^_^t) and the like. Only the picture on your screen changes: what goes out is the text, so everybody else reads what you've typed, with this addon
 -- as a small tauren, and without it as the old signs. The button with the face next to the line of Moo Chat has all of them, and a click writes the signs for one into the line. With a tick the game's own chat
--- shows them, too.
+-- shows them, too. With the mouse on one, in a line or in the list, it's shown large.
 
 local _, BN = ...
 local CreateFrame = MooSize.Frame
@@ -13,6 +13,8 @@ local ACROSS, DOWN = 8, 4               -- how many are on Emojis.blp next to an
 local SHEET_X, SHEET_Y, CELL = 512, 256, 64
 local SIZE = 17                         -- in a line of the chat
 local SEAT = 29                         -- in the list
+local LARGE = 112                       -- with the mouse on it
+local LINK = "bnface:"                  -- a picture that the mouse can find, with its place behind it
 
 -- In the order of the picture: name, what stands for it, and what it says in the list. The first sign is the one that a click writes.
 local FACES = {
@@ -69,11 +71,22 @@ for place, face in ipairs(FACES) do
   signs[":" .. face[1] .. ":"] = place
 end
 
+local list                              -- the window with all of them
+local linked                            -- how many pictures of this text are links already, or nil when it gets none
+
 -- the picture as a part of a text
 local function Picture(place, size)
   local column, row = (place - 1) % ACROSS, floor((place - 1) / ACROSS)
+  local art = format(START, size, size, SHEET_X, SHEET_Y, column * CELL + 1, (column + 1) * CELL - 1, row * CELL + 1, (row + 1) * CELL - 1)
 
-  return format(START, size, size, SHEET_X, SHEET_Y, column * CELL + 1, (column + 1) * CELL - 1, row * CELL + 1, (row + 1) * CELL - 1)
+  if not linked then
+    return art
+  end
+
+  -- the number keeps two of the same next to each other apart
+  linked = linked + 1
+
+  return format("|H%s%d:%d|h%s|h", LINK, place, linked, art)
 end
 
 -- more of the last letter only means more of it: ":)))", "xDDD", "zzzzz"
@@ -173,9 +186,11 @@ local function Plain(text, ends)
   return (gsub(back, "\001", "||"))
 end
 
--- A text with little taurens. What belongs to a link, a picture or a color stays as it is.
-function Emojis.Dress(text)
+-- A text with little taurens. What belongs to a link, a picture or a color stays as it is. links: the mouse can find them, see Emojis.Point
+function Emojis.Dress(text, links)
   local parts, at = {}, 1
+
+  linked = links and 0 or nil
 
   while true do
     local from, _, kind = find(text, "|([HT])", at)
@@ -199,9 +214,112 @@ function Emojis.Dress(text)
   return table.concat(parts)
 end
 
--- The list with all of them, next to the line of a talk
+-- The signs of such a link, or nil
+function Emojis.Sign(link)
+  return first[tonumber(match(link or "", "^" .. LINK .. "(%d+)"))]
+end
 
-local list
+-- And back into signs. The server doesn't know this kind of link, so it may never go out as one.
+function Emojis.Plain(text)
+  if type(text) == "string" and find(text, "|H" .. LINK, 1, true) then
+    text = gsub(text, "|H(" .. LINK .. "%d+[^|]*)|h|T.-|t|h", function(link)
+      local sign = Emojis.Sign(link)
+
+      return sign and gsub(sign, "|", "||")
+    end)
+  end
+
+  return text
+end
+
+-- One of them, large, with its signs below it
+
+local glass
+
+local function Glass()
+  glass = CreateFrame("Frame", "BullNecessitiesEmoji", UIParent)
+  glass:SetWidth(LARGE + 16)
+  glass:SetHeight(LARGE + 32)
+  glass:SetFrameStrata("TOOLTIP")
+  glass:SetClampedToScreen(true)
+  glass:Hide()
+  UI.Fill(glass, 0.075, 0.057, 0.1, 0.97)
+  UI.Edge(glass, 0.8)
+  glass.face = glass:CreateTexture(nil, "ARTWORK")
+  glass.face:SetTexture(BN.ART .. "EmojisLarge")
+  glass.face:SetPoint("TOPLEFT", 8, -8)
+  glass.face:SetWidth(LARGE)
+  glass.face:SetHeight(LARGE)
+  glass.words = UI.Line(glass, "GameFontHighlightSmall", 4, -LARGE - 13, LARGE + 8, "CENTER")
+  glass.words:SetTextColor(0.75, 0.7, 0.77)
+  -- The game doesn't always say that the mouse has left a link, see Pointing in PageChat.lua. Further away than a picture is wide, it's no longer on it.
+  glass:SetScript("OnUpdate", function(self)
+    local x, y = GetCursorPosition()
+
+    if not self.owner:IsVisible() or not MouseIsOver(self.owner) or self.reach and math.max(math.abs(x - self.x), math.abs(y - self.y)) > self.reach then
+      self:Hide()
+    end
+  end)
+end
+
+-- place: which one. owner: what the mouse is on. line: it's a picture in a line of it, or else the owner is the picture
+local function Show(place, owner, line)
+  if not glass then
+    Glass()
+  end
+
+  local column, row = (place - 1) % ACROSS, floor((place - 1) / ACROSS)
+  local words
+
+  for sign in string.gmatch(FACES[place][2], "%S+") do
+    if words and #words + #sign > 14 then
+      break
+    end
+
+    words = words and words .. "  " .. sign or sign
+  end
+
+  glass.owner, glass.place = owner, place
+  glass.x, glass.y = GetCursorPosition()
+  glass.reach = line and SIZE * 1.3 * owner:GetEffectiveScale() or nil
+  glass.face:SetTexCoord(column / ACROSS, (column + 1) / ACROSS, row / DOWN, (row + 1) / DOWN)
+  glass.words:SetText(gsub(words, "|", "||"))
+  glass:ClearAllPoints()
+
+  if line then
+    local scale = glass:GetEffectiveScale()
+
+    glass:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", glass.x / scale, glass.y / scale + 14)
+  else
+    -- above the whole list, so that it's in nobody's way there
+    glass:SetPoint("BOTTOM", list, "TOPLEFT", 5 + (column + 0.5) * SEAT, 4)
+  end
+
+  glass:Show()
+end
+
+function Emojis.Unpoint()
+  if glass then
+    glass:Hide()
+  end
+end
+
+-- The mouse is on a link in a chat. Says whether it was one of these.
+function Emojis.Point(talk, link)
+  local place = tonumber(match(link or "", "^" .. LINK .. "(%d+)"))
+
+  if not FACES[place or 0] then
+    Emojis.Unpoint()
+
+    return false
+  end
+
+  Show(place, talk, true)
+
+  return true
+end
+
+-- The list with all of them, next to the line of a talk
 
 local function Build()
   list = CreateFrame("Frame", "BullNecessitiesEmojis", UIParent)
@@ -247,8 +365,14 @@ local function Build()
         list:Hide()
       end
     end)
-    seat:SetScript("OnEnter", function() list.words:SetText(gsub(FACES[place][2], "|", "||")) end)
-    seat:SetScript("OnLeave", function() list.words:SetText(list.about) end)
+    seat:SetScript("OnEnter", function(self)
+      list.words:SetText(gsub(FACES[place][2], "|", "||"))
+      Show(place, self)
+    end)
+    seat:SetScript("OnLeave", function()
+      list.words:SetText(list.about)
+      Emojis.Unpoint()
+    end)
     list.seats[place] = seat
   end
 
@@ -301,7 +425,7 @@ local SEEN = { "SAY", "YELL", "EMOTE", "PARTY", "PARTY_LEADER", "RAID", "RAID_LE
 
 local function Game(_, _, text, ...)
   if BN.opt.emojis and BN.opt.emojisgame and type(text) == "string" and not BN.Chat.Filtering() then
-    local dressed = Emojis.Dress(text)
+    local dressed = Emojis.Dress(text, true)
 
     if dressed ~= text then
       return false, dressed, ...
@@ -309,7 +433,35 @@ local function Game(_, _, text, ...)
   end
 end
 
+-- large with the mouse on one in the game's chat, too. Another addon may have something of its own there, and that goes on.
+local heard = {}
+
+local function Hear()
+  for _, name in ipairs(CHAT_FRAMES or {}) do
+    local chat = _G[name]
+
+    if type(chat) == "table" and chat.HookScript and not heard[chat] then
+      heard[chat] = true
+
+      for script, run in pairs({ OnHyperlinkEnter = function(self, link) BN.Safe(Emojis.Point, self, link) end, OnHyperlinkLeave = Emojis.Unpoint }) do
+        if chat:GetScript(script) then
+          chat:HookScript(script, run)
+        else
+          chat:SetScript(script, run)
+        end
+      end
+    end
+  end
+end
+
 BN.Start(function()
+  Hear()
+
+  -- the game makes more of them for whispers
+  if type(FCF_OpenTemporaryWindow) == "function" then
+    hooksecurefunc("FCF_OpenTemporaryWindow", Hear)
+  end
+
   if type(ChatFrame_AddMessageEventFilter) == "function" then
     for _, kind in ipairs(SEEN) do
       ChatFrame_AddMessageEventFilter("CHAT_MSG_" .. kind, Game)

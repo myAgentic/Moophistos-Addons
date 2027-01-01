@@ -173,7 +173,7 @@ end
 
 -- And back into words. The server doesn't know this kind of link, so it may never go out as one.
 function Links.Plain(text)
-  text = BN.Coords.Plain(BN.LinkTo.Plain(text))
+  text = BN.Emojis.Plain(BN.Coords.Plain(BN.LinkTo.Plain(text)))
 
   for _, kind in ipairs({ "bnbuild", "bnmacro" }) do
     if type(text) == "string" and find(text, "|H" .. kind .. ":", 1, true) then
@@ -371,6 +371,10 @@ if type(ItemRefTooltip) == "table" and ItemRefTooltip.SetHyperlink then
       HideUIPanel(self)
 
       return BN.Safe(BN.Coords.Open, sub(link, 7))
+    elseif match(link or "", "^bnface:") then
+      HideUIPanel(self)                 -- a little tauren has nothing to open
+
+      return
     end
 
     return show(self, link, ...)

@@ -301,11 +301,93 @@ local function Dear(id, link)
   return worth ~= nil and worth >= DEAR and worth > TIMES * (select(11, GetItemInfo(link)) or 0)
 end
 
--- why an item is saved: "own" or "board", or nil
+-- Tomes and recipes for the vendor, a player's wish, off until somebody ticks it. Ebonhold's rules can't do it: nearly all tomes are epic, and by quality and kind nothing epic is sold. What one can still learn stays.
+local LEGENDARY = 5
+local TOME = 100000                     -- a tome's item is the number of its Echo and this
+local recipes                           -- what recipes are called in this language. Tomes are of that kind, too.
+local learns, learnsAt = {}, 0          -- item -> can you still learn it, and since when that's known
+
+local function IsRecipe(id)
+  recipes = recipes or type(GetAuctionItemClasses) == "function" and select(9, GetAuctionItemClasses()) or "Recipe"
+
+  return select(6, GetItemInfo(id)) == recipes
+end
+
+-- does a build that another character of yours follows have this Echo?
+local function Elsewhere(group)
+  for key, one in pairs(BN.db.characters) do
+    local build = type(one) == "table" and one.build and key ~= BN.name .. "-" .. GetRealmName() and BN.BuildById(one.build)
+
+    for _, wish in ipairs(build and build.echoes or {}) do
+      if wish.g == group then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+-- what nobody can say yet counts as yes
+local function CanLearn(id)
+  local echo = BN.Part("PerkDatabase", id - TOME)
+
+  if type(echo) == "table" and echo.isTome then
+    local found = BN.Call(BN.Part("PerkService", "GetDiscoveredEchoes"))
+    local class = Belt.CLASSES[BN.class]
+    local mask = tonumber(echo.classMask) or 0
+    local mine = mask == 0 or not class or floor(mask / 2 ^ (class - 1)) % 2 == 1
+
+    return mine and (type(found) ~= "table" or not found[id - TOME]) or Elsewhere(echo.groupId)
+  end
+
+  local lines, red = BN.TipLines(function(tip) tip:SetHyperlink("item:" .. id) end)
+
+  for _, line in ipairs(lines) do
+    if line == ITEM_SPELL_KNOWN then
+      return false
+    end
+  end
+
+  if not red or not lines[1] or lines[1] == RETRIEVING_ITEM_INFO then
+    return true
+  end
+
+  -- red, but it's for a profession of yours: you're only not good enough yet
+  for index = 1, GetNumSkillLines() or 0 do
+    local name, header = GetSkillLineInfo(index)
+
+    for _, line in ipairs(name and not header and lines or {}) do
+      if string.find(line, name .. " (", 1, true) then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
+local function Learns(id)
+  if GetTime() - learnsAt > AGE then
+    learns, learnsAt = {}, GetTime()
+  end
+
+  if learns[id] == nil then
+    learns[id] = CanLearn(id)
+  end
+
+  return learns[id]
+end
+
+-- why an item is saved: "own", "board" or "learn", or nil
 function Belt.Saves(id)
+  local recipe = id and BN.opt.selltomes and IsRecipe(id)
+
   if not id then
     return nil
-  elseif BN.opt.saveown and id >= THEIRS and id % TORMENT >= THEIRS and not IsEquippableItem(id) then
+  elseif recipe and Learns(id) then
+    return "learn"
+  elseif BN.opt.saveown and not recipe and id >= THEIRS and id % TORMENT >= THEIRS and not IsEquippableItem(id) then
     return "own"
   elseif BN.opt.saveboard and IsMaterial(id) and Needed(id) then
     return "board"
@@ -365,12 +447,12 @@ function Belt.IsSaved(id)
   return BN.db.saved[id] ~= nil
 end
 
--- the reason as a word for this addon: "better", "affix", "auction", "own", "board", "boe", "dust", "yours" or nil
+-- the reason as a word for this addon: "better", "affix", "auction", "own", "board", "learn", "boe", "dust", "yours" or nil
 function Belt.ReasonOf(id)
   return BN.db.saved[id]
 end
 
-local WHY = { yours = "by mail or bought", own = "Ebonhold's own", boe = "BoE", dust = "to disenchant", board = "for contracts", better = "better than yours", affix = "new affix", auction = "sells at auction", new = "one moment" }
+local WHY = { yours = "by mail or bought", own = "Ebonhold's own", boe = "BoE", dust = "to disenchant", board = "for contracts", better = "better than yours", affix = "new affix", auction = "sells at auction", new = "one moment", learn = "can still be learned" }
 
 -- why it's on the list "Never", in words, when it has come there by itself
 function Belt.WhySaved(id)
@@ -387,7 +469,7 @@ function Belt.KeepSaved(fresh)
   if not never or not BN.ready or not BN.Switch.On("belt") then
     return
   elseif fresh then
-    good, boes = nil, {}
+    good, boes, learns = nil, {}, {}
     BN.Gear.Forget()
   end
 
@@ -516,6 +598,41 @@ end
 
 local wrapped = false
 
+-- Runs something of Ebonhold's while the tomes and recipes that may go stand on its list "Always", and takes them off again right after it. So nothing stays on there, whatever happens to the tick or to this addon.
+local function WithTomes(run, ...)
+  local never, always = List("never"), List("always")
+
+  if not BN.opt.selltomes or not never or not always or not BN.ready or not BN.Switch.On("belt") then
+    return run(...)
+  end
+
+  local added = {}
+
+  for bag = 0, 4 do
+    for slot = 1, GetContainerNumSlots(bag) or 0 do
+      local id = tonumber(match(GetContainerItemLink(bag, slot) or "", "item:(%d+)"))
+      local quality, _, _, _, _, _, _, _, price = select(3, GetItemInfo(id or 0))
+
+      -- like Ebonhold's own rules: nothing legendary, and nothing that no vendor pays for
+      if id and not never[id] and not always[id] and (price or 0) > 0 and quality < LEGENDARY and IsRecipe(id) and (BN.db.unsaved[id] or not Belt.Saves(id)) then
+        always[id], added[id] = true, true
+      end
+    end
+  end
+
+  local ok, result = pcall(run, ...)
+
+  for id in pairs(added) do
+    always[id] = nil
+  end
+
+  if not ok then
+    error(result, 0)
+  end
+
+  return result
+end
+
 BN.On("BAG_UPDATE", function()
   if BN.ready then
     BN.Safe(Belt.KeepSaved)
@@ -539,7 +656,20 @@ BN.Start(function()
       _G.ScrapService.BuildSellRulesBody = function(...)
         BN.Safe(Belt.KeepSaved, true)
 
-        return before(...)
+        return WithTomes(before, ...)
+      end
+
+      -- its list of what goes, and the sale at a merchant of flesh and blood, which doesn't ask the one above
+      local scrap = _G.ScrapService
+      local sellable, junk = scrap.GetSellableItems, scrap.SellJunk
+
+      scrap.GetSellableItems = sellable and function(...) return WithTomes(sellable, ...) end
+      scrap.SellJunk = junk and function(...)
+        if BN.opt.selltomes then
+          BN.Safe(Belt.KeepSaved, true)
+        end
+
+        return WithTomes(junk, ...)
       end
     end
 
@@ -979,7 +1109,7 @@ end
 
 -- Salvage: the anvil takes the affix out of a piece of gear. The gear is gone after that, and you know the affix for good.
 
-local CLASSES = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
+Belt.CLASSES = { WARRIOR = 1, PALADIN = 2, HUNTER = 3, ROGUE = 4, PRIEST = 5, DEATHKNIGHT = 6, SHAMAN = 7, MAGE = 8, WARLOCK = 9, DRUID = 11 }
 
 local function Affixes()
   local service = _G.ExtractionService
@@ -1008,7 +1138,7 @@ local function Known(service, family)
 end
 
 local function Suits(mask)
-  local class = CLASSES[BN.class]
+  local class = Belt.CLASSES[BN.class]
 
   return (mask or 0) == 0 or class ~= nil and floor(mask / 2 ^ (class - 1)) % 2 == 1
 end

@@ -10,7 +10,7 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after the /reload.
 -- publish/setver.py writes both of them.
-TP.NUMBER = "1.6.5"
+TP.NUMBER = "1.6.7"
 -- Which files belong to this version, the .toc has the same code, see Size.lua. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
 TP.LIST = "6830a1c5"
@@ -103,6 +103,7 @@ local DEFAULTS = {
   bulktomes = true,                     -- with tomes that another character still needs
   bulkown = true,                       -- with Ebonhold's own items
   bulkgoods = true,                     -- and with materials for profession contracts
+  bulkmost = 0,                         -- but only until so many of each lie in there, 0: as many as there are
   trade = false,                        -- profession contracts put what they want into the queue, see Crafts.lua
   ready = false,                        -- at the first vendor it has asked whether it may sell gray things by itself
 }
@@ -365,6 +366,7 @@ function TP.Load()
   Under(me, "goods")                    -- your posts on the player market, see Peers.lua
   Under(me, "orders")                   -- your orders on the DP market, see Orders.lua
   Under(me, "stays")                    -- items that this character doesn't put into the Warband bank: item -> true, see Bulk.lua
+  Under(realm, "jobs")                  -- the numbers of the quests that are profession contracts: id -> true
   Under(realm, "wants")                 -- what profession contracts have ever asked for: name -> true
   Under(realm, "amounts")               -- and how many of it: name -> { [amount] = day }, see Asks.lua
   Under(realm, "toldamounts")           -- the same from other players: item -> { [amount] = how many have said it }
