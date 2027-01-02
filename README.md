@@ -639,7 +639,7 @@ It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those ar
 - **Also while you play:** when an update brings no new files, it goes in, and EbonForge says so. Type `/reload` in the game, and you have it. The others wait until you close the game. EbonForge never types or clicks anything in the game.
 - **Knows what you already have** in your AddOns folder and can keep it updated, too.
 - **Removes any addon**, also the ones you installed yourself, or single parts of a bigger one.
-- **STFU, Silence The File Update:** a checkbox in the Settings that silences what the bosses of raids and of the Violet Hold say. It's off until you tick it. What they say still shows in the chat, and their grunts and spells keep their sounds. It puts silent files next to the game's own and changes none of those, and another click takes them out again. It hasn't been tried in the real game yet.
+- **STFU, Silence The File Update:** a checkbox in the Settings that silences what the bosses of raids and of the Violet Hold say. It's off until you tick it. What they say still shows in the chat, and their grunts and spells keep their sounds. It puts silent files next to the game's own and changes none of those, and another click takes them out again.
 - **Keeps a copy** of everything it replaces or removes, so you can go back.
 - **Play** starts Ebonhold's own launcher, or `Wow.exe` if that isn't installed. On Linux it starts the game in Lutris, Steam, Bottles, Heroic or Wine.
 
