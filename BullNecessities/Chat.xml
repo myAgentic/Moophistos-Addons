@@ -1,6 +1,13 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+	<!-- Letters without the black shadow that the game's own have: on a light window it doubles each of them -->
+	<Font name="BullNecessitiesTalkFont" font="Fonts\ARIALN.TTF" virtual="true">
+		<FontHeight>
+			<AbsValue val="14"/>
+		</FontHeight>
+		<Color r="1" g="1" b="1"/>
+	</Font>
 	<!-- What was said in Moo Chat: the second line of a long one begins a bit further in, like in the game's own chat. Only a file like this can say that. -->
 	<ScrollingMessageFrame name="BullNecessitiesTalk" virtual="true">
-		<FontString inherits="GameFontHighlight" justifyH="LEFT" indented="true" nonspacewrap="true"/>
+		<FontString inherits="BullNecessitiesTalkFont" justifyH="LEFT" indented="true" nonspacewrap="true"/>
 	</ScrollingMessageFrame>
 </Ui>

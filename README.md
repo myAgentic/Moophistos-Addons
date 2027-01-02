@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, boss timers, a profession walkthrough, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Only what you need is on your screen. Has the first three addons below as modules | 2.0 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, boss timers, a profession walkthrough, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Only what you need is on your screen. Has the first three addons below as modules | 2.1 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -17,9 +17,9 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.1 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 2.0 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, promotes or demotes many members at once, and finds those who don't come any more | 1.3 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
+| **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.2 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 2.1 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, promotes or demotes many members at once, and finds those who don't come any more | 1.4 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 | **[Frostveil Finder](#frostveil-finder)** | Retired, because the Frostveil event is over. It found Gifts and Presents, and had timers and groups for the world bosses. It gets no new versions and isn't in the suite any more | 2.3.11 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
 
 ### 🔥 The launcher
@@ -49,13 +49,21 @@ One small bar with a head for each module, and Moophisto on your screen, who tur
 
 ![The small bar, Moophisto who points to the next place, and Moo's Routes with the contracts of The Storm Peaks and their tallies](docs/bull-routes.png)
 
+### ✨ New in 2.1
+
+- **Your map key opens Moo's Map now.** The first time, "Use the game's map" on the map gives you the key back, and there's a tick for it in the settings.
+- **The Violet Hold** is done when its six bosses are dead, without Cyanigosa.
+- **Moo Chat** has thicker letters and is easy to read on a light window. Colored words are darker on all light windows.
+- **The Ready Check** of the dungeon finder shows your group again.
+- **Moo's Farm** shows where the gear drops that gives the most enchanting materials when you disenchant it.
+
 ### ✨ New in 2.0: the light one
 
 Everything is still in it, but only what you need is on your screen.
 
 - **What do you want to do?** Level up, dungeons and raids, call board routes, portals, farm and gather, professions and gold, collect, or just play. One click, and only the modules for that are there. The others rest until you open them, and "Everything" brings all of it back. `/bull do`
 - **A new look:** calmer, sharper, with more room, in all of Moophisto's addons. `/bull light` makes the windows light, and "Text size" the words bigger.
-- **Moo's Map:** a world map with waystones, contracts, quests, portals, dungeon doors, rares, herbs and ore and your own pins, and one search for all of it. Bookmarks go into folders, and World Tour is one from the start, with a teleport to every raid that's open. The game's own map stays as it is. `/bull atlas`
+- **Moo's Map:** a world map with waystones, contracts, quests, portals, dungeon doors, rares, herbs and ore and your own pins, and one search for all of it. Bookmarks go into folders, and World Tour is one from the start, with a teleport to every raid that's open. Your map key opens it, and a tick in the settings gives the key back to the game's own map. `/bull atlas`
 - **The same on all characters:** what you set up once counts for every one of them, and `/bull characters` lets one have its own.
 - **What it costs:** how much memory and work each module takes, with a switch next to it. `/bull cost`
 - **Bars of your own in MooUI:** 1 to 24 slots, anywhere on your screen. `/bull bar 8`

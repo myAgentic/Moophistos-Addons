@@ -157,7 +157,7 @@ local function Journal(number)
         local names = {}
 
         for _, boss in ipairs(type(one.bosses) == "table" and one.bosses or {}) do
-          names[#names + 1] = type(boss) == "table" and boss.name or nil
+          names[#names + 1] = type(boss) == "table" and BN.BossName(boss.name) or nil
         end
 
         return one, names

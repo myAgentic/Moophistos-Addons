@@ -17,7 +17,7 @@ local OWN = 108                         -- how wide the number of what you have 
 local BOSSES = 5                        -- bosses below the places of a material
 
 local page = { name = "farm", title = "Moo's Farm", plain = "where to get what", moo = 10, hat = "HatFarm", tip =
-  "Cloth, leather, ore, herbs, tomes, affixes: who has it, how often, and where. Moophisto leads you there, and from one group of creatures to the next." }
+  "Cloth, leather, ore, herbs, enchanting materials, tomes, affixes: who has it, how often, and where. Moophisto leads you there, and from one group of creatures to the next." }
 
 local text = ""                         -- what's in the search
 local open                              -- the group whose things are shown
@@ -109,6 +109,10 @@ local function PlaceTip(one)
       "\n\nMoophisto leads you to the door." or "\n\nI don't know where the door is, so Moophisto stays home.")
   elseif one.stops then
     return one.zone.name, format("A round of %d stops. The zone has %d places where it can be, and only some of them have one at a time.", #one.stops, one.many)
+  end
+
+  if chosen.gear then
+    return one.zone.name, format("%s.\n\nLevel %s, about %d of them close together. %s of them drop gear for it.", Names(one.names, 9), Levels(one), one.many, Percent(one.chance))
   end
 
   return one.zone.name, format("%s.\n\nLevel %s, about %d of them close together. %s of them have it.", Names(one.names, 9), Levels(one), one.many, one.chance > 0 and Percent(one.chance) or "Nobody knows how many")

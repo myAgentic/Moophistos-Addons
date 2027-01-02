@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 2.0
+Moophisto's Tradesman Panel 2.1
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,12 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 2.1
+
+- Colored words are darker on light windows, so they're easier to read.
+- The list for the Violet Hold has the six bosses that Ebonhold really has in there. Cyanigosa isn't one of them.
 
 
 NEW IN 2.0

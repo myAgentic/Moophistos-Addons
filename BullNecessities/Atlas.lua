@@ -1,5 +1,5 @@
 -- Moo's Map (Moophisto's order, January 1, 2027, after a player's wish): a world map of our own, in a window, for everything that this addon knows about places. This file knows what belongs on which map, PageAtlas.lua
--- draws it. The game's own map stays as it is, and nothing here touches it: whoever wants to can let the map key open this one instead, and take that back with the same tick.
+-- draws it. The game's own map stays as it is, and nothing here touches it: the map key opens this one instead, and whoever doesn't want that takes it back with one click.
 -- All positions are the game's own yards, like in World.lua: x goes north, y goes west.
 
 local _, BN = ...
@@ -661,7 +661,7 @@ function Atlas.Find(text, pause)
   return list
 end
 
--- The map key. Whoever wants it gets this map with the key for the game's one; that one still opens with its button, and with the key again as soon as the tick is gone. Nobody's key is changed for good: it's only laid over
+-- The map key. It opens this map instead of the game's one, until somebody doesn't want that; the game's one still opens with its button, and with the key again as soon as the tick is gone. Nobody's key is changed for good: it's only laid over
 -- the other one, and the game forgets it with the logout. In a fight it may not be touched, so it waits for the end.
 local owner, laid, waits = nil, {}, false
 
@@ -713,6 +713,11 @@ function Atlas.Toggle()
   if BN.PageOpen("atlas") then
     BN.ClosePage("atlas")
   else
+    -- the first time it says on the map what the key does now, and how to get the game's map back
+    if BN.opt.atlaskey and not BN.opt.atlastold then
+      BN.opt.atlastold, Atlas.tells = true, true
+    end
+
     BN.OpenPage("atlas")
   end
 end

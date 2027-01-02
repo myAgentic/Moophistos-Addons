@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 2.0 Beta
+Bull Necessities by Moophisto 2.1 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -50,6 +50,19 @@ This is a beta: it's new, it's being actively updated, and some info might be wr
 https://github.com/myAgentic/Moophistos-Addons
 
 
+NEW IN 2.1 BETA
+
+- The map key opens Moo's Map from the start now, for everybody. The first time, a line on the map says so, and "Use the game's map" gives
+  the key back. There's a tick for it in the settings, under "Pointer and map".
+- The Violet Hold counts as done when its six bosses are dead. 2.0 waited for Cyanigosa, and she isn't in there on Ebonhold.
+- Moo Chat on a light window is easy to read: every letter is drawn once, with more room between the lines. "Small letters" in the settings
+  makes them smaller again. Colored words are darker on all light windows.
+- Moo Chat: thicker letters, and player names stand out more.
+- The Ready Check of the dungeon finder shows your group again. It was an empty box after you clicked Enter Dungeon.
+- Settings, "Pointer and map": the last two ticks for Moo's Map lay below the page, and nobody could reach them. That part scrolls now.
+- Moo's Farm has a group "Enchanting materials": where the gear drops that gives the most dust, essences and shards when it's disenchanted.
+
+
 NEW IN 2.0 BETA: THE LIGHT ONE
 
 Everything is still in it, but only what you need is on your screen.
@@ -66,7 +79,8 @@ Moo's Map
 - A world map of our own, for everybody who doesn't like the one that Ebonhold has: waystones, contracts, quests, Demonic Portals, the doors
   of dungeons, call boards, rares, herbs and ore, Spirit Healers and your own pins. Each kind has its own sign and can be hidden.
 - One search finds all of it on all maps. A click on a place has the way there, the nearest waystone and a link for the chat.
-- It's there next to the game's map, which stays as it is. "Opens with the map key" on its page gives it your M key, and takes it back.
+- Your map key opens it. The game's map stays as it is, one click away in there, and "Moo's Map opens with the map key" in the settings
+  gives it the key back.
 - Bookmarks: zones, waystones and any other place go into folders that you make yourself, with "Bookmark" on the card. Move them with the
   mouse, and right-click to rename or delete. Your folders are the same on all of your characters.
 - The folder World Tour is there from the start, with a teleport to every raid that's open. The raids of the next release come by
@@ -181,7 +195,6 @@ And more
 - The guide next to Warsong Hold begins with the quarry, so Barthus has a quest for you.
 - /bull way with the name of a window: Moophisto's hand shows you each click until you're there.
 - Thank you, Stella, for helping to test the MooNet system!
-- MooQuest in the Violet Hold: only the prisoners that came out in this run, and Cyanigosa at the end, instead of all six.
 - Moo's Medals: The Circle of the Remnant shows where its nine artisans are, on the map of Dalaran, and Moophisto leads you from one to the
   next. Before, its button opened the skill tree.
 - Macro Maker: a skill that stands in the turns many times in a row is one line with a number. And every macro can be opened: what the

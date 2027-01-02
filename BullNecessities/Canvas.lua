@@ -477,7 +477,7 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     badge.back:SetVertexColor(on and 0.92 or 0.32, on and 0.62 or 0.27, on and 0.2 or 0.36)
     badge.text:SetText(words)
     badge.text:SetTextColor(on and 0.1 or 0.95, on and 0.06 or 0.9, on and 0.02 or 0.95)
-    badge.text:SetShadowColor(0, 0, 0, on and 0 or 1)
+    badge.text:SetShadowColor(0, 0, 0, 0)
     badge:SetWidth(max(18, badge.text:GetStringWidth() + 9))
     badge:Seat()
   end

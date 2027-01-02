@@ -130,11 +130,11 @@ local function Wrote(red, green, blue)
   elseif gold then
     return now.goldink[1], now.goldink[2], now.goldink[3]
   elseif mode == "light" then
-    -- 4.6 to 1 against the ground, the number for words that everybody can read
+    -- 5.5 to 1 against the darkest ground, which is 7 to 1 and more on a card: narrow letters need more than the 4.5 that everybody can read
     local ground = Shine(now.sunk[1], now.sunk[2], now.sunk[3]) + 0.05
     local k = 1
 
-    while k > 0.1 and ground / (Shine(red * k, green * k, blue * k) + 0.05) < 4.6 do
+    while k > 0.1 and ground / (Shine(red * k, green * k, blue * k) + 0.05) < 5.5 do
       k = k - 0.04
     end
 
@@ -487,13 +487,23 @@ function Skin.Dress(frame, template)
       self:_Clear()
     end
 
-    frame._SetFontObject = frame.SetFontObject
+    frame._SetFontObject, frame._SetFont = frame.SetFontObject, frame.SetFont
 
-    -- no black shadow behind words here either
+    -- no black shadow behind words here either, whatever letters it gets, and not with those that it's born with from a template
     function frame:SetFontObject(font)
       self:_SetFontObject(font)
       self:SetShadowColor(0, 0, 0, 0)
     end
+
+    function frame:SetFont(...)
+      local done = self:_SetFont(...)
+
+      self:SetShadowColor(0, 0, 0, 0)
+
+      return done
+    end
+
+    frame:SetShadowColor(0, 0, 0, 0)
   elseif kind == "EditBox" then
     frame.ink, frame.tone = true, Key(1, 1, 1)
     frame._SetTextColor, frame._SetFontObject = frame.SetTextColor, frame.SetFontObject

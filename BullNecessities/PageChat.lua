@@ -1181,6 +1181,10 @@ local function Refresh(view)
     "Questions about this addon? Ask here, and help others when you know the answer.\n\nThe open book next to the line links any window of this addon: whoever clicks on it lands right there.\n\nMessages here may be saved to help with bug reports." or group and
     "Nothing said since you logged in." or "Nothing yet. Write the first line.") or "")
   UI.Show(view.down, not view.talk:AtBottom())
+
+  if view.talk.Seat then
+    view.talk:Seat()
+  end
 end
 
 -- Commands. They're typed in this line like everything else, so that you see them. Those that say something to somebody only change who the line is for, like in the game: "/g " is your guild,
@@ -1689,6 +1693,151 @@ function BN.ChatLetters(more)
       view.lettered = true
       view.talk:SetFont(view.letters[1], math.floor(view.letters[2] * BN.opt.textsize / 100 + 0.5) + BN.opt.chatletters, view.letters[3])
     end
+
+    if view.talk.Seat then
+      view.talk:Seat()
+    end
+  end
+end
+
+-- Thicker letters. The game has no bold kind of these, its outline is always black, and so is a shadow: around a colored name on a white ground both look dirty. So the same talk lies there again, one pixel of the screen
+-- further, and each letter gets thicker in its own color and stays sharp. Names get that twice: in a third one, below the others, everything but the names has the color of the ground.
+-- talk.twins: the two, and talk:Seat() puts them where they belong, which depends on how large a letter is on the screen.
+local BLANK = "|T" .. BN.ART .. "Dot:%s:%s:%s:%s:64:64:0:1:0:1|t"           -- a corner of that picture, where nothing is
+local LARGE, EACH = 28, 17              -- letters of so many pixels have room for a name that's thicker to the side, and one pixel more for each so many
+
+local function Step(tall)
+  return max(1, floor(tall / EACH))
+end
+
+-- a picture's room without the picture
+local function Empty(what)
+  local high, rest = match(what, "^[^:]*:(%d+)(.*)$")
+
+  if not high then
+    return "|T" .. what .. "|t"
+  end
+
+  local wide, x, y = match(rest, "^:(%d+):?(-?%d*):?(-?%d*)")
+
+  return format(BLANK, high, wide or high, x and x ~= "" and x or 0, y and y ~= "" and y or 0)
+end
+
+local function Bare(text)
+  return (gsub(gsub(text, "|T(.-)|t", Empty), "|H.-|h(.-)|h", "%1"))
+end
+
+-- the same line with nothing but its names, and what's left has the color that AddMessage gets
+local function OnlyNames(text, ink)
+  local names, you = {}, BN.Tongue("You") .. "|r"
+
+  local function Note(color, name)
+    names[#names + 1] = color .. name .. "|r"
+
+    return "\1" .. #names .. "\1"
+  end
+
+  text = gsub(text, "(|c%x%x%x%x%x%x%x%x)|H" .. NAME .. "[^|]*|h([^|]*)|h", Note)
+  text = gsub(text, "|H" .. NAME .. "[^|]*|h([^|]*)|h", function(name) return Note(ink, name) end)
+
+  local from, to = find(text, you, 1, true)
+
+  if from and from > 10 and find(sub(text, from - 10, from - 1), "^|c%x%x%x%x%x%x%x%x$") then
+    text = sub(text, 1, from - 11) .. Note(sub(text, from - 10, from - 1), sub(text, from, to - 2)) .. sub(text, to + 1)
+  end
+
+  text = gsub(gsub(Bare(text), "|c%x%x%x%x%x%x%x%x", ""), "|r", "")
+
+  return (gsub(text, "\1(%d+)\1", function(index) return names[tonumber(index)] end))
+end
+
+local function Thicken(talk, back)
+  if not talk._AddMessage then
+    return
+  end
+
+  local twins = {}
+
+  for index = 1, 2 do
+    -- raw: it gets the colors that the talk itself has in the end
+    local holder = Skin.Keep(CreateFrame("Frame", nil, back))
+    local there, twin = pcall(CreateFrame, "ScrollingMessageFrame", nil, holder, "BullNecessitiesTalk")
+
+    if not there then
+      twin = CreateFrame("ScrollingMessageFrame", nil, holder)
+      twin:SetFontObject(MooSize.Font("ChatFontNormal"))
+      twin:SetJustifyH("LEFT")
+    end
+
+    holder:SetAllPoints()
+    twin:SetFont(talk:GetFont())
+    twin:SetShadowColor(0, 0, 0, 0)
+    twin:SetSpacing(2)
+    twin:SetFading(false)
+    twin:SetMaxLines(400)
+    twin:EnableMouse(false)
+    twin:SetFrameLevel(back:GetFrameLevel() + 3 - index)
+    twins[index] = twin
+  end
+
+  talk:SetFrameLevel(back:GetFrameLevel() + 2)
+  talk.twins = twins
+
+  local add, clear = talk._AddMessage, talk._Clear
+
+  function talk:_AddMessage(text, red, green, blue, ...)
+    local r, g, b = Skin.Tone("card")
+    local ink = format("|cff%02x%02x%02x", floor((red or 1) * 255 + 0.5), floor((green or 1) * 255 + 0.5), floor((blue or 1) * 255 + 0.5))
+
+    twins[1]:AddMessage(Bare(text), red, green, blue)
+    twins[2]:AddMessage(OnlyNames(text, ink), r, g, b)
+
+    return add(self, text, red, green, blue, ...)
+  end
+
+  function talk:_Clear()
+    twins[1]:Clear()
+    twins[2]:Clear()
+    clear(self)
+  end
+
+  for _, what in ipairs({ "ScrollUp", "ScrollDown", "ScrollToBottom", "SetScrollOffset", "SetFont", "SetWidth", "SetHeight" }) do
+    if talk[what] then
+      hooksecurefunc(talk, what, function(_, ...)
+        twins[1][what](twins[1], ...)
+        twins[2][what](twins[2], ...)
+      end)
+    end
+  end
+
+  function talk:Seat()
+    local _, high = self:GetFont()
+    local one = Skin.Pixel(self)
+    local tall = (high or 14) / one
+
+    if self.seated ~= tall then
+      local step = Step(tall)
+
+      self.seated = tall
+      twins[1]:SetPoint("TOPLEFT", self, "TOPLEFT", step * one, 0)
+      -- small letters would close up with a third pixel beside them, so a name gets it below
+      twins[2]:SetPoint("TOPLEFT", self, "TOPLEFT", tall >= LARGE and (step + 1) * one or 0, tall >= LARGE and 0 or -one)
+    end
+  end
+
+  talk:Seat()
+end
+
+-- the same for words in one color, where a shadow can have that color. code: "|cffrrggbb", as the page writes it
+local function Thick(label, code)
+  local red, green, blue = match(Skin.Words(code .. "x|r"), "^|cff(%x%x)(%x%x)(%x%x)")
+
+  if red then
+    label:SetShadowColor(tonumber(red, 16) / 255, tonumber(green, 16) / 255, tonumber(blue, 16) / 255, 1)
+
+    local one, _, high = Skin.Pixel(label:GetParent()), label:GetFont()
+
+    label:SetShadowOffset(Step((high or 13) / one) * one, 0)
   end
 end
 
@@ -1763,6 +1912,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
       BN.Verbatim(row.name, words)
     end
 
+    Thick(row.name, one.group and UI.GOLD or Hex(one.class))
     row.last:SetWidth(view.shown - 16)
     UI.Show(row.last, not view.low)
     row.name:SetPoint("TOPLEFT", 7, view.low and -3 or -4)
@@ -1854,9 +2004,19 @@ function BN.ChatView(frame, w, h, most, place, bar)
   -- without Chat.xml, long lines aren't indented
   if not there then
     talk = CreateFrame("ScrollingMessageFrame", nil, back)
-    talk:SetFontObject(MooSize.Font("GameFontHighlight"))
+    talk:SetFontObject(MooSize.Font("ChatFontNormal"))
     talk:SetJustifyH("LEFT")
   end
+
+  -- the same letters as in the rest of the window, or the game's own where it hasn't got these, and some air between the lines
+  local letters = MooSize.Font("ChatFontNormal")
+
+  if type(letters) == "table" and letters:GetFont() then
+    talk:SetFont(letters:GetFont())
+  end
+
+  talk:SetShadowColor(0, 0, 0, 0)
+  talk:SetSpacing(2)
 
   view.talk, view.back = talk, back
   view.none = UI.Label(back, "GameFontHighlight", 24, -30, 40, "CENTER")
@@ -1864,6 +2024,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
   talk:SetPoint("TOPLEFT", 7, -6)
   talk:SetFading(false)
   talk:SetMaxLines(400)
+  Thicken(talk, back)
   talk:EnableMouse(true)
   talk:EnableMouseWheel(true)
 

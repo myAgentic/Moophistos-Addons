@@ -1892,6 +1892,9 @@ Silk, scales and more	Soie, écailles et plus	Seide, Schuppen und mehr	Seda, esc
 Essences	Essences	Essenzen	Esencias
 Herbs	Herbes	Kräuter	Hierbas
 Meat	Viande	Fleisch	Carne
+Enchanting materials	Matériaux d'enchantement	Verzauberungsmaterial	Materiales de encantamiento
+It comes out of the gear that they drop: disenchant it. The chance is for a piece that gives it, as in the original game.	Ça vient de l'équipement qu'ils laissent : désenchante-le. La chance vaut pour une pièce qui en donne, comme dans le jeu d'origine.	Es steckt in der Ausrüstung, die sie fallen lassen: entzaubere sie. Die Chance gilt für ein Teil, das es gibt, wie im Originalspiel.	Sale del equipo que sueltan: desencántalo. La probabilidad es la de una pieza que lo da, como en el juego original.
+%s.\n\nLevel %s, about %d of them close together. %s of them drop gear for it.	%s.\n\nNiveau %s, environ %d proches les unes des autres. %s d'entre elles laissent de l'équipement pour ça.	%s.\n\nStufe %s, ungefähr %d davon nah beieinander. %s davon lassen Ausrüstung dafür fallen.	%s.\n\nNivel %s, unos %d juntos. %s de ellos sueltan equipo para eso.
 %s-type spells	sorts de type %s	Zauber vom Typ %s	hechizos de tipo %s
 %s-type	type %s	Typ %s	tipo %s
 on %s-type enemies	sur les ennemis de type %s	bei Gegnern vom Typ %s	en enemigos de tipo %s
@@ -2872,7 +2875,7 @@ The next milestone of Soul Ashes opens one more place.	Le prochain palier de Sou
 %d of %d places are taken.	%d places sur %d sont prises.	%d von %d Plätzen sind belegt.	%d de %d huecos están ocupados.
 You follow %s.	Tu suis %s.	Du folgst %s.	Sigues %s.
 You don't follow a build yet.	Tu ne suis pas encore de build.	Du folgst noch keinem Build.	Aún no sigues ningún build.
-Cloth, leather, ore, herbs, tomes, affixes: who has it, how often, and where. Moophisto leads you there, and from one group of creatures to the next.	Tissu, cuir, minerai, herbes, tomes, affixes : qui en a, à quelle fréquence, et où. Moophisto t'y mène, et d'un groupe de créatures au suivant.	Stoff, Leder, Erz, Kräuter, Tomes, Affixe: wer es hat, wie oft, und wo. Moophisto führt dich hin, und von einer Gruppe Kreaturen zur nächsten.	Tela, cuero, mineral, hierbas, tomos, afijos: quién lo tiene, con qué frecuencia, y dónde. Moophisto te lleva, y de un grupo de criaturas al siguiente.
+Cloth, leather, ore, herbs, enchanting materials, tomes, affixes: who has it, how often, and where. Moophisto leads you there, and from one group of creatures to the next.	Tissu, cuir, minerai, herbes, matériaux d'enchantement, tomes, affixes : qui en a, à quelle fréquence, et où. Moophisto t'y mène, et d'un groupe de créatures au suivant.	Stoff, Leder, Erz, Kräuter, Verzauberungsmaterial, Tomes, Affixe: wer es hat, wie oft, und wo. Moophisto führt dich hin, und von einer Gruppe Kreaturen zur nächsten.	Tela, cuero, mineral, hierbas, materiales de encantamiento, tomos, afijos: quién lo tiene, con qué frecuencia, y dónde. Moophisto te lleva, y de un grupo de criaturas al siguiente.
 Search, tomes and affixes too	Chercher, aussi tomes et affixes	Suchen, auch Tomes und Affixe	Buscar, también tomos y afijos
 By name	Par nom	Nach Namen	Por nombre
 By level	Par niveau	Nach Stufe	Por nivel
@@ -9819,8 +9822,6 @@ Caches so far: %d	Caches jusqu'ici : %d	Caches bisher: %d	Caches hasta ahora: %d
 Shards per essence	Éclats par essence	Splitter je Essenz	Fragmentos por esencia
 Most shards	Max. d'éclats	Meiste Splitter	Máx. fragmentos
 Most essence	Max. d'essence	Meiste Essenz	Máx. esencia
-First prisoner	Premier prisonnier	Erster Gefangener	Primer prisionero
-Second prisoner	Deuxième prisonnier	Zweiter Gefangener	Segundo prisionero
 Look for others: by name, class, place, guild or level.	Cherche d'autres joueurs : par nom, classe, lieu, guilde ou niveau.	Such nach anderen: nach Name, Klasse, Ort, Gilde oder Stufe.	Busca a otros: por nombre, clase, lugar, hermandad o nivel.
 Ebonhold hasn't told me your looks yet. Open its window once, then I know them.	Ebonhold ne m'a pas encore donné tes apparences. Ouvre une fois sa fenêtre, et je les connais.	Ebonhold hat mir deine Aussehen noch nicht verraten. Öffne einmal sein Fenster, dann kenne ich sie.	Ebonhold aún no me ha dicho tus apariencias. Abre una vez su ventana y las conoceré.
 Open Ebonhold's window	Ouvrir la fenêtre d'Ebonhold	Ebonholds Fenster öffnen	Abrir la ventana de Ebonhold
@@ -9910,7 +9911,6 @@ Zones, waystones, dungeons, contracts, rare creatures and your own pins, on all 
 What you can do there	Ce que tu peux y faire	Was du dort tun kannst	Qué puedes hacer allí
 What you've picked stands here, with the buttons for it: the way there, the nearest waystone, a link for the chat, or a pin of your own. Where many signs would lie on each other there's one with their number, and then their names stand here.	Ce que tu as choisi s'affiche ici, avec ses boutons : le chemin, la waystone la plus proche, un lien pour le chat ou ton propre repère. Là où beaucoup de signes se couvriraient, il y en a un seul avec leur nombre, et leurs noms s'affichent ici.	Was du ausgewählt hast, steht hier mit seinen Knöpfen: der Weg dorthin, der nächste Waystone, ein Link für den Chat oder eine eigene Markierung. Wo viele Zeichen aufeinander lägen, steht eins mit ihrer Anzahl, und dann stehen hier ihre Namen.	Lo que has elegido aparece aquí, con sus botones: el camino, la waystone más cercana, un enlace para el chat o tu propia marca. Donde muchos signos se taparían hay uno con su número, y entonces sus nombres aparecen aquí.
 The game's map is still there	La carte du jeu est toujours là	Die Karte des Spiels ist noch da	El mapa del juego sigue ahí
-This button opens it. Your map key does too, unless you tick "Moo's Map opens with the map key" in the settings. You can take that tick out again whenever you like.	Ce bouton l'ouvre. Ta touche carte aussi, sauf si tu coches « Moo's Map s'ouvre avec la touche carte » dans les réglages. Tu peux retirer cette coche quand tu veux.	Dieser Knopf öffnet sie. Deine Kartentaste auch, außer du setzt in den Einstellungen das Häkchen "Moo's Map öffnet mit der Kartentaste". Du kannst es jederzeit wieder entfernen.	Este botón lo abre. Tu tecla del mapa también, salvo que marques "Moo's Map se abre con la tecla del mapa" en los ajustes. Puedes quitar esa marca cuando quieras.
 Moo's Map: the world with waystones, contracts, portals and a search. /bull atlas westfall opens that zone, and every other word is looked for	Moo's Map : le monde avec Waystones, contrats, portails et une recherche. /bull atlas westfall ouvre cette zone, et tout autre mot est cherché	Moo's Map: die Welt mit Waystones, Verträgen, Portalen und einer Suche. /bull atlas westfall öffnet diese Zone, und jedes andere Wort wird gesucht	Moo's Map: el mundo con Waystones, contratos, portales y una búsqueda. /bull atlas westfall abre esa zona, y cualquier otra palabra se busca
 Floor %d	Étage %d	Ebene %d	Planta %d
 Through Blackrock Spire	Par Blackrock Spire	Durch Blackrock Spire	A través de Blackrock Spire
@@ -10001,4 +10001,8 @@ waystone	Waystone	Waystone	Waystone
 map	carte	Karte	mapa
 My pin	Mon repère	Mein Pin	Mi marca
 Spirit Healer	Spirit Healer	Spirit Healer	Spirit Healer
+This button opens it. Your map key opens Moo's Map. If you'd rather have the game's map there, take the tick out of "Moo's Map opens with the map key" in the settings.	Ce bouton l'ouvre. Ta touche carte ouvre Moo's Map. Si tu préfères y avoir la carte du jeu, retire la coche de « Moo's Map s'ouvre avec la touche carte » dans les réglages.	Dieser Knopf öffnet sie. Deine Kartentaste öffnet Moo's Map. Wenn du dort lieber die Karte des Spiels hättest, nimm in den Einstellungen das Häkchen bei "Moo's Map öffnet mit der Kartentaste" heraus.	Este botón lo abre. Tu tecla del mapa abre Moo's Map. Si prefieres tener ahí el mapa del juego, quita la marca de "Moo's Map se abre con la tecla del mapa" en los ajustes.
+Your map key opens Moo's Map now. The settings have a tick for it, too.	Ta touche carte ouvre maintenant Moo's Map. Ça se règle aussi dans les réglages.	Deine Kartentaste öffnet jetzt Moo's Map. Auch in den Einstellungen gibt es ein Häkchen dafür.	Tu tecla del mapa abre ahora Moo's Map. También hay una marca para ello en los ajustes.
+Use the game's map	Utiliser la carte du jeu	Lieber die des Spiels	Usar el mapa del juego
+The key opens the game's map again, as before. Moo's Map is still there with /bull atlas.	La touche rouvre la carte du jeu, comme avant. Moo's Map reste là avec /bull atlas.	Die Taste öffnet wieder die Karte des Spiels, wie vorher. Moo's Map gibt es weiter mit /bull atlas.	La tecla vuelve a abrir el mapa del juego, como antes. Moo's Map sigue ahí con /bull atlas.
 ]]

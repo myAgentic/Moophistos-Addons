@@ -86,9 +86,9 @@ local function Journal()
       journal.places[#journal.places + 1] = place
 
       for index, one in ipairs(type(from.bosses) == "table" and from.bosses or {}) do
-        local boss = New("boss", place.key .. "-" .. index, tostring(one.name or "?"), { place = place, loot = type(one.loot) == "table" and one.loot or {}, side = place.name, sort = kind })
+        local boss = New("boss", place.key .. "-" .. index, tostring(BN.BossName(one.name) or "?"), { place = place, loot = type(one.loot) == "table" and one.loot or {}, side = place.name, sort = kind })
 
-        boss.icon = type(one.icon) == "string" and "Interface\\Icons\\" .. one.icon or Book.KINDS[ORDER.boss][4]
+        boss.icon = type(one.icon) == "string" and boss.name == one.name and "Interface\\Icons\\" .. one.icon or Book.KINDS[ORDER.boss][4]
         place.bosses[index], journal.bosses[#journal.bosses + 1] = boss, boss
 
         for _, row in ipairs(boss.loot) do
@@ -1083,7 +1083,8 @@ local function Gives(name)
     gives = {}
 
     for _, group in ipairs(BN.FARMS) do
-      for index = 3, #group do
+      -- what comes out of gear isn't something that a creature has
+      for index = 3, group[1] == "enchant" and 2 or #group do
         for at = 3, #group[index] do
           local chance, names = match(group[index][at], "^%d+;%d+;%d+;([%d%.]+);%d+;%d+;%d+;(.+)$")
 

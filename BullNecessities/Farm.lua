@@ -23,7 +23,8 @@ local HOMES = { Alliance = { [30] = true, [27] = true, [41] = true, [464] = true
   [463] = true, [21] = true } }
 -- What gathering needs: the profession, and spells that only somebody with it has. They say it in every language of the game.
 local MINING, HERBS, SKINS = { "Mining", 2580 }, { "Herbalism", 2383 }, { "Skinning", 8613, 8617, 8618, 10768, 32678, 50305 }
-local SKILLS = { ore = MINING, herb = HERBS, leather = SKINS, [195000] = MINING, [195008] = HERBS, [195004] = SKINS }
+local ENCHANTS = { "Enchanting", 13262, 7411 }
+local SKILLS = { ore = MINING, herb = HERBS, leather = SKINS, enchant = ENCHANTS, [195000] = MINING, [195008] = HERBS, [195004] = SKINS }
 -- what everybody begins with: the cloth for a level
 local CLOTHS = { { 69, 33470 }, { 59, 21877 }, { 50, 14047 }, { 40, 4338 }, { 28, 4306 }, { 16, 2592 }, { 1, 2589 } }
 
@@ -255,6 +256,12 @@ function Farm.Thing(id)
   if thing then
     if not thing.places then
       thing.places, thing.bosses = Places(thing.texts), {}
+
+      -- dust, essences and shards: nobody carries them, they're in the gear
+      if thing.group.key == "enchant" then
+        thing.gear = true
+        thing.words = "It comes out of the gear that they drop: disenchant it. The chance is for a piece that gives it, as in the original game."
+      end
 
       -- Ebonhold's own materials have places in the world, and bosses in its journal
       if id >= THEIRS then

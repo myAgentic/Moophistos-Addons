@@ -442,7 +442,7 @@ table.insert(BN.TOURS, { name = "atlas", title = "Moo's Map: the world, and what
   { at = { "marks" }, title = "Your bookmarks", text = "Zones, waystones and any other place, in folders of your own. World Tour is there from the start: the waystones for all raids that are open. What you haven't found yet is gray, and a click lets Moophisto lead you there. \"Bookmark\" on the card puts a place into a folder." },
   { at = { "search" }, title = "Find anything", text = "Zones, waystones, dungeons, contracts, rare creatures and your own pins, on all maps at once." },
   { at = { "card" }, title = "What you can do there", text = "What you've picked stands here, with the buttons for it: the way there, the nearest waystone, a link for the chat, or a pin of your own. Where many signs would lie on each other there's one with their number, and then their names stand here." },
-  { at = { "game" }, title = "The game's map is still there", text = "This button opens it. Your map key does too, unless you tick \"Moo's Map opens with the map key\" in the settings. You can take that tick out again whenever you like." },
+  { at = { "game" }, title = "The game's map is still there", text = "This button opens it. Your map key opens Moo's Map. If you'd rather have the game's map there, take the tick out of \"Moo's Map opens with the map key\" in the settings." },
 } })
 
 table.insert(BN.TOURS, { name = "moodex", title = "Moodex: gotta mount 'em all", page = "moodex", steps = {

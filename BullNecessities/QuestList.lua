@@ -278,7 +278,7 @@ end
 function Quests.Near(row, x, y, map)
   local best, far
 
-  if not x or row.done or row.unknown then
+  if not x or row.done then
     return nil
   elseif row.boss then
     local north, west = BN.Over.Place(row.title)
@@ -330,9 +330,9 @@ end
 
 local alive = {}                        -- the bosses of this place that you've seen alive: name -> true. Once one of them is dead his loot lies there for you.
 
--- the bosses where you are, as the server lists them, and in the Violet Hold those of this run
+-- the bosses where you are, out of the server's own list
 local function Bosses(add)
-  local place, list = BN.BossRows()
+  local place, list = BN.BossList()
 
   if alive.place ~= place then
     alive = { place = place }
@@ -346,7 +346,7 @@ local function Bosses(add)
 
     left = left + (boss.dead and 0 or 1)
     alive[boss.name] = not boss.dead or alive[boss.name]
-    add("place", { key = "b" .. boss.name, title = boss.unknown and BN.Tongue(boss.name) or boss.name, boss = true, unknown = boss.unknown, done = boss.dead, kind = "boss", parts = {}, raid = list.raid, looted = again ~= nil, again = again, lies = list.raid and boss.dead and not again and alive[boss.name] or nil, next = goal and goal.name == boss.name and goal.yards or nil })
+    add("place", { key = "b" .. boss.name, title = boss.name, boss = true, done = boss.dead, kind = "boss", parts = {}, raid = list.raid, looted = again ~= nil, again = again, lies = list.raid and boss.dead and not again and alive[boss.name] or nil, next = goal and goal.name == boss.name and goal.yards or nil })
   end
 
   return place, list, left

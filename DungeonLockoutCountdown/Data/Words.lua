@@ -298,6 +298,7 @@ its tally is full	son compteur est plein	sein Zähler ist voll	su contador está
 you have %s	tu en as %s	du hast %s	tienes %s
 Moo rating of both, pushing counts twice	note Moo des deux, le push compte double	Moo-Wertung aus beiden, Pushen zählt doppelt	nota Moo de ambas, pushear cuenta doble
 Take it off	L'enlever	Wieder rausnehmen	Quitarlo
+What's in it	Ce qu'il contient	Was darin ist	Lo que contiene
 Echo is	Écho est	Echo ist	Eco está
 Echoes are	Échos sont	Echos sind	Ecos están
 this life	cette vie	dieses Leben	esta vida
@@ -305,7 +306,6 @@ at the auction house	à l'hôtel des ventes	im Auktionshaus	en la casa de subast
 How often	Combien de fois	Wie oft	Cuántas veces
 American made for English players, in plain English. That's how it comes.	Fait en Amérique pour des joueurs anglophones, en anglais simple. C'est comme ça qu'il arrive.	In Amerika gemacht für Spieler, die Englisch sprechen, in einfachem Englisch. So kommt es.	Hecho en Estados Unidos para jugadores en inglés, en inglés sencillo. Así viene.
 %s?	%s ?	%s?	¿%s?
-died	mort	gestorben	murió
 boss	boss	Boss	jefe
 raid	raid	Raid	banda
 bought	acheté	gekauft	comprado
@@ -1651,8 +1651,6 @@ bright windows, or dark ones again	fenêtres claires, ou de nouveau foncées	hel
 A click on the strip at the right opens the chat. What's said in here is only seen in here. Each game has a chat of its own, and "Everybody" is for the whole Cowsino.	Un clic sur la bande à droite ouvre la discussion. Ce qui se dit ici ne se voit qu'ici. Chaque jeu a sa propre discussion, et "Tout le monde" est pour tout le Cowsino.	Ein Klick auf den Streifen rechts öffnet den Chat. Was hier gesagt wird, sieht man nur hier. Jedes Spiel hat seinen eigenen Chat, und "Alle" ist für das ganze Cowsino.	Un clic en la franja de la derecha abre el chat. Lo que se dice aquí solo se ve aquí. Cada juego tiene su propio chat, y "Todos" es para todo el Cowsino.
 Pick how high you play, and press Play. Four cows sit down with you, and alone with them you have all the time in the world. "Bet" asks how much first.	Choisis à quelle hauteur tu joues, et appuie sur Jouer. Quatre vaches s'assoient avec toi, et seul avec elles tu as tout ton temps. "Miser" demande d'abord combien.	Such dir aus, wie hoch du spielst, und klick auf Spielen. Vier Kühe setzen sich zu dir, und allein mit ihnen hast du alle Zeit der Welt. "Setzen" fragt zuerst, wie viel.	Elige lo alto que juegas y pulsa Jugar. Cuatro vacas se sientan contigo, y a solas con ellas tienes todo el tiempo del mundo. "Apostar" pregunta primero cuánto.
 Elixir	Élixir	Elixier	Elixir
-First prisoner	Premier prisonnier	Erster Gefangener	Primer prisionero
-Second prisoner	Deuxième prisonnier	Zweiter Gefangener	Segundo prisionero
 The map	La carte	Die Karte	El mapa
 waystone	Waystone	Waystone	Waystone
 Spirit Healer	Spirit Healer	Spirit Healer	Spirit Healer

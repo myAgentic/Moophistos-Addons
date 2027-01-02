@@ -7,6 +7,7 @@
 local _, BN = ...
 
 local format = string.format
+local min = math.min
 
 local LEAST = 15                        -- the finder opens at this level
 local TOP = 80
@@ -481,7 +482,59 @@ end
 
 BN.On("LFG_COMPLETION_REWARD", function() finished = true end)
 
+-- The game's own Ready Check window, after your click on Enter Dungeon: one picture for each player, with who has said yes. Ebonhold hides every picture that has no name, and the server sends no names at all,
+-- so the window was empty (Moophisto's report, January 2, 2027). The game knows how many there are and has already drawn them, so they only have to come back, in the middle. Once Ebonhold shows them itself
+-- there's nothing to do here.
+local SLOT, EDGE = 55, 15
+local watched
+
+local function Faces()
+  local window = _G.LFDDungeonReadyStatus
+
+  if not window or not window:IsShown() then
+    return
+  end
+
+  local most, seen = _G.NUM_LFD_MEMBERS or GROUP, 0
+  local count = min(tonumber((select(10, GetLFGProposal()))) or 0, most)
+
+  for index = 1, most do
+    local slot = _G["LFDDungeonReadyStatusPlayer" .. index]
+
+    if not slot then
+      return
+    end
+
+    seen = seen + (slot:IsShown() and 1 or 0)
+  end
+
+  if count == 0 or seen >= count then
+    return
+  end
+
+  for index = 1, most do
+    local slot = _G["LFDDungeonReadyStatusPlayer" .. index]
+
+    if index <= count then
+      slot:ClearAllPoints()
+      slot:SetPoint("LEFT", window, "LEFT", EDGE + (most - count) * SLOT / 2 + (index - 1) * SLOT, -10)
+      slot:Show()
+    else
+      slot:Hide()
+    end
+  end
+end
+
+-- Only now, because Ebonhold comes first then: it takes hold of the window when you enter the world.
+local function Watch()
+  if not watched and type(_G.LFDDungeonReadyPopup_Update) == "function" and type(_G.GetLFGProposal) == "function" then
+    watched = true
+    hooksecurefunc("LFDDungeonReadyPopup_Update", function() BN.Safe(Faces) end)
+  end
+end
+
 BN.On("LFG_PROPOSAL_SHOW", function()
+  Watch()
   finished = false
 
   if hunt then

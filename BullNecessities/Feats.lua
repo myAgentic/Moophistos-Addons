@@ -81,7 +81,7 @@ local function IsBoss(unit)
     for _, instance in pairs(type(journal) == "table" and type(journal.INSTANCES) == "table" and journal.INSTANCES or {}) do
       if type(instance) == "table" and instance.name == place then
         for _, boss in ipairs(type(instance.bosses) == "table" and instance.bosses or {}) do
-          names[boss.name or ""] = true
+          names[BN.BossName(boss.name) or ""] = true
         end
       end
     end

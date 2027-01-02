@@ -1447,6 +1447,7 @@ local function BuildMap(frame)
   hit:SetScript("OnHide", function(self)
     self.from, self.moved = nil, false
     job, finding = nil, nil
+    Atlas.tells = nil
   end)
   hit:SetScript("OnUpdate", function(_, elapsed)
     if view then
@@ -1605,6 +1606,29 @@ function page.build(frame)
   UI.Tip(part.game, "Open the game's map", "It's still there, just as it was.")
 
   BuildMap(frame)
+
+  -- only once, when the map key has opened it for the first time
+  local tells = CreateFrame("Frame", nil, frame)
+
+  tells:SetPoint("BOTTOMLEFT", hole, "BOTTOMLEFT", 8, 8)
+  tells:SetWidth(MAPW - 16)
+  tells:SetHeight(34)
+  tells:SetFrameLevel(hit:GetFrameLevel() + 4)
+  tells:EnableMouse(true)
+  MooSkin.Fill(UI.Soft(tells, nil, 6), "card")
+  UI.Edge(tells, 0.9)
+  UI.Line(tells, "GameFontHighlightSmall", 12, -11, MAPW - 16 - 12 - 252):SetText("Your map key opens Moo's Map now. The settings have a tick for it, too.")
+  part.back = UI.Button(tells, "Use the game's map", MAPW - 16 - 244, -6, 150, function()
+    Atlas.Key(false)
+    BN.ClosePage("atlas")
+    Atlas.Game()
+  end, "quiet", 22)
+  UI.Tip(part.back, "Use the game's map", "The key opens the game's map again, as before. Moo's Map is still there with /bull atlas.")
+  part.fine = UI.Button(tells, "Got it", MAPW - 16 - 88, -6, 80, function()
+    Atlas.tells = nil
+    BN.Changed()
+  end, "quiet", 22)
+  part.tells = tells
 end
 
 -- more: the name of a zone's pictures, or words to look for
@@ -1639,6 +1663,7 @@ function page.refresh()
   local marks = BN.opt.atlasmarks and not looks
   local hall = view and view.kind == "hall" and not marks
 
+  UI.Show(part.tells, Atlas.tells)
   part.tabs:Show(not looks)
   part.tabs:Refresh()
   Atlas.Folders.Refresh(marks)

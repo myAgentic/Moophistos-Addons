@@ -340,6 +340,17 @@ local function Head(frame, x, y, width, words)
   return line
 end
 
+-- How high a column is with so much from row to row
+local function Tall(list, pitch)
+  local high = 0
+
+  for index, one in ipairs(list) do
+    high = high + (type(one) == "string" and HEAD + (index > 1 and GAP or 0) or one[1] == "says" and SHARED or pitch)
+  end
+
+  return high
+end
+
 -- tab: its name. pitch: from one row to the next
 local function Column(frame, tab, list, x, y, width, pitch)
   for index, one in ipairs(list) do
@@ -742,7 +753,27 @@ function page.build(frame)
       local pitch = math.min(Pitch(list[1], SPARE[name]), Pitch(list[2]))
 
       low = Column(part, name, list[1], 4, 0, 316, pitch)
-      y = Column(part, name, list[2], 344, 0, 304, pitch) - GAP
+
+      -- one that's longer than the page has a bar at its right
+      local high = Tall(list[2], pitch)
+
+      if high > FULL then
+        local pane = UI.Pane(part, 344, 0, 298, FULL)
+
+        parts.pane = name == "look" and pane or parts.pane
+        Column(pane.sheet, name, list[2], 0, 0, 294, pitch)
+        pane:Tall(high)
+
+        for _, one in ipairs(list[2]) do
+          if type(one) ~= "string" then
+            spots[one[1]].pane = pane
+          end
+        end
+
+        y = -FULL - GAP
+      else
+        y = Column(part, name, list[2], 344, 0, 304, pitch) - GAP
+      end
     end
 
     glows[name] = CreateFrame("Frame", nil, part)
@@ -801,6 +832,10 @@ function page.show(more)
   local spot = lit[1] and GetTime() < lit[2] and spots[lit[1]]
 
   open = spot and spot.fold or open
+
+  if spot and spot.pane then
+    spot.pane:Reveal(spot[3], LINE)
+  end
 end
 
 function page.refresh()
@@ -884,7 +919,11 @@ function page.refresh()
     UI.Show(glow, spot and spot[1] == name)
 
     if spot and spot[1] == name then
-      glow:SetPoint("TOPLEFT", spot[2] - 4, spot[3] + 1)
+      -- in a part that scrolls it goes along
+      glow:SetParent(spot.pane and spot.pane.sheet or parts[name])
+      glow:SetFrameLevel(glow:GetParent():GetFrameLevel())
+      glow:ClearAllPoints()
+      glow:SetPoint("TOPLEFT", math.max(spot[2] - 4, spot.pane and 0 or -4), spot[3] + 1)
       glow:SetWidth(spot[4] + 6)
       glow:SetHeight(LINE + 2)
     end
@@ -910,7 +949,7 @@ function page.refresh()
 end
 
 -- what a walkthrough can point at
-page.parts = function() return { views = parts.views, list = parts.list, folds = folds[1] and folds[1].head, headings = folds } end
+page.parts = function() return { views = parts.views, list = parts.list, folds = folds[1] and folds[1].head, headings = folds, pane = parts.pane } end
 
 -- which tab shows, for a link to it (LinkTo.lua)
 function page.at()

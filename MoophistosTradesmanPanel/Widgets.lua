@@ -339,6 +339,7 @@ local function Typing()
   if not typed then
     typed = CreateFont("TradesmanPanelTyping")
     typed:SetFontObject(MooSize.Font("ChatFontSmall"))
+    typed:SetShadowColor(0, 0, 0, 0)
   end
 
   return typed

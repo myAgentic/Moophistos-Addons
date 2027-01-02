@@ -1046,6 +1046,59 @@ function UI.Knob(bar, shown, all)
   bar:GetThumbTexture():SetHeight(max(24, min(high, floor(high * shown / max(1, all)))))
 end
 
+-- A part of a page with more in it than there's room for: the wheel and a bar at its right move it. What's in it belongs on pane.sheet.
+-- pane:Tall(high): so high is what's in it, and the bar only comes when that's more than the room. pane:Reveal(y, high): moves it as far as it takes to see that.
+function UI.Pane(parent, x, y, width, height)
+  local pane = CreateFrame("ScrollFrame", nil, parent)
+  local hold = CreateFrame("Frame", nil, pane)
+  local sheet = CreateFrame("Frame", nil, hold)
+  local bar = CreateFrame("Slider", nil, parent)
+  local most = 0
+
+  pane:SetPoint("TOPLEFT", x, y)
+  pane:SetWidth(width)
+  pane:SetHeight(height)
+  hold:SetWidth(width)
+  hold:SetHeight(height)
+  pane:SetScrollChild(hold)
+  sheet:SetPoint("TOPLEFT")
+  sheet:SetWidth(width)
+  sheet:SetHeight(height)
+  bar:SetPoint("TOPLEFT", pane, "TOPRIGHT", 3, 0)
+  bar:SetWidth(8)
+  bar:SetHeight(height)
+  bar:SetOrientation("VERTICAL")
+  MooSkin.Thumb(bar, BN.ART .. "Thumb")
+  bar:GetThumbTexture():SetWidth(8)
+  bar:GetThumbTexture():SetHeight(28)
+  bar:SetValueStep(1)
+  bar:SetMinMaxValues(0, 0)
+  bar:SetValue(0)
+  bar:Hide()
+  bar:SetScript("OnValueChanged", function(_, value)
+    sheet:SetPoint("TOPLEFT", 0, BN.Clamp(floor(value + 0.5), 0, most))
+  end)
+  pane:EnableMouseWheel(true)
+  pane:SetScript("OnMouseWheel", function(_, turn) bar:SetValue(BN.Clamp(bar:GetValue() - turn * 40, 0, most)) end)
+  pane.sheet, pane.bar = sheet, bar
+
+  function pane:Tall(high)
+    most = math.max(0, math.ceil(high - height))
+    sheet:SetHeight(math.max(height, high))
+    bar:SetMinMaxValues(0, most)
+    UI.Knob(bar, height, math.max(height, high))
+    UI.Show(bar, most > 0)
+  end
+
+  function pane:Reveal(at, high)
+    local now = bar:GetValue()
+
+    bar:SetValue(BN.Clamp(-at < now and -at - 4 or -at + high > now + height and -at + high + 4 - height or now, 0, most))
+  end
+
+  return pane
+end
+
 -- A list. build(row): makes the parts of a row once. paint(row, item): fills them. onClick(item, which, row). A row shows item.tip, or the spell
 -- item.spell, when the mouse is on it. item.hover(tooltip) fills the tooltip with something of the game, and item.tip comes below that. item.link: shift-click puts it into the chat, and
 -- control-click tries it on. item.echoid: the number of an Echo, with item.quality. Shift-click puts that into the chat.

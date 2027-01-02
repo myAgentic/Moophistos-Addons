@@ -188,12 +188,12 @@ local function Bosses()
   for _, one in ipairs(journal) do
     if type(one) == "table" and one.file == file then
       for _, boss in ipairs(type(one.bosses) == "table" and one.bosses or {}) do
-        local pin = boss.pin
+        local pin, name = boss.pin, BN.BossName(boss.name) or "?"
 
         if type(pin) == "table" and tonumber(pin[2]) and tonumber(pin[3]) then
-          local on, x, y = Pinned(boss.name or "?", tonumber(pin[1]) or 0, pin[2], pin[3])
+          local on, x, y = Pinned(name, tonumber(pin[1]) or 0, pin[2], pin[3])
 
-          list[#list + 1] = { name = boss.name or "?", floor = on, x = x, y = y, icon = boss.icon and "Interface\\Icons\\" .. boss.icon or nil }
+          list[#list + 1] = { name = name, floor = on, x = x, y = y, icon = name == boss.name and boss.icon and "Interface\\Icons\\" .. boss.icon or nil }
         end
       end
     end

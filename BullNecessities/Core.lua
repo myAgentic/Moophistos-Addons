@@ -12,7 +12,7 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "2.0", nil
+BN.VERSION, BN.PUBLIC = "2.1", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
 BN.LIST = "c1293e47"
@@ -151,7 +151,8 @@ local DEFAULTS = {
   nodeherb = true, nodeore = true, nodepool = true, nodechest = true,  -- what's shown of it
   nodemine = true,                      -- but only what you can gather
   nodemap = true,                       -- also on the world map
-  atlaskey = false,                     -- the key for the world map opens Moo's Map, see Atlas.lua
+  atlaskey = true,                      -- the key for the world map opens Moo's Map, see Atlas.lua
+  atlastold = false,                    -- has the line been there that says so?
   atlasbutton = true,                   -- a small button on the game's map that leads there
   atlasmarks = false,                   -- at its left side are the bookmarks, not what's on the map
   atlasfog = false,                     -- the parts of a zone that you haven't discovered, in gray
@@ -742,6 +743,11 @@ local function Load()
     end
 
     BN.opt.chatasked, BN.opt.allown = nil, true
+  end
+
+  -- In 2.0 the map key was the game's until somebody ticked it. Now it opens Moo's Map from the start (Moophisto's order, January 2, 2027). What was saved up to then only says what it was, not who wanted it.
+  if not BN.opt.atlasown then
+    BN.opt.atlaskey, BN.opt.atlasown = nil, true
   end
 
   -- Whoever installs it for the first time gets a bar with five headings instead of thirty words. Everybody else keeps what he has. Without this line the bar of a new player is the long one again.
