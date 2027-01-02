@@ -608,6 +608,9 @@ function pageSettings() {
           : "An antivirus looks at every file when there is one that EbonForge can ask. Here there isn't: on Linux it knows ClamAV, and its service (clamd) has to run."),
         h("li", null, "The code is searched for known tricks: mail or gold to a fixed player, hidden code, code from other players, another login server.")),
       h("p.about", null, "If it finds something, you get a question, and an update like that never installs by itself. It's a basic check. It can't find everything.")),
+    one("STFU", toggle("Silence the bosses of raids and of the Violet Hold", data.silence, on => call("silence", { on }), "silence"),
+      h("p.about", null, "Short for Silence The File Update. Bosses lose their voices from the game's next start on. What they say still stands in the chat, and the sounds of their spells and blows stay."),
+      h("p.about", null, "For that EbonForge puts silent sound files into the folder Data of your game. The game's own files stay as they are. If Ebonhold's launcher removes the silent ones, EbonForge puts them back before Play starts the game, and while this window is open. Without the tick it takes them out again.")),
     one("Fight logs", toggle("Save the fights of Moo's Meter to a file", data.logs, on => call("set", { what: "logs", on }), "logs"),
       h("p.about", null, "Moo's Meter in Bull Necessities by Moophisto writes down your own fights, each with your build. The game saves them when you log out or reload, and EbonForge then adds the new ones to a file, and to a table for a spreadsheet. " + (data.fights > 0 ? "So far: " + data.fights.toLocaleString("en-US") + (data.fights === 1 ? " fight. " : " fights. ") : "") + (data.share ? "" : "They stay on this computer.")),
       h("p.about", null, "Want to help with better builds? Make a file and send it to Moophisto on Discord: ibryguy. It has your class, talents, Echoes, gear, stats and fights in it, with the day but not the time, and no names of players. Somebody who knows your gear could recognize your character by it. That file is only sent by you."),
@@ -629,7 +632,7 @@ function pageSettings() {
       h("p.about", null, "With a picture, and with a second entry that updates your addons and starts the game.")),
     data.older.length > 0 && one(data.older.length === 1 ? "Older EbonForge" : "Older copies of EbonForge", h("p.path", null, "You only need the newest one, and that's this one. Your addons, settings and saved copies stay when you remove an older one."),
       h("ul.plain", null, data.older.map(o => h("li", null, nameOf(o) + whereOf(o) + " ", button("bare", "Remove", () => call("older", { on: true, parts: [o.path] }), { "data-key": "older " + o.path, "aria-label": "Remove " + nameOf(o) + whereOf(o), disabled: !!data.busy }))))),
-    one("Uninstall", h("p.path", null, "Deletes EbonForge with its settings, saved copies and fight logs. Your game stays, and so do your addons, unless you say otherwise."),
+    one("Uninstall", h("p.path", null, "Deletes EbonForge with its settings, saved copies and fight logs. Your game stays, and so do your addons, unless you say otherwise. The silent files of STFU go."),
       button("calm.bad", "Uninstall EbonForge", uninstall, { "data-key": "uninstall" })))];
 }
 
@@ -789,7 +792,7 @@ function warning() {
 function chooseGame() {
   const pick = path => call("game", { path }).then(ok => { if (ok) { choosing = false; place = null; draw(); } });
   const look = path => call("browse", { path }).then(found => { if (found) { place = found; draw(); } });
-  const out = [h("h1", null, "Where is your game?"), h("p", null, "EbonForge needs the folder with Wow.exe in it. It only changes Interface/AddOns in there." + (linux() ? " With Lutris, Steam or Wine it's often inside of a folder called drive_c." : ""))];
+  const out = [h("h1", null, "Where is your game?"), h("p", null, "EbonForge needs the folder with Wow.exe in it. It only changes Interface/AddOns in there, unless you switch on STFU in the Settings." + (linux() ? " With Lutris, Steam or Wine it's often inside of a folder called drive_c." : ""))];
   if (data.guesses && data.guesses.length && !choosing) {
     out.push(h("ul.folders", null, data.guesses.map(g => h("li", null, h("button", { type: "button", onclick: () => pick(g) }, h("span.hot", null, "Use this one"), g)))));
   }

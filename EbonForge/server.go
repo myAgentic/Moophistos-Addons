@@ -227,6 +227,9 @@ func (s *server) command(w http.ResponseWriter, name, id, path, link, key, what,
 		err := s.setErrors(on)
 		go s.shareErrors(context.Background())
 		reply(w, err, nil)
+	case "silence":
+		s.setSilence(on)
+		reply(w, nil, nil)
 	case "forget":
 		s.forgetShared()
 		reply(w, nil, nil)
@@ -468,6 +471,7 @@ func (a *app) play() {
 		if file == "" {
 			return errors.New("there is no program to start in your game folder")
 		}
+		a.keepSilence()
 		a.step("", "Starting "+wayName(file))
 		if err := startProgram(file); err != nil {
 			return err
@@ -716,7 +720,7 @@ func (a *app) view() map[string]any {
 		"rev": a.rev, "version": appVersion, "newer": newer, "accepted": !a.s.Accepted.IsZero(), "leaving": a.leaving, "older": a.olderOnes(), "counted": a.cat.Counted,
 		"downloads": sumOf(a.tallies["myagentic/moophistos-addons"].Files, true, "EbonForge"),
 		"game":      a.s.Game, "addons": addons, "guesses": append([]string{}, a.guesses...), "running": a.running,
-		"play": play, "programs": programs, "auto": a.s.Auto, "logs": !a.s.NoLogs, "fights": a.fights, "canShare": shareAt != "", "share": a.s.Share, "shareSaid": a.s.ShareSaid, "link": a.link, "sharedAt": a.sharedAt, "shared": a.s.ShareKey != "", "sample": a.sample, "errors": a.s.Errors, "errorsSaid": a.s.ErrorsSaid, "errorsFound": len(a.errs), "errorSample": errorSample(a.errs), "system": runtime.GOOS, "command": a.s.Command, "antivirus": a.antivirus, "menu": a.menu, "boxed": boxed,
+		"play": play, "programs": programs, "auto": a.s.Auto, "logs": !a.s.NoLogs, "silence": a.s.Silence, "fights": a.fights, "canShare": shareAt != "", "share": a.s.Share, "shareSaid": a.s.ShareSaid, "link": a.link, "sharedAt": a.sharedAt, "shared": a.s.ShareKey != "", "sample": a.sample, "errors": a.s.Errors, "errorsSaid": a.s.ErrorsSaid, "errorsFound": len(a.errs), "errorSample": errorSample(a.errs), "system": runtime.GOOS, "command": a.s.Command, "antivirus": a.antivirus, "menu": a.menu, "boxed": boxed,
 		"busy": a.busy, "waiting": append([]string{}, a.waiting...), "checked": a.checked, "live": a.live, "updated": a.cat.Updated,
 		"compared": a.around.facts != nil, "read": a.around.read, "clashes": append([]clash{}, a.around.clashes...),
 		"others": append([]otherAddon{}, a.around.others...), "needed": a.around.needed, "removed": removed,

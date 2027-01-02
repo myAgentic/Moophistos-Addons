@@ -53,6 +53,8 @@ type settings struct {
 	SharedTo   int64                 `json:"sharedto,omitempty"`   // so much of the file has been sent
 	Errors     bool                  `json:"errors,omitempty"`     // send the errors of Moophisto's addons, see errors.go
 	ErrorsSaid bool                  `json:"errorssaid,omitempty"` // the notice about that was read, and answered
+	Silence    bool                  `json:"silence,omitempty"`    // STFU, see silence.go
+	SilenceIn  string                `json:"silencein,omitempty"`  // the game folder that has the silent files
 	ErrorsSent map[string]int        `json:"errorssent,omitempty"` // which ones were sent, and how often they had come by then
 	Addons     map[string]*installed `json:"addons"`
 	Removed    []removedAddon        `json:"removed,omitempty"`

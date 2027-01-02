@@ -33,6 +33,10 @@ func (s *server) uninstall(addons bool) error {
 			}
 		}
 	}
+	s.change(func() { s.s.Silence = false; s.save() })
+	if problem := s.keepSilence(); problem != "" { // nobody would know these files afterwards
+		return fmt.Errorf("the silent files of STFU couldn't be removed, so EbonForge stays: %s", problem)
+	}
 	if leaveSystem() {
 		s.leave()
 		return nil

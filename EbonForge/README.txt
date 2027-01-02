@@ -100,6 +100,12 @@ WHAT IT DOES
   EbonForge itself never writes on Discord.
 - Before anything is replaced or removed, a copy is saved. "Go back to the older
   version" brings it back.
+- STFU, short for Silence The File Update: a tick in the Settings that silences the
+  bosses of raids and of the Violet Hold. What they say still stands in the chat, and the
+  sounds of their spells and blows stay. EbonForge puts silent sound files next to the
+  game's own ones, which stay as they are, and remembers your choice. If Ebonhold's
+  launcher removes them, EbonForge puts them back before Play starts the game, and while
+  its window is open. Without the tick it takes them out again. It's off at first.
 - Play starts Ebonhold's own launcher, or Wow.exe if that isn't installed. On Linux it
   goes through Lutris, Steam, Bottles, Heroic or Wine. You can choose under Settings.
 
@@ -107,7 +113,8 @@ GOOD TO KNOW
 
 - The compatibility check only reads files. It can't see everything, and two addons
   that share a name don't always get in each other's way.
-- EbonForge only writes to Interface\AddOns. Your settings in the game (WTF) are never
+- EbonForge only writes to Interface\AddOns, and to Data\Sound and its twin in the folder
+  of your language (like Data\enUS\Sound) if you switch on STFU. Your settings in the game (WTF) are never
   changed. It only reads what Moophisto's addons have saved there: the player numbers,
   their errors, and the fights that Moo's Meter has written down.
 - It adds those fights to a file in its own folder, and to a table for a spreadsheet

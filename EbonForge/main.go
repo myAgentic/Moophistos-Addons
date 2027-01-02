@@ -109,6 +109,7 @@ func quiet(a *app, play bool) {
 		return a.update(ctx, a.outdated(false))
 	})
 	<-done
+	a.keepSilence()
 	if file := a.playFile(); play && file != "" {
 		if err := startProgram(file); err != nil {
 			complain(fmt.Sprintf("%s couldn't be started: %v", wayName(file), err))
@@ -205,6 +206,7 @@ func (a *app) keepLooking() {
 	hour, was := time.Now(), a.ready() && a.gameOpen()
 	a.keepFights()
 	a.lookForErrors()
+	a.keepSilence()
 	for range time.Tick(15 * time.Second) {
 		if !a.ready() {
 			continue
@@ -225,6 +227,7 @@ func (a *app) keepLooking() {
 		}
 		a.keepFights()
 		a.lookForErrors()
+		a.keepSilence()
 		go func() {
 			a.shareLogs(context.Background())
 			a.shareErrors(context.Background())

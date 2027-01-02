@@ -19,7 +19,7 @@ import (
 
 // Putting addons into the game folder. New files are prepared next to the AddOns folder and then moved in as a whole,
 // so there is never half an addon in there. What was there before is kept as a zip in the launcher's own folder.
-// Nothing outside Interface/AddOns is touched, above all not WTF, where the game keeps everyone's settings.
+// Nothing outside Interface/AddOns is touched here (silence.go has the one exception), above all not WTF, where the game keeps everyone's settings.
 
 const keepBackups = 2
 

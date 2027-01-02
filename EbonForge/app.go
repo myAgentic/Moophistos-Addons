@@ -95,6 +95,10 @@ type app struct {
 	errs     []ownError           // all of them, the newest first. mu guards it
 	errWait  time.Time            // not before that. sharing guards it
 
+	hushing   sync.Mutex // guards the two below, see silence.go
+	hushSaid  time.Time
+	hushError string
+
 	comparing sync.Mutex    // one comparison at a time
 	again     chan struct{} // asks for a new one
 }
