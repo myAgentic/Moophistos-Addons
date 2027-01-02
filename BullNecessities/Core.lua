@@ -12,10 +12,10 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "2.1", nil
+BN.VERSION, BN.PUBLIC = "2.2", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "c1293e47"
+BN.LIST = "d8a69b06"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
 -- what others hear in the channel and in chat: a version that isn't out yet calls itself the one that is

@@ -273,7 +273,7 @@ function Picker.Hunt()
   end
 
   BN.Guard.Ask({ "hunt", BN.Speak("Spend up to %s?", BN.Tongue(BN.Plural(orbs, "orb"))) }, function() return BN.Speak("I forget what isn't in your build, many at once, and look for %s. Whatever else your build wants is taken, too. Every new choice costs one "
-    .. "orb, and what's forgotten is gone for good. It stops as soon as you have it, or with your click.", names[1] and concat(names, ", ", 1, min(4, #names)) or BN.Tongue("everything that's still missing")) end, function() return BN.Swap.Going(build, orbs) end, "Yes, hunt", function()
+    .. "orb, and what's forgotten is gone for good. It stops as soon as you have it, or with your click.", names[1] and concat(names, ", ", 1, min(4, #names)) or BN.Tongue("everything that's still missing")) .. BN.Swap.OverWords(build) end, function() return BN.Swap.Going(build, orbs) end, "Yes, hunt", function()
     BN.Swap.Start(nil, orbs, wanted)
   end, "Not now", nil, nil, BN.Guard.Endless(orbs), true)
 end

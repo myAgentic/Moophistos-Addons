@@ -195,6 +195,14 @@ local function GrabIt()
   end
 end
 
+local function BuyIt()
+  local one = view.chosen
+
+  if one and not one.recipe.other then
+    TP.BuyParts(one.recipe.name, one.recipe.parts, Amount())
+  end
+end
+
 local function CraftIt()
   if view.chosen then
     Told(TP.CraftThis(view.chosen.recipe, Amount()))
@@ -310,10 +318,12 @@ local function BuildRecipes(page)
 
   view.grab = UI.Quiet(UI.Push(need, "Grab materials", MAIN - 116, -4, 110, GrabIt))
   UI.Tip(view.grab, "Grab materials", "Takes exactly what's missing out of your bank, your Extra bank and the Piggy Bank. At any bank, or from anywhere with the Toolbelt's one.")
+  view.buy = UI.Quiet(UI.Push(need, "Buy materials", MAIN - 116, -4, 110, BuyIt))
+  UI.Tip(view.buy, "Buy materials", "Shows what's still missing after your bags and banks, where it's sold and what it costs. Nothing is bought before you click on the sum.")
   view.add = UI.Quiet(UI.Push(need, "Add to the queue", MAIN - 116, -26, 110, AddIt))
   UI.Tip(view.add, "Add to the queue", "For several things in a row, and for what still has to be bought or farmed. A right-click on a recipe does the same.")
 
-  for _, button in ipairs({ view.grab, view.add }) do
+  for _, button in ipairs({ view.grab, view.buy, view.add }) do
     button:SetHeight(20)
   end
 
@@ -394,6 +404,23 @@ local function Spread(named)
   end
 end
 
+-- Getting materials out of the banks and buying them stand side by side, with short names, and one of them alone has all of the room
+local function Share(grabs, buys)
+  local both = grabs and buys and true or false
+
+  if view.both == both then
+    return
+  end
+
+  view.both = both
+  view.grab:SetText(both and "Grab" or "Grab materials")
+  view.buy:SetText(both and "Buy" or "Buy materials")
+  view.grab:SetWidth(both and 54 or 110)
+  view.buy:SetWidth(both and 54 or 110)
+  view.buy:ClearAllPoints()
+  view.buy:SetPoint("TOPLEFT", MAIN - (both and 60 or 116), -4)
+end
+
 local function RefreshRecipes(there)
   local trades, all = TP.Trades(), #TP.Recipes()
   local icon = RefreshSide(trades, all)
@@ -421,6 +448,7 @@ local function RefreshRecipes(there)
     UI.Show(view.count, false)
     UI.Show(view.times, false)
     UI.Show(view.grab, false)
+    UI.Show(view.buy, false)
     UI.Show(view.add, false)
 
     for _, part in ipairs(view.parts) do
@@ -519,7 +547,12 @@ local function RefreshRecipes(there)
   UI.Enable(view.main, (one or view.reads and (not TP.ReadingTrades() or TP.ReadingTrades().more)) and not (step == "grab" and TP.Fetching()))
 
   -- the two at the right of the materials, as long as the big one isn't just that
-  UI.Show(view.grab, one and not other and step ~= "grab" and not view.reads)
+  local grabs = one and not other and step ~= "grab" and not view.reads
+  local buys = one and not other and not view.reads and TP.ToBuy(one.recipe.parts, times) > 0
+
+  Share(grabs, buys)
+  UI.Show(view.grab, grabs)
+  UI.Show(view.buy, buys)
   UI.Enable(view.grab, one and not other and not making and not TP.Fetching() and TP.BanksInReach() and select(2, TP.PartsFor(one.recipe.parts, times)) > 0)
   UI.Show(view.add, one and not other and step ~= "add" and not view.reads)
 
@@ -640,9 +673,9 @@ local function Follow()
 
   if not follows or now > follows.till or shown ~= "queue" or not TP.QueueInSight() or TP.Making() then
     follows = nil
-  elseif TP.Fetching() or not follows.only and next(TP.QueuePlan().fetch) and now < follows.from + 8 then
+  elseif TP.Fetching() or next(TP.QueuePlan().fetch) and now < follows.from + 8 then
     TP.After(0.5, Follow)               -- the bags tell a moment later what has come
-  elseif not follows.only and next(TP.QueuePlan().fetch) or #TP.PlanWants() == 0 or not (TP.AtAuction() or TP.Owns("auction")) then
+  elseif next(TP.QueuePlan().fetch) or #TP.PlanWants() == 0 or not (TP.AtAuction() or TP.Owns("auction")) then
     -- something has gone wrong at the bank, or there's nothing to buy
     follows = nil
   elseif TP.AtAuction() then
@@ -661,19 +694,18 @@ local function Follow()
   TP.Changed()
 end
 
--- only: it leaves the banks alone
-local function GetAll(only)
+local function GetAll()
   local ok, why = true, nil
 
-  if view.grabs and not only then
+  if view.grabs then
     ok, why = TP.FetchForQueue()
   end
 
   Told(ok, why)
 
   if ok then
-    follows = { from = GetTime(), till = GetTime() + 40, only = only }
-    TP.After(only and 0 or 0.5, Follow)
+    follows = { from = GetTime(), till = GetTime() + 40 }
+    TP.After(0.5, Follow)
   end
 end
 
@@ -770,7 +802,7 @@ local function BuildQueue(page)
     if way == "fetch" then
       Told(TP.FetchForQueue())
     elseif way == "buy" then
-      GetAll(true)
+      TP.BuyForQueue()
     elseif way == "farm" then
       TP.ShowReagents("queue")
     elseif way == "lasso" then
@@ -856,8 +888,8 @@ local function RefreshQueue()
   view.ways = {
     { "fetch", "Only from my banks", tip = get == 0 and "Your banks have nothing for this queue." or reach and "Takes what the queue needs out of your bank, your Extra bank and the Piggy Bank, also ore for bars and the like. It buys nothing."
       or "Go to any bank for this.", off = get == 0 or not reach or TP.Fetching() and true or false },
-    { "buy", "Only buy", tip = missing == 0 and "Nothing has to be bought." or "Looks up what's missing at the auction house and asks before it buys. Your banks stay as they are.",
-      off = missing == 0 or buys ~= nil or not (TP.AtAuction() or TP.Owns("auction")) },
+    { "buy", "Only buy", tip = missing == 0 and "Nothing has to be bought." or "Shows what's missing, where it's sold and what it costs, also from vendors. Nothing is bought before you click on the sum. Your banks stay as they are.",
+      off = missing == 0 or buys ~= nil },
     { "farm", "Farm it", tip = "Shows where to get what the queue needs, and tracks what you want to farm.", off = not needs[1] },
     { "lasso", "Lasso what's missing", tip = TP.LASSO .. "This goes up to a fifth above what a material usually costs, until nothing is missing.", off = missing == 0 },
   }

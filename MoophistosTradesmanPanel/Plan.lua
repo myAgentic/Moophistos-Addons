@@ -463,13 +463,22 @@ end
 local FRESH = 600                       -- a price from so many seconds ago is good enough to compare
 local MORE = 1.5                        -- a piece may cost so many times what the cheapest one does
 
+-- The most that one piece of a material may cost at the auction house. What it usually costs counts, when that's known, so that a day with only dear ones doesn't make them fair, and never more than a vendor wants for it.
+-- price: what it costs right now, as far as anybody knows. nil when nobody knows anything.
+function TP.FairMost(id, price)
+  local usual, vendor = TP.Usual(tostring(id)), TP.AtVendors(id)
+  local from = usual and price and min(usual, price) or usual or price
+
+  return from and min(ceil(from * MORE), vendor or huge) or nil
+end
+
 -- what the steps want from the auction house, for Basket.lua: { { name, left, most }, ... }
 function TP.PlanWants()
   local list = {}
 
   for _, step in ipairs(TP.QueuePlan().buy) do
     if not step.vendor then
-      list[#list + 1] = { name = step.name, left = step.count, most = step.price and ceil(step.price * MORE) or nil }
+      list[#list + 1] = { name = step.name, left = step.count, most = TP.FairMost(step.id, step.price) }
     end
   end
 

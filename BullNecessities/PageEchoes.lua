@@ -331,7 +331,7 @@ local function Forget()
   end
 
   BN.Guard.Ask({ "Forget one stack?", "Forget one stack?" }, function() return (count > 1 and BN.Speak("%d Orbs of Lost Memories take one stack of %s away and bring one new choice of three. Each orb after the first one adds 1%% to the chance for the best quality.",
-    count, item.echo.name) or BN.Speak("One Orb of Lost Memories takes one stack of %s away and brings a new choice of three.", item.echo.name)) .. (item.wish and "\n\n" .. UI.EMBER ..
+    count, item.echo.name) or BN.Speak("One Orb of Lost Memories takes one stack of %s away and brings a new choice of three.", item.echo.name)) .. (item.wish and not spare and "\n\n" .. UI.EMBER ..
     BN.Tongue("Your build wants this one.") .. "|r" or "") end, function() return { { id = item.id, hand = true } } end, count > 1 and format("Swap it for %d orbs", count) or "Swap it for an orb", function()
     if spare and count == 1 then
       BN.Swap.Start(item.id)
@@ -344,7 +344,7 @@ local function Forget()
         BN.Say(why or "That didn't work.")
       end
     end
-  end, "Keep it", item.wish ~= nil, nil, false, false, true)
+  end, "Keep it", item.wish ~= nil and not spare, nil, false, false, true)
 end
 
 -- The two ways to a better quality, side by side: see ViewGrades.lua. With the quality that you're looking at, when you have that one.

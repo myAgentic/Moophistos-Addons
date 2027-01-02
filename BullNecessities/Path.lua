@@ -9,7 +9,7 @@ local Path = {}
 BN.Path = Path
 
 local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
-local find, format, gmatch, match = string.find, string.format, string.gmatch, string.match
+local find, format, gmatch, lower, match = string.find, string.format, string.gmatch, string.lower, string.match
 local sort = table.sort
 
 local LAST = 450                        -- as high as it goes
@@ -30,6 +30,7 @@ local RAW = { n = true, k = true, f = true, p = true, m = true, d = true, t = tr
 local CLOTHS = { { 69, 33470 }, { 59, 21877 }, { 50, 14047 }, { 40, 4338 }, { 28, 4306 }, { 16, 2592 }, { 1, 2589 } }
 -- recipes that can be made once a day, or not at all without somebody else
 local DAILY = { [61177] = true }
+local GONE = 8                          -- seconds without its quest, and a contract is over
 
 Path.RANKS = RANKS
 Path.LIST = { "alchemy", "blacksmithing", "enchanting", "engineering", "inscription", "jewelcrafting", "leatherworking", "tailoring", "herbalism", "mining", "skinning", "cooking", "firstaid", "fishing" }
@@ -313,14 +314,17 @@ local function Nearest(key, texts)
 
   local best, cost
 
-  for _, text in ipairs(texts) do
-    local row = Row(text)
+  -- Somebody who only deals with the other races is better than nobody: some recipes are only sold by one.
+  for _, side in ipairs({ Side(), Side() == "H" and "A" or "H" }) do
+    for _, text in ipairs(best and {} or texts) do
+      local row = Row(text)
 
-    if row and find(row.side, Side(), 1, true) then
-      local far = Reach(row)
+      if row and find(row.side, side, 1, true) then
+        local far = Reach(row)
 
-      if not best or far < cost then
-        best, cost = row, far
+        if not best or far < cost then
+          best, cost = row, far
+        end
       end
     end
   end
@@ -649,6 +653,14 @@ end
 local function Teach(recipe)
   local learn = recipe.learn
   local name = Path.Name(recipe)
+  local quest = learn.kind == "q" and data.quests[learn.items[1]]
+
+  if quest then
+    local who = Row(quest[3])
+
+    return Lead({ kind = "learn", recipe = recipe, title = BN.Speak("Learn: %s", name), line = BN.Speak("The quest \"%s\" teaches it", quest[1]), note = UnitLevel("player") < quest[2] and BN.Speak("From level %d on", quest[2])
+      or BN.Speak("%s has it", who.name) }, who)
+  end
 
   if learn.kind == "t" then
     local who = Path.Trainer(learn.who)
@@ -667,7 +679,7 @@ local function Teach(recipe)
     local who = Path.Vendor(learn.items)
 
     return Lead({ kind = "buy", list = { { id = learn.items[1], count = 1 } }, recipe = recipe, title = BN.Speak("Buy: %s", Path.Item(learn.items[1])), line = who and BN.Speak("The vendor is %s", who.name) or "from a vendor",
-      who = who, note = "He can be out of them for a while" }, who)
+      who = who, note = data.honored[learn.items[1]] and BN.Speak("Only for people who are honored with this faction: %s", BN.Tongue(data.honored[learn.items[1]])) or "He can be out of them for a while" }, who)
   elseif learn.kind == "w" then
     local who = Path.Vendor(learn.items)
 
@@ -944,9 +956,114 @@ local function Fishing(rank, to, step)
   return step
 end
 
+-- A profession contract from the call board, from the recipe to the turn-in: { quest = its number, item, need = so many of it, spell = the recipe, trade }, or nil
+function Path.Job()
+  return Me().job
+end
+
+local function Order(job)
+  local recipe = Recipe(job.spell)
+  local rank = Path.Rank(job.trade)
+  local name = Path.Item(job.item)
+  local have = GetItemCount(job.item) or 0
+  local left = job.need - Count(job.item)
+
+  if have >= job.need then
+    local step = { kind = "board", title = BN.Speak("Turn in %d x %s", job.need, name), line = "At any call board" }
+
+    if BN.CanBoard() then
+      return step
+    end
+
+    local board, stone = BN.NextBoard()
+
+    return Lead(step, board and BN.ToBoard(board, stone))
+  elseif left <= 0 then
+    return { kind = "bank", title = BN.Speak("Fetch %s", name), line = "It's in one of your banks" }
+  elseif not rank and (job.trade == "cooking" or job.trade == "firstaid") then
+    return Train(job.trade, 1)
+  elseif not rank then
+    return Ask({ { id = job.item, count = left, why = "make", recipe = recipe } })
+  elseif not Seen(job.trade) then
+    return Open(job.trade)
+  elseif not Path.Knows(recipe) then
+    if rank < recipe.learn.skill then
+      return { kind = "skill", trade = job.trade, title = BN.Speak("%s up to %d", Path.Title(job.trade), recipe.learn.skill), line = BN.Speak("You're at %d, and the recipe takes more", rank), note = BN.Speak("for %s", name) }
+    end
+
+    return Teach(recipe)
+  end
+
+  local many = ceil(left / recipe.n)
+  local step = Ready(recipe, many)
+
+  if step and step.kind == "open" then
+    step = Open(step.trade)
+  elseif step and step.kind == "fish" then
+    step = Fishing(Path.Rank("fishing") or 1, 0, step)
+  elseif not step then
+    step = Make(recipe, many)
+    step.line = "For the call board"
+  end
+
+  step.for_ = recipe
+  step.note = step.note or BN.Speak("for %s", name)
+
+  return step
+end
+
+-- Begins with one. row: a line of MooQuest's list. false: nobody knows how to make it, or how to get it.
+function Path.Order(row)
+  local best, item
+
+  for spell in pairs(data.recipes) do
+    local recipe = Recipe(spell)
+    local thing = recipe and recipe.makes and data.things[recipe.makes]
+
+    if thing and (not best or spell < best.spell) and (lower(thing[2]) == lower(row.title) or lower(Path.Item(recipe.makes)) == lower(row.title)) then
+      best = recipe
+    end
+  end
+
+  if best and row.id then
+    if BN.Switch.Blocks("path", function() Path.Order(row) end) then
+      return true
+    end
+
+    local me = Me()
+
+    -- a trip for another profession ends here, this one begins
+    Path.Begin(best.trade, nil, { quest = row.id, item = best.makes, need = max(1, row.need or 1), spell = best.spell, trade = best.trade })
+
+    return me.job ~= nil
+  end
+
+  -- what nobody makes grows somewhere, or somebody carries it
+  for _, group in pairs(BN.Farm.Groups()) do
+    for _, thing in ipairs(group.things) do
+      if not item and (lower(thing.name or "") == lower(row.title) or tonumber(thing.id) and lower(Path.Item(tonumber(thing.id))) == lower(row.title)) then
+        item = BN.Farm.Thing(thing.id)
+      end
+    end
+  end
+
+  if item and BN.Farm.Best(item)[1] then
+    BN.Farm.Begin(item, nil, row.need)
+
+    return true
+  end
+
+  return false
+end
+
 -- What comes next for a profession
 local function Next(trade)
   local rank, top = Path.Rank(trade)
+  local job = Path.On() and Me().job
+
+  if job and job.trade == trade and Recipe(job.spell) then
+    return Order(job)
+  end
 
   if not rank then
     return Train(trade, 1)
@@ -1113,13 +1230,17 @@ local function Farm(step, anyway)
   end
 end
 
--- Begins with a profession, or goes on with it
-function Path.Begin(trade, anyway)
-  if BN.Switch.Blocks("path", function() Path.Begin(trade, anyway) end) then
+-- Begins with a profession, or goes on with it. job: with a contract for it, see Path.Job. Without one the profession itself is what counts.
+function Path.Begin(trade, anyway, job)
+  if BN.Switch.Blocks("path", function() Path.Begin(trade, anyway, job) end) then
     return
   end
 
   local me = Me()
+
+  if trade then
+    me.job = job
+  end
 
   me.trade = trade or me.trade
 
@@ -1151,7 +1272,7 @@ end
 -- something else has begun
 function Path.End()
   if not ours and BN.me then
-    Me().on = nil
+    Me().on, Me().job = nil, nil
     now = nil
   end
 end
@@ -1231,6 +1352,8 @@ local function Wanted(trade)
   for _, part in ipairs(Path.Way(trade)) do
     Add(part.spell and Recipe(part.spell))
   end
+
+  Add(Me().job and Recipe(Me().job.spell))
 
   for _, row in ipairs(data.ranks[trade]) do
     list[row[5]] = true
@@ -1320,6 +1443,10 @@ function Path.Buttons(step)
     end
   elseif step.kind == "level" then
     return { "Start leveling", function() BN.Level.Begin() end, "Moovelong: one step after the other, up to level 80." }, stop
+  elseif step.kind == "skill" then
+    return { "Level it up", function() Path.Begin(step.trade) end, "Step by step, until you're good enough for the recipe." }, stop
+  elseif step.kind == "board" and not step.spot and BN.CanBoard() then
+    return { "Turn it in", function() BN.MooQuest.TurnIn() end, "Turns in everything that's done." }, stop
   elseif step.kind == "make" and not step.spot then
     local fire = step.fire and { "Campfire", function() end, "Lights a campfire where you stand.", macro = "/cast " .. (GetSpellInfo(FIRE) or "Basic Campfire") } or stop
 
@@ -1473,6 +1600,7 @@ BN.Start(function()
 
   -- from one step to the next: to the farm and back, without a click
   local said
+  local gone = 0
 
   BN.Every(1, function()
     if not Path.On() or UnitIsDeadOrGhost("player") then
@@ -1483,6 +1611,20 @@ BN.Start(function()
 
     if mode ~= "path" and not (mode == "farm" and Path.Farming()) then
       return
+    end
+
+    -- The contract has been turned in or given up. One that can be done several times a day is back in a moment, and then it goes on.
+    local job = Me().job
+
+    if job and (GetNumQuestLogEntries() or 0) > 0 then
+      gone = BN.Quest(job.quest) and 0 or gone + 1
+
+      if gone > GONE then
+        gone = 0
+        BN.Say("That contract is done.")
+
+        return Path.Stop()
+      end
     end
 
     local step = Path.Now()

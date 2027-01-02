@@ -233,7 +233,13 @@ function TP.Matches()
           end
         end
 
-        if not to or id == HEARTH or look.conjured or TP.ForQuest(bag, slot, link) or folded and Material(id) then
+        -- A thing for a quest only goes to the others of its kind in this character's own bank, and only as long as no quest in the log asks for
+        -- it (needed, below). The other banks don't take quest items.
+        if to and TP.ForQuest(bag, slot, link) then
+          to = lies.bank and not folded and "bank" or nil
+        end
+
+        if not to or id == HEARTH or look.conjured or folded and Material(id) then
           to = nil
         elseif (needed[id] or 0) > 0 then
           needed[id] = needed[id] - count

@@ -91,7 +91,7 @@ end
 
 -- In the game's own window for professions, for those who like that one better: the same for the recipe and the number that are picked there
 
-local button
+local button, buys
 
 -- the recipe that's picked: name, its materials, how many
 local function Picked()
@@ -127,6 +127,7 @@ local function Refresh()
   -- the window puts everything in it onto one level each time it opens
   if button:GetFrameLevel() ~= level then
     button:SetFrameLevel(level)
+    buys:SetFrameLevel(level)
   end
 
   if name then
@@ -134,6 +135,7 @@ local function Refresh()
   end
 
   button:SetText(TP.Fetching() and "Getting them..." or name and short == 0 and "All there" or "Grab materials")
+  UI.Enable(buys, name and TP.ToBuy(parts, count) > 0)
   UI.Enable(button, name and short > 0 and not TP.Fetching() and TP.BanksInReach())
 end
 
@@ -158,6 +160,17 @@ local function Attach()
   button:ClearAllPoints()
   button:SetPoint("BOTTOMRIGHT", TradeSkillCreateButton, "TOPRIGHT", 0, 8)
   UI.Tip(button, "Grab materials", "Takes exactly what's missing for the number below out of your bank, your Extra bank and the Piggy Bank. At any bank, or from anywhere with the Toolbelt's one.")
+
+  buys = UI.Quiet(UI.Push(TradeSkillFrame, "Buy", 0, 0, 54, function()
+    local name, parts, count = Picked()
+
+    if name then
+      TP.BuyParts(name, parts, count)
+    end
+  end))
+  buys:ClearAllPoints()
+  buys:SetPoint("LEFT", button, "RIGHT", 4, 0)
+  UI.Tip(buys, "Buy materials", "Shows what's still missing after your bags and banks, where it's sold and what it costs. Nothing is bought before you click on the sum.")
 
   local since = 0
 

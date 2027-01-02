@@ -602,7 +602,31 @@ local function Opened(ok)
   end
 end
 
-local function Open(trade, done)
+-- Without a click the game says no the first time, and that's how we find out. The list for bug reports would take that for an error, so it doesn't listen meanwhile.
+local function Try(spell)
+  local report = MooHerd and MooHerd.reportFrame
+  local off = {}
+
+  for _, event in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+    if report and report:IsEventRegistered(event) then
+      report:UnregisterEvent(event)
+      off[#off + 1] = event
+    end
+  end
+
+  local ok, why = pcall(CastSpellByName, spell)
+
+  for _, event in ipairs(off) do
+    report:RegisterEvent(event)
+  end
+
+  if not ok then
+    error(why, 0)
+  end
+end
+
+-- alone: nobody has clicked for it
+local function Open(trade, done, alone)
   if Line() == trade then
     return done(true)
   elseif opening and opening.trade == trade then
@@ -614,7 +638,12 @@ local function Open(trade, done)
   opening = { trade = trade, at = GetTime(), done = done }
   Hush(not Watched())
   own = not Watched()
-  CastSpellByName(TP.Trade(trade).spell)
+
+  if alone then
+    Try(TP.Trade(trade).spell)
+  else
+    CastSpellByName(TP.Trade(trade).spell)
+  end
 end
 
 local function Shut()
@@ -680,7 +709,7 @@ function ReadNext(click)
       job.more = true                   -- the game wants a click for this one
       TP.Changed()
     end
-  end)
+  end, not click)
 end
 
 -- Only after a click. Returns false and why not.
@@ -884,7 +913,7 @@ function Ahead()
       end
 
       TP.Changed()
-    end)
+    end, true)
   end
 end
 

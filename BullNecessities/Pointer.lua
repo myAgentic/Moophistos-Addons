@@ -603,8 +603,8 @@ local function Draw()
   if on then
     local how = BN.AimHow()
     -- whom you're after matters more than why he points along the road. The tooltip has that, too.
-    local note = (how == "up" or how == "down") and (how == "up" and "Take the lift up" or "Take the lift down") or view.note or view.who or how == "road" and aim.yards > 250
-      and "Along the road, there's a mountain in between" or nil
+    local note = (how == "up" or how == "down") and (how == "up" and "Take the lift up" or "Take the lift down") or view.note or view.who or how == "road" and aim.yards > 250 and not (view.button and view.button[1] == "Teleport")
+      and "Take the road, a mountain is in the way" or nil
     local wide, x = Room()
     local far = view.target and BN.Far(view.target) and 48 or 0
     local room = wide - x - 10
@@ -817,7 +817,7 @@ local function Build()
       return (view.line or "") .. "\n\n" .. BN.Tongue("Your goal. Click: shows the best ways to it. Right-click: takes it off your screen.")
     end
 
-    return (view and view.line and view.line .. "\n\n" or "") .. (BN.AimHow() == "road" and BN.Tongue("Along the road, there's a mountain in between") .. "\n\n"
+    return (view and view.line and view.line .. "\n\n" or "") .. (BN.AimHow() == "road" and BN.Tongue("Take the road, a mountain is in the way") .. "\n\n"
       or view and view.target and BN.Ways.Flies(view.target.map) and BN.Tongue("Straight through the air. On a mount that only walks he leads you along the ground.") .. "\n\n" or "") .. "The ring shows how you walk: gold is the right way, red the wrong one, green means that you're there.\n\nClick on the words: opens the window. Drag: moves it. In the settings you can lock it or make it small."
   end)
 

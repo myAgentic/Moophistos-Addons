@@ -41,7 +41,9 @@ end
 
 -- What's missing: { { item, name, left, most }, ... }. most: nil when nobody knows a price.
 local function Wants(craft)
-  if craft or craft == nil and run and run.craft then
+  if craft == nil and run and run.parts then
+    return run.parts.wants()
+  elseif craft or craft == nil and run and run.craft then
     return TP.PlanWants()
   end
 
@@ -202,6 +204,10 @@ local function Finish()
 
   for _, want in ipairs(Wants()) do
     still = still + 1
+  end
+
+  if run.parts then
+    run.parts.finished()
   end
 
   if run.craft then
@@ -565,9 +571,12 @@ function Basket.Go(quiet)
   return true
 end
 
--- The same for the queue: looks at what's missing and at what that could be made of, and gets ready what's cheaper. Returns false and why not.
-function Basket.Craft()
-  if run and run.craft and run.state == "ready" then
+-- The same for the queue: looks at what's missing and at what that could be made of, and gets ready what's cheaper. Returns false and why not. parts: for the window "Buy materials" instead, see PartsBuy.lua,
+-- { wants = function, the same as TP.PlanWants, names = function, the same as TP.PlanNames, or nil, finished = runs when all of it has been looked for }
+function Basket.Craft(parts)
+  if run and run.craft and run.parts ~= parts then
+    return false, "One moment, something else is just being bought."
+  elseif run and run.craft and run.state == "ready" then
     Buy()
     return true
   elseif run and run.craft then
@@ -579,10 +588,10 @@ function Basket.Craft()
     return true
   end
 
-  local names = TP.PlanNames()
+  local names = not parts and TP.PlanNames() or parts and parts.names and parts.names() or {}
   local this = New(false)
 
-  this.craft, this.line = true, names
+  this.craft, this.parts, this.line = true, parts, names
   this.all = #names
   Look()
 
@@ -614,7 +623,7 @@ end
 
 -- the page with its button has gone. A trip to the bank closes it, too, and that goes on.
 function Basket.Leave()
-  if run and not run.loud and (run.state == "look" or run.state == "page" or run.state == "ready") then
+  if run and not run.loud and not run.parts and (run.state == "look" or run.state == "page" or run.state == "ready") then
     End()
   end
 end
@@ -670,11 +679,11 @@ function Basket.Busy()
 end
 
 -- For the page and the small window: { state, lines, sum, auctions, step, steps = how many clicks, words = what stands on the button, can = it can be clicked, note }. craft: for the page Professions, which only
--- wants to know about its own, and gets nil when nothing of that is going on.
-function Basket.Now(craft)
+-- wants to know about its own, and gets nil when nothing of that is going on. parts: the same for "Buy materials".
+function Basket.Now(craft, parts)
   local there = TP.AtAuction()
 
-  if craft and not (run and run.craft) then
+  if craft and not (run and run.craft and run.parts == parts) then
     return nil
   elseif not craft and run and run.craft then
     return { lines = {}, sum = 0, auctions = 0, words = "One moment...", can = false, note = "Something for your professions is just being bought." }

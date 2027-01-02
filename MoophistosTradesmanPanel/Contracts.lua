@@ -210,6 +210,50 @@ function TP.QuestItems(all, mine)
   return list, folded
 end
 
+local wanted, wantedAt, wantedFor = {}, 0, nil -- name of a thing -> true: a quest or a contract in the log asks for it, or for something that's made of it
+
+-- Does something in your quest log need this thing? Either by its name, or because what it asks for, and what you don't have enough of yet, is made of it: by a recipe of yours, over several steps, or
+-- by what's known of the call board's daily contracts. It's asked for every stack in the bags, so the answer is good for a second.
+function TP.QuestWants(id, name)
+  if GetTime() - wantedAt >= 1 or wantedFor ~= TP.turn then
+    wanted, wantedAt, wantedFor = {}, GetTime(), TP.turn
+
+    local function Into(item, depth)
+      local recipe = depth < 4 and TP.MadeBy(item)
+
+      for _, part in ipairs(recipe and recipe.parts or {}) do
+        if not wanted[part[1]] then
+          wanted[part[1]] = true
+          Into(part[1], depth + 1)
+        end
+      end
+    end
+
+    for _, item in ipairs((TP.QuestItems(true, true))) do
+      local made = item.key and TP.Id(item.key)
+
+      wanted[item.name] = item.need > 0 or nil
+
+      if made and item.have < item.need then
+        wanted[-made] = true
+        Into(made, 0)
+      end
+    end
+  end
+
+  if name and wanted[name] or wanted[id or 0] then
+    return true
+  end
+
+  for _, item in ipairs(id and TP.BoardUses(id) or {}) do
+    if wanted[-item] then
+      return true
+    end
+  end
+
+  return false
+end
+
 -- How many pieces it makes sense to buy when so many are for sale: as many as fill whole turn-ins, because 8 of 10 are good for nothing. Returns that, and how many are missing for the next turn-in.
 function TP.WholeTurns(item, there)
   local own = item.have + item.coming + item.stored

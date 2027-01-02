@@ -773,6 +773,8 @@ local function Type(row)
   part.number.place, typing = row.item.place, wish
 end
 
+local SwapOver                          -- see below
+
 local function EchoRow(row)
   row.place = UI.Line(row, "GameFontHighlightSmall", 3, -5, 19, "RIGHT")
   Skin.Ink(row.place, "faint")
@@ -780,6 +782,18 @@ local function EchoRow(row)
   row.name = UI.Line(row, "GameFontHighlightSmall", 49, -5, 166)
   Padlock(row, 217)
   Riser(row, 235)
+  -- there are more of it than the build asks for, and something else is missing
+  row.over = UI.Button(row, "", 252, -3, 72, function()
+    if row.item and row.item.wish then
+      SwapOver(row.item.wish.g, row.item.name)
+    end
+  end, "plain", 16)
+  UI.Tip(row.over, function() return BN.Swap.On() and "Stop" or "Swap what's too many" end, function()
+    local item = row.item
+
+    return BN.Swap.On() and "The choice that's on the table is yours then." or item and item.over and BN.Speak("Your build asks for %d, and %d more can go. Each goes for an orb, and more orbs roll until something comes that your build still misses. It asks first.", item.have
+      and item.asked or 0, item.over) .. (item.overWhy and "\n\n" .. UI.EMBER .. BN.Tongue(item.overWhy) .. "|r" or "") or ""
+  end)
   -- while you read it, and while you change it
   row.want = UI.Line(row, "GameFontHighlightSmall", 282, -5, 126, "RIGHT")
   -- what the words say, as a sign: in a list of eighty one sees at once where it's done
@@ -898,6 +912,7 @@ local function DrawEcho(row, item)
     UI.Show(row.count, false)
     UI.Show(row.lock, false)
     UI.Show(row.rise, false)
+    UI.Show(row.over, false)
     UI.Show(row.sign, false)
     Moving(row, false)
 
@@ -928,7 +943,7 @@ local function DrawEcho(row, item)
     row.want:SetText(UI.GREY .. item.lost .. "|r")
     UI.Show(row.want, true)
 
-    for _, part_ in ipairs({ row.have, row.count, row.lock, row.rise, row.sign }) do
+    for _, part_ in ipairs({ row.have, row.count, row.lock, row.rise, row.over, row.sign }) do
       UI.Show(part_, false)
     end
 
@@ -953,6 +968,16 @@ local function DrawEcho(row, item)
   Skin.Fill(row.lock.art, gold and "goldink" or "faint")
   row.lock.art:SetAlpha((gold or not editing) and 1 or 0.45)
   UI.Show(row.rise, not editing and item.rise)
+  UI.Show(row.over, not editing and item.over)
+
+  if item.over then
+    local run = BN.Swap.State()
+    local mine = run and run.from == item.wish.g
+
+    row.over:Words(mine and "Stop" or BN.Speak("Swap %d", item.over))
+    row.over:Usable(mine or not run and not item.overWhy)
+  end
+
   UI.Show(row.sign, sign)
 
   if sign and row.signed ~= sign then
@@ -1088,7 +1113,19 @@ local function EchoItems(build)
   local counts = not preview and build.class == BN.class
   local _, _, locked, loose = BN.Locks.State()
   local _, order = BN.Locks.Order(build)
-  local rise = {}
+  local rise, over = {}, {}
+  local follows = counts and not editing and build == BN.Build()
+  local run = BN.Swap.State()
+
+  -- what's too many of an Echo of the build can go for what's still missing
+  for _, one in ipairs(follows and (run or BN.Swap.Missing(build) > 0) and BN.Swap.Others(build) or {}) do
+    over[one.group] = not one.kept and one.over or nil
+  end
+
+  -- also while the last one of them is being swapped, for the Stop
+  if follows and run and run.from then
+    over[run.from] = over[run.from] or 0
+  end
 
   -- what orbs can make better, for the build that you follow: the next quality of the lowest that you have
   for _, row in ipairs(counts and build == BN.Build() and Grades.Rows(build) or {}) do
@@ -1112,7 +1149,7 @@ local function EchoItems(build)
 
       list[#list + 1] = { place = place, wish = wish, banned = banned[wish.g], name = echo.name, icon = echo.icon, quality = echo.best, have = have, full = full,
         spell = echo.ids[echo.best], echoid = echo.ids[echo.best], kept = counts and locked[wish.g] ~= nil, loose = counts and loose[wish.g], main = order[wish.g] and order[wish.g].main, locked = counts and not (Echoes.Unlocked(echo)),
-        rise = rise[wish.g], grades = counts and echo.least < echo.best and mine[wish.g] and mine[wish.g].byQuality or nil, tip = short and tome and short .. "\n" .. tome or short or tome }
+        rise = rise[wish.g], over = over[wish.g], asked = over[wish.g] and Echoes.Asked(wish, build.class), overWhy = over[wish.g] and not run and BN.Swap.Idle(build, wish.g) or nil, grades = counts and echo.least < echo.best and mine[wish.g] and mine[wish.g].byQuality or nil, tip = short and tome and short .. "\n" .. tome or short or tome }
     end
   end
 
@@ -1491,7 +1528,7 @@ local function Better(build)
 end
 
 local function SwapAll()
-  local why = not BN.Swap.On() and BN.Swap.Idle(Shown())
+  local why = not BN.Swap.On() and BN.Swap.Idle((Shown()))
 
   if BN.Swap.On() then
     BN.Swap.Stop()
@@ -1502,10 +1539,44 @@ local function SwapAll()
   else
     BN.Guard.Ask({ "Swap them all?", "Swap them all?" }, function() return BN.Speak("I forget what isn't in your build, the poorest first and many at once, and take what your build wants out of each new choice. That goes on until your build is complete or %s "
       .. "are spent. What's forgotten is gone for good.%s", BN.Tongue(BN.Plural(BN.Swap.Left(), "orb")), UnitLevel("player") < BN.Swap.TOP and BN.Speak("\n\nYou're level %d. Up to level %d every level "
-      .. "brings a new choice for nothing, so most players keep their orbs until then.", UnitLevel("player"), BN.Swap.TOP) or "") .. BN.Swap.Pace() end, function() return BN.Swap.Going(Shown(), BN.Swap.Left()) end, "Swap them all", function()
+      .. "brings a new choice for nothing, so most players keep their orbs until then.", UnitLevel("player"), BN.Swap.TOP) or "") .. BN.Swap.OverWords((Shown())) .. BN.Swap.Pace() end, function() return BN.Swap.Going(Shown(), BN.Swap.Left()) end, "Swap them all", function()
         FollowIt()
         BN.Swap.Start()
       end, "Not now", nil, nil, true, true)
+  end
+end
+
+-- What's too many of one Echo of the build goes for what it still misses. One click and one Yes, and then it goes on by itself until the build has it.
+function SwapOver(group, name)
+  local build = BN.Build()
+  local run = BN.Swap.State()
+  local why = not run and build and BN.Swap.Idle(build, group)
+
+  if run then
+    BN.Swap.Stop()
+  elseif why or not build then
+    BN.Say(why or "Follow a build first.")
+  else
+    local mine, lacks, names = Echoes.Mine(), {}, {}
+
+    for _, wish in ipairs(build.echoes) do
+      local echo = Echoes.Echo(wish.g, build.class)
+
+      if echo and echo.level <= UnitLevel("player") and Echoes.Unlocked(echo) and Echoes.Have(mine, wish) < Echoes.Asked(wish, build.class) and not BN.Swap.Roped(mine, wish, echo) then
+        lacks[#lacks + 1], names[#names + 1] = wish, #names < 4 and Echoes.Color(echo.name, echo.best) or nil
+      end
+    end
+
+    local chance = Grades.Odds(lacks)
+
+    BN.Guard.Ask({ "swapover", BN.Speak("Swap what's too many of %s?", name) }, function()
+      return BN.Speak("Your build still misses: %s. What's too many goes for one orb each, and then every orb more rolls three new cards, until one of those comes. It never goes below the number that your build asks for.",
+        table.concat(names, ", ") .. (#lacks > #names and " " .. BN.Speak("and %d more", #lacks - #names) or "")) .. "\n\n" .. BN.Speak("Which Echoes come is luck, nobody can promise it. Up to %s can go, and if they run out first, you get the best of the last three cards.",
+        BN.Tongue(BN.Plural(BN.Swap.Left(), "orb"))) .. (chance and chance > 0 and " " .. BN.Speak("On average one of those comes after about %s.", BN.Tongue(BN.Plural(math.ceil(1 / chance), "orb"))) or "")
+        .. (UnitLevel("player") < BN.Swap.TOP and "\n\n" .. BN.Speak("You're level %d. Up to level %d every level brings a new choice for nothing.", UnitLevel("player"), BN.Swap.TOP) or "") .. BN.Swap.Pace()
+    end, function() return BN.Swap.Going(build, BN.Swap.Left(), group) end, "Swap them", function()
+      BN.Swap.Start(nil, nil, nil, group)
+    end, "Not now", nil, nil, true, true)
   end
 end
 
@@ -1918,8 +1989,8 @@ local function SwapItems(others)
   for _, one in ipairs(others) do
     seen[one.group] = true
     list[#list + 1] = { id = one.id, spell = one.id, group = one.group, kept = one.kept, quality = one.quality, name = one.name, icon = one.echo and one.echo.icon,
-      text = Echoes.Color(one.name, one.quality) .. (one.count > 1 and " x" .. one.count or "") .. UI.GREY .. "   " .. BN.Tongue(one.kept and "stays" or one.room
-      and "in the way of a better one" or "not on your list") .. "|r" }
+      text = Echoes.Color(one.name, one.quality) .. (one.count > 1 and " x" .. one.count or "") .. UI.GREY .. "   " .. (one.over and not one.kept and BN.Speak("too many, your build asks for %d", one.asked)
+      or BN.Tongue(one.kept and "stays" or one.room and "in the way of a better one" or "not on your list")) .. "|r" }
   end
 
   -- "Keep" works for the Echoes of the build, too, see Guard.lua. Here it can be taken back.
@@ -1955,14 +2026,15 @@ end
 local function DrawSwap(build, others)
   local run, last = BN.Swap.State()
   local own = build == BN.Build()
-  local count = 0
+  local count, over = 0, false
 
   for _, one in ipairs(others) do
     count = count + (one.kept and 0 or one.count)
+    over = over or not one.kept and one.over ~= nil
   end
 
   part.swap.words:SetText(run and format("%s spent, %d for your build, %s left", BN.Plural(run.used, "orb"), #run.got, BN.Plural(BN.Swap.Left(), "orb")) or own and last and last.why
-    or count > 0 and format("%s not in this build, you have %s", BN.Plural(count, "Echo", "Echoes"), Echoes.OrbWords()) or format("Nothing to swap, you have %s", Echoes.OrbWords()))
+    or count > 0 and format(over and "%s can go, you have %s" or "%s not in this build, you have %s", BN.Plural(count, "Echo", "Echoes"), Echoes.OrbWords()) or format("Nothing to swap, you have %s", Echoes.OrbWords()))
   part.swap.all:Words(run and "Stop" or Better(build) and "Upgrade Echoes" or "Swap them all for me")
   -- gold is for the next step: a build that you don't follow has another one first
   part.swap.all:Look(not run and own and not (part.step and part.step[4] ~= "swap") and "main" or run and "quiet" or "plain")

@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, boss timers, a profession walkthrough, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Only what you need is on your screen. Has the first three addons below as modules | 2.1 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, boss timers, a profession walkthrough, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Only what you need is on your screen. Has the first three addons below as modules | 2.2 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -18,7 +18,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 | Name | What it does | Version | Download |
 |---|---|---|---|
 | **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.2 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 2.1 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 2.2 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
 | **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, promotes or demotes many members at once, and finds those who don't come any more | 1.4 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
 | **[Frostveil Finder](#frostveil-finder)** | Retired, because the Frostveil event is over. It found Gifts and Presents, and had timers and groups for the world bosses. It gets no new versions and isn't in the suite any more | 2.3.11 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
 
@@ -48,6 +48,14 @@ Use the download links in these tables, not the green Code button. That one give
 One small bar with a head for each module, and Moophisto on your screen, who turns toward the place where you have to go and says what comes next. Every module opens in a window of its own, and "All modules" shows everything in one, under five headings or as one list. The small tab under each window makes its lists longer, and the corner makes everything bigger. After you log in he offers a short tour, and every module has a walkthrough. Type `/bull`. American made for English players, with nothing lost in translation. If you'd rather read it in French, German or Spanish, pick your language on the first card.
 
 ![The small bar, Moophisto who points to the next place, and Moo's Routes with the contracts of The Storm Peaks and their tallies](docs/bull-routes.png)
+
+### ✨ New in 2.2
+
+- **Call board contracts from start to end:** click a profession contract, and Moophisto leads you from the recipe to the materials, the crafting and back to the board.
+- **Too many of one Echo?** When your build has 12 of 10 and misses something else, its line has "Swap 2". One Yes, and the extras go for orbs until what's missing comes.
+- **Buy materials** in the Tradesman Panel: what's still missing for a recipe or your whole queue, where it's sold and what it costs, from the auction house or a vendor.
+- **What your contracts need is safe** from auto-sell and Moo Delete.
+- **The combat feed** stays where you put it.
 
 ### ✨ New in 2.1
 

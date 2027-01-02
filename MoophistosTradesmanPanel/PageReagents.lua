@@ -90,7 +90,7 @@ function TP.BuildReagents(page)
 
   view.side = side
 
-  for index = 1, 11 do
+  for index = 1, 12 do
     view.kinds[index] = TP.SideRow(side, -4 - (index - 1) * 21, 20, function(self)
       kind, place = self.key, nil
       view.search:SetText("")

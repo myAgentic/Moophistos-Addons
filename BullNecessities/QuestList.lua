@@ -325,6 +325,8 @@ function Quests.Led()
     return "q" .. run.target.item.one.questId
   elseif mode == "lead" then
     return led
+  elseif BN.Path.On() and BN.Path.Job() then
+    return "q" .. BN.Path.Job().quest
   end
 end
 
@@ -703,6 +705,10 @@ function Quests.Lead(row)
 
     return true
   elseif row.kind == "craft" then
+    if BN.Path.Order(row) then
+      return true
+    end
+
     BN.OpenPage(BN.HasPage("crafts") and "crafts" or "panel")
 
     return true

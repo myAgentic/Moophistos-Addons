@@ -501,6 +501,13 @@ function TP.Have(id)
   return GetItemCount(id) or 0, counted[id] or 0
 end
 
+-- has anybody looked into the banks of this character yet?
+function TP.BanksSeen()
+  local person = Under(Under(Store(), "people"), TP.name)
+
+  return (person.bank or person.extended or Store().warband) and true or false
+end
+
 -- Stack by stack, for One bag
 
 local STORE = { extended = 0, warband = 1 }

@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 2.1 Beta
+Bull Necessities by Moophisto 2.2 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -48,6 +48,18 @@ Macro Maker    macros without typing: drag your skills in, say how they go toget
 This is a beta: it's new, it's being actively updated, and some info might be wrong. Ideas or bugs? Message Moophisto on Discord: ibryguy.
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 2.2 BETA
+
+- A click on a profession contract of the call board leads you all the way: trainer or vendor for the recipe, the materials, making it, and
+  back to the board. If the recipe is still too hard, he levels the profession up first. Before, it only opened the professions.
+- Too many of one Echo? When your build has 12 of 10 and misses something else, its line in By the Tomes has "Swap 2": one Yes, and the
+  extras go for orbs until what's missing comes. It never goes below your build's number.
+- "Buy materials" in the Tradesman Panel: what's still missing for a recipe or your whole queue, where it's sold, and what it costs.
+- What your contracts need is safe from auto-sell and Moo Delete, and "Reagents" knows where the call board's materials come from.
+- The combat feed stays where you put it, also when it's larger or smaller than usual.
+- A click on the Torment button of the module bar, and the mouse on a boss's spell in Moo's Bossmods, no longer give an error.
 
 
 NEW IN 2.1 BETA
@@ -1534,6 +1546,10 @@ BY THE TOMES
   whether to use your orbs when you have three or more, after a fight and outside of dungeons. No orb is ever spent without your Yes, and
   Moophisto rolls the dice for each one. What's forgotten is gone for good. The orbs are a number like your ashes, nothing that you'd find
   in your bags.
+- More of an Echo than your build asks for, like 12 of 10, while something else is missing: its line under "Echoes" has "Swap 2". One Yes,
+  and those two go for an orb each, and more orbs roll until something comes that your build still misses. It never goes below the number of
+  your build, the poorest go first, and what's locked or marked with "Keep" stays. Which Echo comes is luck. "Swap them all for me" and
+  the question at level 80 count those, too.
 - "Upgrade Echoes" below the list, and the arrows on its lines: the numbers have the color of the quality in which you have an Echo, "3 + 1"
   is three white ones and a green one. The window has two ways to a better quality. The random draw takes a stack away for one orb, and then
   each orb draws three new Echoes until a better one of it comes, or as many are spent as you've allowed. At level 80 it says how likely

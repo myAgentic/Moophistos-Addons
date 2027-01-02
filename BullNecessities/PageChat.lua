@@ -1776,11 +1776,11 @@ local function Thicken(talk, back)
     twin:SetFading(false)
     twin:SetMaxLines(400)
     twin:EnableMouse(false)
-    twin:SetFrameLevel(back:GetFrameLevel() + 3 - index)
+    twin:SetFrameLevel(back:GetFrameLevel() + 4 - index)        -- above its holder, not beside it
     twins[index] = twin
   end
 
-  talk:SetFrameLevel(back:GetFrameLevel() + 2)
+  talk:SetFrameLevel(back:GetFrameLevel() + 3)
   talk.twins = twins
 
   local add, clear = talk._AddMessage, talk._Clear

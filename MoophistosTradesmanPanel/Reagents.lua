@@ -53,6 +53,44 @@ for _, orb in ipairs(ORBS) do
   OWN[orb[1] + 10] = { "Tormented " .. orb[2], nil, format("Every boss in %s drops one while Torment is on.", orb[3]), format("The Torment version of these raids' gear: %s need it.", orb[4]) }
 end
 
+-- What else the call board's profession contracts need, and no place above has: { item, name, who makes or finds it, where from, places like in Places.lua }. From AzerothCore's database, too.
+local BOARD = {
+  { 2886, "Crag Boar Rib", nil, nil, "27;5;7;100;16;460;637;Crag Boar" },
+  { 2924, "Crocolisk Meat", nil, nil, "11;9;11;41.4;9;639;94;Dreadmaw Crocolisk", "4;9;11;41.4;9;350;263;Dreadmaw Crocolisk", "35;14;15;44;13;558;383;Loch Crocolisk", "40;25;26;6.9;7;173;267;Giant Wetlands Crocolisk" },
+  { 4402, "Small Flame Sac", nil, nil, "40;24;27;9.6;16;645;427;Crimson Whelp~Flamesnorting Whelp~Lost Whelp", "38;34;36;9.6;13;140;617;Adolescent Whelp~Dreaming Whelp", "141;39;40;13.1;12;459;668;Searing Hatchling~Searing Whelp", "17;41;43;12.9;14;828;323;Scalding Whelp" },
+  { 20424, "Sandworm Meat", nil, nil, "261;55;56;39;9;531;177;Dredge Striker" },
+  { 2452, "Swiftthistle", "Herbalism", "It comes along when herbalists pick Mageroyal or Briarthorn." },
+  { 22790, "Ancient Lichen", "Herbalism", "It only grows in dungeons of Outland, like the Slave Pens, the Underbog and the Steamvault." },
+  { 39969, "Fire Seed", "Herbalism", "Herbalists pick it from Firethorn in the Borean Tundra, the same way as Fire Leaf." },
+  { 39151, "Alabaster Pigment", "Inscription", "Mill Peacebloom, Silverleaf or Earthroot." },
+  { 39334, "Dusky Pigment", "Inscription", "Mill Mageroyal, Briarthorn, Swiftthistle, Bruiseweed or Stranglekelp." },
+  { 39338, "Golden Pigment", "Inscription", "Mill Wild Steelbloom, Grave Moss, Kingsblood or Liferoot." },
+  { 39341, "Silvery Pigment", "Inscription", "Mill Golden Sansam, Dreamfoil, Mountain Silversage, Sorrowmoss or Icecap." },
+  { 39342, "Nether Pigment", "Inscription", "Mill herbs from Outland." },
+  { 39343, "Azure Pigment", "Inscription", "Mill herbs from Northrend." },
+  { 2840, "Copper Bar", "Mining", "Smelt Copper Ore." },
+  { 3576, "Tin Bar", "Mining", "Smelt Tin Ore." },
+  { 2841, "Bronze Bar", "Mining", "Smelt a Copper Bar and a Tin Bar together." },
+  { 3860, "Mithril Bar", "Mining", "Smelt Mithril Ore." },
+  { 23445, "Fel Iron Bar", "Mining", "Smelt Fel Iron Ore, two for a bar." },
+  { 23446, "Adamantite Bar", "Mining", "Smelt Adamantite Ore, two for a bar." },
+  { 23077, "Blood Garnet", "Jewelcrafting", "Prospect Fel Iron Ore or Adamantite Ore." },
+  { 38425, "Heavy Borean Leather", "Leatherworking", "Make it from six Borean Leather." },
+  { 22452, "Primal Earth", nil, "Ten Motes of Earth turn into one with a right-click." },
+  { 10938, "Lesser Magic Essence", "Enchanting", "Disenchant green gear with an item level up to 15." },
+  { 10939, "Greater Magic Essence", "Enchanting", "Disenchant green gear with an item level from 16 to 20, or put three Lesser Magic Essences together." },
+  { 10940, "Strange Dust", "Enchanting", "Disenchant green gear with an item level up to 25, best of all armor." },
+  { 11083, "Soul Dust", "Enchanting", "Disenchant green gear with an item level from 26 to 35, best of all armor." },
+  { 11134, "Lesser Mystic Essence", "Enchanting", "Disenchant green gear with an item level from 31 to 35, best of all weapons." },
+  { 11135, "Greater Mystic Essence", "Enchanting", "Disenchant green gear with an item level from 36 to 40, or put three Lesser Mystic Essences together." },
+  { 11137, "Vision Dust", "Enchanting", "Disenchant green gear with an item level from 36 to 45, best of all armor." },
+  { 14344, "Large Brilliant Shard", "Enchanting", "Disenchant blue gear with an item level from 56 to 65." },
+  { 17034, "Maple Seed", nil, "Vendors with reagents sell it." },
+  { 17035, "Stranglethorn Seed", nil, "Vendors with reagents sell it." },
+  { 118, "Minor Healing Potion", "Alchemy", "Alchemists make it from Peacebloom and Silverleaf." },
+}
+local boards = {}                       -- item -> its line above, when it has words
+
 local groups, byId, byName              -- { { key, title, things }, ... }, item -> thing, name in small letters -> thing
 
 local function Load()
@@ -104,6 +142,15 @@ local function Load()
       groups[#groups + 1] = group
     end
   end
+
+  local board = { key = "board", title = "Call board", icon = "INV_Misc_Note_02", things = {} }
+
+  for _, one in ipairs(BOARD) do
+    Add(board, one[1], one[2]).texts = { select(5, unpack(one, 1, table.maxn(one))) }
+    boards[one[1]] = one[4] and one or nil
+  end
+
+  groups[#groups + 1] = board
 end
 
 -- the groups for the page: { { key, title, icon, things = { { id, name }, ... } }, ... }
@@ -224,10 +271,20 @@ end
 
 -- What to say about it: { words = where it comes from, use = what it's for, by = the profession, made = the thing it's made of, note }
 function TP.ReagentWords(id)
-  local own = OWN[tonumber(id) or 0]
+  local number = tonumber(id) or 0
+  local own = OWN[number]
 
   if not own then
-    return nil
+    Load()
+
+    local board = boards[number]
+    local names = {}
+
+    for index, item in ipairs(board and TP.BoardUses(number) or {}) do
+      names[index] = TP.DailyName(item)
+    end
+
+    return board and { words = board[4], by = board[3], use = names[1] and format("For the call board's contracts: %s.", table.concat(names, ", ")) or "For the call board's contracts." } or nil
   end
 
   local raw = not own.made and id < 195030

@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 2.1
+Moophisto's Tradesman Panel 2.2
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -25,6 +25,16 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 2.2
+
+- "Buy materials" on the page Professions, next to "Grab": what's still missing for a recipe or your whole queue, where it's sold and what
+  it costs. It buys it at the auction house or from a vendor, and nothing is paid before you click on the sum.
+- "Reagents" has a group "Call board": where the materials for its contracts come from.
+- What your quests and contracts need, and what that's made of, stays away from auto-sell and Moo Delete.
+- "Put my things away" also takes quest things that lie in your own bank already, unless a quest in your log still asks for them.
+- The player market: typing a name into a new offer finds things again. After a scan with V affixes the list could stay empty.
 
 
 NEW IN 2.1
@@ -510,7 +520,8 @@ Professions    "Read my professions" opens each of them once for a moment, witho
                says whether a recipe still gives skill. The number under "Can make" is what's in your bags, the number in brackets counts your
                bank, your Extra bank and Moo's Piggy Bank, too. A right-click puts a recipe into the queue. The queue shows every
                material: how many you need, have, and what's missing. "Get the materials" takes them out of your banks
-               and shows what the rest costs at the auction house, and only your next click buys it. "More ways" has a lasso, farming, only your
+               and shows what the rest costs at the auction house, and only your next click buys it. "Buy" below the recipes does that for one
+               recipe, and buys from vendors, too. "More ways" has a lasso, farming, only your
                banks and only buying, and a right-click on a material that you can make yourself puts it into the queue.
                "Cooldowns" has what can only be made once a day, for all of your characters,
                and takes ore, herbs and boxes apart. "Artisan" is the guide to Ebonhold's Tormented recipes: pick a profession at the

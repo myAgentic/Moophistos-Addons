@@ -1013,7 +1013,8 @@ function UI.Mouse(row, onClick)
   row:SetScript("OnEnter", function(self)
     local item = self.item
 
-    if item and item.spell then
+    -- the spells of a boss have a whole table there, and a tooltip of their own in item.hover
+    if item and item.spell and type(item.spell) ~= "table" then
       UI.SpellTip(self, item.spell, item.tip, item.yours)
     elseif item and item.hover then
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")

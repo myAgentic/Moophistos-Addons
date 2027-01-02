@@ -79,7 +79,7 @@ function TP.NoTrash(id, link)
     return "you'd miss it"
   elseif (quality or 0) >= LEGEND then
     return "it's legendary or an heirloom"
-  elseif name and Quest(name) then
+  elseif name and (Quest(name) or TP.QuestWants(tonumber(id) or TP.Id(TP.Key(link)), name)) then
     return "a quest of yours wants it"
   end
 end
@@ -87,7 +87,7 @@ end
 local function Stays(one)
   local look = TP.Look(one.bag, one.slot)
 
-  if look.quest or Quest(one.name) then
+  if look.quest or Quest(one.name) or TP.QuestWants(one.id, one.name) then
     return "quest"
   elseif TP.GoodFor(one.link) then
     return "shop"

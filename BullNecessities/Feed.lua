@@ -212,7 +212,6 @@ local function Build()
   window:SetFrameStrata("MEDIUM")
   window:SetWidth(2 * WIDE + 20)
   window:SetHeight(MOST.out * ROW)
-  UI.Place(window, "feed", 250, -20)
   UI.Drag(window, "feed")
   window.back = MooSkin.Fill(UI.Fill(window, 0, 0, 0, 0.55), "ground", 0.6)
   window.head = CreateFrame("Frame", nil, window)
@@ -272,7 +271,16 @@ function Feed.Refresh()
 
   on = true
   example = Feed.moving and GetTime() or nil
-  window:SetScale((BN.opt.feedsize or 100) / 100)
+
+  -- The size comes before the place, because the place is counted in its units. Otherwise it jumps away with every new start, the further the bigger it is.
+  local size = (BN.opt.feedsize or 100) / 100
+
+  if window.size ~= size then
+    window.size = size
+    window:SetScale(size)
+    UI.Place(window, "feed", 250, -20)
+  end
+
   window:EnableMouse(Feed.moving and true or false)
   UI.Show(window.back, Feed.moving)
   UI.Show(window.head, Feed.moving)

@@ -222,6 +222,8 @@ local function Stays(bag, slot, link, key, what, marked, all)
     return "kept"
   elseif TP.InSet(id) and Counts("set") then
     return "set"
+  elseif TP.QuestWants(id, (GetItemInfo(link))) and Counts("quest") then
+    return "quest"
   elseif choice ~= "free" then
     if guard == "protected" and Counts("protected") then
       return "protected"

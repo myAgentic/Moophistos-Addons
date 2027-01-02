@@ -496,9 +496,12 @@ function TP.PeerIdeas(want, words)
         break
       end
 
-      local name, quality = TP.Thing(key)
+      -- the price of an affix ("V44") belongs to no single thing
+      if TP.Id(key) then
+        local name, quality = TP.Thing(key)
 
-      Add(key, name, quality, nil, 0)
+        Add(key, name, quality, nil, 0)
+      end
     end
   end
 

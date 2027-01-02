@@ -287,7 +287,7 @@ local function Hint(row)
   elseif row.medal then
     return "Click: the game's page for it. Right-click: more."
   elseif row.kind == "craft" then
-    return "Click: your professions. Right-click: more."
+    return "Click: Moophisto leads you, from the recipe to the call board. Right-click: more."
   elseif row.boss then
     return nil
   elseif row.one and row.one.category == 3 or row.healer or row.none or row.spot then
@@ -364,7 +364,7 @@ function Bar.Tip(tip, row, color)
     end
 
     if row.tally then
-      tip:AddDoubleLine(BN.Tongue("How often it can still be done"), BN.Speak(SPAN[one.cadence] and row.left == 1 and "once more" or "%d more times", row.left), 0.85, 0.8, 0.88, 1, 1, 1)
+      tip:AddDoubleLine(BN.Tongue("How often it can still be done"), BN.Speak(SPAN[one.cadence] and row.left == 1 and "one time" or "%d times", row.left), 0.85, 0.8, 0.88, 1, 1, 1)
     end
 
     if Quests.Again(one) then
@@ -404,6 +404,10 @@ local function RowMenu(self)
       Add("lead", row.done and row.one and BN.CanBoard() and "Turn it in" or "Lead me there")
     end
 
+    if row.kind == "craft" then
+      Add("crafts", "Your professions")
+    end
+
     Add("log", "Show it in the quest log")
 
     if GetNumPartyMembers() > 0 and not row.one then
@@ -425,6 +429,8 @@ local function RowMenu(self)
   function self.set(name)
     if name == "lead" then
       Quests.Lead(row)
+    elseif name == "crafts" then
+      BN.OpenPage(BN.HasPage("crafts") and "crafts" or "panel")
     elseif name == "log" then
       Quests.InLog(row)
     elseif name == "group" then
@@ -589,7 +595,8 @@ local function Paint(row, one, section, wide)
   MooSkin.Ink(row.count, "ink")
   row.title:SetWidth(right - IN - (broad > 0 and broad + 6 or 0))
   BN.Verbatim(row.title, one.title)
-  MooSkin.Ink(row.title, one.done and "soft" or led and "goldink" or "ink")
+  -- whoever is dead steps back behind those who are still alive
+  MooSkin.Ink(row.title, one.done and (one.boss and "faint" or "soft") or led and "goldink" or "ink")
   y = y - LINE + 1
 
   if one.need and not one.done then

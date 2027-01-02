@@ -5,6 +5,8 @@
 -- anything for the build is rolled again at once. Only when its best card is better than the poorest one that you still have, it's taken, and that one goes for the same orb. During a fight it all goes on, only with
 -- fewer places empty at the same time.
 --
+-- Of an Echo that the build wants only what's over its number goes, the poorest first: 12 of 10, and two can go. By the Tomes has a button for that on the line of each of those. (Moophisto, January 2, 2027)
+--
 -- It begins with your click. With the tick it asks by itself at level 80 when you have orbs. No orb is ever spent without a Yes of yours.
 -- After that it goes as fast as the server answers, and Stop ends it. Whoever has seconds for a No before each Echo has them before each orb, too, and then they go one by one.
 --
@@ -39,6 +41,7 @@ end
 
 -- { build, only = the number of the single Echo that goes, or nil for all of them, used = orbs, got = { names }, total = stacks at the start,
 -- asked = when an Echo was forgotten and no choice has come yet, last = that one, spent = when the last orb went, calm = when the last choice was made, list = what you had then, hunt = while it draws for better ones, see Swap.Hunt, took = the last card,
+-- from = the group of the only Echo that goes, when it's for what's over its number, over = group -> so many of those may still go in this run,
 -- going = the one that was forgotten last, unsure = since when Ebonhold's count of the choices that orbs have paid for doesn't fit }
 local run
 local last                              -- how the last one ended: { used, got, why }
@@ -58,32 +61,106 @@ function Swap.Keep(group, on)
   BN.Changed()
 end
 
--- What you have that isn't in the build, the poorest first: { id = its poorest copy, group, echo, name, quality, best, count, points, kept, room }. room: it is in the build,
--- but only in a better quality, and there's no room for that one as long as this one is there. What's permanent is never in the list.
-function Swap.Others(build)
-  local mine = Echoes.Mine()
-  local wished, list = {}, {}
+-- the wishes of a build by their group. One that stands there twice is false: nobody knows then how many are too many, so all of them stay.
+local function Wished(build)
+  local wished = {}
 
   for _, wish in ipairs(build.echoes) do
-    wished[wish.g] = wish
+    wished[wish.g] = wished[wish.g] == nil and wish or false
   end
+
+  return wished
+end
+
+-- What can go of an Echo that's in the build: { { id, quality, count }, ... }, the poorest first, how many that are together, and whether they are in the way of a better one.
+-- That's what's over the number that the build asks for, and never so many that fewer good ones are left than it wants. Locked stacks count, but they don't go.
+local function Loose(wish, have, build)
+  local echo = Echoes.Echo(wish.g)
+  local list, sum = {}, 0
+
+  if not echo then
+    return list, sum, false
+  end
+
+  local asked, good = Echoes.Asked(wish, build.class), Echoes.Have(Echoes.Mine(), wish)
+  local room = have.count >= echo.stacks and max(0, asked - good) or 0
+  local over = max(0, have.count - asked)
+
+  -- The server's list can be behind for a moment. So a run never forgets more of them than there were too many when it began, and as came after that.
+  if run and run.over then
+    over = min(over, run.over[wish.g] or 0)
+  end
+
+  local left, fine = max(room, over), max(0, good - asked)
+  local ids = {}
+
+  for id in pairs(have.ids) do
+    local quality = Echoes.Quality(id)
+
+    if not stuck[id] and not BN.Lasso.Holds(wish.g, quality) then
+      ids[#ids + 1] = { id = id, quality = quality }
+    end
+  end
+
+  table.sort(ids, function(a, b)
+    if a.quality ~= b.quality then
+      return a.quality < b.quality
+    end
+
+    return a.id < b.id
+  end)
+
+  for _, one in ipairs(ids) do
+    local right = one.quality >= (wish.q or 0)
+
+    one.count = max(0, min(left, Echoes.Free(have, one.id), right and fine or left))
+
+    if one.count > 0 then
+      left, sum, list[#list + 1] = left - one.count, sum + one.count, one
+      fine = right and fine - one.count or fine
+    end
+  end
+
+  return list, sum, room > 0
+end
+
+-- What one that's too many is worth. It's the same as for a card of it, so that it isn't swapped for just another one like it.
+local function Spare(wish, id, build)
+  local quality = Echoes.Quality(id)
+
+  return max(Echoes.Worth(id, build), (quality < (wish.q or 0) and 40 or 30) + quality * 10)
+end
+
+-- What can go, the poorest first: { id = its poorest copy, group, echo, name, quality, best, count, points, kept, room, over, asked }. Most of them aren't in the build. room: it is in the build,
+-- but only in a better quality, and there's no room for that one as long as this one is there. over: it is in the build, and there are so many more than it asks for, which is asked.
+-- What's permanent is never in the list.
+function Swap.Others(build)
+  local mine = Echoes.Mine()
+  local wished, list = Wished(build), {}
 
   for group, one in pairs(mine) do
     local wish, echo = wished[group], Echoes.Echo(group)
-    local room = wish and echo and one.count >= echo.stacks and Echoes.Have(mine, wish) < Echoes.Asked(wish, build.class) or false
-    local id, quality
+    local id, quality, count, room, over
 
-    for number in pairs(not one.locked and (not wish or room) and one.ids or {}) do
+    if wish then
+      local loose, sum, way = Loose(wish, one, build)
+
+      if loose[1] then
+        id, quality, count, room, over = loose[1].id, loose[1].quality, sum, way, not way and sum or nil
+      end
+    end
+
+    for number in pairs(wish == nil and not one.locked and one.ids or {}) do
       local this = Echoes.Quality(number)
 
-      if (not quality or this < quality) and not stuck[number] and not (wish and this >= (wish.q or 0)) and not BN.Lasso.Holds(group, this) then
+      if (not quality or this < quality) and not stuck[number] and not BN.Lasso.Holds(group, this) then
         id, quality = number, this
       end
     end
 
     if id then
-      list[#list + 1] = { id = id, group = group, echo = echo, name = echo and echo.name or GetSpellInfo(id) or "?", quality = quality, best = one.best, count = one.count,
-        points = Echoes.Worth(id, build), kept = Kept()[group] or false, room = room }
+      list[#list + 1] = { id = id, group = group, echo = echo, name = echo and echo.name or GetSpellInfo(id) or "?", quality = quality, best = one.best, count = count or one.count,
+        points = over and Spare(wish, id, build) or Echoes.Worth(id, build), kept = Kept()[group] or false, room = room or false, over = over, asked = over and Echoes.Asked(wish, build.class) or nil }
     end
   end
 
@@ -96,6 +173,30 @@ function Swap.Others(build)
   end)
 
   return list
+end
+
+-- so many of an Echo of the build are too many and can go, or 0. Not when you keep it.
+function Swap.Over(build, group)
+  for _, one in ipairs(build and Swap.Others(build) or {}) do
+    if one.group == group then
+      return not one.kept and one.over or 0
+    end
+  end
+
+  return 0
+end
+
+-- for the questions: which Echoes of the build are among what goes, because there are too many of them. from: only this one.
+function Swap.OverWords(build, from)
+  local names = {}
+
+  for _, one in ipairs(Swap.Others(build)) do
+    if one.over and not one.kept and (not from or one.group == from) then
+      names[#names + 1] = BN.Speak("%s (%d of %d go)", Echoes.Color(one.name, one.quality), one.over, one.over + one.asked)
+    end
+  end
+
+  return names[1] and "\n\n" .. BN.Speak("Your build has more than it asks for of these, and only what's too many goes: %s.", Names(names, 4)) or ""
 end
 
 -- The build wants a better one of this, but what's on the rope has taken all of its places, and that stays. So no orb is spent on it.
@@ -115,22 +216,27 @@ function Swap.Roped(mine, wish, echo)
   return true
 end
 
--- Every single stack that isn't in the build, the poorest first: { { id, name, points }, ... }. What you want to keep isn't among them.
-local function Singles(build)
-  local mine, list, wished = Echoes.Mine(), {}, {}
+-- Every single stack that can go, the poorest first: { { id, name, points, over = its group, when it's one too many of the build }, ... }. What you want to keep isn't among them. from: only those of this Echo.
+local function Singles(build, from)
+  local mine, list, wished = Echoes.Mine(), {}, Wished(build)
 
-  for _, wish in ipairs(build.echoes) do
-    wished[wish.g] = wish
-  end
+  from = from or run and run.from
 
   for _, one in ipairs(not (run and run.only) and Swap.Others(build) or {}) do
     local have, wish = mine[one.group], wished[one.group]
-    -- of an Echo that's in the build only the poorer ones go, and only as many as there have to be good ones
-    local room = wish and Echoes.Asked(wish, build.class) - Echoes.Have(mine, wish)
+    local goes = not one.kept and (not from or one.group == from)
 
-    for id in pairs(not one.kept and have.ids or {}) do
-      if not stuck[id] and not (wish and Echoes.Quality(id) >= (wish.q or 0)) and not BN.Lasso.Holds(one.group, Echoes.Quality(id)) then
-        for _ = 1, room and max(0, min(room, Echoes.Free(have, id))) or Echoes.Free(have, id) do
+    if goes and wish then
+      for _, loose in ipairs((Loose(wish, have, build))) do
+        for _ = 1, loose.count do
+          list[#list + 1] = { id = loose.id, name = one.name, points = one.over and Spare(wish, loose.id, build) or Echoes.Worth(loose.id, build), over = one.over and one.group or nil }
+        end
+      end
+    end
+
+    for id in pairs(goes and wish == nil and have.ids or {}) do
+      if not stuck[id] and not BN.Lasso.Holds(one.group, Echoes.Quality(id)) then
+        for _ = 1, Echoes.Free(have, id) do
           list[#list + 1] = { id = id, name = one.name, points = Echoes.Worth(id, build) }
         end
       end
@@ -148,9 +254,9 @@ local function Singles(build)
   return list
 end
 
--- what goes for so many orbs at most, for the question before it
-function Swap.Going(build, most)
-  local list, all = {}, Singles(build)
+-- what goes for so many orbs at most, for the question before it. from: only what's too many of this Echo.
+function Swap.Going(build, most, from)
+  local list, all = {}, Singles(build, from)
 
   for index = 1, min(most, #all) do
     list[index] = { id = all[index].id, name = all[index].name, quality = Echoes.Quality(all[index].id) }
@@ -189,8 +295,10 @@ local function Prey(hunt)
   end
 end
 
--- the one that goes next
-local function Next(build)
+-- the one that goes next. from: see Singles
+local function Next(build, from)
+  from = from or run and run.from
+
   if run and run.hunt then
     return Prey(run.hunt)
   end
@@ -200,7 +308,7 @@ local function Next(build)
       if one.id == run.only then
         return one
       end
-    elseif not one.kept then
+    elseif not one.kept and (not from or one.group == from) then
       return one
     end
   end
@@ -268,6 +376,9 @@ function Swap.Again(best)
     return false
   elseif run.hunt then
     return run.used < run.hunt.most
+  elseif run.from then
+    -- what's too many of one Echo goes for what's missing, and not for something that would have to go again
+    return true
   end
 
   local one
@@ -298,15 +409,15 @@ function Swap.Empty()
   return Echoes.Orbs() > 0 and format("The last %s stay.", BN.Plural(Echoes.Orbs(), "orb")) or "You have no orbs left."
 end
 
--- why there's nothing to do, or nil
-function Swap.Idle(build)
+-- why there's nothing to do, or nil. from: with what's too many of this Echo
+function Swap.Idle(build, from)
   local can, never = Swap.Missing(build)
 
   if can == 0 and #never > 0 then
     return format("What's still missing can't come yet: %s.", Names(never, 3))
   elseif can == 0 then
     return "Your build is complete."
-  elseif not Next(build) then
+  elseif not Next(build, from) then
     return "There's nothing left to forget."
   elseif Swap.Left() < 1 then
     return Swap.Empty()
@@ -444,6 +555,13 @@ function Swap.Took(card, wanted, goes)
     run.hunt.goes = goes
   end
 
+  -- one more of it has come that nobody needs, so one more may go
+  local group = run and run.over and not wanted and Echoes.Group(card.spellId)
+
+  if group then
+    run.over[group] = (run.over[group] or 0) + 1
+  end
+
   if run and wanted then
     run.got[#run.got + 1] = GetSpellInfo(card.spellId) or "?"
   end
@@ -479,10 +597,11 @@ function Swap.Roll()
 end
 
 -- Begins, or says why not. id: only this one goes, for one orb. most: so many orbs at most. aims: it's over as soon as you have these: { [group] = true, ... }
-function Swap.Start(id, most, aims)
+-- from: only what's too many of this Echo of the build goes.
+function Swap.Start(id, most, aims, from)
   local build = BN.Build()
   local why = not build and "Follow a build first." or BN.Rival("echoes") and BN.RivalWhy()
-    or not id and Swap.Idle(build) or Swap.Left() < 1 and Swap.Empty() or Echoes.Choice() and id and "First make the choice that's on the table."
+    or not id and Swap.Idle(build, from) or Swap.Left() < 1 and Swap.Empty() or Echoes.Choice() and id and "First make the choice that's on the table."
     or BN.Grades.On() and "Something else is still going on with your orbs."
 
   if why or run then
@@ -492,7 +611,14 @@ function Swap.Start(id, most, aims)
 
   -- whoever begins it himself doesn't have to be asked whether he wants it
   declined, last, BN.db.askedSwap = false, nil, true
-  run = { build = build, only = id, used = 0, got = {}, gone = {}, spared = id and 0 or BN.Guard.Spared(build), total = select(2, Echoes.Mine()), calm = 0, most = most, aims = aims }
+
+  local over = {}
+
+  for _, one in ipairs(Swap.Others(build)) do
+    over[one.group] = one.over
+  end
+
+  run = { build = build, only = id, from = from, over = over, used = 0, got = {}, gone = {}, spared = (id or from) and 0 or BN.Guard.Spared(build), total = select(2, Echoes.Mine()), calm = 0, most = most, aims = aims }
   BN.Changed()
 
   return true
@@ -575,6 +701,15 @@ local function Drawn()
   hunt.at = hunt.at + 1
 end
 
+-- over: the group, when it's one too many of an Echo of the build
+local function Went(id, over)
+  run.gone[#run.gone + 1] = { id = id, over = over or nil }
+
+  if over and run.over then
+    run.over[over] = max(0, (run.over[over] or 0) - 1)
+  end
+end
+
 local function Forget(one)
   if not run then
     return
@@ -595,7 +730,7 @@ local function Forget(one)
 
   if ok then
     run.used, run.asked, run.spent = run.used + 1, GetTime(), GetTime()
-    run.gone[#run.gone + 1] = { id = one.id }
+    Went(one.id, one.over and one.group)
   else
     Finish(why)
   end
@@ -639,8 +774,8 @@ local function Send()
   run.owed, run.used, run.spent, run.asked, run.batch = run.owed + #ids, run.used + #ids, GetTime(), GetTime(), #ids
   run.fought = UnitAffectingCombat("player") and true or false
 
-  for _, id in ipairs(ids) do
-    run.gone[#run.gone + 1] = { id = id }
+  for index, id in ipairs(ids) do
+    Went(id, ids.over[index])
   end
 
   BN.Changed()
@@ -649,7 +784,11 @@ end
 -- the server hasn't taken the last ones
 local function Undo()
   for _ = 1, min(run.batch or 1, #run.gone) do
-    table.remove(run.gone)
+    local over = table.remove(run.gone).over
+
+    if over and run.over then
+      run.over[over] = (run.over[over] or 0) + 1
+    end
   end
 end
 
@@ -677,6 +816,25 @@ function Swap.Fill()
     end
   end
 
+  -- and the number that the build asks for can have changed
+  local loose, mine, wished = {}, Echoes.Mine(), Wished(run.build)
+
+  for index = 1, #run.spare do
+    local group = run.spare[index] and run.spare[index].over
+
+    if group then
+      loose[group] = loose[group] or wished[group] and mine[group] and select(2, Loose(wished[group], mine[group], run.build)) or 0
+      loose[group] = loose[group] - 1
+      run.spare[index].out = loose[group] < 0
+    end
+  end
+
+  for index = #run.spare, 1, -1 do
+    if run.spare[index].out then
+      table.remove(run.spare, index)
+    end
+  end
+
   local most, coming = fight and FEW or MANY, run.owed + Queued()
   local count = min(most - coming, #run.spare, run.room - coming, Swap.Left() - Queued(), run.most and run.most - run.used - Queued() or most)
 
@@ -689,11 +847,16 @@ function Swap.Fill()
   local lists, times = {}, {}
 
   for _ = 1, count do
-    local id = table.remove(run.spare, 1).id
+    local one = table.remove(run.spare, 1)
+    local id = one.id
 
     times[id] = (times[id] or 0) + 1
-    lists[times[id]] = lists[times[id]] or {}
-    table.insert(lists[times[id]], id)
+    lists[times[id]] = lists[times[id]] or { over = {} }
+
+    local ids = lists[times[id]]
+
+    ids[#ids + 1] = id
+    ids.over[#ids] = one.over
   end
 
   run.queue = run.queue or {}
@@ -823,7 +986,7 @@ local function Work()
   end
 
   BN.Soon({ key = "swap", text = format("Forgetting %s", Echoes.Color(one.name, one.quality)), why = run.hunt and BN.Speak(run.hunt.rope and "for the lasso, %d of %d orbs" or "to draw a better one, %d of %d orbs", run.used + 1, run.hunt.most) or
-    format(one.room and "makes room for a better one, %s left" or "not in your build, %s left", BN.Plural(Swap.Left(), "orb")), spell = one.id, seconds = QUICK, can = Quiet, run = function() Forget(one) end,
+    format(one.room and "makes room for a better one, %s left" or one.over and "more than your build asks for, %s left" or "not in your build, %s left", BN.Plural(Swap.Left(), "orb")), spell = one.id, seconds = QUICK, can = Quiet, run = function() Forget(one) end,
     stop = function() Swap.Stop() end })
 end
 
@@ -853,6 +1016,17 @@ local function Count(build)
   end
 
   return count
+end
+
+-- is one of them an Echo of the build, only too many of it?
+local function Over(build)
+  for _, one in ipairs(Swap.Others(build)) do
+    if one.over and not one.kept then
+      return true
+    end
+  end
+
+  return false
 end
 
 local function Yes()
@@ -886,7 +1060,7 @@ local function Offer()
 
   if agreed and BN.opt.strip then
     if not BN.HasSoon("swap") then
-      BN.Soon({ key = "swap", click = true, lazy = PATIENT, text = format("Swap %s?", BN.Plural(Count(build), "Echo", "Echoes")), why = format("not in your build, for up to %s",
+      BN.Soon({ key = "swap", click = true, lazy = PATIENT, text = format("Swap %s?", BN.Plural(Count(build), "Echo", "Echoes")), why = format(Over(build) and "too many or not in your build, for up to %s" or "not in your build, for up to %s",
         BN.Plural(Swap.Left(), "orb")), more = BN.Guard.Before(Swap.Going(build, Swap.Left()), true), run = Yes, stop = No })
     end
 
@@ -896,9 +1070,10 @@ local function Offer()
   end
 
   asking, BN.db.askedSwap = true, true
-  BN.Guard.Ask({ "orbs", "Use your Orbs of Lost Memories?", offer = true }, function() return BN.Speak("You have %s, and %s not in your build %s: %s.\n\nI can forget them, as many at once as your build has room for, and take what it wants out of "
+  BN.Guard.Ask({ "orbs", "Use your Orbs of Lost Memories?", offer = true }, function() return BN.Speak(Over(build) and "You have %s, and %s too many or not in your build %s: %s.\n\nI can forget them, as many at once as your build has room for, and take what it wants out of "
+    .. "three new ones for each. Every new choice costs one orb, so that's up to %d. What's forgotten is gone for good.\n\nNo orb is spent without your Yes." or "You have %s, and %s not in your build %s: %s.\n\nI can forget them, as many at once as your build has room for, and take what it wants out of "
     .. "three new ones for each. Every new choice costs one orb, so that's up to %d. What's forgotten is gone for good.\n\nNo orb is spent without your Yes.", BN.Tongue(BN.Plural(Swap.Left(), "orb")),
-    BN.Tongue(BN.Plural(Count(build), "Echo that's", "Echoes that are")), build.name, BN.Tongue(Names(names, 6)), Swap.Left()) .. Swap.Pace() end, function() return Swap.Going(build, Swap.Left()) end, "Yes, use my orbs", Yes, "Not now", nil, No, true, true)
+    BN.Tongue(Over(build) and BN.Plural(Count(build), "Echo", "Echoes") or BN.Plural(Count(build), "Echo that's", "Echoes that are")), build.name, BN.Tongue(Names(names, 6)), Swap.Left()) .. Swap.OverWords(build) .. Swap.Pace() end, function() return Swap.Going(build, Swap.Left()) end, "Yes, use my orbs", Yes, "Not now", nil, No, true, true)
 end
 
 -- What the pointer says meanwhile

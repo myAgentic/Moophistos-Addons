@@ -220,12 +220,13 @@ local function Ladder(parent)
   local top = CreateFrame("Frame", nil, tab)
 
   top:SetAllPoints()
-  tab.back = CreateFrame("Frame", nil, tab)
-  tab.back:SetPoint("BOTTOMLEFT", 1, 1)
-  tab.back:SetPoint("BOTTOMRIGHT", -1, 1)
-  tab.back:SetHeight(12)
-  MooSkin.Fill(UI.Soft(tab.back, nil, 4), "ground", 0.85)
-  top:SetFrameLevel(tab.back:GetFrameLevel() + 1)
+  -- tab.back is the button's own one
+  tab.plate = CreateFrame("Frame", nil, tab)
+  tab.plate:SetPoint("BOTTOMLEFT", 1, 1)
+  tab.plate:SetPoint("BOTTOMRIGHT", -1, 1)
+  tab.plate:SetHeight(12)
+  MooSkin.Fill(UI.Soft(tab.plate, nil, 4), "ground", 0.85)
+  top:SetFrameLevel(tab.plate:GetFrameLevel() + 1)
   tab.count = UI.Line(top, "GameFontHighlightSmall", 0, 0, SIZE, "CENTER")
   tab.count:ClearAllPoints()
   tab.count:SetPoint("BOTTOM", 0, 1)
@@ -236,7 +237,7 @@ local function Ladder(parent)
     local short = BN.Torment.Short()
 
     self:Look(MooLadder.IsOpen(self) and "tabon" or "quiet")
-    UI.Show(self.back, look == "moo")
+    UI.Show(self.plate, look == "moo")
     -- the small one only has room for the number
     self.count:SetText(look ~= "text" and (waits and UI.EMBER or UI.GOLD) .. (look == "plain" and gsub(short, "^T(%d)", "%1") or short) .. "|r" or "")
 
