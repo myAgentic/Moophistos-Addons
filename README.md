@@ -606,8 +606,8 @@ It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those ar
 
 ![Get addons in EbonForge: categories, downloads, comments and reactions](docs/ebonforge-get.png)
 
-- **Get addons:** 49 addons for the Fresh server, each one straight from its author's GitHub page. 23 were made or updated for it, and 26 are older ones that don't use anything that has changed. For anything else, paste the link of its GitHub page.
-- **Only on Discord:** 40 more have no GitHub page, only a zip in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
+- **Get addons:** 74 addons, each one straight from its author's GitHub page. Many are older than the Fresh server, and a note at each of those says so and whether it should still work. For anything else, paste the link of its GitHub page.
+- **Only on Discord:** 72 more have no GitHub page, only a file in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
 - **Suites and standalones:** Bull Necessities by Moophisto brings Frostveil Finder, Moophisto's Tradesman Panel and MooRanks as modules. Install it, and the standalones that you have go by themselves, with your settings kept.
 - **See what others use:** downloads, comments and reactions of each addon, and sorting by them. For Moophisto's addons also how many players are online. The comments and reactions are counted by hand, so they're from the day that the page names.
 - **👍 👎 🐞 Feedback:** a thumb or a short bug form becomes a ready message that tags whoever made the addon's post. EbonForge copies it and opens the post, and you paste it there. EbonForge itself never writes on Discord.
