@@ -172,16 +172,6 @@
    "downloads": 82
   },
   {
-   "id": "betterebon",
-   "name": "BetterEbon",
-   "by": "b0ykoe",
-   "about": "Takes and turns in Call Board contracts for you, drops many quests at once, adds up the materials for your quests, and has a better skill tree search.",
-   "cat": "Quests, travel and groups",
-   "repo": "b0ykoe/BetterEbon",
-   "folder": "BetterEbon",
-   "downloads": 7
-  },
-  {
    "id": "ebonkit",
    "name": "Ebonkit",
    "by": "Imevul",
@@ -193,15 +183,6 @@
    "comments": 4,
    "tag": "184581990916423680",
    "downloads": 34
-  },
-  {
-   "id": "portalhud",
-   "name": "PortalHUD",
-   "by": "Williamewe",
-   "about": "A radar for Demonic Portals: the nearest open ones, how far they are, and when closed ones open again.",
-   "cat": "Quests, travel and groups",
-   "repo": "Williamewe/PortalHUD-Ebonhold",
-   "folder": "PortalHUD"
   },
   {
    "id": "demonic-portal-atlas",
@@ -239,34 +220,6 @@
    "post": "1586889368776347813",
    "tag": "312620338863276043",
    "comments": 2
-  },
-  {
-   "id": "eboncards",
-   "name": "EbonCards",
-   "by": "Williamewe",
-   "about": "For the loot cards: rates each card for your character, marks the best one, and can go through all waiting choices for you.",
-   "cat": "Bags, loot and mail",
-   "repo": "Williamewe/EbonCards",
-   "folder": "EbonCards"
-  },
-  {
-   "id": "ebonskill",
-   "name": "EbonSkill",
-   "by": "Williamewe",
-   "about": "Puts many ranks into an endless node of the skill tree at once. Nothing is spent until you click Apply Changes yourself.",
-   "cat": "Builds and automation",
-   "repo": "Williamewe/EbonSkill",
-   "folder": "EbonSkill"
-  },
-  {
-   "id": "ebonru",
-   "name": "EbonRU",
-   "by": "Locative and Seesky",
-   "about": "Ebonhold in Russian: spells, talents, glyphs, buffs, items and quests.",
-   "cat": "Interface",
-   "repo": "Seesky94/EbonRU",
-   "folder": "EbonRU",
-   "note": "A big download, 38 MB."
   },
   {
    "id": "ebonclearance",
@@ -324,26 +277,6 @@
    "reactions": 6,
    "tag": "108751888194732032",
    "poster": "goalie",
-   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
-  },
-  {
-   "id": "echometer",
-   "name": "EchoMeter",
-   "by": "myi1",
-   "about": "A damage meter that adds the damage of procs to the Echo that they come from.",
-   "cat": "Echoes, tomes and affixes",
-   "repo": "myi1/EchoMeter",
-   "folder": "EchoMeter",
-   "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then. It doesn't know the Echoes that are new since then."
-  },
-  {
-   "id": "playerscope",
-   "name": "PlayerScope",
-   "by": "Noturpalguy",
-   "about": "Remembers the gear, talents and Echoes of the players that you've been in a group with, to look at later.",
-   "cat": "Interface",
-   "repo": "kwilliams312/PlayerScope",
-   "folder": "PlayerScope",
    "note": "Made before the Fresh server. Its code doesn't use anything that has changed since then."
   },
   {
