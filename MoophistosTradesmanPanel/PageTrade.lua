@@ -414,8 +414,8 @@ function Post(sure)
   local deposit = TP.DepositFor(TP.Vendor(item.link), hours, stack)
 
   -- a size of your own counts from now on, unless it's the one that it has anyway
-  TP.realm.stacks[TP.Id(key)] = nil
-  TP.realm.stacks[TP.Id(key)] = stack ~= TP.SizeOf(item) and stack ~= item.count and stack or nil
+  TP.lists.stacks[TP.Id(key)] = nil
+  TP.lists.stacks[TP.Id(key)] = stack ~= TP.SizeOf(item) and stack ~= item.count and stack or nil
   TP.Post({ key = key, stack = stack, stacks = stacks, unit = unit, hours = hours }, function(up, why)
     if up > 0 then
       TP.Tell(format("%s: %s up for %s each, the deposit was %s.%s", item.link, TP.Plural(up, "auction"), TP.Money(unit * stack),
@@ -479,18 +479,18 @@ local function Brings(item)
     local price = TP.Fair(item.key)
 
     -- orange: there's a question before that one goes
-    return price and (item.mark.ask and UI.ORANGE or UI.GREEN) .. TP.Coins(TP.Net(price) * item.mark.count) .. "|r" or (item.mark.ask and UI.ORANGE or UI.GREY) .. "?|r"
+    return price and (item.mark.ask and UI.ORANGE or "") .. TP.Coins(TP.Net(price) * item.mark.count) .. (item.mark.ask and "|r" or "") or (item.mark.ask and UI.ORANGE or UI.GREY) .. "-|r"
   elseif item.learner or item.kept == "wish" or item.kept == "build" then
     return LEARN
   elseif item.kept then
     return UI.GREY .. "Kept|r"
   elseif not item.where and TP.Affix(item.key) then
-    return UI.GOLD .. "V, your price|r"
+    return "V, your price"
   elseif not item.where then
-    return UI.GREY .. "?|r"
+    return UI.GREY .. "-|r"
   end
 
-  return (item.where == "auction" and UI.GREEN or UI.ORANGE .. "Vendor ") .. TP.Coins(item.worth) .. "|r"
+  return item.where == "auction" and TP.Coins(item.worth) or UI.ORANGE .. "Vendor " .. TP.Coins(item.worth) .. "|r"
 end
 
 local Keep                              -- the right-click, see below
@@ -654,6 +654,45 @@ local function SetCheap(limit)
     end, "Back")
 end
 
+-- the list is longer while what goes to the vendor is folded
+local LINES, FEWER = 11, 8
+
+-- what's set there, in a few words
+local function VendorWords()
+  local list = {}
+
+  if TP.opt.grey then
+    list[1] = "gray"
+  end
+
+  if (TP.opt.cheap or 0) > 0 then
+    list[#list + 1] = format("under %dg", TP.opt.cheap)
+  end
+
+  return (list[1] and table.concat(list, ", ") or "nothing by itself") .. (list[1] and not TP.opt.raw and ", not raw materials" or "")
+end
+
+-- opens what goes to the vendor, or folds it
+function TP.FoldVendor(on)
+  if not sell.fold or sell.unfolded == (on and true or false) then
+    return
+  end
+
+  sell.unfolded = on and true or false
+  sell.list.base = on and FEWER or LINES
+  sell.list:More(0)
+  sell.fold:ClearAllPoints()
+  sell.fold:SetPoint("TOPLEFT", 4, -25 - sell.list.base * 20)
+  sell.fold.sign:SetTexture("Interface\\AddOns\\MoophistosTradesmanPanel\\" .. (on and "Down" or "Chevron"))
+
+  for _, one in ipairs(sell.lines) do
+    UI.Show(one, on)
+  end
+
+  TP.Relaid("sell")
+  TP.Changed()
+end
+
 local function BuildSell(page)
   -- left: what's in the bags, what it brings, and what goes up for sale in one go
   local box = UI.Box(page, 0, 0, 292, 314)
@@ -676,7 +715,7 @@ local function BuildSell(page)
   end)
   sell.title = UI.Label(box, "GameFontNormalSmall", 26, -8, 140)
   UI.Label(box, "GameFontNormalSmall", 142, -8, 130, "RIGHT"):SetText("Brings, after the fee")
-  sell.list = UI.List(box, 1, -24, 290, 9, 20, { { 44, 134, nil, "GameFontHighlight" }, { 180, 90, "RIGHT", "GameFontHighlight" } },
+  sell.list = UI.List(box, 1, -24, 290, LINES, 20, { { 44, 134, nil, "GameFontHighlight" }, { 180, 90, "RIGHT", "GameFontHighlight" } },
     function(row, item)
       local name = string.gsub(TP.ListName(item.key, item.name, item.quality), "Tome of Echo: ", "Tome: ")
 
@@ -695,7 +734,21 @@ local function BuildSell(page)
         Choose(item.key)
       end
     end)
-  -- what isn't worth an auction
+  -- what isn't worth an auction, folded at first
+  sell.fold = CreateFrame("Button", nil, box)
+  sell.fold:SetPoint("TOPLEFT", 4, -25 - LINES * 20)
+  sell.fold:SetWidth(284)
+  sell.fold:SetHeight(20)
+  UI.Row(sell.fold, "HIGHLIGHT", 20, "veil")
+  sell.fold.sign = UI.Art(sell.fold, "Chevron", 6, -5, 10, 10, "ARTWORK", "soft")
+  sell.fold.name = UI.Label(sell.fold, "GameFontHighlightSmall", 22, -4, 78)
+  sell.fold.name:SetText("To the vendor")
+  sell.fold.words = MooSkin.Ink(UI.Label(sell.fold, "GameFontHighlightSmall", 92, -4, 188), "soft")
+  sell.fold.words:SetHeight(13)
+  sell.fold:SetScript("OnClick", function() TP.FoldVendor(not sell.unfolded) end)
+  UI.Tip(sell.fold, "What goes to the vendor", function()
+    return format("Right now: %s. An auction has to bring at least %d%% more than a vendor pays, or the thing stays in your bags.\n\nA click shows the switches.", VendorWords(), TP.opt.least)
+  end)
   sell.under = UI.Label(box, "GameFontHighlightSmall", 10, -212, 84)
   sell.under:SetText("Vendor it under")
   sell.cheap = UI.Choice(box, 95, -207, { { 0, "Off", 30 }, { 1, "1g", 26 }, { 5, "5g", 26 }, { 10, "10g", 30 }, { 25, "25g", 30 }, { 50, "50g", 30 } }, function() return TP.opt.cheap or 0 end, SetCheap)
@@ -714,8 +767,9 @@ local function BuildSell(page)
   end)
   UI.Tip(sell.raw, "Raw materials, too", "Cloth, ore, herbs, leather, meat, dust, uncut gems and the like. Without this they stay in your bags, because contracts and most buyers want what's made of them: bolts, bars, kits, "
     .. "potions. You can still tick a single one.")
-  UI.Label(box, "GameFontHighlightSmall", 10, -253, 50):SetText("At least")
-  UI.Label(box, "GameFontHighlightSmall", 94, -253, 190):SetText("% more than a vendor pays, or it stays")
+  sell.lines = { sell.under, sell.raw, UI.Label(box, "GameFontHighlightSmall", 10, -253, 50), UI.Label(box, "GameFontHighlightSmall", 94, -253, 190) }
+  sell.lines[3]:SetText("At least")
+  sell.lines[4]:SetText("% more than a vendor pays, or it stays")
   sell.all = UI.Push(box, "", 8, -270, 276, SellTicked)
   UI.Tip(sell.all, "Sell everything that has a tick", function()
     local list, sum, deposit, unknown = TP.TickedSales(sell.items)
@@ -723,6 +777,10 @@ local function BuildSell(page)
 
     if TP.PostingAll() and TP.PostingAll().wait then
       return "The game wants a click from you for each auction. Don't click for a while, and it stops by itself."
+    end
+
+    if #list == 0 then
+      return "Nothing has a tick yet. Tick what you want to sell in the list, or the box at the top for all of it."
     end
 
     return format("One thing after the other: I look up its price, go just below the cheapest one, and put all of it up for %s. What turns out to bring too little stays in your bags.\n\n%s together, %s after "
@@ -804,7 +862,7 @@ local function BuildSell(page)
   sell.head = {}
 
   for index, one in ipairs({ { "", 10, 160 }, { "Pieces", 116, 50, "RIGHT" }, { "All of it", 172, 84, "RIGHT" }, { "Seller", 268, 90 } }) do
-    sell.head[index] = UI.Label(more, "GameFontNormalSmall", one[2], -7, one[3], one[4])
+    sell.head[index] = UI.Head(more, one[2], -7, one[3], one[4])
     sell.head[index]:SetText(one[1])
   end
 
@@ -815,7 +873,7 @@ local function BuildSell(page)
       row.text[1]:SetText(TP.Exact(one.unit))
       row.text[2]:SetText(one.same > 1 and format("%d x %d", one.same, one.count) or one.count)
       row.text[3]:SetText(TP.Money(one.buyout))
-      row.text[4]:SetText(one.mine and "|cff60e070You|r" or one.owner or UI.GREY .. "?|r")
+      row.text[4]:SetText(one.mine and "You" or one.owner or UI.GREY .. "-|r")
     end, function(one)
       sell.unit, sell.typed = one.mine and floor(one.unit) or max(1, floor(one.unit) - 1), true
       sell.price:Set(sell.unit)
@@ -839,6 +897,15 @@ local function BuildSell(page)
       TP.Turn()
     end
   end)
+  sell.lines[#sell.lines + 1] = sell.least
+
+  for _, button in ipairs(sell.cheap.buttons) do
+    sell.lines[#sell.lines + 1] = button
+  end
+
+  for _, one in ipairs(sell.lines) do
+    one:Hide()
+  end
 end
 
 -- auctions with the same price, size and seller in one line
@@ -879,10 +946,11 @@ local function RefreshTicks()
   sell.full = full or #list == 0 and TP.opt.sellall
   UI.Show(sell.every, #sell.items > 0)
   UI.Show(sell.every.tick, sell.full)
-  sell.all:SetText(run and (run.stop and "Stopping..." or run.wait and format("Post the next one, %d of %d", min(run.at, run.all), run.all) or format("Stop, %d of %d", min(run.at, run.all), run.all)) or #list == 0 and "Tick what you want to sell" or not there and (TP.Owns("auction")
+  sell.all:SetText(run and (run.stop and "Stopping..." or run.wait and format("Post the next one, %d of %d", min(run.at, run.all), run.all) or format("Stop, %d of %d", min(run.at, run.all), run.all)) or #list == 0 and "Sell what's ticked" or not there and (TP.Owns("auction")
     and "Open the auction house" or format("%s, at any auctioneer", TP.Plural(#list, "thing"))) or format("Sell %s for %s%s", TP.Plural(#list, "thing"), TP.Coins(sum), unknown > 0 and " or more" or ""))
   UI.Enable(sell.all, run and not run.stop or not run and #list > 0 and (there or TP.Owns("auction")) and not TP.Posting())
   UI.Look(sell.all, (run and not run.wait or #list == 0) and "quiet" or "main")
+  sell.fold.words:SetText(sell.unfolded and "" or VendorWords())
 
   return #list
 end
@@ -898,7 +966,7 @@ local function RefreshSell()
 
   local run = TP.PostingAll()
 
-  sell.title:SetText(run and run.name and UI.GOLD .. run.name .. "|r" or sell.checking and format("Looking up %s", TP.Plural(sell.checking, "price")) or "In your bags")
+  sell.title:SetText(run and run.name or sell.checking and format("Looking up %s", TP.Plural(sell.checking, "price")) or "In your bags")
 
   local item, busy = Find(sell.key), TP.Posting() or run ~= nil
   local ticked = RefreshTicks()
@@ -951,14 +1019,14 @@ local function RefreshSell()
   local top = TP.Affix(item.key)
 
   sell.verdict:SetText(item.kept == "wish" and "On your wishlist: |cff4fa3fflearn it!|r" or item.kept == "build" and "Your build needs it: |cff4fa3fflearn it!|r" or item.kept and "You want to keep this" or learner
-    and "Better |cff4fa3fflearn it|r" or not where and top and UI.GOLD .. "Nobody else sells this V|r" or where == "auction" and "Better at the " .. UI.GREEN .. "auction house|r"
+    and "Better |cff4fa3fflearn it|r" or not where and top and "Nobody else sells this V" or where == "auction" and "Better at the " .. UI.GREEN .. "auction house|r"
     or where == "vendor" and "Better at a " .. UI.ORANGE .. "vendor|r" or "")
   sell.reasonWhere:SetText(item.kept == "wish" and "One of your builds needs this tome." or item.kept == "build" and format("You don't know %s yet. The anvil takes it out%s and destroys the item.", TP.AffixName(top),
     top.out and format(" for %s", TP.Coins(top.out)) or "") or item.kept and KEPT[item.kept] or not where and top
     and "It can be worth a lot. Type your own price below." or (learner and format("%s this tome yet, and it brings next to nothing.", learner == TP.name and "You don't know"
     or learner .. " doesn't know") or why) .. (kind == "soon" and format(" %sSell it soon: once %s opens, %s drops it %s.|r", UI.ORANGE, drop.place,
     drop.boss, TP.Often(drop)) or item.low and UI.GREY .. " Its affix isn't a V, so it doesn't count.|r"
-    or top and format(" %s%s|r", UI.GOLD, sell.basis == top.key and top.name .. " makes the price." or "At this item level the thing itself is "
+    or top and format(" %s", sell.basis == top.key and top.name .. " makes the price." or "At this item level the thing itself is "
     .. "worth more than its " .. top.name .. ".") or ""))
   sell.hint:SetText(Reason())
   sell.real:SetText(TP.Really(item.key) and UI.GREEN .. "Sold: " .. TP.ReallyWords(item.key) .. "|r" or "")
@@ -984,7 +1052,7 @@ local function RefreshSell()
 
   local sale = what == "vendor" or not what and where == "vendor"
 
-  sell.sums[2][1]:SetText(format("%sThe house's %d%%|r", UI.GREY, TP.Cut() * 100 + 0.5))
+  sell.sums[2][1]:SetText(format("%sFee, %d%%|r", UI.GREY, TP.Cut() * 100 + 0.5))
   sell.sums[3][1]:SetText(UI.GREY .. (TP.realm.deposit and "Deposit" or "Deposit, about") .. "|r")
   sell.sums[1][2]:SetText(unit and TP.Exact(price) or "-")
   sell.sums[2][2]:SetText(unit and "-" .. TP.Exact(price - net) or "-")

@@ -126,7 +126,7 @@ local function Chance(value)
   return number, number
 end
 
--- a raid of a later stage of the realm isn't open yet: which stage it needs, and which one it is now
+-- a raid of a later release isn't open yet: which release it needs, and which one it is now
 function Farm.Locked(drop)
   local now = drop.raid and drop.release and tonumber((BN.Call(BN.Part("RaidFinder", "GetRelease"))))
 
@@ -897,7 +897,7 @@ function Farm.Show()
   local here = inside and BN.InDungeon()
 
   if late then
-    view.line, view.note = BN.Speak("%s isn't open yet", place.place), format("It comes with stage %d, the realm is at %d", late, now)
+    view.line, view.note = BN.Speak("%s isn't open yet", place.place), format("It comes with release %d, the realm is at %d", late, now)
     view.target = nil
     view.button = { "Other places", function() BN.OpenPage("farm", thing.id) end, "Shows who else has it." }
 
@@ -992,6 +992,11 @@ end
 -- how big all windows should be that nobody has given a size of their own, in percent
 function door.WindowSize()
   return BN.opt and tonumber(BN.opt.winsize) or 100
+end
+
+-- and their words
+function door.TextSize()
+  return BN.opt and tonumber(BN.opt.textsize) or 100
 end
 
 -- the gear lock, for the bag of Moophisto's Tradesman Panel: is it on, and is that something to wear? Then a right-click on it only asks.

@@ -154,7 +154,7 @@ local function Pick(one)
 end
 
 local function Build()
-  local frame = UI.Popup("TradesmanPanelFindInfo", 470, 316, "Find it yourself", "DIALOG", true)
+  local frame = UI.Popup("TradesmanPanelFindInfo", 470, 316, "Find it yourself", "DIALOG", true, true)
 
   info.frame = frame
   UI.Drag(frame, "findinfo")
@@ -168,7 +168,7 @@ local function Build()
   local box = UI.Box(frame, 16, -86, 438, 128)
 
   for _, head in ipairs({ { "Who has it", 8, 150 }, { "Where", 166, 120 }, { "Chance", 286, 48, "RIGHT" }, { "That's", 344, 86 } }) do
-    UI.Label(box, "GameFontNormalSmall", head[2], -6, head[3], head[4]):SetText(head[1])
+    UI.Head(box, head[2], -6, head[3], head[4]):SetText(head[1])
   end
 
   info.list = UI.List(box, 1, -22, 436, 5, 21, { { 7, 152 }, { 165, 120 }, { 285, 48, "RIGHT" }, { 343, 82 } }, function(row, one)
@@ -286,7 +286,7 @@ local function Row(index)
   row.line = UI.Label(row, "GameFontHighlightSmall", 36, -18, 196)
   row.line:SetHeight(12)
   row.off = CreateFrame("Button", nil, row, "UIPanelCloseButton")
-  row.off:SetPoint("TOPRIGHT", 4, 4)
+  row.off:SetPoint("TOPRIGHT", 2, -6)
   row.off:SetWidth(22)
   row.off:SetHeight(22)
   row.off:SetScript("OnClick", function(self)
@@ -314,7 +314,7 @@ local function Row(index)
 end
 
 local function BuildView()
-  local frame = CreateFrame("Frame", "TradesmanPanelFind", UIParent)
+  local frame = MooSkin.Night(CreateFrame("Frame", "TradesmanPanelFind", UIParent))
 
   view.frame, view.rows = frame, {}
   frame:SetWidth(WIDTH)
@@ -324,13 +324,11 @@ local function BuildView()
   UI.Sizable(frame, "find")
   UI.Place(frame, "find", -552, 40)
 
-  local back = frame:CreateTexture(nil, "BACKGROUND")
-
-  back:SetTexture(0.075, 0.06, 0.09, 0.86)
-  back:SetAllPoints()
-  UI.Edge(frame, 0.7)
+  UI.Ground(frame)
   UI.Label(frame, "GameFontNormalSmall", 9, -6, 200):SetText("What you look for")
-  UI.Fold(frame, WIDTH, 24, -2, -1)
+  UI.Fold(frame, WIDTH, 24, -3, -3)
+  frame.fold:SetWidth(18)
+  frame.fold:SetHeight(18)
 end
 
 local function RefreshView()

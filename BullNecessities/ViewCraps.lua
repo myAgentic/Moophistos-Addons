@@ -9,7 +9,7 @@ local abs, floor, max, min, pi, random, sin = math.abs, math.floor, math.max, ma
 local format = string.format
 
 local SIDE, STAGE = 172, 190            -- his place at the left: how wide, and how high
-local LEFT, WIDE, GAP = 178, 554, 2     -- the table: where it begins, how wide it is, and the room between two fields
+local LEFT, WIDE, GAP = 182, 546, 2     -- the table: where it begins, how wide it is, and the room between two fields
 local LANE = 84                         -- where the dice roll
 local MID, SEAT, GROW = 76, -106, 1.08  -- the middle of his pictures, and how big he is
 local BONE = 42                         -- a die
@@ -18,7 +18,7 @@ local HAND, HIGH = -26, 58              -- where they leave his hand, from the l
 local SHAKE, BLOW, BACK, SWING = 0.95, 1.4, 1.62, 1.72     -- seconds until he has shaken them, has blown on them, is at the end of his swing, and lets them go
 local AFTER, OUT, LIE = 2, 2.3, 3.1     -- until he stands up again, until the dice are at the wall, and until they lie still
 local MOOD = 2.6                        -- seconds that he's glad or sad
-local COLORS = { felt = { 0.09, 0.27, 0.18 }, line = { 0.07, 0.34, 0.2 }, dont = { 0.28, 0.1, 0.12 }, once = { 0.11, 0.2, 0.27 }, wood = { 0.3, 0.16, 0.08 }, lane = { 0.07, 0.23, 0.15 } }
+local COLORS = UI.FELT
 local SHOWN, ROW = 18, 9                -- so many of the last throws, and how many of them in a row
 
 -- what's written on a field, what it pays, and what one should know about it
@@ -261,19 +261,20 @@ local function Cell(field, x, y, wide, high, color)
   cell:SetPoint("TOPLEFT", LEFT + x, y)
   cell:SetWidth(wide)
   cell:SetHeight(high)
-  cell.color = COLORS[color or "felt"]
+  cell.color = COLORS[color or "cell"]
   cell.back = UI.Fill(cell, cell.color[1], cell.color[2], cell.color[3], 1)
-  cell.edge = UI.Edge(cell, 0.35, { 0.95, 0.85, 0.6 })
+  cell.edge = UI.Edge(cell, 0.2, { 0.95, 0.9, 0.75 })
 
   -- its name, and below or beside it what it pays
   local two = words[2] and (small or high >= 32)
 
   cell.label = UI.Line(cell, "GameFontHighlight", small and 2 or 8, two and (small and -3 or -4) or -(high - 13) / 2, small and wide - 4 or wide - 44)
   cell.label:SetJustifyH(small and "CENTER" or "LEFT")
+  UI.Wrote(cell.label)
   cell.label:SetText(words[1])
   cell.pays = UI.Line(cell, "GameFontHighlightSmall", small and 2 or 8, two and -high + (small and 13 or 15) or -(high - 11) / 2, small and wide - 4 or wide - (two and 44 or 48))
   cell.pays:SetJustifyH(small and "CENTER" or two and "LEFT" or "RIGHT")
-  cell.pays:SetTextColor(0.72, 0.78, 0.66)
+  UI.Wrote(cell.pays, "pale")
   cell.pays:SetText(words[2] or "")
   cell.small = small
 
@@ -340,8 +341,11 @@ local function Cell(field, x, y, wide, high, color)
 end
 
 local function Build(frame)
-  part.side = UI.Box(frame, 0, -4, SIDE, STAGE, 1, 0.5)
-  part.side.back:SetTexture(0.16, 0.085, 0.06, 1)
+  -- he stands in the dark in both looks
+  local night = MooSkin.Night(CreateFrame("Frame", nil, frame))
+
+  night:SetAllPoints()
+  part.side = UI.Box(night, 0, -4, SIDE, STAGE, 1, 0)
 
   -- a piece of the wall and of the boards behind him
   local wall = part.side:CreateTexture(nil, "BORDER")
@@ -359,17 +363,19 @@ local function Build(frame)
   shadow:SetPoint("CENTER", part.side, "TOPLEFT", MID + 2, -167)
 
   -- the wood around the table, and the way of the dice with the wall that they bounce off
-  part.table = CreateFrame("Frame", nil, frame)
+  local ground = UI.Plate(frame, LEFT - 4, -4, WIDE + 8, LANE + 152, COLORS.felt, 10)
+
+  part.table = MooSkin.Keep(CreateFrame("Frame", nil, frame))
   part.table:SetAllPoints()
+  part.table:SetFrameLevel(ground:GetFrameLevel() + 1)
 
-  local lane = UI.Box(part.table, LEFT, -4, WIDE, LANE, 1, 0.8)
+  local lane = UI.Plate(part.table, LEFT - 4, -4, WIDE + 8, LANE, COLORS.wood, 10)
 
-  lane.back:SetTexture(unpack(COLORS.wood))
   part.lane = lane
 
   local felt = lane:CreateTexture(nil, "BORDER")
 
-  felt:SetTexture(unpack(COLORS.lane))
+  felt:SetTexture(unpack(COLORS.felt))
   felt:SetPoint("TOPLEFT", 0, -6)
   felt:SetPoint("BOTTOMRIGHT", -WALL + 8, 6)
 
@@ -388,7 +394,10 @@ local function Build(frame)
 
   part.state = UI.Line(lane, "GameFontNormal", 12, -16, 260)
   part.words = UI.Line(lane, "GameFontHighlight", 12, -36, 260)
-  part.won = UI.Line(lane, "GameFontHighlight", 12, -56, 260)
+  part.won = UI.Label(lane, "GameFontHighlightSmall", 12, -54, 290)
+  UI.Wrote(part.state)
+  UI.Wrote(part.words)
+  UI.Wrote(part.won)
 
   -- the fields
   local y = -LANE - 8
@@ -439,19 +448,16 @@ local function Build(frame)
 
   -- below him: what he says, and the last throws
   part.talk = UI.Label(frame, "GameFontHighlightSmall", 4, -STAGE - 12, SIDE - 8, "CENTER")
-  part.talk:SetTextColor(0.93, 0.88, 0.72)
+  MooSkin.Ink(part.talk, "soft")
   part.shown = {}
 
   for index = 1, SHOWN do
-    local box = UI.Box(frame, 3 + (index - 1) % ROW * 18.7, -STAGE - 58 - floor((index - 1) / ROW) * 19, 17, 17, 1, 0.25)
-
-    box.words = UI.Line(box, "GameFontHighlightSmall", -3, -3, 23, "CENTER")
-    part.shown[index] = box
+    part.shown[index] = UI.Before(frame, 3 + (index - 1) % ROW * 18.7, -STAGE - 58 - floor((index - 1) / ROW) * 19)
   end
 
-  y = y - 148
+  y = y - 154
   part.hint = UI.Line(frame, "GameFontHighlightSmall", LEFT, y, 300)
-  part.hint:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.hint, "soft")
   part.hint:SetText("Pick a cowpie, and click on the table")
   part.chips = UI.Chooser(frame, LEFT + 4, y - 18, 34, function() return pick end, function(index) pick = index end)
   part.sum = UI.Line(frame, "GameFontNormal", LEFT + 218, y - 28, 336)
@@ -470,7 +476,7 @@ local function Build(frame)
     end
   end, "plain", 30)
   UI.Tip(part.again, "Same again", "What was there at the last throw and isn't any more goes there once more, and he throws right away.")
-  part.clear = UI.Button(frame, "Clear", LEFT + 304, y - 61, 100, function()
+  part.clear = UI.Button(frame, "Clear", LEFT + 332, y - 61, 100, function()
     if With() then
       Tables.Clear()
     else
@@ -495,7 +501,7 @@ local function State(point_)
   local with = With()
 
   if throw or with and with.phase == "play" then
-    return "Nothing goes any more", ""
+    return "No more bets", ""
   elseif not result then
     return point_ and BN.Speak("The point is %d", point_) or "The first throw", point_ and "It has to come before a 7." or "7 and 11 win on the pass line."
   end
@@ -544,6 +550,7 @@ local function Refresh()
     if chips then
       cell.pile.sum:SetText(BN.Short(chips))
       cell.pile.art:Dye(UI.ChipFor(chips))
+      UI.ChipInk(cell.pile.sum, UI.ChipFor(chips))
       cell.pile:SetAlpha(hit and hit <= 0 and 0.4 or 1)
     end
 
@@ -551,12 +558,12 @@ local function Refresh()
     cell.pays:SetAlpha((may or chips) and 1 or 0.45)
 
     for _, line in ipairs(cell.edge) do
-      line:SetTexture(0.95, hit and hit > 0 and 0.9 or 0.85, hit and hit > 0 and 0.35 or 0.6, hit and hit > 0 and 1 or 0.35)
+      line:SetTexture(0.95, hit and hit > 0 and 0.78 or 0.9, hit and hit > 0 and 0.3 or 0.75, hit and hit > 0 and 1 or 0.2)
     end
 
     Casino.Dots(cell, field, others, true)
 
-    local bright = hit and hit > 0 and 1.7 or 1
+    local bright = hit and hit > 0 and 1.35 or 1
 
     cell.back:SetTexture(cell.color[1] * bright, cell.color[2] * bright, cell.color[3] * bright, 1)
   end
@@ -580,7 +587,17 @@ local function Refresh()
 
   part.state:SetText(state)
   part.words:SetText(words)
-  part.won:SetText(result and result.played > 0 and BN.Speak("%s cowpies", UI.Won(result.won)) or "")
+
+  -- the line and the rest can go different ways, and then one sum alone looks wrong
+  local line = result and result.hits.pass
+  local rest = result and result.won - (line or 0)
+  local parts = false
+
+  for field in pairs(line and result.hits or {}) do
+    parts = parts or field ~= "pass"
+  end
+
+  part.won:SetText(parts and BN.Speak("Pass line %s. Your other bets %s. Together %s.", UI.Won(line), UI.Won(rest), UI.Won(result.won)) or result and result.played > 0 and BN.Speak("%s cowpies", UI.Won(result.won)) or "")
   part.talk:SetText(throw and "" or Say(result and result.won > 0 and "win" or result and result.won < 0 and "lose" or point and "point" or "bet"))
 
   if not throw and not result then
@@ -594,12 +611,17 @@ local function Refresh()
     UI.Show(box, one)
 
     if one then
-      box.back:SetTexture(unpack(one[2] and COLORS.dont or COLORS.felt))
-      BN.Verbatim(box.words, tostring(one[1]))
+      box:Put(one[1], one[2] and "red" or "black")
     end
   end
 
   part.sum:SetText(sum > 0 and BN.Speak("On the table: %s", BN.Tongue(BN.Plural(sum, "cowpie"))) or "")
+
+  -- after a throw the next step is the same once more, until something new lies there
+  local again = not throw and (with and Tables.CanAgain() or not with and Craps.New() == 0 and Craps.CanAgain())
+
+  part.go:Look(again and "plain" or "main")
+  part.again:Look(again and "main" or "plain")
 
   if with then
     part.go:Words(with.ready and not with.closed and with.phase == "bets" and "Waiting..." or "Ready")

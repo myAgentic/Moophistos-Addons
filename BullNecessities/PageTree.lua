@@ -3,10 +3,11 @@
 
 local _, BN = ...
 
-local UI, Tree = BN.UI, BN.Tree
-local format = string.format
+local UI, Tree, Skin = BN.UI, BN.Tree, MooSkin
+local floor, format = math.floor, string.format
 
 local SIDE, MAIN = 206, 436
+local LEFT = 116                        -- how wide the left one of two buttons is
 local ROWS, HIGH = 9, 22
 
 local page = { name = "tree", title = "Skill tree", head = "My saved trees", first = "ash", plain = "what your ashes buy", moo = 4, hat = "HatTree", tip =
@@ -44,23 +45,25 @@ function page.build(frame)
 
   part.sideTitle = UI.Line(side, "GameFontHighlightSmall", 8, -5, SIDE - 16)
   part.sideTitle:SetText("Saved trees")
-  part.sideTitle:SetTextColor(0.66, 0.6, 0.68)
+  Skin.Ink(part.sideTitle, "soft")
   part.paths = UI.List(side, 1, -20, SIDE - 2, 10, 23, function(row)
     row.dot = UI.Art(row, "Dot", 7, -7, 9, 9, "OVERLAY")
     row.name = UI.Line(row, "GameFontHighlightSmall", 22, -6, 120)
     row.count = UI.Line(row, "GameFontHighlightSmall", 142, -6, 52, "RIGHT")
-    row.count:SetTextColor(0.7, 0.65, 0.72)
+    Skin.Ink(row.count, "soft")
   end, function(row, item)
     local on = item.path == Tree.Path()
 
-    BN.Verbatim(row.name, (on and UI.GOLD or UI.WHITE) .. item.path.name .. "|r")
+    BN.Verbatim(row.name, UI.WHITE .. item.path.name .. "|r")
     row.count:SetText(BN.Plural(#item.path.steps, "step"))
-    row.dot:SetVertexColor(on and 0.5 or 0.36, on and 0.85 or 0.3, on and 0.58 or 0.42)
+    -- a full dot for the one that you follow, a ring for the others
+    row.dot:SetTexture(BN.ART .. (on and "Dot" or "Ring"))
+    Skin.Fill(row.dot, on and "gold" or "faint")
     item.tipTitle, item.tip = item.path.name, on and "You follow this one." or "Click to look at it. Nothing is bought by that."
   end, function(item) picked = item.path end)
-  part.reset = UI.Button(frame, "Prestige", SIDE - 78, -262, 78, function() BN.OpenPage("prestige") end, "quiet", 24)
+  part.reset = UI.Button(frame, "Prestige", LEFT + 4, -262, SIDE - LEFT - 4, function() BN.OpenPage("prestige") end, "quiet", 24)
   UI.Tip(part.reset, "Prestige", "How far you are, what it brings, and what's worth doing before.")
-  part.keep = UI.Button(frame, "Save my tree", 0, -262, SIDE - 82, function()
+  part.keep = UI.Button(frame, "Save my tree", 0, -290, LEFT, function()
     local path, why, before = Tree.FromNow()
 
     if path then
@@ -73,12 +76,12 @@ function page.build(frame)
   end, "plain", 24)
   UI.Tip(part.keep, "Save my tree", "Saves the skill tree that you have right now. Nobody can know in which order you've built it so far, so the cheap steps near the middle come first. "
     .. "From then on every step that you apply is added by itself, in your order.")
-  part.import = UI.Button(frame, "Paste a code", 0, -290, 100, Import, "quiet", 24)
+  part.import = UI.Button(frame, "Paste a code", LEFT + 4, -290, SIDE - LEFT - 4, Import, "quiet", 24)
   UI.Tip(part.import, "Paste a code or a link", "A code of this addon (BULLT1), or a link of the Skill Tree Builder on project-ebonhold.com.")
-  part.chart = UI.Button(frame, "Open the map", 104, -290, SIDE - 104, function() BN.OpenPage("ash") end, "plain", 24)
+  part.chart = UI.Button(frame, "Open the map", 0, -262, LEFT, function() BN.OpenPage("ash") end, "plain", 24)
   UI.Tip(part.chart, "Open the map", "The whole skill tree on one map. Pick there what you want next, one after the other, and buy it in that order.")
 
-  local card = UI.Box(frame, SIDE + 10, 0, MAIN, 74, 0.85, 0.55)
+  local card = UI.Box(frame, SIDE + 10, 0, MAIN, 70, 0.85, 0.55)
 
   part.name = UI.Line(card, "GameFontNormalLarge", 12, -10, MAIN - 214)
   part.rename = UI.Button(card, "Rename", MAIN - 199, -9, 69, function()
@@ -107,22 +110,30 @@ function page.build(frame)
     UI.Ask("Delete this saved tree?", format("%s with %s is gone for good. Your skill tree itself stays as it is.", path.name, BN.Plural(#path.steps, "step")), "Delete it",
       function() Tree.DropPath(path) end, "Keep it", true)
   end, "quiet", 20)
-  part.bar = UI.Bar(card, 12, -40, MAIN - 24, 18, 0.58, 0.36, 0.12)
+  part.done = UI.Line(card, "GameFontHighlightSmall", 12, -36, MAIN - 84)
+  Skin.Ink(part.done, "soft")
+  part.share = UI.Line(card, "GameFontHighlightSmall", MAIN - 72, -36, 60, "RIGHT")
+  part.bar = UI.Bar(card, 12, -54, MAIN - 24, 6)
 
-  local box = UI.Box(frame, SIDE + 10, -82, MAIN, ROWS * HIGH + 20)
+  local box = UI.Box(frame, SIDE + 10, -78, MAIN, ROWS * HIGH + 20)
 
   part.nextTitle = UI.Line(box, "GameFontHighlightSmall", 8, -5, MAIN - 200)
-  part.nextTitle:SetTextColor(0.66, 0.6, 0.68)
+  Skin.Ink(part.nextTitle, "ink")
   part.purse = UI.Line(box, "GameFontHighlightSmall", MAIN - 196, -5, 176, "RIGHT")
+  Skin.Ink(part.purse, "soft")
   part.list = UI.List(box, 1, -19, MAIN - 2, ROWS, HIGH, function(row)
     row.icon = UI.Icon(row, 6, -3, 16)
     row.name = UI.Line(row, "GameFontHighlightSmall", 30, -5, 230)
     row.cost = UI.Line(row, "GameFontHighlightSmall", 264, -5, 150, "RIGHT")
+    row.tick = UI.Art(row, "Tick", 402, -5, 12, 12, "OVERLAY")
   end, function(row, item)
     row.icon:SetTexture(item.icon)
     row.name:SetText((item.ready and UI.WHITE or UI.GREY) .. item.name .. (item.rank > 1 and ", rank " .. item.rank or "") .. "|r")
-    -- green is what's done, like everywhere, and gold what you can pay
-    row.cost:SetText((item.bought and UI.GREEN or item.ready and UI.GOLD or UI.GREY) .. item.cost .. "|r")
+    -- bright is what you can pay, and what's done has a check
+    row.cost:SetText(item.cost)
+    Skin.Ink(row.cost, item.bought and "good" or item.ready and "ink" or "faint")
+    row.cost:SetWidth(item.bought and 134 or 150)
+    UI.Show(row.tick, item.bought)
   end)
 
   -- What comes after your own steps. As long as there's nothing: the one skill that everybody with a contract bonus should have.
@@ -158,9 +169,9 @@ function page.build(frame)
     return BN.Ward.WHY .. (cost and format("\n\nIt costs %s, with everything that's in front of it.", cost) or "") ..
       "\n\nIt comes after all of your own steps, also after those that you add later. Buying your tree back never waits for it."
   end)
-  part.full = UI.Tick(frame, "Fill it when I'm back at level 1", SIDE + 10, -353, 212, BN.Regrow.Switch)
+  part.full = UI.Tick(frame, "Fill it when I'm back at level 1", SIDE + 10, -354, 212, BN.Regrow.Switch)
   UI.Tip(part.full, "Fill it when I'm back at level 1", BN.Regrow.TIP)
-  part.auto = UI.Tick(frame, "Buy the next steps for me", SIDE + 10, -333, 212, Tree.Switch)
+  part.auto = UI.Tick(frame, "Buy the next steps for me", SIDE + 10, -334, 212, Tree.Switch)
   UI.Tip(part.auto, "Buy the next steps for me", "Whenever your ashes are enough it buys the next steps, in your order. You see it five seconds before, with a No. The skill tree belongs to "
     .. "your whole account, so this counts for all of your characters on this realm.")
   -- one button for the one thing that comes next: to open the tree, to follow the one that you're looking at, or to buy
@@ -208,6 +219,8 @@ function page.refresh()
   part.paths:Set(paths, "None yet.")
   part.keep:Look("plain")
   UI.Show(part.bar, path)
+  UI.Show(part.done, path)
+  UI.Show(part.share, path and plan and plan.all > 0)
   UI.Show(part.auto, mine)
 
   for _, name in ipairs({ "rename", "copy", "drop" }) do
@@ -230,13 +243,13 @@ function page.refresh()
     local name, icon = Tree.Node(first or BN.Ward.NODE)
 
     ward.icon:SetTexture(icon)
-    ward.text:SetText(BN.Speak(#goals > 1 and "First: %s" or "After your own steps: %s", UI.GOLD .. name .. "|r") .. (price and ", " .. price or ""))
+    ward.text:SetText(BN.Speak(#goals > 1 and "First: %s" or "After your own steps: %s", UI.WHITE .. name .. "|r") .. (price and ", " .. price or ""))
   elseif BN.Ward.Known() then
     ward.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
     ward.text:SetText("What do you want after your own steps?")
   else
     ward.icon:SetTexture(BN.Ward.Icon())
-    ward.text:SetText(UI.GOLD .. "Last Resort|r" .. (price and format(" (%s)", price) or "") .. " saves your bonus")
+    ward.text:SetText(UI.WHITE .. "Last Resort|r" .. (price and format(" (%s)", price) or "") .. " saves your bonus")
   end
 
   if path then
@@ -281,15 +294,19 @@ function page.refresh()
       list[#list + 1] = { name = name, icon = icon, spell = spell, rank = step[2], cost = "bought", bought = true }
     end
 
-    part.bar:Set(plan.all > 0 and plan.done / plan.all or 0, format("%d of %d steps%s", plan.done, plan.all, plan.missing > 0 and format(", %d don't exist any more",
+    part.bar:Set(plan.all > 0 and plan.done / plan.all or 0)
+    Skin.Fill(part.bar.full, plan.all > 0 and plan.done >= plan.all and "good" or "faint")
+    part.share:SetText(format("%d%%", plan.all > 0 and floor(plan.done / plan.all * 100) or 0))
+    part.done:SetText(format("%d of %d steps%s", plan.done, plan.all, plan.missing > 0 and format(", %d don't exist any more",
       plan.missing) or ""))
   else
-    part.bar:Set(0, Tree.Waking() and "Reading your skill tree..." or "Open your skill tree once, then I know how far you are")
+    part.bar:Set(0)
+    part.done:SetText(Tree.Waking() and "Reading your skill tree..." or "Open your skill tree once, then I know how far you are")
   end
 
   local purse = Tree.Purse()
 
-  part.purse:SetText(purse and UI.GOLD .. format("You have %s ashes", BN.Number(purse)) .. "|r" or "")
+  part.purse:SetText(purse and format("You have %s ashes", BN.Number(purse)) or "")
   part.list:Set(list, "")
 
   -- another one than yours: this only shows it
@@ -311,13 +328,16 @@ function page.refresh()
 
   local count, cost, wish = Tree.Offer()
 
-  part.nextTitle:SetText(count > 0 and format("You can buy %s now", BN.Plural(count, "step")) or plan and plan.done >= plan.all and "Complete. New steps are added as you buy them." or "What comes next")
+  -- what's in the way of the next one stands above the list, and the button keeps its name
+  local wait = count == 0 and plan and (plan.next and plan.next.short > 0 and format("%s more %s needed", BN.Short(plan.next.short), Tree.Currency(plan.next[4], plan.next.short)) or not plan.next and
+    #plan.later > 0 and plan.later[1].stuck and "A step before it is missing") or nil
+
+  part.nextTitle:SetText(count > 0 and format("You can buy %s now", BN.Plural(count, "step")) or plan and plan.done >= plan.all and "Complete. New steps are added as you buy them." or wait or "What comes next")
   part.act = Tree.AskBuy
-  part.tip = { wish and BN.Speak("Buy toward %s", (Tree.Node(wish))) or "Buy what I can pay", Tree.No() or "Buys the next steps of your saved tree, in your order, as far as your ashes go. They can never be taken back." }
+  part.tip = { wish and BN.Speak("Buy toward %s", (Tree.Node(wish))) or "Buy what I can pay", Tree.No() or wait or "Buys the next steps of your saved tree, in your order, as far as your ashes go. They can never be taken back." }
   part.buy:Look("main")
   part.buy:Usable(count > 0 and not Tree.Buying())
-  part.buy:Words(Tree.Buying() and "Buying..." or count > 0 and "Buy for " .. cost or plan and plan.next and plan.next.short > 0 and format("%s more %s needed", BN.Short(
-    plan.next.short), Tree.Currency(plan.next[4], plan.next.short)) or plan and not plan.next and #plan.later > 0 and plan.later[1].stuck and "A step before it is missing" or "Nothing to buy yet")
+  part.buy:Words(Tree.Buying() and "Buying..." or count > 0 and "Buy for " .. cost or "Buy what I can pay")
   part.rival:SetText((Tree.Buys() or BN.Regrow.On()) and BN.Rival("tree") and UI.EMBER ..
     "Another addon adds nodes by itself, too. The pointer asks which one stays.|r" or "")
   BN.HeadLine("I remember every step")

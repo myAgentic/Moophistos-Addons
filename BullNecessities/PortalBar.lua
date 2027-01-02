@@ -5,19 +5,25 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Portals = BN.UI, BN.Portals
-local max, min = math.max, math.min
+local format = string.format
+local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
 
 local BOX, TALL = 250, 44               -- the bar
-local LONG, THICK = 150, 8              -- the strip in it that gets shorter
-local DIGIT, BIG = 17, 24               -- a number of it
+local SIDE = 14                         -- what stays free at its left and right
+local LONG, THICK = 148, 4              -- the strip in it that gets shorter
+local BIG = 1.4                         -- the time has words of the largest kind, and so much larger than that
 local HOME = 296                        -- so far above the middle of the screen it is at first, under the one for the dungeons
 local SMALLEST, BIGGEST, STEP = 60, 250, 10     -- how big it can be, in percent
-local EDGE = 80                         -- yards from the portal from which it warns you: at 100 there's nothing for you any more
+local EDGE = 80                         -- yards from the portal from which it warns you
+local FAR = 100                         -- and from there on there's nothing for you any more
 local REST = 900                        -- seconds that one is drained after a portal, until the game has said more
 
 local Bar = {}
 
 BN.PortalBar = Bar
+
+-- what it looks like for each thing that there is to count: the words, and the tone of the strip
+local LOOKS = { horde = { "Survive the horde", "gold" }, soon = { "Any moment now, hold on", "gold" }, cache = { "Survived! Open your cache", "good" }, wait = { "Next portal in", "soft" } }
 
 local bar
 local most = REST                       -- the longest that the game has said so far
@@ -44,6 +50,52 @@ function Bar.Now()
   end
 
   return left and { kind = "wait", left = left, all = most } or nil
+end
+
+-- A thin line with round ends that fills up or runs out. strip:Set(part, tone), strip:Wide(width). The page of Moo's Portals has one, too.
+function Bar.Strip(parent, x, y, width, high)
+  local strip = CreateFrame("Frame", nil, parent)
+
+  strip:SetPoint("TOPLEFT", x, y)
+  strip:SetWidth(width)
+  strip:SetHeight(high)
+  strip.full = CreateFrame("Frame", nil, strip)
+  strip.full:SetPoint("TOPLEFT")
+  strip.full:SetHeight(high)
+
+  for _, one in ipairs({ strip, strip.full }) do
+    one.back = UI.Soft(one)
+
+    if rawget(one.back, "Bend") then
+      one.back:Bend(high)
+    end
+  end
+
+  MooSkin.Fill(strip.back, "high")
+
+  -- it's asked four times a second, and only draws what has changed
+  function strip:Set(part, tone)
+    local long = max(high, floor(width * max(0, min(1, part)) * 2 + 0.5) / 2)
+
+    if self.long ~= long then
+      self.long = long
+      self.full:SetWidth(long)
+    end
+
+    if self.tone ~= tone then
+      self.tone = tone
+      MooSkin.Fill(self.full.back, tone)
+    end
+  end
+
+  function strip:Wide(wide)
+    if wide ~= width then
+      width = wide
+      self:SetWidth(wide)
+    end
+  end
+
+  return strip
 end
 
 local function Tip(self)
@@ -86,7 +138,7 @@ local function Picked(value)
 end
 
 local function Make()
-  bar = CreateFrame("Button", "BullNecessitiesPortalBar", UIParent)
+  bar = MooSkin.Night(CreateFrame("Button", "BullNecessitiesPortalBar", UIParent))
   bar:Hide()
   bar:SetWidth(BOX)
   bar:SetHeight(TALL)
@@ -99,20 +151,20 @@ local function Make()
       self:StartMoving()
     end
   end)
-  UI.Fill(bar, 0.055, 0.042, 0.065, 0.9)
-  UI.Edge(bar, 0.8)
-  bar.title = UI.Line(bar, "GameFontNormalSmall", 10, -7, LONG)
+  MooSkin.Fill(UI.Soft(bar, nil, 8), "ground", 0.88)
+  UI.Edge(bar)
+  bar.title = UI.Line(bar, "GameFontHighlightSmall", SIDE, -10, LONG)
+  bar.strip = Bar.Strip(bar, SIDE, -29, LONG, THICK)
+  bar.sign = UI.Art(bar, "Tick", BOX - SIDE - 16, -14, 16, 16, "OVERLAY")
 
-  local back = bar:CreateTexture(nil, "BORDER")
+  -- The time in large and plain numbers. They're on a frame that's larger by itself: so they're drawn in that size, and stay sharp.
+  local large = CreateFrame("Frame", nil, bar)
 
-  back:SetTexture(0.17, 0.14, 0.2, 1)
-  back:SetPoint("TOPLEFT", 10, -26)
-  back:SetWidth(LONG)
-  back:SetHeight(THICK)
-  bar.strip = bar:CreateTexture(nil, "ARTWORK")
-  bar.strip:SetPoint("TOPLEFT", 10, -26)
-  bar.strip:SetHeight(THICK)
-  bar.time = UI.Clocks(bar, LONG + 16, -10, DIGIT, BIG)
+  large:SetScale(BIG)
+  large:SetPoint("TOPRIGHT")
+  large:SetWidth(60)
+  large:SetHeight(TALL / BIG)
+  bar.time = UI.Line(large, "GameFontNormalLarge", -SIDE / BIG, -(TALL / BIG - 17) / 2, 60, "RIGHT")
   bar:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   bar:SetScript("OnClick", function(_, button)
     GameTooltip:Hide()
@@ -131,25 +183,37 @@ local function Make()
 end
 
 local function Draw(now)
-  local red, green, blue = 1, 0.62, 0.2
-  local words = "Survive the horde"
+  local one = LOOKS[now.kind]
+  local away = now.far and now.far > EDGE and floor(now.far) or nil
+  local runs = now.kind == "horde" or now.kind == "wait"
+  local words = away and BN.Speak(away > FAR and "Too far away: %d yards" or "Go back: %d of %d yards", away, FAR) or one[1]
+  local tone = away and "warn" or one[2]
+  local left = runs and ceil(now.left) or nil
 
-  if now.kind == "cache" then
-    red, green, blue, words = 0.42, 0.95, 0.5, "Survived! Open your cache"
-  elseif now.kind == "wait" then
-    red, green, blue, words = 0.72, 0.6, 1, "Next portal in"
-  elseif now.far and now.far > EDGE then
-    red, green, blue, words = 1, 0.3, 0.2, BN.Speak("Too far away: %d yards", now.far)
-  elseif now.kind == "soon" then
-    words = "Any moment now, hold on"
+  if bar.says ~= words then
+    bar.says = words
+    bar.title:SetText(words)
+    MooSkin.Ink(bar.title, away and "warn" or "ink")
   end
 
-  bar.title:SetText(words)
-  bar.title:SetTextColor(red, green, blue)
-  bar.strip:SetTexture(red, green, blue, 1)
-  bar.strip:SetWidth(max(1, LONG * ((now.kind == "cache" or now.kind == "soon") and 1 or min(1, now.left / now.all))))
-  UI.Show(bar.time, now.kind ~= "cache" and now.kind ~= "soon")
-  bar.time:Set(math.ceil(now.left), red, green, blue)
+  if bar.kind ~= now.kind then
+    bar.kind = now.kind
+
+    -- without a time the words have all of the room
+    local wide = runs and LONG or BOX - 2 * SIDE - (now.kind == "cache" and 28 or 0)
+
+    bar.title:SetWidth(wide)
+    bar.strip:Wide(wide)
+    UI.Show(bar.time, runs)
+    UI.Show(bar.sign, now.kind == "cache")
+  end
+
+  bar.strip:Set(runs and now.left / now.all or 1, tone)
+
+  if left and bar.left ~= left then
+    bar.left = left
+    bar.time:SetText(format("%d:%02d", floor(left / 60), left % 60))
+  end
 end
 
 function Bar.Frame()

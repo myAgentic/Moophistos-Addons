@@ -100,6 +100,8 @@ local function Release()
   return tonumber(BN.Call(BN.Part("RaidFinder", "GetRelease")) or nil)
 end
 
+Week.Release = Release
+
 -- How a character stands with a raid: how many of its bosses are done this week, how many there are
 function Week.Count(who, raid)
   local done = 0

@@ -10,10 +10,10 @@ local floor, max, min = math.floor, math.max, math.min
 local format, lower = string.format, string.lower
 
 local N = BN.Number
-local WIDE, HIGH = 560, 466
+local WIDE, HIGH = 560, 484
 local INNER = WIDE - 36
 local ROWS, LINE = 6, 22
-local CARDS, TALL = -238, 184           -- where the two ways begin, and how high they are
+local CARDS, TALL = -240, 200           -- where the two ways begin, and how high they are
 local HALF = (INNER - 8) / 2
 local LIMITS = { 1, 5, 10, 25, 50, 100, 250, 500, 1000 }
 local STACKS, ALL = { 1, 2, 3, 5, 10, 20 }, 999
@@ -143,7 +143,7 @@ local function RefreshMini()
 
   local busy, run, hunt = Busy(), Grades.State(), Swap.Hunted()
   local one = run and run.list[min(run.at, #run.list)]
-  local name = hunt and Echoes.Color(hunt.name, hunt.quality) or one and one.name and Echoes.Color(one.name, one.quality) or UI.GOLD .. BN.Tongue("Upgrade Echoes") .. "|r"
+  local name = hunt and Echoes.Color(hunt.name, hunt.quality) or one and one.name and Echoes.Color(one.name, one.quality) or BN.Tongue("Upgrade Echoes")
   local echo = hunt and Echoes.Echo(hunt.group) or one and Echoes.Echo(one.group)
 
   ran = ran or busy
@@ -172,7 +172,7 @@ local function RefreshMini()
 end
 
 local function BuildMini()
-  mini = CreateFrame("Frame", "BullNecessitiesGradesMini", UIParent)
+  mini = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesGradesMini", UIParent))
   part.mini = mini
   mini:Hide()
   mini:SetWidth(MINI)
@@ -191,10 +191,10 @@ local function BuildMini()
   local close = UI.Button(mini, "", 0, 0, 20, function() mini:Hide() end, "quiet", 20)
 
   UI.Corner(open, -32, -8)
-  UI.Art(open, "Down", 3, -3, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(UI.Art(open, "Down", 3, -3, 14, 14, "OVERLAY"), "ink")
   UI.Tip(open, "Open it again", "The whole window, with everything that it can do.")
   UI.Corner(close, -8, -8)
-  UI.Art(close, "Cross", 4, -4, 12, 12, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(UI.Art(close, "Cross", 4, -4, 12, 12, "OVERLAY"), "ink")
   UI.Tip(close, "Close", function() return Busy() and "The orbs go on rolling. /bull stop ends that." or "/bull upgrade opens the window again." end)
   mini.open = open
   mini.bar = UI.Bar(mini, 9, -34, MINI - 9 - 78, 16)
@@ -353,17 +353,19 @@ local function Offer()
 end
 
 local function Way(x, title)
-  local card = UI.Box(window.body or window, x, CARDS, HALF, TALL, 0.9, 0.55)
+  local card = UI.Box(window.body or window, x, CARDS, HALF, TALL)
 
-  card.title = UI.Line(card, "GameFontNormal", 12, -9, 130)
+  card.title = UI.Line(card, "GameFontNormal", 12, -10, 112)
   card.title:SetText(title)
-  card.price = UI.Line(card, "GameFontHighlight", HALF - 132, -9, 120, "RIGHT")
-  card.text = UI.Label(card, "GameFontHighlightSmall", 12, -28, HALF - 24)
+  card.price = UI.Line(card, "GameFontNormalLarge", HALF - 142, -8, 130, "RIGHT")
+  card.text = UI.Label(card, "GameFontHighlightSmall", 12, -32, HALF - 24)
   card.text:SetHeight(38)
   card.text:SetJustifyV("TOP")
-  card.limit = UI.Line(card, "GameFontHighlightSmall", 12, -74, 54)
-  card.sum = UI.Line(card, "GameFontHighlightSmall", 12, -96, HALF - 24)
-  card.risk = UI.Label(card, "GameFontHighlightSmall", 12, -110, HALF - 24)
+  MooSkin.Ink(card.text, "soft")
+  card.limit = UI.Line(card, "GameFontHighlightSmall", 12, -75, 54)
+  MooSkin.Ink(card.limit, "soft")
+  card.sum = UI.Line(card, "GameFontHighlightSmall", 12, -98, HALF - 24)
+  card.risk = UI.Label(card, "GameFontHighlightSmall", 12, -113, HALF - 24)
   card.risk:SetHeight(26)
   card.risk:SetJustifyV("TOP")
 
@@ -379,13 +381,13 @@ local function Build()
   local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
 
   UI.Corner(close, -14, -12)
-  UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"), "ink")
   part.small = UI.Button(window, "", 0, 0, 22, function() BN.GradesSmall(true) end, "quiet", 22)
   UI.Corner(part.small, -40, -12)
-  UI.Art(part.small, "Minus", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(UI.Art(part.small, "Minus", 4, -4, 14, 14, "OVERLAY"), "ink")
   UI.Tip(part.small, "Make it small", "Only a small bar stays, with how far it is and a Stop. Drag it to where it isn't in your way. While orbs roll, the window does that by itself as soon as a fight begins.")
   part.about = UI.Line(window, "GameFontHighlightSmall", 20, -42, INNER - 4)
-  part.about:SetTextColor(0.78, 0.73, 0.8)
+  MooSkin.Ink(part.about, "soft")
 
   local box = UI.Box(window, 18, -62, INNER, ROWS * LINE + 4)
 
@@ -406,7 +408,7 @@ local function Build()
     end
   end)
 
-  part.icon = UI.Icon(window, 20, -210, 20)
+  part.icon = UI.Icon(window, 20, -211, 20)
   part.name = UI.Line(window, "GameFontHighlight", 47, -213, 330)
   part.many = UI.Drop(window, WIDE - 18 - 130, -209, 130, function()
     local list, most = {}, part.now and part.now.most or 1
@@ -438,7 +440,7 @@ local function Build()
 
   part.draw, part.sure = draw, sure
   draw.limit:SetText("At most")
-  draw.orbs = UI.Drop(draw, 68, -70, 110, function()
+  draw.orbs = UI.Drop(draw, 68, -71, 110, function()
     local list, left = {}, max(1, Swap.Left())
 
     for _, count in ipairs(LIMITS) do
@@ -452,9 +454,9 @@ local function Build()
     return list
   end, Limit, function(count) BN.opt.draworbs = count end, 20)
   UI.Tip(draw.orbs, "At most", "One orb is one draw of three Echoes. It ends as soon as a better one is there, so often it takes fewer.")
-  draw.any = UI.Tick(draw, "Another of my build is fine, too", 12, -133, HALF - 24, function(on) BN.opt.drawany = on end)
+  draw.any = UI.Tick(draw, "Another of my build is fine, too", 12, -144, HALF - 24, function(on) BN.opt.drawany = on end)
   UI.Tip(draw.any, "Another of my build is fine, too", "Then the draw also ends with another Echo of your build when that's better than what has gone away for it, or when you don't have it at all yet. That makes luck a lot likelier.")
-  draw.go = UI.Button(draw, "", 12, -152, HALF - 24, function()
+  draw.go = UI.Button(draw, "", 12, -166, HALF - 24, function()
     if Swap.On() then
       Swap.Stop()
     else
@@ -465,14 +467,14 @@ local function Build()
 
   -- the estimate, with where it's from
   draw.seen = CreateFrame("Frame", nil, draw)
-  draw.seen:SetPoint("TOPLEFT", 10, -93)
+  draw.seen:SetPoint("TOPLEFT", 10, -95)
   draw.seen:SetWidth(HALF - 20)
   draw.seen:SetHeight(16)
   draw.seen:EnableMouse(true)
   UI.Tip(draw.seen, "The chance", "It's an estimate and no promise. It goes by 1,371 cards that orbs have really brought players at level 80, and by how many Echoes can come for you right now.")
 
   sure.limit:SetText("Up to")
-  sure.goal = UI.Drop(sure, 68, -70, 110, function()
+  sure.goal = UI.Drop(sure, 68, -71, 110, function()
     local now = part.now
 
     if now and now.one then
@@ -488,11 +490,11 @@ local function Build()
     return { { false, "One step" }, { true, "Their best" } }
   end, function() return part.now and part.now.top or false end, function(value) top = value end, 20)
   UI.Tip(sure.goal, "Up to", "One step up, or as far as it goes at once.")
-  sure.ask = UI.Tick(sure, "Ask me when orbs are enough", 12, -133, HALF - 24, function(on)
+  sure.ask = UI.Tick(sure, "Ask me when orbs are enough", 12, -144, HALF - 24, function(on)
     BN.opt.gradeask, declined = on, false
   end)
   UI.Tip(sure.ask, "Ask me when orbs are enough", "At level 80, as soon as your orbs pay for the next upgrade of the build that you follow, it asks you by itself, with the price and what's left. It waits for the end of a fight or a dungeon, and no orb is spent without your Yes.")
-  sure.go = UI.Button(sure, "", 12, -152, HALF - 24, function()
+  sure.go = UI.Button(sure, "", 12, -166, HALF - 24, function()
     if Grades.On() then
       Grades.Stop()
     else
@@ -501,7 +503,8 @@ local function Build()
   end, "main", 24)
   UI.Tip(sure.go, function() return Grades.On() and "Stop" or "Certain upgrade" end, function() return Grades.On() and "What's done stays done." or NoUpgrade(part.now) or "It asks before an orb is spent." end)
 
-  part.low = UI.Label(window, "GameFontHighlightSmall", 20, CARDS - TALL - 9, INNER - 4, "CENTER")
+  part.low = UI.Label(window, "GameFontHighlightSmall", 20, CARDS - TALL - 10, INNER - 4, "CENTER")
+  MooSkin.Ink(part.low, "soft")
   part.low:SetHeight(26)
   part.low:SetJustifyV("TOP")
 end
@@ -510,7 +513,7 @@ local function Items(now)
   local list = {}
 
   if #now.rows > 1 then
-    list[1] = { id = "all", words = UI.GOLD .. BN.Tongue("All of them, the lowest first") .. "|r", have = BN.Tongue(BN.Plural(now.all, "stack")), price = "", tipTitle = "All of them, the lowest first", tip =
+    list[1] = { id = "all", words = BN.Tongue("All of them, the lowest first"), have = BN.Tongue(BN.Plural(now.all, "stack")), price = "", tipTitle = "All of them, the lowest first", tip =
       "White ones first, in the order of your build, then the green ones. They go one after the other, and it ends when the orbs run out. What's on your lasso or marked with Keep is left out." }
   end
 
@@ -518,7 +521,7 @@ local function Items(now)
     local cost, better = Echoes.Price(row.quality + 1), row.echo.ids[row.quality + 1]
 
     list[#list + 1] = { id = row.id, spell = row.id, echoid = row.id, quality = row.quality, icon = row.icon, kept = row.kept, words = Echoes.Color(row.name, row.quality) .. (row.place > 0 and "" or UI.GREY .. "  " ..
-      BN.Tongue("not in your build") .. "|r") .. (row.safe and UI.GOLD .. "  " .. BN.Tongue(row.safe) .. "|r" or ""), have = Echoes.Color(row.count .. " " .. BN.Tongue(BN.QUALITY[row.quality]), row.quality), price = UI.GREY .. (row.kept and BN.Tongue("locked for your next life") or
+      BN.Tongue("not in your build") .. "|r") .. (row.safe and UI.GREY .. "  " .. BN.Tongue(row.safe) .. "|r" or ""), have = Echoes.Color(row.count .. " " .. BN.Tongue(BN.QUALITY[row.quality]), row.quality), price = UI.GREY .. (row.kept and BN.Tongue("locked for your next life") or
       cost and BN.Speak("%d orbs each", cost) or "") .. "|r", tip = better and Quality(row.quality + 1) .. ": " .. (BN.SpellText(better) or "") or nil }
   end
 
@@ -531,9 +534,9 @@ local function Low(now)
   local hunt = Swap.Hunted()
 
   if hunt then
-    return UI.GOLD .. BN.Speak("%d of %d orbs spent, no better %s yet.", hunt.used, hunt.most, hunt.name) .. "|r"
+    return UI.WHITE .. BN.Speak("%d of %d orbs spent, no better %s yet.", hunt.used, hunt.most, hunt.name) .. "|r"
   elseif run then
-    return UI.GOLD .. BN.Speak("%d of %d, %d orbs spent", min(run.at, #run.list), #run.list, run.used) .. "|r"
+    return UI.WHITE .. BN.Speak("%d of %d, %d orbs spent", min(run.at, #run.list), #run.list, run.used) .. "|r"
   elseif last and GetTime() - last.at < READ then
     return (last.good and UI.GREEN or UI.EMBER) .. last.text .. "|r"
   elseif not now.first or not now.sum then
@@ -579,7 +582,7 @@ local function Refresh()
   end
 
   part.icon:SetTexture(one and one.icon or "Interface\\Icons\\inv_112_arcane_orb")
-  part.name:SetText(one and Echoes.Color(one.name .. ", " .. BN.Tongue(BN.QUALITY[one.quality]), one.quality) or UI.GOLD .. BN.Tongue("All of them, the lowest first") .. "|r")
+  part.name:SetText(one and Echoes.Color(one.name .. ", " .. BN.Tongue(BN.QUALITY[one.quality]), one.quality) or BN.Tongue("All of them, the lowest first"))
   local run = Grades.State()
 
   part.many:Refresh()
@@ -599,7 +602,8 @@ local function Refresh()
     Percent(Grades.Luck(now.chance, now.limit)) .. "|r") or BN.Speak("Takes about %s orbs for each one", N(max(1, floor(1 / now.chance + 0.5))))) or UI.GREY .. BN.Tongue("The chance is only known at level 80.") .. "|r")
   draw.risk:SetText(UI.EMBER .. BN.Tongue(many > 1 and "Risk: when the orbs run out, one of them is lost for good." or "Risk: without luck your Echo is lost for good.") .. "|r")
   draw.go:Words(drawing and "Stop" or many > 1 and format("Draw for %d", many) or "Draw for it")
-  draw.go:Look(drawing and "quiet" or "main")
+  -- Gold is the way that can't go wrong, and the draw only when there's no other one right now
+  draw.go:Look(drawing and "quiet" or NoUpgrade(now) and "main" or "plain")
   draw.go:Usable(drawing or not NoDraw(now))
 
   -- the upgrade

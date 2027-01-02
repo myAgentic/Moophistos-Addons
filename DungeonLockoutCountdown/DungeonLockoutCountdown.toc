@@ -1,9 +1,9 @@
 ## Interface: 30300
-## Title: |cffffb347Dungeon Lockout Countdown|r |cffffffff+ Cowsino|r 1.0.11 Beta
+## Title: |cffffb347Dungeon Lockout Countdown|r |cffffffff+ Cowsino|r 1.1 Beta
 ## Notes: A timer for Ebonhold's ten dungeons an hour: how many you've done, and when the next one lets you in. The raid lockouts of all your characters. With the Cowsino For Moogenerates to kill the time until then: roulette, blackjack, craps, slots and poker for free cowpies. The Cowsino can be switched off. Type /lockout.
 ## Author: Moophisto
-## Version: 1.0.11
-## X-List: 1642f90e
+## Version: 1.1
+## X-List: 5108f25a
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
@@ -14,10 +14,12 @@ Data\Words.lua
 Data\Dolls.lua
 Data\Floor.lua
 Data\Craps.lua
+Skin.lua
 Size.lua
 Herd.lua
 Report.lua
 Core.lua
+Same.lua
 Base.lua
 Lang.lua
 Pieces.lua

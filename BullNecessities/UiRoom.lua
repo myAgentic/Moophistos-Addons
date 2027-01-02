@@ -65,7 +65,7 @@ function My.Taken(frame)
   local k = My.Root():GetEffectiveScale() / frame:GetEffectiveScale()
   local list = {}
 
-  for _, ids in ipairs({ ROW, EYES, OTHERS }) do
+  for _, ids in ipairs({ ROW, EYES, OTHERS, My.Own.Names() }) do
     for _, id in ipairs(ids) do
       if There(id) and not My.At(id).fade then
         local at = Around(id)

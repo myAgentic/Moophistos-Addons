@@ -115,7 +115,7 @@ local function Build()
   local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
 
   UI.Corner(close, -12, -12)
-  UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(UI.Art(close, "Cross", 5, -5, 12, 12, "OVERLAY"), "soft")
   part.step = UI.Drop(window, 18, -44, INNER, Steps, function() return chosen end, function(id)
     chosen = id
     Set(count)
@@ -142,13 +142,13 @@ local function Build()
   part.number:HookScript("OnEditFocusLost", BN.Changed)
   UI.Tip(part.number, "How many", "Type how many more ranks you want.")
   part.ranks = UI.Line(window, "GameFontHighlightSmall", 302, -82, WIDE - 302 - 18, "RIGHT")
-  part.ranks:SetTextColor(0.78, 0.73, 0.8)
+  MooSkin.Ink(part.ranks, "soft")
   part.box = UI.Box(window, 18, -108, INNER, 24, 0.9, 0.5)
 
   for index, words in ipairs({ { "It costs", 128, 84 }, { "You have", 212, 84 }, { "Missing", 296, 80 } }) do
     local head = UI.Line(part.box, "GameFontHighlightSmall", words[2], -6, words[3], "RIGHT")
 
-    head:SetTextColor(0.62, 0.57, 0.64)
+    MooSkin.Ink(head, "faint")
     head:SetText(words[1])
     part.box["head" .. index] = head
   end
@@ -163,7 +163,7 @@ local function Build()
   end
 
   part.before = UI.Label(window, "GameFontHighlightSmall", 20, -140, INNER - 4)
-  part.before:SetTextColor(0.78, 0.73, 0.8)
+  MooSkin.Ink(part.before, "soft")
   part.gives = UI.Label(window, "GameFontHighlightSmall", 20, -160, INNER - 4)
   part.way = UI.Label(window, "GameFontHighlightSmall", 20, -180, INNER - 4)
   part.way:SetSpacing(3)
@@ -178,7 +178,7 @@ local function Build()
       BN.OpenPage("ash", "web")
     end
   end, "main", 26)
-  UI.Tip(part.pick, "Pick these ranks", "Puts them on the tree, with everything in front of them. Nothing is bought before you click Apply Changes there.")
+  UI.Tip(part.pick, "Pick these ranks", "Puts them on the tree, with everything in front of them. Nothing is bought by that.")
   part.table = UI.Button(window, "All prestiges in a table", 214, -260, INNER - 196, function() BN.OpenPage("goals", "prestige") end, "quiet", 26)
   UI.Tip(part.table, "All prestiges in a table", "What each of the 75 takes and gives, also with other numbers than your own.")
 end

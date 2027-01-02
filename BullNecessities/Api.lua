@@ -3,13 +3,14 @@
 
 local ADDON, BN = ...
 
-local floor = math.floor
+local abs, floor, min = math.abs, math.floor, math.min
 local byte, find, gmatch, match, sub = string.byte, string.find, string.gmatch, string.match, string.sub
 
 local THEIRS = "EbonBuilds"             -- the part of it that has the builds
 local FORMAT = "3"                      -- the only way of writing them that's read here
 local FIRST = 200000                    -- the numbers of Echoes begin here
 local SLICE = 40                        -- so many players are read at a time, so that nobody notices
+local YEAR = 300 * 86400                -- a time that's further back isn't one
 local AGAIN = 300                       -- seconds until all are read again
 local CLASSES = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
 
@@ -94,17 +95,31 @@ local function Decode(name, slot, locked, echoes)
   return build
 end
 
-local function ReadPlayer(text, class, list)
+-- text: what that addon has of a player. state: the time at which he has made it. All of it goes to what Ear.lua has heard, too, so it stays when that addon is gone one day.
+local function ReadPlayer(text, state, class, list)
   local version, name, number, all = match(text, "^(%d+)|([^|]+)|(%d+)|(.*)$")
 
   if version ~= FORMAT or CLASSES[tonumber(number)] ~= class or name == BN.name then
     return
   end
 
+  local at, heard = tonumber(state), {}
+
+  -- older versions of it only count
+  at = at and abs(time() - at) < YEAR and min(at, time()) or nil
+
   for one in gmatch(all, "[^;]+") do
     local slot, locked, echoes = match(one, "^(%d+),[^,]*,[^,]*,([^,]*),([^,]*)$")
+    local build = slot and Decode(name, slot, locked, echoes)
 
-    list[#list + 1] = slot and Decode(name, slot, locked, echoes) or nil
+    if build then
+      build.at = at
+      list[#list + 1], heard[#heard + 1] = build, { slot, echoes, locked }
+    end
+  end
+
+  if at then
+    BN.Ear.Keep(class, name, floor(at / 86400), heard)
   end
 end
 
@@ -118,16 +133,37 @@ local function Work()
 
   for index = job.at, job.at + SLICE - 1 do
     local name = job.names[index]
-    local text = name and find(name, "^p_") and BN.Call(handle.GetShared, handle, name, THEIRS)
+    local text, state
+
+    if name and find(name, "^p_") then
+      text, state = BN.Call(handle.GetShared, handle, name, THEIRS)
+    end
 
     if type(text) == "string" and text ~= "" then
-      ReadPlayer(text, job.class, job.list)
+      ReadPlayer(text, state, job.class, job.list)
     end
   end
 
   job.at = job.at + SLICE
 
   if job.at > #job.names then
+    local there = {}
+
+    for _, one in ipairs(job.list) do
+      there[one.by] = true
+    end
+
+    -- and whoever that addon doesn't know, but was heard before
+    BN.Ear.Clean(job.class)
+
+    for _, one in ipairs((BN.Ear.Builds(job.class))) do
+      local build = not there[one.by] and one.by ~= BN.name and Decode(one.by, one.slot, one.locked, one.echoes)
+
+      if build then
+        build.at, job.list[#job.list + 1] = one.day * 86400, build
+      end
+    end
+
     builds[job.class], readAt[job.class], job = job.list, GetTime(), nil
     BN.Changed()
   else
@@ -148,7 +184,11 @@ local function Live(class)
       earOf[class], builds[class] = state, {}
 
       for _, one in ipairs(heard) do
-        builds[class][#builds[class] + 1] = Decode(one.by, one.slot, one.locked, one.echoes)
+        local build = Decode(one.by, one.slot, one.locked, one.echoes)
+
+        if build then
+          build.at, builds[class][#builds[class] + 1] = one.day * 86400, build
+        end
       end
     end
 
@@ -169,8 +209,8 @@ local function Live(class)
   return builds[class] or NONE, job ~= nil and job.class == class
 end
 
--- The builds of the other players of a class: those that you've heard of, and after them the ones that were known when this addon was made, see Data/Players.lua. The second value: is it
--- still being read?
+-- The builds of the other players of a class: those that you've heard of, and after them the ones that were known when this addon was made, see Data/Players.lua, as long as nothing newer has been
+-- heard of that player. at: when he has said it. The second value: is it still being read?
 local both = {}                         -- class -> { of = the ones that you've heard of, list = all }
 
 function Api.Builds(class)
@@ -180,12 +220,12 @@ function Api.Builds(class)
     local known, all = {}, {}
 
     for _, one in ipairs(live) do
-      known[one.by .. ":" .. one.slot], all[#all + 1] = true, one
+      known[one.by], all[#all + 1] = true, one
     end
 
     for _, text in ipairs(BN.PLAYERS and BN.PLAYERS[class] or {}) do
       local name, slot, day, echoes, locked = match(text, "^([^|]+)|(%d+)|(%d+)|([^|]*)|([^|]*)$")
-      local build = name and name ~= BN.name and not known[name .. ":" .. slot] and Decode(name, slot, locked, echoes)
+      local build = name and name ~= BN.name and not known[name] and Decode(name, slot, locked, echoes)
 
       if build then
         -- "Dec 23", like the ones from the website

@@ -35,6 +35,23 @@ function BN.Kinds()
   return list
 end
 
+-- The same as a dot in front of a name that's in plain letters: a red name next to a green tick read like an error. Its word is in the tooltip. No kind: no dot.
+function BN.KindDot(dot, sort)
+  local red, green, blue = match(COLORS[sort] or "", "|c%x%x(%x%x)(%x%x)(%x%x)")
+
+  if red then
+    dot:SetVertexColor(tonumber(red, 16) / 255, tonumber(green, 16) / 255, tonumber(blue, 16) / 255)
+    dot:Show()
+  else
+    dot:Hide()
+  end
+end
+
+-- "Iron Will V"
+function BN.AffixRank(name, rank)
+  return rank and name .. " " .. (ROMAN[rank] or rank) or name
+end
+
 local all, byFamily, from
 local learned, learnedFrom
 

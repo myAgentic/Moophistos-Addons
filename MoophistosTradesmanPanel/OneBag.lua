@@ -10,12 +10,12 @@ local LOOKS = 0.2                       -- seconds between two looks
 local ANSWER = 1.6                      -- and until one can see that the server has put a bag on
 local BREATH = 0.12                     -- between two things that are moved by hand
 
--- the four of them: name for the code, words, the color behind their things, and the one of their words
+-- the four of them: name for the code, words, picture, who can take something out of there, and what Ebonhold calls it
 TP.BAGPLACES = {
-  { "bags", "Your bags", { 0.38, 0.23, 0.07 }, { 0.98, 0.72, 0.36 } },
-  { "bank", "Bank", { 0.08, 0.22, 0.47 }, { 0.5, 0.72, 1 } },
-  { "extended", "Extended bank", { 0.07, 0.34, 0.15 }, { 0.5, 0.88, 0.55 } },
-  { "warband", "Piggy Bank", { 0.47, 0.12, 0.28 }, { 1, 0.6, 0.78 } },
+  { "bags", "Your bags", "INV_Misc_Bag_08", "What you carry. Shops, mail and auctions only see this." },
+  { "bank", "Your bank", "INV_Misc_Bag_10", "Only this character. The game's own." },
+  { "extended", "Extra bank", "INV_Misc_Bag_EnchantedMageweave", "Only this character. More room from Ebonhold.", "Ebonhold calls it the Extended bank." },
+  { "warband", "Piggy Bank", "*PiggyIcon", "All of your characters share it.", "Ebonhold calls it the Warband bank." },
 }
 
 local OWN, BANKS = { 1, 2, 3, 4 }, { 5, 6, 7, 8, 9, 10, 11 }
@@ -92,7 +92,7 @@ function TP.CarryStack(stack, to)
   elseif stack.place == "bags" then
     return TP.PutStack(stack.bag, stack.slot, to)
   elseif to == "warband" and TP.realm.warband.open == false then
-    return false, "Your Warband bank isn't unlocked yet. That costs 1,000 gold once, at any bank."
+    return false, "The Piggy Bank isn't unlocked yet. That costs 1,000 gold once, at any bank."
   end
 
   local used, all = 0, 0

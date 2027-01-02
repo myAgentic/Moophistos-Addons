@@ -24,7 +24,6 @@
    "folder": "BullNecessities",
    "modules": [
     "dungeon-lockout-countdown",
-    "frostveil-finder",
     "moophistos-tradesman-panel",
     "mooranks"
    ],
@@ -50,7 +49,7 @@
    "id": "frostveil-finder",
    "name": "Frostveil Finder",
    "by": "Moophisto",
-   "about": "Finds Frostveil Gifts and Presents: arrow, map icons, live sharing, and AI predictions for Gifts nobody has reported yet. Also has world boss timers and groups.",
+   "about": "The Frostveil event is over, so this one is retired and gets no new versions. It found Gifts and Presents with an arrow and map icons, and had world boss timers.",
    "cat": "Quests, travel and groups",
    "repo": "myAgentic/Moophistos-Addons",
    "folder": "FrostveilFinder",

@@ -19,8 +19,8 @@ function Items.echoes(build, own)
     local echo = BN.Echoes.Echo(wish.g, build.class)
 
     if echo then
-      list[#list + 1] = { icon = echo.icon, name = BN.Echoes.Color(echo.name, echo.best), what = BN.SpellText(echo.ids[echo.best]) or table.concat(echo.families, ", "), last = mine[wish.g] and UI.GREEN ..
-        BN.Tongue("you have it") .. "|r" or (wish.n or 0) > 1 and "x" .. wish.n or "", spell = echo.ids[echo.best], echoid = echo.ids[echo.best], quality = echo.best, place = place }
+      list[#list + 1] = { icon = echo.icon, name = BN.Echoes.Color(echo.name, echo.best), what = BN.SpellText(echo.ids[echo.best]) or table.concat(echo.families, ", "), has = mine[wish.g] and true, last = mine[wish.g] and
+        BN.Tongue("you have it") or own and BN.Tongue("missing") or (wish.n or 0) > 1 and "x" .. wish.n or "", spell = echo.ids[echo.best], echoid = echo.ids[echo.best], quality = echo.best, place = place }
     end
   end
 
@@ -95,6 +95,19 @@ function Items.stats(build, _, setup)
   return list, "Nobody has seen this player's gear."
 end
 
+-- What an Echo or an affix does is often longer than the line. It ends between two words then, instead of getting tiny letters, and the tooltip has all of it.
+local LETTER = 4.5                      -- how wide one of them is, more or less
+
+local function Brief(text, room)
+  local most = floor(room / LETTER * 100 / (tonumber(BN.opt.textsize) or 100))
+
+  if #text <= most or string.find(text, "|", 1, true) then
+    return text
+  end
+
+  return (string.gsub(string.match(string.sub(text, 1, most - 2), "^(.*)%s") or text, "[%s%.,;:]+$", "")) .. "..."
+end
+
 -- frame: where it goes, wide and high: how much room there is
 function BN.PeekView(frame, wide, high)
   local view, tab = CreateFrame("Frame", nil, frame), "echoes"
@@ -118,8 +131,9 @@ function BN.PeekView(frame, wide, high)
     row.icon = UI.Icon(row, 6, -2, 16)
     row.name = UI.Line(row, "GameFontHighlightSmall", 28, -4, wide * 0.36)
     row.what = UI.Line(row, "GameFontHighlightSmall", 36 + wide * 0.36, -4, wide * 0.64 - 138)
-    row.what:SetTextColor(0.72, 0.66, 0.75)
+    MooSkin.Ink(row.what, "soft")
     row.last = UI.Line(row, "GameFontHighlightSmall", wide - 98, -4, 78, "RIGHT")
+    row.tick = MooSkin.Fill(UI.Art(row, "Tick", wide - 30, -5, 10, 10, "OVERLAY"), "good")
   end, function(row, item)
     -- names of affixes are short, and what they do is long
     local room = item.family and 118 or wide * 0.36
@@ -133,9 +147,16 @@ function BN.PeekView(frame, wide, high)
     row.name:SetText(item.name)
     row.what:ClearAllPoints()
     row.what:SetPoint("TOPLEFT", from, -4)
-    row.what:SetWidth(wide - 102 - from)
-    row.what:SetText(item.what or "")
+
+    -- the tick needs some room in front of the scroll bar
+    local aside = item.has and 14 or 0
+    local free = wide - 102 - aside - from
+
+    row.what:SetWidth(free)
+    row.what:SetText(Brief(item.what or "", free))
+    row.last:SetPoint("TOPLEFT", wide - 98 - aside, -4)
     row.last:SetText(item.last or "")
+    UI.Show(row.tick, item.has)
   end, function(item)
     if item.family then
       BN.OpenPage("farm", "affix:" .. item.family)
@@ -144,15 +165,15 @@ function BN.PeekView(frame, wide, high)
 
   view.trees = UI.Trees(box, 1, -8, wide - 2, function() end)
   view.glyphs = BN.GlyphsView(box, wide)
-  view.blank = UI.Label(box, "GameFontHighlight", 40, -70, wide - 80, "CENTER")
+  view.blank = MooSkin.Ink(UI.Label(box, "GameFontHighlightSmall", 40, -14, wide - 80, "CENTER"), "soft")
   view.points = UI.Label(box, "GameFontHighlightSmall", 10, 42 - high, wide - 20)
-  view.points:SetTextColor(0.72, 0.66, 0.75)
+  MooSkin.Ink(view.points, "soft")
 
   -- own: is it your class?  setup: what the player's own addon has told, or nil
   function view:Draw(build, setup)
     local own = build and build.class == BN.class
     local lists = build and Items[tab] ~= nil
-    local blank
+    local blank = not build and "Echoes, gear, talents and glyphs show up here as soon as they're known." or nil
 
     self.tabs:Refresh()
     UI.Show(self.list, lists)

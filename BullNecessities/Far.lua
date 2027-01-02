@@ -37,6 +37,8 @@ local function Unwrap(text)
   return (gsub(Channel.Unsober(text), "!([012])", BACK))
 end
 
+Far.Wrap, Far.Unwrap, Far.PIECE = Wrap, Unwrap, PIECE
+
 -- The path through the skill tree is longer than everything else together, so it stays at home
 local function Short(code)
   local front, _, rest = match(code, PATH)

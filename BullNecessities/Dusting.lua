@@ -47,7 +47,7 @@ end
 
 -- what you've decided for single things: the number of an item -> "go" or "stay"
 local function Choices()
-  return BN.Under(BN.me, "dusting")
+  return BN.lists.dusting
 end
 
 function Dusting.Choose(id, what)

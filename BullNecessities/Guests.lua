@@ -214,6 +214,11 @@ local function Come(rest, sender)
 
   local where, number, at = Spot(place, spot)
 
+  -- Whoever is at a place stands where it is on your floor: on that of an older version the same table can be somewhere else
+  if at then
+    x, z = at[1], at[2]
+  end
+
   if new then
     if Guests.Count() >= MOST then
       return nil
@@ -366,13 +371,7 @@ local function Index()
 end
 
 local function Channels()
-  local count = 0
-
-  for _, value in ipairs({ GetChannelList() }) do
-    count = count + (type(value) == "string" and 1 or 0)
-  end
-
-  return count
+  return (MooHerd:Places())
 end
 
 function Guests.Enter()
@@ -439,7 +438,7 @@ local function Work()
       else
         full, tries = false, tries + 1
         tryAt = now + (tries < 5 and 4 or 60)
-        JoinChannelByName(ROOM, nil, DEFAULT_CHAT_FRAME:GetID())
+        MooHerd:Enter(ROOM)
       end
     end
 

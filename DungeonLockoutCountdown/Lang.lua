@@ -13,6 +13,7 @@ local MOST = 4000                       -- texts that are remembered with their 
 local NUMBERS = 8                       -- numbers in one text, see Mark
 local FEW = 9                           -- fixed letters, see Fill
 local SMALLEST = 0.76                   -- words that are too long for their place get smaller, down to this part of their size
+local GROWS = 4                         -- so many pixels higher a text with several lines may get by larger words
 local SMALLER = 0.85                    -- the same for English, which was written for its places. There it's names and big numbers.
 
 -- the languages, in the order of Ebonhold's world chat, by their own names, and the column in Data\Words.lua
@@ -466,7 +467,51 @@ local function Shape(label, font, size, flags)
   return false
 end
 
--- longer words in the same place: smaller letters, instead of three dots at the end
+-- Somebody can have larger words, see BN.TextSize. That's for what's in a window: the bars over the game have sizes of their own.
+local OVER = {}
+
+for name in string.gmatch("Away BossBars BossWords Cowsino Timer FishBar Little Meter MeterTest Over Pointer Soon PortalBar Purse Run Quests Modules Tools Trades", "%a+") do
+  OVER["DungeonLockoutCountdown" .. name] = true
+end
+
+OVER.MooLadderList = true
+
+local function Part(label)
+  local part = (tonumber(BN.opt.textsize) or 100) / 100
+
+  if part == 1 then
+    return 1
+  end
+
+  if label.within == nil then
+    local frame, name = label:GetParent(), nil
+
+    while frame and frame ~= UIParent do
+      name, frame = frame:GetName(), frame:GetParent()
+    end
+
+    label.within = not OVER[name or ""]
+  end
+
+  return label.within and part or 1
+end
+
+-- One line that's higher than it was made for grows up and down alike, so it stays in the middle of its row or its button
+local function Sit(label, more)
+  if (label.more or 0) == more then
+    return
+  end
+
+  label.more = more
+  label:High(label.high + more)
+
+  if label.corner then
+    label:Loose()
+    label:Point(label.corner, label.at1, label.at2, label.at3, label.at4 + (find(label.corner, "TOP", 1, true) and more / 2 or find(label.corner, "BOTTOM", 1, true) and -more / 2 or 0))
+  end
+end
+
+-- longer words in the same place, or larger ones: smaller letters, instead of three dots at the end
 local function Fit(label)
   local font, now, flags = label:GetFont()
 
@@ -474,38 +519,75 @@ local function Fit(label)
     return
   end
 
-  local full = label.full or now
+  local part = Part(label)
+  local plain = label.plain or now
+  -- headings are large already, so they only grow half as much. Whole numbers are the sharp ones.
+  local full = part == 1 and plain or floor(plain * (plain >= 16 and 1 + (part - 1) / 2 or part) + 0.5)
   local wide = label.room > 0 and label.room or label:GetWidth()
 
-  label.full, label.shrunk = full, 1
+  -- not higher than the button or the row that it's in
+  if full > plain and label.one then
+    local high = label:GetParent():GetHeight() or 0
+
+    full = high > 0 and max(plain, min(full, floor(high - 3))) or full
+  end
+
+  label.plain, label.full, label.shrunk = plain, full, 1
 
   if now ~= full and not Shape(label, font, full, flags) then
     return
   end
 
-  if not wide or wide < 8 or not words and not label.one then
-    return
-  end
-
-  local lines = label.one and 1 or label.high and max(1, floor(label.high / (full + 1.5))) or nil
-
-  if not lines then
-    return
-  end
-
-  -- where a line breaks something is left over
-  local room = lines == 1 and wide - 1 or wide * lines * 0.93
   local size = full
 
-  while size > full * (words and SMALLEST or SMALLER) and Natural(label) > room do
-    size = size - 0.5
+  if wide and wide >= 8 and (words or label.one or part > 1) then
+    local high = label.high
+    local room
 
-    if not Shape(label, font, size, flags) then
-      return
+    if label.one then
+      room = function() return wide - 1 end
+    elseif high then
+      -- where a line breaks something is left over, and smaller letters have more lines in the same place
+      room = function(size)
+        local lines = max(1, floor(high / (size + (size > plain and 2 or 1.5))))
+
+        if size > plain and size + 2 > high then
+          return 0
+        end
+
+        return lines == 1 and wide - 1 or wide * lines * 0.93
+      end
+    elseif part > 1 and not label.airy then
+      -- What's below it doesn't make room, so larger words may not take more lines than the normal ones, and all of its lines together only a little more height. airy: there's nothing below it.
+      local long = Natural(label) * plain / full
+      local lines = long <= wide - 1 and 1 or math.ceil(long / (wide * 0.93))
+
+      room = function(size)
+        if (size - plain) * lines > GROWS then
+          return 0
+        end
+
+        return lines == 1 and wide - 1 or wide * lines * 0.93
+      end
+    end
+
+    -- larger words may go back to where they would end without that, so nothing gets lost by it
+    local least = min(full, plain * (not label.one and not high and 1 or words and SMALLEST or SMALLER))
+
+    while room and size > least and Natural(label) > room(size) do
+      size = max(least, size - 0.5)
+
+      if not Shape(label, font, size, flags) then
+        return
+      end
     end
   end
 
   label.shrunk = size / full
+
+  if label.one and label.high then
+    Sit(label, max(0, floor(label.high * (size / plain - 1) + 0.5)))
+  end
 end
 
 -- how wide the words of a label are in full size
@@ -547,20 +629,53 @@ local function SetText(self, text)
     Try(self.Write, self, text)
   end
 
-  if words or self.full or self.one then
+  if words or self.full or self.one or BN.opt.textsize ~= 100 then
     Try(Fit, self)
   end
 end
 
 local function SetHeight(self, high)
   self.told = high == self.high and self.told or nil
-  self.high = high
-  self:High(high)
+  self.high = high ~= 0 and high or nil
+  self:High(high + (self.one and self.more or 0))
+end
+
+-- Where it stands, as long as that's one point of it at one point of something else: a line with larger letters moves a little, see Sit
+local function SetPoint(self, point, ...)
+  local one, two, three, four = ...
+  local more = self.one and self.more or 0
+
+  if self.both or self.corner and self.corner ~= point then
+    self.corner, self.both = nil, true
+  elseif type(one) == "number" then
+    self.corner, self.at1, self.at2, self.at3, self.at4 = point, self:GetParent(), point, one, two
+  else
+    self.corner, self.at1, self.at2, self.at3, self.at4 = point, one or self:GetParent(), two or point, three or 0, four or 0
+  end
+
+  if more == 0 then
+    self:Point(point, ...)
+
+    return
+  end
+
+  local up = find(point, "TOP", 1, true) and more / 2 or find(point, "BOTTOM", 1, true) and -more / 2 or 0
+
+  if type(one) == "number" then
+    self:Point(point, one, two + up)
+  else
+    self:Point(point, one or self:GetParent(), two or point, three or 0, (four or 0) + up)
+  end
+end
+
+local function ClearAllPoints(self)
+  self.corner, self.both = nil, nil
+  self:Loose()
 end
 
 -- other letters need another look at the room
 local function SetFontObject(self, font)
-  self.told = nil
+  self.told, self.plain, self.full = nil, nil, nil
   self:Letters(font)
 end
 
@@ -574,9 +689,19 @@ function BN.Reads(label, one)
   label.room = label:GetWidth() or 0
   label.Write, label.High, label.Wider, label.one = label.SetText, label.SetHeight, label.SetWidth, one
   label.SetText, label.SetHeight, label.SetWidth = SetText, SetHeight, SetWidth
+  label.Point, label.Loose = label.SetPoint, label.ClearAllPoints
+  label.SetPoint, label.ClearAllPoints = SetPoint, ClearAllPoints
   label.Letters, label.SetFontObject = label.SetFontObject, SetFontObject
 
   return label
+end
+
+-- all labels, after somebody has picked another size for the words
+function BN.Refit()
+  for label in pairs(labels) do
+    label.told, label.within = nil, nil
+    label:SetText(label.says)
+  end
 end
 
 -- what somebody has said or typed stays the way it is
@@ -586,7 +711,7 @@ function BN.Verbatim(label, text)
   if label.Write then
     label:Write(text)
 
-    if label.one or label.full then
+    if label.one or label.full or BN.opt.textsize ~= 100 then
       Try(Fit, label)
     end
   else

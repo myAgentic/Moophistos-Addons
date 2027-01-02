@@ -278,6 +278,11 @@ function api.Dear(link, count)
   return TP.realm and TP.Key(link) and TP.Dear(link, count) or false
 end
 
+-- The last things that were sold at the auction house, for Bull Necessities by Moophisto. It only asks when its owner has let testers look him up.
+function api.LastSales(most)
+  return TP.realm and TP.LastSales(most) or {}
+end
+
 -- Gold for something that costs this much copper. What's missing comes out of the Warband bank, if its owner lets this panel do that: at a bank, or with the
 -- Toolbelt's one anywhere.
 

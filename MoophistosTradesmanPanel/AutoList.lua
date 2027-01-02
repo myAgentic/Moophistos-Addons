@@ -6,7 +6,7 @@ local _, TP = ...
 
 local floor, max = math.floor, math.max
 local concat, sort = table.concat, table.sort
-local format, match = string.format, string.match
+local format, gmatch, match = string.format, string.gmatch, string.match
 
 local SPELL = 13262                     -- Disenchant
 local COPY, THEIRS = 1000000, 56807     -- Gear of a Torment is a copy of the game's own, with its number and this on top. The game's own numbers end before the second one.
@@ -49,9 +49,7 @@ end
 TP.AutoBase = Base
 
 local function List()
-  TP.realm.auto = TP.realm.auto or {}
-
-  return TP.realm.auto
+  return TP.lists.auto
 end
 
 -- its line in one of the lists that are ready, or nil
@@ -71,7 +69,7 @@ end
 
 -- "sell", "dust", "trash" (see Trash.lua) or nil. A copy of a Torment counts like the item itself.
 function TP.Auto(item)
-  local id = TP.realm and Base(item)
+  local id = TP.lists.auto and Base(item)
 
   return id and List()[id] or nil
 end
@@ -80,6 +78,8 @@ function TP.SetAuto(item, what)
   local id = Base(item)
 
   List()[id], refused[id], undusted[id] = what, nil, nil
+  -- whoever puts it on the list again later starts afresh
+  TP.lists.anyway[id] = nil
   TP.Turn()
 end
 
@@ -186,38 +186,140 @@ local function Suite(what, ...)
   end
 end
 
+-- "Sell anyway": the reasons to stay that somebody has overruled for a thing, { [a key of TP.STAYS] = true }. Saved as words in TP.lists.anyway. Only those that were there at the click are in it, so a new reason,
+-- like an equipment set later on, counts again.
+local function Overruled(base)
+  local over = {}
+
+  for why in gmatch(TP.lists.anyway[base] or "", "%a+") do
+    over[why] = true
+  end
+
+  return over
+end
+
 -- Why a thing on the list stays all the same, a key of TP.STAYS, or nil. Bull Necessities by Moophisto puts a lot on Ebonhold's list of what's never sold, and says what for: what binds when it's equipped, what
 -- waits for the disenchanter. A line on this list here is a wish for just that one thing, so it goes first: also before what Bull Necessities saves of all kinds, like Ebonhold's own items and materials
--- for contracts (a player's Tormented recipes stayed for that). marked: Ebonhold's own list says it, there's no line for it here.
-local function Stays(bag, slot, link, key, what, marked)
+-- for contracts (a player's Tormented recipes stayed for that). marked: Ebonhold's own list says it, there's no line for it here. A reason that you've overruled doesn't count, and all: a table that gets
+-- every one of them, overruled or not.
+local function Stays(bag, slot, link, key, what, marked, all)
   local id, choice = TP.Id(key), TP.Choice(key)
+  local over = Overruled(Base(id))
+
+  local function Counts(why)
+    if all then
+      all[why] = true
+      return false
+    end
+
+    return not over[why]
+  end
+
   local look, guard = TP.Look(bag, slot), TP.Guard(id)
   local _, _, quality, level = GetItemInfo(link)
 
-  if choice == "keep" then
+  if choice == "keep" and Counts("kept") then
     return "kept"
-  elseif TP.InSet(id) then
+  elseif TP.InSet(id) and Counts("set") then
     return "set"
   elseif choice ~= "free" then
-    if guard == "protected" then
+    if guard == "protected" and Counts("protected") then
       return "protected"
-    elseif TP.IsWished(id) then
+    elseif TP.IsWished(id) and Counts("wish") then
       return "wish"
-    elseif TP.BuildWants(key) == "new" then
+    elseif TP.BuildWants(key) == "new" and Counts("build") then
       return "build"
-    elseif TP.opt.autoaffix and (guard == "affix" or TP.Affix(key)) then
+    elseif TP.opt.autoaffix and (guard == "affix" or TP.Affix(key)) and Counts("affix") then
       return "affix"
-    elseif TP.opt.autobetter and (guard == "better" or Better(bag, slot, link)) then
+    elseif TP.opt.autobetter and (guard == "better" or Better(bag, slot, link)) and Counts("better") then
       return "better"
     end
   end
 
   -- a click on "Vendor" in MooMoney has seen both prices
-  if TP.opt.autodear and not marked and not look.bound and not (what == "sell" and TP.MooMoney.Rule(id) == "sell" and TP.realm.money[Base(id)]) and TP.Dear(link, GetItemCount(id), what == "dust" and TP.CanDust() and TP.DustWorth(quality, level) or nil) then
+  if TP.opt.autodear and not marked and not look.bound and not (what == "sell" and TP.MooMoney.Rule(id) == "sell" and TP.realm.money[Base(id)]) and TP.Dear(link, GetItemCount(id), what == "dust" and TP.CanDust() and TP.DustWorth(quality, level) or nil)
+    and Counts("auction") then
     return "auction"
-  elseif what == "dust" and not TP.CanDust() and not look.bound then
+  elseif what == "dust" and not TP.CanDust() and not look.bound and Counts("skill") then
     return "skill"
   end
+end
+
+-- The same for a link, for tooltips: why the one in your bags stays, although it's on the list. nil: it goes, or there's none.
+function TP.AutoStays(link)
+  local what, why = TP.Auto(TP.Id(TP.Key(link)))
+
+  if (what == "sell" or what == "dust") and GetItemInfo(link) then
+    TP.EachItem(function(bag, slot, other)
+      if not why and other == link then
+        why = Stays(bag, slot, link, TP.Key(link), what)
+      end
+    end)
+  end
+
+  return why
+end
+
+-- what's done with a thing with this number, and is that only because of Ebonhold's own list?
+local function Fate(id)
+  local mine, marked = List()[Base(id)], TP.SoldWithJunk(id)
+
+  -- what you've marked with an alt-click in a bag gets sold as well as what's on the list here
+  return mine or marked and "sell" or nil, marked and not mine
+end
+
+-- did some of them come by mail or from a vendor?
+local function Yours(id, key)
+  return TP.opt.yours and TP.Choice(key) ~= "free" and select(2, MooYours.Of(id)) or 0
+end
+
+-- Everything that speaks for keeping what's in the bags of a thing, the overruled reasons, too: { keys of TP.STAYS, in order }, how many there are, what a vendor pays for all, and what they'd bring at the
+-- auction house, or nil when nobody knows
+function TP.AutoReasons(item)
+  local base = Base(item)
+  local all, list = {}, {}
+  local count, value, house = 0, 0, 0
+
+  TP.EachItem(function(bag, slot, link, much)
+    local key = TP.Key(link)
+    local id = TP.Id(key)
+    local what, marked = Fate(id)
+
+    if Base(id) == base and (what == "sell" or what == "dust") and GetItemInfo(link) then
+      local price = TP.Fair(key)
+
+      Stays(bag, slot, link, key, what, marked, all)
+      all.yours = all.yours or what == "sell" and Yours(id, key) > 0 or nil
+      count, value = count + much, value + TP.Vendor(link) * much
+      house = house and price and house + TP.Net(price) * much or nil
+    end
+  end)
+
+  for why in pairs(all) do
+    list[#list + 1] = why
+  end
+
+  sort(list)
+
+  return list, count, value, house
+end
+
+-- Overrules every reason that there is right now, or takes that back.
+function TP.Overrule(item, on)
+  local base = Base(item)
+  local list = on and TP.AutoReasons(base) or {}
+
+  TP.lists.anyway[base] = list[1] and concat(list, " ") or nil
+  refused[base] = nil
+  TP.Turn()
+
+  if on then
+    TP.AutoSoon()
+  end
+end
+
+function TP.IsOverruled(item)
+  return TP.lists.anyway[Base(item)] ~= nil
 end
 
 -- What of the list is in the bags: three lists of { bag, slot, link, key, id, base, name, count, quality, level, texture, value, what }: to sell, to disenchant, and what stays, with why
@@ -228,9 +330,7 @@ function TP.AutoFind()
   TP.EachItem(function(bag, slot, link, count, locked)
     local key = TP.Key(link)
     local id = TP.Id(key)
-    local mine, marked = List()[Base(id)], TP.SoldWithJunk(id)
-    -- what you've marked with an alt-click in a bag gets sold as well as what's on the list here
-    local what = mine or marked and "sell"
+    local what, marked = Fate(id)
     local name, _, quality, level, _, _, _, _, place, texture = GetItemInfo(link)
 
     if not what or what == "trash" or not name or locked then
@@ -240,11 +340,11 @@ function TP.AutoFind()
     local one = { bag = bag, slot = slot, link = link, key = key, id = id, base = Base(id), name = name, count = count, quality = quality, level = level or 0, texture = texture,
       value = TP.Vendor(link) * count }
 
-    one.why = Stays(bag, slot, link, key, what, marked and not mine)
+    one.why = Stays(bag, slot, link, key, what, marked)
 
     -- so many of them came by mail or from a vendor, and those aren't meant by the list
-    if not one.why and what == "sell" and TP.opt.yours and TP.Choice(key) ~= "free" then
-      yours[id] = yours[id] or select(2, MooYours.Of(id)) or 0
+    if not one.why and what == "sell" and not Overruled(one.base).yours then
+      yours[id] = yours[id] or Yours(id, key)
 
       if yours[id] > 0 then
         one.why, yours[id] = "yours", yours[id] - count

@@ -114,6 +114,11 @@ for what, one in pairs(OPENS) do
   TP.On(one[1], function() opened[what] = GetTime() end)
 end
 
+-- in how many seconds the Toolbelt can open the next thing
+function TP.BeltRest()
+  return math.max(0, AGAIN - (GetTime() - askedAt) + 0.1)
+end
+
 -- Opens a part of the Toolbelt. Returns false and why it didn't, and in how many seconds it can, when it's only too soon. alone: whoever calls this
 -- notices it when nothing opens.
 function TP.OpenPart(what, alone)

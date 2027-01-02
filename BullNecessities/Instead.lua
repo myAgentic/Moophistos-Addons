@@ -79,7 +79,7 @@ local function Turn()
     end
 
     -- with Moo's Stable switched off the prestige has a window of its own
-    local name = one.alone and not BN.Switch.On("stable") and one.alone or one.page
+    local name = one.alone and not BN.Switch.May("stable") and one.alone or one.page
 
     if BN.PageOpen(name) and (name ~= "stable" or BN.Stable.Tab() == one.tab) then
       BN.ClosePage(name)
@@ -564,8 +564,29 @@ local function Rows()
     local button, label = _G["WhoFrameButton" .. index], _G["WhoFrameButton" .. index .. "Name"]
     local name = button and button.whoIndex and GetWhoInfo(button.whoIndex)
 
-    if name and label and BN.Folk.Uses(name) then
-      label:SetText(name .. BULL)
+    if name and label then
+      local _, _, rank = BN.NameTip.Prestige(name)
+      local picture = rank and BN.NameTip.Picture(rank)
+
+      -- the column is narrow, so the number of the prestige is in the tooltip
+      if picture or BN.Folk.Uses(name) then
+        label:SetText((picture and "|T" .. picture .. ":13:13:0:0|t " or "") .. name .. (BN.Folk.Uses(name) and BULL or ""))
+      end
+
+      if not button.moorank then
+        button.moorank = true
+        button:HookScript("OnEnter", function(self)
+          local who = self.whoIndex and GetWhoInfo(self.whoIndex)
+
+          if who and select(3, BN.NameTip.Prestige(who)) then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(who, 1, 0.82, 0.4)
+            GameTooltip:AddLine(BN.NameTip.Says(who), 1, 1, 1, 1)
+            GameTooltip:Show()
+          end
+        end)
+        button:HookScript("OnLeave", function() GameTooltip:Hide() end)
+      end
     end
   end
 end

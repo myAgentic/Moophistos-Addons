@@ -12,13 +12,14 @@ local format, gmatch, match, sub = string.format, string.gmatch, string.match, s
 
 local FULL = 80                         -- only at this level
 local EARLY, FEW = 10, 5                -- from this level on somebody who still levels tells his, and with so many Echoes
-local KEPT, OTHERS = 60, 30             -- setups that are kept of your class, and of each other one
+local KEPT, OTHERS = 100, 40            -- setups that are kept of your class, and of each other one
 local YOUNG, SHORT = 12, 10 * 86400     -- those of players who still level, for each class, and for how long
 local OLD = 45 * 86400                  -- and for how long
 local EVERY = 20                        -- seconds between two that are asked for
 local CALM = 240                        -- a change has to be this old, so that trying something out isn't told
 local GROWS = 1200                      -- while somebody levels something changes all the time, so that's only told so often
 local LATER = 1800                      -- seconds until somebody who hasn't answered is asked again
+local BUSY, AWAY = 150, 600             -- the same when too many others have asked him, and when a whisper doesn't get to him right now
 local AGAIN, EACH = 1800, 6             -- seconds until the line is said again, and more of them for every player that's known
 local WHOLE = 60                        -- fewer Echoes than that aren't a setup yet
 local HARDEST = 254                     -- Torment CCLIV is the last one, so nothing above it is believed
@@ -29,7 +30,7 @@ local Setups = {}
 BN.Setups = Setups
 
 local heard = {}                        -- name -> { class, torment, level, prestige, at, char = the level of somebody who still levels }
-local tried = {}                        -- name -> when he was asked
+local tried = {}                        -- name -> when he may be asked again
 local mine                              -- { code, sum, since = when it became like that, told = the time in our line }
 local lookedAt, askedAt, sayAt = -9999, -9999, 0
 local read = {}                         -- code -> what's in it
@@ -323,8 +324,8 @@ function Setups.Here(name)
   return heard[name] ~= nil
 end
 
-BN.Channel.OnLeft(function(name)
-  heard[name] = nil
+BN.Channel.OnLeft(function(name, still)
+  heard[name] = still and heard[name] or nil
 end)
 
 -- is it one of those that others can learn from?
@@ -408,17 +409,20 @@ BN.Channel.On("one", function(rest, sender)
   end
 end)
 
+-- how many there are of a class, and when the oldest of them was told
 local function Size(store, class)
-  local count = 0
+  local count, oldest = 0, nil
 
-  for _ in pairs(type(store[class]) == "table" and store[class] or {}) do
-    count = count + 1
+  for _, kept in pairs(type(store[class]) == "table" and store[class] or {}) do
+    local at = type(kept) == "table" and tonumber(kept[1]) or 0
+
+    count, oldest = count + 1, min(oldest or at, at)
   end
 
-  return count
+  return { count, oldest or 0 }
 end
 
--- One that isn't here yet, or that has changed: your own class first, then the others, always the highest Torment first, and at the end those who still level.
+-- One that isn't here yet, or that has changed. When there are as many as are kept, a newer one takes the place of the oldest. Your own class first, then the others, always the highest Torment first, and at the end those who still level.
 local function Next()
   local best, most
   local sizes = {}
@@ -431,7 +435,8 @@ local function Next()
 
     sizes[key] = sizes[key] or Size(store, one.class)
 
-    if GetTime() - (tried[name] or -9999) > LATER and (not kept and sizes[key] < (one.char and YOUNG or own and KEPT or OTHERS) or kept and (tonumber(kept[1]) or 0) < one.at) and (not best or worth > most) then
+    if GetTime() >= (tried[name] or 0) and (not kept and (sizes[key][1] < (one.char and YOUNG or own and KEPT or OTHERS) or sizes[key][2] < one.at) or kept and (tonumber(kept[1]) or 0) < one.at)
+      and (not best or worth > most) then
       best, most = name, worth
     end
   end
@@ -510,12 +515,14 @@ function Setups.Work()
     if name then
       local one = heard[name]
 
-      tried[name] = GetTime()
-      BN.Share.GetSetup(name, function(code)
+      tried[name] = GetTime() + LATER
+      BN.Share.GetSetup(name, function(code, why)
         local setup = code and Setups.Read(code)
 
         if setup and setup.build.class == one.class then
           Setups.Keep(name, one.class, one.at, code)
+        elseif why == "busy" or why == "gone" then
+          tried[name] = GetTime() + (why == "busy" and BUSY or AWAY) * (0.8 + 0.4 * random())
         end
       end)
     end

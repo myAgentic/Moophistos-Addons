@@ -138,7 +138,12 @@ end
 
 local function Build(frame)
   local wide = 3 * SEAT + 2 * GAP
-  local box = UI.Box(frame, 0, 0, wide + 2 * X, wide + 2 * -Y, 1, 0.9)
+  -- the machine is dark in both looks
+  local night = MooSkin.Night(CreateFrame("Frame", nil, frame))
+
+  night:SetAllPoints()
+
+  local box = UI.Box(night, 0, 0, wide + 2 * X, wide + 2 * -Y, 1, 0)
 
   part.box = box
   box.back:SetTexture(0.2, 0.07, 0.09, 1)
@@ -202,7 +207,7 @@ local function Build(frame)
     local x, y = at + column * 196, -24 - row * 44
 
     UI.Moo(frame, sign[1], x, y, 38)
-    UI.Line(frame, "GameFontHighlightSmall", x + 46, y - 6, 144):SetText(sign[3])
+    MooSkin.Ink(UI.Line(frame, "GameFontHighlightSmall", x + 46, y - 6, 144), "soft"):SetText(sign[3])
 
     local pays = UI.Line(frame, "GameFontNormal", x + 46, y - 20, 144)
 
@@ -211,16 +216,16 @@ local function Build(frame)
   end
 
   part.note = UI.Label(frame, "GameFontHighlightSmall", at, -206, 392)
-  part.note:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.note, "soft")
   part.note:SetText("The croupier stands for every other hat. Two explorers from the left give one cowpie back. There are five lines: the three rows, and both ways across.")
   part.won = UI.Line(frame, "GameFontNormalLarge", at, -250, 392)
   part.how = UI.Line(frame, "GameFontHighlightSmall", at, -272, 392)
-  part.how:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.how, "soft")
 
   local y = -(wide + 2 * -Y) - 12
 
   part.hint = UI.Line(frame, "GameFontHighlightSmall", 2, y - 1, 220)
-  part.hint:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.hint, "soft")
   part.hint:SetText("On each of the five lines")
   part.chips = UI.Chooser(frame, 2, y - 18, 36, function() return pick end, function(index)
     if not run then
@@ -260,7 +265,7 @@ local function Refresh()
   end
 
   part.won:SetText(run and "" or won and (won.back > 0 and BN.Speak("%s cowpies!", BN.Number(won.back)) or "Nothing this time") or "")
-  part.won:SetTextColor(1, won and won.back > 0 and 0.83 or 0.75, won and won.back > 0 and 0.45 or 0.75)
+  MooSkin.Ink(part.won, won and won.back > 0 and "goldink" or "soft")
   part.how:SetText(won and won.back > 0 and BN.Speak("%s, and you've put in %s", BN.Tongue(BN.Plural(#won.wins, "winning line")), BN.Number(won.sum)) or "")
   part.go:Words(BN.Speak("Pull for %s", BN.Tongue(BN.Plural(sum, "cowpie"))))
   part.go:Usable(not run and sum <= Casino.Chips())

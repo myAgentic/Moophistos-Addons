@@ -9,9 +9,11 @@ local _, BN = ...
 
 local Chat = BN.Chat
 local format, lower, match, min = string.format, string.lower, string.match, math.min
+local max = math.max
 
 local PREFIX = "BNMooLater"
 local GAP, EACH = 12, 20                -- seconds between two looks, and until the same player is looked for again
+local OFTEN, SELDOM = 6, 300            -- so many looks in a row like that. Then each one waits twice as long as the one before, up to so many seconds.
 local QUIET = 3.5                       -- so many seconds without a "no", and he's there
 local FRESH = 12                        -- seconds in which "not online" belongs to what you've just written
 local WHOLE = 0.6                       -- a long message comes back in several parts
@@ -138,6 +140,7 @@ local function Wake(name, after)
   local one = About(name)
 
   Seen(name)
+  one.nos = nil
 
   if Known(name) and not going[Key(name)] and not one.carry then
     one.soon, one.til, one.next, one.fails = 1, nil, GetTime() + after, 0
@@ -157,7 +160,7 @@ function Later.Keep(name, texts)
     return
   end
 
-  About(known).open, About(known).next = nil, GetTime() + EACH
+  About(known).open, About(known).next, About(known).nos = nil, GetTime() + EACH, nil
 
   -- while you've read the question he has come back
   if BN.People.Where(known) then
@@ -372,7 +375,8 @@ BN.On("CHAT_MSG_SYSTEM", function(text)
   local one, way = looks[key], going[key]
 
   if one and one.til then
-    one.til, one.next, one.hide = nil, GetTime() + EACH, GetTime() + 1
+    one.nos = (one.nos or 0) + 1
+    one.til, one.next, one.hide = nil, GetTime() + min(SELDOM, EACH * 2 ^ max(0, min(9, one.nos - OFTEN))), GetTime() + 1
   elseif way and one.soon then
     -- still in there
     going[key], one.soon, one.hide = nil, one.soon + 1, GetTime() + 1
@@ -461,6 +465,7 @@ local function Go(name)
     mine = true
     SendChatMessage(list[1].text, "WHISPER", nil, BN.People.Where(known) or About(name).who or known)
     mine = false
+    BN.Channel.Settled(BN.People.Where(known) or About(name).who or known)
   end
 end
 
@@ -524,8 +529,14 @@ BN.Start(function()
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, text)
     local name = BN.Channel.NotThere(text)
 
+    if not name then
+      return false
+    end
+
+    local owed = BN.Channel.Owed(name)
+
     -- or it's about somebody in a loading screen, and the talk says how it goes on
-    return name ~= nil and (Later.Looking(name) or Fresh(name)[1] ~= nil and Later.Lately(name)) and BN.Does("chat")
+    return Later.Looking(name) and not owed or BN.Does("chat") and Fresh(name)[1] ~= nil and Later.Lately(name)
   end)
   BN.After(5, function() BN.Every(0.5, Look) end)
 end)

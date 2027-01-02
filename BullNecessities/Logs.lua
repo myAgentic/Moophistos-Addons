@@ -282,32 +282,42 @@ local function Trim(store)
   end
 end
 
--- where your damage came from. A pet has a name that somebody has given it, so here it's only a pet.
-local function Sources(person, groups)
-  local list, rest, pets = {}, 0, nil
+-- where your damage came from. A pet has a name that somebody has given it, so here are only its skills, those of all pets together.
+local function Parts(person)
+  local list, pets = {}, {}
 
   for _, part in ipairs((BN.Meter.Parts(person, "damage"))) do
     if part.kind == "pet" then
-      pets = pets or { name = "Pet", kind = "pet", amount = 0, hits = 0, crits = 0, top = 0 }
+      local one = pets[part.skill]
 
-      for _, what in ipairs({ "amount", "hits", "crits" }) do
-        pets[what] = pets[what] + part[what]
+      if not one then
+        one = { name = part.skill, kind = "pet", id = part.id, amount = 0, hits = 0, crits = 0, top = 0 }
+        pets[part.skill], list[#list + 1] = one, one
       end
 
-      pets.top = max(pets.top, part.top)
+      for _, what in ipairs({ "amount", "hits", "crits" }) do
+        one[what] = one[what] + part[what]
+      end
+
+      one.top = max(one.top, part.top)
     else
       list[#list + 1] = part
     end
   end
 
-  list[#list + 1] = pets
   table.sort(list, function(a, b) return a.amount > b.amount end)
 
-  local lines = {}
+  return list
+end
 
-  for index, part in ipairs(list) do
+Logs.Parts = Parts
+
+local function Sources(person, groups)
+  local lines, rest = {}, 0
+
+  for index, part in ipairs(Parts(person)) do
     if index <= SOURCES then
-      lines[index] = Object({ { "name", part.name }, { "from", part.kind }, { "echo", part.kind == "echo" and groups[lower(part.name)] or nil }, { "spell", part.kind == "own" and part.id or nil }, { "damage", part.amount },
+      lines[index] = Object({ { "name", part.name }, { "from", part.kind }, { "echo", part.kind == "echo" and groups[lower(part.name)] or nil }, { "spell", (part.kind == "own" or part.kind == "pet") and part.id or nil }, { "damage", part.amount },
         { "hits", part.hits }, { "crits", part.crits }, { "top", part.top } })
     else
       rest = rest + part.amount

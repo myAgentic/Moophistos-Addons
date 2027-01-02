@@ -272,7 +272,22 @@ local function Dead(boss)
 end
 
 -- where you are in yards of the world, and whether it's a dungeon or a raid, for others
-Over.World, Over.Inside = World, Inside
+Over.World, Over.Inside, Over.Floor = World, Inside, Floor
+
+-- the bosses of any dungeon, by the name of its map: { name, floor, x, y, icon }. For Moo's Map.
+function Over.Bosses(name)
+  local before = file
+
+  file = name
+
+  local ok, list = pcall(Bosses)
+
+  file = before
+
+  return ok and list or {}
+end
+
+Over.Dead = Dead
 
 local LOCATES = 20                      -- seconds until it looks again which dungeon this is while the map is switched off
 local locatedAt = -999
@@ -1245,7 +1260,7 @@ function Over.Reset()
 end
 
 local function Build()
-  frame = CreateFrame("Frame", "BullNecessitiesOver", UIParent)
+  frame = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesOver", UIParent))
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("BACKGROUND")
   frame:EnableMouse(false)

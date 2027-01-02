@@ -210,8 +210,12 @@ local function Tell()
   end
 end
 
--- one stack, or a part of it. Only when the very same thing has come up onto the cursor.
-local function Delete(one)
+-- One stack, or a part of it: { bag, slot, key, count, whole }. Only when the very same thing has come up onto the cursor. Returns whether it's gone. Excess.lua uses it, too, after a click.
+function TP.DeleteStack(one)
+  if TP.Key(GetContainerItemLink(one.bag, one.slot)) ~= one.key or select(2, GetContainerItemInfo(one.bag, one.slot)) ~= one.whole then
+    return false
+  end
+
   if one.count < one.whole then
     SplitContainerItem(one.bag, one.slot, one.count)
   else
@@ -226,6 +230,14 @@ local function Delete(one)
   end
 
   DeleteCursorItem()
+
+  return true
+end
+
+local function Delete(one)
+  if not TP.DeleteStack(one) then
+    return false
+  end
 
   if not told[one.link] then
     told[#told + 1] = one.link
@@ -282,15 +294,81 @@ function TP.TrashSoon()
   end)
 end
 
--- Puts something on the list, after a question. ids: several at once, then name is what they are together.
-function TP.AskTrash(ids, name, done)
-  local have = 0
+-- What's in the bags of these numbers right now, without what stays for a reason: { stacks like those of TP.TrashFind }, and how many of each
+local function Present(bases)
+  local list, sums, all = {}, {}, 0
 
-  for _, id in ipairs(ids) do
-    have = have + (GetItemCount(id) or 0)
+  TP.EachItem(function(bag, slot, link, count, locked)
+    local key = TP.Key(link)
+    local id = TP.Id(key)
+    local base = TP.AutoBase(id)
+    local name, _, quality = GetItemInfo(link)
+
+    if not bases[base] or not name then
+      return
+    end
+
+    local one = { bag = bag, slot = slot, link = link, key = key, id = id, base = base, name = name, count = count, whole = count, quality = quality or 1, locked = locked }
+
+    if not Stays(one) then
+      list[#list + 1] = one
+      sums[base], all = (sums[base] or 0) + count, all + count
+    end
+  end)
+
+  return list, sums, all
+end
+
+-- Deletes so many of each that are in the bags, once. Nothing gets on the list, and what's looted meanwhile stays. left: number -> how many
+local function DeleteThese(left)
+  local tries = 0
+
+  local function One()
+    local more
+
+    if CursorHasItem() or SpellIsTargeting() then
+      return TP.Tell("Put down what's on your cursor first.", true)
+    end
+
+    for _, one in ipairs((Present(left))) do
+      if left[one.base] > 0 then
+        more = true
+
+        if not one.locked then
+          one.count = min(one.count, left[one.base])
+
+          if Delete(one) then
+            left[one.base], tries = left[one.base] - one.count, 0
+            break
+          end
+        end
+      end
+    end
+
+    tries = tries + 1
+    TP.Changed()
+
+    -- a stack that the server is still busy with gets some more time
+    if more and tries < 20 then
+      TP.After(STEP, One)
+    end
   end
 
-  local function Do()
+  One()
+end
+
+-- "Delete these": what's in the bags now. "Delete always": that, and it gets on the list. ids: several at once are all dust, shards and essences. row: it was a click on a line, so an answer "Delete these" that
+-- counts for good is enough. Everywhere else somebody wants it on the list, and there only "Delete always" is.
+function TP.AskTrash(ids, name, done, row)
+  local bases = {}
+
+  for _, id in ipairs(ids) do
+    bases[TP.AutoBase(id)] = true
+  end
+
+  local _, sums, have = Present(bases)
+
+  local function Always()
     for _, id in ipairs(ids) do
       TP.SetAuto(id, "trash")
       Mine()[TP.AutoBase(id)] = nil
@@ -303,9 +381,26 @@ function TP.AskTrash(ids, name, done)
     end
   end
 
-  TP.UI.Ask({ "trash", format("Delete every %s from now on?", name) }, format("As soon as you've looted one it's gone, without a question.%s\n\nWhat you take out of your mail or a bank yourself stays, and so does "
-    .. "what a quest of yours wants. Deleted by mistake? Ebonhold's Item Recovery, in the menu with the question mark, has the last 100 things.", have > 0 and format(" The %d in your bags go right now.", have)
-    or ""), "Delete them", Do, "Keep them")
+  local function These()
+    DeleteThese(sums)
+
+    if done then
+      done()
+    end
+  end
+
+  local some = have > 0
+  local what = name or "dust, shards and essences"
+  local back = "Deleted by mistake? Ebonhold's Item Recovery, in the menu with the question mark, has the last 100 things."
+
+  if some then
+    TP.UI.Ask({ "trash", format("Delete %s?", what), once = true, always = not row }, format("Delete these: only the %d in your bags, right now. What you loot later stays.\n\nDelete always: those, and from now on each one as soon as "
+      .. "you've looted it, without a question. What you take out of your mail or a bank yourself stays then.\n\nWhat a quest of yours wants stays either way. %s", have, back), "Delete these", These, "Keep them", nil, nil,
+      { "Delete always", Always })
+  else
+    TP.UI.Ask({ "trash", format("Delete %s from now on?", name and "every " .. name or "all " .. what) }, "As soon as you've looted one it's gone, without a question.\n\nWhat you take out of your mail or a bank yourself stays, and "
+      .. "so does what a quest of yours wants. " .. back, "Delete always", Always, "Keep them")
+  end
 end
 
 TP.On("BAG_UPDATE", function() TP.TrashSoon() end)

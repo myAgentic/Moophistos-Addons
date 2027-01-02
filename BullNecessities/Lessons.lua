@@ -21,12 +21,12 @@ BN.LESSONS = {
   { "ashes", 1, "Soul Ashes", "inv_soulash", "Creatures, quests and contracts give you Soul Ashes. They're only safe once they're in your account: after an offering at a Spirit Healer, or when the run ends. Until then they belong to this run.",
     more = "Creatures that are gray to you give none.", tool = "purse" },
   { "healer", 1, "The Spirit Healer", "Spell_Holy_GuardianSpirit", "Talk to one while you're alive and make an offering. It sends the ashes and shards of your run to your account, together with your bonus, and you just keep playing. Do that before you try "
-    .. "something dangerous.", more = "You have five offerings a week. The first one costs 5 silver, the others 5 gold.", see = { "level", "way", "Lead me to one" } },
+    .. "something dangerous.", more = "You have five offerings a week. The first one costs 5 silver, the others 5 gold.", see = { "level", "way" } },
   { "contract", 1, "Death contracts", "INV_Misc_Note_01", "A Spirit Healer has contracts, too: 50 creatures in a zone, or every boss of a dungeon. Each one raises your bonus, up to +400%, and your next offering pays it out.",
     more = "You carry one at a time. When you die, the contract and the bonus are gone.", tool = "level", see = { "level", "way", "The best contracts" } },
   { "death", 1, "When you die", "INV_Misc_Bone_HumanSkull_01", "There are three ways to go on. Come back, and pay a part of this run's ashes: a quarter the first time, more each time after that. Let another player bring you back, that's free once per run. Or "
     .. "accept death: the ashes go to your account, and you begin again at level 1.", more = "Every class has Soul Tether from level 1 on. That's how you bring others back." },
-  { "tree", 1, "The skill tree", "Ability_Druid_TreeofLife", "The ashes in your account buy steps in the skill tree, for all of your heroes and for good. Look twice before you press Apply Changes: what's bought can't be given back.",
+  { "tree", 1, "The skill tree", "Ability_Druid_TreeofLife", "The ashes in your account buy permanent steps in the skill tree, for all of your heroes. Look twice before you buy: what's bought can't be given back.",
     more = "Only a prestige clears the tree, and that comes much later.", tool = "tree", see = { "ash", nil, "Open the tree" } },
   { "lock", 1, "Echoes that stay", "INV_Misc_Key_14", "One Echo may be locked. It stays when the run ends, and comes back with one stack. More places open with the ashes in your tree: the second at 1,000,000, the third at 2,000,000, six in all.",
     more = "By the Tomes locks the important ones of your build by itself.", see = { "echoes", "mine", "My Echoes" } },
@@ -56,7 +56,7 @@ BN.LESSONS = {
     more = "The dungeon finder pays them. At level 80 the first run of the day brings ten times as many.", see = { "echoes", "mine", "My Echoes" } },
   { "affix", 3, "Affixes", "Trade_Engraving", "Some gear has an affix, an extra power for as long as you wear it. To keep one for good, take the piece apart at the Enchanted Anvil in Dalaran. The piece is gone then, but all of your heroes know the affix and can put it on "
     .. "other gear.", more = "They go from rank I to V, and V is what counts. One for another class does nothing for you.", see = { "anvil", nil, "The affix forge" } },
-  { "medal", 3, "Achievements pay", "Achievement_Quests_Completed_08", "Many achievements make every Soul Ash worth more, for good and for all of your heroes. Some of them are quickly done.", tool = "medals", see = { "medals", nil, "Moo's Medals" } },
+  { "medal", 3, "Achievements pay", "Achievement_Quests_Completed_08", "Many achievements make every Soul Ash permanently worth more, for all of your heroes. Some of them are quickly done.", tool = "medals", see = { "medals", nil, "Moo's Medals" } },
   { "mount", 3, "Riding", "Ability_Mount_RidingHorse", "What you've learned about riding counts for your whole account. Buy it once, and all of your heroes have it. The same goes for Cold Weather Flying.", tool = "stable",
     see = { "stable", "mounts", "Moo's Stable" } },
 
@@ -86,7 +86,7 @@ BN.LESSONS = {
     more = "Each Torment up to X opens the same way, one after the other. X opens all that come after it.", tool = "level", see = { "level", "after", "What to do now" } },
   { "raid", 6, "Raids", "INV_Misc_Head_Dragon_01", "You can go into any raid with any group, also when some bosses are dead already. Each boss has loot for you once a week, until Tuesday, whatever the Torment.",
     more = "After that you can still help the others.", tool = "raids", see = { "raids", nil, "Raid Lockouts" } },
-  { "hour", 6, "Ten dungeons an hour", "INV_Misc_PocketWatch_01", "At level 80 all of your heroes together can do ten dungeons an hour. One counts as soon as its first boss is dead.",
+  { "hour", 6, "Do 10 dungeons an hour", "INV_Misc_PocketWatch_01", "At level 80 all of your heroes together can do ten dungeons an hour. One counts as soon as its first boss is dead.",
     more = "The timer on your screen says when the next one is free.", tool = "casino" },
   { "shard", 6, "Soul Shards", "inv_10_jewelcrafting3_soulcage_frost", "You get them when every boss of a dungeon or a raid is dead. They buy steps of the skill tree that ashes can't, and a prestige turns them into Soul Essence.", see = { "ash", "soul", "What they buy" } },
   { "prestige", 6, "Prestige", "inv_misc_supersoulash", "A prestige clears your skill tree and takes all Soul Ashes of your account. In return your shards become Soul Essence. That buys a branch of its own, and nothing ever takes it away again.",

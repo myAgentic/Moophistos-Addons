@@ -6,7 +6,7 @@ local format = string.format
 
 MR.VERSION = GetAddOnMetadata(ADDON, "Version")
 -- which files belong to this version, the .toc has the same code, see Size.lua
-MR.LIST = "68af39a6"
+MR.LIST = "19238900"
 MooSize.Files(ADDON, "MooRanks", MR.LIST)
 MR.FEWEST, MR.MOST = 5, 10              -- ranks that a guild can have
 MR.LETTERS = 15                         -- in the name of a rank

@@ -1,6 +1,6 @@
 -- The modules with a folder of their own: Moophisto's Tradesman Panel and MooRanks. They also come as standalones, and this way your prices,
 -- wishlists and lassos stay where they are. Their doors in the menu put their window in the place of this one, and a tab on top of it leads back.
--- So it's one window with all of its modules, and only ever one of each, whichever way it came. (Frostveil Finder is on a page, see PageFrost.lua.)
+-- So it's one window with all of its modules, and only ever one of each, whichever way it came.
 
 local _, BN = ...
 

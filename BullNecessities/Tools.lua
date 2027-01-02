@@ -109,7 +109,7 @@ local function BuildWindow(tool)
   UI.Corner(close, -9, -8)
   UI.Tip(close, "Close")
   UI.Fold(window, FOLDED, BAR, -34, -8, 21)
-  UI.Art(close, "Cross", 4, -4, 13, 13, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(UI.Art(close, "Cross", 4, -4, 13, 13, "OVERLAY"), "ink")
   window:SetScript("OnShow", BN.Changed)
   window:SetScript("OnHide", function()
     GameTooltip:Hide()
@@ -252,9 +252,9 @@ function Tools.Tab(parent, tool, x, y, wide, high, icon, here)
 
   -- open: a golden line below it, like at the window's other tabs
   tab.under = tab:CreateTexture(nil, "OVERLAY")
-  tab.under:SetTexture(0.93, 0.68, 0.24, 1)
-  tab.under:SetPoint("BOTTOMLEFT")
-  tab.under:SetPoint("BOTTOMRIGHT")
+  MooSkin.Fill(tab.under, "gold")
+  tab.under:SetPoint("BOTTOMLEFT", 6, 0)
+  tab.under:SetPoint("BOTTOMRIGHT", -6, 0)
   tab.under:SetWidth(1)
   tab.under:SetHeight(2)
   UI.Tip(tab, tool[2], function()
@@ -274,8 +274,14 @@ function Tools.Tab(parent, tool, x, y, wide, high, icon, here)
       open = Tools.IsOpen(tool)
     end
 
-    self:Look(open and "tabon" or "quiet")
+    -- on the page only the open one has a ground, like all other tabs
+    self:Look(open and "tabon" or self.flat and "tab" or "quiet")
     self:Usable(Tools.Works(tool))
+
+    if self.flat and not open then
+      MooSkin.Fill(self.back, "raised", 0)
+    end
+
     local alpha = Belt.Owns(tool[4]) and 1 or Tools.Works(tool) and 0.65 or 0.3
 
     self.icon:SetAlpha(alpha)

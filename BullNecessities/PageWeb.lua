@@ -6,15 +6,21 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Echoes, Lives, Tree = BN.UI, BN.Echoes, BN.Lives, BN.Tree
-local abs, cos, floor, max, min, pi, sin = math.abs, math.cos, math.floor, math.max, math.min, math.pi, math.sin
-local concat, format, insert = table.concat, string.format, table.insert
+local abs, ceil, cos, floor, max, min, pi, sin = math.abs, math.ceil, math.cos, math.floor, math.max, math.min, math.pi, math.sin
+local format, insert = string.format, table.insert
 
 local WIDE, SIDE = 444, 198             -- the web, and the column next to it
 local HUB, TURN, APART = 122, 104, 50   -- where the spiral begins, how far its turns are apart, and one Echo from the next
 local ALL = 79                          -- one Echo for every level from 2 to 80
 local MOST = 1000                       -- steps of a skill tree that are drawn, that's all of them
 local MIDDLE = 1500                     -- how far the common part of it goes
+local MOSTLY = 20                       -- from so many steps on a few of them may lie outside of the first look
 local MANY = 20                         -- names in one list of a tooltip
+local NEAR = 0.66                       -- from this zoom on the ones that were passed over show
+local LIVES, LIFE = 5, 19               -- the list of lives: rows, and how high one is
+local FACTS, FACT = 10, 15              -- the same for what there is to say about one
+local LIST = 24 + LIVES * LIFE          -- how high the two cards at the right are
+local CARD = 62 + FACTS * FACT
 
 local page = { name = "web", title = "Moo's Web", plain = "Echoes, past lives", moo = 9, hat = "HatWeb", tip =
   "A spider web of every Echo that you've picked, with the ones that you passed over. Past lives and their skill trees, too." }
@@ -22,9 +28,12 @@ local page = { name = "web", title = "Moo's Web", plain = "Echoes, past lives", 
 local part = {}
 local view = "web"
 local chosen                            -- the life that's shown, nil for the one that goes on
+local whole = false                     -- "Show the whole tree" was clicked
 local drawn                             -- what's on the canvas: life, view, version
 
-local RGB = { [0] = { 0.72, 0.72, 0.74 }, { 0.3, 0.85, 0.3 }, { 0.32, 0.62, 1 }, { 0.76, 0.5, 0.98 }, { 1, 0.6, 0.2 } }
+local RGB = { [0] = { 0.6, 0.62, 0.66 }, { 0.3, 0.76, 0.42 }, { 0.32, 0.6, 0.96 }, { 0.7, 0.48, 0.95 }, { 0.96, 0.58, 0.22 } }
+-- what's drawn on the canvas can only be named by numbers. Skin.lua gives these the tones gold, soft and faint, and keeps the last one.
+local GOLD, SOFT, FAINT, ORB = { 1, 0.8, 0.42 }, { 0.7, 0.7, 0.7 }, { 0.5, 0.5, 0.5 }, { 0.74, 0.48, 0.98 }
 local MONEY = { ash = { 1, 0.78, 0.35 }, shard = { 0.45, 0.76, 1 }, essence = { 0.82, 0.5, 1 }, artisan = { 0.5, 0.9, 0.55 } }
 local WHO = { a = "picked by Bull Necessities by Moophisto", y = "picked by you", e = "picked by Ebonhold's auto accept", o = "picked by another addon", u = "made better with an orb",
   x = "nobody saw how it came" }
@@ -55,11 +64,37 @@ local function Icon(id)
   return icon or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
-local function Pick(pick, x, y, size, index)
-  local color = RGB[Echoes.Quality(pick.id)] or RGB[0]
-  local gone = pick.lost > 0
+local function Thread(x1, y1, x2, y2, wide, color, alpha)
+  return part.canvas:Line(x1, y1, x2, y2, wide, color[1], color[2], color[3], alpha)
+end
 
-  return part.canvas:Node(x, y, size, Icon(pick.id), gone and 0.4 or color[1], gone and 0.32 or color[2], gone and 0.45 or color[3], { pick = pick, index = index }, gone)
+-- One that was forgotten is gray and faint. A plate lies behind all of it, so no thread runs over its picture.
+local function Pick(pick, x, y, size, index)
+  local gone = pick.lost > 0
+  local color = gone and FAINT or RGB[Echoes.Quality(pick.id)] or RGB[0]
+  local node = part.canvas:Node(x, y, size, Icon(pick.id), color[1], color[2], color[3], { pick = pick, index = index })
+
+  if gone then
+    MooSkin.Fill(node.edge, "raised", 1)
+    node.icon:SetAlpha(0.45)
+  end
+
+  node.icon:SetDesaturated(gone and 1 or nil)
+
+  return node
+end
+
+-- What was passed over only shows close by, with its thread. In the whole web it would be nearly two hundred gray crumbs.
+local function Sharpen()
+  local near = part.canvas:Zoom() >= NEAR
+
+  if part.near ~= near then
+    part.near = near
+
+    for _, picture in ipairs(part.small) do
+      UI.Show(picture, near)
+    end
+  end
 end
 
 -- The ones that lay next to it: small, at its outer side, each on a thread of its own. split: there's a branch in the middle, so they go to both sides of it.
@@ -68,15 +103,14 @@ local function Over(pick, place, split)
 
   for at = 1, count do
     local aside = split and (at % 2 == 0 and 1 or -1) * (21 + 15 * floor((at - 1) / 2)) or (at - (count + 1) / 2) * 16
-    local x, y = place.x + place.ox * 28 + place.oy * aside, place.y + place.oy * 28 - place.ox * aside
+    local x, y = place.x + place.ox * 30 + place.oy * aside, place.y + place.oy * 30 - place.ox * aside
 
-    part.canvas:Line(place.x + place.ox * 12, place.y + place.oy * 12, x, y, 1.2, 0.86, 0.8, 0.95, 0.5)
+    insert(part.small, Thread(place.x + place.ox * 12, place.y + place.oy * 12, x, y, 1.2, SOFT, 0.4))
 
-    local picture = part.canvas:Picture(x, y, 13, Icon(pick.others[at]), 0.85)
+    local picture = part.canvas:Picture(x, y, 14, Icon(pick.others[at]), 0.85)
 
-    if picture.SetDesaturated then
-      picture:SetDesaturated(true)
-    end
+    picture:SetDesaturated(1)
+    insert(part.small, picture)
   end
 end
 
@@ -87,16 +121,16 @@ local function Branch(place, chain, picks)
 
   for at, index in ipairs(shown) do
     local last = at == #shown
-    local far = #shown == 1 and 47 or at == 1 and 38 or 68
+    local far = #shown == 1 and 50 or at == 1 and 38 or 68
     local x, y = place.x + place.ox * far, place.y + place.oy * far
 
-    part.canvas:Line(fromX, fromY, x, y, 2.4, 0.78, 0.42, 1, 0.95)
-    Pick(picks[index], x, y, last and 25 or 19, index)
+    Thread(fromX, fromY, x, y, 2.4, ORB, 0.9)
+    Pick(picks[index], x, y, last and 27 or 19, index)
     fromX, fromY = x, y
   end
 
   if #chain > 2 then
-    part.canvas:Text(place.x + place.ox * 53 + place.oy * 13, place.y + place.oy * 53 - place.ox * 13, "x" .. #chain, 0.85, 0.6, 1)
+    part.canvas:Text(place.x + place.ox * 53 + place.oy * 13, place.y + place.oy * 53 - place.ox * 13, "x" .. #chain, ORB[1], ORB[2], ORB[3])
   end
 end
 
@@ -121,15 +155,19 @@ local function DrawWeb(one)
   -- the level that a pick belongs to: at the first one, and then at the first one after every ten
   local function Number(at, level, lit)
     local place = PlaceOf(at)
-    local aside = at == 1 and 14 or 0
+    local aside = at == 1 and 22 or 0
+    local color = lit and SOFT or FAINT
 
-    canvas:Text(place.x - place.ox * 36 + place.oy * aside, place.y - place.oy * 36 - place.ox * aside, tostring(level), lit and 1 or 0.7, lit and 0.82 or 0.66, lit and 0.45 or 0.78)
+    -- between two turns, and the last one outside, where nothing comes any more
+    local far = level >= 80 and 58 or -44
+
+    canvas:Text(place.x + place.ox * far + place.oy * aside, place.y + place.oy * far - place.ox * aside, tostring(level), color[1], color[2], color[3])
   end
 
   for k = 0, 11 do
     local angle = k * pi / 6
 
-    canvas:Line(sin(angle) * 40, cos(angle) * 40, sin(angle) * rim, cos(angle) * rim, 1.7, 0.82, 0.78, 0.96, 0.3)
+    Thread(sin(angle) * 40, cos(angle) * 40, sin(angle) * rim, cos(angle) * rim, 1.6, SOFT, 0.2)
   end
 
   -- a thread in the middle between two turns, from spoke to spoke. It hangs through a bit.
@@ -143,8 +181,8 @@ local function DrawWeb(one)
     if ox and radius < rim then
       local mx, my = (x + ox) / 2 * 0.955, (y + oy) / 2 * 0.955
 
-      canvas:Line(ox, oy, mx, my, 1.4, 0.82, 0.78, 0.96, 0.22)
-      canvas:Line(mx, my, x, y, 1.4, 0.82, 0.78, 0.96, 0.22)
+      Thread(ox, oy, mx, my, 1.4, SOFT, 0.16)
+      Thread(mx, my, x, y, 1.4, SOFT, 0.16)
     end
 
     ox, oy = x, y
@@ -154,10 +192,10 @@ local function DrawWeb(one)
     local place, before = PlaceOf(at), at > 1 and PlaceOf(at - 1) or { x = 0, y = 50 }
 
     if at <= #line then
-      canvas:Line(before.x, before.y, place.x, place.y, 2.6, 1, 0.8, 0.42, 0.8)
+      Thread(before.x, before.y, place.x, place.y, 2.4, GOLD, 0.6)
     else
-      canvas:Line(before.x, before.y, place.x, place.y, 1.7, 0.82, 0.78, 0.96, 0.34)
-      canvas:Dot(place.x, place.y, 7, 0.82, 0.78, 0.96, 0.4)
+      Thread(before.x, before.y, place.x, place.y, 1.6, SOFT, 0.3)
+      canvas:Dot(place.x, place.y, 7, SOFT[1], SOFT[2], SOFT[3], 0.45)
     end
 
     local level = at <= #line and picks[line[at]].level or at > #line and at <= #line + ahead and one.level + at - #line or 0
@@ -183,7 +221,7 @@ local function DrawWeb(one)
       Branch(place, chain, picks)
     end
 
-    Pick(pick, place.x, place.y, 30, index)
+    Pick(pick, place.x, place.y, 34, index)
   end
 
   canvas:Picture(0, 0, 188, BN.ART .. "Spider", 1, true)
@@ -194,10 +232,10 @@ local function DrawWeb(one)
   for at, id in ipairs(perm) do
     local angle = (at - (#perm + 1) / 2) * min(0.36, 2 * pi / #perm) + pi
 
-    canvas:Node(sin(angle) * 86, cos(angle) * 86, 21, Icon(id), 1, 0.82, 0.4, { perm = id })
+    canvas:Node(sin(angle) * 86, cos(angle) * 86, 21, Icon(id), GOLD[1], GOLD[2], GOLD[3], { perm = id }).icon:SetDesaturated(nil)
   end
 
-  return rim
+  return rim + 24
 end
 
 local function DrawTree(one)
@@ -222,10 +260,37 @@ local function DrawTree(one)
   end
 
   -- The classes have trees of their own far outside. They're drawn, but the first look is at the middle, if there's anything.
-  local inside = 0
+  local inside, near_ = {}, {}
 
   for _, node in pairs(bought) do
-    inside = inside + (max(abs(node.x), abs(node.y)) <= MIDDLE and 1 or 0)
+    if max(abs(node.x), abs(node.y)) <= MIDDLE then
+      inside[#inside + 1] = node
+    end
+  end
+
+  -- a few steps far away from the rest don't make all of it small: the first look leaves the furthest twentieth out
+  if inside[MOSTLY] and not whole then
+    local sumX, sumY = 0, 0
+
+    for _, node in ipairs(inside) do
+      sumX, sumY = sumX + node.x, sumY + node.y
+    end
+
+    local midX, midY = sumX / #inside, sumY / #inside
+
+    table.sort(inside, function(a, b)
+      local one, two = (a.x - midX) ^ 2 + (a.y - midY) ^ 2, (b.x - midX) ^ 2 + (b.y - midY) ^ 2
+
+      return one == two and a.id < b.id or one < two
+    end)
+
+    for at = #inside, ceil(#inside * 0.95) + 1, -1 do
+      inside[at] = nil
+    end
+  end
+
+  for _, node in ipairs(inside) do
+    near_[node.id] = true
   end
 
   local left, right, bottom, top = 1e9, -1e9, 1e9, -1e9
@@ -239,7 +304,7 @@ local function DrawTree(one)
 
       if from then
         near = true
-        canvas:Line(from.x, from.y, node.x, node.y, mine and 5 or 2.5, mine and 1 or 0.8, mine and 0.78 or 0.76, mine and 0.38 or 0.92, mine and 0.85 or 0.25)
+        Thread(from.x, from.y, node.x, node.y, mine and 5 or 3, mine and GOLD or SOFT, mine and 0.6 or 0.3)
       end
     end
 
@@ -247,13 +312,13 @@ local function DrawTree(one)
       local color = MONEY[node.currency or "ash"] or MONEY.ash
       local name, icon, spell = Tree.Node(node.id, ranks[node.id])
 
-      canvas:Node(node.x, node.y, 38, icon, color[1], color[2], color[3], { step = name, spell = spell, rank = ranks[node.id] })
+      canvas:Node(node.x, node.y, 42, icon, color[1], color[2], color[3], { step = name, spell = spell, rank = ranks[node.id] }).icon:SetDesaturated(nil)
 
-      if inside == 0 or max(abs(node.x), abs(node.y)) <= MIDDLE then
+      if whole or not inside[1] or near_[node.id] then
         left, right, bottom, top = min(left, node.x), max(right, node.x), min(bottom, node.y), max(top, node.y)
       end
     elseif near then
-      canvas:Dot(node.x, node.y, 16, 0.8, 0.76, 0.92, 0.35)
+      canvas:Dot(node.x, node.y, 16, SOFT[1], SOFT[2], SOFT[3], 0.45)
     end
   end
 
@@ -274,6 +339,7 @@ local function Draw(fresh)
 
   drawn = { one, key, view }
   part.canvas:Clear()
+  part.small, part.near = {}, true      -- the canvas shows all that it draws
 
   if view == "web" then
     local rim = DrawWeb(one)
@@ -283,14 +349,36 @@ local function Draw(fresh)
     fits, why = DrawTree(one)
   end
 
-  part.nothing:SetText(why or "")
-  part.hint:SetText(view ~= "web" and "Drag it around, zoom with the wheel, and point at a step to see what it does." or #Lives.Picks(one) == 0 and
-    "Your Echoes will hang here from level 2 on, with the ones that you passed over." or "Gray: passed over. Purple: swapped with an orb. Drag, zoom with the wheel, point at one.")
+  local empty, over = #Lives.Picks(one) == 0, 0
+
+  -- a web without an Echo is one sentence, and nothing to zoom
+  if view == "web" and empty then
+    part.canvas:Clear()
+    fits, why = nil, "Your Echoes will hang here from level 2 on, with the ones that you passed over."
+  end
+
+  local shut = why and view == "tree" and #Tree.Nodes() == 0
+
+  part.nothing:Set(why, shut and "Open Ebonhold's skill tree", function() BN.Switch.Theirs("ash") end)
+
+  for _, pick in ipairs(Lives.Picks(one)) do
+    over = over + #pick.others
+  end
+
+  for _, piece in ipairs(part.legend) do
+    UI.Show(piece, view == "web" and not empty)
+  end
+
+  part.hint:SetText(why and "" or view ~= "web" and "Point at a step to see what it does." or "")
+  part.legend[2]:SetText(format("Not chosen %d", over))
+  UI.Show(part.whole, fits)
 
   if fits and not (same and part.fitted) then
     part.canvas:Fit(fits[1], fits[2], fits[3], fits[4])
     part.fitted = true
   end
+
+  Sharpen()
 end
 
 -- what the mouse says
@@ -343,6 +431,13 @@ local function Tip(node)
   end
 
   local picks = Lives.Picks(Life())
+
+  -- the color of its edge as a word, not everybody can tell them apart
+  local quality = Echoes.Quality(pick.id)
+
+  if BN.QUALITY[quality] then
+    GameTooltip:AddLine(Echoes.Color(BN.Tongue(BN.QUALITY[quality]), quality))
+  end
 
   GameTooltip:AddLine(BN.Tongue(pick.level > 0 and format("Level %d, %s", pick.level, WHO[pick.who] or WHO.x) or "From before this web began"), 1, 0.7, 0.28, 1)
 
@@ -400,68 +495,60 @@ local function Long(seconds)
   return hours >= 48 and format("%.1f days", hours / 24) or hours >= 1 and format("%.1f hours", hours) or BN.Plural(floor((seconds or 0) / 60), "minute")
 end
 
--- what there is to say about one, in short lines
+-- how it ended, as a line of its own
+local function Ending(one)
+  if not one.ended then
+    return Lives.IsNow(one) and "This life" or "Still going on"
+  elseif one.how == "prestige" then
+    return "Ended with a prestige"
+  elseif one.how == "death" then
+    if one.place then
+      return one.by and BN.Speak("Killed by %s in %s", one.by, one.place) or BN.Speak("Died in %s", one.place)
+    end
+
+    return one.by and BN.Speak("Killed by %s", one.by) or "Died"
+  end
+
+  return "Ended"
+end
+
+-- what there is to say about one: { { name, value }, ... }, only what it has
 local function Facts(one)
-  local picks, lines = Lives.Picks(one), {}
-  local taken, orbs, over = 0, 0, 0
+  local list = {}
+  local taken, orbs, over, before = 0, 0, 0, 0
 
-  for _, pick in ipairs(picks) do
+  for _, pick in ipairs(Lives.Picks(one)) do
     taken, orbs, over = taken + (pick.parent == 0 and 1 or 0), orbs + (pick.parent > 0 and 1 or 0), over + #pick.others
-  end
-
-  local function Say(text, ...)
-    lines[#lines + 1] = select("#", ...) > 0 and format(text, ...) or text
-  end
-
-  Say("%s%s|r%s", UI.GOLD, one.ended and format("Level %d, %s", one.level, Lives.End(one)) or format("This life: level %d", one.level), one.ended and one.how == "death" and one.place and
-    " in " .. one.place or "")
-  Say("%sBegan|r %s%s, %s played", UI.GREY, Day(one.at), (one.from or 1) > 1 and format(" at level %d", one.from) or "", Long(one.played))
-  Say("%s%s|r%s", UI.WHITE, BN.Plural(taken, "Echo", "Echoes"), over > 0 and format(", %d passed over", over) or "")
-
-  local before = 0
-
-  for _, pick in ipairs(picks) do
     before = before + (pick.level == 0 and 1 or 0)
   end
 
-  if before > 0 then
-    Say("%s%s from before, in no order|r", UI.EMBER, BN.Plural(before, "Echo is", "Echoes are"))
+  local function Say(on, name, value)
+    if on and #list < FACTS then
+      list[#list + 1] = { name, value }
+    end
   end
 
-  if orbs > 0 then
-    Say("%s swapped with orbs", BN.Plural(orbs, "Echo", "Echoes"))
-  end
+  local ash, shard, bonus, contracts, deaths = one.ash or 0, one.shard or 0, one.bonus or 0, one.contracts or 0, one.deaths or 0
 
-  if (one.ash or 0) > 0 or (one.shard or 0) > 0 then
-    Say("%s%s|r ashes%s", UI.WHITE, BN.Short(one.ash or 0), (one.shard or 0) > 0 and format(", %s", BN.Plural(one.shard, "shard")) or "")
-  end
+  Say(true, "Echoes", BN.Number(taken))
+  Say(before > 0, (one.from or 1) > 1 and format("Before level %d, no order", one.from) or "Before the web, no order", BN.Number(before))
+  Say(over > 0, "Not chosen", BN.Number(over))
+  Say(orbs > 0, "Swapped with an orb", BN.Number(orbs))
+  Say(ash > 0, "Ashes", BN.Short(ash))
+  Say(shard > 0, "Shards", BN.Short(shard))
+  Say(bonus > 0, contracts > 0 and BN.Plural(contracts, "contract") .. ", up to" or "Contract bonus", bonus .. "%")
+  -- the one that ended it is in the line above already
+  Say(deaths > (one.ended and one.how == "death" and 1 or 0), "Deaths", BN.Number(deaths) .. (not one.ended and one.by and ", " .. one.by or ""))
+  Say((one.torment or 0) > 0, "Highest", BN.TormentWord(one.torment or 0))
+  Say((one.ranks or 0) > 0, "Skill tree ranks", BN.Number(one.ranks or 0))
+  Say(one.build, "Build", one.build)
 
-  if (one.bonus or 0) > 0 then
-    Say("Contract bonus up to %s%d%%|r%s", UI.WHITE, one.bonus, (one.contracts or 0) > 0 and ", " .. BN.Plural(one.contracts, "contract") or "")
-  end
-
-  if (one.deaths or 0) > 0 then
-    Say("%s%s", BN.Plural(one.deaths, "death"), one.by and format(", the last by %s", one.by) or "")
-  end
-
-  if (one.torment or 0) > 0 then
-    Say("Up to %s", BN.TormentName(one.torment))
-  end
-
-  if one.build then
-    Say("%sBuild|r %s", UI.GREY, one.build)
-  end
-
-  if (one.ranks or 0) > 0 then
-    Say("%s in the skill tree", BN.Plural(one.ranks, "rank"))
-  end
-
-  return concat(lines, "\n")
+  return list
 end
 
 local function Choose(one)
   chosen = not Lives.IsNow(one) and one or nil
-  part.fitted = false
+  whole, part.fitted = false, false
   BN.Changed()
 end
 
@@ -504,43 +591,64 @@ end
 function page.build(frame)
   part.views = UI.Choice(frame, 0, 0, { { "web", "Echo web", 92, "Every Echo of this life, from the middle to the outside." },
     { "tree", "Skill tree", 104, "The skill tree as it was in this life. It stays when you die, only a prestige empties it." } }, function() return view end, function(name)
-    view, part.fitted = name, false
+    view, whole, part.fitted = name, false, false
     BN.Changed()
-  end, 21, true)
-  part.all = UI.Button(frame, "My Echoes", WIDE - 218, 0, 84, function() BN.OpenPage("echoes") end, "quiet", 20)
-  UI.Tip(part.all, "My Echoes", "All of them in one list, to lock, swap or look at them.")
-  part.whole = UI.Button(frame, "Show the whole web", WIDE - 130, 0, 130, function()
-    drawn = nil
-    part.fitted = false
-    BN.Changed()
-  end, "quiet", 21)
+  end, 22, true)
 
   local box = UI.Box(frame, 0, -24, WIDE, BN.HIGH - 24, 0.6)
 
-  part.canvas = UI.Canvas(box, 1, -1, WIDE - 2, BN.HIGH - 44, Tip)
+  part.canvas = UI.Canvas(box, 1, -1, WIDE - 2, BN.HIGH - 46, Tip)
+  part.canvas:HookScript("OnMouseWheel", Sharpen)
+  part.small = {}
 
-  -- below the canvas, so that it hides nothing
+  -- below the canvas, so that it hides nothing: what the signs on it mean
   local front = CreateFrame("Frame", nil, box)
 
   front:SetFrameLevel(part.canvas:GetFrameLevel() + 20)
   front:SetPoint("BOTTOMLEFT", 1, 1)
   front:SetWidth(WIDE - 2)
-  front:SetHeight(17)
-  UI.Fill(front, 0.07, 0.055, 0.095, 0.8)
-  part.hint = UI.Line(front, "GameFontHighlightSmall", 8, -3, WIDE - 16)
-  part.hint:SetTextColor(0.72, 0.66, 0.76)
-  part.nothing = UI.Label(box, "GameFontHighlight", 60, -130, WIDE - 120, "CENTER")
-  part.nothing:SetTextColor(0.8, 0.74, 0.82)
+  front:SetHeight(20)
 
-  local side = UI.Box(frame, WIDE + 10, 0, SIDE, 140)
+  local hair = MooSkin.Fill(front:CreateTexture(nil, "BORDER"), "line")
 
-  UI.Line(side, "GameFontHighlightSmall", 8, -5, SIDE - 16):SetText(UI.GREY .. "Lives: level, how it ended, when|r")
-  part.lives = UI.List(side, 1, -20, SIDE - 2, 6, 19, function(row)
-    row.head = UI.Line(row, "GameFontNormalSmall", 7, -4, SIDE - 24)
-    row.level = UI.Line(row, "GameFontHighlightSmall", 14, -4, 24, "RIGHT")
-    row.how = UI.Line(row, "GameFontHighlightSmall", 44, -4, 96)
-    row.day = UI.Line(row, "GameFontHighlightSmall", 140, -4, 42, "RIGHT")
-    row.day:SetTextColor(0.66, 0.6, 0.68)
+  hair:SetPoint("TOPLEFT")
+  hair:SetPoint("TOPRIGHT")
+  MooSkin.Hair(hair, true)
+  part.legend = {}
+
+  for index, sign in ipairs({ { "", SOFT, 12, 116 }, { "Swapped with an orb", ORB, 140, 140 } }) do
+    local dot = front:CreateTexture(nil, "ARTWORK")
+
+    dot:SetTexture(BN.ART .. "Dot")
+    dot:SetVertexColor(sign[2][1], sign[2][2], sign[2][3])
+    dot:SetPoint("TOPLEFT", sign[3], -7)
+    dot:SetWidth(7)
+    dot:SetHeight(7)
+
+    local words = MooSkin.Ink(UI.Line(front, "GameFontHighlightSmall", sign[3] + 12, -4, sign[4] - 12), "soft")
+
+    words:SetText(sign[1])
+    part.legend[index * 2 - 1], part.legend[index * 2] = dot, words
+  end
+
+  part.whole = UI.Button(front, "Show the whole web", WIDE - 136, -2, 132, function()
+    drawn, whole, part.fitted = nil, true, false
+    BN.Changed()
+  end, "quiet", 17)
+  UI.Tip(part.whole, function() return part.whole.label:GetText() end, "Drag it, zoom with the wheel")
+  part.hint = MooSkin.Ink(UI.Line(front, "GameFontHighlightSmall", 12, -4, WIDE - 156), "soft")
+  part.nothing = UI.Empty(box, WIDE, BN.HIGH - 24, page.moo)
+  part.nothing:SetFrameLevel(front:GetFrameLevel() + 5)
+
+  local side = UI.Box(frame, WIDE + 10, 0, SIDE, LIST)
+
+  UI.Line(side, "GameFontNormal", 10, -5, SIDE - 20):SetText("Lives")
+  part.lives = UI.List(side, 1, -23, SIDE - 2, LIVES, LIFE, function(row)
+    row.head = UI.Line(row, "GameFontNormalSmall", 9, -3, SIDE - 26)
+    row.level = UI.Line(row, "GameFontHighlightSmall", 9, -3, 20, "RIGHT")
+    row.how = UI.Line(row, "GameFontHighlightSmall", 38, -3, 100)
+    row.day = UI.Line(row, "GameFontHighlightSmall", 140, -3, 44, "RIGHT")
+    MooSkin.Ink(row.day, "soft")
   end, function(row, item)
     local one = item.life
     local color = RAID_CLASS_COLORS[item.class or ""] or { r = 1, g = 0.83, b = 0.45 }
@@ -548,11 +656,10 @@ function page.build(frame)
     row.head:SetText(item.head or "")
     row.head:SetTextColor(color.r, color.g, color.b)
     row.level:SetText(one and tostring(one.level) or "")
-    -- short, because the color says that it was a death
-    row.how:SetText(one and (not one.ended and UI.GREEN .. (Lives.IsNow(one) and "this life" or "playing") .. "|r" or one.how == "prestige" and UI.GOLD .. "prestige|r" or one.how == "death" and
-      UI.EMBER .. (one.by and "by " .. one.by or "died") .. "|r" or Lives.End(one)) or "")
+    -- short, what it means is in its tooltip and in the card below
+    row.how:SetText(one and (not one.ended and (Lives.IsNow(one) and "this life" or "playing") or one.how == "death" and (one.by and BN.Speak("killed by %s", one.by) or "died") or Lives.End(one)) or "")
+    MooSkin.Ink(row.how, not (one and one.ended) and "ink" or "soft")
     row.day:SetText(one and Day(one.ended or one.at) or "")
-    row.how:SetTextColor(0.93, 0.88, 0.94)
   end, function(item)
     if item.life then
       part.class = item.class
@@ -560,15 +667,32 @@ function page.build(frame)
     end
   end)
 
-  local facts = UI.Box(frame, WIDE + 10, -146, SIDE, 160)
+  local facts = UI.Box(frame, WIDE + 10, -LIST - 8, SIDE, CARD)
 
-  part.facts = UI.Label(facts, "GameFontHighlightSmall", 8, -7, SIDE - 16)
-  part.facts:SetTextColor(0.84, 0.78, 0.84)
-  part.asBuild = UI.Button(frame, "Save it as a build", WIDE + 10, -312, SIDE, UseBuild, "plain", 20)
+  part.level = UI.Line(facts, "GameFontNormalLarge", 10, -8, SIDE - 20)
+  part.ending = UI.Line(facts, "GameFontHighlightSmall", 10, -28, SIDE - 20)
+  part.began = MooSkin.Ink(UI.Line(facts, "GameFontHighlightSmall", 10, -42, SIDE - 20), "soft")
+  part.facts = {}
+
+  for index = 1, FACTS do
+    local y = -60 - (index - 1) * FACT
+
+    part.facts[index] = { name = MooSkin.Ink(UI.Line(facts, "GameFontHighlightSmall", 10, y, 130), "soft"), value = UI.Line(facts, "GameFontHighlightSmall", 140, y, SIDE - 150, "RIGHT") }
+    part.facts[index].value:ClearAllPoints()
+    part.facts[index].value:SetPoint("TOPRIGHT", -10, y)
+  end
+
+  -- what one can do with it: with the web its Echoes, with the tree its steps. Delete is next to that.
+  local low = -LIST - CARD - 16
+
+  part.asBuild = UI.Button(frame, "Save it as a build", WIDE + 10, low, SIDE, UseBuild, "plain", 24)
   UI.Tip(part.asBuild, "Save it as a build", "Makes a build on the page By the Tomes out of the Echoes that this life had, so that the next life can follow it.")
-  part.asTree = UI.Button(frame, "Follow its skill tree", WIDE + 10, -335, SIDE, UseTree, "plain", 20)
+  part.asTree = UI.Button(frame, "Follow its skill tree", WIDE + 10, low, SIDE, UseTree, "plain", 24)
   UI.Tip(part.asTree, "Follow its skill tree", "Saves it under \"My saved trees\", which can buy it again step by step.")
-  part.drop = UI.Button(frame, "Delete this record", WIDE + 10, -358, SIDE, Drop, "quiet", 18)
+  part.all = UI.Button(frame, "My Echoes", WIDE + 10 + SIDE - 82, low, 82, function() BN.OpenPage("echoes") end, "quiet", 24)
+  UI.Tip(part.all, "My Echoes", "All of them in one list, to lock, swap or look at them.")
+  part.drop = UI.Button(frame, "Delete", WIDE + 10 + SIDE - 62, low, 62, Drop, "quiet", 24)
+  UI.Tip(part.drop, "Delete this record", "Only what I've written down goes. Your character stays as it is.")
 end
 
 function page.show(more)
@@ -599,9 +723,29 @@ function page.refresh()
 
   part.lives:Set(items)
   part.views:Refresh()
-  part.facts:SetText(Facts(one))
-  UI.Show(part.asBuild, #Lives.Picks(one) > 0)
-  UI.Show(part.asTree, (one.ranks or 0) > 0 and Lives.Tree(one))
+  part.level:SetText(format("Level %d", one.level or 0))
+  part.ending:SetText(Ending(one))
+  part.began:SetText(BN.Speak("Began %s, %s played", Day(one.at), BN.Tongue(Long(one.played))))
+
+  local list = Facts(one)
+
+  for index, line in ipairs(part.facts) do
+    local fact = list[index]
+    -- a number leaves room for its name, the name of a build or of who did it needs more itself
+    local wide = fact and #fact[2] > 7
+
+    line.name:SetWidth(wide and 74 or 130)
+    line.value:SetWidth(wide and SIDE - 98 or 44)
+    line.name:SetText(fact and fact[1] or "")
+    line.value:SetText(fact and fact[2] or "")
+  end
+
+  UI.Show(part.asBuild, view == "web" and #Lives.Picks(one) > 0)
+  UI.Show(part.asTree, view == "tree" and (one.ranks or 0) > 0 and Lives.Tree(one))
+  part.asBuild:Wide(SIDE - (one.ended and 68 or 88), 24)
+  part.asTree:Wide(SIDE - (one.ended and 68 or 88), 24)
+  -- what you have right now, so it's next to the life that goes on
+  UI.Show(part.all, not one.ended)
   -- only a life that has ended: one that another character is playing right now can't be deleted
   UI.Show(part.drop, one.ended)
   part.whole:Words(view == "web" and "Show the whole web" or "Show the whole tree")

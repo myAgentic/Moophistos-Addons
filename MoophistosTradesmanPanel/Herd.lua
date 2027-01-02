@@ -12,8 +12,11 @@
 -- once, heights that nobody has in a world of this size don't count at all, and a long list of numbers only counts where two different players say the same.
 --
 -- New versions: with its greeting everybody says which version of each addon they have. So whoever has an older one hears from the others that there's a newer one, and can tell
--- friends and guild members with one click when theirs is old. Nothing pops up for that and the chat stays quiet (Moophisto's wish, December 31): there's only a small "!" at the edge of the
--- minimap, one for all of these addons together, and a line at the bottom of their windows.
+-- friends and guild members with one click when theirs is old. The chat stays quiet (Moophisto's wish, December 31): there's a small "!" at the edge of the minimap, one for all of these addons together, and a
+-- line at the bottom of their windows. And once for each version a toast that looks and moves like the game's own for an achievement (his wish, January 1).
+--
+-- What the numbers mean. Online: whoever has an addon on and is in one of the rooms. Who's AFK says nothing, so the server is asked every ten minutes who is in there. So far: accounts, not characters, that have ever
+-- been heard, as an estimate that's off by about 6%, rarely by more than 15%. It never goes down. Somebody who deletes his settings or has two accounts counts again, and whoever can't get into the rooms, or doesn't want to, is missing.
 --
 -- Who has which addon: everybody hears it from the greetings, and whoever comes in later gets the names of those who are there from one of the others. That's for the line in a player's
 -- tooltip. It's forgotten with the next login.
@@ -25,11 +28,15 @@
 -- older version, until UNTIL. Until then everything is said in both, and heard once. The password is in here for everybody to read, so it keeps the room clean, and it's no secret: nothing that has to stay
 -- between two players may depend on it. Whoever can't get in there goes on in the open one.
 --
+-- Ten channels: the game doesn't allow more, and the player's own ones come first. So everything of ours that needs a channel registers it here with herd:Gives, and when somebody can't get into a channel of his own because ten are
+-- taken, the least important one of ours goes, and he gets in. The room with the password is the only one that stays. Trade and others that only work in a city keep their place while you're somewhere else, and the game's list
+-- leaves them out then, so counting that list isn't enough.
+--
 -- What's saved with an addon's settings, for EbonForge to show: sketch2 = the numbers for all players so far (sketch without the 2 is from the first version),
 -- live = { at, B, C, F, M, T }: how many had each addon the last time that somebody was listening here.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 14
+local VERSION = 18
 
 local old = _G.MooHerd
 
@@ -92,7 +99,8 @@ local roster = {}                       -- name -> { letters, versions = letter 
 local known, knows = {}, 0              -- name -> { letters, at }: those that somebody else has told, and how many
 local claims = {}                       -- letter -> name -> { version, at, again }: the newest one that somebody knows of, since when, and when it was said last
 local newest = {}                       -- letter -> the newest version that's believed
-local told = {}                         -- letter -> name -> how many that one has counted, for your first minutes
+local told = {}                         -- letter -> name -> { count, at }: how many that one has counted
+local tally = { list = {}, asked = -99999, EVERY = 600 }     -- list: name -> when the server's list of one of the rooms had him on it. It's asked again after EVERY seconds.
 local lines, troubles = {}, {}
 local placed = {}                       -- name -> the number of that player. Whoever comes with another one later isn't counted again.
 local views = {}                        -- letter -> name -> { list, at }: the long lists of others
@@ -304,6 +312,8 @@ end
 
 -- Who is there
 
+tally.Count = Count
+
 local function Beat()
   local count = 1
 
@@ -314,24 +324,89 @@ local function Beat()
   return max(BEAT, count * EACH)
 end
 
--- how many have this one right now, you included. It can also be one that you don't have.
-local function Living(letter)
+-- Is that one still there? He has said so lately, or he's AFK and says nothing, but the server has him on its list of the room.
+function tally.Here(name, one)
+  local now, long = GetTime(), Beat() * 1.7
+
+  return now - one.at <= long or now - (tally.list[name] or -99999) <= long
+end
+
+-- how many have this one, you included, as far as you know yourself
+function tally.Own(letter)
   local count, now, long = addons[letter] and 1 or 0, GetTime(), Beat() * 1.7
 
   for name, one in pairs(roster) do
-    if now - one.at > long then
+    if not tally.Here(name, one) then
       roster[name] = nil
     elseif find(one.letters, letter, 1, true) then
       count = count + 1
     end
   end
 
-  -- Others have been listening for longer. A big number only counts when two of them say it.
-  if now - (insideAt or now) < Beat() * 1.3 then
+  -- those who are on the server's list, and somebody else has told what they have
+  for name, one in pairs(known) do
+    if not roster[name] and now - (tally.list[name] or -99999) <= long and now - one.at <= LASTS and name ~= UnitName("player") and find(one.letters, letter, 1, true) then
+      count = count + 1
+    end
+  end
+
+  return count
+end
+
+-- asks the server who is in there. That isn't a line in the chat, so it doesn't end an AFK.
+function tally.Ask(now)
+  if not _G.ListChannelByName or now - (insideAt or now) < 20 or now - tally.asked < tally.EVERY then
+    return
+  end
+
+  tally.asked = now
+
+  for _, room in ipairs({ home, open }) do
+    if room.at then
+      _G.ListChannelByName(room.name)
+    end
+  end
+end
+
+-- "*Ann, Bea, @Cid". It can come in several pieces, so whoever isn't on it isn't gone because of that.
+function tally.Listed(text)
+  for name in string.gmatch(type(text) == "string" and text or "", "[^%s,]+") do
+    name = gsub(name, "^[%*@%+#]+", "")
+
+    if name ~= "" and #name <= 48 then
+      tally.list[name] = GetTime()
+    end
+  end
+end
+
+-- You count once with each of your addons. Not before all of them are there: an addon that's new here doesn't know your number until an older one has brought it, and a number that's only good for a moment would be one player too many for ever.
+function tally.Mine()
+  if mine and startedAt and not tally.done then
+    tally.done = true
+
+    for letter in pairs(addons) do
+      tally.Count(letter, mine.place, mine.height)
+      Keep(letter)
+    end
+  end
+end
+
+-- how many have this one right now, you included. It can also be one that you don't have.
+local function Living(letter)
+  local count, now = tally.Own(letter), GetTime()
+  local long = Beat() * 1.3
+  local new, half = now - (insideAt or now) < long, (home.at == nil) ~= (open.at == nil) and time() < UNTIL
+
+  -- Others have been listening for longer, or they are in both rooms, and you only hear one of them. A big number only counts when two of them say it.
+  if new or half then
     local first, second = 0, 0
 
-    for _, number in pairs(told[letter] or {}) do
-      first, second = max(first, number), max(second, min(first, number))
+    long = half and max(long, HOME_LASTS) or long
+
+    for _, one in pairs(told[letter] or {}) do
+      if now - one.at <= long then
+        first, second = max(first, one.count), max(second, min(first, one.count))
+      end
     end
 
     count = max(count, min(first, max(second, BELIEVED)))
@@ -350,7 +425,7 @@ function herd:Uses(letter, name)
 
   if name == UnitName("player") then
     return addons[letter] and (addons[letter].public or addons[letter].version) or nil
-  elseif one and now - one.at <= Beat() * 1.7 then
+  elseif one and tally.Here(name, one) then
     return find(one.letters, letter, 1, true) and (one.versions and one.versions[letter] or true) or nil
   end
 
@@ -373,6 +448,8 @@ local function Note()
 end
 
 function herd:Total(letter)
+  tally.Mine()
+
   return sketch[letter] and max(Guess(sketch[letter]), self:Live(letter) or 1) or nil
 end
 
@@ -390,8 +467,15 @@ local function Number(number)
   end
 end
 
-function herd:Words(letter)
+-- about how many players have it. It's a guess, and this way it looks like one.
+function herd:Players(letter)
   local live, total = self:Live(letter), self:Total(letter)
+
+  return total and total > 200 and max(floor(total / 10 + 0.5) * 10, live or 0) or total
+end
+
+function herd:Words(letter)
+  local live, total = self:Live(letter), self:Players(letter)
   local db = addons[letter] and addons[letter].db
 
   if db and db.alone then
@@ -756,13 +840,7 @@ local function Numbers()
   local list = {}
 
   for _, letter in ipairs(LETTERS) do
-    local count = 0
-
-    for _, one in pairs(roster) do
-      count = count + (find(one.letters, letter, 1, true) and 1 or 0)
-    end
-
-    list[#list + 1] = letter .. count + (addons[letter] and 1 or 0)
+    list[#list + 1] = letter .. tally.Own(letter)
   end
 
   return "n;" .. table.concat(list, ",") .. ";?"
@@ -770,10 +848,10 @@ end
 
 -- who has which addon, by what they have: "w;BF;Name,Name;?"
 local function Names()
-  local groups, now, long, said = { [table.concat(order)] = { UnitName("player") } }, GetTime(), Beat() * 1.7, 0
+  local groups, said = { [table.concat(order)] = { UnitName("player") } }, 0
 
   for name, one in pairs(roster) do
-    if now - one.at <= long and one.letters ~= "" and #name <= 36 then
+    if tally.Here(name, one) and one.letters ~= "" and #name <= 36 then
       groups[one.letters] = groups[one.letters] or {}
       table.insert(groups[one.letters], name)
     end
@@ -933,7 +1011,7 @@ function heard.n(rest, sender)
 
   for letter, count in string.gmatch(rest, "([A-Z])(%d+)") do
     told[letter] = told[letter] or {}
-    told[letter][sender] = min(5000, tonumber(count))
+    told[letter][sender] = { count = min(5000, tonumber(count)), at = GetTime() }
   end
 end
 
@@ -1028,15 +1106,220 @@ local function Hear(text, sender, _, channel, _, _, _, _, name)
   end
 end
 
-local function Channels()
-  local list, count = { GetChannelList() }, 0
+-- a file can only have 200 names of its own, so this part keeps most of its to itself
+local ten = {}
 
-  for index, value in ipairs(list) do
-    count = count + (type(value) == "string" and 1 or 0)
-    list[index] = tostring(value)
+do
+  ten.ROOM, ten.CROWDED = 7, 9            -- with more places taken than the first number the open room stays out, and from the second one on it's left again: two should stay free for the player
+  local BACK = 8                          -- and with more than that nobody comes back who has made room for the player
+  local MOMENT = 3                        -- seconds between a try to go into a channel and the game's no
+  local PATIENCE = 10                     -- seconds until the place has to be free
+  local FULL = 300                        -- seconds that a no of the game counts while your list of channels stays as it is
+  local ONCE = 60                         -- seconds until the same channel gets help again
+
+  -- Ten channels. herd.gives: small name -> { name, order, out() }, those of ours that can go. herd.gave: small name -> true, it has made room for the player. herd.fullList: the list of channels with which the game said no.
+  herd.gives = herd.gives or {}
+  herd.gave = herd.gave or {}
+
+  -- Channels that you're in but that only work somewhere else, like Trade: the game's list leaves them out, and its window for channels shows them in gray. Returns how many, and the highest of their numbers.
+  local function Asleep(listed)
+    local count, highest = 0, 0
+
+    if not _G.GetNumDisplayChannels or not _G.GetChannelDisplayInfo then
+      return count, highest
+    end
+
+    for index = 1, GetNumDisplayChannels() or 0 do
+      local name, header, _, number, _, active = GetChannelDisplayInfo(index)
+
+      number = tonumber(number)
+
+      -- without a number you aren't in there
+      if name and not header and not active and number and number > 0 and number <= CHANNELS and not listed[number] then
+        count, highest = count + 1, max(highest, number)
+      end
+    end
+
+    return count, highest
   end
 
-  return table.concat(list, ","), count
+  -- Your channels as one text, how many places are taken for sure, and how many may be. A new channel gets the lowest free number, so a number that's missing below the highest one often belongs to a channel that's asleep.
+  function ten.Channels()
+    local list, listed, count, highest = { GetChannelList() }, {}, 0, 0
+
+    for index, value in ipairs(list) do
+      if type(value) == "string" then
+        local number = tonumber(list[index - 1])
+
+        count = count + 1
+
+        if number then
+          listed[number], highest = true, max(highest, number)
+        end
+      end
+    end
+
+    for index, value in ipairs(list) do
+      list[index] = tostring(value)
+    end
+
+    local text, asleep, last = table.concat(list, ","), Asleep(listed)
+
+    count = count + asleep
+
+    -- the game has said no with these, so it knows of some that nobody else can see
+    if herd.fullList == text and GetTime() - herd.fullAt < FULL then
+      count = CHANNELS
+    else
+      herd.fullList = nil
+    end
+
+    return text, count, min(CHANNELS, max(count, highest, last))
+  end
+
+  -- how many of the ten places are taken: for sure, and maybe
+  function herd:Places()
+    local _, count, most = ten.Channels()
+
+    return count, most
+  end
+
+  -- Something of ours is in a channel of its own. order: the lowest one goes first. out(): leaves it, and may not come back before herd:May says so.
+  function herd:Gives(name, place, out)
+    self.gives[lower(name)] = { name = name, order = place, out = out }
+  end
+
+  -- May that one of ours go in? Not as long as the player needs its place.
+  function herd:May(name)
+    if self.gave[lower(name)] then
+      local count = self:Places()
+
+      if count > BACK then
+        return false
+      end
+
+      self.gave[lower(name)] = nil
+    end
+
+    return true
+  end
+
+  -- the least important one of ours that you're in makes room. Returns its name, or nil when there's none.
+  local function MakeRoom()
+    local first
+
+    for _, one in pairs(herd.gives) do
+      if Index(one.name) and (not first or one.order < first.order) then
+        first = one
+      end
+    end
+
+    if first then
+      herd.gave[lower(first.name)] = true
+      Safe(first.out)
+    end
+
+    return first and first.name
+  end
+
+  -- the last try to go into a channel: { name, word, how, at, room = who makes room for it, since }, the game's last no: { at, wish = the last try before it }, and small name -> when it got help
+  local wish, no, helped = nil, nil, {}
+
+  -- the game said no to that one
+  local function Refused(one)
+    local key = lower(one.name)
+
+    one.refused = true
+    herd.fullList = nil
+    herd.fullList, herd.fullAt = (ten.Channels()), GetTime()
+
+    -- ours have to wait, and nobody gets help again and again
+    if herd.gives[key] or key == lower(LOCKED) or helped[key] and GetTime() - helped[key] < ONCE then
+      return
+    end
+
+    one.room = MakeRoom()
+
+    if one.room then
+      helped[key], one.since = GetTime(), GetTime()
+      herd.waits = herd.waits or {}
+      table.insert(herd.waits, one)
+    end
+  end
+
+  -- once a second: whoever waits for a place goes in when it's free
+  function ten.Helps()
+    if no and no.wish and not no.wish.refused and no.at - no.wish.at <= MOMENT then
+      Refused(no.wish)
+    end
+
+    no = nil
+
+    local list = herd.waits
+
+    for index = #(list or {}), 1, -1 do
+      local one = list[index]
+
+      if Index(one.name) or GetTime() - one.since > PATIENCE then
+        table.remove(list, index)
+      elseif not Index(one.room) then
+        table.remove(list, index)
+
+        if one.how == "JoinPermanentChannel" and SlashCmdList and SlashCmdList["JOIN"] then
+          SlashCmdList["JOIN"](one.name .. (one.word and one.word ~= "" and " " .. one.word or ""))     -- it also shows the channel in your chat window
+        else
+          _G[one.how](one.name, one.word, one.window)
+        end
+
+        DEFAULT_CHAT_FRAME:AddMessage("|cffe89a45Moophisto:|r " .. format(herd.Tongue and herd.Tongue("You were in ten channels already, so a channel of this addon made room for %s.") or
+          "You were in ten channels already, so a channel of this addon made room for %s.", one.name))
+      end
+    end
+  end
+
+  local function Wishes(how)
+    return function(name, word, window)
+      if type(name) ~= "string" or name == "" then
+        return
+      end
+
+      wish = { name = name, word = type(word) == "string" and word or nil, window = window, how = how, at = GetTime() }
+
+      -- the no comes while the game is still at it, so before this, or some moments later, see Helps
+      if no and no.at == GetTime() then
+        no = nil
+        Safe(Refused, wish)
+      end
+    end
+  end
+
+  -- what the game says. Only its no to a channel counts.
+  function ten.Says(text)
+    if type(text) == "string" and text == _G.ERR_TOO_MANY_CHAT_CHANNELS then
+      no = { at = GetTime(), wish = wish }
+    end
+  end
+
+  -- One of ours goes into its channel. Said here first, so that the game's no isn't taken for one to the player.
+  function herd:Enter(name, word)
+    wish = { name = name, word = word, how = "JoinChannelByName", at = GetTime() }
+    JoinChannelByName(name, word, DEFAULT_CHAT_FRAME:GetID())
+  end
+
+  -- nobody has to read that one of ours didn't get in
+  function ten.Ourselves(_, _, text)
+    return type(text) == "string" and text == _G.ERR_TOO_MANY_CHAT_CHANNELS and wish ~= nil and GetTime() - wish.at <= MOMENT and (herd.gives[lower(wish.name)] ~= nil or lower(wish.name) == lower(LOCKED))
+  end
+
+  function ten.Watch()
+    for _, how in ipairs({ "JoinChannelByName", "JoinPermanentChannel", "JoinTemporaryChannel" }) do
+      if hooksecurefunc and _G[how] then
+        hooksecurefunc(how, Wishes(how))
+      end
+    end
+
+    ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", ten.Ourselves)
+  end
 end
 
 -- does nobody of the addons want to be counted?
@@ -1052,7 +1335,7 @@ end
 
 local function Knock(room, now)
   room.tryAt, room.asked = now + 120, room.asked or now
-  JoinChannelByName(room.name, room.word, DEFAULT_CHAT_FRAME:GetID())
+  herd:Enter(room.name, room.word)
 end
 
 local function Out(room, now, wait)
@@ -1060,9 +1343,13 @@ local function Out(room, now, wait)
   LeaveChannelByName(room.name)
 end
 
+herd:Gives(CHANNEL, 3, function()
+  Out(open, GetTime(), 600)
+end)
+
 -- into the rooms that you need, and out of the open one when it's over
 local function Doors(now)
-  local list, count = Channels()
+  local list, count, most = ten.Channels()
   local over = time() > UNTIL
 
   calm, channels = list == channels and calm + 1 or 0, list
@@ -1071,7 +1358,7 @@ local function Doors(now)
     return
   elseif home.at and open.at then
     -- it's over, or it takes the last place away from your own channels
-    if (over or count >= CHANNELS) and now >= open.tryAt then
+    if (over or most >= ten.CROWDED) and now >= open.tryAt then
       Out(open, now, 600)
     end
   elseif open.at then
@@ -1085,8 +1372,8 @@ local function Doors(now)
       Out(open, now, REFUSED + 5)
     end
   elseif home.at then
-    -- one place has to stay free
-    if not over and now >= open.tryAt and count < CHANNELS - 1 then
+    -- two places have to stay free
+    if not over and now >= open.tryAt and most <= ten.ROOM and herd:May(CHANNEL) then
       Knock(open, now)
     end
   elseif count < CHANNELS then
@@ -1094,7 +1381,7 @@ local function Doors(now)
       Knock(home, now)
 
       -- both at once, so that nobody's greeting gets lost in between
-      if not over and count < CHANNELS - 1 and now >= open.tryAt then
+      if not over and most < ten.ROOM and now >= open.tryAt then
         Knock(open, now)
       end
     elseif home.asked and now - home.asked > REFUSED and now >= open.tryAt then
@@ -1135,6 +1422,7 @@ local function Work()
   end
 
   Doors(now)
+  tally.Ask(now)
 
   if not there or UnitIsAFK("player") then
     return                              -- a line would end it
@@ -1236,7 +1524,7 @@ function herd:Join(letter, name, version, db, public)
   if type(db.newest) == "string" and Newer(db.newest, addons[letter].version) and time() - (tonumber(db.newestAt) or 0) < STALE then
     newest[letter] = newest[letter] and Newer(newest[letter], db.newest) and newest[letter] or db.newest
   else
-    db.newest, db.newestAt, db.seen, db.hushed = nil, nil, nil, nil
+    db.newest, db.newestAt, db.seen, db.hushed, db.toasted = nil, nil, nil, nil, nil
   end
   order[#order + 1] = letter
   table.sort(order)
@@ -1244,8 +1532,16 @@ function herd:Join(letter, name, version, db, public)
   -- one number for all of them, the one that's been there first
   local id
 
+  local function Since(text)
+    return tonumber(match(text, "%.(%d+)%.%d+$")) or 0
+  end
+
   for _, one in pairs(addons) do
-    id = type(one.db.id) == "string" and (not id or one.db.id < id) and one.db.id or id
+    local its = type(one.db.id) == "string" and one.db.id or nil
+
+    if its and (not id or Since(its) < Since(id) or Since(its) == Since(id) and its < id) then
+      id = its
+    end
   end
 
   id = id or format("%s.%d.%d", UnitGUID("player") or UnitName("player") or "?", time(), random(1, 1000000))
@@ -1259,10 +1555,12 @@ function herd:Join(letter, name, version, db, public)
 
   mine = { place = floor(value / HALF) % PARTS + 1, height = Height(value % HALF) }
   Read(db)
-  Count(letter, mine.place, mine.height)
+  sketch[letter] = sketch[letter] or Empty()
   Keep(letter)
+  tally.done = nil
 
   if inside then
+    tally.Mine()
     Hello()                             -- one more of them than a moment ago
   end
 end
@@ -1508,7 +1806,7 @@ function herd:Tip()
   end
 
   tip.to:SetText(MOO)
-  tip.state:SetText("|cffb5ada2" .. Speak(atMail and "" or Belt() and "It goes through your Toolbelt's mailbox." or "You need to be at a mailbox for this.") .. "|r")
+  tip.state:SetText("|cffabb1bd" .. Speak(atMail and "" or Belt() and "It goes through your Toolbelt's mailbox." or "You need to be at a mailbox for this.") .. "|r")
   tip:Show()
   tip:Raise()
   RefreshTip()
@@ -1901,6 +2199,197 @@ local function Sign()
   sign:Hide()
 end
 
+-- The toast. Everything in it is from the game's own one for achievements (AchievementAlertFrameTemplate): the pictures, the sizes, the places and the times. That template itself only works once the game's whole window
+-- for achievements is loaded, so this is built by hand. The new version stands in the shield, where the points are in the game's.
+-- It's in a function of its own because the game allows only 200 names in one.
+;(function()
+  local NAME, NUMBER = 146, 17            -- how wide the name may be, and the version in the shield
+  local CALM = 5                          -- seconds after a fight until the toast may come
+  local RISE, SHINES, FADES, STAYS, AGAIN, GOES = 0.2, 0.85, 0.5, 4.05, 1, 1.5      -- the times of the game's own toast: it comes, the shine runs over it, the glow fades, it stays, after the mouse it stays, it goes
+  local toast
+  local calmAt = 0                        -- not before that
+  local ALERT = "Interface\\AchievementFrame\\UI-Achievement-"
+  local FACES = { B = "Interface\\AddOns\\BullNecessities\\Art\\Icon", C = "Interface\\AddOns\\DungeonLockoutCountdown\\Art\\Icon", F = "Interface\\Icons\\INV_Holiday_Christmas_Present_01",
+    M = "Interface\\Icons\\INV_Misc_Book_09", T = "Interface\\AddOns\\MoophistosTradesmanPanel\\Icon" }
+
+  -- The game's place for it, over the middle of the action bars. What the game shows there itself goes first, and the toast sits on top of that. Interfaces that have moved those to the upper half don't count.
+  local OVER = { { "DungeonCompletionAlertFrame1", 10 }, { "AchievementAlertFrame2", -10 }, { "AchievementAlertFrame1", -10 }, { "GroupLootFrame4", 10 }, { "GroupLootFrame3", 10 }, { "GroupLootFrame2", 10 }, { "GroupLootFrame1", 10 } }
+
+  local function Rest()
+    local on, far = UIParent, 128
+
+    for _, one in ipairs(OVER) do
+      local frame = _G[one[1]]
+      local top = frame and frame:IsVisible() and frame:GetTop()
+
+      if top and top * frame:GetEffectiveScale() < UIParent:GetHeight() * UIParent:GetEffectiveScale() / 2 then
+        on, far = frame, one[2]
+        break
+      end
+    end
+
+    if toast.on ~= on then
+      toast.on = on
+      toast:ClearAllPoints()
+      toast:SetPoint("BOTTOM", on, on == UIParent and "BOTTOM" or "TOP", 0, far)
+    end
+  end
+
+  -- how strong something is that comes within RISE, and goes from "from" on
+  local function Strength(age, from, lasts)
+    return max(0, min(1, age / RISE, 1 - (age - from) / lasts))
+  end
+
+  local function Play(self, elapsed)
+    self.age = self.age + elapsed
+
+    if MouseIsOver(self) then
+      -- it doesn't go while the mouse is on it
+      self.ends = self.age + AGAIN
+    end
+
+    if self.age >= self.ends + GOES then
+      return self:Hide()
+    end
+
+    Rest()
+    self:SetAlpha(Strength(self.age, self.ends, GOES))
+    self.glow:SetAlpha(Strength(self.age, RISE, FADES))
+    self.shine:SetAlpha(Strength(self.age, RISE + 0.35, FADES))
+    self.shine:SetPoint("BOTTOMLEFT", 240 * max(0, min(1, (self.age - RISE) / SHINES)), 8)
+  end
+
+  local function Toast()
+    toast = CreateFrame("Button", "MooHerdToast", UIParent)
+    toast:SetWidth(300)
+    toast:SetHeight(88)
+    toast:SetFrameStrata("DIALOG")
+    toast:SetClampedToScreen(true)
+    toast:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+
+    local function Picture(parent, layer, name, width, height, point, x, y, right, bottom, left)
+      local picture = parent:CreateTexture(nil, layer)
+
+      picture:SetTexture(name)
+      picture:SetWidth(width)
+      picture:SetHeight(height)
+      picture:SetPoint(point, x, y)
+      picture:SetTexCoord(left or 0, right or 1, 0, bottom or 1)
+
+      return picture
+    end
+
+    Picture(toast, "BACKGROUND", ALERT .. "Alert-Background", 300, 88, "TOPLEFT", 0, 0, 0.605, 0.703)
+    toast.head = MooSize.Text(toast, "GameFontBlackTiny")
+    toast.head:SetWidth(200)
+    toast.head:SetHeight(12)
+    toast.head:SetPoint("TOP", 7, -23)
+    toast.glow = Picture(toast, "OVERLAY", ALERT .. "Alert-Glow", 400, 171, "CENTER", 0, 0, 0.78125, 0.66796875)
+    toast.glow:SetBlendMode("ADD")
+    toast.shine = Picture(toast, "OVERLAY", ALERT .. "Alert-Glow", 67, 72, "BOTTOMLEFT", 0, 8, 0.912109375, 0.28125, 0.78125)
+    toast.shine:SetBlendMode("ADD")
+
+    local icon = CreateFrame("Frame", nil, toast)
+
+    icon:SetWidth(124)
+    icon:SetHeight(124)
+    icon:SetPoint("TOPLEFT", -26, 16)
+    toast.face = Picture(icon, "ARTWORK", FACES.B, 50, 50, "CENTER", 0, 3)
+    Picture(icon, "OVERLAY", ALERT .. "IconFrame", 72, 72, "CENTER", -1, 2, 0.5625, 0.5625)
+
+    local shield = CreateFrame("Frame", nil, toast)
+
+    shield:SetWidth(64)
+    shield:SetHeight(64)
+    shield:SetPoint("TOPRIGHT", -10, -13)
+    toast.shield = Picture(shield, "BACKGROUND", ALERT .. "Shields", 64, 59, "TOPRIGHT", 1, 0, 0.5, 0.9)
+
+    -- words in the middle of something, as large as the font is, or so much smaller that they fit into that width
+    local function Line(parent, font, width, place)
+      local plate = CreateFrame("Frame", nil, parent)
+      local text = MooSize.Text(plate, font)
+
+      plate:SetWidth(1)
+      plate:SetHeight(1)
+      plate:SetPoint("CENTER", place, "CENTER", 0, 0)
+      text:SetPoint("CENTER")
+
+      return text, function(words)
+        plate:SetScale(1)
+        text:SetText(words)
+        plate:SetScale(min(1, width / max(1, text:GetStringWidth())))
+      end
+    end
+
+    -- where the name stands: between the picture and the shield
+    local row = CreateFrame("Frame", nil, toast)
+
+    row:SetWidth(NAME)
+    row:SetHeight(16)
+    row:SetPoint("BOTTOM", 4, 34)
+    toast.name, toast.Name = Line(row, "GameFontHighlightLarge", NAME, row)
+    -- the black part of the shield is 22 wide, in a shield that's a little larger than the game's
+    toast.number, toast.Number = Line(shield, "GameFontNormal", NUMBER, toast.shield)
+    toast:SetScript("OnClick", function(self, which)
+      self:Hide()
+
+      if which == "LeftButton" then
+        herd:Update()
+      end
+    end)
+    toast:SetScript("OnUpdate", Play)
+    toast:Hide()
+  end
+
+  -- Only what the addon is called, so that it can be large (Moophisto, January 1). Everywhere else it has its full name.
+  local function Short(name)
+    return (gsub(gsub(name, " by Moophisto$", ""), "^Moophisto's ", ""))
+  end
+
+  -- Once for each version, and only when somebody can look at it: not in a fight, not while he's away, and not while the interface is hidden. The "!" stays for later.
+  function herd:Toast()
+    local now, list = GetTime(), {}
+
+    if UnitAffectingCombat("player") or UnitIsAFK("player") or not UIParent:IsVisible() then
+      calmAt = now + CALM
+    end
+
+    if now < calmAt or toast and toast:IsShown() then
+      return
+    end
+
+    for _, letter in ipairs(Fresh()) do
+      if addons[letter].db.toasted ~= herd:News(letter) then
+        list[#list + 1] = letter
+      end
+    end
+
+    local first = list[1]
+
+    if not first then
+      return
+    end
+
+    for _, letter in ipairs(list) do
+      addons[letter].db.toasted = herd:News(letter)
+    end
+
+    if not toast then
+      Toast()
+    end
+
+    toast.head:SetText(Speak("Update available"))
+    toast.face:SetTexture(FACES[first])
+    toast.Name(list[2] and format(Speak("%s and %d more"), Short(addons[first].name), #list - 1) or Short(addons[first].name))
+    -- Versions have two parts (Moophisto, January 1). Older ones had three, and the shield leaves the third one out: the window has all of it.
+    toast.Number(match(herd:News(first), "^%d+%.%d+") or herd:News(first))
+    toast.age, toast.ends, toast.on = 0, STAYS, nil
+    Play(toast, 0)
+    toast:Show()
+    PlaySound("LFG_Rewards")
+  end
+end)()
+
 -- a while after the login, when all other buttons are there
 local function Mark()
   if not Minimap or not startedAt or GetTime() - startedAt < SETTLE then
@@ -1914,6 +2403,8 @@ local function Mark()
       Seat()
       sign:Show()
     end
+
+    herd:Toast()
   elseif sign then
     sign:Hide()
   end
@@ -1934,7 +2425,7 @@ local function Link(parent, text, color, run, title, words)
     self.label:SetTextColor(1, 0.82, 0)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
     GameTooltip:SetText(Speak(title))
-    GameTooltip:AddLine(Speak(words), 1, 1, 1, 1)
+    GameTooltip:AddLine(Speak(type(words) == "function" and words() or words), 1, 1, 1, 1)
     GameTooltip:Show()
   end)
   link:SetScript("OnLeave", function(self)
@@ -1948,8 +2439,10 @@ local function Link(parent, text, color, run, title, words)
     if self.words ~= words_ then
       self.words = words_
       self.label:SetText(words_)
-      self:SetWidth(max(1, self.label:GetStringWidth()))
     end
+
+    -- measured each time, because the size of the words can change meanwhile
+    self:SetWidth(max(1, self.label:GetStringWidth()))
   end
 
   link.label:SetTextColor(unpack(color))
@@ -2006,28 +2499,40 @@ local function Alert(parent)
   return alert
 end
 
+-- How many there are is nothing that helps anybody play, so no window shows it by itself (the outside reviewers of 2.0 all asked for that). It's in the tooltip of "Ideas or bugs?" and in the settings of Bull Necessities.
+function herd:Counted(letter)
+  return Speak(self:Words(letter)) .. "\n\n" .. Speak("Online: players who have this addon on right now, AFK or not. So far: an estimate of how many accounts have ever used it, mostly within 10%. Whoever has stopped still counts.\n\nThey're counted through a hidden chat "
+    .. "channel. Who can't get in there or doesn't want to be counted is missing.\n\nRight-click: don't count me, or count me again.")
+end
+
+-- don't count me, or count me again
+function herd:Alone(letter)
+  local off = not addons[letter].db.alone
+
+  for _, one in pairs(addons) do
+    one.db.alone = off or nil
+  end
+
+  for _, footer in ipairs(footers) do
+    footer:Refresh()
+  end
+end
+
 function herd:Footer(parent, letter)
   local footer = CreateFrame("Frame", nil, parent)
 
   footer:SetHeight(14)
-  footer.count = Link(footer, "", { 0.72, 0.68, 0.64 }, function(_, which)
-    if which == "RightButton" then
-      local off = not addons[letter].db.alone
-
-      for _, one in pairs(addons) do
-        one.db.alone = off or nil
-      end
-
-      footer:Refresh()
-    end
-  end, "Moophisto's herd", "How many players use this addon right now, and a good guess of how many different ones there have been. They're counted through a hidden chat "
-    .. "channel.\n\nRight-click: don't count me, or count me again.")
-  footer.count:SetPoint("LEFT")
   footer.news = Link(footer, "", { 1, 0.82, 0 }, function() herd:Update() end, "New versions", "Players with this addon tell each other which version they have. Click for the link, and for people you know who have an old one.")
   footer.news:SetPoint("LEFT")
   footer.alert = Alert(footer)
-  footer.alert:SetPoint("LEFT", footer.count, "RIGHT", 12, 0)
-  footer.ideas = Link(footer, "Ideas or bugs?", { 0.72, 0.68, 0.64 }, function() herd:Ideas() end, "Ideas or bugs?", "Message Moophisto on Discord: " .. DISCORD)
+  footer.alert:SetPoint("LEFT")
+  footer.ideas = Link(footer, "Ideas or bugs?", { 0.72, 0.68, 0.64 }, function(_, which)
+    if which == "RightButton" then
+      herd:Alone(letter)
+    else
+      herd:Ideas()
+    end
+  end, "Ideas or bugs?", function() return Speak("Message Moophisto on Discord: " .. DISCORD) .. "\n\n" .. herd:Counted(letter) end)
   footer.ideas:SetPoint("RIGHT")
   footer.tip = Link(footer, "Tip the creator", { 0.72, 0.68, 0.64 }, function() herd:Tip() end, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
   footer.tip:SetPoint("RIGHT", footer.ideas, "LEFT", -16, 0)
@@ -2036,8 +2541,6 @@ function herd:Footer(parent, letter)
     -- what's a module of the suite hears of the suite
     local version = herd:News(addons.B and "B" or letter)
 
-    -- a new version is more important than how many there are, and people with an old one are only a sign next to that
-    self.count:Write(not version and addons[letter] and herd:Words(letter) or "")
     self.news:Write(version and format(Speak("Version %s is out!"), version) or "")
     self.alert:Fill(version and {} or Behind())
     self.tip:Write("Tip the creator")
@@ -2162,15 +2665,20 @@ local clock, slow = 0, 0
 
 herd.frame = frame
 
-for _, event in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_CHANNEL", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_WHISPER_INFORM", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "UI_ERROR_MESSAGE" }) do
+for _, event in ipairs({ "PLAYER_LOGIN", "CHAT_MSG_CHANNEL", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_SYSTEM", "CHAT_MSG_WHISPER_INFORM", "MAIL_SHOW", "MAIL_CLOSED", "MAIL_SEND_SUCCESS", "MAIL_FAILED", "UI_ERROR_MESSAGE" }) do
   frame:RegisterEvent(event)
 end
 
 frame:SetScript("OnEvent", function(_, event, ...)
   local text, sender, _, channel, _, _, _, _, name = ...
 
+  if event == "UI_ERROR_MESSAGE" then
+    Safe(ten.Says, text)
+  end
+
   if event == "PLAYER_LOGIN" then
     startedAt = GetTime()
+    ten.Watch()
 
     for _, one in ipairs({ "CHAT_MSG_CHANNEL_NOTICE", "CHAT_MSG_CHANNEL_NOTICE_USER", "CHAT_MSG_CHANNEL_JOIN", "CHAT_MSG_CHANNEL_LEAVE", "CHAT_MSG_CHANNEL_LIST" }) do
       ChatFrame_AddMessageEventFilter(one, function(_, _, _, _, _, where, _, _, _, _, whose) return Ours(where, whose) end)
@@ -2178,11 +2686,17 @@ frame:SetScript("OnEvent", function(_, event, ...)
 
     ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", Sieve)
     herd:Front("CHAT_MSG_CHANNEL", Sieve)
+  elseif event == "CHAT_MSG_SYSTEM" then
+    Safe(ten.Says, text)
   elseif event == "CHAT_MSG_CHANNEL" then
     Hear(...)
   elseif event == "CHAT_MSG_CHANNEL_LEAVE" then
     if sender and herd:Gone(sender, channel, name) then
-      roster[sender] = nil
+      roster[sender], tally.list[sender] = nil, nil
+    end
+  elseif event == "CHAT_MSG_CHANNEL_LIST" then
+    if Ours(channel, name) then
+      tally.Listed(text)
     end
   elseif event == "CHAT_MSG_CHANNEL_NOTICE_USER" then
     Safe(Owns, text, sender, channel, name)
@@ -2231,7 +2745,10 @@ frame:SetScript("OnUpdate", function(_, elapsed)
     -- another addon may have put one before it
     herd:Front("CHAT_MSG_CHANNEL", Sieve)
 
+    Safe(ten.Helps)
+
     if next(addons) then
+      Safe(tally.Mine)
       Safe(Work)
       Safe(Mark)
     end

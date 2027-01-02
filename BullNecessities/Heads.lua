@@ -10,10 +10,10 @@ BN.Heads = Heads
 
 -- { key, title, his picture, its modules in their order, words, the one whose sign it has in the simple looks }
 local LIST = {
-  { "way", "What to do", 27, { "goals", "level", "routes", "mooquest", "portal", "raids", "bossmods", "school" }, "The way from level 1 up to the highest Torment, and what pays the most today.", "goals" },
+  { "way", "What to do", 27, { "goals", "level", "routes", "mooquest", "portal", "atlas", "raids", "bossmods", "school" }, "The way from level 1 up to the highest Torment, and what pays the most today.", "goals" },
   { "hero", "Your character", 3, { "tomes", "tree", "web", "meter", "maker", "mooui", "elv" }, "Your build, your skill tree, your Echoes, how much damage all of that does, and how your screen looks.", "tomes" },
   { "gold", "Gold and things", 7, { "panel", "crafts", "path", "fishing", "money", "farm", "herdbook", "belt" }, "Buying, selling, crafting, and where to get things.", "panel" },
-  { "extra", "Fun and people", 13, { "chat", "ranks", "casino", "frost" }, "Your chats, your guild, the Cowsino, and what an event brings.", "chat" },
+  { "extra", "Fun and people", 13, { "chat", "ranks", "casino" }, "Your chats, your guild and the Cowsino.", "chat" },
   { "long", "Collecting", 22, { "medals", "stable", "moodex", "zoo" }, "What takes a while: achievements, mounts and companions.", "medals" },
 }
 

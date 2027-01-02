@@ -17,8 +17,8 @@ local LOGOUT = 20                       -- its own countdown at the end of that,
 local LEAST, LONGEST = 600, 7200        -- what can't be is not remembered
 local TYPED = 3                         -- seconds after you've typed /afk in which the mark comes from that
 local CLOSE = 300                       -- from so many seconds before the end on it's red
-local BOX, TALL = 196, 62
-local DIGIT, BIG = 17, 24
+local BOX, TALL, AIR = 200, 64, 12       -- its size, and the room at its edges
+local PIC, BIG = 40, 24                 -- Moophisto, and how high the numbers are
 local HOME = -210                       -- so far below the middle of the screen it is at first
 local SMALLEST, BIGGEST, STEP = 60, 250, 10     -- how big it can be, in percent
 
@@ -85,7 +85,7 @@ local function Picked(value)
 end
 
 local function Make()
-  box = CreateFrame("Button", "BullNecessitiesAway", UIParent)
+  box = MooSkin.Night(CreateFrame("Button", "BullNecessitiesAway", UIParent))
   box:Hide()
   box:SetWidth(BOX)
   box:SetHeight(TALL)
@@ -93,13 +93,18 @@ local function Make()
   UI.Sizable(box, "away", false)
   UI.Place(box, "away", 0, HOME)
   UI.Drag(box, "away")
-  UI.Fill(box, 0.055, 0.042, 0.065, 0.92)
-  UI.Edge(box, 0.8)
-  UI.Moo(box, 8, 8, -8, 34)
-  box.title = UI.Line(box, "GameFontNormalSmall", 52, -12, 62)
+  MooSkin.Fill(UI.Soft(box, nil, 8), "ground", 0.94)
+  UI.Edge(box, 0.5)
+  UI.Moo(box, 8, AIR, -AIR, PIC)
+
+  local left = 2 * AIR + PIC
+
+  box.time = UI.Line(box, "GameFontNormalLarge", left, -9, BOX - left - AIR)
+  box.time:SetFont(box.time:GetFont(), BIG, "")
+  box.time:SetHeight(BIG + 2)
+  box.title = MooSkin.Ink(UI.Line(box, "GameFontHighlightSmall", BOX - AIR - 50, -18, 50, "RIGHT"), "soft")
   box.title:SetText("Away")
-  box.time = UI.Clocks(box, BOX - 4 * DIGIT - floor(DIGIT * 0.48) - 10, -8, DIGIT, BIG)
-  box.out = UI.Line(box, "GameFontHighlightSmall", 10, -TALL + 18, BOX - 20, "CENTER")
+  box.out = UI.Line(box, "GameFontHighlightSmall", left, -40, BOX - left - AIR)
   box:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   box:SetScript("OnClick", function(_, button)
     GameTooltip:Hide()
@@ -120,9 +125,9 @@ end
 local function Draw(now)
   local close = now.left <= CLOSE
 
-  box.time:Set(floor(now.gone), 1, 0.8, 0.42)
+  box.time:SetText(BN.Clock(floor(now.gone)))
   box.out:SetText(now.left > 0 and BN.Speak("Logout in about %s", BN.Clock(ceil(now.left))) or BN.Tongue("Logout any moment"))
-  box.out:SetTextColor(close and 1 or 0.72, close and 0.35 or 0.67, close and 0.25 or 0.74)
+  MooSkin.Ink(box.out, close and "bad" or "soft")
 
   if close and not warned then
     warned = true

@@ -2,6 +2,7 @@
 
 local ADDON, TP = ...
 local CreateFrame = MooSize.Frame
+local Skin = MooSkin
 
 local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
 local format, gsub, match, sub = string.format, string.gsub, string.match, string.sub
@@ -12,40 +13,365 @@ local UI = {}
 
 TP.UI = UI
 
-UI.GOLD, UI.GREY, UI.GREEN, UI.ORANGE, UI.RED = "|cffffd100", "|cffb5ada2", "|cff60e070", "|cffff9040", "|cffff7868"
+UI.GOLD, UI.GREY, UI.GREEN, UI.ORANGE, UI.RED = "|cffffd100", "|cffabb1bd", "|cff60e070", "|cffff9040", "|cffff7868"
 
-local R, G, B = 0.91, 0.6, 0.27         -- the color of all edges
+local RADIUS = 6                        -- of the corners of a box. Those of a button are a quarter of its height.
 
--- Two fonts of its own: dark words on something golden, and the words on a button that's off. Those often say why, so they stay readable. Dark words have no shadow, because
--- right behind them it only smears them.
-UI.DARK, UI.OFF = CreateFont("TradesmanPanelDark"), CreateFont("TradesmanPanelOff")
-UI.DARK:SetFontObject(MooSize.Font("GameFontNormalSmall"))
-UI.DARK:SetTextColor(0.16, 0.07, 0.02)
-UI.DARK:SetShadowColor(0, 0, 0, 0)
-UI.OFF:SetFontObject(MooSize.Font("GameFontDisableSmall"))
-UI.OFF:SetTextColor(0.62, 0.59, 0.56)
-UI.DARKBIG = CreateFont("TradesmanPanelDarkBig")
-UI.DARKBIG:SetFontObject(MooSize.Font("GameFontNormal"))
-UI.DARKBIG:SetTextColor(0.16, 0.07, 0.02)
-UI.DARKBIG:SetShadowColor(0, 0, 0, 0)
+-- Words on gold are dark in both looks, and those on a button that's off often say why, so they stay readable.
+UI.DARK, UI.DARKBIG, UI.OFF = Skin.Letters("ongold", "GameFontHighlightSmall"), Skin.Letters("ongold", "GameFontHighlight"), Skin.Letters("faint", "GameFontHighlightSmall")
 
--- four lines around a frame. layer: where they're drawn. Returns them.
-function UI.Edge(frame, alpha, red, green, blue, layer)
-  local lines = {}
+-- A thin line around a frame, see Skin.lua. A color of its own is only for what has to stand out.
+function UI.Edge(frame, alpha, red, green, blue)
+  return Skin.Edge(frame, alpha, red and { red, green, blue } or nil)
+end
 
-  for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" },
-    { "TOPRIGHT", "BOTTOMRIGHT" } }) do
-    local line = frame:CreateTexture(nil, layer or "BORDER")
+-- What lies behind a row that's picked, or that the mouse is on: a soft one with some room around it. high: of the row
+function UI.Row(row, layer, high, name, alpha)
+  -- three pieces are enough for a low one. A high one would get too round by that.
+  local piece = Skin.Soft(row, layer, high > 32 and RADIUS or nil, 0, 2, 1)
 
-    line:SetTexture(red or R, green or G, blue or B, alpha)
-    line:SetPoint(side[1])
-    line:SetPoint(side[2])
-    line:SetWidth(1)
-    line:SetHeight(1)
-    lines[#lines + 1] = line
+  if rawget(piece, "Bend") then
+    piece:Bend(min(high, 32) - 2)
   end
 
-  return lines
+  return Skin.Fill(piece, name, alpha)
+end
+
+-- the same for the one that's picked, with a thin golden line at its left, see Skin.Picked
+function UI.Picked(row, layer, high)
+  return Skin.Picked(UI.Row(row, layer, high, "veil"), row)
+end
+
+-- a thin line at the lower edge of a row, a bit shorter than that one
+function UI.Under(row)
+  local line = row:CreateTexture(nil, "BACKGROUND")
+
+  line:SetPoint("BOTTOMLEFT", 8, 0)
+  line:SetPoint("BOTTOMRIGHT", -8, 0)
+  line:SetHeight(1)
+  Skin.Hair(line, true)
+
+  return Skin.Fill(line, "line", 0.07)
+end
+
+-- a thin line across a box or a window, between two parts that belong to it
+function UI.Line(parent, x, y, width)
+  local line = parent:CreateTexture(nil, "BORDER")
+
+  line:SetPoint("TOPLEFT", x, y)
+  line:SetWidth(width)
+  line:SetHeight(1)
+  Skin.Hair(line, true)
+
+  return Skin.Fill(line, "line")
+end
+
+-- one of this addon's own pictures. A sign takes the color of a tone, see Skin.lua.
+function UI.Art(parent, name, x, y, width, height, layer, tone)
+  local art = parent:CreateTexture(nil, layer or "ARTWORK")
+
+  art.picture = true
+  art:SetTexture(ART .. name)
+  art:SetPoint("TOPLEFT", x, y)
+  art:SetWidth(width)
+  art:SetHeight(height or width)
+
+  return tone and Skin.Fill(art, tone) or art
+end
+
+-- Words
+
+-- Who reads better with larger words can have them, see TP.TextSize. Headings are large already and only grow half as much. What has no room for that grows as far as it fits, and never gets smaller than it
+-- was made. At the normal size nothing of this happens.
+local GROWS = 4                         -- so many pixels higher a text of several lines may get, because what's below it doesn't make room
+local labels = setmetatable({}, { __mode = "k" })
+local pushes = setmetatable({}, { __mode = "k" })
+local fonts = {}                        -- tone .. letters .. size -> { font, tone }
+local part = 1                          -- how large the words are: 1 is normal
+
+local function Larger(plain)
+  return floor(plain * (plain >= 16 and 1 + (part - 1) / 2 or part) + 0.5)
+end
+
+local function Natural(label)
+  local room = label.room
+
+  if room > 0 then
+    label:Wider(0)
+  end
+
+  local wide = label:GetStringWidth()
+
+  if room > 0 then
+    label:Wider(room)
+  end
+
+  return wide
+end
+
+-- a line with larger letters grows up and down alike, so it stays in the middle of its row
+local function Sit(label, more)
+  if label.more == more then
+    return
+  end
+
+  label.more = more
+
+  if label.high then
+    label:High(label.high + more)
+  end
+
+  if label.at then
+    label:Loose()
+    label:Point("TOPLEFT", label.at[1], label.at[2] + more / 2)
+  end
+end
+
+local function Fit(label)
+  local font, now, flags = label:GetFont()
+
+  if not font or part == 1 and not label.plain then
+    return
+  end
+
+  local plain = label.plain or now
+  local size, wide = Larger(plain), label.room > 0 and label.room - 1 or nil
+  local high = label.high
+  local one = high and high < plain * 2
+
+  label.plain = plain
+
+  if one then
+    local roof = label:GetParent():GetHeight() or 0
+
+    -- and not into the line above or below it
+    size = max(plain, min(size, high + 1, roof > 0 and floor(roof - 3) or size))
+  end
+
+  label:SetFont(font, size, flags or "")
+
+  local short = one
+
+  if wide and size > plain then
+    local all = Natural(label)
+
+    -- how wide the words may be in so many lines: where one breaks something is left over
+    local function Fits(tall)
+      local long = all * tall / size
+
+      if one then
+        return long <= wide
+      elseif high then
+        local lines = max(1, floor(high / (tall + 2)))
+
+        return long <= (lines == 1 and wide or wide * lines * 0.93)
+      end
+
+      local was = all * plain / size
+      local lines = was <= wide and 1 or ceil(was / (wide * 0.93))
+
+      short = lines == 1
+
+      return (tall - plain) * lines <= GROWS and long <= (lines == 1 and wide or wide * lines * 0.93)
+    end
+
+    local best = size
+
+    while best > plain and not Fits(best) do
+      best = max(plain, best - 0.5)
+    end
+
+    if best ~= size then
+      label:SetFont(font, best, flags or "")
+      size = best
+    end
+  end
+
+  Sit(label, short and max(0, ceil(size - plain)) or 0)
+end
+
+local function Write(self, text)
+  self:Say(text)
+
+  if part ~= 1 or self.plain then
+    Fit(self)
+  end
+end
+
+local function SetWidth(self, wide)
+  self.room = wide
+  self:Wider(wide)
+
+  if part ~= 1 then
+    Fit(self)
+  end
+end
+
+local function SetHeight(self, high)
+  self.high, self.more = high, 0
+  self:High(high)
+
+  if part ~= 1 then
+    Fit(self)
+  end
+end
+
+local function SetPoint(self, point, x, y, ...)
+  -- only the usual way is moved a little for larger letters
+  self.at = point == "TOPLEFT" and type(x) == "number" and not self.at and { x, y } or nil
+  self:Point(point, x, self.at and y + (self.more or 0) / 2 or y, ...)
+end
+
+local function ClearAllPoints(self)
+  self.at = nil
+  self:Loose()
+end
+
+local function SetFontObject(self, font)
+  self.plain = nil
+  self:Letters(font)
+
+  if part ~= 1 then
+    Fit(self)
+  end
+end
+
+-- makes a label that can have larger words
+function UI.Reads(label)
+  label.room, label.more = label:GetWidth() or 0, 0
+  label.Say, label.Wider, label.High, label.Point, label.Loose, label.Letters = label.SetText, label.SetWidth, label.SetHeight, label.SetPoint, label.ClearAllPoints, label.SetFontObject
+  label.SetText, label.SetWidth, label.SetHeight, label.SetPoint, label.ClearAllPoints, label.SetFontObject = Write, SetWidth, SetHeight, SetPoint, ClearAllPoints, SetFontObject
+  labels[label] = true
+
+  return label
+end
+
+-- the file, the size and the flags of a font
+local PLAIN = { GameFontHighlight = 13, GameFontHighlightSmall = 11, ChatFontSmall = 12 }
+
+local function FontOf(base)
+  local font = MooSize.Font(base)
+  local file, size, flags
+
+  if type(font) == "table" and font.GetFont then
+    file, size, flags = font:GetFont()
+  end
+
+  return file or "Fonts\\ARIALN.TTF", file and size or PLAIN[base], flags or ""
+end
+
+-- Letters for a button of the game's own kind: it takes them from a font and not from its words, so there's one for each size that comes up.
+local function Letters(tone, base, size)
+  local name = format("TradesmanPanel_%s_%s_%d", tone, base, size)
+
+  if not fonts[name] then
+    local font = CreateFont(name)
+
+    font:SetFontObject(MooSize.Font(base))
+
+    local file, _, flags = FontOf(base)
+
+    font:SetFont(file, size, flags)
+    font:SetShadowColor(0, 0, 0, 0)
+    font:SetTextColor(Skin.Tone(tone))
+    fonts[name] = { font, tone }
+  end
+
+  return fonts[name][1]
+end
+
+Skin.Heard(function()
+  for _, one in pairs(fonts) do
+    one[1]:SetTextColor(Skin.Tone(one[2]))
+  end
+end)
+
+local INKS = { main = "ongold", golden = "ongold", danger = "bad" }
+
+-- the words of a button: as large as they fit into it, and its sign in the color of the words
+local function Dress(button)
+  local tone = button.isOff and "faint" or INKS[button.look] or "ink"
+
+  if button.symbol then
+    Skin.Fill(button.symbol, tone)
+  end
+
+  -- red words on a little red: enough to see that this one can't be undone
+  local danger = button.look == "danger" and not button.isOff
+
+  if danger then
+    Skin.Fill(button.soft, "bad", 0.2)
+  end
+
+  if part == 1 and not button.grown and not danger then
+    return
+  end
+
+  local base = button.skinbig and "GameFontHighlight" or "GameFontHighlightSmall"
+  local words = button:GetFontString()
+  local _, plain = FontOf(base)
+
+  if not words then
+    return
+  end
+
+  button:SetNormalFontObject(Letters(tone, base, plain))
+
+  local wide, room, size = words:GetStringWidth(), button:GetWidth() - 8, Larger(plain)
+
+  size = min(size, floor(button:GetHeight() - 6))
+
+  while size > plain and wide * size / plain > room do
+    size = size - 1
+  end
+
+  size = max(plain, size)
+  button.grown = part ~= 1 or nil
+  button:SetNormalFontObject(Letters(tone, base, size))
+  button:SetHighlightFontObject(Letters(tone, base, size))
+  button:SetDisabledFontObject(Letters("faint", base, size))
+end
+
+-- Somebody writes in letters of this kind, also in larger ones.
+local typed
+
+local function Typing()
+  if not typed then
+    typed = CreateFont("TradesmanPanelTyping")
+    typed:SetFontObject(MooSize.Font("ChatFontSmall"))
+  end
+
+  return typed
+end
+
+local function Type()
+  local file, size, flags = FontOf("ChatFontSmall")
+
+  Typing():SetFont(file, min(14, Larger(size)), flags)
+end
+
+function UI.WordSize()
+  return floor(part * 100 + 0.5)
+end
+
+-- How large all words are, in percent: 90 to 130. Only for this panel when it runs alone, otherwise Bull Necessities by Moophisto decides.
+function UI.TextSize(percent)
+  percent = max(90, min(130, tonumber(percent) or 100)) / 100
+
+  if percent == part then
+    return
+  end
+
+  part = percent
+  Type()
+
+  for label in pairs(labels) do
+    Fit(label)
+  end
+
+  for button in pairs(pushes) do
+    Dress(button)
+  end
 end
 
 -- Folds a window up to its title bar and opens it again: with a small button at its upper right corner, or with a double-click on the bar. That corner stays where it
@@ -132,74 +458,37 @@ function UI.Fold(window, wide, high, x, y, after)
   end)
 end
 
--- Gold, for the one thing that should be seen first. tone: "gold" is as bright as it gets and wants dark words on it, "bronze" is darker, and
--- "dark" goes behind a page full of words.
-local TONES = { gold = { 1, 1, 1, 1 }, bronze = { 0.5, 0.33, 0.3, 1 }, dark = { 0.25, 0.155, 0.13, 0.93 } }
-
+-- tone: "gold" is for the one thing that should be seen first and wants dark words on it, the others lie behind a page full of words.
 function UI.Gild(texture, tone)
-  texture:SetTexture(ART .. "Gold")
-  texture:SetVertexColor(unpack(TONES[tone]))
+  Skin.Fill(texture, tone == "gold" and "gold" or "card")
 end
 
--- a golden frame that glows a bit to the outside
+-- the line around a small window
 function UI.Rim(frame)
-  for ring, alpha in ipairs({ 0.18, 0.42, 1 }) do
-    local far = 3 - ring
-
-    for _, side in ipairs({ { "TOPLEFT", -far, far, "TOPRIGHT", far, far }, { "BOTTOMLEFT", -far, -far, "BOTTOMRIGHT", far, -far },
-      { "TOPLEFT", -far, far, "BOTTOMLEFT", -far, -far }, { "TOPRIGHT", far, far, "BOTTOMRIGHT", far, -far } }) do
-      local line = frame:CreateTexture(nil, "ARTWORK")
-
-      line:SetTexture(1, 0.84, 0.4, alpha)
-      line:SetPoint(side[1], side[2], side[3])
-      line:SetPoint(side[4], side[5], side[6])
-      line:SetWidth(1)
-      line:SetHeight(1)
-    end
-  end
+  UI.Edge(frame)
 end
 
--- a light that goes over it three times when there's something new: frame.newAt is when. It rests while frame.still is set.
-local SWEEP, PART = 0.9, 0.42           -- how long it takes, and how much of the picture is over the frame at once
-local WAIT, TIMES = 2.5, 3              -- seconds from one to the next, and how many there are
-
-function UI.Shine(frame)
-  local light = frame:CreateTexture(nil, "ARTWORK")
-
-  light:SetTexture(ART .. "Shine")
-  light:SetBlendMode("ADD")
-  light:SetPoint("TOPLEFT", 1, -1)
-  light:SetPoint("BOTTOMRIGHT", -1, 1)
-  light:Hide()
-  frame:SetScript("OnUpdate", function(self)
-    local since = GetTime() - (self.newAt or -99)
-    local at = since % WAIT / SWEEP
-
-    if at < 1 and since < WAIT * TIMES and not self.still then
-      local left = (1 - at) * (1 - PART)
-
-      light:SetTexCoord(left, left + PART, 0, 1)
-      light:Show()
-    elseif light:IsShown() then
-      light:Hide()
-    end
-  end)
-end
-
--- a dark box. The picture shines through a bit.
-function UI.Box(parent, x, y, width, height, shade, edge)
+-- a card on a window, with round corners
+function UI.Box(parent, x, y, width, height, _, edge)
   local box = CreateFrame("Frame", nil, parent)
 
   box:SetPoint("TOPLEFT", x, y)
   box:SetWidth(width)
   box:SetHeight(height)
   box.box = true                        -- it grows along with a list in a longer window, see Long.lua
-  box.back = box:CreateTexture(nil, "BACKGROUND")
-  box.back:SetTexture(0.045, 0.04, 0.05, shade or 0.94)
-  box.back:SetAllPoints()
+  box.back = Skin.Fill(Skin.Soft(box, nil, min(RADIUS, floor(min(width, height) / 3))), "card")
   UI.Edge(box, edge or 0.35)
 
   return box
+end
+
+-- the ground of a window
+function UI.Ground(window)
+  -- what lies over the game's world lets a little of it through
+  window.back = Skin.Fill(Skin.Soft(window, nil, 8), "ground", window.night and 0.88 or nil)
+  UI.Edge(window)
+
+  return window.back
 end
 
 -- the middle of a window, or where that would be if it weren't folded up
@@ -310,14 +599,43 @@ function UI.Sizable(window, name, more)
   end
 end
 
+-- a number that lies on a picture: white with a dark shadow in both looks
+function UI.Over(text)
+  text.night = true
+  text:SetTextColor(1, 1, 1)
+  text:SetShadowColor(0, 0, 0, 1)
+  text:SetShadowOffset(1, -1)
+
+  return text
+end
+
 function UI.Label(parent, font, x, y, width, justify)
-  local text = MooSize.Text(parent, font)
+  local text = UI.Reads(MooSize.Text(parent, font))
 
   text:SetPoint("TOPLEFT", x, y)
   text:SetWidth(width)
   text:SetJustifyH(justify or "LEFT")
 
-  return text
+  -- a heading is large and bright, not golden: gold is for the one thing that comes next
+  if font == "GameFontNormalLarge" or font == "GameFontNormal" or font == "GameFontNormalSmall" then
+    text:SetTextColor(1, 1, 1)
+  end
+
+  return font == "NumberFontNormalSmall" and UI.Over(text) or text
+end
+
+-- the words above a column
+function UI.Head(parent, x, y, width, justify)
+  return Skin.Ink(UI.Label(parent, "GameFontHighlightSmall", x, y, width, justify), "soft")
+end
+
+-- the way back to where somebody was: a button with an arrow in front of its words
+function UI.Back(parent, x, y, width, onClick, text)
+  local button = UI.Quiet(UI.Push(parent, text or "Back", x, y, width, onClick))
+
+  UI.Art(button, "Chevron", 9, -6, 10, 10, "OVERLAY", "soft"):SetTexCoord(1, 0, 0, 1)
+
+  return button
 end
 
 -- title, text: words, or functions that return them. Without a title there's no tooltip. It shows on a gray button, too, because that's when
@@ -352,42 +670,47 @@ function UI.Tip(frame, title, text)
   frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
--- How a button looks. "main" is gold: what people come to a page or a small window for, and there's only one of it. "golden" is the same on the DP market, with a rim and a
--- shine. "danger" is red: that can't be undone. "quiet" is everything else. Bull Necessities by Moophisto has the same looks. Each: the button, its edge.
-local LOOKS = {
-  main = { { 0.93, 0.68, 0.24 }, { 1, 0.88, 0.55, 0.9 } },
-  golden = { { 0.93, 0.68, 0.24 }, { 1, 0.95, 0.72, 0 } },
-  danger = { { 0.5, 0.08, 0.05 }, { 0.9, 0.45, 0.32, 0.8 } },
-  quiet = { { 0.17, 0.125, 0.1 }, { R, G, B, 0.55 } },
-}
+-- these words are a sign on a button: its picture, and whether it looks the other way
+local SIGNS = { x = { "Cross" }, X = { "Cross" }, ["+"] = { "Plus" }, ["-"] = { "Minus" }, ["<"] = { "Chevron", true }, [">"] = { "Chevron" } }
 
--- One of the pictures of a button: "Normal", "Pushed", "Disabled" or "Highlight". The game's own button has all four, but Ebonhold's own addon replaces it with one that's drawn
--- from three pieces, and that one only has the picture for the mouse. So whatever is missing gets made.
-local function Face(button, name)
-  local get = button["Get" .. name .. "Texture"]
+-- Shows words as a sign when they are one. label: the words themselves. Returns whether they are.
+local function Sign(button, words, label, high)
+  local sign = SIGNS[words or ""]
 
-  if not get(button) then
-    button["Set" .. name .. "Texture"](button, "Interface\\Buttons\\WHITE8X8")
+  if sign and not button.symbol then
+    button.symbol = button:CreateTexture(nil, "OVERLAY")
+    button.symbol.picture = true
+    button.symbol:SetPoint("CENTER")
   end
 
-  return get(button) or button:CreateTexture(nil, "BACKGROUND")
-end
+  if button.symbol then
+    UI.Show(button.symbol, sign)
 
-function UI.Push(parent, text, x, y, width, onClick)
-  local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-
-  -- Ebonhold's three pieces would look out behind ours
-  for _, side in ipairs({ "Left", "Middle", "Right" }) do
-    if type(button[side]) == "table" and button[side].SetAlpha then
-      button[side]:SetAlpha(0)
+    if label then
+      label:SetAlpha(sign and 0 or 1)
     end
   end
+
+  if sign then
+    local size = max(8, min(12, floor(high * 0.55)))
+
+    button.symbol:SetTexture(ART .. sign[1])
+    button.symbol:SetTexCoord(sign[2] and 1 or 0, sign[2] and 0 or 1, 0, 1)
+    button.symbol:SetWidth(size)
+    button.symbol:SetHeight(size)
+  end
+
+  return sign and true or false
+end
+
+-- How a button looks. "main" is gold: what people come to a page or a small window for, and there's only one of it. "golden" is the same on the DP market. "danger" is red:
+-- that can't be undone. "quiet" is everything else. Bull Necessities by Moophisto has the same looks.
+function UI.Push(parent, text, x, y, width, onClick)
+  local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 
   button:SetWidth(width)
   button:SetHeight(22)
   button:SetPoint("TOPLEFT", x, y)
-  button:SetDisabledFontObject(UI.OFF)
-  button.edge = UI.Edge(button, 1, nil, nil, nil, "OVERLAY")
 
   -- Words on gold are dark, and so are the g, s and c in them: nobody could read a golden one there.
   local write = button.SetText
@@ -398,11 +721,15 @@ function UI.Push(parent, text, x, y, width, onClick)
     end
 
     write(self, words)
+
+    if SIGNS[words or ""] or self.symbol then
+      Sign(self, words, self:GetFontString(), self:GetHeight())
+    end
+
+    Dress(self)
   end
 
-  button:SetText(text)
-  Face(button, "Disabled"):SetTexture(0.13, 0.115, 0.11, 0.95)
-  Face(button, "Highlight"):SetTexture(1, 0.92, 0.75, 0.16)
+  pushes[button] = true
   button:SetScript("OnClick", function(self, which)
     -- for a report, in case that something breaks: only the words that it was made with, there's never a name in those
     TP.Step("click", text)
@@ -410,7 +737,20 @@ function UI.Push(parent, text, x, y, width, onClick)
     TP.Changed()
   end)
 
-  return UI.Look(button, "main")
+  button:SetText(text)
+  UI.Look(button, "main")
+
+  -- the game gives it other letters whenever it's switched on or off
+  for _, what in ipairs({ "Enable", "Disable", "SetWidth", "SetHeight" }) do
+    local does = button[what]
+
+    button[what] = function(self, ...)
+      does(self, ...)
+      Dress(self)
+    end
+  end
+
+  return button
 end
 
 -- Two buttons below each other, or next to each other in one line at y when there has to be room above them. one, two: where they are otherwise.
@@ -423,52 +763,10 @@ function UI.Halves(first, second, y, x, one, two, width)
   second:SetWidth(y and width / 2 - 1 or width)
 end
 
--- the words on it, dark on gold
-local function Words(button)
-  local dark = button.look == "main" or button.look == "golden"
-
-  button:SetNormalFontObject(dark and (button.big and UI.DARKBIG or UI.DARK) or MooSize.Font(button.big and "GameFontNormal" or "GameFontNormalSmall"))
-  button:SetHighlightFontObject(dark and (button.big and UI.DARKBIG or UI.DARK) or MooSize.Font(button.big and "GameFontHighlight" or "GameFontHighlightSmall"))
-end
-
 function UI.Look(button, look)
-  if button.look == look then
-    return button
-  end
-
-  local golden, color, edge = look == "golden", unpack(LOOKS[look])
-
   button.look = look
-
-  for _, name in ipairs({ "Normal", "Pushed" }) do
-    local face = Face(button, name)
-    local shade = name == "Pushed" and 0.8 or 1
-
-    if golden then
-      face:SetTexture(ART .. "Gold")
-      face:SetTexCoord(0, 1, 0, 1)
-      face:SetVertexColor(shade, shade, shade)
-    else
-      face:SetTexture(color[1] * shade, color[2] * shade, color[3] * shade, 1)
-      face:SetVertexColor(1, 1, 1)
-    end
-  end
-
-  for _, line in ipairs(button.edge) do
-    line:SetTexture(edge[1], edge[2], edge[3], edge[4])
-  end
-
-  if golden and not button.rim then
-    button.rim = CreateFrame("Frame", nil, button)
-    button.rim:SetAllPoints()
-    UI.Edge(button.rim, 1, 1, 0.95, 0.72)
-  end
-
-  if button.rim then
-    UI.Show(button.rim, golden)
-  end
-
-  Words(button)
+  Skin.Push(button, look == "golden" and "main" or look)
+  Dress(button)
 
   return button
 end
@@ -489,7 +787,8 @@ end
 function UI.Big(button)
   button:SetHeight(32)
   button.big = true
-  Words(button)
+  Skin.Push(button, nil, true)
+  Dress(button)
 
   return button
 end
@@ -518,16 +817,15 @@ function UI.Bar(page, up)
   return bar
 end
 
--- a small question mark that explains something
+-- A small question mark that explains something
 function UI.Hint(parent, x, y, title, text)
   local hint = CreateFrame("Button", nil, parent)
 
   hint:SetPoint("TOPLEFT", x, y)
   hint:SetWidth(13)
   hint:SetHeight(13)
-  hint.back = hint:CreateTexture(nil, "BACKGROUND")
-  hint.back:SetTexture(R, G, B, 0.35)
-  hint.back:SetAllPoints()
+  hint.back = Skin.Fill(Skin.Soft(hint), "raised")
+  hint.back:Bend(13)
   UI.Label(hint, "GameFontHighlightSmall", 0, -1, 13, "CENTER"):SetText("?")
   UI.Tip(hint, title, text)
 
@@ -541,28 +839,40 @@ function UI.Sorter(parent, x, y, width, text, justify, onClick)
   head:SetPoint("TOPLEFT", x, y)
   head:SetWidth(width)
   head:SetHeight(15)
-  head.label = UI.Label(head, "GameFontNormalSmall", 0, -2, width, justify)
+  head.label = Skin.Ink(UI.Label(head, "GameFontHighlightSmall", 0, -2, width, justify), "soft")
 
-  local lit = head:CreateTexture(nil, "HIGHLIGHT")
-
-  lit:SetTexture(R, G, B, 0.2)
-  lit:SetAllPoints()
+  Skin.Fill(Skin.Soft(head, "HIGHLIGHT", 4, 3), "veil")
   head:SetScript("OnClick", function()
     onClick()
     TP.Changed()
   end)
 
+  head.label:SetText(text)
+
   function head:Paint(on)
-    self.label:SetText((on and "|cffffffff" or "") .. text)
+    Skin.Ink(self.label, on and "ink" or "soft")
   end
 
   return head
 end
 
+-- golden around a box as long as somebody writes there. edge: the line around it
+local function Golden(box, edge)
+  box:HookScript("OnEditFocusGained", function()
+    for _, line in ipairs(edge) do
+      Skin.Fill(line, "gold", 0.8)
+    end
+  end)
+  box:HookScript("OnEditFocusLost", function()
+    for _, line in ipairs(edge) do
+      Skin.Fill(line, "line")
+    end
+  end)
+end
+
 -- A small box for a whole number in the row of a list. onType(number) while somebody types, onDone() after enter or a click somewhere else
 function UI.Cell(parent, x, y, width, digits, onType, onDone)
   local cell = CreateFrame("EditBox", nil, parent)
-  local back = cell:CreateTexture(nil, "BACKGROUND")
 
   cell:SetPoint("TOPLEFT", x, y)
   cell:SetWidth(width)
@@ -570,12 +880,10 @@ function UI.Cell(parent, x, y, width, digits, onType, onDone)
   cell:SetAutoFocus(false)
   cell:SetNumeric(true)
   cell:SetMaxLetters(digits)
-  cell:SetFontObject(MooSize.Font("ChatFontSmall"))
+  cell:SetFontObject(Typing())
   cell:SetTextInsets(3, 3, 0, 0)
   cell:SetJustifyH("RIGHT")
-  back:SetTexture(0, 0, 0, 0.75)
-  back:SetAllPoints()
-  UI.Edge(cell, 0.55)
+  cell.back = Skin.Fill(Skin.Soft(cell, nil, 4), "sunk")
   cell:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   cell:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
   cell:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
@@ -592,6 +900,8 @@ function UI.Cell(parent, x, y, width, digits, onType, onDone)
     end
   end)
 
+  Golden(cell, UI.Edge(cell))
+
   -- shows a number that nobody has typed
   function cell:Write(number)
     local text = number and number > 0 and tostring(number) or ""
@@ -605,9 +915,9 @@ function UI.Cell(parent, x, y, width, digits, onType, onDone)
   return cell
 end
 
--- A flat button for the row of a list. button:Paint(text, look): true is green, for something that's on or done. "chosen" is brown, like the chosen one of several buttons.
--- "main" is gold, and "danger" is red. Without a look it's dark.
-local FLAT = { main = { 0.93, 0.68, 0.24 }, danger = { 0.42, 0.07, 0.05 }, chosen = { 0.5, 0.29, 0.09 } }
+-- A flat button for the row of a list. button:Paint(text, look): true is green, for something that's on or done. "chosen" is the chosen one of several buttons.
+-- "main" is gold, and "danger" is red. Without a look it's quiet.
+local FLAT = { main = { "gold", 1, "ongold" }, danger = { "bad", 0.25, "bad" }, chosen = { "high", 1, "ink" }, done = { "good", 0.22, "good" }, plain = { "raised", 1, "ink" } }
 
 function UI.Flat(parent, x, y, width, onClick)
   local button = CreateFrame("Button", nil, parent)
@@ -615,15 +925,13 @@ function UI.Flat(parent, x, y, width, onClick)
   button:SetPoint("TOPLEFT", x, y)
   button:SetWidth(width)
   button:SetHeight(15)
-  button.back = button:CreateTexture(nil, "BACKGROUND")
-  button.back:SetAllPoints()
-  UI.Edge(button, 0.6)
+  button.back = Skin.Soft(button)
+  button.back:Bend(15)
   button.label = UI.Label(button, "GameFontHighlightSmall", 1, -2, width - 2, "CENTER")
 
-  local lit = button:CreateTexture(nil, "HIGHLIGHT")
+  local lit = Skin.Fill(Skin.Soft(button, "HIGHLIGHT"), "veil")
 
-  lit:SetTexture(R, G, B, 0.3)
-  lit:SetAllPoints()
+  lit:Bend(15)
   button:SetScript("OnClick", function(self)
     onClick(self)
     TP.Changed()
@@ -632,11 +940,14 @@ function UI.Flat(parent, x, y, width, onClick)
   function button:Paint(text, look)
     self.label:SetText(text)
 
-    local color = FLAT[look] or look and { 0.1, 0.42, 0.16 } or { 0.19, 0.145, 0.12 }
+    local color = FLAT[look] or look and FLAT.done or FLAT.plain
 
-    self.back:SetTexture(color[1], color[2], color[3], 0.95)
-    self.label:SetTextColor(look == "main" and 0.16 or 1, look == "main" and 0.07 or 1, look == "main" and 0.02 or 1)
-    self.label:SetShadowColor(0, 0, 0, look == "main" and 0 or 1)
+    Skin.Fill(self.back, color[1], color[2])
+    Skin.Ink(self.label, color[3])
+
+    if Sign(self, text, self.label, 16) then
+      Skin.Fill(self.symbol, color[3])
+    end
   end
 
   return button
@@ -737,14 +1048,6 @@ function UI.Enable(button, on)
     button:Disable()
   end
 
-  -- a button that's off has no bright edge
-  for _, line in ipairs(button.look and button.edge or {}) do
-    line:SetAlpha(on and 1 or 0.35)
-  end
-
-  if button.rim then
-    UI.Show(button.rim, on and button.look == "golden")
-  end
 end
 
 function UI.Show(frame, on)
@@ -773,7 +1076,15 @@ function UI.Input(parent, x, y, width, letters, hint, onChange, onEnter)
   box:SetPoint("TOPLEFT", x, y)
   box:SetAutoFocus(false)
   box:SetMaxLetters(letters)
-  box:SetFontObject(MooSize.Font("ChatFontSmall"))
+  box:SetFontObject(Typing())
+
+  -- the game's line to write in reaches five units out at the left, and so does its edge
+  local rim = CreateFrame("Frame", nil, box)
+
+  rim:SetPoint("TOPLEFT", -5, 0)
+  rim:SetPoint("BOTTOMRIGHT")
+  rim.radius = 5
+  Golden(box, UI.Edge(rim))
   box.hint = UI.Label(box, "GameFontDisableSmall", 2, -5, width - 6)
   box.hint:SetText(hint or "")
   box:SetScript("OnTextChanged", function(self)
@@ -800,6 +1111,9 @@ end
 -- A box for a text of several lines, with a dark back. long: the text can have more lines than the box, those aren't shown then.
 function UI.Note(parent, x, y, width, height, letters, onType, long)
   local back = UI.Box(parent, x, y, width, height, 0.9, 0.5)
+
+  Skin.Fill(back.back, "sunk")
+
   local view = long and CreateFrame("ScrollFrame", nil, back)
   local note = CreateFrame("EditBox", nil, view or back)
 
@@ -816,7 +1130,7 @@ function UI.Note(parent, x, y, width, height, letters, onType, long)
   note:SetMultiLine(true)
   note:SetAutoFocus(false)
   note:SetMaxLetters(letters)
-  note:SetFontObject(MooSize.Font("ChatFontSmall"))
+  note:SetFontObject(Typing())
   note:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   note:SetScript("OnTextChanged", function(self)
     -- only what somebody types himself counts, not a text from this panel
@@ -892,14 +1206,14 @@ end
 
 -- a box for a tick, or a round one for a choice, with its text next to it
 function UI.Tick(parent, x, y, width, text, onClick, round)
-  local tick = Named("CheckButton", parent, round and "UIRadioButtonTemplate" or "UICheckButtonTemplate")
+  local tick = Named("CheckButton", parent, "UICheckButtonTemplate")
   local size = round and 16 or 22
 
   tick:SetWidth(size)
   tick:SetHeight(size)
   tick:SetPoint("TOPLEFT", x, y)
   tick:SetHitRectInsets(0, -width, 0, 0)
-  tick.label = MooSize.Text(tick, "GameFontHighlightSmall")
+  tick.label = UI.Reads(MooSize.Text(tick, "GameFontHighlightSmall"))
   tick.label:SetPoint("LEFT", tick, "RIGHT", 3, 0)
   tick.label:SetWidth(width)
   tick.label:SetJustifyH("LEFT")
@@ -931,13 +1245,9 @@ end
 
 -- the box for a tick in the look of the rows: frame.square, and frame.tick that's shown or not
 function UI.Mark(frame, x, y)
-  frame.square = UI.Icon(frame, x, y, 16)
-  frame.square:SetTexture("Interface\\Buttons\\UI-CheckBox-Up")
-  frame.tick = frame:CreateTexture(nil, "OVERLAY")
-  frame.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-  frame.tick:SetPoint("TOPLEFT", x - 1, y + 1)
-  frame.tick:SetWidth(18)
-  frame.tick:SetHeight(18)
+  frame.hole = UI.Art(frame, "Soft", x + 2, y - 2, 12, 12, "BORDER", "sunk")
+  frame.square = UI.Art(frame, "Box", x + 1, y - 1, 14, 14, "ARTWORK", "faint")
+  frame.tick = UI.Art(frame, "Tick", x + 3, y - 3, 11, 11, "OVERLAY", "ink")
 end
 
 function UI.Icon(parent, x, y, size)
@@ -1018,7 +1328,7 @@ function UI.LinkItem(link)
 end
 
 -- A list. columns: { x, width, justify, font, y }, for each text of a row. Without y it stands in the middle. paint(row, item): sets row.text[1],
--- row.text[2], ... and row.icon. onClick(item, which) when somebody clicks one. An item with a link shows its tooltip, and its note below that. One
+-- row.text[2], ... and row.icon. list.bare: no lines between the rows. onClick(item, which) when somebody clicks one. An item with a link shows its tooltip, and its note below that. One
 -- with a tip shows that text.
 function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
   local list = CreateFrame("Frame", nil, parent)
@@ -1032,22 +1342,16 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
 
   local bar = CreateFrame("Slider", nil, list)
 
-  bar:SetPoint("TOPRIGHT", -2, 0)
-  bar:SetWidth(12)
-  bar:SetHeight(count * height)
+  bar:SetPoint("TOPRIGHT", -2, -1)
+  bar:SetWidth(8)
+  bar:SetHeight(count * height - 2)
   bar:SetOrientation("VERTICAL")
-  bar:SetThumbTexture("Interface\\Buttons\\UI-ScrollBar-Knob")
-  bar:GetThumbTexture():SetTexCoord(0.2, 0.8, 0.125, 0.875)
-  bar:GetThumbTexture():SetWidth(18)
-  bar:GetThumbTexture():SetHeight(24)
+  Skin.Thumb(bar, ART .. "Thumb")
+  bar:GetThumbTexture():SetWidth(8)
+  bar:GetThumbTexture():SetHeight(28)
   bar:SetValueStep(1)
   bar:SetMinMaxValues(1, 1)
   bar:SetValue(1)
-
-  local groove = bar:CreateTexture(nil, "BACKGROUND")
-
-  groove:SetTexture(0, 0, 0, 0.4)
-  groove:SetAllPoints()
 
   local function Draw()
     local long = #list.items > count
@@ -1057,11 +1361,22 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
 
       row.item = item
       UI.Show(row, item)
+      UI.Show(row.hair, index < count and list.items[list.first + index] and not list.bare)
 
       if item then
-        row:SetWidth(long and width - 18 or width - 2)
-        UI.Show(row.chosen, list.selected ~= nil and list.selected == item)
-        UI.Show(row.mark, list.selected ~= nil and list.selected == item)
+        row:SetWidth(long and width - 14 or width - 2)
+
+        local picked = list.selected ~= nil and list.selected == item
+
+        -- most rows never need one
+        if picked and not row.chosen then
+          row.chosen = UI.Picked(row, "BORDER", height)
+        end
+
+        if row.chosen then
+          UI.Show(row.chosen, picked)
+        end
+
         paint(row, item)
       end
     end
@@ -1078,34 +1393,15 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.text = {}
 
-    if index % 2 == 0 then
-      local stripe = row:CreateTexture(nil, "BACKGROUND")
-
-      stripe:SetTexture(1, 1, 1, 0.035)
-      stripe:SetAllPoints()
-    end
-
-    -- the picked one: a bright bar at the left like in the menu, and only a bit of light behind the words, or red ones can't be read on it
-    row.chosen = row:CreateTexture(nil, "BORDER")
-    row.chosen:SetTexture(R, G, B, 0.17)
-    row.chosen:SetAllPoints()
-    row.mark = row:CreateTexture(nil, "OVERLAY")
-    row.mark:SetTexture(1, 0.98, 0.9, 1)
-    row.mark:SetPoint("TOPLEFT")
-    row.mark:SetPoint("BOTTOMLEFT")
-    row.mark:SetWidth(2)
-
-    local lit = row:CreateTexture(nil, "HIGHLIGHT")
-
-    lit:SetTexture(R, G, B, 0.16)
-    lit:SetAllPoints()
+    row.hair = UI.Under(row)
+    UI.Row(row, "HIGHLIGHT", height, "veil")
     row.icon = UI.Icon(row, 3, -(height - 16) / 2, 16)
 
     for number, column in ipairs(columns) do
       local text = UI.Label(row, column[4] or "GameFontHighlightSmall", column[1], column[5] or -(height - 11) / 2, column[2], column[3])
 
       -- one line each, what is longer gets cut off
-      text:SetHeight(12)
+      text:SetHeight(13)
       row.text[number] = text
     end
 
@@ -1160,7 +1456,7 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
 
       count = rows
       self:SetHeight(rows * height)
-      bar:SetHeight(rows * height)
+      bar:SetHeight(rows * height - 2)
       self:Set(self.items)
     end
   end
@@ -1173,6 +1469,8 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
     local place = self.first
 
     bar:SetMinMaxValues(1, max(1, #items - count + 1))
+    -- the knob is as long as the part that one sees of all
+    bar:GetThumbTexture():SetHeight(max(24, min(bar:GetHeight(), floor(bar:GetHeight() * count / max(1, #items)))))
     bar:SetValue(place)
     self.first = place
     Draw()
@@ -1194,20 +1492,21 @@ function UI.List(parent, x, y, width, count, height, columns, paint, onClick)
   return list
 end
 
--- one of several buttons of which only one is on. button:Paint(on)
-local function Option(parent, onClick)
+-- one of several buttons of which only one is on, with a golden line below that one. button:Paint(on). tab: it leads to another place, and has no ground as long as it isn't on
+local function Option(parent, onClick, tab)
   local button = CreateFrame("Button", nil, parent)
 
   button:SetHeight(20)
-  button.back = button:CreateTexture(nil, "BACKGROUND")
-  button.back:SetAllPoints()
-  UI.Edge(button, 0.45)
+  button.back = Skin.Soft(button)
+  button.back:Bend(20)
   button.label = UI.Label(button, "GameFontHighlightSmall", 2, -5, 10, "CENTER")
+  Skin.Fill(Skin.Soft(button, "HIGHLIGHT"), "veil"):Bend(20)
 
-  local lit = button:CreateTexture(nil, "HIGHLIGHT")
+  button.under = Skin.Fill(button:CreateTexture(nil, "OVERLAY"), "gold")
+  button.under:SetPoint("BOTTOMLEFT", 8, 0)
+  button.under:SetPoint("BOTTOMRIGHT", -8, 0)
+  button.under:SetHeight(2)
 
-  lit:SetTexture(R, G, B, 0.2)
-  lit:SetAllPoints()
   button:SetScript("OnClick", function(self)
     onClick(self.value)
     TP.Changed()
@@ -1216,26 +1515,28 @@ local function Option(parent, onClick)
   -- option: { value, text, width }
   function button:Put(option, x, y)
     self.value = option[1]
-    self.label:SetText(option[2])
     self.label:SetWidth(option[3] - 4)
+    self.label:SetText(option[2])
     self:SetWidth(option[3])
     self:ClearAllPoints()
     self:SetPoint("TOPLEFT", x, y)
   end
 
   function button:Paint(on)
-    self.back:SetTexture(on and 0.45 or 0.08, on and 0.26 or 0.07, on and 0.08 or 0.07, on and 1 or 0.92)
+    Skin.Fill(self.back, "raised", on and 1 or tab and 0 or 0.55)
+    Skin.Ink(self.label, on and "ink" or "soft")
+    UI.Show(self.under, on)
   end
 
   return button
 end
 
--- A row of buttons of which one is on. options: { value, text, width }, ...
-function UI.Choice(parent, x, y, options, get, set)
+-- A row of buttons of which one is on. options: { value, text, width }, ... tabs: they lead to different places and look like tabs. Without it they say how something is.
+function UI.Choice(parent, x, y, options, get, set, tabs)
   local choice, at = { buttons = {} }, x
 
   for index, option in ipairs(options) do
-    local button = Option(parent, set)
+    local button = Option(parent, set, tabs)
 
     button:Put(option, at, y)
     choice.buttons[index] = button
@@ -1252,7 +1553,7 @@ function UI.Choice(parent, x, y, options, get, set)
 end
 
 -- The same, but the options can change. What doesn't fit into the width goes into the next line.
-function UI.Chips(parent, x, y, width, set)
+function UI.Chips(parent, x, y, width, set, tabs)
   local chips = { buttons = {} }
 
   function chips:Set(options, value)
@@ -1262,7 +1563,7 @@ function UI.Chips(parent, x, y, width, set)
       local option, button = options[index], self.buttons[index]
 
       if option and not button then
-        button = Option(parent, set)
+        button = Option(parent, set, tabs)
         self.buttons[index] = button
       end
 
@@ -1288,24 +1589,359 @@ function UI.Chips(parent, x, y, width, set)
   return chips
 end
 
--- a bar that fills up
+-- How far something is. The groove is sunk, the part that's done is quiet, and only what's finished is green, with a tick beside it.
+local function Strip(parent, x, y, width, high)
+  local strip = CreateFrame("Frame", nil, parent)
+  local full = CreateFrame("Frame", nil, strip)
+
+  strip:SetPoint("TOPLEFT", x, y)
+  strip:SetWidth(width)
+  strip:SetHeight(high)
+  full:SetPoint("TOPLEFT")
+  full:SetHeight(high)
+
+  for _, one in ipairs({ strip, full }) do
+    one.back = Skin.Soft(one)
+
+    if rawget(one.back, "Bend") then
+      one.back:Bend(high)
+    end
+  end
+
+  Skin.Fill(strip.back, "sunk")
+
+  function strip:Set(part)
+    self.part = max(0, min(1, part or 0))
+    full:SetWidth(max(high, ceil(width * self.part)))
+    UI.Show(full, self.part > 0)
+    Skin.Fill(full.back, self.part >= 1 and "good" or "faint")
+  end
+
+  function strip:GetValue()
+    return self.part
+  end
+
+  strip:Set(0)
+
+  return strip
+end
+
+-- in a row: 4 high, without words
+function UI.Thin(parent, x, y, width)
+  return Strip(parent, x, y, width, 4)
+end
+
+-- With its name above it and the number at the right, 24 high: meter:Set(part, words, name)
+function UI.Meter(parent, x, y, width)
+  local meter = CreateFrame("Frame", nil, parent)
+
+  meter:SetPoint("TOPLEFT", x, y)
+  meter:SetWidth(width)
+  meter:SetHeight(24)
+  meter.name = Skin.Ink(UI.Label(meter, "GameFontHighlightSmall", 0, 0, width / 2), "soft")
+  meter.label = UI.Label(meter, "GameFontHighlightSmall", width / 2, 0, width / 2, "RIGHT")
+  meter.tick = UI.Art(meter, "Tick", width - 11, -1, 11, 11, "OVERLAY", "good")
+  meter.strip = Strip(meter, 0, -17, width, 6)
+
+  function meter:Set(part, words, name)
+    local done = (part or 0) >= 1
+
+    self.strip:Set(part)
+    self.name:SetText(name or "")
+    self.label:SetWidth(width / 2 - (done and 16 or 0))
+    self.label:SetText(words or "")
+    UI.Show(self.tick, done)
+  end
+
+  return meter
+end
+
+-- the bar alone, in the middle of a line that's 12 high, with the number beside it as always
 function UI.Progress(parent, x, y, width)
-  local bar = CreateFrame("StatusBar", nil, parent)
+  local bar = Strip(parent, x, y - 3, width, 6)
 
-  bar:SetPoint("TOPLEFT", x, y)
-  bar:SetWidth(width)
-  bar:SetHeight(12)
-  bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-  bar:SetStatusBarColor(0.95, 0.55, 0.15)
-  bar:SetMinMaxValues(0, 1)
-
-  local back = bar:CreateTexture(nil, "BACKGROUND")
-
-  back:SetTexture(0, 0, 0, 0.6)
-  back:SetAllPoints()
-  UI.Edge(bar, 0.4)
+  bar.SetValue = bar.Set
 
   return bar
+end
+
+-- A page or a card with nothing in it: Moophisto, one sentence, and one golden button if there's something to do. empty:Set(words, button, run), empty:Set(nil) hides it.
+function UI.Empty(parent, wide, high, picture)
+  local empty = CreateFrame("Frame", nil, parent)
+  local top = -max(8, floor((high - 142) / 2 - 12))
+
+  empty:SetPoint("TOPLEFT", 0, 0)
+  empty:SetWidth(wide)
+  empty:SetHeight(high)
+  UI.Picture(UI.Icon(empty, wide / 2 - 36, top, 72), picture or "*Icon")
+  empty.words = Skin.Ink(UI.Label(empty, "GameFontHighlight", wide / 2 - min(180, wide / 2 - 10), top - 84, min(360, wide - 20), "CENTER"), "soft")
+  empty.go = UI.Push(empty, "", wide / 2 - 70, top - 128, 140, function() empty.run() end)
+  empty.go:SetHeight(24)
+  empty:Hide()
+
+  function empty:Set(words, button, run)
+    UI.Show(self, words)
+    self.run = run
+
+    if words then
+      self.words:SetText(words)
+      self.go:SetText(button or "")
+      UI.Show(self.go, button)
+    end
+  end
+
+  return empty
+end
+
+-- The button that lets Moophisto lead you somewhere. on: he does, so it ends that now. helps: the click brings you further, only then it's golden. words: when it's more than a way there
+function UI.Go(button, on, helps, words)
+  UI.Look(button, not on and helps and "main" or "quiet")
+  button:SetText(on and "Stop" or words or "Lead me there")
+
+  if on then
+    UI.Enable(button, true)
+  end
+end
+
+-- A list below a button: what else there is to do with something, or one choice of many. One for what lies over the game's world, which is always dark, and one for the rest.
+local menus = {}                        -- night or not -> the list
+local menu                              -- the one in use
+local shield                            -- behind it, so that a click anywhere else closes it
+local LINES, LINE, ROUND = 20, 22, 4    -- so many lines at once, how high each of them is, and the room around them
+
+function UI.CloseMenu()
+  if menu then
+    menu:Hide()
+  end
+end
+
+local function BuildMenu(night)
+  local one = CreateFrame("Frame", night and "TradesmanPanelMenuNight" or "TradesmanPanelMenu", UIParent)
+
+  if night then
+    Skin.Night(one)
+  end
+
+  one:SetFrameStrata("TOOLTIP")
+  one:SetClampedToScreen(true)
+  one:EnableMouse(true)
+  one:Hide()
+  Skin.Fill(Skin.Soft(one, nil, 8), "card")
+  Skin.Edge(one, 0.9)
+  UI.Escape(one:GetName())
+  one.rows, one.first = {}, 1
+
+  for index = 1, LINES do
+    local row = CreateFrame("Button", nil, one)
+
+    row:SetPoint("TOPLEFT", ROUND, -ROUND - (index - 1) * LINE)
+    row:SetHeight(LINE)
+    row.tick = UI.Art(row, "Tick", 6, -6, 10, 10, "OVERLAY", "ink")
+    row.words = UI.Label(row, "GameFontHighlightSmall", 22, -5, 100)
+    row.words:SetHeight(13)
+    UI.Row(row, "HIGHLIGHT", LINE, "veil")
+    UI.Tip(row, function() return row.option and row.option.tip and row.option[2] end, function() return row.option and row.option.tip end)
+    row:SetScript("OnClick", function(self)
+      local option, owner = self.option, one.owner
+
+      if option and not option.off then
+        PlaySound("igMainMenuOptionCheckBoxOn")
+        one:Hide()
+        owner.set(option[1])
+        TP.Changed()
+      end
+    end)
+    one.rows[index] = row
+  end
+
+  shield = shield or CreateFrame("Button", nil, UIParent)
+  shield:SetAllPoints(UIParent)
+  shield:SetFrameStrata("FULLSCREEN_DIALOG")
+  shield:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  shield:SetScript("OnClick", UI.CloseMenu)
+  shield:Hide()
+  one:SetScript("OnHide", function()
+    GameTooltip:Hide()
+    shield:Hide()
+  end)
+  one:EnableMouseWheel(true)
+  one:SetScript("OnMouseWheel", function(self, turn) self:Draw(self.first - turn * 3) end)
+
+  function one:Draw(first)
+    self.first = max(1, min(first, #self.list - LINES + 1))
+
+    for index, row in ipairs(self.rows) do
+      local option = self.list[self.first + index - 1]
+
+      row.option = option
+      UI.Show(row, option)
+
+      if option then
+        row.words:SetText(option[2])
+        Skin.Ink(row.words, option.off and "faint" or "ink")
+        UI.Show(row.tick, self.value ~= nil and option[1] == self.value)
+      end
+    end
+  end
+
+  return one
+end
+
+-- list: { { value, words, tip =, off = it can't be used right now, and the tip says why }, ... }. value: what's chosen now, or nil when there's nothing to choose. owner.set(value) gets what's clicked. Once more closes it.
+function UI.Menu(owner, list, value, width)
+  local night, above = false, owner
+
+  while above and not night do
+    night, above = above.night and true or false, above:GetParent()
+  end
+
+  if menu and menu:IsShown() then
+    local same = menu.owner == owner
+
+    menu:Hide()
+
+    if same then
+      return
+    end
+  end
+
+  menus[night] = menus[night] or BuildMenu(night)
+  menu = menus[night]
+  menu.owner, menu.list, menu.value = owner, list, value
+  menu:SetScale(owner:GetEffectiveScale() / UIParent:GetEffectiveScale())
+
+  local wide, far = width or 0, value ~= nil and 22 or 10
+
+  for _, option in ipairs(list) do
+    menu.rows[1].words:SetWidth(400)
+    menu.rows[1].words:SetText(option[2])
+    wide = max(wide, ceil(menu.rows[1].words:GetStringWidth()) + 2 * ROUND + far + 12)
+  end
+
+  for _, row in ipairs(menu.rows) do
+    row:SetWidth(wide - 2 * ROUND)
+    row.words:ClearAllPoints()
+    row.words:SetPoint("TOPLEFT", far, -5)
+    row.words:SetWidth(wide - 2 * ROUND - far - 4)
+  end
+
+  menu:SetWidth(wide)
+  menu:SetHeight(min(LINES, max(1, #list)) * LINE + 2 * ROUND)
+  menu:ClearAllPoints()
+  menu:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, -3)
+  shield:Show()
+  menu:Show()
+
+  local at = 1
+
+  for index, option in ipairs(list) do
+    at = value ~= nil and option[1] == value and index or at
+  end
+
+  menu:Draw(at - 4)
+end
+
+-- A button with an arrow that opens such a list. options: the list or a function that returns it. get: what's chosen, then its words stand on the button; without it words do. set(value): what happens
+function UI.Drop(parent, x, y, width, options, get, set, words)
+  local drop = UI.Quiet(UI.Push(parent, words or "", x, y, width, function(self)
+    UI.Menu(self, type(options) == "function" and options() or options, get and get(), get and width or nil)
+  end))
+
+  drop.set = set
+  drop.arrow = UI.Art(drop, "Down", 0, 0, 9, 9, "OVERLAY", "soft")
+  drop.arrow:ClearAllPoints()
+  drop.arrow:SetPoint("RIGHT", -8, 0)
+  drop:HookScript("OnHide", function() if menu and menu.owner == drop then menu:Hide() end end)
+
+  function drop:Refresh()
+    for _, option in ipairs(get and (type(options) == "function" and options() or options) or {}) do
+      if option[1] == get() then
+        self:SetText(option[2])
+      end
+    end
+  end
+
+  return drop
+end
+
+-- A slider with its words above it, and its number at the right: get() and set(number) for what it stands on. slider:Refresh() takes over what has changed elsewhere.
+function UI.Slider(parent, x, y, width, words, low, high, step, get, set)
+  local slider = CreateFrame("Slider", nil, parent)
+  local rail = slider:CreateTexture(nil, "BACKGROUND")
+
+  local function Say(number)
+    slider.number:SetText(number .. "%")
+  end
+
+  slider:SetOrientation("HORIZONTAL")
+  slider:SetPoint("TOPLEFT", x, y - 13)
+  slider:SetWidth(width)
+  slider:SetHeight(16)
+  slider:EnableMouse(true)
+  slider:EnableMouseWheel(true)
+  slider.name = UI.Label(parent, "GameFontHighlightSmall", x, y, width - 46)
+  slider.name:SetHeight(13)
+  slider.name:SetText(words)
+  slider.number = UI.Label(parent, "GameFontHighlightSmall", x + width - 46, y, 46, "RIGHT")
+  slider.number:SetHeight(13)
+  Skin.Fill(rail, "high")
+  rail:SetPoint("LEFT")
+  rail:SetPoint("RIGHT")
+  rail:SetHeight(3)
+  Skin.Thumb(slider, ART .. "Dot")
+  Skin.Fill(slider:GetThumbTexture(), "soft")
+  slider:GetThumbTexture():SetWidth(12)
+  slider:GetThumbTexture():SetHeight(12)
+  slider:SetMinMaxValues(low, high)
+  slider:SetValueStep(step)
+
+  local function Set(value)
+    -- the game gives numbers in between, too
+    value = max(low, min(high, floor(value / step + 0.5) * step))
+    Say(value)
+
+    if not slider.quiet and value ~= get() then
+      set(value)
+      TP.Changed()
+    end
+  end
+
+  slider:SetScript("OnValueChanged", function(self, value)
+    if self.rests and not self.quiet then
+      self:Refresh()
+    else
+      Set(value)
+    end
+  end)
+  slider:SetScript("OnMouseWheel", function(self, way)
+    if not self.rests then
+      Set(get() + way * step)
+      self:Refresh()
+    end
+  end)
+
+  function slider:Refresh()
+    self.quiet = true
+    self:SetValue(get())
+    self.quiet = nil
+    Say(get())
+  end
+
+  return slider
+end
+
+-- Something else decides this one: it's gray, and only its tooltip works.
+function UI.Rest(one, on)
+  on = on and true or false
+
+  if (one.rests or false) ~= on then
+    one.rests = on
+    one:SetAlpha(on and 0.6 or 1)
+
+    if one:GetObjectType() == "CheckButton" then
+      UI.Enable(one, not on)
+    end
+  end
 end
 
 -- Escape closes a small window alone. With the game's other list everything would be gone at once, with the auction house behind it.
@@ -1330,14 +1966,20 @@ local question
 
 -- title: the words at the top. For a question that comes with changing words up there it's { key, words }, and { false, words } for one that always has to be asked. offer: it comes by itself and not after a click, so
 -- a no can be meant for good, too. about: what the question is about, for UI.CloseQuestion. other: what the second button does, when that's more than nothing
-function UI.Ask(title, text, yes, run, no, about, other)
+-- more: { words, what it does } for a third button in the middle, which goes further than the first one. Then the title has once = true, and "Never ask this again" saves "once" for the first button and "yes" for
+-- this one, so a small yes never becomes the big one. always = true: a "once" from before isn't an answer here.
+function UI.Ask(title, text, yes, run, no, about, other, more)
   local ask = type(title) == "table" and title or { title, title }
   local known = ask[1] and UI.Unasked()[ask[1]]
 
   title = ask[2]
 
   if known == "yes" then
-    return run()
+    return (more and more[2] or run)()
+  elseif known == "once" then
+    if ask.once and not ask.always then
+      return run()
+    end
   elseif known then
     return other and other()
   end
@@ -1352,11 +1994,7 @@ function UI.Ask(title, text, yes, run, no, about, other)
     question:SetToplevel(true)
     UI.Drag(question)
 
-    local back = question:CreateTexture(nil, "BACKGROUND")
-
-    back:SetTexture(0.075, 0.06, 0.09, 1)
-    back:SetAllPoints()
-    UI.Edge(question, 0.9)
+    UI.Ground(question)
     UI.Escape("TradesmanPanelQuestion")
     tinsert(UI.asking, question)
     question.title = UI.Label(question, "GameFontNormal", 20, -18, 380, "CENTER")
@@ -1368,11 +2006,22 @@ function UI.Ask(title, text, yes, run, no, about, other)
       question:Hide()
 
       if question.never:IsShown() and question.never:GetChecked() then
-        UI.Unasked()[question.ask[1]] = "yes"
+        UI.Unasked()[question.ask[1]] = question.ask.once and "once" or "yes"
       end
 
       question.run()
     end)
+    question.more = UI.Quiet(UI.Push(question, "", 0, 0, 120, function()
+      question:Hide()
+
+      if question.never:IsShown() and question.never:GetChecked() then
+        UI.Unasked()[question.ask[1]] = "yes"
+      end
+
+      question.further()
+    end))
+    question.more:ClearAllPoints()
+    question.more:SetPoint("BOTTOM", 0, 16)
     question.no = UI.Quiet(UI.Push(question, "", 0, 0, 180, function()
       question:Hide()
 
@@ -1391,14 +2040,19 @@ function UI.Ask(title, text, yes, run, no, about, other)
   end
 
   question.run, question.about, question.other, question.ask = run, about, other, ask
+  question.further = more and more[2]
+  question.more:SetText(more and more[1] or "")
+  UI.Show(question.more, more)
+  question.yes:SetWidth(more and 120 or 180)
+  question.no:SetWidth(more and 120 or 180)
   question.never:SetChecked(false)
   UI.Show(question.never, ask[1])
-  UI.Tip(question.never, "Never ask this again", format(ask.offer and "Your answer counts from then on, whichever button you click. " or "With \"%s\" it's always done from then on, right after your click. ", yes)
+  UI.Tip(question.never, "Never ask this again", format(more and "With \"%s\" a click on a line does just that from then on, and no more. With \"%s\" each one that you click gets on the list right away. " or ask.offer and "Your answer counts from then on, whichever button you click. " or "With \"%s\" it's always done from then on, right after your click. ", yes, more and more[1])
     .. "The settings have a button that brings all questions back.")
   question.title:SetText(title)
   question.text:SetText(text)
   question.yes:SetText(yes)
-  question.no:SetText(no or "Cancel")
+  question.no:SetText(no or "Not now")
   question:SetHeight(ceil(question.text:GetHeight()) + (ask[1] and 128 or 104))
   question:Show()
   question:Raise()                      -- it can be about another window that's just as far in front

@@ -4,7 +4,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Tree = BN.UI, BN.Tree
+local UI, Tree, Skin = BN.UI, BN.Tree, MooSkin
 local format = string.format
 
 local ROWS, LINE = 7, 34                -- the branches
@@ -77,6 +77,7 @@ end
 
 local function BuildPart(row)
   row.tick = UI.Art(row, "Tick", 4, -4, 12, 12, "OVERLAY")
+  Skin.Fill(row.tick, "goldink")
   row.icon = UI.Icon(row, 20, -2, 16)
   row.name = UI.Line(row, "GameFontHighlightSmall", 42, -4, 118)
   row.far = UI.Line(row, "GameFontHighlightSmall", 162, -4, 34, "RIGHT")
@@ -171,11 +172,11 @@ local function BuildEndless(said)
     row.icon = UI.Icon(row, 6, -5, 28)
     row.name = UI.Line(row, "GameFontNormalSmall", 42, -6, 330)
     row.gives = UI.Line(row, "GameFontHighlightSmall", 42, -20, at - 42 - 172)
-    row.gives:SetTextColor(0.8, 0.75, 0.84)
+    Skin.Ink(row.gives, "soft")
     row.rank = UI.Line(row, "GameFontHighlightSmall", at - 166, -6, 154, "RIGHT")
     row.cost = UI.Line(row, "GameFontHighlightSmall", at - 166, -20, 154, "RIGHT")
-    row.why = UI.Label(row, "GameFontHighlightSmall", at, -6, 188)
-    row.why:SetHeight(26)
+    row.lock = UI.Art(row, "Lock", at, -13, 12, 12, "OVERLAY")
+    Skin.Fill(row.lock, "faint")
     row.less = UI.Button(row, "-1", at, -8, 34, function() Tree.Unchoose(row.item.id) said(nil) end, "quiet", 22)
     UI.Tip(row.less, "One rank less", "Takes one off that's only picked. With Shift all of them. What you've bought stays.")
     row.less:SetScript("OnClick", function()
@@ -197,7 +198,9 @@ local function PaintEndless(row, one)
   row.gives:SetText(one.gives and BN.Speak("Each rank: %s", one.gives) or one.spell and BN.SpellText(one.spell) or "")
   row.rank:SetText(BN.Speak("Rank %d", one.rank) .. (one.picked > 0 and " |cffffffff+" .. one.picked .. "|r" or ""))
   row.cost:SetText(one.cost and BN.Speak("The next one: %s", Tree.Priced({ [one.currency] = one.cost })) or UI.GREEN .. BN.Tongue("You have all of it.") .. "|r")
-  row.why:SetText(one.why and UI.EMBER .. BN.Tongue(one.why) .. "|r" or "")
+  UI.Show(row.lock, one.why)
+  -- what can't be had yet is pale
+  row.icon:SetAlpha(one.why and 0.55 or 1)
 
   for _, button in ipairs({ row.one, row.ten, row.most }) do
     UI.Show(button, one.cost and not one.why)
@@ -217,7 +220,8 @@ function UI.Endless(parent, x, y, width, said)
     local list = Tree.EndlessList()
 
     for _, one in ipairs(list) do
-      one.tip = "It never ends. Click +1, +10 or Max, and buy them below."
+      -- the row only has a lock, and the line above says when they open
+      one.tip = one.why or "It never ends. Click +1, +10 or Max, and buy them below."
     end
 
     self.list:Set(list, Tree.Ready() and "There are none for you yet." or "")

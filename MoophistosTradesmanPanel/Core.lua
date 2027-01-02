@@ -10,10 +10,10 @@ local format, gsub, match, reverse = string.format, string.gsub, string.match, s
 
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after the /reload.
 -- publish/setver.py writes both of them.
-TP.NUMBER = "1.7"
+TP.NUMBER = "2.0"
 -- Which files belong to this version, the .toc has the same code, see Size.lua. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-TP.LIST = "6830a1c5"
+TP.LIST = "322be779"
 TP.VERSION = MooSize.Files(ADDON, "Moophisto's Tradesman Panel", TP.LIST) and TP.NUMBER or GetAddOnMetadata(ADDON, "Version")
 TP.CAP = 2147483647                     -- the most copper that a character can carry: 214,748 gold
 TP.COD = 100000000                      -- the most copper for a mail with cash on delivery: 10,000 gold
@@ -34,7 +34,7 @@ local DEFAULTS = {
   keep = 1000,                          -- gold that stays on a character
   deposit = false,                      -- put the rest into the Warband bank whenever a bank opens
   fill = false,                         -- get gold from there when there is less than that, or less than fillat when that's a number
-  piggyasked = false,                   -- at the first bank it asks how all of this should be, see PiggyAsk.lua
+  piggyasked = false,                   -- at the first bank one line asks whether gold should go away by itself, see PiggyAsk.lua
   shut = false,                         -- close a bank that you've opened yourself after that
   anywhere = false,                     -- with the Toolbelt's bank: also after collecting mail
   grey = true,                          -- sell gray items whenever a vendor opens
@@ -44,6 +44,9 @@ local DEFAULTS = {
   returnsall = false,                   -- also those that you keep or that are protected
   returnsdear = 100,                    -- but not when others pay more gold than this for them. 0: that doesn't matter
   autotrash = true,                     -- what's on the list of Moo Delete goes as soon as it's in the bags, see Trash.lua
+  offernew = true,                      -- a small window offers to delete loot and expired auctions that no vendor pays for, see Excess.lua
+  offermuch = true,                     -- and to sell or delete what there's far too much of, over the bags and all banks:
+  muchstacks = 10,                      -- more than so many full stacks of one thing
   dustask = true,                       -- a small window asks for a click when there's something to disenchant
   autoaffix = true,                     -- but nothing with an affix of rank V
   autobetter = true,                    -- and nothing that's better than what one wears
@@ -61,9 +64,12 @@ local DEFAULTS = {
   hours = 2,                            -- how long auctions run: 1, 2 or 3 for 12, 24 or 48 hours
   way = "cod",                          -- how you like to trade: "cod" or "meet"
   button = true,                        -- button at the minimap
-  cow = true,                           -- the picture in the background of the window. It used to be a cow.
+  cow = true,                           -- the lines in the background of the window, like on a map. It used to be a cow.
+  light = false,                        -- the light look. With Bull Necessities by Moophisto that one decides, see TP.SetLight.
+  textsize = 100,                       -- how large the words are, in percent, see UI.TextSize
   face = true,                          -- Moophisto on top of the window
-  guide = true,                         -- nobody has seen the first card yet, see Guide.lua
+  guide = true,                         -- somebody new: a golden dot on "Walkthrough", see TP.ShowDot in Walk.lua
+  offered = {},                         -- walkthrough -> how often its page was opened with that dot, or true when it's gone for good
   walked = {},                          -- the walkthroughs that you've been through
   places = {},                          -- where you've put the windows: name -> { x, y }, and their size
   draw = true,                          -- get missing gold out of the Warband bank when something is bought
@@ -93,10 +99,10 @@ local DEFAULTS = {
   where = true,                         -- tooltips say where you have more of a thing
   onebag = true,                        -- One bag comes up at a bank, in the place of the game's window, see PageBag.lua
   bagkey = false,                       -- and with the key for your bags, see OneBag.lua
-  bagorder = "place",                   -- what lies next to each other there: what lies in the same "place", or things of the same "kind"
+  piggytab = "gold",                    -- the view of Moo's Piggy Bank that was open last: "banks", "gold" or "find"
   match = false,                        -- and what's in a bank already goes to the rest of it by itself
   bulk = false,                         -- the Warband bank is filled by itself whenever a bank opens, see Bulk.lua
-  sorthome = true,                      -- what Sort does: ore into a mining bag and so on, in whichever bank that is, see Sort.lua
+  sorthome = true,                      -- what "Tidy up" does: ore into a mining bag and so on, in whichever bank that is, see Sort.lua
   sortfull = true,                      -- half-full stacks go together
   sortkind = true,                      -- one kind next to each other
   sortmine = false,                     -- also what's in your own bags
@@ -296,7 +302,29 @@ function TP.Load()
 
   local db = TradesmanPanelDB
 
-  TP.opt = Under(db, "options")
+  -- every realm has its own auction house, its own gold and its own characters
+  local realm = Under(Under(db, "realms"), GetRealmName())
+  local who = UnitName("player")
+  local new, people, realms = type(Under(realm, "people")[who]) ~= "table", {}, {}
+  local me = Under(realm.people, who)
+
+  for _, one in pairs(db.realms) do
+    if type(one) == "table" then
+      local there = {}
+
+      for _, person in pairs(type(one.people) == "table" and one.people or {}) do
+        if type(person) == "table" then
+          people[#people + 1] = person
+          -- who has only just come doesn't make it a realm that was played on
+          there[#there + 1] = not (new and person == me) and person or nil
+        end
+      end
+
+      realms[#realms + 1] = { one, there }
+    end
+  end
+
+  TP.opt = TP.Same.Open({ db = db, me = me, new = new, people = people, realm = realm, realms = realms })
 
   for name, value in pairs(DEFAULTS) do
     if type(TP.opt[name]) ~= type(value) then
@@ -329,11 +357,8 @@ function TP.Load()
 
   db.since = 5
 
-  -- every realm has its own auction house, its own gold and its own characters
-  local realm = Under(Under(db, "realms"), GetRealmName())
-
-  for _, name in ipairs({ "prices", "sold", "people", "asked", "choice", "stacks", "recent", "warband", "contracts", "wares",
-    "reviews", "kin", "looks", "ticks", "binds", "held", "later", "mosts" }) do
+  for _, name in ipairs({ "prices", "sold", "people", "asked", "recent", "warband", "contracts", "wares",
+    "reviews", "kin", "looks", "binds", "held", "later", "mosts" }) do
     Under(realm, name)
   end
 
@@ -348,8 +373,6 @@ function TP.Load()
 
   TP.realm = realm
 
-  local who = UnitName("player")
-  local me = Under(realm.people, who)
   local _, class = UnitClass("player")
 
   me.class, me.level, me.side = class, UnitLevel("player"), UnitFactionGroup("player")
@@ -369,7 +392,6 @@ function TP.Load()
   Under(Under(realm, "market"), "services")       -- your posts on the services list, see Services.lua. market.dp and market.want are your posts on the DP market. All of your characters share them.
   Under(me, "goods")                    -- your posts on the player market, see Peers.lua
   Under(me, "orders")                   -- your orders on the DP market, see Orders.lua
-  Under(me, "stays")                    -- items that this character doesn't put into the Warband bank: item -> true, see Bulk.lua
   Under(realm, "jobs")                  -- the numbers of the quests that are profession contracts: id -> true
   Under(realm, "wants")                 -- what profession contracts have ever asked for: name -> true
   Under(realm, "amounts")               -- and how many of it: name -> { [amount] = day }, see Asks.lua
@@ -678,7 +700,7 @@ function TP.Colored(name, quality)
   return (BRIGHT[quality] or color and color.hex or "|cffffffff") .. (name or "?") .. "|r"
 end
 
--- What a tooltip says about an item in the bags, and the game has no function for: { bound, quest, conjured, red = this character can't use it }. "Binds to account" isn't one of them:
+-- What a tooltip says about an item in the bags, and the game has no function for: { bound, quest, conjured, opens, starts = a quest, red = this character can't use it }. "Binds to account" isn't one of them:
 -- that only says what becomes of it later. When it's done, the game says "Account Bound".
 
 local looks = {}                        -- bag -> place -> what it said, until something in that bag changes
@@ -703,6 +725,14 @@ function TP.Look(bag, slot)
   Reader():SetBagItem(bag, slot)
 
   local seen = {}
+  local first = _G.TradesmanPanelReaderTextLeft1
+
+  -- The server hasn't told the game about it yet, so nobody can say what it is. That isn't kept, or it would count as not soulbound and not for a quest for as long as it lies there.
+  if reader:NumLines() == 0 or first and first:GetText() == RETRIEVING_ITEM_INFO then
+    reader:Hide()
+
+    return seen
+  end
 
   for index = 2, reader:NumLines() do
     local line, other = _G["TradesmanPanelReaderTextLeft" .. index], _G["TradesmanPanelReaderTextRight" .. index]
@@ -718,6 +748,10 @@ function TP.Look(bag, slot)
         seen.quest = true
       elseif text == ITEM_CONJURED then
         seen.conjured = true
+      elseif text == ITEM_OPENABLE or text == LOCKED then
+        seen.opens = true
+      elseif text == ITEM_STARTS_QUEST then
+        seen.starts = true
       end
     end
   end
@@ -727,6 +761,23 @@ function TP.Look(bag, slot)
   looks[bag][slot] = seen
 
   return seen
+end
+
+local quests                            -- what quest items are called in this language
+
+-- Does it belong to a quest? Many such things don't say "Quest Item" in their tooltip, Ebonhold's own ones above all. The game knows it all the same, by their kind.
+function TP.ForQuest(bag, slot, link)
+  if TP.Look(bag, slot).quest then
+    return true
+  end
+
+  quests = quests or type(GetAuctionItemClasses) == "function" and select(12, GetAuctionItemClasses()) or "Quest"
+
+  if link and select(6, GetItemInfo(link)) == quests then
+    return true
+  end
+
+  return type(GetContainerItemQuestInfo) == "function" and GetContainerItemQuestInfo(bag, slot) and true or false
 end
 
 TP.On("BAG_UPDATE", function(bag)
@@ -749,6 +800,79 @@ function TP.EachItem(run)
     end
   end
 end
+
+-- Something in the bags that the game knows nothing about: no name, no item level, and its tooltip only says "Retrieving item information". The game asks the server for it by itself, but when that answer never
+-- comes, it stays like this (a report with a picture of some boots). So after a moment the hidden tooltip asks again, with longer and longer breaks.
+local GAPS = { 2, 4, 8, 15, 30, 60 }    -- seconds before each time. The last one goes on.
+local STEP = 0.5                        -- seconds between two looks, and each one asks for one thing at most
+local late, looking = {}, false         -- the item in a link -> { tries, at = when it's asked for again }
+
+local function LookForLate()
+  local now, here, came, ask = GetTime(), {}, false, nil
+
+  TP.EachItem(function(_, _, link)
+    local item = match(link, "item:[%-%d:]+")
+
+    if item and not here[item] and not GetItemInfo(link) then
+      local one = late[item] or { tries = 0, at = now + GAPS[1] }
+
+      here[item], late[item] = one, one
+
+      if one.at <= now and (not ask or one.at < here[ask].at) then
+        ask = item
+      end
+    end
+  end)
+
+  for item in pairs(late) do
+    if not here[item] then
+      late[item], came = nil, came or GetItemInfo(item) ~= nil
+    end
+  end
+
+  if ask then
+    local one = here[ask]
+
+    one.tries = one.tries + 1
+    one.at = now + GAPS[math.min(one.tries + 1, #GAPS)]
+    Reader():SetHyperlink(ask)
+    reader:Hide()
+  end
+
+  -- what has just got its name counts for the lists from now on
+  if came then
+    looks = {}
+    TP.Turn()
+    TP.AutoSoon()
+  end
+
+  looking = false
+
+  for _ in pairs(late) do
+    TP.LateSoon()
+    break
+  end
+end
+
+function TP.LateSoon()
+  if not looking then
+    looking = true
+    TP.After(STEP, LookForLate)
+  end
+end
+
+-- how often the server has been asked again for the item in this link, or nil when the game knows it
+function TP.Late(link)
+  if GetItemInfo(link) then
+    return nil
+  end
+
+  local one = late[match(link, "item:[%-%d:]+") or ""]
+
+  return one and one.tries or 0
+end
+
+TP.On("BAG_UPDATE", TP.LateSoon)
 
 -- free places for ordinary items
 function TP.FreeSlots()
@@ -824,6 +948,7 @@ TP.On("PLAYER_ENTERING_WORLD", CountGold)
 TP.On("PLAYER_LOGOUT", function()
   if TP.me then
     TP.me.seen = time()
+    TP.Same.Close()
   end
 end)
 
@@ -845,7 +970,7 @@ TP.On("PLAYER_LOGIN", function()
   end
 end)
 
-TP.starts = {}
+TP.starts = { TP.LateSoon }
 
 function TP.OnStart(run)
   TP.starts[#TP.starts + 1] = run

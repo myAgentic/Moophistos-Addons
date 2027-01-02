@@ -637,7 +637,7 @@ end
 
 -- What most players of a class with a role have: { talents, n = so many have exactly these, of = so many have told theirs }. When no two of them are the same it's the one that's closest to all
 -- others. And the glyphs that they have in: { glyphs = the three major and three minor ones that most of them have, 0 where there's none, counts = how many of them have each one, of = so many have told
--- theirs }. Either is nil as long as nobody has told any that can be read. role: "tank", "healer" or "dps"
+-- theirs, every = all major ones and all minor ones, with how many have each: { { [spell] = count }, { ... } } }. Either is nil as long as nobody has told any that can be read. role: "tank", "healer" or "dps"
 function Heard.Usual(class, role)
   local letter, key = LETTERS[class], tostring(class) .. tostring(role)
 
@@ -717,7 +717,7 @@ function Heard.Usual(class, role)
   end
 
   -- glyphs are counted one by one, because hardly two players have all six the same
-  best.glyphs = all[2] > 0 and { glyphs = {}, counts = {}, of = all[2] } or nil
+  best.glyphs = all[2] > 0 and { glyphs = {}, counts = {}, of = all[2], every = singles } or nil
 
   for half = 1, best.glyphs and 2 or 0 do
     local order = {}

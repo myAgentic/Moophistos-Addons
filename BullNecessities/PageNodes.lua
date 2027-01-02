@@ -2,12 +2,15 @@
 
 local _, BN = ...
 
-local UI, Nodes, Tracks = BN.UI, BN.Nodes, BN.Tracks
+local UI, Nodes, Tracks, Skin = BN.UI, BN.Nodes, BN.Tracks, MooSkin
 local format = string.format
 
-local WIDE, HIGH = 650, 417
+local WIDE, HIGH = 650, 444
 local LEFT, AT = 236, 250               -- how wide the left side is, and where the right one begins
-local ROWS, ROW = 13, 25
+local ROWS, ROW = 14, 24
+local TOP = 17                          -- the line above the list with what a column is
+local SHAPES = { h = "Dot", o = "Ring", c = "Box", f = "Chevron" }     -- two of the colors are brown, so each kind has a shape, too
+local STEP = 20                         -- from one tick to the next
 local FAR = 900                         -- yards that the list looks around
 
 local SORTS = {
@@ -45,7 +48,7 @@ local function Set(option)
 end
 
 local function Build(frame)
-  local y = -22
+  local y = -26
 
   part.ticks = {}
 
@@ -54,42 +57,46 @@ local function Build(frame)
 
     UI.Tip(tick, words, tip)
     part.ticks[option] = tick
-    y = y - 19
+    y = y - STEP
 
     return tick
   end
 
-  UI.Line(frame, "GameFontNormal", 2, -3, LEFT):SetText("What you want to see")
+  UI.Line(frame, "GameFontNormal", 0, -4, LEFT):SetText("What you want to see")
 
   for _, one in ipairs(SORTS) do
-    local tick = Tick(one[1], one[2], nil, 16)
-    local dot, tint = UI.Art(frame, "Dot", 3, y + 14, 9, 9), Nodes.TINT[one[3]]
+    local tick = Tick(one[1], one[2])
+    -- the same color that its dots have on the maps, between the box and its name
+    local dot, tint = UI.Art(tick, SHAPES[one[3]], 22, -4, 10, 10), Nodes.TINT[one[3]]
 
     dot:SetVertexColor(tint[1], tint[2], tint[3])
+    tick.label:ClearAllPoints()
+    tick.label:SetPoint("TOPLEFT", 37, -4)
+    tick.label:SetWidth(LEFT - 37)
     part[one[1]] = tick
   end
 
   Tick("nodemine", "Only what I can gather", "Herbs and ore that your skill is good enough for, and pools when you can fish. Without the tick all of them are there.")
-  y = y - 8
-  UI.Line(frame, "GameFontNormal", 2, y, LEFT):SetText("Where")
-  y = y - 19
+  y = y - 10
+  UI.Line(frame, "GameFontNormal", 0, y, LEFT):SetText("Where")
+  y = y - 21
   Tick("overnodes", "On the map over the screen", "In dungeons and raids, and out in the world with the tick for that. A small dot is a place where one can come up, a picture has been seen there, and gray with a clock has been gathered.")
-  Tick("overworld", "and out in the world", "Without the tick that map only comes in dungeons and raids.", 16)
+  Tick("overworld", "Out in the world, too", "Without the tick that map only comes in dungeons and raids.", 16)
   Tick("nodemini", "On the minimap", "The same dots, small. The game's own dots stay as they are.")
   Tick("nodemap", "On the world map", "The same dots. Put the mouse on one to see what it is.")
-  y = y - 8
-  UI.Line(frame, "GameFontNormal", 2, y, LEFT):SetText("What the game looks for")
-  y = y - 19
+  y = y - 10
+  UI.Line(frame, "GameFontNormal", 0, y, LEFT):SetText("Game tracking")
+  y = y - 21
   part.track = UI.Button(frame, "", 0, y, LEFT - 6, function(self) UI.Menu(self, (Tracks.Menu()), nil, LEFT - 6) end, "quiet", 21)
   part.track.set = function(index) Tracks.Chosen(index) end
   part.icon = UI.Icon(part.track, 3, -3, 15, "OVERLAY")
-  UI.Tip(part.track, "What the game looks for", "The same list that the button at the minimap has. The game only finds one kind of thing at a time.")
+  UI.Tip(part.track, "Game tracking", "The same list that the button at the minimap has. The game only finds one kind of thing at a time.")
   y = y - 26
-  part.turns = UI.Tick(frame, "They take turns by themselves", 0, y, LEFT, function(on)
+  part.turns = UI.Tick(frame, "Switch the tracking by itself", 0, y, LEFT, function(on)
     BN.opt.trackturns = on
     BN.Changed()
   end)
-  UI.Tip(part.turns, "They take turns by themselves", "Those with a tick below. Never in a fight, while you cast, eat or sneak, or with an enemy in front of you: each turn is a spell with the global cooldown.")
+  UI.Tip(part.turns, "Switch the tracking by itself", "Those with a tick below take turns. Never in a fight, while you cast, eat or sneak, or with an enemy in front of you: each turn is a spell with the global cooldown.")
   y = y - 20
   part.finds = {}
 
@@ -98,37 +105,48 @@ local function Build(frame)
       BN.opt[part.finds[index].option] = on
       BN.Changed()
     end)
-    y = y - 18
+    y = y - 19
   end
 
+  part.low = y
   part.pace = UI.Drop(frame, 16, y - 2, LEFT - 22, PACE, function() return tostring(BN.opt.trackpace) end, function(value)
     BN.opt.trackpace = value
     BN.Changed()
   end, 19)
   UI.Tip(part.pace, "How often", "The more often, the less you miss while you're fast.")
 
-  part.head = UI.Line(frame, "GameFontNormal", AT + 2, -3, 120)
+  part.head = UI.Line(frame, "GameFontNormal", AT, -4, 120)
   part.keys = {}
 
   for _, one in ipairs(KEYS) do
-    part.keys[one[1]] = UI.Button(frame, one[2], 0, 0, KEY, one[4], "quiet", 19)
+    part.keys[one[1]] = UI.Button(frame, one[2], 0, 0, KEY, one[4], "quiet", 20)
     UI.Tip(part.keys[one[1]], one[2], one[3])
   end
 
-  local box = UI.Box(frame, AT, -22, WIDE - AT, ROWS * ROW + 2)
+  local box = UI.Box(frame, AT, -26, WIDE - AT, TOP + ROWS * ROW + 2)
 
-  part.list = UI.List(box, 1, -1, WIDE - AT - 2, ROWS, ROW, function(row)
-    row.icon = UI.Icon(row, 5, -4, 17)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 28, -7, 168)
-    row.yards = UI.Line(row, "GameFontHighlightSmall", 198, -7, 56, "RIGHT")
-    row.says = UI.Line(row, "GameFontHighlightSmall", 262, -7, WIDE - AT - 278)
+  part.sure = Skin.Ink(UI.Line(box, "GameFontHighlightSmall", 200, -5, WIDE - AT - 215, "RIGHT"), "soft")
+  part.sure:SetText("Is it there?")
+  part.empty = UI.Empty(box, WIDE - AT, TOP + ROWS * ROW + 2, 26)
+  part.list = UI.List(box, 1, -1 - TOP, WIDE - AT - 2, ROWS, ROW, function(row)
+    row.icon = UI.Icon(row, 22, -4, 16)
+    row.dot = UI.Art(row, "Dot", 7, -8, 9, 9)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 45, -6, 172)
+    row.yards = UI.Line(row, "GameFontHighlightSmall", 218, -6, 52, "RIGHT")
+    row.says = UI.Line(row, "GameFontHighlightSmall", 274, -6, WIDE - AT - 290, "RIGHT")
   end, function(row, one)
-    local tint = Nodes.TINT[Nodes.Kind(Nodes.What(one.place))[1]]
+    local kind = Nodes.Kind(Nodes.What(one.place))[1]
+    local tint = Nodes.TINT[kind]
 
     row.icon:SetTexture(Nodes.Icon(Nodes.What(one.place)))
     row.icon:SetAlpha(one.status == "gone" and 0.4 or 1)
     BN.Verbatim(row.name, Nodes.Names(one.place))
-    row.name:SetTextColor(one.status == "gone" and 0.6 or tint[1], one.status == "gone" and 0.6 or tint[2], one.status == "gone" and 0.6 or tint[3])
+    row.dot:SetTexture(BN.ART .. (SHAPES[kind] or "Dot"))
+    row.dot:SetVertexColor(tint[1], tint[2], tint[3])
+    row.dot:SetAlpha(one.status == "gone" and 0.4 or 1)
+    Skin.Ink(row.name, one.status == "gone" and "faint" or "ink")
+    Skin.Ink(row.yards, one.status == "gone" and "faint" or "ink")
+    Skin.Ink(row.says, one.status == "there" and "good" or "soft")
     row.yards:SetText(format("%d yd", one.yards))
     row.says:SetText(one.status == "there" and "it's there" or one.status == "gone" and (one.number > Nodes.LONG and "gathered" or BN.Speak("in %s", Nodes.Clock(one.number))) or BN.Speak("%d%% of the time", one.number))
   end, function(one)
@@ -137,7 +155,7 @@ local function Build(frame)
     end
   end)
 
-  local low = -22 - ROWS * ROW - 10
+  local low = -26 - TOP - ROWS * ROW - 12
 
   part.go = UI.Button(frame, "", AT, low, 218, function()
     if Nodes.Trip.On() then
@@ -145,10 +163,10 @@ local function Build(frame)
     else
       Nodes.Trip.Begin()
     end
-  end, "main", 26)
-  UI.Tip(part.go, "Lead me from node to node", "Moophisto points at the nearest one that should be there, and when you've gathered it, or there was none, at the next.")
-  part.count = UI.Label(frame, "GameFontHighlightSmall", AT + 228, low + 2, WIDE - AT - 230)
-  part.count:SetTextColor(0.72, 0.67, 0.74)
+  end, "main", 30)
+  UI.Tip(part.go, function() return Nodes.Trip.On() and "Stop" or "Lead me there" end, "From one to the next: Moophisto points at the nearest one that should be there, and when you've gathered it, or there was none, at the next.")
+  part.count = UI.Label(frame, "GameFontHighlightSmall", AT + 230, low - 2, WIDE - AT - 232)
+  Skin.Ink(part.count, "soft")
 end
 
 local function Refresh()
@@ -161,7 +179,7 @@ local function Refresh()
   local name, icon = Tracks.Now()
   local _, all = Tracks.Mine()
 
-  BN.Verbatim(part.track.label, name or BN.Tongue("Nothing"))
+  BN.Verbatim(part.track.label, name or BN.Tongue("Off"))
   part.icon:SetTexture(icon or "Interface\\Minimap\\Tracking\\None")
   part.turns:Set(BN.opt.trackturns and not Tracks.Paused())
   part.turns:Usable(#all > 1)
@@ -179,6 +197,7 @@ local function Refresh()
   end
 
   UI.Show(part.pace, #all > 1)
+  part.pace:SetPoint("TOPLEFT", 16, part.low + (#part.finds - math.min(#all, #part.finds)) * 19 - 4)
   part.pace:Refresh()
 
   local map, north, west = Nodes.Here()
@@ -207,15 +226,33 @@ local function Refresh()
     end
   end
 
-  part.list:Set(list, map and (BN.opt.nodemine and Nodes.Skill("h") + Nodes.Skill("o") + Nodes.Skill("f") == 0 and "You can't gather herbs or ore and you can't fish yet, so only chests are shown. Take the tick at \"Only what I can gather\" out and you see all of it." or "Nothing of that around here.") or "In here nobody knows where something comes up.")
-  part.go:Words(Nodes.Trip.On() and "Stop" or "Lead me from node to node")
-  part.go:Usable(Nodes.Trip.On() or map and not IsInInstance())
-  part.count:SetText(BN.Speak("%s places are known, %d of them from players. %d have been gathered in the last hour, as far as anybody has told.", BN.Number(known), added, hour))
+  -- is it only empty because of the tick?
+  local hides = false
+
+  if map and not list[1] and BN.opt.nodemine then
+    BN.opt.nodemine = false
+    hides = BN.Call(Nodes.Around, map, north, west, FAR, 1)
+    hides = hides and hides[1] ~= nil or Nodes.Skill("h") + Nodes.Skill("o") + Nodes.Skill("f") == 0
+    BN.opt.nodemine = true
+  end
+
+  part.empty:Set(hides and "Nothing around here that you can gather yet." or nil, "Show all", function()
+    BN.opt.nodemine = false
+    BN.Changed()
+  end)
+  UI.Show(part.sure, list[1])
+  part.list:Set(list, hides and "" or map and "Nothing of that around here." or "In here nobody knows where something comes up.")
+  UI.Go(part.go, Nodes.Trip.On(), list[1] ~= nil)
+  UI.Show(part.go, Nodes.Trip.On() or list[1])
+  part.count:SetPoint("TOPLEFT", AT + (part.go:IsShown() and 230 or 0), -26 - TOP - ROWS * ROW - 14)
+  part.count:SetWidth(WIDE - AT - (part.go:IsShown() and 232 or 2))
+  part.go:Usable(Nodes.Trip.On() or map and not IsInInstance() and list[1] ~= nil)
+  part.count:SetText(BN.Speak("%s places are known, %d of them from players. %d gathered in the last hour.", BN.Number(known), added, hour))
   BN.HeadLine("")
 end
 
-BN.Page({ name = "nodes", label = "Herbs, ore, chests and pools", moo = 26, big = { WIDE + 28, HIGH + 58 }, build = Build, refresh = Refresh,
-  parts = function() return { sorts = part.ticks and { part.ticks.nodeherb, part.ticks.nodechest }, track = { part.track, part.pace }, list = part.list, go = part.go } end })
+BN.Page({ name = "nodes", label = "Herbs, ore, chests and pools", head = "Herbs, ore and chests", moo = 26, big = { WIDE + 28, HIGH + 58 }, build = Build, refresh = Refresh,
+  parts = function() return { sorts = part.ticks and { part.ticks.nodeherb, part.ticks.nodechest }, track = { part.track, part.pace }, list = part.list, go = part.go and (part.go:IsShown() and part.go or part.list) } end })
 
 BN.Start(function()
   BN.Every(1, function()

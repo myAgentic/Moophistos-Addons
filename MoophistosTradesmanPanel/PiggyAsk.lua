@@ -1,182 +1,205 @@
--- The first time that you open a bank, Moophisto asks how his Piggy Bank should work: what goes in and comes out by itself, how much gold stays on a character, and when the bank opens and closes by itself.
--- Nothing moves before you've said so. All of it can be changed later on the pages of Moo's Piggy Bank, and the button "Set it up" there brings these questions back.
+-- What Moo's Piggy Bank does by itself. The switches for it stand in a fold below the views "Banks" and "Gold", the same ones in both. Shut, it says in one line what's on.
+-- And the one question at your first bank: a single line above your bags, never a window. Nothing moves before you've said yes.
 
 local _, TP = ...
 local CreateFrame = MooSize.Frame
 
 local UI = TP.UI
-local min = math.min
+local floor, max, min = math.floor, math.max, math.min
+local format = string.format
 
-local WIDE, HIGH = 460, 470
-local SOON = 0.7                        -- seconds after the bank has opened, so that its window comes first
+local HEAD = 20                         -- how high the line of the fold is
+local STEP = 26
 
--- Every question: { option, words, tip, indent, needs = the option that has to be on for it, belt = only with the Toolbelt's bank }
-local PARTS = {
-  { "Gold", -78, {
-    { "deposit", "Put gold away whenever I open a bank", "What's more than a character keeps goes into Moo's Piggy Bank, and all of your characters can take it out." },
-    { "keep", "Always keep", "on each character" },
-    { "fill", "Bring some back when a character runs low", "It fills your pockets up to what you always keep, whenever you open a bank." },
-    { "fillat", "Low is less than", "" },
-    { "draw", "Pay the rest when I'm short", "You buy something and the gold on hand isn't enough: the missing part comes out of Moo's Piggy Bank. At the auction house that needs the Toolbelt's bank." },
-  } },
-  { "Things", -214, {
-    { "bulk", "Put these away, too:", "Whenever you open a bank. What you need for your quests and your queue stays with you." },
-    { "bulktomes", "Tomes that my other characters still need", nil, 18, needs = "bulk" },
-    { "bulkown", "Ebonhold's own items, like Tormented Cloth", nil, 18, needs = "bulk" },
-    { "bulkgoods", "Materials for profession contracts", nil, 18, needs = "bulk" },
-  } },
-  { "Open and close", -322, {
-    { "onebag", "Show my bags and all banks in one window", "It opens at every bank, in place of the game's own window." },
-    { "shut", "Close the bank when it's done", "After gold has moved by itself." },
-    { "anywhere", "Open it for me after I've collected mail", "Your Toolbelt's bank opens for a moment, takes the gold, and closes again.", belt = true },
-  } },
+local open = false                      -- the same one for both views
+
+-- Every switch: { option, words, tip, far = so far to the right, needs = the option that has to be on for it, belt = only with the Toolbelt's bank, number = the option of the number behind it, wide = of its words,
+-- after = what stands behind the number }
+local GOLD = {
+  { "deposit", "Put gold away when a bank opens, keep", "Whenever you open a bank, what's more than that goes from this character into the Piggy Bank. All of your characters can take it out again.", number = "keep", wide = 190, after = "gold" },
+  { "fill", "Get gold when I have less than", "Whenever you open a bank and this character has less than that, the Piggy Bank fills it up to what it should keep.", number = "fillat", wide = 190, after = "gold" },
+  { "draw", "Pay the rest when I'm short", "You buy something and the gold on hand isn't enough: the missing part comes out of the Piggy Bank. At the auction house that needs the Toolbelt's bank, because it opens anywhere." },
+  { "shut", "Close the bank when it's done", "After gold has moved by itself.", far = 18, needs = { "deposit", "fill" } },
+  { "anywhere", "Open it after I've collected mail", "Your Toolbelt's bank opens for a moment, takes the gold, and closes again.", far = 18, needs = { "deposit" }, belt = true },
 }
-local STEP = 20
+local THINGS = {
+  { "match", "Put my things away, too", "Whenever you open a bank, everything in your bags of which a bank has some already goes to the rest of it. It's the same as the button \"Put my things away\"." },
+  { "bulk", "Share things, too", "Whenever you open a bank, these go from your bags into the Piggy Bank for your other characters. It's the same as the button \"Share with my characters\"." },
+  { "bulktomes", "Tomes that another one needs", "Tomes that this character knows already or can't learn, as long as another one of yours could still learn them.", far = 18, needs = { "bulk" } },
+  { "bulkown", "Ebonhold's own items", "Tormented Cloth, Tormented Leather and everything else that only exists on Ebonhold. Not what's bound to this character.", far = 18, needs = { "bulk" } },
+  { "bulkgoods", "Materials for contracts", "Cloth, leather, ore, herbs, meat, essences and the like, and whatever a profession contract on the call board has ever asked for.", far = 18, needs = { "bulk" } },
+  { "onebag", "Show this at every bank", "In the place of the game's window and Ebonhold's two. The button \"The game's window\" still shows those." },
+  { "bagkey", "Open it with my bag key", "The key that opens your backpack or all bags opens this window. In a fight it still opens the game's own bags, because there nobody but the game may use things for you." },
+}
 
-local window
-local answers = {}                      -- option -> what's picked here, until "Save"
+-- what's on, in one line
+local function Words()
+  local list = {}
 
-local function Number(option, other)
-  return math.max(0, math.floor(tonumber(answers[option]) or other))
-end
-
-local function Refresh()
-  local belt, warband = TP.Owns("bank"), TP.Warband()
-
-  for option, tick in pairs(window.ticks) do
-    local one = tick.one
-    local on = (not one.needs or answers[one.needs]) and (not one.belt or belt) and true or false
-
-    tick:SetChecked(answers[option] and on)
-    UI.Enable(tick, on)
-    tick.label:SetTextColor(on and 1 or 0.55, on and 1 or 0.52, on and 1 or 0.5)
-  end
-
-  window.about:SetText(warband.open == false and UI.ORANGE .. "It isn't unlocked yet: that costs 1,000 gold once, at any bank.|r" or
-    "One bank for all of your characters. What should it do by itself?")
-end
-
-local function Close()
-  window:Hide()
-end
-
-local function Save()
-  local keep = Number("keep", TP.opt.keep)
-
-  for option, tick in pairs(window.ticks) do
-    if not tick.one.belt or TP.Owns("bank") then
-      TP.opt[option] = answers[option] and true or false
+  for _, one in ipairs({
+    { "deposit", format("gold over %s goes away", TP.Coins(TP.Keep())) }, { "fill", format("you get gold below %s", TP.Coins(TP.FillAt())) }, { "match", "your things are put away" }, { "bulk", "things are shared" },
+    { "draw", "when you're short of gold, it pays the rest" }
+  }) do
+    if TP.opt[one[1]] then
+      list[#list + 1] = one[2]
     end
   end
 
-  TP.opt.keep = keep
-  -- "low" can't be more than what stays
-  TP.opt.fillat = min(keep, Number("fillat", keep))
-  TP.opt.piggyasked = true
-  TP.HushBank()
-  TP.Turn()
-  Close()
-  TP.Tell("Saved. Moo's Piggy Bank has all of it on its pages, if you change your mind.")
-
-  -- it's for this visit, too
-  if TP.AtBank() then
-    TP.SettleAgain()
-    TP.After(1.4, TP.BulkNow)
-  end
+  return list
 end
 
-local function Everything()
-  for option, tick in pairs(window.ticks) do
-    answers[option] = not tick.one.belt or TP.Owns("bank")
-  end
+-- The fold in a view. page: what makes room for it while it's open. fold:Refresh(), fold:Show() for when the view comes up, fold.head = its line
+function TP.ByItself(frame, page)
+  local fold = { ticks = {}, numbers = {} }
+  local head = CreateFrame("Button", nil, frame)
+  local high = frame:GetHeight() - HEAD - 8
+  local card = UI.Box(frame, 0, 0, TP.WIDE, high)
 
-  Refresh()
-end
+  fold.head, fold.card = head, card
+  card:Hide()
+  head:SetPoint("TOPLEFT", 0, -frame:GetHeight() + HEAD)
+  head:SetWidth(540)
+  head:SetHeight(HEAD)
+  UI.Row(head, "HIGHLIGHT", HEAD, "veil")
+  head.sign = UI.Art(head, "Chevron", 6, -5, 10, 10, "ARTWORK", "soft")
+  head.name = UI.Label(head, "GameFontHighlightSmall", 22, -4, 50)
+  head.name:SetText("By itself")
+  head.words = MooSkin.Ink(UI.Label(head, "GameFontHighlightSmall", 76, -4, 456), "soft")
+  head.words:SetHeight(13)
+  head:SetScript("OnClick", function()
+    open = not open
+    TP.Changed()
+  end)
+  UI.Tip(head, "By itself", function()
+    local list = Words()
 
-local function Build()
-  window = CreateFrame("Frame", "TradesmanPanelPiggyAsk", UIParent)
-  window.ticks = {}
-  window:SetWidth(WIDE)
-  window:SetHeight(HIGH)
-  window:SetFrameStrata("DIALOG")
-  window:SetToplevel(true)
-  window:Hide()
-  tinsert(UISpecialFrames, "TradesmanPanelPiggyAsk")
+    return (list[1] and "On right now:\n" .. table.concat(list, "\n") or "Nothing moves by itself right now.") .. "\n\nA click shows the switches."
+  end)
 
-  local back = window:CreateTexture(nil, "BACKGROUND")
+  local function Column(list, x, title)
+    UI.Label(card, "GameFontNormal", x, -12, 280):SetText(title)
 
-  back:SetTexture(0.1, 0.085, 0.115, 1)
-  back:SetAllPoints()
-  UI.Edge(window, 0.95)
-  UI.Sizable(window, "piggyask")
-  UI.Drag(window, "piggyask")
-  UI.Place(window, "piggyask", 0, 60)
-  UI.Picture(UI.Icon(window, 14, -12, 44), "*PiggyIcon")
-  UI.Label(window, "GameFontNormalLarge", 70, -16, 340):SetText("Moo's Piggy Bank")
-  window.about = UI.Label(window, "GameFontHighlightSmall", 70, -38, 370)
+    for index, one in ipairs(list) do
+      local far, y = one.far or 0, -36 - (index - 1) * STEP
+      local tick = UI.Tick(card, x + far, y, one.wide or 270 - far, one[2], function(on)
+        TP.opt[one[1]] = on and true or false
 
-  local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
+        if one[1] == "onebag" then
+          TP.HushBank()
+        elseif one[1] == "bagkey" then
+          TP.BagKey()
+        end
 
-  close:SetPoint("TOPRIGHT", 2, 1)
-  close:SetScript("OnClick", Close)
+        TP.Turn()
+      end)
 
-  for _, part in ipairs(PARTS) do
-    local y = part[2] - 18
+      tick.one, fold.ticks[one[1]] = one, tick
+      UI.Tip(tick, one[2], function()
+        return one[3] .. (one.belt and not TP.Owns("bank") and "\n\nYou need the Toolbelt's bank from Ebonhold's shop for it." or one.number == "keep" and TP.me.keep and format("\n\n%s has a number of its own: %s gold. It's under Gold.",
+          TP.name, TP.Number(TP.me.keep)) or "")
+      end)
 
-    UI.Label(window, "GameFontNormal", 20, part[2], 300):SetText(part[1])
+      if one.number then
+        fold.numbers[one.number] = UI.Count(card, x + 30 + one.wide, y - 1, 52, 6, function(text)
+          local number = max(0, floor(tonumber(text) or 0))
 
-    for _, one in ipairs(part[3]) do
-      if one[1] == "keep" or one[1] == "fillat" then
-        UI.Label(window, "GameFontHighlightSmall", 46, y - 5, 110):SetText(one[2])
-        window[one[1]] = UI.Count(window, 158, y, 64, 6, function(text) answers[one[1]] = text end)
-        UI.Label(window, "GameFontHighlightSmall", 230, y - 5, 200):SetText("gold " .. one[3])
-      else
-        local tick = UI.Tick(window, 24 + (one[4] or 0), y, 380 - (one[4] or 0), one[2], function(on)
-          answers[one[1]] = on and true or false
-          Refresh()
+          if text ~= "" and TP.opt[one.number] ~= number then
+            -- "less than" can't be more than what stays
+            TP.opt[one.number] = one.number == "fillat" and min(TP.me.keep or TP.opt.keep, number) or number
+            TP.Turn()
+          end
         end)
-
-        tick.one, window.ticks[one[1]] = one, tick
-        UI.Tip(tick, one[2], one[3])
+        UI.Label(card, "GameFontHighlightSmall", x + 90 + one.wide, y - 6, 30):SetText(one.after)
       end
-
-      y = y - STEP
     end
   end
 
-  UI.Quiet(UI.Push(window, "All of it by itself", 20, -HIGH + 40, 134, Everything))
-  UI.Quiet(UI.Push(window, "Ask me later", 162, -HIGH + 40, 104, Close))
-  window.save = UI.Big(UI.Push(window, "Save", WIDE - 174, -HIGH + 42, 154, Save))
-end
+  Column(GOLD, 14, "Gold")
+  Column(THINGS, 366, "Things, and this window")
+  MooSkin.Ink(UI.Label(card, "GameFontHighlightSmall", 14, -high + 34, TP.WIDE - 28), "soft"):SetText("What your quests and your queue need always stays in your bags, and so does everything that you've taken the tick off for.")
 
--- asks. What's picked already is what's on right now.
-function TP.AskPiggy()
-  if not window then
-    Build()
-  end
+  function fold:Refresh()
+    local words = Words()
+    local line = table.concat(words, ", ", 1, min(3, #words)) .. (#words > 3 and format(", and %d more", #words - 3) or "")
 
-  for option in pairs(window.ticks) do
-    answers[option] = TP.opt[option] and true or false
-  end
+    self.head.words:SetText(open and "" or words[1] and format("%s.", (line:gsub("^%l", string.upper))) or "Nothing moves by itself right now.")
+    self.head.sign:SetTexture("Interface\\AddOns\\MoophistosTradesmanPanel\\" .. (open and "Down" or "Chevron"))
+    UI.Show(self.card, open)
+    UI.Show(page, not open)
 
-  answers.keep, answers.fillat = tostring(TP.opt.keep), tostring(min(TP.opt.keep, TP.opt.fillat or TP.opt.keep))
-  window.keep:SetText(answers.keep)
-  window.fillat:SetText(answers.fillat)
-  window:Show()
-  window:Raise()
-  Refresh()
-end
+    for option, tick in pairs(self.ticks) do
+      local on = not tick.one.needs
 
-function TP.PiggyAsks()
-  return window ~= nil and window:IsShown() and true or false
-end
-
-TP.On("BANKFRAME_OPENED", function()
-  if not TP.opt.piggyasked and not TP.Visiting() and TP.HasWarband() then
-    TP.After(SOON, function()
-      if not TP.opt.piggyasked and TP.AtBank() and not TP.Visiting() and not UnitAffectingCombat("player") then
-        TP.AskPiggy()
+      for _, other in ipairs(tick.one.needs or {}) do
+        on = on or TP.opt[other]
       end
-    end)
+
+      on = on and (not tick.one.belt or TP.Owns("bank")) and true or false
+      tick:SetChecked(TP.opt[option] and on)
+      UI.Enable(tick, on)
+      MooSkin.Ink(tick.label, on and "ink" or "faint")
+    end
   end
-end)
+
+  function fold:Show()
+    self.numbers.keep:SetText(tostring(TP.opt.keep))
+    self.numbers.fillat:SetText(tostring(min(TP.opt.keep, TP.opt.fillat or TP.opt.keep)))
+  end
+
+  function fold:Hide()
+    for _, box in pairs(self.numbers) do
+      box:ClearFocus()
+    end
+  end
+
+  return fold
+end
+
+-- for a walkthrough, and for whoever wants it open
+function TP.FoldByItself(on)
+  open = on and true or false
+  TP.Changed()
+end
+
+-- The question at the first bank
+
+-- does it want an answer right now?
+function TP.PiggyAsks()
+  return not TP.opt.piggyasked and not TP.opt.deposit and TP.AtBank() and not TP.Visiting() and TP.HasWarband() and TP.realm.warband.open ~= false and TP.PiggyShows() == "banks"
+end
+
+function TP.PiggyQuestion(page, x, y)
+  local ask = CreateFrame("Frame", nil, page)
+
+  ask:SetPoint("TOPLEFT", x, y)
+  ask:SetWidth(TP.WIDE - x)
+  ask:SetHeight(22)
+  ask.words = UI.Label(ask, "GameFontHighlightSmall", 0, -5, TP.WIDE - x - 116, "RIGHT")
+  ask.words:SetHeight(13)
+  ask.yes = UI.Quiet(UI.Push(ask, "Yes", TP.WIDE - x - 108, 0, 52, function()
+    TP.opt.deposit, TP.opt.piggyasked = true, true
+    TP.Tell(format("From now on gold over %s goes into the Piggy Bank whenever a bank opens. \"By itself\" has the switch for it.", TP.Coins(TP.Keep())))
+    TP.Turn()
+    -- it's for this visit, too
+    TP.SettleAgain()
+  end))
+  UI.Tip(ask.yes, "Yes", "It goes from this character into the Piggy Bank, now and whenever you open a bank. All of your characters can take it out again.")
+  ask.no = UI.Quiet(UI.Push(ask, "No", TP.WIDE - x - 52, 0, 52, function()
+    TP.opt.piggyasked = true
+    TP.Turn()
+  end))
+  UI.Tip(ask.no, "No", "Nothing moves by itself, and nobody asks again. \"By itself\" at the bottom has the switch for it.")
+  ask:Hide()
+
+  function ask:Look()
+    local on = TP.PiggyAsks()
+
+    UI.Show(self, on)
+
+    if on then
+      self.words:SetText(format("Should I put gold over %s away for you from now on?", TP.Coins(TP.Keep())))
+    end
+  end
+
+  return ask
+end

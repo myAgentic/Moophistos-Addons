@@ -11,7 +11,7 @@ local format, gsub, sub = string.format, string.gsub, string.sub
 -- What the line can show: { letter = its one in a layout, title, text() = what stands there, or nil when that isn't known, page = what a click opens, or click(frame), tip = words, a function that has some,
 -- or the name of a currency that the purse knows everything about, and what the click does }
 
-local GOLD, PALE, GREEN = "|cffffd27a", "|cffb9b1c2", "|cff8fe0a0"
+local GOLD, PALE, GREEN = "|cfff6c763", "|cffabb1bd", "|cff6fdca6"
 
 local function Page(...)
   local where = { ... }
@@ -78,7 +78,7 @@ local ITEMS = {
 
     local left = max(0, most - count)
 
-    return format("%s%d|r %s%s|r", GOLD, left, PALE, BN.Tongue(left == 1 and "dungeon left" or "dungeons left"))
+    return format("%s%s|r", GOLD, BN.Speak("%d left", left))
   end, function() BN.Countdown.Switch(not BN.Countdown.Shown()) end, "At level 80 your account can go into ten dungeons an hour. When they're used up, this counts down until the next one lets you in.",
     "Click: the timer with all ten, on your screen." },
   { "u", "Echoes of your build", function()
@@ -122,6 +122,7 @@ end
 -- The line itself
 
 local BULL, ROOM = 28, 13                -- the small bull, and the room between two numbers
+local TICKET = 16                        -- the signs for GM tickets and for the dungeon finder
 local line
 
 local function Text(index)
@@ -130,6 +131,12 @@ local function Text(index)
   text:SetHeight(line:GetHeight())
   text.words = My.Words(text, 11, "CENTER", true)
   text.words:SetPoint("CENTER", 0, 0)
+
+  -- what does something when one clicks on it lights up
+  local lit = text:CreateTexture(nil, "HIGHLIGHT")
+
+  lit:SetAllPoints()
+  MooSkin.Fill(lit, "veil", 0.1)
   text:SetScript("OnClick", function(self)
     local run = self.item and self.item[4]
 
@@ -177,6 +184,9 @@ local function Say()
     line.bull.words:SetText(menu)
     line.head = BULL + floor(line.bull.words:GetStringWidth() + 0.5) + 9
     line.bull:SetWidth(line.head - 2)
+    line.ticket:SetPoint("LEFT", line.head, 0)
+    line.finder:SetPoint("LEFT", line.head + TICKET + 5, 0)
+    line.head = line.head + 2 * TICKET + 9
   end
 
   local wanted, at, count = My.Layout().line or "", line.head, 0
@@ -221,6 +231,144 @@ local function Say()
       frame:SetWidth(line.wide)
     end
   end
+end
+
+-- The game's sign for GM tickets, next to the bull. The button that leads to one hides with the game's menu, and here it's always there: gray without a ticket, in its colors with one.
+-- Ebonhold has its own help window behind the game's button for help, and the game knows what to show of a ticket that's open. So both get the click themselves.
+
+local ticket                            -- nil, "open" or "answer"
+
+local function PaintTicket()
+  local sign = line and line.ticket
+
+  if sign then
+    sign.art:SetDesaturated(not ticket)
+    sign.art:SetAlpha(ticket and 1 or 0.6)
+    UI.Show(sign.ring, ticket == "answer")
+  end
+end
+
+local function TicketClick()
+  local button = ticket and _G.TicketStatusFrameButton or _G.HelpMicroButton
+
+  GameTooltip:Hide()
+
+  if button then
+    button:Click()
+  elseif type(_G.ToggleHelpFrame) == "function" then
+    ToggleHelpFrame()
+  end
+end
+
+local function TicketTip(self)
+  local wait = ticket == "open" and _G.TicketStatusTime
+
+  wait = wait and wait:IsShown() and wait:GetText()
+  GameTooltip:SetOwner(self, "ANCHOR_TOP")
+  GameTooltip:AddLine(BN.Tongue("GM ticket"), 1, 0.82, 0.4)
+  GameTooltip:AddLine(BN.Tongue(ticket == "answer" and "A GM has answered you." or ticket and "Your ticket is open." or "You have no open ticket."), 0.93, 0.9, 0.86, true)
+
+  -- the game's own words for how long it takes
+  if wait and wait ~= "" then
+    GameTooltip:AddLine(wait, 0.93, 0.9, 0.86, true)
+  end
+
+  GameTooltip:AddLine(BN.Tongue(ticket == "answer" and "Click: read the answer." or ticket and "Click: change or close your ticket." or "Click: Ebonhold's help, where you can write to a GM."), 0.5, 0.84, 1, true)
+  GameTooltip:Show()
+end
+
+BN.On("UPDATE_TICKET", function(category)
+  ticket = category and category ~= "" and category ~= 0 and category ~= "0" and "open" or nil
+  PaintTicket()
+end)
+
+BN.On("GMRESPONSE_RECEIVED", function()
+  ticket = "answer"
+  PaintTicket()
+end)
+
+-- The dungeon finder's eye, next to it, because that button hides with the game's menu, too. Gray while nothing is going on, green and looking around while it searches, with a golden light when a group
+-- is ready. The game's own eye at the minimap stays where it is. Its menu (leave the queue, teleport) only works from there: the game doesn't take those from an addon.
+
+local LOOKS_FOR = { queued = true, rolecheck = true, listed = true }
+local FRAMES, WINK = 29, 0.1             -- the pictures of the eye, eight in a row of 512 x 256, and how long each of them is there
+
+local function Eye(sign, frame)
+  local left, top = (frame - 1) % 8 / 8, floor((frame - 1) / 8) / 4
+
+  sign.frame = frame
+  sign.art:SetTexCoord(left, left + 1 / 8, top, top + 1 / 4)
+end
+
+local function LookAround(sign, elapsed)
+  sign.since = (sign.since or 0) + elapsed
+
+  if sign.since >= WINK then
+    sign.since = 0
+    Eye(sign, sign.frame % FRAMES + 1)
+  end
+end
+
+local function PaintFinder()
+  local sign = line and line.finder
+
+  if sign then
+    local mode = GetLFGMode()
+
+    sign.art:SetDesaturated(not mode)
+    sign.art:SetAlpha(mode and 1 or 0.6)
+    UI.Show(sign.ring, mode == "proposal")
+
+    if LOOKS_FOR[mode or ""] then
+      sign:SetScript("OnUpdate", LookAround)
+    else
+      sign:SetScript("OnUpdate", nil)
+      Eye(sign, 1)
+    end
+  end
+end
+
+local function FinderClick()
+  GameTooltip:Hide()
+
+  -- the question of a group that's ready comes back, when it has been closed
+  if GetLFGMode() == "proposal" and _G.MiniMapLFGFrame then
+    _G.MiniMapLFGFrame:Click("LeftButton")
+  elseif _G.LFDMicroButton then
+    _G.LFDMicroButton:Click()
+  elseif type(_G.ToggleLFDParentFrame) == "function" then
+    ToggleLFDParentFrame()
+  end
+end
+
+local STATE = {
+  queued = "You're in the queue.", proposal = "A group is ready for you.", rolecheck = "Your group is choosing its roles.", listed = "You're on the list of the raid browser.",
+  lfgparty = "You're in a group of the dungeon finder.", abandonedInDungeon = "You're in a group of the dungeon finder.",
+}
+
+local function FinderTip(self)
+  local mode = GetLFGMode()
+  local since = mode == "queued" and type(_G.GetLFGQueueStats) == "function" and select(13, _G.GetLFGQueueStats())
+
+  GameTooltip:SetOwner(self, "ANCHOR_TOP")
+  GameTooltip:AddLine(BN.Tongue("The dungeon finder"), 1, 0.82, 0.4)
+  GameTooltip:AddLine(BN.Tongue(STATE[mode or ""] or "You aren't in the queue."), 0.93, 0.9, 0.86, true)
+
+  if type(since) == "number" and since > 0 then
+    GameTooltip:AddDoubleLine(BN.Tongue("Waiting for"), BN.Clock(max(0, GetTime() - since)), 0.93, 0.9, 0.86, 1, 0.82, 0.4)
+  end
+
+  GameTooltip:AddLine(BN.Tongue(mode == "proposal" and "Click: the question whether you go in." or "Click: open or close it."), 0.5, 0.84, 1, true)
+
+  if mode and mode ~= "rolecheck" then
+    GameTooltip:AddLine(BN.Tongue("Right-click the eye at the minimap to leave the queue or to teleport."), 0.62, 0.57, 0.66, true)
+  end
+
+  GameTooltip:Show()
+end
+
+for _, event in ipairs({ "LFG_UPDATE", "LFG_ROLE_CHECK_UPDATE", "LFG_PROPOSAL_UPDATE", "LFG_PROPOSAL_SHOW", "LFG_PROPOSAL_FAILED", "LFG_PROPOSAL_SUCCEEDED", "PARTY_MEMBERS_CHANGED", "PLAYER_ENTERING_WORLD" }) do
+  BN.On(event, PaintFinder)
 end
 
 -- Does the line have the screen to itself? Then the small bar with the modules and the purse aren't there, because all of that is in here, one click away.
@@ -296,16 +444,17 @@ local function Paint()
       cell = CreateFrame("Button", nil, quick)
       cell:SetWidth(CELL - 4)
       cell:SetHeight(TALL - 4)
-      cell.back = UI.Fill(cell, 0.13, 0.1, 0.17, 0.9)
+      UI.Row(cell, "HIGHLIGHT", TALL - 4, "veil", 0.1)
       cell.art = UI.Moo(cell, 1, (CELL - 4 - 34) / 2, -3, 34)
-      cell.words = UI.Line(cell, "GameFontHighlightSmall", 1, -39, CELL - 6, "CENTER")
+      cell.words = UI.Line(cell, "GameFontHighlight", 1, -38, CELL - 6, "CENTER")
       cell.plain = UI.Line(cell, "GameFontHighlightSmall", 1, -53, CELL - 6, "CENTER")
-      cell.plain:SetTextColor(0.68, 0.63, 0.73)
+      MooSkin.Ink(cell.plain, "soft")
       cell.star = cell:CreateTexture(nil, "OVERLAY")
-      cell.star:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
-      cell.star:SetWidth(13)
-      cell.star:SetHeight(13)
-      cell.star:SetPoint("TOPRIGHT", -3, -3)
+      cell.star:SetTexture(BN.ART .. "Star")
+      MooSkin.Fill(cell.star, "goldink")
+      cell.star:SetWidth(12)
+      cell.star:SetHeight(12)
+      cell.star:SetPoint("TOPRIGHT", -6, -5)
       cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
       cell:SetScript("OnClick", function(self, button)
         if button == "RightButton" then
@@ -324,17 +473,13 @@ local function Paint()
         end
       end)
       cell:SetScript("OnEnter", function(self)
-        self.back:SetTexture(0.27, 0.19, 0.25, 0.95)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(BN.Tongue(self.page.title), 1, 0.82, 0.4)
         GameTooltip:AddLine(BN.Tongue(self.page.plain or self.page.name == "panel" and "auctions, mail" or ""), 0.93, 0.9, 0.86, true)
         GameTooltip:AddLine(BN.Tongue(Has(self.page.name) and "Right-click: not one of your favorites any more" or "Right-click: one of your favorites"), 0.62, 0.57, 0.66, true)
         GameTooltip:Show()
       end)
-      cell:SetScript("OnLeave", function(self)
-        self.back:SetTexture(0.13, 0.1, 0.17, 0.9)
-        GameTooltip:Hide()
-      end)
+      cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
       quick.cells[index] = cell
     end
 
@@ -386,13 +531,13 @@ function My.Quick(owner)
   end
 
   if not quick then
-    quick = MooSize.Frame("Frame", "MooUIQuick", UIParent)
+    quick = MooSkin.Night(MooSize.Frame("Frame", "MooUIQuick", UIParent))
     quick:SetFrameStrata("DIALOG")
     quick:SetToplevel(true)
     quick:EnableMouse(true)
     quick:SetClampedToScreen(true)
     quick:Hide()
-    UI.Fill(quick, 0.085, 0.065, 0.115, 0.97)
+    MooSkin.Fill(UI.Soft(quick, nil, 10), "ground")
     UI.Edge(quick, 0.8)
     UI.Escape("MooUIQuick")
     quick.cells = {}
@@ -420,10 +565,11 @@ function My.Quick(owner)
     quick.note = UI.Line(quick, "GameFontHighlightSmall", 12, 0, 300)
     quick.note:ClearAllPoints()
     quick.note:SetPoint("BOTTOMLEFT", 12, 8)
-    quick.note:SetTextColor(0.68, 0.63, 0.73)
+    MooSkin.Ink(quick.note, "soft")
   end
 
   Paint()
+  My.Sized(quick)
   quick:ClearAllPoints()
 
   if owner then
@@ -447,16 +593,16 @@ function My.Keys()
   end
 end
 
-My.Piece({ id = "line", letter = "y", title = "The line at the bottom", group = "bars",
-  tip = "The small bull with the menu, and next to him what you tick below.",
+My.Piece({ id = "line", letter = "y", title = "Info line", group = "bars",
+  tip = "The small bull with the menu, the signs for GM tickets and for the dungeon finder, and next to them what you tick below.",
   wide = 560, high = 20, make = function(piece, frame)
-  line = CreateFrame("Frame", nil, frame)
+  line = MooSkin.Dress(MooSkin.Night(CreateFrame("Frame", nil, frame)))
   line:SetPoint("LEFT")
   line:SetWidth(piece.wide)
   line:SetHeight(piece.high)
   line.texts = {}
-  My.Ground(line, 0.72)
-  My.Edge(line)
+  MooSkin.Fill(UI.Soft(line, nil, 5), "ground", 0.9)
+  UI.Edge(line)
 
   local bull = CreateFrame("Button", nil, line)
 
@@ -469,7 +615,7 @@ My.Piece({ id = "line", letter = "y", title = "The line at the bottom", group = 
   -- a picture alone doesn't say that there's something behind it
   bull.words = My.Words(bull, 11, "LEFT", true)
   bull.words:SetPoint("LEFT", BULL + 3, -1)
-  bull.words:SetTextColor(1, 0.82, 0.4)
+  MooSkin.Ink(bull.words, "goldink")
 
   local function Big(size)
     bull.art:SetWidth(size)
@@ -486,7 +632,7 @@ My.Piece({ id = "line", letter = "y", title = "The line at the bottom", group = 
   end)
   bull:SetScript("OnEnter", function(self)
     Big(BULL + 4)
-    self.words:SetTextColor(1, 0.95, 0.75)
+    MooSkin.Ink(self.words, "ink")
     GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
     GameTooltip:SetText("Bull Necessities by Moophisto", 1, 0.82, 0.4)
     GameTooltip:AddLine(BN.Tongue("Click: your favorites, and a search for everything else."), 0.93, 0.9, 0.86, true)
@@ -495,10 +641,41 @@ My.Piece({ id = "line", letter = "y", title = "The line at the bottom", group = 
   end)
   bull:SetScript("OnLeave", function(self)
     Big(BULL)
-    self.words:SetTextColor(1, 0.82, 0.4)
+    MooSkin.Ink(self.words, "goldink")
     GameTooltip:Hide()
   end)
   line.bull = bull
+
+  -- one of the small signs next to it: its picture, and a golden light behind it
+  local function Sign(picture, click, tip)
+    local sign = CreateFrame("Button", nil, line)
+
+    sign:SetWidth(TICKET)
+    sign:SetHeight(piece.high)
+    sign.art = sign:CreateTexture(nil, "ARTWORK")
+    sign.art:SetPoint("CENTER")
+    sign.art:SetWidth(TICKET)
+    sign.art:SetHeight(TICKET)
+    sign.art:SetTexture(picture)
+    sign.ring = sign:CreateTexture(nil, "BACKGROUND")
+    sign.ring:SetAllPoints()
+    MooSkin.Fill(sign.ring, "goldink", 0.45)
+
+    local lit = sign:CreateTexture(nil, "HIGHLIGHT")
+
+    lit:SetAllPoints()
+    MooSkin.Fill(lit, "veil", 0.1)
+    sign:SetScript("OnClick", click)
+    sign:SetScript("OnEnter", tip)
+    sign:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    return sign
+  end
+
+  line.ticket = Sign("Interface\\HelpFrame\\OpenTicketIcon", TicketClick, TicketTip)
+  line.finder = Sign("Interface\\LFGFrame\\LFG-Eye", FinderClick, FinderTip)
+  PaintFinder()
+  PaintTicket()
   piece.line = line
   Say()
 end })

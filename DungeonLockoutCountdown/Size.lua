@@ -17,7 +17,7 @@
 -- MooSize.Frame(...) = CreateFrame(...), but always in front of its parent. MooSize.Under(frame, parent) = SetParent, the same way. MooSize.Lift(frame, level) = at least as high as that.
 -- MooSize.Front(window) = in front of all others, with everything that's in it. A window that opens or that somebody clicks into gets there by itself.
 
-local VERSION = 6
+local VERSION = 7
 
 local old = _G.MooSize
 
@@ -46,7 +46,10 @@ local pulled                            -- { window, left, top, wide, high, far,
 -- Letters that nobody else changes. ElvUI for example gives all of the game's fonts another look and another size, and then words that fit before run out of their boxes. So what we need is copied while the game
 -- loads, before anybody gets to it, and at the size that the game has it in.
 
-local FONTS = { GameFontNormal = 12, GameFontHighlight = 12, GameFontNormalSmall = 10, GameFontHighlightSmall = 10, GameFontDisableSmall = 10, GameFontNormalLarge = 16, GameFontHighlightLarge = 16,
+--
+-- They are Arial Narrow, which every game has. Without serifs and a little narrower than the game's usual letters, so they can be one size larger in the same room, and small ones are sharper.
+local LETTERS = "Fonts\\ARIALN.TTF"
+local FONTS = { GameFontNormal = 13, GameFontHighlight = 13, GameFontNormalSmall = 11, GameFontHighlightSmall = 11, GameFontDisableSmall = 11, GameFontNormalLarge = 17, GameFontHighlightLarge = 17,
   ChatFontNormal = 14, ChatFontSmall = 12, NumberFontNormalSmall = 12 }
 
 Size.fonts = type(Size.fonts) == "table" and Size.fonts or {}
@@ -63,7 +66,13 @@ for name, high in pairs(FONTS) do
     local font = CreateFont("Moo" .. name)
 
     font:SetFontObject(base)
-    font:SetFont(file, high, flags or "")
+    font:SetFont(LETTERS, high, flags or "")
+
+    -- a game without it keeps its own
+    if not font:GetFont() then
+      font:SetFont(file, high - 1, flags or "")
+    end
+
     font:SetTextColor(base:GetTextColor())
     font:SetShadowColor(base:GetShadowColor())
     font:SetShadowOffset(base:GetShadowOffset())
@@ -159,7 +168,7 @@ function Size.Frame(kind, name, parent, ...)
     Size.Lift(frame)
   end
 
-  return frame
+  return _G.MooSkin and MooSkin.Dress(frame, (...)) or frame
 end
 
 function Size.Under(frame, parent)
@@ -375,7 +384,12 @@ local function Dots(parent)
     for place = 0, 2 - line do
       local dot = grip:CreateTexture(nil, "ARTWORK")
 
-      dot:SetTexture(0.98, 0.72, 0.36, 0.85)
+      if MooSkin then
+        MooSkin.Fill(dot, "faint")
+      else
+        dot:SetTexture(0.55, 0.55, 0.6, 0.85)
+      end
+
       dot:SetWidth(DOT)
       dot:SetHeight(DOT)
       dot:SetPoint("BOTTOMRIGHT", -1 - place * 2 * DOT, 1 + line * 2 * DOT)

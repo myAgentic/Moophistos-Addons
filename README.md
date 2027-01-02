@@ -9,7 +9,7 @@ Free, open source addons and an addon launcher for **Project Ebonhold** (World o
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, boss timers, a profession walkthrough, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Has the four addons below as modules | 1.8 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
+| **[Bull Necessities by Moophisto](#bull-necessities-by-moophisto)** | The all-in-one addon: a guide for new players, call board routes, leveling 1 to 80 with the 400% bonus, builds, skill tree, Demonic Portals, farming, whispers, a look of its own for your screen, own windows for Echoes, vendors, banks, friends, looks, mounts and affixes, a damage meter, boss timers, a profession walkthrough, raid lockouts, and a timer for the dungeon lockout with the Cowsino to kill the time. Only what you need is on your screen. Has the first three addons below as modules | 2.0 Beta | **[BullNecessities.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/BullNecessities.zip)** |
 
 ### 📦 Standalones
 
@@ -17,10 +17,10 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 | Name | What it does | Version | Download |
 |---|---|---|---|
-| **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.0.11 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
-| **[Frostveil Finder](#frostveil-finder)** | Finds Frostveil Gifts and Presents with an arrow, map icons and an AI predictive Gift locator, shared live between players. Also has timers and groups for the world bosses | 2.3.11 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
-| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 1.7 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
-| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, promotes or demotes many members at once, and finds those who don't come any more | 1.2.14 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
+| **[Dungeon Lockout Countdown](#dungeon-lockout-countdown)** | **New!** A timer for the ten dungeons an hour that your account has at level 80: it counts them, and it says when the next one lets you in. It also has the raid lockouts of all your characters, and until then there's the Cowsino For Moogenerates | 1.1 Beta | **[DungeonLockoutCountdown.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/DungeonLockoutCountdown.zip)** |
+| **[Moophisto's Tradesman Panel](#moophistos-tradesman-panel)** | Buying, selling, Echo tomes, professions, a player market, mail and gold in one simple window, plus the DP market: things from Ebonhold's shop for gold, and Donation Points for sale | 2.0 | **[MoophistosTradesmanPanel.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MoophistosTradesmanPanel.zip)** |
+| **[MooRanks](#mooranks)** | Puts a new guild rank anywhere in the list, removes ranks, promotes or demotes many members at once, and finds those who don't come any more | 1.3 | **[MooRanks.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/MooRanks.zip)** |
+| **[Frostveil Finder](#frostveil-finder)** | Retired, because the Frostveil event is over. It found Gifts and Presents, and had timers and groups for the world bosses. It gets no new versions and isn't in the suite any more | 2.3.11 | **[FrostveilFinder.zip](https://github.com/myAgentic/Moophistos-Addons/releases/latest/download/FrostveilFinder.zip)** |
 
 ### 🔥 The launcher
 
@@ -34,7 +34,7 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 Use the download links in these tables, not the green Code button. That one gives you the whole project.
 
-**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder of the addon, or all five folders of the suite, into `Interface\AddOns`, so that you end up with `Interface\AddOns\FrostveilFinder\FrostveilFinder.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
+**Install an addon:** EbonForge can do it for you. By hand: close WoW, unzip, and put the folder of the addon, or all four folders of the suite, into `Interface\AddOns`, so that you end up with `Interface\AddOns\MooRanks\MooRanks.toc`, for example. Start the game. To update, do the same and overwrite. Your settings stay.
 
 ---
 
@@ -48,6 +48,22 @@ Use the download links in these tables, not the green Code button. That one give
 One small bar with a head for each module, and Moophisto on your screen, who turns toward the place where you have to go and says what comes next. Every module opens in a window of its own, and "All modules" shows everything in one, under five headings or as one list. The small tab under each window makes its lists longer, and the corner makes everything bigger. After you log in he offers a short tour, and every module has a walkthrough. Type `/bull`. American made for English players, with nothing lost in translation. If you'd rather read it in French, German or Spanish, pick your language on the first card.
 
 ![The small bar, Moophisto who points to the next place, and Moo's Routes with the contracts of The Storm Peaks and their tallies](docs/bull-routes.png)
+
+### ✨ New in 2.0: the light one
+
+Everything is still in it, but only what you need is on your screen.
+
+- **What do you want to do?** Level up, dungeons and raids, call board routes, portals, farm and gather, professions and gold, collect, or just play. One click, and only the modules for that are there. The others rest until you open them, and "Everything" brings all of it back. `/bull do`
+- **A new look:** calmer, sharper, with more room, in all of Moophisto's addons. `/bull light` makes the windows light, and "Text size" the words bigger.
+- **Moo's Map:** a world map with waystones, contracts, quests, portals, dungeon doors, rares, herbs and ore and your own pins, and one search for all of it. Bookmarks go into folders, and World Tour is one from the start, with a teleport to every raid that's open. The game's own map stays as it is. `/bull atlas`
+- **The same on all characters:** what you set up once counts for every one of them, and `/bull characters` lets one have its own.
+- **What it costs:** how much memory and work each module takes, with a switch next to it. `/bull cost`
+- **Bars of your own in MooUI:** 1 to 24 slots, anywhere on your screen. `/bull bar 8`
+
+![What do you want to do? Nine cards, like Level up, Dungeons and raids, Farm and gather or Just play, and a click on one brings only the modules for it](docs/bull-activities.png)
+
+> [!NOTE]
+> Most of the pictures further down still show the look before 2.0.
 
 ### 🎓 New to Ebonhold?
 
@@ -205,11 +221,11 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 - **Macro Maker:** macros without typing. Drag your skills in, say whether they go all at once, one after the other, or the first that fits, and give each one an "if": a key that you hold, fight or no fight, enemy or friend, joined with "and" and "or". It says in plain words what your macro does and what's wrong with it, and one click puts it on your bar. `/bull maker`
 - **One key for milling, and one for prospecting:** tick the herbs or ores that may go, with one button for all or none, and each press takes the next five. `/bull mill`, `/bull prospect`, or the buttons at the top of the herbs and ore.
 - **Share a macro:** the others see a link, read the whole text first, and add it with one click. What runs code is marked in red.
-- **One talk with a player on all of their characters:** messages find the character that's online, on both sides. With players who have this addon, too, it goes by itself as soon as both of you have said "Yes, always" once. Nobody hears the names of your characters without your yes.
+- **One talk with a player on all of their characters:** once you and another player with this addon have written to each other, the talk goes on with all characters of both of you, and a message finds the one that's online. So you both see the names of each other's characters on this realm. Somebody who only writes to you doesn't, until you write back. `/bull alts off`, or a tick in the settings, switches it off.
 - **See who has this addon, too:** a tiny green bull in front of what they write in every chat, a small Moophisto at the end of the line when you whisper somebody, and a line in every player's tooltip that says whether, and which version. A golden seal shows that it's really Moophisto who writes to you.
 - **Link a window:** Shift-click its top, and whoever has this addon is right there with a click, and sees how to get there the next time.
 - **Every window as big as you like:** pull at its lower right corner, and everything in it gets bigger. Pull at the tab under it, and its lists show more lines, while the words stay as big as they are. The settings have one size for all of them, too.
-- **The small bars in three looks:** Moophisto's pictures, simple icons, or just words. A right-click on the bull at the end of one switches between them.
+- **The small bars in three looks:** words, Moophisto's pictures or simple icons, in the settings under Look. Right-click a tab to make it a favorite, or make the whole bar a drop-down list.
 - **A bar with your professions,** and with Disenchant, Prospecting and Milling. It's off until you want it: `/bull tradebar`.
 - **What you can spend, always in sight:** a small bar with your ashes, shards, orbs and essence, and your Torment if you like. Drag it anywhere, and click a number to spend it. With a tick it takes the place of Ebonhold's own Torment window.
 - **Builds of everybody:** whoever plays with this addon shares what they play, and sees what all the others play. Moo Chat has a tab for them, with a search by name, class, Echo or affix. "Link in chat" puts a short link like `[Build: Milkshake, Fire Mage #K7F3QM]` into any chat.
@@ -217,7 +233,7 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 - **ElvUI?** Everything here works next to it. A page of its own switches it on and off, has eight texts for its bars, like your Torment, your Soul Ashes and the dungeon lockout, and puts the Torment of other players onto its frames. ElvUI itself isn't in here, EbonForge installs it.
 - **"Are you sure?"** Every question like that has a tick "Never ask this again", and the settings have a button that brings all of them back.
 - **When something breaks,** a small note says so, never during a fight. A click on it makes a text for Discord with the error, your versions, and which other addons are on. It has no chat and no names of players in it.
-- **Modules:** [Dungeon Lockout Countdown](#dungeon-lockout-countdown), [Frostveil Finder](#frostveil-finder), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
+- **Modules:** [Dungeon Lockout Countdown](#dungeon-lockout-countdown), [Moophisto's Tradesman Panel](#moophistos-tradesman-panel) with the professions, and [MooRanks](#mooranks). They're the same as the standalones. If you have one of those already, the suite's folder takes its place, and your settings stay.
 
 ![Moo's Meter: the fights on the left, who did how much damage, what came from skills and what from Echoes, the bars on the screen, and the result of a DPS test](docs/bull-meter.png)
 
@@ -247,7 +263,7 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 - You don't want Moophisto on your screen? The settings have a simple arrow, with horns or plain.
 - It needs Ebonhold's own addon, which comes with the game. Your other addons can stay. If one of them wants to take Echoes or buy the skill tree, too, it asks which one stays.
 - Places of creatures, herbs and ore, and drop chances are from the original game's database. Ebonhold has changed some, so they can be wrong.
-- When there's a new version, nothing pops up and the chat stays quiet. There's only a small golden "!" at the edge of your minimap, and a right-click puts it away until the next one.
+- When there's a new version, a toast like the game's own for achievements says so, once for each version, and the chat stays quiet. Click it for the link.
 - Now and then Moophisto has a message for everybody who plays with it. Then a small note comes up, never during a fight, and it goes away by itself. Only he can send one, and the settings have a tick for it.
 - Players share builds, call boards, and the herbs and ore that they gather or see through a hidden chat channel called `MooHerd2`, and until February 1, 2027 also through the older `MooHerd`: the name of your character, class, level, Echoes, talents, glyphs, affixes, gear, stats, Torment, prestige, skill tree, and what it presses in fights. Everybody who uses the addon shares that, there's no switch for it. At level 80 a short result of one of your fights goes along, at most every five minutes, with your build, the target and your damage, so that Moophisto can work out better builds. His addon writes it down without your name, and the tick "Share short results" in the fight log switches it off. What the Tradesman Panel has sold for you at the auction house in the last two days goes along, without who bought it, and a tick in its settings switches that off. A layout of MooUI is only shared when you click that. Players are counted through `MooHerd2`, and the messages come through that one, too. The Cowsino uses `MooCowsino` while its window is open. If you remove the addon, type `/leave BullHerd`, `/leave MooHerd`, `/leave MooHerd2` and `/leave TheHerd` once.
 - `/bull help` lists all commands, and the README in the folder explains every page.
@@ -258,6 +274,10 @@ It also comes alone, and [its own part of this page](#dungeon-lockout-countdown)
 Alandessa, a contributor: the ideas for goals in the skill tree, and for cooldowns, prospecting, prisms and transmuting in the Tradesman Panel come from the addons CherryPicker, TransmuteHelper and IcyPrismHelper
 
 Redox: the guide for farming after level 80
+
+Stella: helped to test the MooNet system
+
+lazra: the idea for settings that count for all characters
 
 Toxiso: inspiration for the professions
 
@@ -314,6 +334,9 @@ At level 80, ten dungeons an hour are all that your account can do on Ebonhold. 
 ## Frostveil Finder
 
 ![Frostveil Finder 2.2: finds your Frostveil Gifts and Presents](docs/frostveil-finder-2.png)
+
+> [!NOTE]
+> **Retired:** the event is over, so Frostveil Finder gets no new versions, and it isn't a part of Bull Necessities by Moophisto any more. The last one keeps working by itself.
 
 For the Frostveil event on Project Ebonhold, December 24 to January 2: an arrow, icons on the map and the minimap for Gifts and Presents, and everything about the six world bosses. It works on its own, no other addon is needed.
 
@@ -475,6 +498,7 @@ Donation Points for gold, and things from Ebonhold's shop for gold.
 - **"Vendor it under" 1, 5, 10, 25 or 50 gold:** what sells for less than that at the auction house goes to the next vendor by itself. Protected things stay. It's off until you click it.
 - **My auctions:** what's up, what has sold, and whether you're still the cheapest. Cancel one, all that are the same, or everything that you have up of an item, with one click.
 - **Auto-sell list:** what you never want to keep is sold as soon as you've picked it up, also during a fight, or at the next vendor. What's for disenchanting waits for one click. The loot of the Violet Hold is ready for a tick, and anything else can go on it. What has a V affix or is better than what you wear stays.
+- **Clear out:** when you loot something that no vendor pays for, a small window offers to delete it, and with more than 10 full stacks of one thing it offers to sell the rest. It's on from the start, nothing goes without your click, and its settings switch it off. `/mtp excess`
 - **Moo Delete:** things that you never want, like Dream Shards and Infinite Dust, get deleted as soon as they're in your bags. It only touches what you've put on that list.
 - **Offers that stay:** what players want and sell on the player market, the services list and the DP market stays for three days after they've logged off. Leave them a message, and it goes out by itself as soon as they're back.
 - **Buy:** the auction house sorted the way people look for things, like all one-handed weapons together. "Scan all" takes some seconds. Fold the panel up, and a small bar goes on scanning and posting while you fight and quest.
@@ -608,7 +632,7 @@ It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those ar
 
 - **Get addons:** 74 addons, each one straight from its author's GitHub page. Many are older than the Fresh server, and a note at each of those says so and whether it should still work. For anything else, paste the link of its GitHub page.
 - **Only on Discord:** 72 more have no GitHub page, only a file in their post. A button opens the post, and you drop the zip on the window. It goes through the same checks as all the others.
-- **Suites and standalones:** Bull Necessities by Moophisto brings Frostveil Finder, Moophisto's Tradesman Panel and MooRanks as modules. Install it, and the standalones that you have go by themselves, with your settings kept.
+- **Suites and standalones:** Bull Necessities by Moophisto brings Dungeon Lockout Countdown, Moophisto's Tradesman Panel and MooRanks as modules. Install it, and the standalones that you have go by themselves, with your settings kept.
 - **See what others use:** downloads, comments and reactions of each addon, and sorting by them. For Moophisto's addons also how many players are online. The comments and reactions are counted by hand, so they're from the day that the page names.
 - **👍 👎 🐞 Feedback:** a thumb or a short bug form becomes a ready message that tags whoever made the addon's post. EbonForge copies it and opens the post, and you paste it there. EbonForge itself never writes on Discord.
 - **Updates by itself:** at the start, every hour while it's open, and when you press Play. You can switch it off for all addons or for a single one.

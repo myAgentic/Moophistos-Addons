@@ -41,7 +41,7 @@ local calm = 0                          -- since login or a loading screen: thin
 
 -- can it be taken by this character, and may it?
 local function Open(one)
-  return BN.State(one) == BN.FREE and (one.cost or 0) == 0 and not BN.me.off[one.questId] and not BN.Queued(one.questId) and not BN.Refused(one.questId)
+  return BN.State(one) == BN.FREE and (one.cost or 0) == 0 and not BN.lists.off[one.questId] and not BN.Queued(one.questId) and not BN.Refused(one.questId)
     and (BN.Under(BN.me, "noOnce")["raid" .. one.questId] or 0) <= time() and min(TOP, max(one.minLevel or 0, one.level or 0)) <= UnitLevel("player")
 end
 
@@ -403,7 +403,7 @@ local function Ask()
 
   asking = key
   BN.UI.Ask({ "oncetorment", "Torment contracts: once per account", offer = true }, format("%s on %s:\n\n%s%s\n\nEach of them can be done once for your whole account, with one character only. Take %s with this one?", place
-    and format("The call board has %s for %s", BN.Plural(#list, "contract"), place.name) or format("The call board has %s that you can do", BN.Plural(#list, "contract")), BN.TormentName(
+    and format("The call board has %s for %s", BN.Plural(#list, "contract"), place.name) or format("The call board has %s that you can do", BN.Plural(#list, "contract")), BN.TormentWord(
     torment), table.concat(names, "\n"), #list > #names and format("\nand %d more", #list - #names) or "", free == 1 and "it" or free < #list and format("%d of them (your quest log has "
     .. "no room for more)", free) or "them"), format("Take %s", free == 1 and "it" or free .. " of them"), function()
       asking = nil

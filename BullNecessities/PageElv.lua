@@ -7,8 +7,8 @@ local UI, Elv = BN.UI, BN.Elvui
 
 local WIDE = BN.WIDE
 local LEFT = 236                        -- how wide the box at the left is
-local FROM = LEFT + 14
-local LINE = 27
+local FROM = LEFT + 16
+local LINE = 28
 local ADDRESS = "https://github.com/RosemyneH/ElvUI_Ebonhold"
 
 -- one click for whoever doesn't want to think about it
@@ -23,11 +23,12 @@ end
 local function Build(frame)
   local box = UI.Box(frame, 0, 0, LEFT, BN.HIGH)
 
-  UI.Moo(box, 21, 12, -12, 56)
-  part.title = UI.Line(box, "GameFontNormalLarge", 78, -18, LEFT - 88)
-  part.state = UI.Line(box, "GameFontHighlight", 78, -42, LEFT - 88)
-  part.about = UI.Label(box, "GameFontHighlightSmall", 12, -82, LEFT - 24)
-  part.switch = UI.Button(box, "", 12, -BN.HIGH + 70, LEFT - 24, function()
+  UI.Moo(box, 21, 12, -12, 48)
+  part.title = UI.Line(box, "GameFontNormalLarge", 72, -16, LEFT - 84)
+  part.state = UI.Line(box, "GameFontHighlight", 72, -38, LEFT - 84)
+  part.about = MooSkin.Ink(UI.Label(box, "GameFontHighlightSmall", 12, -76, LEFT - 24), "soft")
+  part.about.airy = true
+  part.switch = UI.Button(box, "", 12, -BN.HIGH + 40, LEFT - 24, function()
     local state = Elv.State()
 
     if state == "none" then
@@ -35,15 +36,15 @@ local function Build(frame)
     else
       Ask(state == "off")
     end
-  end, "main", 26)
-  part.settings = UI.Button(box, "ElvUI's own settings", 12, -BN.HIGH + 38, LEFT - 24, Elv.Settings, "plain", 24)
+  end, "main", 28)
+  part.settings = UI.Button(box, "ElvUI's own settings", 12, -BN.HIGH + 76, LEFT - 24, Elv.Settings, "plain", 28)
 
-  part.adds = UI.Line(frame, "GameFontNormalLarge", FROM, -4, WIDE - FROM)
+  part.adds = UI.Line(frame, "GameFontNormalLarge", FROM, 0, WIDE - FROM)
   part.adds:SetText("What Bull Necessities adds to it")
-  part.frames = UI.Tick(frame, "Torment and prestige of players on its frames", FROM, -30, WIDE - FROM, function(on) BN.opt.elvframes = on end)
+  part.frames = UI.Tick(frame, "Torment and prestige of players on its frames", FROM, -28, WIDE - FROM, function(on) BN.opt.elvframes = on end)
   UI.Tip(part.frames, "Torment and prestige of players on its frames", "On the frames of your target, your focus and your group. It's known of everybody who has said something in a chat since you're here, and of everybody with this addon.")
-  UI.Line(frame, "GameFontNormal", FROM, -62, 200):SetText("Texts for its bars")
-  part.good = UI.Button(frame, "Put the best three there", WIDE - 172, -57, 172, function()
+  UI.Line(frame, "GameFontNormal", FROM, -68, 200):SetText("Texts for its bars")
+  part.good = UI.Button(frame, "Put the best three there", WIDE - 172, -64, 172, function()
     for _, one in ipairs(GOOD) do
       Elv.Put(one[1], one[2])
     end
@@ -54,21 +55,21 @@ local function Build(frame)
   for index, text in ipairs(Elv.TEXTS) do
     local row = CreateFrame("Frame", nil, frame)
 
-    row:SetPoint("TOPLEFT", FROM, -84 - (index - 1) * LINE)
+    row:SetPoint("TOPLEFT", FROM, -92 - (index - 1) * LINE)
     row:SetWidth(WIDE - FROM)
-    row:SetHeight(LINE - 3)
-    UI.Fill(row, 0.1, 0.078, 0.13, index % 2 == 1 and 0.75 or 0.45)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 8, -6, 146)
+    row:SetHeight(LINE)
+    UI.Under(row)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 8, -8, 146)
     row.name:SetText(text[2])
-    row.says = UI.Line(row, "GameFontHighlightSmall", 156, -6, 106)
-    row.says:SetTextColor(1, 0.83, 0.45)
-    row.place = UI.Drop(row, WIDE - FROM - 134, -2, 132, Elv.PLACES, function() return Elv.Place(text[1]) end, function(place) Elv.Put(text[1], place) end, 20)
+    row.says = UI.Line(row, "GameFontHighlightSmall", 158, -8, 104)
+    row.place = UI.Drop(row, WIDE - FROM - 134, -4, 134, Elv.PLACES, function() return Elv.Place(text[1]) end, function(place) Elv.Put(text[1], place) end, 20)
     part.rows[index] = row
   end
 
-  part.place = part.rows[1].place
-  part.foot = UI.Label(frame, "GameFontHighlightSmall", FROM, -84 - #Elv.TEXTS * LINE - 8, WIDE - FROM)
-  part.foot:SetTextColor(0.72, 0.67, 0.74)
+  -- the whole line, because its list is only there with ElvUI
+  part.place = part.rows[1]
+  part.foot = UI.Label(frame, "GameFontHighlightSmall", FROM, -92 - #Elv.TEXTS * LINE - 8, WIDE - FROM)
+  MooSkin.Ink(part.foot, "soft")
 end
 
 local SAYS = {
@@ -82,17 +83,22 @@ local function Refresh()
 
   part.title:SetText("ElvUI")
   part.state:SetText(state == "on" and (version and BN.Speak("%s is on", version) or "It's on") or state == "off" and "It's switched off" or "It isn't installed")
-  part.state:SetTextColor(state == "on" and 0.56 or 0.98, state == "on" and 0.88 or 0.62, state == "on" and 0.6 or 0.36)
+  MooSkin.Ink(part.state, state == "on" and "good" or state == "off" and "warn" or "soft")
   part.about:SetText(SAYS[state])
   part.switch:Words(state == "on" and "Switch it off" or state == "off" and "Switch it on" or "How to get it")
+  -- gold is for the next step, and that's never to switch it off
+  part.switch:Look(state == "on" and "quiet" or "main")
   UI.Show(part.settings, state == "on")
   part.frames:Set(BN.opt.elvframes)
   part.good:Usable(state == "on")
 
   for index, row in ipairs(part.rows) do
-    row.says:SetText(Elv.Says(Elv.TEXTS[index]))
+    local says = Elv.Says(Elv.TEXTS[index])
+
+    row.says:SetText(says == "..." and "not known yet" or says)
+    MooSkin.Ink(row.says, says == "..." and "faint" or "ink")
     row.place:Refresh()
-    row.place:Usable(state == "on")
+    UI.Show(row.place, state == "on")
   end
 
   part.foot:SetText(state == "on" and "In ElvUI's settings they're in the lists for its texts, too: their names begin with BN." or "They work as soon as ElvUI is on.")

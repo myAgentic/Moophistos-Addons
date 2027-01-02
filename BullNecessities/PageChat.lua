@@ -4,11 +4,11 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Chat = BN.UI, BN.Chat
+local UI, Chat, Skin = BN.UI, BN.Chat, MooSkin
 local abs, floor, max, min = math.abs, math.floor, math.max, math.min
 local date, find, format, gsub, lower, match, sub, upper = date, string.find, string.format, string.gsub, string.lower, string.match, string.sub, string.upper
 
-local SIDE, ROW, LOWROW = 142, 30, 17     -- how wide the list of names is at first in the big window, how high one of its lines, and one that only has the name
+local SIDE, ROW, LOWROW = 142, 34, 20     -- how wide the list of names is at first in the big window, how high one of its lines, and one that only has the name
 local NARROW = 58                       -- and how wide in the small window, like in Moophisto's own (his picture, December 31, 2026: "this is moochat perfect ratios, make this default")
 local GAP, STRIP = 7, 13                -- the line between the names and the talk that one can pull at, and what's left of the names when they're folded away
 local LEASTNAMES, LEASTTALK = 54, 150   -- neither of them gets narrower than that
@@ -33,7 +33,7 @@ local window, waits                     -- the small window, and who has written
 local later = {}                        -- key -> how many lines of the past are shown
 local drafts = {}                       -- key -> what you've begun to write there
 local touched = 0                       -- when you've last done something in the talk that's open, or something was said there
-local PEEKS, MANY, PEEK = 3, 6, 13      -- so many of the last lines of Main stand above a talk, in a high window more, and how high each of them is
+local PEEKS, MANY, PEEK = 3, 6, 14      -- so many of the last lines of Main stand above a talk, in a high window more, and how high each of them is
 local LOFTY = 380                       -- from this height on a window is a high one
 local LIT = 10                          -- seconds in which something new gets brighter and darker. After that it only stays bright.
 local closedAt = -9999                  -- when you've closed the small window
@@ -41,10 +41,13 @@ local QUIET = 600                       -- seconds after that in which the next 
 -- two of the game's colors for classes can't be read on this ground
 local BRIGHT = { SHAMAN = "|cff4da3ff", DEATHKNIGHT = "|cffff5a6e" }
 
+-- somebody whose class nobody knows yet: a color that no class has, and not gold, which is for what comes next
+local UNKNOWN = "|cffa9c1e0"
+
 local function Hex(class)
   local color = RAID_CLASS_COLORS[class or ""]
 
-  return BRIGHT[class or ""] or color and format("|cff%02x%02x%02x", floor(color.r * 255 + 0.5), floor(color.g * 255 + 0.5), floor(color.b * 255 + 0.5)) or "|cffffd9a0"
+  return BRIGHT[class or ""] or color and format("|cff%02x%02x%02x", floor(color.r * 255 + 0.5), floor(color.g * 255 + 0.5), floor(color.b * 255 + 0.5)) or UNKNOWN
 end
 
 -- "3:05 pm", or "15:05" for those who have the game's clock like that
@@ -204,7 +207,7 @@ local function Fill(view)
 
     if day ~= last then
       last, view.clock = day, nil
-      talk:AddMessage("|cffd9b877" .. day .. "|r")
+      talk:AddMessage(UI.GREY .. day .. "|r")
     end
 
     Put(talk, current, line, view.clock)
@@ -331,11 +334,7 @@ local function OnLink(talk, link, text, button)
   elseif match(link, "^bnperson:") then
     local word, name = match(link, "^bnperson:(%a+):(.+)$")
 
-    if word == "always" or word == "never" then
-      BN.People.Choose(word == "always")
-    else
-      BN.People.Answer(name, word == "yes")
-    end
+    BN.People.Answer(name, word == "yes")
   elseif match(link, "^bnseal:") or match(link, "^bnherd:") or match(link, "^bnrank:") then
     return                              -- those only have a tooltip
   elseif BN.Emojis.Sign(link) then
@@ -498,7 +497,7 @@ local person
 
 local function Characters()
   person = UI.Popup("BullNecessitiesPerson", WIDE, 200)
-  person.title = UI.Line(person, "GameFontNormal", 18, -16, WIDE - 36)
+  person.title = UI.Line(person, "GameFontNormal", 18, -16, WIDE - 58)
   person.what = UI.Line(person, "GameFontHighlightSmall", 18, -40, WIDE - 36)
   person.what:SetText("What you call this person. Only you see it.")
 
@@ -517,7 +516,10 @@ local function Characters()
       Save()
     end, "quiet", EACH)
 
-    UI.Tip(row, function() return row.name end, "Click: call this person by the name of this character.")
+    UI.Tip(row, function() return row.name end, function()
+      return (row.sure and "" or BN.Tongue("This one is only on the other addon's list and hasn't been online since. Nothing that you write goes there before it has shown that it belongs to this player.") .. "\n\n")
+        .. BN.Tongue("Click: call this person by the name of this character.")
+    end)
     person.rows[index] = row
   end
 
@@ -531,7 +533,8 @@ local function Characters()
     person:Hide()
     BN.People.Part(person.key)
   end, "danger", 24)
-  person.close = UI.Button(person, "Close", 220, 0, 92, function() person:Hide() end, "quiet", 24)
+  person.close = UI.Button(person, "x", WIDE - 34, -10, 22, function() person:Hide() end, "quiet", 22)
+  UI.Tip(person.close, "Close")
 
   function person:Refresh()
     local list = BN.People.All(self.key)
@@ -547,8 +550,8 @@ local function Characters()
       UI.Show(row, one)
 
       if one then
-        row.name = one.name
-        row:Words(Hex(one.class) .. one.name .. "|r" .. (one.on and " " .. UI.GREEN .. BN.Tongue("online") .. "|r" or ""))
+        row.name, row.sure = one.name, one.sure
+        row:Words((one.sure and Hex(one.class) or "|cff8c8690") .. one.name .. "|r" .. (one.on and " " .. UI.GREEN .. BN.Tongue("online") .. "|r" or ""))
       end
     end
 
@@ -558,7 +561,7 @@ local function Characters()
     self.note:SetPoint("TOPLEFT", 18, y)
     y = y - floor(self.note:GetHeight() + 0.5) - 10
 
-    for index, button in ipairs({ self.add, self.part, self.close }) do
+    for index, button in ipairs({ self.add, self.part }) do
       button:ClearAllPoints()
       button:SetPoint("TOPLEFT", 18 + (index - 1) * 101, y)
     end
@@ -795,7 +798,7 @@ end
 
 -- the last tab isn't a chat: it opens the list with everybody's builds
 local BUILDS = "#builds"
-local GLOW = 0.32                       -- how bright something new is when it doesn't get brighter and darker any more
+local GLOW = 0.24                       -- how bright something new is when it doesn't get brighter and darker any more
 
 -- does it light up, and does it move? at: when the last line came
 -- always: it goes on until you've read it, because somebody may wait for help there
@@ -805,12 +808,48 @@ local function Lights(count, at, always)
   return on, on and (always or time() - (at or 0) < LIT)
 end
 
+-- a shape with round ends that fills its frame
+local function Pill(frame, layer, high, tone, alpha)
+  local piece = UI.Soft(frame, layer)
+
+  if rawget(piece, "Bend") then
+    piece:Bend(high)
+  end
+
+  return Skin.Fill(piece, tone, alpha)
+end
+
+local ONE, WIDER = 14, 19               -- how wide that is with one digit, and with two
+
+-- how many are new: a small golden pill with a dark number, like the one on the doors. number:Count(12) shows it, and number:Count(0) hides it.
+local function Number(parent)
+  local number = CreateFrame("Frame", nil, parent)
+
+  number:SetWidth(ONE)
+  number:SetHeight(13)
+  number.back = Pill(number, nil, 13, "gold")
+  number.words = UI.Line(number, "GameFontHighlightSmall", 0, 0, 20, "CENTER")
+  number.words:ClearAllPoints()
+  number.words:SetPoint("CENTER", 0.5, 0)
+
+  function number:Count(count)
+    UI.Show(self, count > 0)
+    self:SetWidth(count > 9 and WIDER or ONE)
+    self.words:SetText(count > 99 and "99" or count > 0 and count or "")
+  end
+
+  return number
+end
+
 -- The tabs, as many lines of them as they need. Returns how high all of them are.
 local function Tabs(view, list)
   local sign = tostring(view.wide)
 
   for _, one in ipairs(list) do
-    sign = sign .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. ";"
+    -- how many are new stands inside of the tab, right of the word, so the tab is wider for as long as it's there
+    one.new = one.key ~= current and one.unread or 0
+    one.more = one.new > 9 and WIDER or one.new > 0 and ONE or 0
+    sign = sign .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. one.more .. ";"
   end
 
   if view.sign ~= sign then
@@ -830,25 +869,17 @@ local function Tabs(view, list)
           end
         end, "tab", TAB)
         tab.under = tab:CreateTexture(nil, "OVERLAY")
-        tab.under:SetTexture(0.93, 0.68, 0.24, 1)
-        tab.under:SetPoint("BOTTOMLEFT")
-        tab.under:SetPoint("BOTTOMRIGHT")
+        Skin.Fill(tab.under, "gold")
+        tab.under:SetPoint("BOTTOMLEFT", 8, 0)
+        tab.under:SetPoint("BOTTOMRIGHT", -8, 0)
         tab.under:SetWidth(1)
         tab.under:SetHeight(2)
-        -- something new: the whole tab lights up, and a small sign says how much
-        tab.glow = tab:CreateTexture(nil, "ARTWORK")
-        tab.glow:SetTexture(1, 0.52, 0.16, 1)
-        tab.glow:SetPoint("TOPLEFT", 1, -1)
-        tab.glow:SetPoint("BOTTOMRIGHT", -1, 1)
+        -- something new: a small sign says how much, and the tab of The Herd lights up, too
+        tab.glow = Pill(tab, "BORDER", TAB, "gold")
         tab.glow:SetAlpha(GLOW)
-        tab.sign = CreateFrame("Frame", nil, tab)
-        tab.sign:SetHeight(11)
-        tab.sign:SetPoint("TOPRIGHT", 3, 4)
+        tab.sign = Number(tab)
+        tab.sign:SetPoint("RIGHT", -5, 0)
         tab.sign:SetFrameLevel(tab:GetFrameLevel() + 2)
-        UI.Fill(tab.sign, 0.92, 0.4, 0.12, 1)
-        tab.sign.words = UI.Line(tab.sign, "GameFontHighlightSmall", 0, 0, 20, "CENTER")
-        tab.sign.words:ClearAllPoints()
-        tab.sign.words:SetPoint("CENTER", 0.5, 0)
         view.tabs[index] = tab
         UI.Tip(tab, function() return tab.key == BUILDS and "Builds" or Chat.Title(tab.key) end, function()
           return tab.key == BUILDS and "What everybody plays who has this addon: search it, sort it, and look at each of them." or Chat.About(tab.key)
@@ -881,13 +912,15 @@ local function Tabs(view, list)
       local x, lines = left, 1
 
       for index = 1, #list do
-        local wide = floor(widths[index] + air)
+        local more = list[index].more
+        local wide = floor(widths[index] + air) + more
 
         if x + wide > view.wide - right and x > left then
           x, lines, left, right = 0, lines + 1, 0, 0
         end
 
         view.tabs[index]:Wide(wide, TAB)
+        view.tabs[index].label:SetWidth(wide - more - 8)
         view.tabs[index]:ClearAllPoints()
         view.tabs[index]:SetPoint("TOPLEFT", x, (1 - lines) * (TAB + 2))
         x = x + wide + 2
@@ -921,21 +954,16 @@ local function Tabs(view, list)
       tab:Look(one.key == current and "tabon" or one.key == "#herd" and "tabherd" or "tab")
       UI.Show(tab.under, one.key == current)
 
-      local new = one.key ~= current and one.unread or 0
+      local new = one.new
       local herd = one.key == "#herd"
-      local on, moves = Lights(new, one.at, herd)
-
-      -- the same button can have been another tab before
-      if tab.beat ~= herd then
-        tab.beat = herd
-        UI.Pulse(tab.glow, false, nil, nil, GLOW)
-      end
+      -- only The Herd has a golden ground. For all others the number and the brighter word are enough.
+      local on, moves = Lights(herd and new or 0, one.at, true)
 
       UI.Show(tab.glow, on)
-      UI.Pulse(tab.glow, moves, herd and 0 or 0.12, herd and 0.85 or 0.62, GLOW)
-      UI.Show(tab.sign, new > 0)
-      tab.sign:SetWidth(new > 9 and 18 or 12)
-      tab.sign.words:SetText(new > 99 and "99" or new > 0 and new or "")
+      UI.Pulse(tab.glow, moves, 0, 0.42, GLOW)
+      tab.sign:Count(new)
+      Skin.Ink(tab.sign.words, "ongold")
+      Skin.Ink(tab.label, (new > 0 or one.key == current) and "ink" or herd and "goldink" or "soft")
     end
   end
 
@@ -1080,6 +1108,7 @@ local function Refresh(view)
   UI.Show(view.box, target)
   UI.Show(view.send, target)
   UI.Show(view.own, target)
+  UI.Show(view.faces, target and BN.opt.emojis)
   UI.Show(view.peek, peeks)
   UI.Show(view.log, current == "#herd" and BN.HerdLog.On())
 
@@ -1297,6 +1326,12 @@ local function Count(view)
   view.after = parts > 0 and (narrow and 28 or COUNT) or 6
   Ends(view)
 
+  -- it's only gold with something to send
+  if view.send then
+    view.send:Look(text ~= "" and "main" or "plain")
+    Skin.Fill(view.send.art, text ~= "" and "ongold" or "ink")
+  end
+
   if many ~= view.many then
     local newest = view.talk:AtBottom()
 
@@ -1497,7 +1532,7 @@ local function Copying(view)
   view.copy:SetAlpha(0.5)
   view.copy:HookScript("OnEnter", function(self) self:SetAlpha(1) end)
   view.copy:HookScript("OnLeave", function(self) self:SetAlpha(0.5) end)
-  UI.Art(view.copy, "Sheets", 2, -2, 16, 16, "OVERLAY")
+  UI.Art(view.copy, "Sheets", 3, -3, 14, 14, "OVERLAY")
   -- what was said in The Herd before, only for Moophisto
   view.log = UI.Button(view.back, "Log", 0, 0, 36, function() BN.HerdLog.Toggle() end, "quiet", 20)
   view.log:ClearAllPoints()
@@ -1541,30 +1576,27 @@ local function Split(view, place)
   kept = type(kept) == "table" and kept or {}
   view.names, view.thin = BN.Clamp(tonumber(kept[1]) or view.bar and NARROW or SIDE, LEASTNAMES, 400), kept[2] and true or false
   view.split = split
-  split.back = UI.Fill(split, 0.2, 0.15, 0.25, 0.85)
-  split.glow = UI.Fill(split, 1, 0.52, 0.16, 1, "BORDER")
+  split.back = Skin.Fill(UI.Soft(split, nil, 5), "card")
+  split.glow = Skin.Fill(UI.Soft(split, "BORDER", 5), "gold")
   split.glow:SetAlpha(GLOW)
-  -- two short lines, so that one sees where to pull
   split.lines = {}
 
-  for index = 1, 2 do
-    split.lines[index] = split:CreateTexture(nil, "ARTWORK")
-    split.lines[index]:SetTexture(0.86, 0.58, 0.3, 0.7)
-    split.lines[index]:SetWidth(1)
-    split.lines[index]:SetHeight(24)
-    split.lines[index]:SetPoint("CENTER", index * 3 - 4, 0)
+  -- a short line, so that one sees where to pull. It's golden while the mouse is there.
+  for index, one in ipairs({ { "ARTWORK", "faint", 0.6 }, { "HIGHLIGHT", "gold" } }) do
+    local line = split:CreateTexture(nil, one[1])
+
+    line:SetWidth(2)
+    line:SetHeight(28)
+    line:SetPoint("CENTER")
+    split.lines[index] = Skin.Fill(line, one[2], one[3])
   end
 
-  split.arrow = UI.Flat(split, 48, 0, 0, STRIP, "OVERLAY")
+  split.arrow = Skin.Fill(UI.Art(split, "Chevron", 0, 0, 9, 9, "OVERLAY"), "soft")
   split.arrow:ClearAllPoints()
   split.arrow:SetPoint("CENTER")
-  split.arrow:SetVertexColor(1, 0.82, 0.5)
   split.count = UI.Line(split, "GameFontHighlightSmall", -3, -4, STRIP + 6, "CENTER")
 
-  local lit = split:CreateTexture(nil, "HIGHLIGHT")
-
-  lit:SetTexture(1, 0.8, 0.42, 0.3)
-  lit:SetAllPoints()
+  split.lit = Skin.Fill(UI.Soft(split, "HIGHLIGHT", 5), "veil")
 
   UI.Tip(split, function() return view.thin and "Bring the names back" or "More room for the chat" end, function()
     return (split.new or 0) > 0 and BN.Speak("%d new from players.", split.new) or view.thin and "Click, or pull it to the right." or
@@ -1637,7 +1669,7 @@ local function Split(view, place)
     self.new = count
     self.count:SetText(view.thin and count > 0 and (count > 99 and "99" or count) or "")
     UI.Show(self.glow, on)
-    UI.Pulse(self.glow, moves, 0.12, 0.62, GLOW)
+    UI.Pulse(self.glow, moves, 0.08, 0.4, GLOW)
   end
 end
 
@@ -1653,9 +1685,9 @@ function BN.ChatLetters(more)
     -- the ones that it has had at first
     view.letters = view.letters or { view.talk:GetFont() }
 
-    if view.letters[1] and (BN.opt.chatletters ~= 0 or view.lettered) then
+    if view.letters[1] and (BN.opt.chatletters ~= 0 or BN.opt.textsize ~= 100 or view.lettered) then
       view.lettered = true
-      view.talk:SetFont(view.letters[1], view.letters[2] + BN.opt.chatletters, view.letters[3])
+      view.talk:SetFont(view.letters[1], math.floor(view.letters[2] * BN.opt.textsize / 100 + 0.5) + BN.opt.chatletters, view.letters[3])
     end
   end
 end
@@ -1685,61 +1717,68 @@ function BN.ChatView(frame, w, h, most, place, bar)
   side.box = nil                        -- the talk makes room for itself, see page.long
   view.side = side
   view.list = UI.List(side, 1, -1, SIDE - 2, floor(((most or h) - 26) / ROW), ROW, function(row)
-    row.name = UI.Line(row, "GameFontHighlight", 6, -3, SIDE - 34)
-    row.last = UI.Line(row, "GameFontHighlightSmall", 6, -17, SIDE - 16)
-    row.last:SetTextColor(0.62, 0.57, 0.65)
-    row.glow = UI.Fill(row, 1, 0.52, 0.16, 1, "BORDER")
+    row.name = UI.Line(row, "GameFontHighlight", 7, -4, SIDE - 34)
+    row.last = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", 7, -19, SIDE - 16), "soft")
+    -- something new: a quiet shape that gets brighter and darker for a moment, and how many. A narrow list has a golden line in front instead.
+    row.glow = UI.Row(row, "BORDER", ROW, "high")
     row.glow:SetAlpha(GLOW)
-    row.bar = UI.Fill(row, 1, 0.62, 0.2, 1, "ARTWORK")
-    row.bar:ClearAllPoints()
-    row.bar:SetPoint("TOPLEFT")
-    row.bar:SetPoint("BOTTOMLEFT")
-    row.bar:SetWidth(3)
-    row.spot = UI.Fill(row, 0.85, 0.42, 0.16, 1, "ARTWORK")
-    row.spot:ClearAllPoints()
-    row.spot:SetPoint("TOPRIGHT", -12, -4)
-    row.spot:SetWidth(18)
-    row.spot:SetHeight(13)
-    row.count = UI.Line(row, "GameFontHighlightSmall", SIDE - 33, -5, 20, "CENTER")
+    row.bar = Skin.Fill(row:CreateTexture(nil, "ARTWORK"), "gold")
+    row.bar:SetPoint("TOPLEFT", 2, -5)
+    row.bar:SetPoint("BOTTOMLEFT", 2, 5)
+    row.bar:SetWidth(2)
     -- it goes along when a scroll bar makes the row narrower
-    row.count:ClearAllPoints()
-    row.count:SetPoint("CENTER", row.spot, "CENTER")
+    row.spot = Number(row)
+    row.spot:SetPoint("TOPRIGHT", -8, -5)
+    row.count = row.spot.words
   end, function(row, one)
     local seal = not one.group and BN.Badge.Is(one.key) and BN.Badge.Mark() or ""
     local name = one.group and UI.GOLD .. (Chat.IsChannel(one.key) and one.title or BN.Tongue(one.title)) .. "|r" or Hex(one.class) .. one.title .. "|r"
     local bull = not one.group and BN.opt.meet and BN.Meet.Has(one.key) and " |T" .. BN.ART .. "Icon:12|t" or ""
-    local room, counted = view.shown - (one.unread > 0 and 40 or 14), one.unread > 0
+    local room, counted = view.shown - (one.unread > 0 and 36 or 11), one.unread > 0
 
     row.name:SetWidth(0)
-    BN.Verbatim(row.name, seal .. (one.group and "" or Chat.Rank(one.key)) .. name .. bull)
+    local words = seal .. (one.group and "" or Chat.Rank(one.key)) .. name .. bull
+
+    BN.Verbatim(row.name, words)
 
     -- In a narrow list the name comes first: without the sign of the rank and the bull when it doesn't fit with them, and without the number of the new ones. The line still lights up then, and the tooltip has it.
     if view.low and row.name:GetStringWidth() > room then
-      BN.Verbatim(row.name, seal .. name)
+      words = seal .. name
+      BN.Verbatim(row.name, words)
 
       if counted and row.name:GetStringWidth() > room then
-        room, counted = view.shown - 14, false
+        room, counted = view.shown - 11, false
       end
     end
 
     -- who somebody is on right now, as long as he hasn't written anything new
     local as = one.unread == 0 and not one.group and BN.People.As(one.key) or ""
 
+    local long = row.name:GetStringWidth() > room
+
     row.name:SetWidth(room)
+
+    -- large letters get a little smaller, as long as that's enough
+    if long then
+      BN.Verbatim(row.name, words)
+    end
+
     row.last:SetWidth(view.shown - 16)
     UI.Show(row.last, not view.low)
-    row.spot:SetPoint("TOPRIGHT", -12, view.low and -2 or -4)
+    row.name:SetPoint("TOPLEFT", 7, view.low and -3 or -4)
+    row.spot:SetPoint("TOPRIGHT", -8, view.low and -3 or -5)
     BN.Verbatim(row.last, as ~= "" and UI.GREEN .. Short(as, floor(view.shown / 6)) .. "|r" or Short(Links(one.last or ""), floor(view.shown / 6.4)))
-    row.count:SetText(counted and (one.unread > 99 and "99" or one.unread) or "")
 
     local on, moves = Lights(one.group and 0 or one.unread, one.at)
 
     UI.Show(row.glow, on)
-    UI.Show(row.bar, on)
-    UI.Pulse(row.glow, moves, 0.12, 0.62, GLOW)
-    UI.Show(row.spot, counted)
+    -- the golden line is there for the number, where a narrow list has no room for that
+    UI.Show(row.bar, on and not counted)
+    UI.Pulse(row.glow, moves, 0.1, 0.6, GLOW)
+    row.spot:Count(counted and one.unread or 0)
     -- what's said in a group isn't said to you
-    row.spot:SetTexture(one.group and 0.27 or 0.85, one.group and 0.22 or 0.42, one.group and 0.32 or 0.16, 1)
+    Skin.Fill(row.spot.back, one.group and "high" or "gold")
+    Skin.Ink(row.count, one.group and "ink" or "ongold")
   end, function(one, which)
     if which == "RightButton" then
       if not one.group then
@@ -1760,7 +1799,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
   view.title = UI.Line(frame, "GameFontNormalLarge", 0, 0, 40)
   view.seal = BN.Badge.Frame(frame, 18)
   view.as = UI.Line(frame, "GameFontHighlightSmall", 0, 0, 260)
-  view.as:SetTextColor(0.56, 0.86, 0.6)
+  Skin.Ink(view.as, "good")
   view.alts = UI.Button(frame, "", 0, 0, 22, function() Alts(current) end, "quiet", 20)
   UI.Art(view.alts, "Alts", 2, -1, 18, 18, "OVERLAY")
   UI.Tip(view.alts, "All characters", function()
@@ -1771,25 +1810,25 @@ function BN.ChatView(frame, w, h, most, place, bar)
     local where = BN.People.Where(current)
 
     return (where and BN.Speak("%s is playing as %s right now, and that's where your messages go.", BN.People.Called(current), where) or BN.Tongue("Your messages go to the character that's online.")) .. "\n\n" .. BN.Tongue(
-      "Click: which ones there are, and what you call this person.")
+      "Click: which ones there are, and what you call this person.") .. "\n\n" .. table.concat(BN.People.Last(current), ", ")
   end)
   view.invite = UI.Button(frame, "Invite", 0, 0, 52, function() BN.InvitePerson(current, current) end, "quiet", 20)
   UI.Tip(view.invite, "Invite", "Into your group. What becomes of it stands here in the talk, and you hear it.")
   view.invite.art = UI.Flat(view.invite, 44, 3, -2, 16, "OVERLAY")
-  view.invite.art:SetVertexColor(0.93, 0.86, 0.78)
+  Skin.Fill(view.invite.art, "soft")
   view.build = UI.Button(frame, "Their build", 0, 0, 74, function() BN.LivePerson(current) end, "quiet", 20)
   UI.Tip(view.build, "Their build", "Asks what they play: Echoes, talents, gear. Players with Bull Necessities by Moophisto tell everything.")
   view.build.art = UI.Flat(view.build, 45, 3, -2, 16, "OVERLAY")
-  view.build.art:SetVertexColor(0.93, 0.86, 0.78)
+  Skin.Fill(view.build.art, "soft")
   view.mail = UI.Button(frame, "", 0, 0, 22, function() BN.MailTo(BN.People.Where(current) or current) end, "quiet", 20)
-  UI.Icon(view.mail, 3, -2, 16):SetTexture("Interface\\Icons\\INV_Letter_15")
+  Skin.Fill(UI.Flat(view.mail, 18, 3, -2, 16, "OVERLAY"), "soft")
   UI.Tip(view.mail, "Mail", function() return current and BN.Speak("Write a letter to %s, with gold or things in it if you like.", BN.People.Where(current) or current) or "" end)
   view.forget = UI.Button(frame, "", 0, 0, 20, function() Leave() end, "quiet", 20)
-  UI.Art(view.forget, "Cross", 6, -6, 8, 8, "OVERLAY"):SetVertexColor(0.86, 0.72, 0.62)
+  Skin.Fill(UI.Art(view.forget, "Cross", 5, -5, 10, 10, "OVERLAY"), "soft")
   UI.Tip(view.forget, "Out of this talk", "It stays at the left. A right-click on the name there can delete it.")
 
   view.pitch = UI.Button(frame, "", 0, 0, 22, function() BN.Pitch.Toggle(current, view) end, "quiet", 20)
-  UI.Flat(view.pitch, 58, 3, -2, 16, "OVERLAY"):SetVertexColor(0.93, 0.68, 0.24)
+  Skin.Fill(UI.Flat(view.pitch, 58, 3, -2, 16, "OVERLAY"), "soft")
   UI.Tip(view.pitch, "A text for them", "About the addons, made for this person. A click on one of the texts puts it into your line, and you send it.")
 
   -- from the right to the left, with how wide each of them is with its word, and who has it at all
@@ -1797,18 +1836,14 @@ function BN.ChatView(frame, w, h, most, place, bar)
 
   -- the last lines of Main, above a talk with one player. A click goes there.
   view.peek = CreateFrame("Button", nil, frame)
-  UI.Fill(view.peek, 0.03, 0.024, 0.045, 0.85)
-  UI.Edge(view.peek, 0.35)
+  Skin.Fill(UI.Soft(view.peek, nil, 6), "card", 0.6)
+  Skin.Fill(UI.Soft(view.peek, "HIGHLIGHT", 6), "veil")
   view.peek.lines = {}
 
   for index = 1, MANY do
-    view.peek.lines[index] = UI.Line(view.peek, "GameFontHighlightSmall", 7, -3 - (index - 1) * PEEK, 40)
+    view.peek.lines[index] = UI.Line(view.peek, "GameFontHighlightSmall", 8, -4 - (index - 1) * PEEK, 40)
   end
 
-  local lit = view.peek:CreateTexture(nil, "HIGHLIGHT")
-
-  lit:SetTexture(1, 0.9, 0.7, 0.07)
-  lit:SetAllPoints()
   view.peek:SetScript("OnClick", function() Pick("#main") end)
   UI.Tip(view.peek, "Main", "What's said around you while you're in this talk. A click goes there.")
   view.peek:Hide()
@@ -1825,7 +1860,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
 
   view.talk, view.back = talk, back
   view.none = UI.Label(back, "GameFontHighlight", 24, -30, 40, "CENTER")
-  view.none:SetTextColor(0.72, 0.67, 0.74)
+  Skin.Ink(view.none, "soft")
   talk:SetPoint("TOPLEFT", 7, -6)
   talk:SetFading(false)
   talk:SetMaxLines(400)
@@ -1858,10 +1893,10 @@ function BN.ChatView(frame, w, h, most, place, bar)
   view.down = UI.Button(back, "", 0, 0, 20, function()
     talk:ScrollToBottom()
     UI.Show(view.down, false)
-  end, "main", 20)
+  end, "plain", 20)
   view.down:SetFrameLevel(talk:GetFrameLevel() + 3)
   Copying(view)
-  UI.Art(view.down, "Down", 5, -5, 10, 10, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
+  Skin.Fill(UI.Art(view.down, "Down", 5, -5, 10, 10, "OVERLAY"), "ink")
   UI.Tip(view.down, "To the newest line")
   view.box = UI.Input(frame, 0, 0, 40, FULL, "", function(text) Typed(view, text) end, function() Send(view) end)
   view.own = UI.Button(frame, "", 0, 0, 22, function(self) UI.Menu(self, Shared(), nil, 150) end, "quiet", 22)
@@ -1952,7 +1987,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
   view.goes = UI.Line(frame, "GameFontHighlightSmall", 0, 0, 40, "RIGHT")
   view.goes:SetTextColor(unpack(WARM))
   view.gone = UI.Label(frame, "GameFontHighlightSmall", 0, 0, 40)
-  view.gone:SetTextColor(0.72, 0.67, 0.74)
+  Skin.Ink(view.gone, "soft")
   view.box:SetScript("OnEditFocusGained", function()
     view.ring = {}
 
@@ -1964,16 +1999,16 @@ function BN.ChatView(frame, w, h, most, place, bar)
   view.send = UI.Button(frame, "Send", 0, 0, 58, function()
     view.box:ClearFocus()
     Send(view)
-  end, "main", 22)
+  end, "plain", 22)
   view.send.art = UI.Flat(view.send, 46, 5, -3, 16, "OVERLAY")
-  view.send.art:SetVertexColor(0.2, 0.12, 0.05)
+  Skin.Fill(view.send.art, "ink")
   UI.Tip(view.send, "Send", "Enter does the same.")
 
   -- everything to its place, for this much room
   function view:Fit(wide, high)
     self.wide, self.high = wide, high
     self.peekrows = high - self.top >= LOFTY and MANY or PEEKS
-    self.peek:SetHeight(self.peekrows * PEEK + 6)
+    self.peek:SetHeight(self.peekrows * PEEK + 7)
 
     local top, head = self.top, self.headed and 24 or 0
     local names = not self.thin and max(LEASTNAMES, min(self.names, wide - GAP - LEASTTALK)) or 0
@@ -1981,7 +2016,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
     local rest = wide - x
     -- room for the line that says how many messages it takes, and for the one that says who somebody is on
     -- and for the last lines of Main
-    local low, as = self.many and 14 or 0, (self.under and 13 or 0) + (self.peeks and self.peekrows * PEEK + 9 or 0)
+    local low, as = self.many and 14 or 0, (self.under and 13 or 0) + (self.peeks and self.peekrows * PEEK + 11 or 0)
     local tall = high - top - head - 26 - low - as
 
     local function At(what, left, down)
@@ -1994,7 +2029,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
     UI.Show(side, names > 0)
 
     if names > 0 then
-      self.shown, self.low = names, names < 100 or high - top - 24 < 5 * ROW
+      self.shown, self.low = names, names < 100 or high - top - 26 < 4 * ROW
       At(self.find, 0, -top)
       self.find:SetWidth(names)
       self.find.hint:SetWidth(0)
@@ -2005,12 +2040,12 @@ function BN.ChatView(frame, w, h, most, place, bar)
       end
 
       self.find.hint:SetWidth(names - 12)
-      At(side, 0, -top - 22)
+      At(side, 0, -top - 24)
       side:SetWidth(names)
-      side:SetHeight(high - top - 22)
+      side:SetHeight(high - top - 24)
       self.list:Shape(names - 2, self.low and LOWROW or ROW)
 
-      local rows = max(1, floor((high - top - 24) / self.list.high))
+      local rows = max(1, floor((high - top - 26) / self.list.high))
 
       self.list:Rows(rows)
       self.list:More(rows - self.list.base)
@@ -2021,6 +2056,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
     self.split:SetHeight(high - top)
     UI.Show(self.split.back, names == 0)
     UI.Show(self.split.arrow, names == 0)
+    UI.Show(self.split.lit, names == 0)
 
     for _, line in ipairs(self.split.lines) do
       UI.Show(line, names > 0)
@@ -2053,7 +2089,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
     self.peek:SetWidth(rest)
 
     for _, line in ipairs(self.peek.lines) do
-      line:SetWidth(rest - 14)
+      line:SetWidth(rest - 16)
     end
 
     At(back, x, -top - head - as)
@@ -2079,7 +2115,7 @@ function BN.ChatView(frame, w, h, most, place, bar)
     At(self.box, x, 22 - high)
     self.box:SetWidth(till - more)
     At(self.faces, x + till - 50, 22 - high)
-    UI.Show(self.faces, BN.opt.emojis)
+    UI.Show(self.faces, BN.opt.emojis and self.box:IsShown())
     At(self.own, x + till - 26, 22 - high)
     At(self.gone, x + 2, 16 - high)
     self.gone:SetWidth(rest)
@@ -2170,7 +2206,7 @@ Chat.OnLine(function(key, line)
 
         if day ~= view.day then
           view.day, view.clock = day, nil
-          view.talk:AddMessage("|cffd9b877" .. day .. "|r")
+          view.talk:AddMessage(UI.GREY .. day .. "|r")
         end
 
         Put(view.talk, current, line, view.clock)
@@ -2461,10 +2497,7 @@ local function Build()
   window.looks:SetScript("OnDragStop", function() window:GetScript("OnDragStop")(window) end)
   window.looks:SetScript("OnClick", function(self) UI.Menu(self, Looks(), BN.opt.chatletters, 150) end)
 
-  local lit = window.looks:CreateTexture(nil, "HIGHLIGHT")
-
-  lit:SetTexture(1, 0.9, 0.7, 0.2)
-  lit:SetAllPoints()
+  Skin.Fill(UI.Soft(window.looks, "HIGHLIGHT", 5), "veil", 0.18)
   UI.Tip(window.looks, "Moo Chat", "Click: smaller or bigger letters, the names at the left, and all choices.\n\nTake the window by this line to move it, and pull at its lower right corner for another size.")
 
   function window.looks.set(what)
@@ -2486,7 +2519,7 @@ local function Build()
     BN.OpenPage("chat")
   end, "quiet", 20)
   UI.Corner(window.wide, -51, -4)
-  UI.Flat(window.wide, 43, 4, -4, 12, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  Skin.Fill(UI.Flat(window.wide, 43, 4, -4, 12, "OVERLAY"), "ink")
   UI.Tip(window.wide, "Big window", "The same with more room, and with everything that one can choose.")
 
   local close = UI.Button(window, "", 0, 0, 20, function(_, which)
@@ -2509,7 +2542,7 @@ local function Build()
     return BN.ChatOnly() and "It's your only chat right now, so its bar stays." or
       "What was said stays. /bull chat opens it again. For ten minutes the next whisper only brings the bar at the top.\n\nRight-click: it doesn't open by itself any more."
   end)
-  UI.Art(close, "Cross", 4, -4, 12, 12, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  Skin.Fill(UI.Art(close, "Cross", 4, -4, 12, 12, "OVERLAY"), "ink")
   UI.Fold(window, FOLDED, BAR, -28, -4, 20)
 
   local inside = CreateFrame("Frame", nil, body)
@@ -2676,20 +2709,22 @@ local function Calm()
   end
 
   local calm = GetTime() - usedAt > CALM
+  -- Dark words need more behind them than bright ones: the game is dark in most places.
+  local thin = not calm and 1 or Skin.Mode() == "light" and 0.7 or 0.45
 
-  if calm == (window.calm or false) then
+  if thin == (window.thin or 1) then
     return
   end
 
-  window.calm = calm
-  window.ground:SetAlpha(calm and 0.35 or 1)
-  view.back.back:SetAlpha(calm and 0.35 or 1)
+  window.calm, window.thin = calm, thin
+  window.ground:SetAlpha(thin)
+  view.back.back:SetAlpha(thin)
 
   for _, line in ipairs(window.edge) do
     line:SetAlpha(calm and 0.3 or 1)
   end
 
-  for _, part in ipairs({ view.side, view.find, view.split, view.box, view.send, view.title, view.invite, view.build, view.forget, view.mail, view.alts, window.wide, window.looks, window.emotes }) do
+  for _, part in ipairs({ view.side, view.find, view.split, view.box, view.send, view.title, view.peek, view.invite, view.build, view.forget, view.mail, view.alts, view.own, view.faces, window.wide, window.looks, window.emotes }) do
     part:SetAlpha(calm and 0.45 or 1)
   end
 
@@ -2766,18 +2801,19 @@ end
 local page = { name = "chat", title = "Moo Chat", plain = "whispers, groups", moo = 12, hat = "HatChat", tip =
   "Whispers like in a messenger: one talk per player, with everything that was said before. Guild, group and world chat, too, and it can take the place of the game's own chat." }
 local ticks = {}
-local TICKS = { { "chat", "Moo Chat is on", "Without the tick nothing is written down, and no window opens." },
-  { "chatopen", "Open by itself when somebody whispers", "The small window. In a fight it waits until that's over." },
-  { "chatown", "Take whispers out of the normal chat", "They're only here then. In a fight, and while this window doesn't open by itself, they're in the normal chat, too, so that you never miss one." },
-  { "chatgroups", "Tabs for all other chats, too", "What's said around you, guild, group, raid, world chat, Trade and other channels, and what the game says. That's only kept until you log out." },
-  { "chatenter", "Enter writes in here", "The key that you write with opens Moo Chat, in the tab that you were in last. R answers whoever has whispered last. Commands that begin with a / work in here, too." },
-  { "chatonly", "Hide the game's own chat", "Then Moo Chat is the only one. It stays open, and while you don't use it, one sees the game through it. The combat log is hidden, too. You can pull at its lower right corner to "
+local TICKS = { chat = { "Moo Chat is on", "Without the tick nothing is written down, and no window opens." },
+  chatopen = { "Open by itself when somebody whispers", "The small window. In a fight it waits until that's over." },
+  chatown = { "Take whispers out of the normal chat", "They're only here then. In a fight, and while this window doesn't open by itself, they're in the normal chat, too, so that you never miss one." },
+  chatgroups = { "Tabs for all other chats, too", "What's said around you, guild, group, raid, world chat, Trade and other channels, and what the game says. That's only kept until you log out." },
+  chatenter = { "Enter writes in here", "The key that you write with opens Moo Chat, in the tab that you were in last. R answers whoever has whispered last. Commands that begin with a / work in here, too." },
+  chatonly = { "Hide the game's own chat", "Then Moo Chat is the only one. It stays open, and while you don't use it, one sees the game through it. The combat log is hidden, too. You can pull at its lower right corner to "
     .. "change its size." } }
 
 -- how many are new, for the door
 page.badge = Chat.Unread
 
-local ROOM, CHOICES = 26, 141             -- below the talk: the line with the two buttons, and all that one can choose
+local ROOM, CHOICES = 26, 158             -- below the talk: the line with the two buttons, and all that one can choose
+local EDGE, COLUMN = 2, 220             -- and there: where the first column begins, and how far the next one is
 
 -- What one can choose is folded away most of the time, so that the talk has the room (all of the outside reviewers have asked for that). on: true or false, nil turns it around.
 function BN.ChatChoices(on)
@@ -2794,11 +2830,11 @@ function page.build(frame)
 
   page.view = BN.ChatView(frame, BN.WIDE, BN.HIGH - ROOM, BN.HIGH - ROOM, "chatsidebig")
   page.more = UI.Button(frame, "", 0, -BN.HIGH + ROOM - 5, 130, function() BN.ChatChoices() end, "quiet", 20)
-  UI.Tip(page.more, "Choices", "When Moo Chat opens by itself, what's in it, which chats have a tab, and how you get out of a talk.")
+  UI.Tip(page.more, "Chat options", "When Moo Chat opens by itself, what's in it, which chats have a tab, and how you get out of a talk.")
   page.small = UI.Button(frame, "Small window", BN.WIDE - 110, -BN.HIGH + ROOM - 5, 110, function()
     BN.CloseWindow()
     BN.OpenTalk()
-  end, "plain", 20)
+  end, "quiet", 20)
   UI.Tip(page.small, "Small window", "The same in a window of its own, that you can have open while you play.")
 
   -- all below here belongs to the choices
@@ -2809,91 +2845,113 @@ function page.build(frame)
   page.choices = frame
   high = high + ROOM
 
-  for index, one in ipairs(TICKS) do
-    local tick = UI.Tick(frame, one[2], index > 3 and 282 or 2, -high - 10 - (index - 1) % 3 * 19, 262, function(on)
-      BN.opt[one[1]] = on
+  local column, row, tick = 0, 0, nil
+
+  -- three columns under a heading each
+  local function Head(words)
+    column, row = column + 1, 0
+
+    local head = UI.Line(frame, "GameFontHighlight", EDGE + (column - 1) * COLUMN, -high - 12, COLUMN - 12)
+
+    head:SetText(words)
+    page.heads[column] = head
+  end
+
+  -- where the next line of that column begins
+  local function Next()
+    row = row + 1
+
+    return EDGE + (column - 1) * COLUMN, -high - 14 - row * 20
+  end
+
+  local function Tick(key, words, tip, run, title)
+    local x, y = Next()
+
+    tick = UI.Tick(frame, words, x, y, COLUMN - 12, run or function(on) BN.opt[key] = on end)
+    UI.Tip(tick, title or words, tip)
+    ticks[#ticks + 1] = { tick, key }
+  end
+
+  -- a word and its list. The word gets so much of the width.
+  local function Drop(words, wide, options, get, set)
+    local x, y = Next()
+    local label = UI.Line(frame, "GameFontHighlightSmall", x, y - 4, wide - 6)
+
+    label:SetText(words)
+
+    return UI.Drop(frame, x + wide, y, COLUMN - 12 - wide, options, get, set, 18), label
+  end
+
+  -- those that change how the whole chat works
+  local function Main(key)
+    local one = TICKS[key]
+
+    Tick(key, one[1], one[2], function(on)
+      BN.opt[key] = on
 
       -- the only chat has to have everything
-      if one[1] == "chatonly" and on then
+      if key == "chatonly" and on then
         BN.opt.chat, BN.opt.chatgroups = true, true
       end
 
       BN.ChatKeys()
     end)
+  end
 
-    UI.Tip(tick, one[2], one[3])
-    ticks[#ticks + 1] = { tick, one[1] }
+  -- what Main shows has changed
+  local function Again()
+    for _, view in ipairs(views) do
+      view.filled = view.filled and view.key ~= "#main"
+    end
+
+    BN.Changed()
   end
 
   page.view.list.still = true
-
+  page.heads = {}
   page.emotes = BN.EmoteBar(outer, function() return BN.WindowOf("chat") end, -50)
 
-  local tick = UI.Tick(frame, "Emote bar", BN.WIDE - 100, -high - 10, 100, function(on) BN.opt.emotes = on end)
-
-  UI.Tip(tick, "Emote bar", "A small bar at the right side of Moo Chat with your favorite emotes: a click does one, and the arrow next to it picks another one.")
-  ticks[#ticks + 1] = { tick, "emotes" }
-  tick = UI.Tick(frame, "World in Main", BN.WIDE - 100, -high - 29, 100, function(on)
-    Chat.WorldInMain(on)
-
-    for _, view in ipairs(views) do
-      view.filled = view.filled and view.key ~= "#main"
-    end
-
-    BN.Changed()
-  end)
-  UI.Tip(tick, "World in Main", "The world chat shows up in the tab Main, too, between everything else. Without the tick it's only in its own tab.")
-  ticks[#ticks + 1] = { tick, "chatworld" }
-  tick = UI.Tick(frame, "Game in Main", BN.WIDE - 100, -high - 48, 100, function(on)
-    Chat.GameInMain(on)
-
-    for _, view in ipairs(views) do
-      view.filled = view.filled and view.key ~= "#main"
-    end
-
-    BN.Changed()
-  end)
-  UI.Tip(tick, "Game in Main", "Loot, experience, and the lines of the server and of addons, Moophisto's too, show up in the tab Main as well. Without the tick they're only in the tab Game. What you ask for with a command, rolls and "
-    .. "achievements are in Main all the same.")
-  ticks[#ticks + 1] = { tick, "chatgame" }
-  tick = UI.Tick(frame, "Fix my typos while I write", 2, -high - 67, 262, function(on) BN.opt.typos = on end)
-  UI.Tip(tick, "Fix my typos while I write", "In the line of Moo Chat, in English. Names, links, commands and the talk of the game stay as they are. Backspace right after it brings your own word back.")
-  ticks[#ticks + 1] = { tick, "typos" }
-  page.away = UI.Line(frame, "GameFontHighlightSmall", 282, -high - 71, 170)
-  page.away:SetText("When somebody isn't online")
-  page.offline = UI.Drop(frame, 430, -high - 67, BN.WIDE - 430, { { "ask", "Ask me", "It asks whether your message should go out as soon as the player is back, or another one." }, { "keep",
-    "Send it when they're back", "Your message waits, and goes out by itself as soon as the player is online." }, { "never", "Do nothing", "Like in the game: the message is lost." } }, function() return
-    BN.opt.offline end, function(value) BN.opt.offline = value end, 19)
-  tick = UI.Tick(frame, "Little taurens for :) ;) =P and XD", 2, -high - 86, 262, function(on) BN.Emojis.Switch("emojis", on) end)
-  UI.Tip(tick, "Little taurens for :) ;) =P and XD", "Only on your screen: what goes out are the signs that were typed. The button with the face next to the line has all of them.")
-  ticks[#ticks + 1] = { tick, "emojis" }
-  tick = UI.Tick(frame, "In the game's own chat, too", 282, -high - 86, 262, function(on) BN.Emojis.Switch("emojisgame", on) end)
-  UI.Tip(tick, "In the game's own chat, too", "For what's said from now on.")
-  ticks[#ticks + 1] = { tick, "emojisgame" }
-
+  Head("Windows")
+  Main("chat")
+  Main("chatopen")
+  Main("chatonly")
+  Tick("chatflash", "Flash when something is new", "The Herd and names with something new light up until you've read it. Without the tick there's only the number.")
+  page.letters, page.size = Drop("Letters of the talks", 98, BN.CHATLETTERS, function() return BN.opt.chatletters end, function(value) BN.ChatLetters(value) end)
   -- whoever sits in a talk for hours doesn't see any more what's said around him
-  tick = UI.Tick(frame, "Last lines of Main above a talk", 2, -high - 105, 262, function(on) BN.opt.chatpeek = on end)
-  UI.Tip(tick, "Last lines of Main above a talk", "While you're in a talk with one player, you still see above it what's said around you: the last three lines of your guild, your group, the world chat and nearby, and six in a high window. A click on them goes to Main.")
-  ticks[#ticks + 1] = { tick, "chatpeek" }
-  page.when = UI.Line(frame, "GameFontHighlightSmall", 282, -high - 109, 120)
-  page.when:SetText("Out of a talk")
-  page.back = UI.Drop(frame, 366, -high - 105, BN.WIDE - 366, { { "stay", "I stay in it", "You go back to Main yourself." }, { "sent", "Back to Main after sending",
+  page.back, page.when = Drop("Out of a talk", 84, { { "stay", "I stay in it", "You go back to Main yourself." }, { "sent", "Back to Main after sending",
     "As soon as you've sent something. Main shows everything, and what you type there still goes to the same player." }, { 5, "Back after 5 quiet minutes", "When nobody has said anything in the talk for so long. Never while you write." }, { 15, "Back after 15 quiet minutes", "When nobody has said anything in the talk for so long. Never while you write." } },
     function() return BN.opt.chatback == "time" and BN.opt.chatquiet or BN.opt.chatback end, function(value)
     BN.opt.chatback = type(value) == "number" and "time" or value
     BN.opt.chatquiet = type(value) == "number" and value or BN.opt.chatquiet
     touched = GetTime()
     BN.Changed()
-  end, 19)
-  page.size = UI.Line(frame, "GameFontHighlightSmall", 2, -high - 128, 130)
-  page.size:SetText("Letters of the talks")
-  page.letters = UI.Drop(frame, 134, -high - 124, 130, BN.CHATLETTERS, function() return BN.opt.chatletters end, function(value) BN.ChatLetters(value) end, 19)
-  tick = UI.Tick(frame, "The Herd: chat with everybody who has this", 282, -high - 124, 290, function(on) BN.HerdChat.Want(on) end)
-  UI.Tip(tick, "The Herd", "A chat channel for everybody on this server who has Bull Necessities by Moophisto, and nobody else. You join it automatically, and it has a tab of its own. Without the tick, or after /leave, you stay out of it.")
-  ticks[#ticks + 1] = { tick, "chatherd" }
-  tick = UI.Tick(frame, "Light up", BN.WIDE - 100, -high - 86, 100, function(on) BN.opt.chatflash = on end)
-  UI.Tip(tick, "Light up", "Tabs and names with something new light up until you've read it. Without the tick there's only the number.")
-  ticks[#ticks + 1] = { tick, "chatflash" }
+  end)
+
+  Head("What shows where")
+  Main("chatgroups")
+  Main("chatown")
+  Tick("chatworld", "World in Main", "The world chat shows up in the tab Main, too, between everything else. Without the tick it's only in its own tab.", function(on)
+    Chat.WorldInMain(on)
+    Again()
+  end)
+  Tick("chatgame", "Game in Main", "Loot, experience, and the lines of the server and of addons, Moophisto's too, show up in the tab Main as well. Without the tick they're only in the tab Game. What you ask for with a command, rolls and "
+    .. "achievements are in Main all the same.", function(on)
+    Chat.GameInMain(on)
+    Again()
+  end)
+  Tick("chatpeek", "Last lines of Main above a talk", "While you're in a talk with one player, you still see above it what's said around you: the last three lines of your guild, your group, the world chat and nearby, and six in a high window. A click on them goes to Main.")
+  Tick("chatherd", "The Herd", "A chat channel for everybody on this server who has Bull Necessities by Moophisto, and nobody else. You join it automatically, and it has a tab of its own. Without the tick, or after /leave, you stay out of it.",
+    function(on) BN.HerdChat.Want(on) end)
+
+  Head("While you write")
+  Main("chatenter")
+  Tick("typos", "Fix my typos while I write", "In the line of Moo Chat, in English. Names, links, commands and the talk of the game stay as they are. Backspace right after it brings your own word back.")
+  Tick("emojis", "Little taurens for :) ;) =P and XD", "Only on your screen: what goes out are the signs that were typed. The button with the face next to the line has all of them.", function(on) BN.Emojis.Switch("emojis", on) end)
+  Tick("emojisgame", "Taurens in the game's chat, too", "For what's said from now on.", function(on) BN.Emojis.Switch("emojisgame", on) end)
+  Tick("emotes", "Emote bar", "A small bar at the right side of Moo Chat with your favorite emotes: a click does one, and the arrow next to it picks another one.")
+  page.offline, page.away = Drop("When somebody isn't online", 124, { { "ask", "Ask me", "It asks whether your message should go out as soon as the player is back, or another one." }, { "keep",
+    "Send it when they're back", "Your message waits, and goes out by itself as soon as the player is online." }, { "never", "Do nothing", "Like in the game: the message is lost." } }, function() return
+    BN.opt.offline end, function(value) BN.opt.offline = value end)
 end
 
 -- A longer window has more of the talk in it, and what lies below that moves down.
@@ -2950,7 +3008,7 @@ function page.refresh()
   if page.unfolded ~= open then
     page.unfolded = open
     UI.Show(page.choices, open)
-    page.more:Words(open and "Fewer choices" or "Choices")
+    page.more:Words(open and "Hide options" or "Chat options")
 
     local high = BN.HIGH - ROOM + (page.extra or 0) - (open and CHOICES or 0)
     local y = -high - 5
@@ -2976,7 +3034,7 @@ function page.refresh()
     -- another addon opens a window already
     if one[2] == "chatopen" then
       one[1]:Usable(not Other() and not only)
-      one[1].label:SetText(Other() and "WIM opens a window already, so this one doesn't" or TICKS[2][2])
+      one[1].label:SetText(Other() and "WIM opens a window already, so this one doesn't" or TICKS.chatopen[1])
     elseif one[2] == "chatown" then
       one[1]:Usable(not only)
     end

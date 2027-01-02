@@ -16,6 +16,7 @@ local concat, find, format, gmatch, gsub, lower, match, sub = table.concat, stri
 
 local WORD, VERSION = "result", 1
 local PIECE, PIECES = 170, 9            -- letters of one line, and so many lines at most
+local ROOM = PIECE * PIECES - 3 * PIECES  -- a piece can be up to three letters shorter, so that no sign gets cut
 local GAP, EACH = 300, 10               -- seconds between two fights of yours, and for each one who's there so many more
 local FIRST = 60                        -- and after the login
 local OLD = 1800                        -- a fight that had to wait that long isn't said any more
@@ -87,6 +88,18 @@ end
 
 -- Saying it
 
+-- a piece of gear with its enchant and its gems: item:enchant:gem:gem:gem, without the empty ones at the end
+local function Worn(piece, count)
+  local parts, last = {}, 1
+
+  for index = 1, count do
+    parts[index] = Short(piece[index])
+    last = (tonumber(piece[index]) or 0) > 0 and index or last
+  end
+
+  return concat(parts, ":", 1, last)
+end
+
 local function Body(one, raw, groups, tag)
   local class
   local person, seconds = one.person, max(1, one.seconds)
@@ -122,7 +135,7 @@ local function Body(one, raw, groups, tag)
   table.sort(affixes)
 
   for slot = 1, 19 do
-    gear[slot] = raw.gear[slot] and Short(raw.gear[slot][1]) or ""
+    gear[slot] = raw.gear[slot] and Worn(raw.gear[slot], 5) or ""
   end
 
   local said = one.stats or BN.Logs.Stats()
@@ -131,14 +144,12 @@ local function Body(one, raw, groups, tag)
     stats[index] = Short((tonumber(match(said, '"' .. name .. '":([%d%.]+)')) or 0) * 10)
   end
 
-  local parts, sources = BN.Meter.Parts(person, "damage"), {}
-
-  table.sort(parts, function(a, b) return a.amount > b.amount end)
+  local parts, sources = BN.Logs.Parts(person), {}
 
   for index = 1, min(SOURCES, #parts) do
     local part = parts[index]
     local group = part.kind == "echo" and groups[lower(part.name)]
-    local key = group and "e" .. Short(group) or part.kind == "own" and part.id and "o" .. Short(part.id) or part.kind == "pet" and "p" or "x" .. Name(part.name)
+    local key = group and "e" .. Short(group) or part.kind == "own" and part.id and "o" .. Short(part.id) or part.kind == "pet" and "p" .. (part.id and Short(part.id) or "") or "x" .. Name(part.name)
 
     sources[index] = concat({ key, Short(floor(part.amount / person.damage * 1000)), Short(part.hits), Short(part.crits) }, ":")
   end
@@ -164,8 +175,28 @@ local function Body(one, raw, groups, tag)
     auras[index] = concat({ Short(aura.spell), Short(aura.on + 2 * aura.bad + 4 * aura.mine), Short(min(100, aura.time / seconds * 100)), Short(aura.stacks) }, ":")
   end
 
-  return concat({ Field(head, Short), tag, Name(one.zone), Name(one.target), (gsub(BN.VERSION, "%.", "-")), raw.talents or "", Field(raw.glyphs, function(spell) return spell > 0 and Short(spell) or nil end), echoes, concat(affixes, ","),
-    concat(gear, ","), concat(stats, ","), concat(sources, ","), concat(auras, ",") }, "/")
+  local body = {}
+
+  for index, text in ipairs({ Field(head, Short), tag, Name(one.zone), Name(one.target), (gsub(BN.SAYS, "%.", "-")), raw.talents or "", Field(raw.glyphs, function(spell) return spell > 0 and Short(spell) or nil end), echoes, concat(affixes, ","),
+    concat(gear, ","), concat(stats, ","), concat(sources, ","), concat(auras, ",") }) do
+    body[index] = text
+  end
+
+  -- When it's too long for the lines, the buffs that were on the shortest go first, and then the enchants and gems. A fight without them is better than none.
+  while #concat(body, "/") > ROOM and #auras > 0 do
+    auras[#auras] = nil
+    body[13] = concat(auras, ",")
+  end
+
+  if #concat(body, "/") > ROOM then
+    for slot = 1, 19 do
+      gear[slot] = raw.gear[slot] and Worn(raw.gear[slot], 1) or ""
+    end
+
+    body[10] = concat(gear, ",")
+  end
+
+  return concat(body, "/")
 end
 
 -- does this go out?
@@ -319,8 +350,15 @@ local function Read(body)
   end
 
   for slot, one in ipairs(Split(field[10], ",")) do
-    if slot <= 19 and Long(one) then
-      gear[#gear + 1] = format("[%d,%d,0,0,0,0]", slot, Long(one))
+    local piece = Split(one, ":")
+
+    -- up to 1.7 it was the item alone
+    if slot <= 19 and Long(piece[1]) and Long(piece[1]) > 0 and #piece <= 5 then
+      for index = 2, 5 do
+        piece[index] = min(1e7, Long(piece[index]) or 0)
+      end
+
+      gear[#gear + 1] = format("[%d,%d,%d,%d,%d,%d]", slot, Long(piece[1]), piece[2], piece[3], piece[4], piece[5])
     end
   end
 
@@ -336,9 +374,9 @@ local function Read(body)
 
   for one in gmatch(field[12], "[^,]+") do
     local kind, key, part, hits, crits = match(one, "^(%l)([^:]*):(%w+):(%w+):(%w+)$")
-    local id = (kind == "e" or kind == "o") and Long(key) or nil
+    local id = (kind == "e" or kind == "o" or kind == "p") and Long(key) or nil
     local echo = kind == "e" and id and BN.Echoes.Echo(id)
-    local name = kind == "p" and "Pet" or kind == "x" and key ~= "" and key or echo and echo.name or kind == "o" and id and (GetSpellInfo(id)) or nil
+    local name = kind == "p" and (id and GetSpellInfo(id) or "Pet") or kind == "x" and key ~= "" and key or echo and echo.name or kind == "o" and id and (GetSpellInfo(id)) or nil
 
     part, hits, crits = Long(part), Long(hits), Long(crits)
 
@@ -346,7 +384,7 @@ local function Read(body)
       local amount = min(rest, floor(damage * part / 1000))
 
       rest = rest - amount
-      sources[#sources + 1] = Object({ { "name", name }, { "from", kind == "e" and "echo" or kind == "o" and "own" or kind == "p" and "pet" or "other" }, { "echo", kind == "e" and id or nil }, { "spell", kind == "o" and id or nil },
+      sources[#sources + 1] = Object({ { "name", name }, { "from", kind == "e" and "echo" or kind == "o" and "own" or kind == "p" and "pet" or "other" }, { "echo", kind == "e" and id or nil }, { "spell", (kind == "o" or kind == "p") and id or nil },
         { "damage", amount }, { "hits", hits }, { "crits", crits } })
     end
   end

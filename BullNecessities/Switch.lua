@@ -20,7 +20,7 @@ local OF = {
   chat = "chat", fishbar = "fishing",
   casinooffer = "casino", casinosound = "casino",
   petalong = "stable", ownstable = "stable",
-  elvframes = "elv", mooalone = "mooui", feed = "meter", feedgot = "meter", feedheals = "meter", feednames = "meter",
+  elvframes = "elv", mooalone = "mooui", combatglow = "mooui", feed = "meter", feedgot = "meter", feedheals = "meter", feednames = "meter",
   meteralone = "meter", fightlog = "meter", fightsend = "meter",
 }
 
@@ -28,8 +28,11 @@ local OF = {
 -- without it nothing is taken, turned in or given back by itself.
 local NEEDS = { localquests = "board", boardway = "board", claim = "board", raids = "board", dungeons = "board", other = "board", once = "board", again = "board", outgrown = "board", boardtoo = "board", levels = "board", giveup = "board" }
 
+-- These go on while their module rests, see Activity.lua: a contract that's done still pays, and the ones for a dungeon are still taken. Only whoever switches the module off himself is without them.
+local GOES_ON = { board = true, claim = true, raids = true, dungeons = true, other = true, once = true, again = true, outgrown = true, levels = true, giveup = true, petalong = true, ownstable = true }
+
 -- the modules that are addons of their own: the game only switches those when it loads the interface again
-local FOLDERS = { frost = "FrostveilFinder", ranks = "MooRanks", panel = "MoophistosTradesmanPanel" }
+local FOLDERS = { ranks = "MooRanks", panel = "MoophistosTradesmanPanel" }
 
 -- a page of another module
 local PART = { crafts = "panel", money = "panel" }
@@ -58,23 +61,38 @@ end
 
 -- the module that has the last word: a page of the panel is off with the panel
 local function Whole(name)
-  return PART[name] and not Switch.On(PART[name]) and PART[name] or name
+  return PART[name] and Switch.Never(PART[name]) and PART[name] or name
 end
 
-function Switch.On(name)
+-- has somebody switched it off himself? Then nothing but his own click brings it back.
+function Switch.Never(name)
   local off = BN.opt and BN.opt.off
 
-  return type(off) ~= "table" or not off[name] and not (PART[name] and off[PART[name]])
+  return type(off) == "table" and (off[name] or PART[name] and off[PART[name]]) and true or false
+end
+
+-- May it be there? It is, or it only rests, and then it's back as soon as something opens it.
+function Switch.May(name)
+  return not Switch.Never(name)
+end
+
+-- is it there right now?
+function Switch.On(name)
+  return not Switch.Never(name) and not BN.Activity.Rests(name)
+end
+
+local function Works(option)
+  return not OF[option] or (GOES_ON[option] and Switch.May or Switch.On)(OF[option])
 end
 
 -- does this addon do that by itself? option: one with a tick in the settings, see Core.lua
 function BN.Does(option)
-  return BN.opt[option] and (not OF[option] or Switch.On(OF[option])) and (not NEEDS[option] or BN.opt[NEEDS[option]]) and true or false
+  return BN.opt[option] and Works(option) and (not NEEDS[option] or BN.opt[NEEDS[option]]) and true or false
 end
 
 -- can an option do anything, or is its module off, or the tick that it needs?
 function Switch.Counts(option)
-  return (not OF[option] or Switch.On(OF[option])) and (not NEEDS[option] or BN.opt[NEEDS[option]]) and true or false
+  return (not OF[option] or Switch.May(OF[option])) and (not NEEDS[option] or BN.opt[NEEDS[option]]) and true or false
 end
 
 -- the module that an option belongs to
@@ -132,7 +150,7 @@ local function Turn(name, on)
 end
 
 function Switch.Set(name, on)
-  if on == Switch.On(name) then
+  if on and Switch.On(name) or not on and Switch.Never(name) then
     return
   elseif on and PART[name] then
     Switch.Set(PART[name], true)
@@ -140,14 +158,20 @@ function Switch.Set(name, on)
     BN.SetMode(nil)
   end
 
+  local before = Switch.Never(name)
+
   Off()[name] = not on or nil
+
+  if on then
+    BN.Activity.Wake(name)
+  end
 
   -- whoever switches one on wants to see it, also when he learns it bit by bit
   if on then
     BN.School.Join(name)
   end
 
-  if FOLDERS[name] then
+  if FOLDERS[name] and before == on then
     Turn(name, on)
   end
 
@@ -186,9 +210,11 @@ function Switch.Ask(name, on, after)
   end
 end
 
--- Is a module off that somebody wants something from? Then it asks whether it should come back, and run() comes after a Yes.
+-- Is a module off that somebody wants something from? Then it asks whether it should come back, and run() comes after a Yes. One that only rests is back without a question.
 function Switch.Blocks(name, run)
-  if Switch.On(name) then
+  if Switch.May(name) then
+    BN.Activity.Wake(name)
+
     return false
   end
 
@@ -209,12 +235,12 @@ end
 function Switch.Missing(one)
   local module = one.panel and "panel" or OF[one[4]]
 
-  return module and not Switch.On(module) and module or nil
+  return module and Switch.Never(module) and module or nil
 end
 
 -- is that one there to choose at all? The Tradesman Panel can be missing, or be an old one.
 function Switch.Has(one)
-  return not one.panel or not Switch.On("panel") or Panel() ~= nil
+  return not one.panel or Switch.Never("panel") or Panel() ~= nil
 end
 
 -- is it the one of this addon that opens?
@@ -297,7 +323,7 @@ local Halt = {}
 BN.Halt = Halt
 
 -- what the pointer can lead through, as a sentence wants it
-local MODES = { routes = "Moo's Routes", level = "Moovelong", farm = "Moo's Farm", frost = "Frostveil Finder", portal = "Moo's Portals", nodes = "the nodes", path = "the profession", zoo = "Moo's Zoo", lead = "the way" }
+local MODES = { routes = "Moo's Routes", level = "Moovelong", farm = "Moo's Farm", portal = "Moo's Portals", nodes = "the nodes", path = "the profession", zoo = "Moo's Zoo", lead = "the way" }
 
 function Halt.Mode()
   return MODES[BN.Mode() or ""]
@@ -387,7 +413,7 @@ local DOES = {
     end
   end,
   fishing = function(add)
-    if BN.Fishing.Weapons() and not InCombatLockdown() then
+    if (not BN.Fishing.Taken or BN.Fishing.Taken()) and BN.Fishing.Weapons() and not InCombatLockdown() then
       add("fishing, and your weapons come back", BN.Fishing.Back)
     end
   end,
@@ -473,7 +499,7 @@ BN.Start(function()
 
   -- The game keeps its list of addons for each character. So what you've chosen on one comes along to all others, and there it counts from the next login on.
   for name, folder in pairs(FOLDERS) do
-    if Switch.On(name) then
+    if Switch.May(name) then
       if disabled[name] then
         Turn(name, true)
       end

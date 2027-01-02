@@ -10,15 +10,15 @@ local TOURS = {
   { name = "ranks", title = "Ranks: add, remove, sort", page = "ranks", steps = {
     { at = { "rows" }, title = "Your guild's ranks", text = "From the guild master down to the lowest one, with how many members each of them has. The game itself can only add a rank at the very end." },
     { at = { "add" }, title = "A new rank, anywhere", skip = function() return not CanChange() end, done = function(now, before) return now.kind == "new" and before.kind ~= "new" end,
-      text = "\"New rank below\" puts one right there. Everybody below it keeps his own rank, with its name and its rights. Click one, nothing happens to your guild yet." },
+      text = "Click the rank above the new one. \"New rank below\" in its row puts one right there, and everybody keeps their rank, with its name and its rights. Click it: nothing happens to your guild yet." },
     { at = { "name", "form" }, title = "Its name", skip = function() return not CanChange() end, text = "Up to 15 letters. With ten ranks already it needs one that nobody is in: it takes that one from its old place." },
     { at = { "rights", "form" }, title = "Its rights", skip = function() return not CanChange() end, text = "It starts with the rights of the rank above or below it, bank tabs included. You can change them later in the game's Guild "
       .. "Control." },
     { at = { "tell", "form" }, title = "Tell the guild first", skip = function() return not CanChange() end, text = "Everybody online sees a line in the chat for each member who's moved. With this tick a message in the guild chat says "
       .. "why. Hold the mouse on it to read that." },
-    { at = { "start", "form" }, title = "And go", skip = function() return not CanChange() end, text = "It shows how many members have to move and asks once more. Then it works by itself, and you can go on playing." },
-    { at = { "remove", "rows" }, title = "Remove a rank", text = "Its members go one rank up or down, whichever you choose, and all other ranks keep their names and rights." },
-    { at = { "strip" }, title = "What's going on", text = "While it works you see here how far it is, with a button to stop. \"Put it back\" takes all of it back, and after a crash or a reload \"Continue\" goes on." },
+    { at = { "start", "form" }, title = "And go", skip = function() return not CanChange() end, text = "It shows how many members have to move and how long that takes. Hold the mouse on the number to see who goes where. After your click it works by itself, and you can go on playing." },
+    { at = { "remove", "rows" }, title = "Remove a rank", text = "\"Remove\" stands in the row of the rank that you've picked. Its members go one rank up or down, whichever you choose, and all other ranks keep their names and rights." },
+    { at = { "strip" }, title = "What's going on", text = "While it works you see here how far it is, with a button to stop. When all of it is done, the line is green and has a tick. \"Put it back\" takes all of it back, and after a crash or a reload \"Continue\" goes on." },
   } },
   { name = "people", title = "Members: promote and demote many", page = "people", steps = {
     { at = { "filters" }, title = "Find the right ones", text = "By rank, by level, by a name or a note, and by how many days somebody hasn't been online. All of them together work, too: \"Trial, offline for 30 days or more\"." },
@@ -62,7 +62,7 @@ function MR.Walkthroughs(own)
     local kind = own.form()
 
     if page == "ranks" then
-      return { page = own.ranks, line = own.window.tabs.ranks, rows = All(own.ranks.rows), add = All(own.ranks.rows, "add"), remove = All(own.ranks.rows, "remove"), form = form, name = kind == "new" and { form.nameLabel,
+      return { page = own.ranks, line = own.window.tabs.ranks, rows = All(own.ranks.rows), add = own.ranks.Shown("add"), remove = own.ranks.Shown("remove"), form = form, name = kind == "new" and { form.nameLabel,
         form.name, form.place } or nil, rights = kind == "new" and All(form.choices) or nil, tell = kind and form.tell or nil, start = kind and form.start or nil, strip = own.low, kind = kind }
     end
 
@@ -74,7 +74,5 @@ function MR.Walkthroughs(own)
     MR.db.walked = type(MR.db.walked) == "table" and MR.db.walked or {}
 
     return MR.db.walked
-  end, busy = function()
-    return MR.Job() ~= nil or UnitAffectingCombat("player") or not (CanChange() or CanMove() or CanRemove())
   end })
 end

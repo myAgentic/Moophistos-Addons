@@ -15,7 +15,7 @@ local EVENT = "ADDON_ACTION_FORBIDDEN"
 local RANGE, TALL = 30, 25              -- a boss is close within so many yards, and so many up or down (Moophisto's order, December 30, 2026: once for each boss, within 30 yards)
 local EVERY = 0.25                      -- seconds between two names
 local OWN = 120                         -- seconds until somebody of your own list is worth a second note
-local WIDE, HIGH, PIC = 270, 50, 32
+local WIDE, HIGH, PIC = 288, 56, 32
 local STAY, GOES = 9, 0.8               -- seconds that the note stays, and that it takes to go
 local LONG = 20                         -- the same for a rare creature, because nobody expects that one
 local MOST = 12                         -- so many names one can have on the list
@@ -34,8 +34,15 @@ local key                               -- the button for the key that targets t
 
 listener:SetScript("OnEvent", function() objected = true end)
 
+-- a function of its own, because the game can only say what it has stopped when it's called by its name
+local function Ask(name)
+  TargetUnit(name, true)
+end
+
 local function IsClose(name)
   local asked = UIParent:IsEventRegistered(EVENT)
+  local report = MooHerd and MooHerd.reportFrame
+  local writes = report and report:IsEventRegistered(EVENT)
 
   objected = false
   listener:RegisterEvent(EVENT)
@@ -45,7 +52,16 @@ local function IsClose(name)
     UIParent:UnregisterEvent(EVENT)
   end
 
-  local ok = pcall(TargetUnit, name, true)
+  -- and the list for bug reports would take the answer for an error
+  if writes then
+    report:UnregisterEvent(EVENT)
+  end
+
+  local ok = pcall(Ask, name)
+
+  if writes then
+    report:RegisterEvent(EVENT)
+  end
 
   if asked then
     UIParent:RegisterEvent(EVENT)
@@ -121,7 +137,7 @@ local function Live(self, elapsed)
 end
 
 local function Build()
-  note = CreateFrame("Button", "BullNecessitiesSpotter", UIParent)
+  note = MooSkin.Night(CreateFrame("Button", "BullNecessitiesSpotter", UIParent))
   note:Hide()
   note:SetWidth(WIDE)
   note:SetHeight(HIGH)
@@ -131,12 +147,15 @@ local function Build()
   UI.Sizable(note, "spotter", false)
   UI.Place(note, "spotter", 0, 210)
   UI.Drag(note, "spotter")
-  UI.Fill(note, 0.12, 0.045, 0.05, 0.95)
-  UI.Edge(note, 0.95)
-  note.sign = UI.Art(note, "Ratings", 10, -9, PIC, PIC)
+  MooSkin.Fill(UI.Soft(note, nil, 8), "ground", 0.94)
+  UI.Edge(note, 0.5)
+  note.sign = UI.Art(note, "Ratings", 12, -12, PIC, PIC)
   note.sign:SetTexCoord(0, 0.25, 0, 1)
-  note.name = UI.Line(note, "GameFontNormal", PIC + 20, -10, WIDE - PIC - 30)
-  note.line = UI.Line(note, "GameFontHighlightSmall", PIC + 20, -28, WIDE - PIC - 30)
+  note.name = UI.Line(note, "GameFontNormalLarge", PIC + 24, -10, WIDE - PIC - 52)
+  note.line = MooSkin.Ink(UI.Line(note, "GameFontHighlightSmall", PIC + 24, -32, WIDE - PIC - 52), "soft")
+  -- the whole note is the button
+  MooSkin.Fill(UI.Art(note, "Chevron", WIDE - 23, -22, 12, 12, "OVERLAY"), "gold")
+  MooSkin.Fill(UI.Soft(note, "HIGHLIGHT", 8), "veil")
   note:SetScript("OnUpdate", Live)
   note:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   note:SetScript("OnClick", function(_, which)

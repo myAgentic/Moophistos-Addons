@@ -27,12 +27,12 @@ local TABS = {
   echoes = { { "mine", "This life" }, { "build", "My build" }, { "all", "All Echoes" }, { "loads", "Loadouts" } },
   goals = { { "today", "Today" }, { "ready", "Am I ready?" }, { "after", "After level 80" }, { "prestige", "Prestige" } },
   stable = { { "mounts", "Mounts" }, { "pets", "Companions" }, { "prestige", "Prestige" } },
-  settings = { { "modules", "Modules" }, { "self", "What it does for you" }, { "tomes", "Echoes and tree" }, { "look", "Pointer and map" }, { "rooms", "Windows" }, { "thanks", "Special Thanks" } },
+  settings = { { "modules", "Modules" }, { "rooms", "Look" }, { "self", "What it does for you" }, { "tomes", "Echoes and tree" }, { "look", "Pointer and map" }, { "alerts", "Alerts and chat" }, { "thanks", "Special Thanks" } },
   mooui = { { "styles", "Layouts" }, { "pieces", "Show and hide" }, { "market", "Marketplace" } },
   level = { { "after", "After level 80" } },
   friends = { { "friends", "Friends" }, { "guild", "Guild" }, { "builds", "Builds" }, { "find", "Find players" } },
-  anvil = { { "gear", "Enhance my gear" }, { "others", "For others" }, { "learn", "Learn new affixes" }, { "known", "Known" }, { "unknown", "Unknown" } },
-  meter = { { "fights", "Fights" }, { "test", "Test my DPS" }, { "feed", "Combat feed" }, { "log", "Fight log" } },
+  anvil = { { "gear", "Enhance my gear" }, { "learn", "Learn new affixes" }, { "known", "Known" }, { "unknown", "Unknown" }, { "others", "Give to others" } },
+  meter = { { "fights", "Fights" }, { "test", "DPS test" }, { "feed", "Combat feed" }, { "log", "Fight log" } },
   web = { { "web", "Echo web" }, { "tree", "Skill tree" } },
   tomes = { { "mine", "Yours" }, { "others", "Others" }, { "swap", "Swap" } },
   belt = { { "board", "Call board" }, { "vendor", "Vendor" }, { "loot", "Auto loot" }, { "salvage", "Affixes" } },
@@ -41,7 +41,7 @@ local TABS = {
 
 -- what one can type for a page, when that opens it and does nothing else
 local TYPED = { ash = "ash", echoes = "mine", goals = "goals", stable = "stable", settings = "settings", mooui = "ui", friends = "friends", anvil = "anvil", web = "web", tomes = "tomes", belt = "belt",
-  casino = "casino", raids = "raids", bossmods = "boss", siege = "siege", medals = "medals", moomog = "moomog", nodes = "nodes", path = "path", maker = "maker", school = "school", fishing = "fish", zoo = "zoo", moodex = "moodex", farm = "farm", herdbook = "book", tree = "tree", chat = "chat" }
+  casino = "casino", raids = "raids", bossmods = "boss", siege = "siege", medals = "medals", moomog = "moomog", nodes = "nodes", path = "path", maker = "maker", school = "school", fishing = "fish", zoo = "zoo", moodex = "moodex", atlas = "atlas", farm = "farm", herdbook = "book", tree = "tree", chat = "chat" }
 
 -- the pages without a tab in the bar of modules, besides those that the three dots at its end have (BN.MOREWINDOWS)
 local INSIDE = { siege = "raids", ash = "tree" }
@@ -294,7 +294,7 @@ local function Steps(one)
   return steps
 end
 
-To.Steps = Steps
+To.Steps, To.TabButton, To.INSIDE = Steps, TabButton, INSIDE
 
 function To.TabWords(name, key)
   for _, tab in ipairs(TABS[name] or {}) do

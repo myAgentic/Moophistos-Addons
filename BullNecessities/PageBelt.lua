@@ -4,7 +4,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Belt, Tools = BN.UI, BN.Belt, BN.Tools
+local UI, Belt, Tools, Skin = BN.UI, BN.Belt, BN.Tools, MooSkin
 local format = string.format
 
 local LEFT, RIGHT = 318, 324            -- how wide the two boxes are
@@ -19,6 +19,8 @@ local page = { name = "belt", title = "Toolbelt", plain = "board, vendor, loot",
 
 local part = { tools = {}, frames = {} }
 local view, shelf = nil, "next"         -- board, vendor, loot or salvage. shelf: which list the vendor shows
+local myrules = false                   -- "My rules" was clicked, also while they're still the same as a ready one
+local side = "goes"                     -- the vendor's box at the left: what goes, or what stays
 
 Belt.VIEWHIGH = HIGH
 local affixes = "known"                 -- what the tool Affixes shows: known, unknown, or learn
@@ -73,7 +75,7 @@ end
 local function Note(parent, x, y, width, words)
   local note = UI.Label(parent, "GameFontHighlightSmall", x, y, width)
 
-  note:SetTextColor(0.72, 0.67, 0.74)
+  Skin.Ink(note, "soft")
   note:SetText(words or "")
 
   return note
@@ -84,12 +86,12 @@ local function Saves(parent, x, y, width)
   local saves = {}
 
   saves.saveown = UI.Tick(parent, "Save Ebonhold's items: Tormented Cloth, leather, tomes", x, y, width, function(on) Belt.SetSave("saveown", on) end)
-  saves.saveboard = UI.Tick(parent, "Save materials", x, y - 17, 112, function(on) Belt.SetSave("saveboard", on) end)
-  saves.which = UI.Drop(parent, x + 114, y - 19, width - 114, { { "all", "all of them: linen, wool, ore" }, { "needed", "only what something needs" } }, function() return BN.opt.savemats end, function(value)
+  saves.saveboard = UI.Tick(parent, "Save materials", x, y - 24, 112, function(on) Belt.SetSave("saveboard", on) end)
+  saves.which = UI.Drop(parent, x + 114, y - 24, width - 114, { { "all", "all of them: linen, wool, ore" }, { "needed", "only what something needs" } }, function() return BN.opt.savemats end, function(value)
     BN.opt.savemats = value
     Belt.KeepSaved()
     BN.Changed()
-  end, 16)
+  end, 18)
   UI.Tip(saves.which, "Which materials", "All of them, or only those that something is known to need: a profession contract on the call board, something that's made for one, like bolts and bars, or a recipe of yours that isn't gray. "
     .. "The others go by your rules then. The tooltip of each one says who needs it.")
   UI.Tip(saves.saveown, "Save Ebonhold's items", "What only exists on Ebonhold is never sold, whatever the rules say, and auto loot picks it up. Gear of a Torment isn't meant by that, it's sold by your rules. Tomes go when you've ticked \"Tomes and recipes\" for the vendor.")
@@ -113,31 +115,71 @@ local function Icon(row)
   row.name = UI.Line(row, "GameFontHighlightSmall", 28, -4, 178)
 end
 
+-- a hairline between two groups, instead of a box around each
+local function Hair(parent, y, width)
+  local line = parent:CreateTexture(nil, "BORDER")
+
+  line:SetPoint("TOPLEFT", 12, y)
+  line:SetWidth(width)
+  line:SetHeight(1)
+  Skin.Hair(line, true)
+
+  return Skin.Fill(line, "line")
+end
+
+-- one of the two sides of the box at the left: what goes, and what never does
+local function Side(box)
+  local side = CreateFrame("Frame", nil, box)
+
+  side:SetAllPoints()
+
+  return side
+end
+
 local function BuildVendor(frame)
   local left, right = UI.Box(frame, 0, 0, LEFT, HIGH), UI.Box(frame, LEFT + 10, 0, RIGHT, HIGH)
-  local vendor = { presets = {}, rules = {} }
+  local goes, stays = Side(left), Side(left)
+  local wide = LEFT - 26
+  local vendor = { presets = {}, rules = {}, goes = goes, stays = stays }
 
   part.vendor = vendor
-  Title(left, 12, -9, "What gets sold")
+  vendor.sides = UI.Choice(left, 8, -8, { { "goes", "What gets sold", 148 }, { "stays", "What's never sold", 148 } }, function() return side end, function(value) side = value end, 21, true)
 
-  local x = 12
-
-  for index, preset in ipairs(Belt.PRESETS) do
-    local wide = ({ 72, 108, 106 })[index]
-
-    vendor.presets[index] = Switch(left, preset[1], x, -25, wide, preset[2], function() Belt.UsePreset(preset) end)
-    x = x + wide + 4
+  -- three ready ones, and a fourth one that shows the qualities and the kinds
+  local function Place(index)
+    return 12 + (index - 1) % 2 * 148, -38 - math.floor((index - 1) / 2) * 24
   end
 
-  Title(left, 12, -52, "Or choose yourself: quality")
+  for index, preset in ipairs(Belt.PRESETS) do
+    local x, y = Place(index)
+
+    vendor.presets[index] = Switch(goes, preset[1], x, y, 144, preset[2], function()
+      myrules = false
+      Belt.UsePreset(preset)
+    end)
+  end
+
+  local x, y = Place(#Belt.PRESETS + 1)
+
+  vendor.own = Switch(goes, "My rules", x, y, 144, "You choose yourself: which qualities, and which kinds of things.", function() myrules = true end)
+
+  -- what's below moves up while those aren't there
+  local rest = CreateFrame("Frame", nil, goes)
+
+  vendor.rest = rest
+  rest:SetWidth(LEFT)
+  rest:SetHeight(HIGH)
 
   for index, one in ipairs(Belt.QUALITIES) do
-    vendor.rules[one[1]] = Switch(left, COLORS[one[3]] .. one[2] .. "|r", 12 + (index - 1) * 74, -68, 70, index == 1 and "Junk. It's sold whatever it is." or
+    vendor.rules[one[1]] = Switch(goes, COLORS[one[3]] .. one[2] .. "|r", 12 + (index - 1) * 74, -92, 70, index == 1 and "Junk. It's sold whatever it is." or
       "Only things of the kinds that are on below.", function() Belt.SetRule(one[1], not Belt.Rule(one[1])) end)
   end
 
-  Title(left, 12, -95, "and what it is"):SetWidth(126)
-  vendor.tomes = UI.Tick(left, "Tomes and recipes, epics too", 140, -92, 168, function(on)
+  for index, one in ipairs(Belt.TYPES) do
+    vendor.rules[one[1]] = Switch(goes, one[2], 12 + (index - 1) % 4 * 74, -120 - math.floor((index - 1) / 4) * 24, 70, nil, function() Belt.SetRule(one[1], not Belt.Rule(one[1])) end)
+  end
+
+  vendor.tomes = UI.Tick(rest, "Tomes and recipes, epics too", 12, -168, 292, function(on)
     local function Go()
       BN.opt.selltomes = on
       shelf = on and "next" or shelf
@@ -154,42 +196,43 @@ local function BuildVendor(frame)
     BN.Changed()
   end)
   UI.Tip(vendor.tomes, "Sell tomes and recipes", "For farming: tomes of Echoes and recipes go to the vendor, epic ones too, whatever is on above and below. What stays: what this character can still learn, tomes that the build of another "
-    .. "character of yours wants, what's on Never, and what the ticks below save, like good prices and mail. The list at the right shows all that would go, and a click there keeps one.")
-
-  for index, one in ipairs(Belt.TYPES) do
-    vendor.rules[one[1]] = Switch(left, one[2], 12 + (index - 1) % 4 * 74, -111 - math.floor((index - 1) / 4) * 23, 70, nil, function() Belt.SetRule(one[1], not Belt.Rule(one[1])) end)
-  end
-
-  vendor.sells = UI.Tick(left, "Sell by itself", 12, -154, 98, function(on) Belt.SetSelling(on) end)
+    .. "character of yours wants, what's on Never, and what's ticked under \"What's never sold\", like good prices and mail. The list at the right shows all that would go, and a click there keeps one.")
+  Hair(rest, -194, wide)
+  vendor.sells = UI.Tick(rest, "Sell by itself", 12, -202, 98, function(on) Belt.SetSelling(on) end)
   UI.Tip(vendor.sells, "Sell by itself", "What's on the list at the right is sold while you fight or right after it, as soon as enough has come together, and whenever your bags are nearly full, also without a fight. The two "
     .. "lists next to this say how much is enough, and how long you see it before, with a No. What's on Never stays. For that you need the Vendor book from Ebonhold's shop.")
-  vendor.when = UI.Drop(left, 112, -156, 116, WHEN, function() return BN.opt.sellfull and "full" or BN.opt.sellmany end, function(value)
+  vendor.when = UI.Drop(rest, 112, -202, 114, WHEN, function() return BN.opt.sellfull and "full" or BN.opt.sellmany end, function(value)
     BN.opt.sellfull = value == "full"
     BN.opt.sellmany = tonumber(value) or BN.opt.sellmany
     BN.Changed()
-  end, 16)
+  end, 18)
   UI.Tip(vendor.when, "When it sells", "As soon as so many things have come together, in a fight or right after one. Or only when no more than six places are free in your bags, after a fight or without one. Never while your mail, a "
     .. "bank, a trade, the auction house or a merchant is open.")
-  vendor.wait = UI.Drop(left, 231, -156, 75, WAIT, function() return BN.opt.sellwait end, function(value)
+  vendor.wait = UI.Drop(rest, 230, -202, 74, WAIT, function() return BN.opt.sellwait end, function(value)
     BN.opt.sellwait = value
     BN.Changed()
-  end, 16)
+  end, 18)
   UI.Tip(vendor.wait, "How long it waits for your No", "The bar at the pointer says what it's going to sell, and for how much. When it has run down, it sells. \"At once\" sells without a bar, so there's no No either.")
-  vendor.repairs = UI.Tick(left, "Repair after a fight", 12, -170, 132, function(on) Belt.SetRule("vendorAutoRepair", on) end)
-  vendor.saveyours = UI.Tick(left, "Save mail and purchases", 150, -170, 156, function(on) Belt.SetSave("saveyours", on) end)
+  vendor.repairs = UI.Tick(rest, "Repair after a fight", 12, -226, 292, function(on) Belt.SetRule("vendorAutoRepair", on) end)
+  vendor.note = Note(rest, 12, -254, wide)
+  vendor.epics = UI.Button(rest, "Switch it off", LEFT - 104, -256, 90, function() Belt.SetRule("sellEverything", false) end, "danger", 20)
+
+  -- the other side
+  vendor.saves = Saves(stays, 12, -40, wide)
+  vendor.saveyours = UI.Tick(stays, "Save mail and purchases", 12, -88, wide, function(on) Belt.SetSave("saveyours", on) end)
   UI.Tip(vendor.saveyours, "Save mail and purchases", "What you take out of your mail, buy from a vendor, buy back or get in a trade is never sold by itself. An alt-click on it in your bag lets it go, and when the last one is gone, so is "
     .. "the protection.")
-  vendor.saves = Saves(left, 12, -186, 294)
-  vendor.saveboe = UI.Tick(left, "Save BoEs, blue or better", 12, -235, 186, function(on) Belt.SetSave("saveboe", on) end)
-  UI.Tip(vendor.saveboe, "Save BoEs, blue or better", "Gear that binds when it's equipped, and that nobody has equipped yet, is never sold, whatever the rules say: you can still sell it to other players or give it to "
-    .. "another character of yours. What's soulbound goes by your rules.")
-  vendor.savegood = UI.Tick(left, "Save good gear: upgrades, new V affixes, dear things", 12, -219, 294, function(on) Belt.SetSave("savegood", on) end)
-  UI.Tip(vendor.savegood, "Save good gear", "Never sold, whatever the rules say: for every place on your body the best thing in your bags that beats what you wear, one piece for every affix V that you don't know yet or that "
+  vendor.savegood = UI.Tick(stays, "Save good gear: upgrades, new V affixes, dear things", 12, -112, wide, function(on) Belt.SetSave("savegood", on) end)
+  UI.Tip(vendor.savegood, "Never sell good gear", "Never sold, whatever the rules say: for every place on your body the best thing in your bags that beats what you wear, one piece for every affix V that you don't know yet or that "
     .. "your build wants, and what the auction house pays three times as much for, from 100 gold on. The list Never says which is which.")
-  vendor.boes = UI.Levels(left, 204, -235, "boelow", "boehigh", "Item level of the BoEs that are saved", "Only those from this item level to that one are saved. Empty: without a limit.", function()
+  vendor.saveboe = UI.Tick(stays, "Never sell BoEs, blue or better", 12, -136, 180, function(on) Belt.SetSave("saveboe", on) end)
+  UI.Tip(vendor.saveboe, "Never sell BoEs, blue or better", "Gear that binds when it's equipped, and that nobody has equipped yet, is never sold, whatever the rules say: you can still sell it to other players or give it to "
+    .. "another character of yours. What's soulbound goes by your rules.")
+  vendor.boes = UI.Levels(stays, 204, -137, "boelow", "boehigh", "Item level of the BoEs that are saved", "Only those from this item level to that one are saved. Empty: without a limit.", function()
     Belt.KeepSaved()
   end)
-  vendor.dust = UI.Tick(left, "Disenchant gear", 12, -252, 108, function(on)
+  Hair(stays, -166, wide)
+  vendor.dust = UI.Tick(stays, "Disenchant gear", 12, -176, 108, function(on)
     BN.opt.dust = on
     Belt.KeepSaved()
     shelf = on and "dust" or shelf == "dust" and "next" or shelf
@@ -200,17 +243,20 @@ local function BuildVendor(frame)
       .. "\"Disenchant\", and after a fight the pointer has a button for the next one. The game wants a click of yours for each piece, so it can't happen by itself. What's saved for something else, like "
       .. "BoEs and good gear, isn't touched.")
   end)
-  vendor.most = UI.Button(left, "", 122, -253, 76, function() BN.Dust.NextQuality() end, "quiet", 16)
+  vendor.most = UI.Button(stays, "", 122, -177, 76, function() BN.Dust.NextQuality() end, "quiet", 16)
   UI.Tip(vendor.most, "How good it may be", "Click for the next one: green, up to blue, or up to purple.")
-  vendor.dusts = UI.Levels(left, 204, -253, "dustlow", "dusthigh", "Item level of the gear to disenchant", "Only gear from this item level to that one becomes dust. Empty: without a limit.", function()
+  vendor.dusts = UI.Levels(stays, 204, -177, "dustlow", "dusthigh", "Item level of the gear to disenchant", "Only gear from this item level to that one becomes dust. Empty: without a limit.", function()
     Belt.KeepSaved()
   end)
-  vendor.note = Note(left, 12, -272, LEFT - 24)
-  vendor.epics = UI.Button(left, "Switch it off", LEFT - 100, -276, 90, function() Belt.SetRule("sellEverything", false) end, "danger", 20)
+  Note(stays, 12, -208, wide, "What has a tick here is never sold. The list \"Never\" at the right shows all of it, and why.")
 
   vendor.shelves = UI.Choice(right, 8, -8, { { "next", "Would be sold", 86, "Everything in your bags that your rules sell right now." }, { "never", "Never", 62,
     "These are never sold, whatever the rules say. A click takes one off." }, { "always", "Always", 62, "These are sold every time, whatever the rules say. A click takes one off." }, { "dust", "Disenchant", 84,
-    "Gear in your bags that becomes dust instead of being sold, with the tick at the left." } }, function() return shelf end, function(value) shelf = value end)
+    "Gear in your bags that becomes dust instead of being sold, with the tick at the left." } }, function() return shelf end, function(value)
+    -- that tick is on the other side of the box
+    side = value == "dust" and "stays" or side
+    shelf = value
+  end, 21, true)
   vendor.list = UI.List(right, 1, -34, RIGHT - 2, ROWS - 1, ROW, function(row)
     Icon(row)
     row.word = UI.Line(row, "GameFontHighlightSmall", 206, -4, 102, "RIGHT")
@@ -230,16 +276,16 @@ local function BuildVendor(frame)
     end
   end)
   vendor.hint = UI.Line(right, "GameFontHighlightSmall", 12, -220, RIGHT - 24)
-  vendor.hint:SetTextColor(0.72, 0.67, 0.74)
+  Skin.Ink(vendor.hint, "soft")
   vendor.sum = UI.Line(right, "GameFontHighlight", 12, -243, RIGHT - 134)
   vendor.asks = UI.Tick(right, "Popup after fights", 12, -240, RIGHT - 134, function(on)
     BN.opt.dustask = on
     BN.Changed()
   end)
   UI.Tip(vendor.asks, "Popup after fights", "After a fight a small popup at the pointer asks for a click that disenchants the next piece. Without the tick it never comes, and the gear waits on this list.")
-  vendor.key = UI.Button(right, "One key for it", RIGHT - 116, -239, 106, function() BN.Dusting.Open() end, "quiet", 20)
+  vendor.key = UI.Button(right, "One key for it", RIGHT - 120, -239, 110, function() BN.Dusting.Open() end, "quiet", 20)
   UI.Tip(vendor.key, "Disenchant with one key", "A key or a macro that does the next thing with each press, with a list of what goes and what stays. /bull dust opens it, too.")
-  vendor.auto = UI.Button(right, "", RIGHT - 116, -239, 106, function() BN.OpenPanel("auto") end, "quiet", 20)
+  vendor.auto = UI.Button(right, "", RIGHT - 120, -239, 110, function() BN.OpenPanel("auto") end, "quiet", 20)
   UI.Tip(vendor.auto, "Auto-sell list", "Single things that you never want to keep. Each one of them is sold as soon as you've picked it up, also during a fight. What's for disenchanting waits for a click of yours. The loot of the Violet Hold is ready for a tick. It's a page in Moophisto's Tradesman Panel.")
   vendor.sell = UI.Button(right, "Sell now", 10, -266, 104, function()
     if shelf ~= "dust" then
@@ -267,11 +313,24 @@ local function RefreshVendor()
 
   local mine, can = Belt.Owns("vendor"), Belt.CanSell()
 
+  local ready = nil
+
   for index, preset in ipairs(Belt.PRESETS) do
-    vendor.presets[index]:Look(Belt.IsPreset(preset) and "on" or "quiet")
+    ready = ready or Belt.IsPreset(preset) and index or nil
   end
 
+  -- whoever has changed them has rules of his own
+  local own = myrules or not ready
+
+  for index, button in ipairs(vendor.presets) do
+    button:Look(not own and index == ready and "on" or "quiet")
+  end
+
+  vendor.own:Look(own and "on" or "quiet")
+  vendor.rest:SetPoint("TOPLEFT", 0, own and 0 or 74)
+
   for name, button in pairs(vendor.rules) do
+    UI.Show(button, own)
     button:Look(Belt.Rule(name) and "on" or "quiet")
   end
 
@@ -280,6 +339,9 @@ local function RefreshVendor()
     vendor.rules[one[1]]:Words(Belt.Rule(one[1]) and one[2] or COLORS[one[3]] .. one[2] .. "|r")
   end
 
+  vendor.sides:Refresh()
+  UI.Show(vendor.goes, side == "goes")
+  UI.Show(vendor.stays, side == "stays")
   vendor.saves:Refresh()
   vendor.savegood:Set(BN.opt.savegood)
   vendor.saveboe:Set(BN.opt.saveboe)
@@ -373,6 +435,7 @@ local function RefreshVendor()
   vendor.repair:Usable(Belt.CanRepair())
   vendor.open:Usable(mine)
   UI.Show(vendor.epics, all)
+  vendor.note:SetWidth(LEFT - (all and 124 or 26))
   -- sentences that stand together are each said in the player's language
   vendor.note:SetText(all and UI.EMBER .. BN.Tongue("\"Sell EVERYTHING\" is on in Ebonhold's merchant window.|r Epics go, too.") or (good and BN.Speak("Your gear is at %d%%.%s ", good, cost > 0 and
     BN.Tongue(" A repair costs ") .. BN.Money(cost) .. "." or "") or "") .. (mine and BN.Tongue(BN.opt.selltomes and "Of epics only tomes and recipes are sold." or "Epics are never sold.") or not Belt.Ready() and BN.Tongue("Asking the server what you own...") or
@@ -401,7 +464,7 @@ local function BuildLoot(frame)
   local loot = { presets = {}, grid = {}, kinds = {} }
 
   part.loot = loot
-  loot.on = UI.Tick(left, "Loot everything that dies around me", 12, -9, 300, function(on)
+  loot.on = UI.Tick(left, "Loot everything that dies around me", 12, -10, 300, function(on)
     -- the server's answer is what counts
     Belt.SetLooting(on)
   end)
@@ -410,16 +473,17 @@ local function BuildLoot(frame)
   local x = 12
 
   for index, preset in ipairs(Belt.LOOTS) do
-    local wide = ({ 104, 104, 112 })[index]
+    local wide = ({ 108, 108, 112 })[index]
 
-    loot.presets[index] = Switch(left, preset[1], x, -36, wide, preset[2], function() Belt.UseLoot(preset) end)
+    loot.presets[index] = Switch(left, preset[1], x, -46, wide, preset[2], function() Belt.UseLoot(preset) end)
     x = x + wide + 4
   end
 
-  Title(left, 12, -68, "Or choose for each quality of gear")
+  Hair(left, -36, LEFT + 16)
+  Title(left, 12, -79, "Or choose for each quality of gear")
 
   for index, one in ipairs(Belt.LOOTED) do
-    local y = -88 - (index - 1) * 26
+    local y = -98 - (index - 1) * 25
 
     UI.Line(left, "GameFontHighlightSmall", 14, y - 4, 62):SetText(COLORS[one[1]] .. one[2] .. "|r")
     loot.grid[one[1]] = {}
@@ -436,18 +500,19 @@ local function BuildLoot(frame)
     end
   end
 
-  loot.note = Note(left, 12, -252, LEFT + 16)
+  loot.note = Note(left, 12, -256, LEFT + 16)
   Title(right, 12, -10, "Which kinds of things")
 
   for index, one in ipairs(Belt.KINDS) do
     loot.kinds[one[1]] = UI.Tick(right, one[2], 12 + (index - 1) % 2 * 134, -30 - math.floor((index - 1) / 2) * 22, 126, function(on) Belt.SetTakes(one[1], on) end)
   end
 
-  loot.saves = Saves(right, 12, -170, 266)
-  loot.fix = UI.Button(right, "Pick those up, too", 12, -210, 150, Belt.TakeSaved, "main", 21)
+  Hair(right, -164, RIGHT - 64)
+  loot.saves = Saves(right, 12, -172, RIGHT - 64)
+  loot.fix = UI.Button(right, "Pick those up, too", 12, -226, 150, Belt.TakeSaved, "main", 21)
   UI.Tip(loot.fix, "Pick those up, too", "Ebonhold's auto loot only knows kinds of things, not single ones. This turns on the kinds that hold what you want to save: trade goods, and for Ebonhold's items recipes and "
     .. "other things, too. What you don't want of those is sold by the vendor's rules.")
-  loot.kindnote = Note(right, 12, -212, RIGHT - 64)
+  loot.kindnote = Note(right, 12, -226, RIGHT - 64)
 end
 
 local function RefreshLoot()
@@ -467,7 +532,7 @@ local function RefreshLoot()
       button:Usable(mine)
 
       if action == Belt.DESTROY then
-        button:Words(mine and Belt.Action(quality) ~= action and UI.EMBER .. "Destroy|r" or "Destroy")
+        button:Words("Destroy")
       end
     end
   end
@@ -482,7 +547,7 @@ local function RefreshLoot()
   loot.saves:Refresh()
   UI.Show(loot.fix, lacks)
   loot.kindnote:ClearAllPoints()
-  loot.kindnote:SetPoint("TOPLEFT", 12, lacks and -238 or -214)
+  loot.kindnote:SetPoint("TOPLEFT", 12, lacks and -256 or -226)
   loot.kindnote:SetText(lacks and UI.EMBER .. "Right now some of that stays on the corpse.|r" or
     "Without a tick a kind stays on the corpse, only \"Destroy\" still counts for it. In a group only what's yours is picked up.")
   loot.note:SetText(mine and (Belt.Looting() and "This is for gear. Other things go by their kind, at the right, and gray ones by the first row." or UI.EMBER ..
@@ -562,12 +627,13 @@ function page.build(frame)
     tab.label:SetPoint("TOPLEFT", 1, -25)
     tab.label:SetWidth(wide - 2)
     tab:Words(tool[2])
+    tab.flat = true
     part.tools[index] = tab
   end
 
-  part.title = UI.Line(frame, "GameFontNormal", 2, -54, 180)
-  part.theirs = UI.Button(frame, "Ebonhold's window", 186, -48, 118, function() Tools.Theirs(view) end, "quiet", 22)
-  part.out = UI.Button(frame, "Its own window", 308, -48, 114, function()
+  part.title = UI.Line(frame, "GameFontNormal", 2, -52, 180)
+  part.theirs = UI.Button(frame, "Ebonhold's window", BN.WIDE - 238, -48, 120, function() Tools.Theirs(view) end, "quiet", 22)
+  part.out = UI.Button(frame, "Its own window", BN.WIDE - 114, -48, 114, function()
     if Tools.ViewIsOut(view) then
       Belt.TakeView(view, nil)
     end
@@ -576,7 +642,7 @@ function page.build(frame)
   end, "quiet", 22)
   UI.Tip(part.out, function() return view == "salvage" and "Affix forge" or "Its own window" end, function() return view == "salvage" and
     "The big window for affixes: pick a piece of gear, then what goes on it. It also makes legendaries stronger." or "Puts this into a window of its own, which you can drag anywhere. Several can be open at once." end)
-  part.bar = UI.Tick(frame, "Show all tools in a small bar", 434, -50, 218, function(on) Tools.SetBar(on) end)
+  part.bar = UI.Tick(frame, "Show all tools in a small bar", 200, -50, 204, function(on) Tools.SetBar(on) end)
   UI.Tip(part.bar, "Show all tools in a small bar", "It stays on the screen, with a tab for every tool. You can drag it anywhere, and /bull tools brings it back.")
   part.away = UI.Box(frame, 0, DOWN, BN.WIDE, HIGH, 0.5)
   UI.Line(part.away, "GameFontHighlight", 0, -110, BN.WIDE, "CENTER"):SetText("This one is open in its own window.")
@@ -625,17 +691,26 @@ end
 -- more: which of them to show
 function page.show(more)
   view = BUILD[more or ""] and more or view
+  side = more == "vendor" and "goes" or side
   affixes = more == "salvage" and "learn" or affixes
   Belt.Ask()
 end
 
 -- what a walkthrough can point at
 page.parts = function()
-  local vendor = part.vendor or {}
-  local saves = vendor.saves or {}
+  return setmetatable({ view = page.frame and { page.frame, 0, DOWN, BN.WIDE, HIGH } }, { __index = function(_, name)
+    local vendor = part.vendor
 
-  return setmetatable({ view = page.frame and { page.frame, 0, DOWN, BN.WIDE, HIGH }, saves = { saves.saveown or vendor.saveboe, saves.saveboard or vendor.saveboe, vendor.savegood, vendor.saveboe,
-    vendor.dust, vendor.dusts and vendor.dusts[2] } }, { __index = part })
+    if name ~= "saves" or not vendor then
+      return part[name]
+    elseif side ~= "stays" then
+      -- it asks for the side that isn't there right now
+      side = "stays"
+      RefreshVendor()
+    end
+
+    return { vendor.saves.saveown, vendor.saves.saveboard, vendor.savegood, vendor.saveboe, vendor.dust, vendor.dusts[2] }
+  end })
 end
 
 -- which tab shows, for a link to it (LinkTo.lua)

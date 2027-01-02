@@ -1,4 +1,4 @@
-Moophisto's Tradesman Panel 1.7
+Moophisto's Tradesman Panel 2.0
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Buying, selling, Echo tomes, quest items, mail, gold, a player market, Donation Points for gold and services in one simple window. No
@@ -17,7 +17,7 @@ INSTALL
 3. Start the game and talk to any auctioneer, or type /mtp, or click Moophisto at the minimap. There's nothing to set up. With the Toolbelt's
    auction house from Ebonhold's shop, /mtp opens it wherever you are.
 4. New to this? Press "Walkthrough" at the top of the window. You pick what you want to do, and Moophisto takes you there step by step.
-   The question mark next to it, a click on Moophisto or /mtp help explains the page that you're on.
+   "What's this page?" in there, a click on Moophisto or /mtp help explains the page that you're on.
 
 Updating? Close the game, delete the old folder, put in the new one, start the game. /reload isn't enough: the game only finds new files
 when it starts. Your settings and prices stay.
@@ -25,6 +25,46 @@ when it starts. Your settings and prices stay.
 It opens by itself at the auction house, with three tabs of its own. The game's own window is one tab away: Browse, below the panel.
 
 The wheel at the top of the window opens the settings. The background and Moophisto himself can be turned off there.
+
+
+NEW IN 2.0
+
+- Moo's Piggy Bank is new from the ground up. "Banks" has your bags at the left and a bank at the right, and three buttons: "Put my things
+  away", "Share with my characters" and "Tidy up". Below each one stands what it moves, from where and to where, and a list shows all of it
+  before anything moves.
+- No window comes up by itself any more when you're new. A small golden dot sits on "Walkthrough" instead, until you've been there.
+- Professions: "Get the materials" takes what the queue needs out of your banks and then shows what the rest costs. It only buys when you click
+  once more. "More ways" has the lasso, farming, only the banks and only buying.
+- Sell: what goes to the vendor is one line below the list, a click opens it. MooMoney: one menu for each thing instead of five marks.
+- The MooMoney bar, "What you look for" and the other small windows over the game's world are always dark.
+- There are new files in this one: close the game before you put it in. /reload isn't enough.
+- The same on all characters and realms: what you sell, what you keep, the size of your stacks, the auto-sell list and Moo Delete, what stays
+  out of the bank, and what you make instead of buying it. A player's wish. Prices still belong to their realm, and wishlists, lassos and the
+  crafting queue to their character.
+- "For all characters" in the settings, or /mtp characters, lets one character have its own, all settings or only one of the lists. A realm
+  can have its own lists, too. One button there makes all others take over what this character has.
+- Nothing gets lost: a character who was set up differently keeps that, and the chat says so once. A list that sells or deletes never comes to a realm
+  that had none before, unless you choose it.
+- Each of the three ticks for tooltips counts for itself. A player's report.
+- Quest items stay in your bags with "Put away what's there already" and "Fill Moo's Piggy Bank". When a bank refuses something, it
+  stops there, says what it was, and doesn't offer it again, so your bags don't jam. A player's report.
+- When a newer version is out, a toast like the game's own for achievements says so, once for each version. Click it for the link.
+- Fewer places in your chat channels: the game allows ten, and when you want to join one and there's no room, one of ours makes it.
+- No more "No player named ... is currently playing" in the chat when an addon has asked somebody who has left. A player's report.
+- Players who are away for a while stay counted as online.
+- Clear out: when you loot something that no vendor pays for, or when it comes back from an expired auction, a small window offers to delete
+  it. And when you have more than 10 full stacks of one thing, over your bags, your bank, the Extended bank and Moo's Piggy Bank, it offers
+  to sell the rest, or to delete it when no vendor pays. You can change the number, or switch both off.
+- Nothing goes there without your click on that line. What's dear asks once more, and so does deleting far too much of something. "Keep" means
+  that it's never offered again, and quest items, what you've protected and what your recipes and contracts need aren't offered as worthless.
+  /mtp excess opens the window any time.
+- Auto-sell list: when something stays although it's on the list, like "worth an auction", "Sell anyway" on its line overrules that for this one
+  thing, after a question with both prices. "Let it stay" takes it back. A new reason, like an equipment set later on, counts again.
+- Moo Delete asks with three answers now: "Delete these" for what's in your bags, once and without a rule, "Delete always", and "Keep them".
+- Something in your bags only says "Retrieving item information"? The game never got its details. The server is asked for them again now, and
+  until they're there the tooltip says so, and nothing sells it. When a thing on the auto-sell list stays with you, the tooltip says why.
+- When something in this addon breaks, the error stays saved. The newest EbonForge can send it to Moophisto, so that it gets fixed, but only
+  after you've said yes there. No names and no chat are in it.
 
 
 NEW IN 1.7
@@ -191,7 +231,7 @@ Buying
   the finished things, never what one would have to craft first.
 
 Selling
-- Raw materials, like cloth, ore and herbs, stay when you sell everything at once. "Raw materials, too" below the list brings them in, and a
+- Raw materials, like cloth, ore and herbs, stay when you sell everything at once. "Raw materials, too" below the list, under "To the vendor", brings them in, and a
   single one can be ticked by hand.
 - "Expired to vendor" on the page Mail, or /mtp expired, takes what nobody wanted out of the mail, shows what a vendor pays for it, and
   sells it with one more click. You see the whole list first and can take things out. It can also do it by itself.
@@ -417,7 +457,8 @@ Sell
                Many things at once: tick them at the left, and press "Sell". It looks up each price, goes just below the cheapest one, and
                posts one after the other, in stacks as big as the last time. The box at the top ticks everything that may go, also what comes
                into your bags later, but nothing that's protected: you can tick that yourself. A tick that you take out stays out. A dim box
-               can't have a tick, and a click on it says why. Raw materials stay until you tick "Raw materials, too". "At least 15% more than
+               can't have a tick, and a click on it says why. Below the list is "To the vendor", a click opens it.
+               Raw materials stay until you tick "Raw materials, too". "At least 15% more than
                a vendor pays" is what has to be left after the fee, or the thing stays. The deposit is gone for what nobody buys.
                "Vendor it under" 1 to 50 gold gives what sells for less than that to the next vendor by itself. All pieces of a thing count
                together. What's protected stays, and so does what has no price from the last seven days. "Sold: for 3g each, 140 in 24 hours"
@@ -428,8 +469,8 @@ Sell
                you take the gold or the items out of the mail, with this panel or without it. How many pieces a sold auction had is only
                known when you've posted it or looked at My auctions since then.
   Auto-sell list  What you never want to keep: each thing on it is sold or disenchanted by itself. "The Violet Hold" has all of its loot ready
-               for a tick, "My bags" what you carry right now. A copy from a Torment counts like the thing itself. Three ticks: whether it
-               happens by itself, and whether things with a V affix and better gear than yours stay. What's on your wishlist, in an equipment
+               for a tick, "My bags" what you carry right now. A copy from a Torment counts like the thing itself. Four ticks: "Sell without
+               asking", and whether things with a V affix and better gear than yours stay. What's on your wishlist, in an equipment
                set or kept on another page always stays, and the list says why. The chat says what has been sold, and for how much.
   Moo Delete   A tab on the same page: what's on that list gets deleted as soon as it's in your bags, like Dream Shards and Infinite Dust.
   Clean up     Gray things, tomes you know, everything else that a vendor pays more for, and quest items from below level 80. It says why,
@@ -459,15 +500,16 @@ Echo tomes
   TomeRanks    All tomes, by price or by how many builds want them, and whether each one is a bargain, fair or overpriced.
 V affixes      Every affix of rank V that's for sale, whatever it's on, what it does, and whether you know it already. The purple line in
                the menu. See below.
-Professions    "Read my professions" opens each of them once for a moment, without its window. Then all recipes are in one list. The star
-               says whether a recipe still gives skill. Green under "Can make" is what's in your bags, the number in brackets counts your
-               bank, the Extended bank and Moo's Piggy Bank, too. A right-click puts a recipe into the queue. The queue shows every
-               material: how many you need, have, and what's missing. "Get it from my banks" fetches them, "Lasso what's missing" waits
-               for them at the auction house, and a right-click on a material that you can make yourself puts it into the queue.
+Professions    "Read my professions" opens each of them once for a moment, without its window. Then all recipes are in one list. The dot
+               says whether a recipe still gives skill. The number under "Can make" is what's in your bags, the number in brackets counts your
+               bank, your Extra bank and Moo's Piggy Bank, too. A right-click puts a recipe into the queue. The queue shows every
+               material: how many you need, have, and what's missing. "Get the materials" takes them out of your banks
+               and shows what the rest costs at the auction house, and only your next click buys it. "More ways" has a lasso, farming, only your
+               banks and only buying, and a right-click on a material that you can make yourself puts it into the queue.
                "Cooldowns" has what can only be made once a day, for all of your characters,
                and takes ore, herbs and boxes apart. "Artisan" is the guide to Ebonhold's Tormented recipes: pick a profession at the
                left, and the button at the bottom does the next step. All 14 professions are in the list at the left. Those that you don't
-               have are gray and say what they're good for and who teaches them. Herbalism, skinning and fishing have a page of their
+               have are under "Others" and say what they're good for and who teaches them. Herbalism, skinning and fishing have a page of their
                own with what your skill can gather, and where.
 Mail           Your mailbox as one list, by kind, sorted however you like. One click takes the gold and items out of all mails, more than 50
                as well, or only out of one kind. Mail that wants money from you stays untouched. Letters with words in them stay until you
@@ -475,28 +517,23 @@ Mail           Your mailbox as one list, by kind, sorted however you like. One c
                minute. "Faster: reload" skips that. If it ever hangs, the line at the bottom says what it's waiting for. Expired auctions can go
                to a vendor from here, with one button or by themselves.
 Moo's Piggy Bank
-  What it does Everything that the bank for all of your characters can do for you, with a switch for each part.
-  Gold         All your characters and the bank. Puts away what is above the sum you want to keep, by itself if you like, and takes gold
-               out again. When you buy something, missing gold comes out of there by itself, there's a tick for that. At the auction house
-               that needs the Toolbelt's bank. The bank closes right after the gold has moved, and you're still on the same page. If you've
-               opened a bank yourself and the gold goes in by itself, the bank stays open, unless you tick "Then close the bank again".
-  One bag      Your own bags, the game's bank, the Extended bank and the Piggy Bank in one window, each with a color of its own behind its
-               things. A click takes a stack out, or puts it into the bank that you've picked, and you can drag things from one color to
-               another. "By place" has your bags at the left and the banks at the right, "By kind" puts things of one kind next to each
-               other. A spell like Disenchant goes on a thing in your bags with a click, like in the game's own. It comes up by itself at
-               every bank, there's a tick for that, and /mtp bag opens it anywhere. Another tick puts it on the key for your bags. Without a
-               bank you see what was in there the last time. With the Toolbelt's bank, a click on such a thing opens the bank and takes it
-               out.
-               The auction house, vendors and the mailbox only see what's in your own bags, the brown ones. So move things there first. When
-               one of those opens, the bank closes by itself, so they don't get in each other's way.
-               New bags show up below the things, with how many places they have. One click puts one on, in place of the smallest one or of
-               the one that you've picked, and what was in the old bag moves along by itself. That works for the bags in your bank, too.
-               "Sort" brings order into all banks at once: ore goes into a mining bag, herbs into a herb bag and so on, also when that bag is in
-               another bank than the ore. Half-full stacks go together, and one kind lies next to each other. It shows first what would move,
-               and your own bags are only sorted when you tick that. /mtp sort opens it, too.
-  Fill it      Tomes that this character knows and another one still needs, Ebonhold's own items like Tormented Cloth, and materials for
-               profession contracts. You see the list first, a click keeps something here, and with a tick it happens by itself.
-  All my things  Where everything lies, on all characters that you've logged in with. It knows a bank or a mailbox as soon as it was open
+  Banks        Your bags at the left, a bank at the right: your bank, your Extra bank, Moo's Piggy Bank for all of your characters, or your
+               guild's. A click on a thing takes it to the other side, or drag it. Below are three buttons, and each says what it moves, from
+               where and to where:
+               "Put my things away" takes what already lies in one of your banks from your bags to there.
+               "Share with my characters" puts into the Piggy Bank what your other characters can use: tomes that they don't know yet,
+               Ebonhold's own items like Tormented Cloth, and materials for profession contracts.
+               "Tidy up" puts stacks together and things in order, ore into a mining bag, herbs into a herb bag and so on.
+               Each of them shows a list first. Take the tick off for what should stay, and nothing moves before you say so.
+               What your quests and your queue need always stays in your bags.
+               "By itself" below that has the switches for what may happen without a click, in one line what's on right now.
+               Without a bank you see what was in there the last time. With the Toolbelt's bank, a click on such a thing opens the bank and
+               takes it out. /mtp bag opens this page anywhere, and a tick puts it on the key for your bags.
+               A bigger bag? "Change bags" above your bags: one click puts it on, in place of the smallest one, and what was in the old bag moves along.
+  Gold         All your characters and the bank. Puts away what is above the sum you want to keep, and takes gold out again. When you buy
+               something, missing gold comes out of there by itself, there's a tick for that. At the auction house that needs the
+               Toolbelt's bank. The bank closes right after the gold has moved, and you're still on the same page.
+  Find         Where everything lies, on all characters that you've logged in with. It knows a bank or a mailbox as soon as it was open
                once. "Get it" takes things out of your banks. A guild bank only counts with the tick, for a guild that's only yours.
 
 Walkthrough    22 short tours through the real window: sell something, buy something, get an Echo tome, empty the mailbox, sell your DP and
@@ -514,7 +551,7 @@ MOOMONEY
 and the vendor, with how many things wait for each. A click goes there right away. Next to them is what has just happened, and at the top
 what you make in an hour, from loot, vendors and what's up for sale.
 
-The page has a line for each thing with five marks: Ask, Auction, Bank, Vendor and Leave. "Ask" is always a click of yours, the others go
+The page has a line for each thing with a menu: Ask, Auction, Bank, Vendor or Leave. "Ask" is always a click of yours, the others go
 by themselves. Below that you say from how much gold on it asks, whether it may do that during a fight, where things to keep go (Moo's Piggy
 Bank, your own bank or the one of your guild), and when: as soon as only a few places in your bags are free, or after ten minutes.
 
@@ -613,12 +650,13 @@ GOOD TO KNOW
   of the character that you're on. The settings have a tick for it.
 - If TradeSkillMaster or Auctionator is installed, their prices fill the gaps.
 
-- How many players use this panel is counted through a hidden chat channel, MooHerd, which all of Moophisto's addons share. "So far" is a
-  good guess, because there's no list anywhere. A right-click on the number takes you out of it.
+- How many players use this panel is counted through a hidden chat channel, MooHerd, which all of Moophisto's addons share. "So far" is an
+  estimate of how many accounts have ever used it, mostly within 10%, because there's no list anywhere. A right-click on the number takes
+  you out of it.
 
 Commands: /mtp opens and closes it, /mtp help explains the page that you're on, /mtp walkthrough has the tours. Also with a page: /mtp
 sell, buy, auctions, history, affixes, tomesearch, tomeranks, quests, professions, reagents, queue, cooldowns, mail, bank, bag, gold, storage,
-clean, auto, delete, expired, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you
+clean, auto, delete, excess, expired, deals, players, dp, orders, services, settings. /mtp shopping shows the shopping list, /mtp dalaran takes you
 to Dalaran, /mtp bell shows Moophisto's last messages.
 /tradesman and /tman do the same.
 

@@ -213,9 +213,8 @@ function TP.ArtisanSteps(name)
     Step(nil, "Take the gathering nodes in the skill tree", "Miner's Fortune, Herbalist's Bounty and Butcher's Yield: 10% more each time. A node costs one Artisan Soul.", "Open the tree",
       OpenTree)
     Step(nil, "Wear the gear of your profession", "It takes the skill from 450 up to 525. Each point is about 0.5% more in every node and every hide.")
-    Step(nil, "Bring it to your crafter", "Tormented Ore, Herb, Hide and Cloth go into Moo's Piggy Bank, where all of your characters can get them.", "Fill the bank", function()
-      TP.Go("storage")
-      TP.ShowBulk()
+    Step(nil, "Bring it to your crafter", "Tormented Ore, Herb, Hide and Cloth go into the Piggy Bank, where all of your characters can get them.", "Share them", function()
+      TP.ShowMoves("share")
     end)
 
     return steps, state

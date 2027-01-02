@@ -1,8 +1,22 @@
-Dungeon Lockout Countdown 1.0.11 Beta
+Dungeon Lockout Countdown 1.1 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a), by Moophisto
 
 A timer for Ebonhold's ten dungeons an hour, the raid lockouts of all your characters, and a casino to kill the time until the next dungeon
 lets you in.
+
+
+NEW IN 1.1 BETA
+
+- A new look: calmer, sharper, and with larger words. The windows can be light or dark, and the words have a size of their own. Both are in the
+  settings, and a right-click on the gear wheel switches between light and dark. What lies over the game always stays dark.
+- Raid lockouts: a clear table. A tick is done, "open" is open, and a number with a line shows how far a raid is.
+- When a newer version is out, a toast like the game's own for achievements says so, once for each version. Click it for the link.
+- Fewer places in your chat channels: the game allows ten, and when you want to join one and there's no room, one of ours makes it.
+- The Cowsino: the craps table has an area of its own, and the carpet is free again.
+- Players who are away for a while stay counted as online.
+- No more "No player named ... is currently playing" in the chat when an addon has asked somebody who has left.
+- Version numbers have two parts from now on, so 1.1 comes after 1.0.11.
+- Nothing opens over a page by itself any more. If you're new, "Walkthrough" has a small golden dot instead.
 
 
 NEW IN 1.0.11 BETA
@@ -107,7 +121,7 @@ NEW IN 1.0.1 BETA
 
 THE TIMER
 
-- Ten marks for the ten dungeons an hour that your whole account has at level 80. A mark that's taken is orange. When all ten are taken, big
+- Ten marks for the ten dungeons an hour that your whole account has at level 80. A mark that's taken is gold. When all ten are taken, big
   numbers count down until the next dungeon lets you in, and a small note with a sound says when that is, never in a fight.
 - Hold your mouse over it to see each of your runs and when its place is free again. The server says these times, so they're right for all
   of your characters together.
@@ -118,8 +132,8 @@ THE TIMER
 RAID LOCKOUTS
 
 - On Ebonhold raids have no ID: you can go along with any group at any time, but each of your characters gets the loot of each boss only
-  once a week. The padlock at the right end of the timer opens a table with all raids and all of your characters. Green is open, orange says
-  how many bosses are looted, gray is done. Hold your mouse over a field, and it lists the bosses.
+  once a week. The padlock at the right end of the timer opens a table with all raids and all of your characters. It says "open", or how many
+  bosses are looted, or "done" with a tick. Hold your mouse over a field, and it lists the bosses.
 - A character is in there after its first login with this addon, from level 80 on. A right-click on a name takes a deleted one off the list.
 - Don't need it? The timer's right-click menu takes the padlock away.
 
@@ -160,7 +174,10 @@ COMMANDS
 /lockout            shows or hides the timer
 /lockout raids      the raid lockouts of all your characters
 /cowsino            opens the Cowsino. /cowsino poker goes right to the poker table
-/lockout settings   the settings: the timer, the Cowsino, the size of the windows, and the language (English, French, German, Spanish)
+/lockout light      light windows, or dark ones again
+/lockout text 120   larger words, 100 is their normal size
+/lockout settings   the settings: the timer, the Cowsino, light or dark, the size of the windows and of the words, and the language (English,
+                    French, German, Spanish)
 
 
 INSTALL

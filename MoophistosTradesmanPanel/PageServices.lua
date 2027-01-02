@@ -230,7 +230,7 @@ local function Build(page)
   top:SetHeight(50)
   view.top = top
   view.input = UI.Input(top, 8, -2, 118, 30, "Search", function(text) view.words = text end)
-  view.choice = UI.Choice(top, 134, -2, options, function() return view.show end, function(show) view.show, view.fresh = show, true end)
+  view.choice = UI.Choice(top, 134, -2, options, function() return view.show end, function(show) view.show, view.fresh = show, true end, true)
   view.offer = UI.Push(top, "Post yours", 586, -1, 90, function() OpenForm(nil) end)
   UI.Tip(view.offer, "Post yours", format("Offer something for gold: a run, a Torment unlock, a craft. Everybody with this panel sees it, and for "
     .. "three days after you've logged off, too. You can have %d posts, for all of your characters together or for one of them.", TP.POST_PLACES))
@@ -246,7 +246,7 @@ local function Build(page)
   view.box = box
 
   for _, one in ipairs({ { "Service", 10, 200 }, { "Run", 250, 100 }, { "Price", 354, 116, "RIGHT" }, { "Player", 486, 90 }, { "Posted", 582, 80 } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+    UI.Head(box, one[2], -7, one[3], one[4]):SetText(one[1])
   end
 
   view.list = UI.List(box, 1, -23, TP.WIDE - 2, 9, 19, { { 24, 218 }, { 249, 122 }, { 375, 94, "RIGHT" }, { 485, 92 }, { 581, 76 } }, function(row, post)

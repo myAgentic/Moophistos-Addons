@@ -186,7 +186,14 @@ local ITEMS = {
       return false, BN.Speak("%s is weak: %d, not %d", BN.Tongue(now.weak.place), now.weak.level, level), { "Show me", Tomes("gear") }
     end
 
-    return level > 0, BN.Speak("Level %d, no weak piece", level), { "Show me", Tomes("gear") }
+    -- as long as the game hasn't said what you wear there's nothing to judge
+    if level == 0 then
+      return nil, "not known yet"
+    elseif now.next and now.next.gear - level >= GEAR then
+      return false, BN.Speak("Too low for Torment %s", MooLadder.Roman(now.next.torment)), { "Show me", Tomes("gear") }
+    end
+
+    return true, BN.Speak("Level %d, no weak piece", level), { "Show me", Tomes("gear") }
   end, "The middle of everything that you wear. One old piece among good ones is the quickest thing to make better." },
   { "enchants", "Enchants", function(now)
     return now.bare == 0, now.bare == 0 and "All there" or BN.Tongue(BN.Plural(now.bare, "piece without one", "pieces without one")), { "Show me", Tomes("gear") }
@@ -245,7 +252,7 @@ local ITEMS = {
       return true, "Nothing worth an offering yet"
     end
 
-    return left == 0, BN.Speak("%s aren't safe yet", BN.Number(ashes)), left > 0 and { "Lead me", function() BN.OpenPage("level", "way") end } or nil
+    return left == 0, BN.Speak("%s aren't safe yet", BN.Number(ashes)), left > 0 and { "Show me", function() BN.OpenPage("level", "way") end } or nil
   end, "They're safe after an offering at a Spirit Healer. There are five a week, and your contract bonus is paid out with it. When you accept death they go to your account, too." },
   { "repair", "Durability", function(now)
     return now.worn >= WORN, BN.Speak("The most worn piece: %d%%", now.worn)
@@ -325,14 +332,26 @@ function Checkup.Forget()
   kept = nil
 end
 
--- What it comes down to: a title and two sentences
+-- the first of the goals that's above so many
+local function After(torment)
+  for _, goal in ipairs(GOALS) do
+    if goal > torment then
+      return goal
+    end
+  end
+end
+
+-- What it comes down to: a title, a few words, and more of them for the tooltip
 function Checkup.Verdict(reach)
   local gear, prestige = Checkup.Mine()
 
   if UnitLevel("player") < TOP then
     return "You're on your way to 80", "At level 80 I compare you with other players and say which Torment you're ready for. Until then the list at the left is what makes you stronger."
   elseif not reach or not reach.usual then
-    return "I don't know enough players like you yet", BN.Speak("Your gear is level %d, and you've had %s. As soon as others with about the same tell me how far they've got, I can say what you're ready for.", gear, BN.Tongue(BN.Plural(prestige,
+    -- that's not an answer, so what's next stands large
+    local next = reach and (reach.next and reach.next.torment or After(reach.mine))
+
+    return next and BN.Speak("Next: Torment %s", MooLadder.Roman(next)) or "I don't know enough players like you yet", next and "I don't know enough players like you yet." or "", BN.Speak("Your gear is level %d, and you've had %s. As soon as others with about the same tell me how far they've got, I can say what you're ready for.", gear, BN.Tongue(BN.Plural(prestige,
       "prestige", "prestiges")))
   end
 

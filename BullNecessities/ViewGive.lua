@@ -1,4 +1,4 @@
--- The part "For others" of the affix forge, see PageAnvil.lua: affixes that you know go on gear in your bags that isn't bound to you, several at once, so that somebody else can wear it or learn the affix from it.
+-- The tab "Give to others" of the affix forge, see PageAnvil.lua: affixes that you know go on gear in your bags that isn't bound to you, several at once, so that somebody else can wear it or learn the affix from it.
 -- A click on an affix finds a piece for it, or it goes on the one that you've clicked before. Nothing is put on before the button and its question, and nothing is traded by itself.
 
 local _, BN = ...
@@ -8,6 +8,7 @@ local UI, Gear = BN.UI, BN.Gear
 local find, format, lower = string.find, string.format, string.lower
 
 local ROWS, LINE, LIST, ROW = 17, 21, 11, 20
+local TABLE = -121                      -- where the list of affixes begins
 local TOP = 5
 local MOST = 12                         -- at once, so many names fit into the question
 local COLORS = setmetatable({ [3] = "|cff4fa3ff", [4] = "|cffc27bff", [5] = "|cffff9a33", [6] = "|cffe6cc80", [7] = "|cffe6cc80" }, { __index = function() return "|cffffffff" end })
@@ -97,8 +98,8 @@ local function Count()
   return count
 end
 
--- frame: where it goes, y: how far down, w and h: how big it is, left: how wide the list of pieces is, where(parent): makes the three buttons above the list
-function BN.GiveView(frame, y, w, h, left, where)
+-- frame: where it goes, y: how far down, w and h: how big it is, left: how wide the list of pieces is
+function BN.GiveView(frame, y, w, h, left)
   local view = CreateFrame("Frame", nil, frame)
   local wide = w - left - 8
 
@@ -106,56 +107,64 @@ function BN.GiveView(frame, y, w, h, left, where)
   view:SetWidth(w)
   view:SetHeight(h)
 
-  local bags, card = UI.Box(view, 0, 0, left, h), UI.Box(view, left + 8, 0, wide, h, 0.85, 0.55)
+  local bags, card = UI.Box(view, 0, 0, left, h), UI.Box(view, left + 8, 0, wide, h)
 
-  view.from = where(bags)
+  UI.Line(bags, "GameFontNormal", 12, -11, left - 24):SetText("In my bags")
   view.pieces = UI.List(bags, 1, -34, left - 2, ROWS, LINE, function(row)
     row.icon = UI.Icon(row, 6, -2, 17)
     row.name = UI.Line(row, "GameFontHighlightSmall", 29, -4, 158)
-    row.affix = UI.Line(row, "GameFontHighlightSmall", 192, -4, 126)
-    row.dot = UI.Art(row, "Dot", 322, -7, 8, 8, "OVERLAY")
+    row.kind = UI.Art(row, "Dot", 192, -8, 6, 6)
+    row.affix = UI.Line(row, "GameFontHighlightSmall", 203, -4, 115)
+    row.dot = UI.Art(row, "Dot", 321, -6, 10, 10, "OVERLAY")
   end, function(row, item)
     local piece, mark = item.worn, marks[item.key] and BN.Affix(marks[item.key])
     local affix = piece.affix and BN.Affix(piece.affix)
 
     row.icon:SetTexture(piece.icon)
     row.name:SetText(COLORS[piece.quality] .. piece.name .. "|r")
-    row.affix:SetText(mark and UI.GOLD .. "> " .. mark.name .. "|r" or affix and BN.Kind(affix.sort, affix.name .. " " .. (BN.ROMAN[piece.rank] or piece.rank)) or UI.GREY .. BN.Tongue(
+    BN.KindDot(row.kind, (mark or affix or {}).sort)
+    MooSkin.Ink(row.affix, (mark or affix) and "ink" or "soft")
+    row.affix:SetText(mark and BN.AffixRank(mark.name, BN.LearnedAffix(mark.family)) or affix and BN.AffixRank(affix.name, piece.rank) or BN.Tongue(
       -- "Ring" and not "Ring 1": it isn't on anybody yet
-      (string.gsub(Gear.PlaceName(piece.goes) or "", " %d$", ""))) .. "|r")
+      (string.gsub(Gear.PlaceName(piece.goes) or "", " %d$", ""))))
     UI.Show(row.dot, mark or ready[piece.link])
 
-    if mark then
-      row.dot:SetVertexColor(0.98, 0.76, 0.28)
-    else
-      row.dot:SetVertexColor(0.5, 0.85, 0.58)
-    end
+    -- a ring: that's what goes on. A tick: it's on, and not only by its color.
+    row.dot:SetTexture(BN.ART .. (mark and "Ring" or "Tick"))
+    MooSkin.Fill(row.dot, mark and "ink" or "good")
   end, function(item)
     chosen = chosen ~= item.key and item.key or nil
   end)
   view.sum = UI.Label(bags, "GameFontHighlightSmall", 12, -400, left - 24)
 
-  view.head = UI.Line(card, "GameFontNormal", 12, -11, wide - 24)
-  view.how = UI.Label(card, "GameFontHighlightSmall", 12, -31, wide - 24)
+  view.head = UI.Line(card, "GameFontNormalLarge", 12, -11, wide - 24)
+  view.how = UI.Label(card, "GameFontHighlightSmall", 12, -35, wide - 24)
+  MooSkin.Ink(view.how, "soft")
   view.how:SetHeight(40)
   view.how:SetJustifyV("TOP")
-  view.search = UI.Input(card, 12, -77, 176, 40, "Search affixes", function(value)
+  view.search = UI.Input(card, 12, -78, 176, 40, "Search affixes", function(value)
     words = lower(strtrim(value))
     BN.Changed()
   end)
-  view.lower = UI.Tick(card, "Lower ranks, too", 200, -80, wide - 210, function(on)
+  view.lower = UI.Tick(card, "Lower ranks, too", 200, -79, wide - 210, function(on)
     lower5 = on
     BN.Changed()
   end)
-  view.affixes = UI.List(card, 1, -104, wide - 2, LIST, ROW, function(row)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 9, -4, 118)
+  -- said once, and not on each of them
+  view.none = UI.Line(card, "GameFontHighlightSmall", 12, -104, wide - 24)
+  MooSkin.Ink(view.none, "soft")
+  view.affixes = UI.List(card, 1, TABLE, wide - 2, LIST, ROW, function(row)
+    row.kind = UI.Art(row, "Dot", 9, -7, 6, 6)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 20, -4, 107)
     row.rank = UI.Line(row, "GameFontHighlightSmall", 129, -4, 24)
     row.what = UI.Line(row, "GameFontHighlightSmall", 156, -4, wide - 182)
   end, function(row, item)
-    row.name:SetText(BN.Kind(item.affix.sort, item.affix.name))
+    BN.KindDot(row.kind, item.affix.sort)
+    row.name:SetText(item.affix.name)
+    MooSkin.Ink(row.name, (item.on or item.goes) and "ink" or "faint")
     row.rank:SetText(item.rank >= TOP and UI.GREEN .. BN.ROMAN[TOP] .. "|r" or BN.ROMAN[item.rank] or item.rank)
-    row.what:SetText((item.on and UI.GOLD .. item.on .. "|r, " or not item.goes and UI.EMBER .. BN.Tongue("no free piece") .. "|r, " or "") .. BN.AffixWords(item.affix, item.rank))
-    row.what:SetTextColor(0.75, 0.7, 0.77)
+    row.what:SetText((item.on and UI.WHITE .. item.on .. "|r, " or "") .. BN.AffixShort(BN.AffixWords(item.affix, item.rank), wide - 182 - (item.on and 48 or 0)))
+    MooSkin.Ink(row.what, (item.on or item.goes) and "soft" or "faint")
   end, function(item)
     local family = item.affix.family
 
@@ -175,10 +184,11 @@ function BN.GiveView(frame, y, w, h, left, where)
     end
   end)
 
-  local foot = -104 - LIST * ROW
+  local foot = TABLE - LIST * ROW
 
   view.note = UI.Label(card, "GameFontHighlightSmall", 12, foot - 8, wide - 24)
-  view.note:SetHeight(60)
+  MooSkin.Ink(view.note, "soft")
+  view.note:SetHeight(44)
   view.note:SetJustifyV("TOP")
   view.trade = UI.Button(card, "", 12, -400, 128, function() Gear.Trade(view.gives) end, "main", 26)
   UI.Tip(view.trade, "Into the trade", "Lays the pieces that you've enhanced here into the open trade, up to six. Nothing is traded until you accept it yourself.")
@@ -209,7 +219,7 @@ function BN.GiveView(frame, y, w, h, left, where)
       end
     end
 
-    local affixes = {}
+    local affixes, without = {}, 0
 
     for _, affix in ipairs(BN.Affixes()) do
       local rank = BN.LearnedAffix(affix.family)
@@ -221,6 +231,7 @@ function BN.GiveView(frame, y, w, h, left, where)
         local has, class = on[affix.family], BN.AffixClass(affix)
         local learn = type(affix.ranks[rank]) == "table" and tonumber(affix.ranks[rank].extractCost)
 
+        without = without + (not has and not goes and 1 or 0)
         affixes[#affixes + 1] = { affix = affix, rank = rank, key = has and has.key, on = has and has.worn.name, goes = goes and goes.key, tipTitle = affix.name, tip = BN.Kind(affix.sort) .. ". " ..
           BN.AffixWords(affix, rank) .. "." .. (class and "\n\n" .. UI.EMBER .. BN.Speak("Only for the class %s.", BN.Tongue(BN.CLASSES[class] or class)) .. "|r" or "") .. (learn and "\n\n" ..
           BN.Speak("Whoever learns it from the item pays %s, and the item is destroyed.", BN.Money(learn)) or "") }
@@ -240,7 +251,7 @@ function BN.GiveView(frame, y, w, h, left, where)
     local at, of = Gear.Round()
 
     self.list = list
-    self.from:Refresh()
+    self.none:SetText(without == 0 and "" or without == #affixes and "You have no free piece for these." or "You have no free piece for the gray ones.")
     self.pieces.selected = item
     self.pieces:Set(pieces, "Nothing in your bags can go to somebody else with an affix. It has to be rare or better, and not bound to you.")
     self.affixes.selected = nil
@@ -256,11 +267,11 @@ function BN.GiveView(frame, y, w, h, left, where)
 
     local old = item and item.worn.affix and BN.Affix(item.worn.affix)
 
-    self.how:SetText(old and UI.EMBER .. BN.Speak("It has %s. Another affix takes its place, and that one is lost.", old.name .. " " .. (BN.ROMAN[item.worn.rank] or item.worn.rank)) .. "|r" or item and
+    self.how:SetText(old and UI.EMBER .. BN.Speak("It has %s. Another affix takes its place, and that one is lost.", BN.AffixRank(old.name, item.worn.rank)) .. "|r" or item and
       "Click an affix, and it goes on this piece. Another click on the piece lets go of it." or
       "Click the affixes. Each one gets a piece without an affix, the cheapest first. For another piece click that one first, on the left.")
     self.lower:Set(lower5)
-    self.note:SetText(not can and UI.EMBER .. BN.Tongue(Gear.ANVIL) .. "|r" or self.gives[1] and not trading and BN.Tongue("The ones with a green dot are ready. Open a trade with somebody, and a button here lays them in.") or
+    self.note:SetText(not can and UI.EMBER .. BN.Tongue(Gear.ANVIL) .. "|r" or self.gives[1] and not trading and BN.Tongue("The ones with a tick are ready. Open a trade with somebody, and a button here lays them in.") or
       BN.Tongue("Whoever gets a piece can wear it, or learn the affix from it at an Enchanted Anvil. That destroys the piece."))
     UI.Show(self.trade, trading and self.gives[1])
     self.trade:Words(BN.Speak("Into the trade (%d)", #self.gives))

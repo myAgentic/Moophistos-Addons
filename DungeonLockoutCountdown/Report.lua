@@ -6,7 +6,7 @@
 -- The same file is in all of the addons that have it. The newest one counts, like with Herd.lua, and it belongs to that one: what it changes there are herd:Trouble, herd:Report and herd:Ideas.
 
 local CreateFrame = MooSize.Frame
-local VERSION = 1
+local VERSION = 3
 local herd = _G.MooHerd
 
 if type(herd) ~= "table" then
@@ -31,14 +31,14 @@ local FORUM = "https://discord.com/channels/1429854156444794884/"
 local OURS = { BullNecessities = { "B", "1586636054205571314" }, DungeonLockoutCountdown = { "C", "1587350861519126630" }, FrostveilFinder = { "F", "1585863739888893972" }, MooRanks = { "M", "1585922621285859471" },
   MoophistosTradesmanPanel = { "T", "1586225454434746368" } }
 local WHOLE = 1880                      -- so long a report can be: one message in Discord takes 2,000 letters
-local KEPT, THEIRS, STEPS = 5, 3, 9     -- how many errors stay, how many of other addons, and how many of the last things that were done
+local KEPT, THEIRS, STEPS = 12, 3, 9    -- how many errors stay, how many of other addons, and how many of the last things that were done
 local LASTS = 7 * 86400                 -- so long an error of an earlier day is still worth something
 local AFTER, BETWEEN, SHOWS = 6, 300, 25        -- the note comes so many seconds after an error at the earliest, not more often than every five minutes, and stays so long
 local ROWS, LINE = 13, 20               -- the list of the other addons
 
 -- What does the same as something of ours: in a few words, and what one can do about it. needs: only when that one of ours is there. The names are the beginnings of folders, in small letters.
 local SAME = {
-  { needs = "T", { "bagnon", "arkinventory", "adibags", "baudbag", "onebag", "combuctor", "cargbags", "bagshui", "tbag" }, "Bags and bank", "Moo's Piggy Bank opens at a bank, too. Its tick \"Open this at every bank\" decides which one you see." },
+  { needs = "T", { "bagnon", "arkinventory", "adibags", "baudbag", "onebag", "combuctor", "cargbags", "bagshui", "tbag" }, "Bags and bank", "Moo's Piggy Bank opens at a bank, too. Its tick \"Show this at every bank\" decides which one you see." },
   { needs = "T", { "postal", "bulkmail", "mailopener", "ct_mail", "easymail" }, "Mailbox", "Both want to open it. The panel's settings have a tick for its own page." },
   { needs = "T", { "auctionator", "auc-", "auctionlite", "tradeskillmaster", "auctioneer", "auctionmaster" }, "Auction house", "They can be there together, but let only one of them scan at a time." },
   { needs = "B", { "prat", "chatter", "wim", "basicchatmods", "chatsounds" }, "Chat", "When Moo Chat is your only chat, the other one isn't needed." },
@@ -60,9 +60,10 @@ local busy = false
 
 -- One of the addons can know other languages, see Herd.lua
 local function Speak(text, ...)
-  local words = type(herd.Tongue) == "function" and herd.Tongue(text) or text
+  -- other languages know a text by what it says, with its numbers in it
+  local words = select("#", ...) > 0 and format(text, ...) or text
 
-  return select("#", ...) > 0 and format(words, ...) or words
+  return type(herd.Tongue) == "function" and herd.Tongue(words) or words
 end
 
 -- the first of our addons that's there: its place for what stays is the one for all of them
@@ -452,24 +453,13 @@ end
 
 -- The window
 
-local function Edge(frame, alpha)
-  for _, side in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
-    local line = frame:CreateTexture(nil, "BORDER")
-
-    line:SetTexture(0.91, 0.6, 0.27, alpha)
-    line:SetPoint(side[1])
-    line:SetPoint(side[2])
-    line:SetWidth(1)
-    line:SetHeight(1)
-  end
-end
-
 local function Label(parent, font, x, y, width, text)
   local label = MooSize.Text(parent, font)
 
   label:SetPoint("TOPLEFT", x, y)
   label:SetWidth(width)
   label:SetJustifyH("LEFT")
+  MooSkin.Ink(label, "ink")
   label:SetText(text or "")
 
   return label
@@ -492,22 +482,20 @@ local function Window(name, width, height, title)
   window:Hide()
   tinsert(type(UIMenus) == "table" and UIMenus or UISpecialFrames, name)
 
-  local back = window:CreateTexture(nil, "BACKGROUND")
-
-  back:SetTexture(0.075, 0.06, 0.09, 1)
-  back:SetAllPoints()
-  Edge(window, 0.95)
-  window.title = Label(window, "GameFontNormalLarge", 18, -15, width - 60, title)
+  MooSkin.Fill(MooSkin.Soft(window, nil, 8), "ground")
+  MooSkin.Edge(window, 0.8)
+  window.title = Label(window, "GameFontNormalLarge", 24, -20, width - 76, title)
 
   local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
 
-  close:SetPoint("TOPRIGHT", 0, 0)
+  close:SetPoint("TOPRIGHT", -8, -8)
   close:SetScript("OnClick", function() window:Hide() end)
 
   return window
 end
 
-local function Button(parent, text, x, y, width, run)
+-- main: the golden one, for what comes next
+local function Button(parent, text, x, y, width, run, main)
   local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
 
   button:SetWidth(width)
@@ -515,8 +503,29 @@ local function Button(parent, text, x, y, width, run)
   button:SetPoint("TOPLEFT", x, y)
   button:SetText(text)
   button:SetScript("OnClick", run)
+  MooSkin.Push(button, main and "main" or "quiet")
 
   return button
+end
+
+-- only words, for what hardly anybody needs: small:Write(text)
+local function Small(parent, x, y, run)
+  local small = CreateFrame("Button", nil, parent)
+
+  small:SetPoint("TOPLEFT", x, y)
+  small:SetHeight(14)
+  small.label = MooSkin.Ink(MooSize.Text(small, "GameFontHighlightSmall"), "soft")
+  small.label:SetPoint("LEFT")
+  small:SetScript("OnClick", run)
+  small:SetScript("OnEnter", function(self) MooSkin.Ink(self.label, "ink") end)
+  small:SetScript("OnLeave", function(self) MooSkin.Ink(self.label, "soft") end)
+
+  function small:Write(text)
+    self.label:SetText(text)
+    self:SetWidth(max(1, self.label:GetStringWidth()))
+  end
+
+  return small
 end
 
 local boxes = 0
@@ -544,9 +553,9 @@ local function Copy(box, text)
   box:HighlightText()
 
   if type(_G.CopyToClipboard) == "function" and pcall(_G.CopyToClipboard, text) then
-    card.state:SetText("|cff60e070" .. Speak("Copied. Paste it with Ctrl+V.") .. "|r")
+    card.state:SetText(Speak("Copied. Paste it with Ctrl+V."))
   else
-    card.state:SetText("|cff60e070" .. Speak("Press Ctrl+C now, and paste it with Ctrl+V.") .. "|r")
+    card.state:SetText(Speak("Press Ctrl+C now, and paste it with Ctrl+V."))
   end
 end
 
@@ -569,26 +578,21 @@ local function Thread(one)
 end
 
 local function Build()
-  card = Window("MooReport", 500, 448, Speak("Ideas or bugs?"))
-  card.head = Label(card, "GameFontHighlight", 18, -42, 464)
+  card = Window("MooReport", 520, 486, Speak("Ideas or bugs?"))
+  card.head = MooSkin.Ink(Label(card, "GameFontHighlightSmall", 24, -48, 472), "soft")
   card.head:SetHeight(28)
   card.head:SetJustifyV("TOP")
-  Label(card, "GameFontNormal", 18, -78, 464, Speak("What happened, and what did you do right before?"))
-  card.says = Box(card, 24, -94, 452, 300)
+  Label(card, "GameFontHighlight", 24, -84, 472, Speak("1. What happened?"))
+  card.says = Box(card, 29, -104, 467, 300)
   card.says:SetScript("OnTextChanged", function() Fill() end)
-  Label(card, "GameFontNormal", 18, -126, 464, Speak("This is what goes to Moophisto. Read it before, if you like."))
+  Label(card, "GameFontHighlight", 24, -138, 472, Speak("2. Copy the report"))
 
   local back = CreateFrame("Frame", nil, card)
 
-  back:SetPoint("TOPLEFT", 18, -144)
-  back:SetWidth(464)
+  back:SetPoint("TOPLEFT", 24, -158)
+  back:SetWidth(472)
   back:SetHeight(134)
-
-  local dark = back:CreateTexture(nil, "BACKGROUND")
-
-  dark:SetTexture(0.03, 0.025, 0.04, 1)
-  dark:SetAllPoints()
-  Edge(back, 0.45)
+  MooSkin.Fill(MooSkin.Soft(back, nil, 6), "sunk")
 
   local scroll = CreateFrame("ScrollFrame", "MooReportScroll", back, "UIPanelScrollFrameTemplate")
 
@@ -603,25 +607,19 @@ local function Build()
   card.text:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   scroll:SetScrollChild(card.text)
 
-  card.copy = Button(card, Speak("Copy the report"), 18, -286, 170, function() Copy(card.text, herd:Report(card.says:GetText(), card.one)) end)
-  card.state = Label(card, "GameFontHighlightSmall", 198, -292, 284)
-  Label(card, "GameFontNormal", 18, -320, 464, Speak("Then paste it into Discord, whichever you like better:"))
-  Label(card, "GameFontHighlightSmall", 18, -342, 108, Speak("In the thread"))
-  card.link = Box(card, 134, -336, 232, 120)
-  Button(card, Speak("Copy the link"), 376, -335, 106, function() Copy(card.link, Thread(card.one)) end)
-  Label(card, "GameFontHighlightSmall", 18, -368, 108, Speak("As a message to him"))
-  card.name = Box(card, 134, -362, 232, 40)
-  Button(card, Speak("Copy the name"), 376, -361, 106, function() Copy(card.name, DISCORD) end)
-  card.others = Button(card, "", 18, -394, 170, function() herd:ShowOthers() end)
-  Button(card, Speak("Tip the creator"), 194, -394, 130, function()
-    card:Hide()
-    herd:Tip()
-  end)
-
+  card.copy = Button(card, Speak("Copy the report"), 24, -302, 170, function() Copy(card.text, herd:Report(card.says:GetText(), card.one)) end, true)
+  card.state = MooSkin.Ink(Label(card, "GameFontHighlightSmall", 206, -307, 290), "good")
+  Label(card, "GameFontHighlight", 24, -340, 472, Speak("3. Paste it in Discord"))
+  MooSkin.Ink(Label(card, "GameFontHighlightSmall", 24, -365, 112, Speak("In the thread")), "soft")
+  card.link = Box(card, 145, -360, 229, 120)
+  Button(card, Speak("Copy the link"), 382, -359, 114, function() Copy(card.link, Thread(card.one)) end)
+  MooSkin.Ink(Label(card, "GameFontHighlightSmall", 24, -393, 112, Speak("As a message to him")), "soft")
+  card.name = Box(card, 145, -388, 229, 40)
+  Button(card, Speak("Copy the name"), 382, -387, 114, function() Copy(card.name, DISCORD) end)
   card.tick = CreateFrame("CheckButton", "MooReportTick", card, "UICheckButtonTemplate")
   card.tick:SetWidth(22)
   card.tick:SetHeight(22)
-  card.tick:SetPoint("TOPLEFT", 16, -420)
+  card.tick:SetPoint("TOPLEFT", 20, -424)
   card.tick:SetScript("OnClick", function(self)
     local book = Book()
 
@@ -629,7 +627,17 @@ local function Build()
       book.quietbugs = not self:GetChecked() and true or nil
     end
   end)
-  Label(card, "GameFontHighlightSmall", 42, -425, 440, Speak("Tell me with a small note when something breaks, never in a fight"))
+  MooSkin.Ink(Label(card, "GameFontHighlightSmall", 46, -429, 450, Speak("Tell me with a small note when something breaks, never in a fight")), "soft")
+
+  -- what isn't about the report is small, at the foot
+  card.others = Small(card, 24, -462, function() herd:ShowOthers() end)
+  card.tip = Small(card, 0, 0, function()
+    card:Hide()
+    herd:Tip()
+  end)
+  card.tip:ClearAllPoints()
+  card.tip:SetPoint("LEFT", card.others, "RIGHT", 20, 0)
+  card.tip:Write(Speak("Tip the creator"))
 end
 
 -- one: an error that it's about, or nil for the last one
@@ -647,7 +655,7 @@ function herd:Ideas(one)
   card.link:SetCursorPosition(0)
   card.name:SetText(DISCORD)
   card.state:SetText("")
-  card.others:SetText(Speak("Other addons: %d", #self:Others()))
+  card.others:Write(Speak("Other addons: %d", #self:Others()))
   card.tick:SetChecked(not (Book() and Book().quietbugs) and 1 or nil)
   card:Show()
   card:Raise()
@@ -656,21 +664,21 @@ end
 -- The list of the other addons
 function herd:ShowOthers()
   if not others then
-    others = Window("MooReportOthers", 520, 96 + ROWS * LINE, Speak("Other addons that are on"))
-    others.head = Label(others, "GameFontHighlightSmall", 18, -40, 484)
+    others = Window("MooReportOthers", 520, 112 + ROWS * LINE, Speak("Other addons that are on"))
+    others.head = MooSkin.Ink(Label(others, "GameFontHighlightSmall", 24, -48, 472), "soft")
     others.rows, others.first = {}, 1
 
     for index = 1, ROWS do
       local row = {}
 
-      row.name = Label(others, "GameFontHighlight", 18, -72 - (index - 1) * LINE, 300)
+      row.name = Label(others, "GameFontHighlight", 24, -88 - (index - 1) * LINE, 300)
       row.name:SetHeight(14)
-      row.same = Label(others, "GameFontHighlightSmall", 326, -73 - (index - 1) * LINE, 176)
+      row.same = Label(others, "GameFontHighlightSmall", 332, -89 - (index - 1) * LINE, 164)
       row.same:SetHeight(12)
-      row.same:SetTextColor(0.98, 0.72, 0.42)
+      MooSkin.Ink(row.same, "warn")
       row.area = CreateFrame("Frame", nil, others)
-      row.area:SetPoint("TOPLEFT", 14, -70 - (index - 1) * LINE)
-      row.area:SetWidth(490)
+      row.area:SetPoint("TOPLEFT", 18, -84 - (index - 1) * LINE)
+      row.area:SetWidth(484)
       row.area:SetHeight(LINE)
       row.area:EnableMouse(true)
       row.area:SetScript("OnEnter", function(self)
@@ -711,6 +719,8 @@ function herd:ShowOthers()
   end
 
   others.head:SetText(#others.list == 0 and Speak("No other addon is on, so it can't be a clash with one.") or Speak("%d are on, and %d of them do something that one of ours does, too. Those are at the top. Hold your mouse over one for more.", #others.list, same))
+  -- no higher than what's in it
+  others:SetHeight(#others.list == 0 and 84 or 112 + min(ROWS, #others.list) * LINE)
   others:Draw()
   others:Show()
   others:Raise()
@@ -720,9 +730,10 @@ end
 
 local function Note(one)
   if not note then
-    note = CreateFrame("Button", "MooReportNote", UIParent)
+    -- it lies over the game, so it's dark in both looks
+    note = MooSkin.Night(CreateFrame("Button", "MooReportNote", UIParent))
     note:SetWidth(420)
-    note:SetHeight(46)
+    note:SetHeight(48)
     note:SetPoint("TOP", 0, -150)
     note:SetFrameStrata("DIALOG")
     note:SetToplevel(true)
@@ -732,28 +743,26 @@ local function Note(one)
     note:SetScript("OnDragStart", function(self) self:StartMoving() end)
     note:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 
-    local back = note:CreateTexture(nil, "BACKGROUND")
-
-    back:SetTexture(0.075, 0.06, 0.09, 0.97)
-    back:SetAllPoints()
-    Edge(note, 0.9)
+    MooSkin.Fill(MooSkin.Soft(note, nil, 8), "ground")
+    MooSkin.Edge(note, 0.8)
+    MooSkin.Fill(MooSkin.Soft(note, "HIGHLIGHT", 8), "veil")
 
     local sign = note:CreateTexture(nil, "ARTWORK")
 
     sign:SetTexture("Interface\\DialogFrame\\UI-Dialog-Icon-AlertNew")
     sign:SetWidth(30)
     sign:SetHeight(30)
-    sign:SetPoint("LEFT", 8, 0)
-    note.what = Label(note, "GameFontNormal", 46, -8, 350)
+    sign:SetPoint("LEFT", 10, 0)
+    note.what = Label(note, "GameFontHighlight", 48, -9, 340)
     note.what:SetHeight(14)
-    note.more = Label(note, "GameFontHighlightSmall", 46, -25, 350, Speak("Click: a text for Moophisto, so that he can fix it"))
+    note.more = MooSkin.Ink(Label(note, "GameFontHighlightSmall", 48, -27, 340, Speak("Click: a text for Moophisto, so that he can fix it")), "soft")
     note.more:SetHeight(12)
 
     local close = CreateFrame("Button", nil, note, "UIPanelCloseButton")
 
     close:SetWidth(24)
     close:SetHeight(24)
-    close:SetPoint("TOPRIGHT", 2, 2)
+    close:SetPoint("TOPRIGHT", -2, -2)
     close:SetScript("OnClick", function() note:Hide() end)
     note:SetScript("OnClick", function(self)
       self:Hide()

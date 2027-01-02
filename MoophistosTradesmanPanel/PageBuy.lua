@@ -445,10 +445,7 @@ local function AddHead(box, one)
   head:SetHeight(15)
   head.label = UI.Label(head, "GameFontNormalSmall", 0, -2, one[2], one[3])
 
-  local lit = head:CreateTexture(nil, "HIGHLIGHT")
-
-  lit:SetTexture(0.91, 0.6, 0.27, 0.2)
-  lit:SetAllPoints()
+  MooSkin.Fill(MooSkin.Soft(head, "HIGHLIGHT", 4, 3), "veil")
   head:SetScript("OnClick", function()
     Sort(one[4])
     TP.Changed()
@@ -462,13 +459,13 @@ local function You(affix)
   local knows, wants = TP.KnowsAffix(affix.key), TP.BuildWants(affix.key)
 
   if wants then
-    return wants == "new" and UI.GOLD .. "Build needs it|r" or UI.GREEN .. "Build, known|r"
+    return wants == "new" and "Build needs it" or UI.GREEN .. "Build, known|r"
   -- for another class it doesn't matter whether you know it, but somebody else may want it
   elseif not TP.AffixSuits(affix, TP.me.class) then
     return UI.GREY .. "only " .. TP.AffixClass(affix, true) .. "|r"
   end
 
-  return knows and UI.GREY .. "Known|r" or knows == false and "Not yet" or UI.GREY .. "?|r"
+  return knows and UI.GREY .. "Known|r" or knows == false and "Not yet" or UI.GREY .. "-|r"
 end
 
 -- rows with two lines have room for a bigger picture
@@ -554,9 +551,9 @@ local function BuildVees(box)
       UI.Show(row.glow, wants)
 
       if wants == "new" then
-        row.glow:SetTexture(1, 0.82, 0, 0.16)
+        MooSkin.Fill(row.glow, "gold", 0.1)
       elseif wants then
-        row.glow:SetTexture(0.38, 0.88, 0.44, 0.1)
+        MooSkin.Fill(row.glow, "good", 0.1)
       end
 
       if color then
@@ -566,7 +563,7 @@ local function BuildVees(box)
       row.icon:SetTexture(one.texture)
       row.text[1]:SetText(wants and TP.AffixName(one) or TP.Colored(one.name, one.quality))
       row.text[2]:SetText(You(one))
-      row.text[3]:SetText(one.low and TP.Number(one.count) or UI.GREY .. (TP.CheckedAt(one.key) > 0 and "0" or "?") .. "|r")
+      row.text[3]:SetText(one.low and TP.Number(one.count) or UI.GREY .. (TP.CheckedAt(one.key) > 0 and "0" or "-") .. "|r")
       row.text[4]:SetText(not one.low and "" or bargain and UI.GREEN .. TP.Coins(one.low) .. "|r" or TP.Money(one.low))
       row.text[5]:SetText(one.usual and UI.GREY .. TP.Coins(one.usual) .. "|r" or "")
       row.text[6]:SetText(UI.GREY .. string.gsub(one.what, "%s*%(Does not stack%)", "") .. "|r")
@@ -675,31 +672,25 @@ local function BuildBuy(page)
 
   -- what is shown here, and the way back
   local bar = CreateFrame("Frame", nil, found)
-  local shade, line = bar:CreateTexture(nil, "BACKGROUND"), bar:CreateTexture(nil, "BORDER")
 
   bar:SetPoint("TOPLEFT", 1, -1)
   bar:SetWidth(TP.WIDE - 154)
   bar:SetHeight(BAR)
-  shade:SetAllPoints()
-  shade:SetTexture(0.91, 0.6, 0.27, 0.16)
-  line:SetPoint("BOTTOMLEFT")
-  line:SetPoint("BOTTOMRIGHT")
-  line:SetHeight(1)
-  line:SetTexture(0.91, 0.6, 0.27, 0.6)
+  UI.Under(bar)
   buy.bar = bar
-  buy.back = UI.Quiet(UI.Push(bar, "< Back", 5, -6, 76, Back))
+  buy.back = UI.Back(bar, 7, -6, 74, Back)
   UI.Tip(buy.back, "Back", Behind)
   buy.picture = UI.Icon(bar, 90, -5, 24)
   buy.title = UI.Label(bar, "GameFontNormal", 122, -4, 384)
   buy.title:SetHeight(14)
   buy.about = UI.Label(bar, "GameFontHighlightSmall", 122, -19, 384)
   buy.about:SetHeight(12)
-  buy.find = UI.Push(bar, "Find it yourself", 400, -7, 116, function() TP.ShowFind(TP.Id(buy.group.key)) end)
+  buy.find = UI.Quiet(UI.Push(bar, "Find it yourself", 400, -7, 116, function() TP.ShowFind(TP.Id(buy.group.key)) end))
   UI.Tip(buy.find, "Find it yourself", "Shows who drops this tome, how often, and about how many runs that is. It can stay in view with your tries.")
   buy.head = {}
 
   for index, one in ipairs({ { 10, 200 }, { 222, 76, "RIGHT" }, { 304, 76, "RIGHT" }, { 390, 70 }, { 448, 54, "RIGHT" } }) do
-    buy.head[index] = UI.Label(found, "GameFontNormalSmall", one[1], -BAR - 6, one[2], one[3])
+    buy.head[index] = UI.Head(found, one[1], -BAR - 6, one[2], one[3])
   end
 
   -- things to wear: their names with the ending, and below that their stats
@@ -712,8 +703,8 @@ local function BuildBuy(page)
       row.text[1]:SetText(FullName(one))
       row.text[2]:SetText(buy.affix and select(4, GetItemInfo(one.link)) or "")
       row.text[3]:SetText(TP.Exact(one.buyout))
-      row.text[4]:SetText(one.mine and "|cff60e070You|r" or one.owner or UI.GREY .. "?|r")
-      row.text[5]:SetText(deal and UI.GOLD .. "asked|r" or UI.GREY .. (LEFT[one.left] or "") .. "|r")
+      row.text[4]:SetText(one.mine and "|cff60e070You|r" or one.owner or UI.GREY .. "-|r")
+      row.text[5]:SetText(deal and "asked" or UI.GREY .. (LEFT[one.left] or "") .. "|r")
       row.text[6]:SetText(stats and (stats ~= "" and UI.GREEN .. stats .. "|r" or UI.GREY .. "No stats|r") or UI.GREY .. "One moment...|r")
     end, function(one)
       buy.row = one
@@ -739,8 +730,8 @@ local function BuildBuy(page)
         row.text[1]:SetText(FullName(one) .. (one.count > 1 and " x" .. one.count or ""))
         row.text[2]:SetText(TP.Exact(one.unit))
         row.text[3]:SetText(TP.Exact(one.buyout))
-        row.text[4]:SetText(one.mine and "|cff60e070You|r" or one.owner or UI.GREY .. "?|r")
-        row.text[5]:SetText(deal and UI.GOLD .. "asked|r" or UI.GREY .. (LEFT[one.left] or "") .. "|r")
+        row.text[4]:SetText(one.mine and "|cff60e070You|r" or one.owner or UI.GREY .. "-|r")
+        row.text[5]:SetText(deal and "asked" or UI.GREY .. (LEFT[one.left] or "") .. "|r")
       end
     end, function(one)
       if one.rows then
@@ -927,7 +918,7 @@ local function Heading()
   if buy.affix then
     local wants = TP.BuildWants(buy.affix.key)
 
-    return TP.AffixName(buy.affix), words .. (wants == "new" and UI.GOLD .. "  Your build needs it.|r" or (wants or TP.KnowsAffix(buy.affix.key)) and UI.GREEN .. "  You know it already.|r" or "")
+    return TP.AffixName(buy.affix), words .. (wants == "new" and "  Your build needs it." or (wants or TP.KnowsAffix(buy.affix.key)) and UI.GREEN .. "  You know it already.|r" or "")
   end
 
   local power, level = select(4, GetItemInfo(TP.Id(group.key)))
@@ -1002,7 +993,7 @@ local function RefreshBuy()
   UI.Enable(buy.search, there)
   buy.scan:SetText(text)
   UI.Enable(buy.scan, on)
-  UI.Look(buy.scan, TP.ScannedAt() and "quiet" or "main")
+  UI.Look(buy.scan, (TP.ScannedAt() or buy.row) and "quiet" or "main")
 
   local affixes = buy.by == "affix"
 
@@ -1196,7 +1187,7 @@ end
 TP.Lines.affixes = function()
   local all, new, _, _, mine = TP.AffixNews()
 
-  return mine > 0 and format("%s%d|r for your build", UI.GOLD, mine) or (new or 0) > 0 and format("%s%d|r new for you", UI.GREEN, new) or all > 0 and format("%d for sale", all) or "Find one by name"
+  return mine > 0 and format("%d for your build", mine) or (new or 0) > 0 and format("%s%d|r new for you", UI.GREEN, new) or all > 0 and format("%d for sale", all) or "Find one by name"
 end
 
 TP.Lines.buy = function()

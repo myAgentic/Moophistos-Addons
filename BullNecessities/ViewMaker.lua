@@ -1,17 +1,20 @@
 -- The window of the Macro Maker. Each skill has a line of its own, like the parts of an equation: a word for how it goes with the one before, the skill, who it goes to, and its "if". Skills come in by
 -- dragging them out of the spellbook, or out of a list. Below that stands what it does in plain words and the text of the macro, both while one clicks. How macros are written is in Maker.lua.
+-- A macro that the lines have no words for stands there as its text instead, and can be changed like that.
 
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Maker = BN.UI, BN.Maker
-local ceil, max = math.ceil, math.max
-local format, gsub, lower, match = string.format, string.gsub, string.lower, string.match
+local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
+local gsub, lower, match, sub = string.gsub, string.lower, string.match, string.sub
 
 local WIDE, HIGH = 700, 452
-local ROW, TOP = 25, 28                 -- how high a line is, and where the first one begins
-local BOX = Maker.MOST * ROW + 4
-local IF, LINE, GRID = 520, 22, 3       -- the window for the "if": how wide, how high one of its lines is, and so many conditions next to each other
+local TOP, BOX = 30, 240                -- where the lines begin, and how much room all of them have together
+local TALL, LEAST = 40, 5               -- how high a line is as long as there's room, and the room of so many lines is always there
+local LOW = HIGH - 54                   -- where the two cards below the lines end
+local TILE = 78                         -- how high an example is, while there's nothing else yet
+local IF, LINE, GRID, HEAD = 580, 24, 3, 104    -- the window for the "if": how wide, how high one of its lines is, so many conditions next to each other, and the words in front of them
 local PICK, SEEN = 300, 14              -- the window with skills to pick from: how wide, and how many of them one sees
 
 local HOWS = {
@@ -27,6 +30,24 @@ local WAYS = {
 }
 local CANT = "No macro can ask whether a skill is ready, how much health somebody has or which buffs are on him. The game doesn't allow that. The way around it: put your big skills in with \"and also\". Each press uses all of "
   .. "them that are ready, and what's on cooldown is skipped."
+
+local CANTS = "No macro can ask whether a skill is ready, or about health and buffs. The game doesn't allow it."
+
+-- the conditions by what they're about. The forms of your class come after them.
+local ABOUT = {
+  { "Often used", { "shift", "enemy", "fight" } },
+  { "Keys", { "ctrl", "alt", "nokey", "right" } },
+  { "Who it goes to", { "friend", "alive", "dead", "there", "nobody" } },
+  { "You", { "nofight", "shield", "stealth", "nostealth", "channel", "nochannel" } },
+  { "Where you are", { "mounted", "nomount", "swimming", "flying", "flyable", "inside", "outside" } },
+  { "Group and pet", { "group", "raid", "alone", "pet", "nopet" } },
+}
+
+-- what two of them are good for
+local SUCH = {
+  alive = "For example a heal for the one under your mouse, and otherwise for yourself: a dead one would only bring an error.",
+  there = "For example a skill on your focus, when you have one, and otherwise on your target.",
+}
 
 local page = {}
 local iffer, picker                     -- the window for the "if" of one skill, and the one with everything that can go into a line
@@ -53,21 +74,29 @@ local function Say(text, ok)
   BN.Changed()
 end
 
+-- something in a line is another now, so what the last click has done is old
+local function Change()
+  said = nil
+  BN.Changed()
+end
+
 -- another one comes into the window. What was in there is kept, as long as there's a skill in it.
 local function Load(recipe)
   local before = Now()
 
-  for _, step in ipairs(before.steps) do
-    if not Maker.Blank(step) and before ~= recipe then
-      Maker.Keep(before)
-      break
-    end
+  if before ~= recipe and not Maker.Empty(before) then
+    Maker.Keep(before)
   end
 
   BN.me.maker = recipe
 
   if iffer then
     iffer:Hide()
+  end
+
+  -- there are no lines for a skill out of the list
+  if picker and recipe.text then
+    picker:Hide()
   end
 
   if page.name then
@@ -77,18 +106,18 @@ end
 
 -- What hangs on the mouse
 
--- a macro of the game's: into the window when it can be said in lines
+-- a macro's text as lines, or as the text that it is when they can't say it
+local function Recipe(one)
+  return Maker.New(Maker.Read(one.body, one.name) or Maker.Text(one.body, one.name, one.icon))
+end
+
+-- a macro of the game's: into the window
 local function Take(one)
-  local recipe, line = Maker.Read(one.body, one.name)
+  local recipe = Recipe(one)
 
-  if not recipe then
-    return Say(line and BN.Speak("%s can't be shown as lines. Only its text can say this: %s", one.name, line) or BN.Speak("%s can't be shown as lines.", one.name))
-  end
-
-  Maker.New(recipe)
   recipe.made = { name = one.name, body = one.body }
   Load(recipe)
-  Say(BN.Speak("%s is in here now. Change it, and the button below changes your macro.", one.name), true)
+  Say(BN.Speak(recipe.text and "%s is in here now, as its text. Change it, and the button below changes your macro." or "%s is in here now. Change it, and the button below changes your macro.", one.name), true)
 end
 
 -- the skill or thing on the mouse as a line, or nil
@@ -123,8 +152,7 @@ local function Put(step, index)
     return Say(BN.Speak("%d are the most that fit into one macro.", Maker.MOST))
   end
 
-  said = nil
-  BN.Changed()
+  Change()
 end
 
 -- something is dropped on a line, or next to them
@@ -256,9 +284,7 @@ local function LookPicker()
 end
 
 local function Cross(popup, wide)
-  local close = UI.Button(popup, "", wide - 31, -11, 20, function() popup:Hide() end, "quiet", 20)
-
-  UI.Art(close, "Cross", 4, -4, 12, 12, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Button(popup, "x", wide - 34, -12, 22, function() popup:Hide() end, "quiet", 22)
 end
 
 local function Pick(index)
@@ -272,7 +298,7 @@ local function Pick(index)
       kind = value
       LookPicker()
     end)
-    picker.search = UI.Input(picker, 18, -66, PICK - 36, 40, "Search", function(text)
+    picker.search = UI.Input(picker, 18, -65, PICK - 36, 40, "Search", function(text)
       words = strtrim(text)
       LookPicker()
     end)
@@ -282,7 +308,7 @@ local function Pick(index)
     picker.list = UI.List(box, 1, -1, PICK - 38, SEEN, 22, function(row)
       row.icon = UI.Icon(row, 5, -2, 18)
       row.name = UI.Line(row, "GameFontHighlightSmall", 29, -5, PICK - 82)
-      row.head = UI.Line(row, "GameFontNormalSmall", 5, -6, PICK - 56)
+      row.head = MooSkin.Ink(UI.Line(row, "GameFontHighlightSmall", 6, -6, PICK - 56), "faint")
     end, function(row, one)
       UI.Show(row.icon, not one.head)
       row.icon:SetTexture(one.icon)
@@ -321,6 +347,36 @@ end
 
 -- The window for the "if" of one skill
 
+-- the conditions in their groups: { { heading, { condition, ... } }, ... }
+local function Grouped()
+  local groups, all, seen = {}, Maker.Conditions(), {}
+
+  for index, about in ipairs(ABOUT) do
+    groups[index] = { about[1], {} }
+
+    for _, key in ipairs(about[2]) do
+      local condition = Maker.Condition(key)
+
+      seen[key] = true
+      groups[index][2][#groups[index][2] + 1] = condition
+    end
+  end
+
+  local forms = {}
+
+  for _, one in ipairs(all) do
+    if not seen[one[1]] then
+      forms[#forms + 1] = one
+    end
+  end
+
+  if forms[1] then
+    groups[#groups + 1] = { "Your form", forms }
+  end
+
+  return groups
+end
+
 local function LookIf()
   local step, ifs = iffer.step, iffer.step.ifs or {}
   local has = {}
@@ -353,28 +409,39 @@ local function LookIf()
   iffer.always:SetText(ifs[1] and "" or "Always. A click on one of these makes it an \"if\".")
 
   local y = -42 - max(1, #ifs) * LINE - 8
-  local list = Maker.Conditions()
+  local wide, high, used = (IF - 36 - HEAD) / GRID, 0, 0
 
   iffer.grid:ClearAllPoints()
   iffer.grid:SetPoint("TOPLEFT", 18, y)
 
-  for index = 1, max(#list, #iffer.buttons) do
-    local one, button = list[index], iffer.buttons[index]
+  for index, group in ipairs(Grouped()) do
+    local head = iffer.heads[index]
 
-    if one and not button then
-      local wide = (IF - 36) / GRID
-
-      button = UI.Button(iffer.grid, "", (index - 1) % GRID * wide, -math.floor((index - 1) / GRID) * 20, wide - 4, function(self) iffer.Click(self.key) end, "quiet", 18)
-      iffer.buttons[index] = button
+    if not head then
+      head = MooSkin.Ink(UI.Line(iffer.grid, "GameFontHighlightSmall", 0, 0, HEAD - 8), "soft")
+      iffer.heads[index] = head
     end
 
-    if button then
-      UI.Show(button, one)
-    end
+    head:SetText(group[1])
+    head:ClearAllPoints()
+    head:SetPoint("TOPLEFT", 0, -high - 4)
 
-    if one then
+    for place, one in ipairs(group[2]) do
+      used = used + 1
+
+      local button = iffer.buttons[used]
+
+      if not button then
+        button = UI.Button(iffer.grid, "", 0, 0, wide - 4, function(self) iffer.Click(self.key) end, "quiet", 20)
+        UI.Tip(button, function(self) return SUCH[self.key] and button.label:GetText() end, function(self) return SUCH[self.key] end)
+        iffer.buttons[used] = button
+      end
+
+      button:ClearAllPoints()
+      button:SetPoint("TOPLEFT", HEAD + (place - 1) % GRID * wide, -high - floor((place - 1) / GRID) * 23)
       button.key = one[1]
       button:Look(has[one[1]] and "on" or "quiet")
+      UI.Show(button, true)
 
       if one.own then
         BN.Verbatim(button.label, one[2])
@@ -382,18 +449,20 @@ local function LookIf()
         button:Words(one[2])
       end
     end
+
+    high = high + ceil(#group[2] / GRID) * 23 + 8
   end
 
-  local high = ceil(#list / GRID) * 20
+  for index = used + 1, #iffer.buttons do
+    UI.Show(iffer.buttons[index], false)
+  end
 
   iffer.note:ClearAllPoints()
-  iffer.note:SetPoint("TOPLEFT", 18, y - high - 6)
-  iffer.done:ClearAllPoints()
-  iffer.done:SetPoint("TOPLEFT", IF - 118, y - high - 8 - iffer.note:GetHeight() - 6)
+  iffer.note:SetPoint("TOPLEFT", 18, y - high - 2)
   iffer.none:ClearAllPoints()
-  iffer.none:SetPoint("TOPLEFT", 18, y - high - 8 - iffer.note:GetHeight() - 6)
+  iffer.none:SetPoint("TOPLEFT", 18, y - high - 2 - iffer.note:GetHeight() - 10)
   iffer.none:Usable(ifs[1])
-  iffer:SetHeight(-y + high + iffer.note:GetHeight() + 52)
+  iffer:SetHeight(-y + high + iffer.note:GetHeight() + 56)
 end
 
 local function If(step)
@@ -401,12 +470,14 @@ local function If(step)
     iffer = UI.Popup("BullNecessitiesMakerIf", IF, 400)
     iffer.title = UI.Line(iffer, "GameFontNormal", 18, -16, IF - 60)
     Cross(iffer, IF)
-    iffer.lines, iffer.buttons = {}, {}
+    iffer.lines, iffer.buttons, iffer.heads = {}, {}, {}
     iffer.always = UI.Line(iffer, "GameFontHighlightSmall", 18, -46, IF - 36)
 
     -- a click on a condition: in, or out again. Two that are never true together come with "or".
     function iffer.Click(key)
       local ifs = iffer.step.ifs
+
+      said = nil
 
       for index, one in ipairs(ifs) do
         if one[1] == key then
@@ -436,28 +507,28 @@ local function If(step)
       line:SetPoint("TOPLEFT", 18, -40 - (index - 1) * LINE)
       line:SetWidth(IF - 36)
       line:SetHeight(LINE - 2)
-      UI.Fill(line, 1, 0.9, 1, 0.04)
+      MooSkin.Fill(UI.Soft(line, nil, 5), "card")
 
-      line.word = UI.Button(line, "", 2, -1, 46, function()
+      line.word = UI.Button(line, "", 2, -2, 46, function()
         local one = iffer.step.ifs[index]
 
         one[2] = one[2] == "or" and "and" or "or"
         LookIf()
       end, "plain", 18)
       UI.Tip(line.word, "and, or", "A click changes it. With \"and\" both have to be true, with \"or\" one of them is enough. What's in front of an \"or\" belongs together.")
-      line.text = UI.Line(line, "GameFontHighlightSmall", 56, -5, IF - 190)
-      line.no = UI.Button(line, "not", IF - 112, -1, 42, function()
+      line.text = UI.Line(line, "GameFontHighlightSmall", 58, -5, IF - 200)
+      line.no = UI.Button(line, "not", IF - 106, -2, 44, function()
         local one = iffer.step.ifs[index]
 
         one.no = not one.no or nil
+        said = nil
         LookIf()
       end, "quiet", 18)
       UI.Tip(line.no, "not", "Turns it around: only when that isn't true.")
-      line.cross = UI.Button(line, "", IF - 62, -1, 18, function()
+      line.cross = UI.Button(line, "x", IF - 58, -1, 20, function()
         table.remove(iffer.step.ifs, index)
         LookIf()
-      end, "quiet", 18)
-      UI.Art(line.cross, "Cross", 4, -4, 10, 10, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+      end, "tab", 20)
       iffer.lines[index] = line
     end
 
@@ -465,13 +536,12 @@ local function If(step)
     iffer.grid:SetWidth(IF - 36)
     iffer.grid:SetHeight(20)
     iffer.note = UI.Label(iffer, "GameFontHighlightSmall", 18, 0, IF - 36)
-    iffer.note:SetTextColor(0.72, 0.67, 0.74)
-    iffer.note:SetText(CANT)
+    MooSkin.Ink(iffer.note, "faint")
+    iffer.note:SetText(CANTS)
     iffer.none = UI.Button(iffer, "Always, without an if", 18, 0, 150, function()
       iffer.step.ifs = {}
       LookIf()
     end, "quiet", 24)
-    iffer.done = UI.Button(iffer, "Done", IF - 118, 0, 100, function() iffer:Hide() end, "main", 24)
   end
 
   iffer.step = step
@@ -534,65 +604,92 @@ local function Ghost(texture)
   UI.Show(ghost, texture)
 end
 
-local WHO = {}
+local WHO, SAYS = {}, {}
 
 for index, one in ipairs(Maker.WHO) do
   WHO[index] = { one[1], one.short or one[2], one.short and one[2] or nil }
+  SAYS[one[1]] = one.says
 end
 
 local MENU = { { "pick", "Something else in its place" }, { "up", "Move it up" }, { "down", "Move it down" }, { "out", "Take it out" } }
 
+-- Where the pieces of a line are: with few lines each of them is higher.
+-- only: it's the one in an empty window, and begins at the left.
+local function Seat(row, index, tall, only)
+  if row.tall == tall and row.only == only then
+    return
+  end
+
+  row.tall, row.only = tall, only
+  row:SetPoint("TOPLEFT", 4, -4 - (index - 1) * tall)
+  row:SetHeight(tall)
+  row.lit:Bend(tall)
+
+  for _, one in ipairs(row.seats) do
+    one[1]:ClearAllPoints()
+    one[1]:SetPoint("TOPLEFT", only and one[2] - 98 or one[2], -floor((tall - one[3]) / 2))
+  end
+end
+
+local function Often(index, more)
+  local step = Now().steps[index]
+  local times = math.min(Maker.TIMES, max(1, (step.times or 1) + more))
+
+  step.times = times > 1 and times or nil
+  Change()
+end
+
 local function Row(parent, index)
   local row = CreateFrame("Button", nil, parent)
-  local lit = row:CreateTexture(nil, "HIGHLIGHT")
 
   row.makerline = index
-  row:SetPoint("TOPLEFT", 2, -2 - (index - 1) * ROW)
-  row:SetWidth(WIDE - 4)
-  row:SetHeight(ROW)
+  row:SetWidth(WIDE - 8)
+  row:SetHeight(24)
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row:RegisterForDrag("LeftButton")
-  lit:SetTexture(0.91, 0.6, 0.29, 0.11)
-  lit:SetAllPoints()
-
-  if index % 2 == 0 then
-    UI.Fill(row, 1, 0.9, 1, 0.028)
-  end
+  row.lit = UI.Row(row, "HIGHLIGHT", 24, "veil")
+  row.hair = UI.Under(row)
 
   local function Step()
     return Now().steps[index]
   end
 
-  row.first = UI.Line(row, "GameFontNormalSmall", 12, -7, 92)
-  row.how = UI.Drop(row, 5, -3, 92, HOWS, function() return Step() and Maker.How(Now(), index) end, function(value)
+  row.first = MooSkin.Ink(UI.Line(row, "GameFontHighlightSmall", 12, 0, 92), "soft")
+  row.how = UI.Drop(row, 4, 0, 96, HOWS, function() return Step() and Maker.How(Now(), index) end, function(value)
     Step().how = value
-    BN.Changed()
-  end, 19)
+    Change()
+  end, 20)
   UI.Tip(row.how, function() return Step() and "How it goes with the one before" end, "\"and also\": the same press uses both. \"otherwise\": this one when the \"if\" of the one before isn't true. \"next press\": they take turns.")
-  row.back = UI.Fill(row, 0.03, 0.02, 0.05, 0.9, "BORDER")
-  row.back:ClearAllPoints()
-  row.back:SetPoint("TOPLEFT", 104, -2)
-  row.back:SetWidth(21)
-  row.back:SetHeight(21)
-  row.icon = UI.Icon(row, 105, -3, 19)
-  row.name = UI.Line(row, "GameFontHighlight", 131, -6, 176)
-  row.on = UI.Drop(row, 312, -3, 166, WHO, function() return Step() and Step().on or "target" end, function(value)
+  row.icon = UI.Icon(row, 110, 0, 20)
+  -- a place without a skill: a plus where its picture comes
+  row.back = CreateFrame("Frame", nil, row)
+  row.back:SetWidth(20)
+  row.back:SetHeight(20)
+  MooSkin.Fill(UI.Soft(row.back, nil, 5), "raised")
+  MooSkin.Fill(UI.Art(row.back, "Plus", 5, -5, 10, 10, "OVERLAY"), "goldink")
+  row.name = UI.Line(row, "GameFontHighlight", 138, 0, 150)
+  row.less = UI.Button(row, "-", 294, 0, 20, function() Often(index, -1) end, "quiet", 20)
+  row.times = UI.Line(row, "GameFontHighlightSmall", 316, 0, 68, "CENTER")
+  row.more = UI.Button(row, "+", 386, 0, 20, function() Often(index, 1) end, "quiet", 20)
+  UI.Tip(row.less, function() return Step() and "One time less" end)
+  UI.Tip(row.more, function() return Step() and "Once more in a row" end, "So many presses in a row use this one, before the next one has its turn.")
+  row.on = UI.Drop(row, 294, 0, 152, WHO, function() return Step() and Step().on or "target" end, function(value)
     Step().on = value
-    BN.Changed()
-  end, 19)
+    Change()
+  end, 20)
   UI.Tip(row.on, function() return Step() and "Who it goes to" end, "On whoever your mouse is over, on your focus or on yourself, without changing your target.")
-  row.ifs = UI.Button(row, "", 482, -3, 184, function() If(Step()) end, "quiet", 19)
+  row.ifs = UI.Button(row, "", 450, 0, 212, function() If(Step()) end, "quiet", 20)
   row.ifs.label:SetJustifyH("LEFT")
   UI.Tip(row.ifs, function() return Step() and "When it's used" end, function()
     local when = Step() and Maker.When(Step())
 
     return (when and BN.Speak("If %s.", when) .. "\n\n" or "") .. BN.Tongue("Click: keys that you hold, fight or no fight, enemy or friend, stance and more, joined with \"and\" and \"or\".")
   end)
-  row.cross = UI.Button(row, "", WIDE - 27, -3, 19, function() Out(index) end, "quiet", 19)
+  row.cross = UI.Button(row, "x", WIDE - 34, 0, 20, function() Out(index) end, "tab", 20)
   UI.Tip(row.cross, function() return Step() and "Take it out" end)
-  UI.Art(row.cross, "Cross", 4, -4, 11, 11, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
-  row.add = UI.Line(row, "GameFontHighlightSmall", 131, -7, WIDE - 160)
-  row.add:SetTextColor(0.72, 0.67, 0.74)
+  row.add = MooSkin.Ink(UI.Line(row, "GameFontHighlightSmall", 138, 0, WIDE - 160), "soft")
+  row.seats = { { row.first, 12, 11 }, { row.how, 4, 20 }, { row.icon, 110, 20 }, { row.back, 110, 20 }, { row.name, 138, 13 }, { row.on, 294, 20 }, { row.ifs, 450, 20 }, { row.cross, WIDE - 34, 20 }, { row.add, 138, 11 },
+    { row.less, 294, 20 }, { row.times, 316, 11 }, { row.more, 386, 20 } }
 
   function row.set(value)
     if value == "pick" then
@@ -665,23 +762,37 @@ local function Paint(row, index)
   UI.Show(row.on, step and step.kind ~= "deed" and Maker.Leads(recipe, index))
   UI.Show(row.ifs, step and Maker.Leads(recipe, index))
   UI.Show(row.cross, step)
-  row.add:SetText(free and (index == 1 and "Drag a skill onto here, out of your spellbook (P), or click for a list. Or begin with an example, at the top right." or "One more: drag it onto here, or click for a list") or "")
-  UI.Show(row.icon, step)
-  UI.Show(row.back, step or free)
+  row.add:SetText(free and (index == 1 and "Drag a skill onto here, out of your spellbook (P), or click for a list." or "One more: drag it onto here, or click for a list") or "")
+  UI.Show(row.icon, step and not Maker.Blank(step))
+  UI.Show(row.back, free or step and Maker.Blank(step))
+  UI.Show(row.hair, step)
+
+  -- the number stands where the later ones of the turns have nothing else
+  local times = step and not Maker.Leads(recipe, index) and Maker.Times(recipe, index)
+
+  for _, thing in ipairs({ row.less, row.times, row.more }) do
+    UI.Show(thing, times)
+  end
+
+  row.times:SetText(times and (times == 1 and "one time" or BN.Speak("%d times", times)) or "")
+  row.less:Usable(times and times > 1)
+  row.more:Usable(times and times < Maker.TIMES)
 
   if not step then
     BN.Verbatim(row.name, "")
     return
   end
 
-  row.first:SetText(Maker.How(recipe, 2) == "next" and recipe.steps[2] and "first press" or "each press")
+  row.first:SetText(Maker.How(recipe, 2) == "next" and recipe.steps[2] and "first press" or recipe.steps[2] and Maker.How(recipe, 2) == "else" and "first, try" or "each press")
   row.how:Refresh()
   -- a deed is a command of its own, so there's nothing to choose
   row.how:Usable(index > 1 and step.kind ~= "deed" and recipe.steps[index - 1].kind ~= "deed")
   row.icon:SetTexture(Maker.Icon(step))
-  row.icon:SetAlpha(Maker.Blank(step) and 0.5 or 1)
-  BN.Verbatim(row.name, (Maker.Blank(step) and UI.GOLD or Maker.Known(step) and "" or UI.GREY) .. Maker.Name(step) .. (Maker.Blank(step) and " ...|r" or Maker.Known(step) and "" or "|r"))
-  row.on:Refresh()
+  BN.Verbatim(row.name, (Maker.Blank(step) and UI.GOLD or Maker.Known(step) and "" or UI.GREY) .. (not times and Maker.Times(recipe, index) > 1 and Maker.Times(recipe, index) .. " x " or "") .. Maker.Name(step) .. (Maker.Blank(step) and " ...|r" or Maker.Known(step) and "" or "|r"))
+
+  -- as it goes on behind the skill. Your target is what comes by itself, so only somebody else stands out.
+  row.on:Words(SAYS[step.on or "target"] or "on your target")
+  row.on:Look((step.on or "target") == "target" and "quiet" or "plain")
 
   local when = Maker.When(step)
 
@@ -712,6 +823,93 @@ local function Examples()
   return list
 end
 
+local function Begin(index)
+  Load(Maker.New(Maker.EXAMPLES[index][3]()))
+  Say("Click on the yellow lines and pick your own skills for them.", true)
+end
+
+-- While there's nothing in it yet: the examples to click on, two next to each other
+local function Starts(parent)
+  local starts = CreateFrame("Frame", nil, parent)
+  local wide = (WIDE - 24 - 8) / 2
+
+  starts:SetPoint("TOPLEFT", 12, -44)
+  starts:SetWidth(WIDE - 24)
+  starts:SetHeight(20 + 4 * TILE)
+  MooSkin.Ink(UI.Line(starts, "GameFontHighlightSmall", 2, -2, WIDE - 30), "soft"):SetText("Or begin with one of these")
+
+  for index, one in ipairs(Maker.EXAMPLES) do
+    local tile = CreateFrame("Button", nil, starts)
+
+    tile:SetPoint("TOPLEFT", (index - 1) % 2 * (wide + 8), -20 - floor((index - 1) / 2) * TILE)
+    tile:SetWidth(wide)
+    tile:SetHeight(TILE - 6)
+    MooSkin.Fill(UI.Soft(tile, nil, 7), "raised", 0.55)
+    MooSkin.Fill(UI.Soft(tile, "HIGHLIGHT", 7), "veil")
+    UI.Line(tile, "GameFontHighlight", 14, -19, wide - 44):SetText(one[1])
+    MooSkin.Ink(UI.Line(tile, "GameFontHighlightSmall", 14, -38, wide - 44), "soft"):SetText(one.short)
+    MooSkin.Fill(UI.Art(tile, "Chevron", wide - 24, -(TILE - 14) / 2, 10, 10, "OVERLAY"), "faint")
+    UI.Tip(tile, one[1], one[2])
+    tile:SetScript("OnClick", function()
+      PlaySound("igMainMenuOptionCheckBoxOn")
+      Begin(index)
+    end)
+  end
+
+  return starts
+end
+
+-- as much of a text as fits into its card. The whole one is in the tooltip then.
+local function Fit(box, label, text, room)
+  BN.Verbatim(label, text)
+  box.whole = nil
+
+  while #text > 20 and label:GetHeight() > room do
+    box.whole = box.whole or text
+    text = gsub(gsub(sub(text, 1, #text - 12), "[\192-\255][\128-\191]*$", ""), "|+$", "")
+    BN.Verbatim(label, text .. " ...")
+  end
+end
+
+-- The two cards below the lines take what these leave free, and a line of the turns comes in between. long: so long is what it does, in letters. Returns how high a text in them can get.
+local function Lay(many, turns, long)
+  local shown = max(LEAST, min(Maker.MOST, many + 1))
+  local tall = min(TALL, floor((BOX - 8) / shown))
+  local high = many == 0 and 48 + 20 + 4 * TILE or shown * tall + 8
+  local y = -TOP - high - 8
+
+  page.box:SetHeight(high)
+
+  for index, row in ipairs(page.rows) do
+    Seat(row, index, many == 0 and TALL or tall, many == 0)
+  end
+
+  for _, one in ipairs(page.turning) do
+    one[1]:ClearAllPoints()
+    one[1]:SetPoint("TOPLEFT", one[2], y - one[3])
+  end
+
+  y = turns and y - 26 or y
+
+  for _, one in ipairs({ page.does, page.code }) do
+    one:ClearAllPoints()
+    one:SetPoint("TOPLEFT", one.left, y)
+    one:SetHeight(LOW + y)
+  end
+
+  -- with few lines there's room for larger words
+  local large = long > 0 and long < 240 and LOW + y > 120
+
+  if page.large ~= large then
+    page.large = large
+    page.words.full, page.words.base = nil, MooSize.Font(large and "GameFontHighlight" or "GameFontHighlightSmall")
+    page.words:SetFontObject(page.words.base)
+    page.words:SetJustifyH("LEFT")
+  end
+
+  return LOW + y - 36
+end
+
 local function Mine()
   local list, shown = {}, {}
 
@@ -739,6 +937,8 @@ local function Build(frame)
       for place_, step in ipairs(Now().steps) do
         step.how = place_ > 1 and one[1] or nil
       end
+
+      said = nil
     end, "quiet", 22)
     UI.Tip(page.ways[index], one[2], one[4])
     x = x + one[3] + 4
@@ -752,8 +952,7 @@ local function Build(frame)
       return BN.Grind.Open(value)
     end
 
-    Load(Maker.New(Maker.EXAMPLES[value][3]()))
-    Say("Click on the yellow lines and pick your own skills for them.", true)
+    Begin(value)
   end
   UI.Tip(page.examples, "Examples", "Macros that many players use, with empty places for your own skills.")
   page.mine = UI.Button(frame, "My macros", WIDE - 102, 0, 102, function(self)
@@ -782,61 +981,118 @@ local function Build(frame)
   UI.Tip(page.mine, "My macros", "What you've made in here before, and all macros that you have in the game. Pick one to change it.")
 
   for _, button in ipairs({ page.examples, page.mine }) do
-    UI.Art(button, "Down", button:GetWidth() - 15, -7, 9, 9, "OVERLAY"):SetVertexColor(0.85, 0.72, 0.5)
+    MooSkin.Fill(UI.Art(button, "Down", button:GetWidth() - 16, -7, 9, 9, "OVERLAY"), "soft")
+    button.label:SetWidth(button:GetWidth() - 26)
   end
 
   page.box = UI.Box(frame, 0, -TOP, WIDE, BOX)
+  -- as long as it's empty one sees where a skill goes: a field with a golden line around it
+  page.field = CreateFrame("Frame", nil, page.box)
+  page.field:SetPoint("TOPLEFT", 8, -6)
+  page.field:SetWidth(WIDE - 16)
+  page.field:SetHeight(TALL - 4)
+  MooSkin.Fill(UI.Soft(page.field, nil, 7), "sunk")
+
+  for _, line in ipairs(UI.Edge(page.field, 0.9)) do
+    MooSkin.Fill(line, "gold", 0.7)
+  end
+
+  page.starts = Starts(page.box)
 
   for index = 1, Maker.MOST do
     page.rows[index] = Row(page.box, index)
   end
 
-  -- when the turns begin with the first one again
-  local y = -TOP - BOX - 5
+  -- in place of the lines, for what they can't say. The game doubles a stroke that somebody types.
+  page.edit, page.paper = UI.Code(frame, 0, -TOP, WIDE, BOX, 2 * Maker.LONG, function(text)
+    if Now().text then
+      Now().text = gsub(text, "||", "|")
+    end
+  end)
+  page.edit:SetScript("OnReceiveDrag", function()
+    if GetCursorInfo() == "macro" then
+      Drop()
+    end
+  end)
+  page.lines = UI.Button(frame, "Show it as lines", 0, 0, 130, function()
+    local one = Now()
+    local recipe = Maker.Read(one.text, one.name)
 
-  page.again = UI.Line(frame, "GameFontNormalSmall", 6, y - 5, 190)
+    if recipe then
+      recipe.id, recipe.made = one.id, one.made
+      BN.me.maker, said = recipe, nil
+    end
+  end, "plain", 22)
+  UI.Tip(page.lines, "Show it as lines", "As soon as the lines have words for everything in this text.")
+
+  -- when the turns begin with the first one again
+  page.again = MooSkin.Ink(UI.Line(frame, "GameFontHighlightSmall", 6, 0, 186), "soft")
   page.again:SetText("Begin with the first one again")
-  page.fight = UI.Tick(frame, "when the fight ends", 196, y - 1, 136, function(on) Now().reset.fight = on or nil end)
-  page.target = UI.Tick(frame, "when I change my target", 336, y - 1, 158, function(on) Now().reset.target = on or nil end)
-  page.after = UI.Input(frame, 498, y, 36, 3, "", function(text) Now().reset.after = tonumber(text) end)
-  page.seconds = UI.Line(frame, "GameFontHighlightSmall", 540, y - 5, 160)
+  page.fight = UI.Tick(frame, "when the fight ends", 196, 0, 136, function(on) Now().reset.fight = on or nil end)
+  page.target = UI.Tick(frame, "when I change my target", 336, 0, 158, function(on) Now().reset.target = on or nil end)
+  page.after = UI.Input(frame, 498, 0, 36, 3, "", function(text) Now().reset.after = tonumber(text) end)
+  page.seconds = UI.Line(frame, "GameFontHighlightSmall", 540, 0, 160)
   page.seconds:SetText("seconds without a press")
-  y = y - 25
+  page.turning = { { page.again, 6, 5 }, { page.fight, 196, 1 }, { page.target, 336, 1 }, { page.after, 498, 0 }, { page.seconds, 540, 5 } }
 
   local half = (WIDE - 8) / 2
 
-  page.does = UI.Box(frame, 0, y, half, 98)
-  UI.Line(page.does, "GameFontNormalSmall", 9, -7, half - 40):SetText("What your macro does")
-  page.help = UI.Button(page.does, "?", half - 25, -4, 18, function() end, "quiet", 17)
-  UI.Tip(page.help, "What no macro can do", CANT)
-  page.words = UI.Label(page.does, "GameFontHighlightSmall", 9, -23, half - 18)
-  page.code = UI.Box(frame, half + 8, y, half, 98)
-  UI.Line(page.code, "GameFontNormalSmall", 9, -7, 120):SetText("The macro's text")
-  page.count = UI.Line(page.code, "GameFontHighlightSmall", half - 169, -7, 160, "RIGHT")
-  page.text = UI.Label(page.code, "GameFontHighlightSmall", 9, -23, half - 18)
-  y = y - 104
+  local function Card(x_, title)
+    local card = UI.Box(frame, x_, -TOP - BOX - 8, half, 100)
 
-  page.name = UI.Input(frame, 0, y - 2, 128, Maker.LETTERS, "Name", function(text) Now().name = strtrim(text) end)
-  page.name:SetHeight(22)
-  page.own = UI.Tick(frame, "Only for this character", 138, y - 4, 146, function(on) BN.opt.makerown = on end)
+    card.left = x_
+    MooSkin.Ink(UI.Line(card, "GameFontHighlightSmall", 12, -10, half - 120), "soft"):SetText(title)
+    -- only when there's more than one sees
+    card:EnableMouse(true)
+    UI.Tip(card, function() return card.whole and title end, function() return card.whole end)
+
+    return card
+  end
+
+  page.does = Card(0, "What your macro does")
+  page.help = UI.Button(page.does, "?", half - 28, -6, 20, function() end, "quiet", 20)
+  UI.Tip(page.help, "What no macro can do", CANT)
+  page.words = UI.Label(page.does, "GameFontHighlightSmall", 12, -29, half - 24)
+  page.code = Card(half + 8, "The macro's text")
+  page.count = UI.Line(page.code, "GameFontHighlightSmall", half - 172, -10, 160, "RIGHT")
+  page.text = MooSkin.Ink(UI.Label(page.code, "GameFontHighlightSmall", 12, -29, half - 24), "soft")
+  page.state = UI.Line(frame, "GameFontHighlightSmall", 2, -LOW - 4, WIDE - 4)
+
+  local y = -HIGH + 34
+
+  page.name = UI.Input(frame, 0, y, 148, Maker.LETTERS, "Name", function(text) Now().name = strtrim(text) end)
+  page.name:SetHeight(24)
+  page.name.hint:ClearAllPoints()
+  page.name.hint:SetPoint("TOPLEFT", 7, -7)
+  page.own = UI.Tick(frame, "Only for this character", 160, y - 3, 146, function(on) BN.opt.makerown = on end)
   UI.Tip(page.own, "Only for this character", "The game has 36 places for macros of all characters, and 18 for those of this one.")
-  page.put = UI.Button(frame, "", 288, y, 186, function()
+  page.anew = UI.Button(frame, "Start over", 312, y, 96, function()
+    Load(Maker.New())
+    said = nil
+  end, "quiet", 24)
+  UI.Tip(page.anew, "Start over", "This one stays below \"My macros\".")
+  page.link = UI.Button(frame, "Link in chat", 412, y, 100, function()
+    BN.Links.Put(BN.Macros.Text({ name = Maker.Title(Now()), icon = "Interface\\Icons\\INV_Misc_QuestionMark", body = Maker.Write(Now()) }))
+  end, "plain", 24)
+  UI.Tip(page.link, "Link in chat", "Puts it into the line that you're writing. Players with this addon click on it and have it.")
+  page.put = UI.Button(frame, "", 516, y, WIDE - 516, function()
     local ok, words_ = Maker.Put(Now(), BN.opt.makerown)
 
     Say(words_, ok)
-  end, "main", 25)
+  end, "main", 24)
   UI.Tip(page.put, "Make it a macro", "It becomes one of your macros and hangs on your mouse. Drop it on an action bar, that's all. When you change it in here later, the same button changes the one on your bar.")
-  page.link = UI.Button(frame, "Link in chat", 480, y, 106, function()
-    BN.Links.Put(BN.Macros.Text({ name = Maker.Title(Now()), icon = "Interface\\Icons\\INV_Misc_QuestionMark", body = Maker.Write(Now()) }))
-  end, "plain", 25)
-  UI.Tip(page.link, "Link in chat", "Puts it into the line that you're writing. Players with this addon click on it and have it.")
-  page.anew = UI.Button(frame, "Start anew", 592, y, 108, function()
-    Load(Maker.New())
-    said = nil
-  end, "quiet", 25)
-  UI.Tip(page.anew, "Start anew", "This one stays below \"My macros\".")
-  page.state = UI.Label(frame, "GameFontHighlightSmall", 2, y - 31, WIDE - 4)
   page.name:Write(Now().name or "")
+end
+
+-- a text: why it isn't shown as lines
+local function Why(recipe)
+  local lines, line = Maker.Read(recipe.text, recipe.name)
+
+  page.lines:Usable(lines)
+
+  return lines and BN.Tongue("The lines have words for all of this. The button at the top left shows it with them.") or
+    line and BN.Speak("This macro stays a text, because the lines have no words for this: %s", (gsub(line, "|", "||"))) or
+    BN.Speak("This macro stays a text, because there's room for %d lines and it needs more, or has no skill in it.", Maker.MOST)
 end
 
 local function Refresh()
@@ -851,11 +1107,22 @@ local function Refresh()
 
   for index, one in ipairs(WAYS) do
     page.ways[index]:Look(all == one[1] and "on" or "quiet")
-    page.ways[index]:Usable(many > 1)
+    -- with one skill there's nothing that could go together
+    UI.Show(page.ways[index], many > 1)
   end
 
   for index, row in ipairs(page.rows) do
     Paint(row, index)
+  end
+
+  local text = recipe.text
+
+  UI.Show(page.box, not text)
+  UI.Show(page.paper, text)
+  UI.Show(page.lines, text)
+
+  if text and gsub(page.edit:GetText(), "||", "|") ~= text then
+    page.edit:Write((gsub(text, "|", "||")))
   end
 
   local turns = Maker.Turns(recipe)
@@ -871,20 +1138,31 @@ local function Refresh()
     page.after:Write(recipe.reset.after and tostring(recipe.reset.after) or "")
   end
 
-  local body, flaws = Maker.Write(recipe), Maker.Flaws(recipe)
-  local flaw = flaws[1]
+  UI.Show(page.starts, many == 0 and not text)
+  UI.Show(page.field, many == 0 and not text)
 
-  BN.Verbatim(page.words, (body == "" and UI.GREY .. BN.Tongue("Put a skill in, and here stands in plain words what your macro does.") .. "|r" or Maker.Say(recipe))
-    .. (flaw and not flaw.empty and "\n" .. (flaw.hard and UI.EMBER or UI.GOLD) .. flaw[1] .. "|r" or ""))
-  BN.Verbatim(page.text, (gsub(body, "|", "||")))
+  -- what's below the lines only makes sense once there's a skill in them
+  for _, one in ipairs({ page.does, page.code, page.name, page.own, page.anew, page.link, page.put }) do
+    UI.Show(one, many > 0 or text)
+  end
+
+  local body, flaw = Maker.Write(recipe), Maker.Flaws(recipe)[1]
+  local wrong = flaw and not flaw.empty and (flaw.hard and UI.EMBER or UI.GOLD) .. flaw[1] .. "|r" or nil
+
+  local says = text and Why(recipe) or Maker.Say(recipe)
+  local room = Lay(text and Maker.MOST or many, turns, #says)
+
+  Fit(page.does, page.words, body == "" and not text and UI.GREY .. BN.Tongue("Put a skill in, and here stands in plain words what your macro does.") .. "|r" or says, room)
+  Fit(page.code, page.text, text and BN.Tongue("You write it above, like in the game's own window: each command in a line of its own.") or (gsub(body, "|", "||")), room)
   page.count:SetText(body == "" and "" or (#body > Maker.LONG and UI.EMBER or UI.GREY) .. BN.Speak("%d of %d letters", #body, Maker.LONG) .. "|r")
+  -- what keeps it from working comes before what the last click has done
+  BN.Verbatim(page.state, flaw and flaw.hard and wrong or said or wrong or "")
   page.own:Set(BN.opt.makerown)
   page.put:Words(recipe.made and "Change my macro" or "Put it on my bar")
   page.put:Usable(not (flaw and flaw.hard))
   page.link:Usable(not (flaw and flaw.hard))
-  page.anew:Usable(many > 0)
-  page.name.hint:SetText(many > 0 and Maker.Title(recipe) or "Name")
-  page.state:SetText(said or "")
+  page.anew:Usable(many > 0 or text)
+  page.name.hint:SetText((many > 0 or text) and Maker.Title(recipe) or "Name")
 
   if iffer and iffer:IsShown() then
     LookIf()
@@ -903,8 +1181,16 @@ BN.Page({ name = "maker", title = "Macro Maker", plain = "macros without typing"
   parts = function()
     local rows = page.rows or {}
 
-    return { rows = page.box, ways = page.ways, examples = page.examples, mine = page.mine, how = rows[2] and rows[2].how, on = rows[1] and rows[1].on, ifs = rows[1] and rows[1].ifs, text = page.code, does = page.does,
-      does = page.does, put = page.put, link = page.link, name = page.name }
+    -- with an empty line the ways and the cards aren't there yet: then the lines are what it's about
+    local ways = page.ways and page.ways[1] and page.ways[1]:IsShown() and page.ways or page.box
+    local does = page.does and page.does:IsShown() and page.does or page.box
+
+    local function Seen(one)
+      return one and one:IsShown() and one or page.box
+    end
+
+    return { rows = BN.me.maker and BN.me.maker.text and page.paper or page.box, ways = ways, examples = page.examples, mine = page.mine, how = rows[2] and rows[2].how, on = rows[1] and rows[1].on, ifs = rows[1] and rows[1].ifs, text = does == page.box and does or page.code,
+      does = does, put = Seen(page.put), link = Seen(page.link), name = Seen(page.name) }
   end })
 
 -- somebody drops a macro of the game's on it from elsewhere, or a build shows its skills: these go in, one after the other
@@ -913,20 +1199,15 @@ function Maker.Open(recipe)
   BN.OpenPage("maker")
 end
 
--- the same for the text of a macro. Returns false when it can't be shown as lines.
+-- the same for a macro of somebody else
 function Maker.OpenText(one)
-  local recipe = Maker.Read(one.body, one.name)
-
-  if recipe then
-    Maker.Open(recipe)
-  end
-
-  return recipe ~= nil
+  Load(Recipe(one))
+  BN.OpenPage("maker")
 end
 
 -- a button in the game's own window for macros
 BN.On("ADDON_LOADED", function(name)
-  if name == "Blizzard_MacroUI" and BN.Switch.On("maker") and type(_G.MacroFrame) == "table" and not page.door then
+  if name == "Blizzard_MacroUI" and BN.Switch.May("maker") and type(_G.MacroFrame) == "table" and not page.door then
     page.door = UI.Button(_G.MacroFrame, "Macro Maker", 99, -411, 82, function()
       if type(HideUIPanel) == "function" then
         HideUIPanel(_G.MacroFrame)

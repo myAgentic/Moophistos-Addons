@@ -1,4 +1,4 @@
--- The window: a menu at the left, a page at the right, an evening above the city behind it, and Moophisto on top. At the auction house it
+-- The window: a menu at the left, a page at the right, and Moophisto on top. At the auction house it
 -- lies on top of the game's own window, with three tabs below. The pages themselves are in the files that start with "Page".
 
 local ADDON, TP = ...
@@ -7,10 +7,11 @@ local CreateFrame = MooSize.Frame
 local UI = TP.UI
 local format, gsub, lower = string.format, string.gsub, string.lower
 
-local WIDTH, HEIGHT = 832, 434          -- as wide as the auction house, and just high enough to leave its tabs free
+local WIDTH, HEIGHT = 832, 444          -- as wide as the auction house
+local OVER = 10                         -- it's so much longer than that one, so the tabs below it move down as far
+local FOOT = 24                         -- the line at the bottom
 local ART = "Interface\\AddOns\\" .. ADDON .. "\\"
 local MENU = 132
-local REACH = 10                        -- the line of the open page goes on up to the page itself
 
 TP.WIDE, TP.HIGH = 676, 372             -- the room that a page has
 -- the second line of a door: what's behind it right now. Pages put a function in here, see TP.Lines.
@@ -101,7 +102,6 @@ local function Aside(parent, which)
   return link
 end
 
-local guided = false                    -- the how-to has had its turn in this session
 
 -- A page: { name, title, icon, place in the menu, build(frame), refresh(), show(), hide(), news(), parts(), gold(), same }. news: a short text for the
 -- menu. parts: names for what a walkthrough can point at, see Walk.lua: a frame, several of them, or { frame, x, y, width, height } for a piece
@@ -113,8 +113,8 @@ function TP.Page(page)
   table.sort(order, function(a, b) return a.place < b.place end)
 end
 
--- what used to be a page of its own: { the page it's on now, which view of it }
-local MOVED = { gold = { "piggy", "gold" }, storage = { "piggy", "things" }, bank = { "piggy", "how" }, bag = { "piggy", "bag" } }
+-- what used to be a page of its own: { the page it's on now, which view of it, or false for the one that fits }
+local MOVED = { gold = { "piggy", "gold" }, storage = { "piggy", "find" }, bank = { "piggy", false }, bag = { "piggy", "banks" } }
 
 function TP.Shows(name)
   name = MOVED[name] and MOVED[name][1] or name
@@ -140,14 +140,8 @@ local DOORS = {
   { "INV_Letter_15", "Mail", { "mail" } },
   { "*PiggyIcon", "Moo's Piggy Bank", { "piggy" } },
 }
-local HIGH, BIGGER, SPACE = 28, 41, 2   -- the height of a door, of the golden one, and what's between two of them
-local LOW, NEAR, IN = 19, 2, 14         -- the smaller lines: their height, what's between them, and how far they stand to the right
-
--- The colors of a door: its back, its back while it's open, its words. Affixes have the purple that their names have everywhere else.
-local SHADES = {
-  plain = { { 0.05, 0.045, 0.05, 0.86 }, { 0.6, 0.35, 0.1, 1 }, { 1, 0.82, 0 } },
-  purple = { { 0.2, 0.08, 0.32, 0.95 }, { 0.44, 0.2, 0.66, 1 }, { 0.87, 0.68, 1 } },
-}
+local HIGH, SPACE = 28, 2               -- the height of a door, and what's between two of them
+local LOW, IN = 20, 14                  -- the smaller lines: their height, and how far they stand to the right
 
 local function DoorOf(name)
   for _, door in ipairs(DOORS) do
@@ -174,7 +168,7 @@ function TP.Parts(name)
     -- line, title: what to click in the menu to get there. That's the door as long as it's shut.
     parts.page, parts.menu = page.frame, { DOORS[1].button, DOORS[#DOORS].button }
     parts.line, parts.title = own and page.button or door and door.button, (own or not door) and (page.line or page.title) or door[2]
-    parts.walk, parts.help, parts.window = window.walk, window.help, window
+    parts.walk, parts.help, parts.window = window.walk, window.walk, window
   end
 
   return parts
@@ -218,8 +212,8 @@ local function Layout(open)
     door.button:SetPoint("TOPLEFT", 10, -top)
     top = top + door.button:GetHeight()
 
-    -- four of them only fit when they're a bit lower, and five when they're lower than that
-    local less = #door[3] > 4 and 2 or #door[3] > 3 and 1 or 0
+    -- five of them only fit when they're a bit lower
+    local low = #door[3] > 4 and LOW - 2 or LOW
 
     for _, name in ipairs(#door[3] > 1 and door[3] or {}) do
       local line = pages[name].button
@@ -228,11 +222,13 @@ local function Layout(open)
 
       if door == open then
         line:ClearAllPoints()
-        line:SetPoint("TOPLEFT", 10 + IN, -top - math.max(1, NEAR - less))
-        line:SetHeight(math.min(LOW - 2 * less, NEAR + LOW - 3 * less - 1))
-        line.label:SetPoint("TOPLEFT", 9, less - 4)
-        line.news:SetPoint("TOPLEFT", MENU - IN - 36, less - 4)
-        top = top + NEAR + LOW - 3 * less
+        line:SetPoint("TOPLEFT", 10 + IN, -top)
+        line:SetHeight(low)
+        line.label:ClearAllPoints()
+        line.label:SetPoint("TOPLEFT", 9, -(low - 13) / 2)
+        line.news:ClearAllPoints()
+        line.news:SetPoint("TOPLEFT", MENU - IN - 36, -(low - 13) / 2)
+        top = top + low
       end
     end
 
@@ -240,20 +236,11 @@ local function Layout(open)
   end
 end
 
--- the page that shows: a bright line with a white bar that goes on up to the page itself
+-- the page that shows: a round back, a thin golden line at its left and golden words
 local function Mark(button, on)
-  if button.on ~= on then
-    button.on = on
-    button.back:ClearAllPoints()
-    button.back:SetPoint("TOPLEFT")
-    button.back:SetPoint("BOTTOMRIGHT", on and REACH or 0, 0)
-    UI.Show(button.mark, on)
-  end
-end
-
--- on a bright line all words are white
-local function Plain(text)
-  return "|cffffffff" .. gsub(gsub(text, "|c%x%x%x%x%x%x%x%x", ""), "|r", "") .. "|r"
+  UI.Show(button.mark, on)
+  UI.Show(button.back, on)
+  MooSkin.Ink(button.label, on and "goldink" or "ink")
 end
 
 local laid                              -- the door that was open when the menu was laid out
@@ -311,7 +298,7 @@ local function Stretch(one, page, extra)
   end
 
   if house then
-    MoveTabs(extra * MooSize.K(one) / MooSize.K(AuctionFrame))
+    MoveTabs((OVER + extra) * MooSize.K(one) / MooSize.K(AuctionFrame))
   end
 end
 
@@ -366,39 +353,16 @@ local function Refresh()
   for _, door in ipairs(DOORS) do
     local button, on, several = door.button, door == open, #door[3] > 1
 
-    Mark(button, on and not several)
+    Mark(button, on)
 
     if button.alarm then
       local news, alarm = pages.market.gold()
 
-      -- the light goes over it when something is new there, not all the time
-      if button.said ~= news then
-        button.said, button.newAt = news, GetTime()
-      end
-
-      button.still = on
-      UI.Show(button.chosen, on)
       UI.Show(button.alarm, alarm)
       button.news:SetText(news)
-      button.news:SetTextColor(alarm and 1 or 0.16, alarm and 1 or 0.07, alarm and 1 or 0.02)
-      button.news:SetShadowColor(0, 0, 0, alarm and 0.6 or 0)
+      MooSkin.Ink(button.news, alarm and "bad" or "soft")
     else
-      local shade = SHADES[door[4] or "plain"]
-      local text = TP.Line(door[3][1])
-
-      if on and several then
-        button.back:SetTexture(0.36, 0.21, 0.07, 1)
-      else
-        button.back:SetTexture(unpack(shade[on and 2 or 1]))
-      end
-
-      if on then
-        button.label:SetTextColor(1, 1, 1)
-      else
-        button.label:SetTextColor(unpack(shade[3]))
-      end
-
-      button.news:SetText(on and Plain(text) or text)
+      button.news:SetText(TP.Line(door[3][1]))
     end
 
     for _, name in ipairs(several and on and door[3] or {}) do
@@ -406,12 +370,9 @@ local function Refresh()
       local line, shows = page.button, name == current
 
       Mark(line, shows)
-      line.back:SetTexture(shows and 0.6 or 0.05, shows and 0.35 or 0.045, shows and 0.1 or 0.05, shows and 1 or 0.86)
-      line.label:SetTextColor(1, shows and 1 or 0.82, shows and 1 or 0)
-
       local news = page.news and page.news() or ""
 
-      line.news:SetText(shows and Plain(news) or news)
+      line.news:SetText(news)
     end
   end
 
@@ -484,14 +445,47 @@ function TP.Cheer(text)
   end
 end
 
--- the picture behind everything, or just a dark color
+-- the lines behind everything, or just a plain ground
 function TP.SetSky(on)
   TP.opt.cow = on
 
   if window then
-    UI.Show(window.sky, on)
-    UI.Show(window.plain, not on)
+    UI.Show(window.sky, on and not window.folded)
   end
+end
+
+-- How it looks: light or dark, and how large the words are. All of Moophisto's addons look the same, so next to Bull Necessities that one decides, and the choices here rest.
+local function Suite()
+  local suite = _G.BullNecessities
+
+  return type(suite) == "table" and suite or nil
+end
+
+-- what somebody else decides: the light look, the size of the words
+function TP.LookIsSet()
+  local suite = Suite()
+
+  return suite ~= nil, suite ~= nil and type(suite.TextSize) == "function"
+end
+
+function TP.SetLook()
+  local light, words = TP.LookIsSet()
+
+  if not light then
+    MooSkin.Set(TP.opt.light and "light" or "dark")
+  end
+
+  UI.TextSize(words and Suite().TextSize() or TP.opt.textsize)
+end
+
+function TP.SetLight(on)
+  TP.opt.light = on and true or false
+  TP.SetLook()
+end
+
+function TP.TextSize(percent)
+  TP.opt.textsize = math.max(90, math.min(130, math.floor((tonumber(percent) or 100) / 10 + 0.5) * 10))
+  TP.SetLook()
 end
 
 -- Moophisto on top of the window. There's only one of him: when he sits on something else, he isn't here.
@@ -527,10 +521,7 @@ local function ShowHost()
 
     tab:SetPoint("BOTTOMLEFT", window, "TOPLEFT", 10, -1)
     tab:SetHeight(27)
-    tab.back = tab:CreateTexture(nil, "BACKGROUND")
-    tab.back:SetTexture(0.105, 0.08, 0.14, 1)
-    tab.back:SetAllPoints()
-    UI.Edge(tab, 0.95)
+    tab.back = UI.Ground(tab)
     tab.icon = tab:CreateTexture(nil, "ARTWORK")
     tab.icon:SetPoint("TOPLEFT", 4, -3)
     tab.icon:SetWidth(21)
@@ -540,7 +531,7 @@ local function ShowHost()
 
     local lit = tab:CreateTexture(nil, "HIGHLIGHT")
 
-    lit:SetTexture(0.91, 0.6, 0.27, 0.2)
+    MooSkin.Fill(lit, "veil")
     lit:SetAllPoints()
     tab:SetScript("OnClick", function()
       local x, y = UI.Middle(window)
@@ -591,7 +582,7 @@ local SPOTS = { mail = { -310, 110 }, piggy = { 310, 110 }, crafts = { -310, -70
 local function Real(name)
   local moved = MOVED[name]
 
-  if moved then
+  if moved and moved[2] then
     TP.SetPiggy(moved[2])
   end
 
@@ -612,7 +603,7 @@ end
 function TP.IsOutOn(name)
   local moved = MOVED[name]
 
-  return TP.IsOut(name) and not outs[moved and moved[1] or name].folded and (not moved or TP.PiggyShows() == moved[2])
+  return TP.IsOut(name) and not outs[moved and moved[1] or name].folded and (not (moved and moved[2]) or TP.PiggyShows() == moved[2])
 end
 
 -- there, but folded up to a small bar
@@ -682,28 +673,17 @@ local function BuildOut(name)
   outs[name] = one
   one.clock, one.seen = 0, -1
   one:SetWidth(TP.WIDE + 20)
-  one:SetHeight(TP.HIGH + 60)
+  one:SetHeight(TP.HIGH + 68)
   one:SetFrameStrata("HIGH")
   one:SetToplevel(true)
   one:Hide()
   UI.Drag(one, "out_" .. name)
   tinsert(UISpecialFrames, "TradesmanPanelOwn" .. name)
 
-  local back = one:CreateTexture(nil, "BACKGROUND")
-
-  back:SetTexture(0.1, 0.085, 0.115, 1)
-  back:SetAllPoints()
-  UI.Edge(one, 0.95)
-
-  local bar = one:CreateTexture(nil, "BORDER")
-
-  bar:SetTexture(0.03, 0.025, 0.035, 0.72)
-  bar:SetPoint("TOPLEFT", 1, -1)
-  bar:SetPoint("TOPRIGHT", -1, -1)
-  bar:SetHeight(31)
-  UI.Picture(UI.Icon(one, 8, -5, 23), page.icon)
-  UI.Label(one, "GameFontNormalLarge", 40, -9, 220):SetText(page.title)
-  UI.Fold(one, 300, 32, -26, -5, function(folded)
+  UI.Ground(one)
+  UI.Picture(UI.Icon(one, 10, -6, 24), page.icon)
+  UI.Label(one, "GameFontNormalLarge", 42, -9, 220):SetText(page.title)
+  UI.Fold(one, 300, 36, -32, -7, function(folded)
     UI.Show(one.mini, folded)
     one.clock, one.seen = 1, -1
 
@@ -718,15 +698,16 @@ local function BuildOut(name)
   one.mini:Hide()
 
   if tool[1] then
-    one.tool = UI.Push(one, tool[2], 296, -5, 126, function()
+    -- the golden button is on the page
+    one.tool = UI.Quiet(UI.Push(one, tool[2], 346, -7, 126, function()
       local ok, why = TP.OpenPart(tool[1])
 
       TP.Tell(ok and "" or why, not ok)
-    end)
+    end))
     UI.Tip(one.tool, tool[2], tool[3])
   end
 
-  one.back = UI.Quiet(UI.Push(one, "Back into the panel", 484, -5, 140, function()
+  one.back = UI.Quiet(UI.Push(one, "Back into the panel", 476, -7, 140, function()
     -- whoever wants the mail in the panel gets it there from now on
     TP.opt.mailout = name ~= "mail" and TP.opt.mailout
     one:Hide()
@@ -736,20 +717,20 @@ local function BuildOut(name)
   local close = CreateFrame("Button", nil, one, "UIPanelCloseButton")
 
   one.stay[close] = true
-  close:SetPoint("TOPRIGHT", 2, 1)
+  close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function() one:Hide() end)
   one.content = CreateFrame("Frame", nil, one)
   one.content:SetPoint("TOPLEFT", 10, -40)
   one.content:SetWidth(TP.WIDE)
   one.content:SetHeight(TP.HIGH)
   one.strip = CreateFrame("Frame", nil, one)
-  one.strip:SetPoint("BOTTOMLEFT", 10, 2)
+  one.strip:SetPoint("BOTTOMLEFT", 10, 5)
   one.strip:SetWidth(TP.WIDE)
   one.strip:SetHeight(16)
   one.strip:SetFrameLevel(one:GetFrameLevel() + 45)
   one.strip:Hide()
   one.aside = Aside(one, function() return page end)
-  one.aside:SetPoint("BOTTOMRIGHT", -26, 3)
+  one.aside:SetPoint("BOTTOMRIGHT", -26, 6)
   one.word = UI.Label(one.strip, "GameFontHighlightSmall", 4, -2, TP.WIDE - 8)
   one.word:SetHeight(12)
   one:SetScript("OnHide", function(self)
@@ -804,6 +785,19 @@ local function BuildOut(name)
   end)
   Seat(one, name)
   Longer(one, "out_" .. name, function() return page end)
+end
+
+-- a page's list has another number of lines by itself now, so what lies below it in a longer window moves, too
+function TP.Relaid(name)
+  local page, one = pages[name], outs[name]
+
+  if not (one and one:IsShown()) then
+    one = current == name and window or nil
+  end
+
+  if one and page.frame and one.extra > 0 then
+    MooLong.Set(page.frame, one.extra)
+  end
 end
 
 local Build                             -- the big window, see below
@@ -1270,21 +1264,10 @@ function Build()
   window:Hide()
   tinsert(UISpecialFrames, "TradesmanPanelWindow")
 
-  window.sky = window:CreateTexture(nil, "BACKGROUND")
-  window.sky:SetTexture(ART .. "Sky")
+  UI.Ground(window)
+  -- contour lines like on a map, the only decoration that there is
+  window.sky = UI.Art(window, "Contours", 0, 0, WIDTH, HEIGHT, "BACKGROUND", "paper")
   window.sky:SetTexCoord(0, WIDTH / 1024, 0, HEIGHT / 512)
-  window.sky:SetAllPoints()
-  window.plain = window:CreateTexture(nil, "BACKGROUND")
-  window.plain:SetTexture(0.1, 0.085, 0.115, 1)
-  window.plain:SetAllPoints()
-  UI.Edge(window, 0.95)
-
-  local bar = window:CreateTexture(nil, "BORDER")
-
-  bar:SetTexture(0.03, 0.025, 0.035, 0.72)
-  bar:SetPoint("TOPLEFT", 1, -1)
-  bar:SetPoint("TOPRIGHT", -1, -1)
-  bar:SetHeight(35)
 
   local icon = window:CreateTexture(nil, "ARTWORK")
 
@@ -1293,7 +1276,7 @@ function Build()
   icon:SetWidth(29)
   icon:SetHeight(29)
 
-  local title = MooSize.Text(window, "GameFontNormalLarge")
+  local title = MooSkin.Ink(MooSize.Text(window, "GameFontNormalLarge"), "ink")
 
   title:SetPoint("TOPLEFT", 48, -10)
   title:SetText("Moophisto's Tradesman Panel")
@@ -1321,7 +1304,7 @@ function Build()
   UI.Tip(bull, "Raw and refined", "Only you see this one.")
   bull:Hide()
   window.bull = bull
-  UI.Fold(window, BAR, 36, -27, -7, function(folded)
+  UI.Fold(window, BAR, 36, -32, -7, function(folded)
     if folded and docked then
       PutAway()
     elseif not folded and away then
@@ -1341,8 +1324,7 @@ function Build()
 
     UI.Show(version, not folded)
 
-    UI.Show(window.sky, TP.opt.cow and not folded)
-    UI.Show(window.plain, not TP.opt.cow or folded)
+    TP.SetSky(TP.opt.cow)
     ShowFace()
 
     if not folded then
@@ -1350,7 +1332,7 @@ function Build()
     end
   end)
 
-  window.next = UI.Push(window, "Next", BAR - 56 - 66, -7, 64, function()
+  window.next = UI.Push(window, "Next", BAR - 58 - 68, -7, 64, function()
     local run = TP.PostingAll()
 
     if run and run.wait then
@@ -1366,37 +1348,20 @@ function Build()
       .. "everything goes on. A double-click on the bar does the same."
   end)
 
-  window.gold = UI.Label(window, "GameFontHighlight", 434, -12, 150, "RIGHT")
-  window.pop = UI.Quiet(UI.Push(window, "", 592, -7, 36, function()
+  window.gold = UI.Label(window, "GameFontHighlight", 454, -12, 150, "RIGHT")
+  window.pop = UI.Quiet(UI.Push(window, "", 616, -7, 26, function()
     TP.opt.mailout = current == "mail" or TP.opt.mailout
     TP.PopOut(current)
   end))
 
   -- two small windows, one behind the other
-  for index, at in ipairs({ { 16, -4 }, { 10, -8 } }) do
-    local sheet = CreateFrame("Frame", nil, window.pop)
-
-    sheet:SetPoint("TOPLEFT", at[1], at[2])
-    sheet:SetWidth(12)
-    sheet:SetHeight(9)
-    sheet:SetFrameLevel(window.pop:GetFrameLevel() + index)
-
-    local back = sheet:CreateTexture(nil, "BACKGROUND")
-
-    back:SetTexture(0.2, 0.13, 0.05, 1)
-    back:SetAllPoints()
-    UI.Edge(sheet, 1, 1, 0.82, 0.4)
-  end
-
+  UI.Art(window.pop, "Sheets", 6, -4, 14, 14, "OVERLAY", "soft")
   UI.Tip(window.pop, "Its own window", function()
     return TP.CanOut(current) and "Puts this page into a window of its own, which you can drag anywhere. Several can be open at once: mail, Moo's Piggy Bank, professions and the markets."
       or "Mail, Moo's Piggy Bank, professions and the markets can have a window of their own, and several can be open at once. This page stays in here."
   end)
-  window.walk = UI.Quiet(UI.Push(window, "Walkthrough", 631, -7, 96, function() TP.Walkthrough() end))
-  UI.Tip(window.walk, "Walkthrough", "Pick what you want to do, for example sell something, and I take you there step by step and point at every button.")
-
-  window.help = UI.Quiet(UI.Push(window, "?", 730, -7, 24, function() TP.Guide() end))
-  UI.Tip(window.help, "What's this page?", "Explains the page that you're on. A click on Moophisto does the same, and /mtp help.")
+  window.walk = UI.Quiet(UI.Push(window, "Walkthrough", 646, -7, 96, function() TP.Walkthrough() end))
+  UI.Tip(window.walk, function() return TP.IsNew() and "New here? Moophisto shows you around." or "Walkthrough" end, "Pick what you want to do, for example sell something, and I take you there step by step and point at every button. \"What's this page?\" is in there, too.")
 
   window.face = UI.Face(window, 320, 8, "MEDIUM", "Click me, and I explain this page to you.", function() TP.Guide() end)
   TP.SetSky(TP.opt.cow)
@@ -1405,7 +1370,7 @@ function Build()
   local close = CreateFrame("Button", nil, window, "UIPanelCloseButton")
 
   window.stay[close] = true
-  close:SetPoint("TOPRIGHT", 0, -2)
+  close:SetPoint("TOPRIGHT", -2, -2)
   close:SetScript("OnClick", function()
     -- at the auction house the cross closes all of it. The game's own window is one tab away.
     Leave()
@@ -1419,17 +1384,13 @@ function Build()
     button:SetWidth(width)
     button:SetHeight(height)
     button:SetScript("OnClick", go)
-    button.back = button:CreateTexture(nil, "BACKGROUND")
-    button.back:SetAllPoints()
+    button.back = MooSkin.Fill(MooSkin.Soft(button, nil, 5), "raised")
     button.mark = button:CreateTexture(nil, "OVERLAY")
-    button.mark:SetTexture(1, 0.98, 0.9, 1)
-    button.mark:SetPoint("TOPLEFT")
-    button.mark:SetPoint("BOTTOMLEFT")
-    button.mark:SetWidth(3)
-    button.lit = button:CreateTexture(nil, "HIGHLIGHT")
-    button.lit:SetAllPoints()
-    button.lit:SetTexture(0.91, 0.6, 0.27, 0.2)
-    button.on = false
+    MooSkin.Fill(button.mark, "gold")
+    button.mark:SetPoint("TOPLEFT", 0, -6)
+    button.mark:SetPoint("BOTTOMLEFT", 0, 6)
+    button.mark:SetWidth(2)
+    MooSkin.Fill(MooSkin.Soft(button, "HIGHLIGHT", 5), "veil")
     button.mark:Hide()
     UI.Tip(button, title, about)
 
@@ -1438,35 +1399,22 @@ function Build()
 
   for _, door in ipairs(DOORS) do
     local golden, first = door[1] == "*Coin", pages[door[3][1]]
-    local button = AddLine(MENU, golden and BIGGER or HIGH, function() TP.Go(door[3][1]) end, door[2], first.about)
+    local button = AddLine(MENU, HIGH, function() TP.Go(door[3][1]) end, door[2], first.about)
 
-    button.icon = UI.Icon(button, golden and 5 or 5, golden and -5 or -3, golden and 31 or 22)
-    button.label = UI.Label(button, "GameFontNormal", golden and 41 or 31, golden and -7 or -2, MENU - (golden and 42 or 32))
+    button.icon = UI.Icon(button, 5, -3, 22)
+    button.label = UI.Label(button, "GameFontNormal", 32, -2, MENU - 33)
     button.label:SetHeight(13)
-    button.news = UI.Label(button, "GameFontHighlightSmall", golden and 41 or 31, golden and -24 or -15, MENU - (golden and 43 or 34))
-    button.news:SetHeight(12)
+    button.news = UI.Label(button, "GameFontHighlightSmall", 32, -15, MENU - 35)
+    button.news:SetHeight(13)
+    MooSkin.Ink(button.news, "soft")
     UI.Picture(button.icon, door[1])
     button.label:SetText(door[2])
 
     if golden then
-      UI.Gild(button.back, "gold")
-      UI.Shine(button)
-      UI.Rim(button)
-      button.lit:SetTexture(1, 1, 1, 0.22)
-      button.label:SetTextColor(0.16, 0.07, 0.02)
-      button.label:SetShadowColor(0, 0, 0, 0)
       button.alarm = button:CreateTexture(nil, "ARTWORK")
-      button.alarm:SetTexture(0.55, 0.04, 0.02, 1)
-      button.alarm:SetPoint("TOPLEFT", 37, -22)
-      button.alarm:SetPoint("BOTTOMRIGHT", -4, 5)
-      button.chosen = CreateFrame("Frame", nil, button)
-      button.chosen:SetPoint("TOPLEFT", 2, -2)
-      button.chosen:SetPoint("BOTTOMRIGHT", -2, 2)
-      UI.Edge(button.chosen, 1, 1, 0.98, 0.9)
-    elseif door[4] then
-      UI.Edge(button, 0.9, 0.62, 0.36, 0.95)
-    else
-      UI.Edge(button, 0.4)
+      MooSkin.Fill(button.alarm, "bad", 0.18)
+      button.alarm:SetPoint("TOPLEFT", 29, -15)
+      button.alarm:SetPoint("BOTTOMRIGHT", -4, 1)
     end
 
     door.button = button
@@ -1479,7 +1427,6 @@ function Build()
       else
         local line = AddLine(MENU - IN, LOW, function() TP.Go(name) end, page.line or page.title, page.about)
 
-        UI.Edge(line, 0.3)
         line.label = UI.Label(line, "GameFontNormalSmall", 9, -4, MENU - IN - 36)
         line.label:SetText(page.line or page.title)
         line.news = UI.Label(line, "GameFontHighlightSmall", MENU - IN - 36, -4, 30, "RIGHT")
@@ -1490,13 +1437,10 @@ function Build()
   end
 
   -- the settings: a wheel at the top
-  window.wheel = UI.Quiet(UI.Push(window, "", 757, -7, 26, function() TP.Go("settings") end))
-
-  local wheel = UI.Icon(window.wheel, 5, -3, 16)
+  window.wheel = UI.Quiet(UI.Push(window, "", 746, -7, 26, function() TP.Go("settings") end))
 
   -- above the button's own face, which lies in the same layer and may be the one that shows
-  wheel:SetDrawLayer("OVERLAY")
-  UI.Picture(wheel, "Trade_Engineering")
+  UI.Art(window.wheel, "Wheel", 5, -3, 16, 16, "OVERLAY", "soft")
   UI.Tip(window.wheel, "Settings", "What the panel does by itself, and how it looks.")
   pages.settings.button = window.wheel
 
@@ -1505,27 +1449,27 @@ function Build()
   content:SetWidth(TP.WIDE)
   content:SetHeight(TP.HIGH)
 
-  -- the line at the bottom gets something dark behind it, or the grass eats it
+  -- the line at the bottom
+  local foot = UI.Line(window, 0, 0, TP.WIDE)
+
+  foot:ClearAllPoints()
+  foot:SetPoint("BOTTOMLEFT", 146, FOOT - 1)
   window.strip = CreateFrame("Frame", nil, window)
-  window.strip:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 146, 17)
+  window.strip:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 146, 20)
   window.strip:SetWidth(TP.WIDE)
   window.strip:SetHeight(16)
   window.strip:SetFrameLevel(window:GetFrameLevel() + 45)               -- a walkthrough doesn't make it dark
   window.strip:Hide()
 
-  local dark = window.strip:CreateTexture(nil, "BACKGROUND")
-
-  dark:SetTexture(0.03, 0.025, 0.035, 0.85)
-  dark:SetAllPoints()
   window.word = UI.Label(window.strip, "GameFontHighlightSmall", 6, -2, TP.WIDE - 12)
   window.word:SetHeight(12)
 
   -- as long as there is nothing to say: how many use this panel, and how to reach Moophisto
   window.footer = MooHerd:Footer(window, "T")
-  window.footer:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 150, 18)
+  window.footer:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 150, 19)
   window.footer:SetWidth(TP.WIDE - 8)
   window.aside = Aside(window, function() return pages[current] end)
-  window.aside:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 512, 18)
+  window.aside:SetPoint("TOPLEFT", window, "BOTTOMLEFT", 512, 19)
 
   -- the good news
   window.cheer = CreateFrame("Frame", nil, window)
@@ -1535,15 +1479,10 @@ function Build()
   window.cheer:SetFrameLevel(window:GetFrameLevel() + 46)
   window.cheer:Hide()
 
-  local face = window.cheer:CreateTexture(nil, "BACKGROUND")
-
-  face:SetAllPoints()
-  UI.Gild(face, "gold")
-  UI.Rim(window.cheer)
+  UI.Gild(MooSkin.Soft(window.cheer, nil, 8), "gold")
   window.cheer.text = UI.Label(window.cheer, "GameFontNormalLarge", 10, -11, 480, "CENTER")
   window.cheer.text:SetHeight(18)
-  window.cheer.text:SetTextColor(0.16, 0.07, 0.02)
-  window.cheer.text:SetShadowColor(0, 0, 0, 0)
+  MooSkin.Ink(window.cheer.text, "ongold")
 
   -- behind a small window that wants an answer everything goes dark, so that no button of the page looks like one of its own
   window.shade = CreateFrame("Frame", nil, window)
@@ -1558,6 +1497,7 @@ function Build()
   sheet:SetAllPoints()
 
   window:SetScript("OnShow", function(self)
+    TP.SetLook()
     self.face:Fit()
     TP.Changed()
     TP.LassoGo()
@@ -1565,6 +1505,7 @@ function Build()
   end)
   window:SetScript("OnHide", function(self)
     GameTooltip:Hide()
+    TP.ShowDot(nil)
 
     -- the big map hides everything for a while, and after that this window is there again
     if self:IsShown() and (docked or away) then
@@ -1694,10 +1635,7 @@ function TP.Go(name)
   window.asked = nil
   TP.Safe(Stretch, window, page)
 
-  if TP.opt.guide and not guided and not TP.Walking() then
-    guided = true
-    TP.Welcome()
-  end
+  TP.ShowDot(name)
 end
 
 function TP.Close()
@@ -2091,8 +2029,8 @@ SlashCmdList.TRADESMAN = function(text)
     TP.Toggle()
   elseif word == "help" or word == "guide" or word == "?" then
     TP.Guide()
-  elseif word == "sort" then
-    TP.ShowSort()
+  elseif word == "sort" or word == "tidy" then
+    TP.ShowMoves("tidy")
   elseif word == "bell" then
     MooRing:Open()
   elseif word == "bag" or word == "bags" or word == "onebag" then
@@ -2126,6 +2064,18 @@ SlashCmdList.TRADESMAN = function(text)
     TP.MooMoney.Command()
   elseif word == "expired" or word == "returns" then
     TP.Returns.Click()
+  elseif word == "excess" or word == "clearout" or word == "surplus" then
+    TP.Excess.Open()
+  elseif word == "characters" or word == "character" then
+    TP.ShowSame()
+  elseif word == "light" or word == "dark" then
+    local set = TP.LookIsSet()
+
+    if set then
+      TP.Say("Bull Necessities decides how all of Moophisto's windows look: its settings have the light look.")
+    else
+      TP.SetLight(word == "light")
+    end
   elseif word == "tip" then
     MooHerd:Tip()
   elseif word == "bug" or word == "bugs" or word == "idea" or word == "ideas" then
@@ -2135,10 +2085,11 @@ SlashCmdList.TRADESMAN = function(text)
   else
     TP.Say("/mtp opens the panel, /mtp help explains the page that you're on, and /mtp walkthrough shows you everything step by step. You can add a page: sell, buy, "
       .. "auctions, history, affixes, tomesearch, tomeranks, quests, professions, dailies, queue, cooldowns, reagents, artisan, mail, piggy, bag, gold, storage, clean, auto, deals, dp, orders, players, services or settings. "
-      .. "/mtp dalaran takes you there, /mtp expired sells to a vendor what nobody wanted at the auction house, and /mtp delete has the list of what gets deleted.")
+      .. "/mtp dalaran takes you there, /mtp expired sells to a vendor what nobody wanted at the auction house, /mtp delete has the list of what gets deleted, /mtp excess shows what's worthless or far too much, and /mtp characters says which settings count for all of your characters.")
   end
 end
 
 TP.OnStart(function()
+  TP.SetLook()
   TP.SetButton(TP.opt.button)
 end)

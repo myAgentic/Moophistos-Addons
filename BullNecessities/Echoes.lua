@@ -19,6 +19,8 @@ local Echoes = {}
 
 BN.Echoes = Echoes
 BN.QUALITY = QUALITY
+Echoes.RUN = 79                         -- one for each level from 2 to 80. Ebonhold's own journal counts the same.
+Echoes.PLACES = 6                       -- so many more can come along from the life before, see Locks.lua
 Echoes.ORBS = 100                       -- more don't go into one choice
 
 -- The catalog. An Echo comes in up to four qualities, and each of them has a number of its own. They share the number of their group.
@@ -289,6 +291,42 @@ local function Asked(wish, class)
 end
 
 Echoes.Have, Echoes.Asked = Have, Asked
+
+-- All Echoes of a build together, and how many one can have: 79 from the levels, and one for each place that keeps an Echo for the next life. For your own class those are the places that you've opened,
+-- else all six. An Echo never counts more often than it can come, and "as many as you can get" counts as one.
+-- { sum, most, places, mine = they're your own places, open = how many are "as many as you can get", more = so many of those could still come, lost = asked for more often than they can come,
+-- over = too many, left = still room }
+function Echoes.Tally(build)
+  local _, places = BN.Locks.State()
+  local mine = build.class == BN.class and places > 0
+  local result = { sum = 0, open = 0, more = 0, lost = 0, mine = mine, places = mine and places or Echoes.PLACES }
+
+  for _, wish in ipairs(build.echoes) do
+    local echo = Echoes.Echo(wish.g, build.class)
+
+    if echo then
+      local number = wish.n or 0
+      local asked = number > 0 and Asked(wish, build.class) or 1
+
+      result.sum = result.sum + asked
+      result.lost = result.lost + max(0, number - asked)
+
+      if number == 0 then
+        result.open, result.more = result.open + 1, result.more + echo.stacks - 1
+      end
+    end
+  end
+
+  result.most = Echoes.RUN + result.places
+  result.over, result.left = max(0, result.sum - result.most), max(0, result.most - result.sum)
+
+  return result
+end
+
+-- that in a few words
+function Echoes.TallyWords(tally)
+  return tally.over > 0 and BN.Speak("%d too many", tally.over) or tally.left > 0 and BN.Speak("room for %d more", tally.left) or BN.Tongue("exactly full")
+end
 
 -- How far a build is: { have, want, missing = { wish, ... }, others = { { group, count, best, ids } , ... } }
 function Echoes.Progress(build)

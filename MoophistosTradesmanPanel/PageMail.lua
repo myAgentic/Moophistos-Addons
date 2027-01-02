@@ -325,7 +325,7 @@ local function RefreshBar(box, work, wait)
     what = "Your mailbox is empty"
   end
 
-  bar:Write(what, Stays(box, last), one.gold > 0 and TP.Money(one.gold) or "", picture)
+  bar:Write(what, Stays(box, last), one.gold > 0 and not view.vend:IsShown() and TP.Money(one.gold) or "", picture)
   view.all:SetText(kind == "all" and "Collect all mail" or kind == "support" and "Take and throw away" or kind == "cod" and "One by one" or "Collect: " .. title)
   UI.Enable(view.all, kind ~= "cod" and todo > 0)
 end
@@ -460,7 +460,7 @@ function TP.MailWords()
   local count = box and box.ready + box.behind or 0
 
   if work then
-    return UI.GOLD .. format("%d left", box and box.todo or 0) .. "|r"
+    return format("%d left", box and box.todo or 0)
   elseif box then
     return count > 0 and UI.GREEN .. TP.Plural(count, "mail") .. "|r" or "Empty"
   end

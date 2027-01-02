@@ -29,9 +29,10 @@ function UI.Trees(parent, x, y, width, onClick)
     if tab > 1 then
       local line = view:CreateTexture(nil, "BORDER")
 
-      line:SetTexture(0.91, 0.6, 0.29, 0.25)
+      MooSkin.Fill(line, "line")
       line:SetPoint("TOPLEFT", (tab - 1) * wide, -2)
       line:SetWidth(1)
+      MooSkin.Hair(line)
       line:SetHeight(HEAD + ROWS * ROW - 4)
     end
   end

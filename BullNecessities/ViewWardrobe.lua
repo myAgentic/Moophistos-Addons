@@ -265,7 +265,8 @@ local function Make(which)
   end
 
   local function Stage(frame)
-    local stage = CreateFrame("Frame", nil, frame)
+    -- the stage is lit by its own lamps, in both looks
+    local stage = MooSkin.Night(CreateFrame("Frame", nil, frame))
     local art = stage:CreateTexture(nil, "BACKGROUND")
 
     stage:SetPoint("TOPLEFT", 0, 0)
@@ -298,26 +299,27 @@ local function Make(which)
     part.over = CreateFrame("Frame", nil, stage)
     part.over:SetAllPoints()
     part.over:SetFrameLevel(stage:GetFrameLevel() + 60)
-    part.turnleft = UI.Button(part.over, "<", 8, -HIGH + 32, 26, function() Turn(8) end, "quiet", 24)
-    part.turn = UI.Button(part.over, "Spin", 38, -HIGH + 32, 60, function() part.figure:Turn(nil, 3, 1.5) end, "quiet", 24)
+    part.turnleft = UI.Button(part.over, "<", 8, -HIGH + 32, 26, function() Turn(8) end, "plain", 24)
+    part.turn = UI.Button(part.over, "Spin", 38, -HIGH + 32, 60, function() part.figure:Turn(nil, 3, 1.5) end, "plain", 24)
     part.faces = UI.Button(part.over, "Pull a face", 102, -HIGH + 32, 98, function()
       face = face % #FACES + 1
       part.figure:Feel(FACES[face], 4)
-    end, "quiet", 24)
-    part.turnright = UI.Button(part.over, ">", 204, -HIGH + 32, 26, function() Turn(-8) end, "quiet", 24)
+    end, "plain", 24)
+    part.turnright = UI.Button(part.over, ">", 204, -HIGH + 32, 26, function() Turn(-8) end, "plain", 24)
     UI.Tip(part.faces, "Pull a face", "How it looks after a win, a loss, all in, a comeback, and when everything is gone.")
   end
 
   local function Dot(frame, index)
-    local dot = CreateFrame("Button", nil, frame)
+    -- it has to show the color as it is
+    local dot = MooSkin.Keep(CreateFrame("Button", nil, frame))
 
     dot:SetPoint("TOPLEFT", LEFT + (index - 1) * 27, -52)
     dot:SetWidth(22)
     dot:SetHeight(16)
     dot.back = UI.Fill(dot, 1, 1, 1, 1)
-    dot.edge = UI.Edge(dot, 0.6)
+    dot.edge = UI.Edge(dot, 0.35, { 0.5, 0.5, 0.52 })
     dot.on = dot:CreateTexture(nil, "OVERLAY")
-    dot.on:SetTexture(1, 0.83, 0.45, 1)
+    dot.on:SetTexture(0.945, 0.71, 0.2, 1)
     dot.on:SetPoint("BOTTOMLEFT", 0, -3)
     dot.on:SetWidth(22)
     dot.on:SetHeight(2)
@@ -337,27 +339,31 @@ local function Make(which)
   local function Tile(tile)
     local wide = tile:GetWidth()
 
-    tile.back = UI.Fill(tile, 0.055, 0.045, 0.075, 0.75)
-    tile.back:ClearAllPoints()
-    tile.back:SetPoint("TOPLEFT", 2, -2)
-    tile.back:SetPoint("BOTTOMRIGHT", -2, 2)
+    tile.back = MooSkin.Fill(UI.Soft(tile, nil, 8, 0, 2, 2), "card")
     tile.doll = UI.Bust(tile, wide / 2, -ROOM - 3, 40, 0, wide - 8, ROOM)
     tile.doll.slow, tile.doll.calm = true, true
     tile.none = UI.Art(tile, "Cross", (wide - 22) / 2, -20, 22, 22)
-    tile.none:SetVertexColor(0.6, 0.55, 0.62)
+    MooSkin.Fill(tile.none, "faint")
     tile.more = UI.Art(tile, "Cowpie", (wide - 40) / 2, -11, 40, 40)
     -- over the picture
     tile.front = CreateFrame("Frame", nil, tile)
     tile.front:SetAllPoints()
     tile.front:SetFrameLevel(tile:GetFrameLevel() + 24)
-    tile.name = UI.Line(tile.front, "GameFontHighlightSmall", 3, -59, wide - 6, "CENTER")
-    tile.on = UI.Edge(tile.front, 1, { 1, 0.78, 0.33 })
-    tile.price = UI.Line(tile.front, "GameFontHighlightSmall", 0, -70, wide / 2 + 12, "RIGHT")
-    tile.pie = UI.Art(tile.front, "Cowpie", wide / 2 + 14, -68, 14, 14, "OVERLAY")
-    tile.yours = UI.Line(tile.front, "GameFontHighlightSmall", 3, -70, wide - 6, "CENTER")
-    tile.yours:SetTextColor(0.56, 0.86, 0.6)
+    tile.name = UI.Line(tile.front, "GameFontHighlightSmall", 3, -56, wide - 6, "CENTER")
+
+    -- a golden line around the one that it wears, with the corners of the tile
+    local mark = CreateFrame("Frame", nil, tile.front)
+
+    mark:SetPoint("TOPLEFT", 2, -2)
+    mark:SetPoint("BOTTOMRIGHT", -2, 2)
+    mark.radius = 8
+    tile.on = UI.Edge(mark, 1, { 0.945, 0.71, 0.2 })
+    tile.price = UI.Line(tile.front, "GameFontHighlightSmall", 0, -68, wide / 2 + 12, "RIGHT")
+    tile.pie = UI.Art(tile.front, "Cowpie", wide / 2 + 14, -66, 14, 14, "OVERLAY")
+    tile.yours = UI.Line(tile.front, "GameFontHighlightSmall", 3, -68, wide - 6, "CENTER")
+    MooSkin.Ink(tile.yours, "good")
     tile.less = UI.Line(tile.front, "GameFontNormalSmall", 6, -6, 60)
-    tile.less:SetTextColor(1, 0.45, 0.3)
+    MooSkin.Ink(tile.less, "warn")
     UI.Tip(tile, function() return tile.item and tile.item.name or "" end, function()
       local item = tile.item
       local price, full = 0, 0
@@ -440,9 +446,9 @@ local function Make(which)
     local price, full = Wardrobe.Price(what, max(0, item.number))
 
     tile.name:SetText(item.name)
-    tile.name:SetTextColor(on and 1 or 0.78, on and 0.83 or 0.73, on and 0.45 or 0.8)
+    MooSkin.Ink(tile.name, on and "goldink" or "ink")
     tile.price:SetText(has and "" or BN.Number(price))
-    tile.price:SetTextColor(price < full and 1 or 1, price < full and 0.55 or 0.83, price < full and 0.38 or 0.45)
+    MooSkin.Ink(tile.price, price < full and "warn" or "soft")
     tile.yours:SetText(shop and has and "Yours" or "")
     tile.less:SetText(not has and price < full and BN.Speak("%d%% off", 100 - floor(price * 100 / full + 0.5)) or "")
     UI.Show(tile.pie, not has)
@@ -466,12 +472,24 @@ local function Make(which)
     Stage(frame)
     part.kinds = {}
 
-    -- two rows of kinds
     local list = KINDS[which]
+
+    local function Set(value)
+      kind, try = value, nil
+      Dress(true)
+      BN.Changed()
+    end
+
+    -- the shop has its kinds in a list, and the wardrobe in two rows
+    if shop then
+      part.drop = UI.Drop(frame, LEFT, -20, 200, list, function() return kind end, Set, 24)
+      part.kinds[1] = part.drop
+    end
+
     local half = #list / 2
     local wide = floor(WIDE / half) - 2
 
-    for row = 1, 2 do
+    for row = 1, shop and 0 or 2 do
       local words = {}
 
       for index = 1, half do
@@ -480,10 +498,7 @@ local function Make(which)
         words[index] = { one[1], one[2], wide }
       end
 
-      part.kinds[row] = UI.Choice(frame, LEFT, -(row - 1) * 24, words, function() return kind end, function(value)
-        kind, try = value, nil
-        Dress(true)
-      end, 22, true)
+      part.kinds[row] = UI.Choice(frame, LEFT, -(row - 1) * 24, words, function() return kind end, Set, 22)
     end
 
     part.colors = {}
@@ -493,8 +508,8 @@ local function Make(which)
     end
 
     -- where there's no color to choose
-    part.count = UI.Line(frame, "GameFontHighlightSmall", LEFT + 4, -54, WIDE - 8)
-    part.count:SetTextColor(0.72, 0.67, 0.74)
+    part.count = UI.Label(frame, "GameFontHighlightSmall", LEFT + (shop and 212 or 4), shop and -20 or -54, WIDE - (shop and 212 or 8))
+    MooSkin.Ink(part.count, "soft")
     part.grid = UI.Grid(frame, LEFT, -76, WIDE, COLUMNS, ROWS, TILE, Tile, Paint, Pick)
 
     local foot = UI.Box(frame, LEFT, -HIGH + FOOT, WIDE, FOOT, 0.72, 0.22)
@@ -508,13 +523,13 @@ local function Make(which)
 
     part.name = UI.Line(foot, "GameFontNormal", left, -9, 300 - left)
     part.says = UI.Label(foot, "GameFontHighlightSmall", left, -26, 302 - left)
-    part.says:SetTextColor(0.72, 0.67, 0.74)
+    MooSkin.Ink(part.says, "soft")
 
     if shop then
       part.buy = UI.Button(foot, "", 308, -6, 166, Buy, "main", 26)
       part.other = UI.Button(foot, "To the wardrobe", 308, -35, 166, function() Casino.Go("wardrobe") end, "quiet", 20)
     else
-      part.other = UI.Button(foot, "To the shop", 308, -6, 166, function() Casino.Go("shop") end, "main", 24)
+      part.other = UI.Button(foot, "To the shop", 308, -6, 166, function() Casino.Go("shop") end, "plain", 24)
       part.any = UI.Button(foot, "Surprise me", 308, -33, 166, function()
         try, look = nil, Wardrobe.Any()
         Wardrobe.Save(look)
@@ -548,7 +563,7 @@ local function Make(which)
     local have, all = Wardrobe.Count()
     local own, most = Wardrobe.Count(kind)
 
-    if colors[1] then
+    if colors[1] and not shop then
       part.count:SetText("")
     elseif kind == "offers" then
       part.count:SetText(BN.Speak("Three things cost less today, others in %s. The rest is what you can pay right now.", BN.Clock(select(3, Wardrobe.Offers()))))
@@ -592,9 +607,9 @@ local function Make(which)
       try, pull = nil, nil
     end,
     parts = function()
-      local list = part.kinds and { unpack(part.kinds[1].buttons) } or nil
+      local list = part.drop and { part.drop } or part.kinds and { unpack(part.kinds[1].buttons) } or nil
 
-      for _, button in ipairs(part.kinds and part.kinds[2].buttons or {}) do
+      for _, button in ipairs(not part.drop and part.kinds and part.kinds[2].buttons or {}) do
         list[#list + 1] = button
       end
 

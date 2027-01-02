@@ -132,7 +132,7 @@ local function AddBoxes(row)
       TP.Changed()
     end)
     box:SetScript("OnTabPressed", function() (one[1] == "gold" and row.silver or row.gold):SetFocus() end)
-    local unit = UI.Label(row, "GameFontNormalSmall", one[2] + one[3] + 3, -4, 10)
+    local unit = UI.Head(row, one[2] + one[3] + 3, -4, 10)
 
     unit:SetText(one[5])
     UI.Tip(box, "Max price", "The most that you'd pay for one. Nothing here ever goes above it. What you type stays for the next days. Empty: my suggestion again.")
@@ -210,7 +210,7 @@ local function Build(page)
 
   for _, one in ipairs({ { "Item", 10, 170 }, { "Missing", 186, 62, "RIGHT" }, { "For", 262, 140 }, { "Lowest", 402, 82, "RIGHT" },
     { "Max price", 492, 86 }, { "Lasso", 595, 36 } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+    UI.Head(box, one[2], -7, one[3], one[4]):SetText(one[1])
   end
 
   UI.Hint(box, 548, -6, "Max price", "The most that you'd pay for one piece. The gray numbers are my suggestions: a bit more than it usually costs. "
@@ -224,10 +224,10 @@ local function Build(page)
       row.icon:SetTexture(item.key and TP.Icon(item.key) or "Interface\\Icons\\INV_Misc_Bag_08")
       row.text[1]:SetText(item.name)
       row.text[2]:SetText(item.missing > 0 and format("%d of %d", item.missing, item.need) or UI.GREEN .. "in the mail|r")
-      row.text[3]:SetText(format("%s%s%s|r %s", quest.when == "Quest" and UI.GREY or UI.GOLD, quest.when, #item.quests == 1 and quest.turns > 1 and format(" x%d", quest.turns) or "", #item.quests > 1
+      row.text[3]:SetText(format("%s%s%s|r %s", quest.when == "Quest" and UI.GREY or "|cffffffff", quest.when, #item.quests == 1 and quest.turns > 1 and format(" x%d", quest.turns) or "", #item.quests > 1
         and TP.Plural(#item.quests, "quest") or quest.title))
       row.text[4]:SetText(item.price and item.price.low and (item.price.count > 0 and TP.Exact(item.price.low) or UI.GREY .. "none for sale|r")
-        or TP.NobodySells(item.name) and UI.GREY .. "none for sale|r" or UI.GREY .. "?|r")
+        or TP.NobodySells(item.name) and UI.GREY .. "none for sale|r" or UI.GREY .. "-|r")
       Fill(row, item)
     end, function(item)
       view.chosen = item
@@ -263,8 +263,8 @@ local function Build(page)
     .. "for you: one click buys it, and the next one comes up, until nothing is missing.\n\nIt looks as long as this panel is open at the auction house.")
   view.stop = UI.Quiet(UI.Push(page, "Cancel these lassos", 216, -346, 150, StopAll))
   view.bank = UI.Box(page, 372, -345, TP.WIDE - 372, 23)
-  view.draw = UI.Tick(view.bank, 6, -1, 280, "Get missing gold out of Moo's Piggy Bank", function(on) TP.opt.draw = on end)
-  UI.Tip(view.draw, "Gold from Moo's Piggy Bank", "When there isn't enough gold on this character, it's taken out of there by itself, as "
+  view.draw = UI.Tick(view.bank, 6, -1, 280, "Get missing gold out of the Piggy Bank", function(on) TP.opt.draw = on end)
+  UI.Tip(view.draw, "Gold from the Piggy Bank", "When there isn't enough gold on this character, it's taken out of there by itself, as "
     .. "much as is missing, right before you buy something.\n\nAt the auction house this needs the Toolbelt's bank.")
 end
 

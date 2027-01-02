@@ -13,11 +13,7 @@ local PLACES = { "made", "bags", "banks", "mail" }
 
 -- { [number] = "make" or "buy" }: what you've decided about a thing yourself
 local function Picks()
-  if type(TP.me.planpick) ~= "table" then
-    TP.me.planpick = {}
-  end
-
-  return TP.me.planpick
+  return TP.lists.planpick
 end
 
 -- the recipes of yours that make a thing and can be made as often as one likes

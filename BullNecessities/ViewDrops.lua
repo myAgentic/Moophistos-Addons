@@ -3,13 +3,14 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Farm, Drops = BN.UI, BN.Farm, BN.Drops
+local UI, Farm, Drops, Skin = BN.UI, BN.Farm, BN.Drops, MooSkin
 local format, gsub = string.format, string.gsub
 
-local ROWS, HIGH = 6, 24
-local WIDE = 34                         -- of a button for a Torment
-local TOP = 10
+local ROWS, HIGH = 6, 22
+local WIDE = 32                         -- of a button for a Torment
 local STAGES = { "Normal", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X+" }
+
+local LINES = 177                       -- how far down the names of the columns are
 
 local thing, site                       -- the affix as a thing of Moo's Farm, and the raid or dungeon that you've picked
 
@@ -30,7 +31,7 @@ end
 
 -- "+0.3", "+3"
 local function More(number)
-  return number == 0 and "-" or "+" .. gsub(format("%.1f", number), "%.0$", "")
+  return number == 0 and "0" or "+" .. gsub(format("%.1f", number), "%.0$", "")
 end
 
 -- what the numbers mean, in a few words
@@ -44,31 +45,43 @@ local function About(torment)
     BN.Tongue("Ranks II to V need gear of item level 200.") or BN.Tongue("That's rare for everybody, so look at the auction house, too."))
 end
 
+-- small and quiet: a heading above a column, or a second line
+local function Quiet(parent, x, y, width, justify)
+  return Skin.Ink(UI.Line(parent, "GameFontHighlightSmall", x, y, width, justify), "soft")
+end
+
 -- x: where it begins, w: how wide it is
 function BN.DropsView(frame, x, w)
   local view = CreateFrame("Frame", nil, frame)
 
   view:SetAllPoints()
-  view.icon = UI.Icon(view, x, -2, 32, "ARTWORK")
-  view.name = UI.Line(view, "GameFontNormalLarge", x + 40, -2, w - 44)
-  view.sum = UI.Line(view, "GameFontHighlightSmall", x + 40, -22, w - 44)
-  view.sum:SetTextColor(0.72, 0.67, 0.74)
-  view.what = UI.Label(view, "GameFontHighlightSmall", x + 2, -39, w - 4)
+
+  local box = UI.Box(view, x, 0, w, LINES + 17 + ROWS * HIGH + 2)
+
+  view.icon = UI.Icon(box, 10, -11, 34, "ARTWORK")
+  view.name = UI.Line(box, "GameFontNormalLarge", 54, -11, w - 64)
+  view.sum = Quiet(box, 54, -32, w - 64)
+  view.what = UI.Label(box, "GameFontHighlightSmall", 10, -52, w - 20)
   view.what:SetHeight(26)
   view.what:SetJustifyV("TOP")
-  view.word = UI.Line(view, "GameFontNormalSmall", x + 2, -70, w - 4)
+  -- what one has to do comes before all numbers
+  view.about = UI.Label(box, "GameFontHighlightSmall", 10, -81, w - 20)
+  view.about:SetHeight(34)
+  view.about:SetJustifyV("TOP")
+  Skin.Ink(view.about, "soft")
+  view.word = Quiet(box, 10, -119, w - 20)
 
   local options = {}
 
   for index, name in ipairs(STAGES) do
-    options[index] = { index - 1, name == "Normal" and "-" or name, WIDE, "" }
+    options[index] = { index - 1, name == "Normal" and "N" or name, WIDE, "" }
   end
 
-  view.stages = UI.Choice(view, x, -84, options, Drops.Torment, function(torment) Drops.SetTorment(torment) end, 20)
+  view.stages = UI.Choice(box, 10, -135, options, Drops.Torment, function(torment) Drops.SetTorment(torment) end, 20)
   view.numbers = {}
 
   for index, button in ipairs(view.stages.buttons) do
-    view.numbers[index] = UI.Line(view, "GameFontHighlightSmall", x + (index - 1) * (WIDE + 3), -106, WIDE, "CENTER")
+    view.numbers[index] = UI.Line(box, "GameFontHighlightSmall", 10 + (index - 1) * (WIDE + 3), -158, WIDE, "CENTER")
     UI.Tip(button, index == 1 and "Normal" or format("Torment %s", gsub(STAGES[index], "%+", BN.Tongue(" and higher"))), function()
       local every, more, higher = Drops.Row(index - 1)
 
@@ -77,43 +90,40 @@ function BN.DropsView(frame, x, w)
     end)
   end
 
-  local box = UI.Box(view, x, -122, w, ROWS * HIGH + 21)
-
-  for _, head in ipairs({ { "Where", 8, 140, "LEFT" }, { "Item level", 152, 60, "LEFT" }, { "Bosses", 214, 44, "LEFT" }, { "Any rank", 252, 70, "RIGHT" }, { "Rank V", 322, 70, "RIGHT" } }) do
-    local line = UI.Line(box, "GameFontHighlightSmall", head[2], -5, head[3], head[4])
-
-    line:SetText(head[1])
-    line:SetTextColor(0.66, 0.6, 0.68)
+  for _, head in ipairs({ { "Where", 10, 138, "LEFT" }, { "Item level", 152, 60, "LEFT" }, { "Bosses", 214, 44, "LEFT" }, { "Any rank", 248, 70, "RIGHT" }, { "Rank V", 318, 70, "RIGHT" } }) do
+    Quiet(box, head[2], -LINES, head[3], head[4]):SetText(head[1])
   end
 
-  view.list = UI.List(box, 1, -19, w - 2, ROWS, HIGH, function(row)
-    row.where = UI.Line(row, "GameFontHighlightSmall", 7, -6, 146)
-    row.level = UI.Line(row, "GameFontHighlightSmall", 151, -6, 56)
-    row.count = UI.Line(row, "GameFontHighlightSmall", 213, -6, 40)
-    row.any = UI.Line(row, "GameFontHighlightSmall", 251, -6, 70, "RIGHT")
-    row.five = UI.Line(row, "GameFontHighlightSmall", 321, -6, 70, "RIGHT")
+  view.list = UI.List(box, 1, -LINES - 17, w - 2, ROWS, HIGH, function(row)
+    row.where = UI.Line(row, "GameFontHighlightSmall", 9, -5, 140)
+    row.level = Quiet(row, 151, -5, 56)
+    row.count = Quiet(row, 213, -5, 40)
+    row.any = UI.Line(row, "GameFontHighlightSmall", 247, -5, 70, "RIGHT")
+    row.five = UI.Line(row, "GameFontHighlightSmall", 317, -5, 70, "RIGHT")
   end, function(row, one)
     local torment = Drops.Torment()
     local any, five = Drops.Chance(one.affix, torment)
     local late = Farm.Locked(one)
-    local color = Off(one) and UI.GREY or UI.WHITE
+    local off = Off(one)
     local level = Drops.Level(one, torment)
 
-    row.where:SetText(color .. one.place .. "|r")
-    row.level:SetText(color .. (level or BN.Tongue("dungeon")) .. "|r")
-    row.count:SetText(color .. (one.count > 0 and one.count or "?") .. "|r")
-    row.any:SetText(late and UI.EMBER .. format("release %d", late) .. "|r" or color .. Drops.Words(any) .. "|r")
-    row.five:SetText(late and "" or color .. Drops.Words(five) .. "|r")
+    row.where:SetText(one.place)
+    row.level:SetText(level or "dungeon")
+    row.count:SetText(one.count > 0 and one.count or "-")
+    row.any:SetText(late and UI.EMBER .. format("release %d", late) .. "|r" or any > 0 and Drops.Words(any) or "-")
+    row.five:SetText(late and "" or five > 0 and Drops.Words(five) or "-")
+    Skin.Ink(row.where, off and "faint" or "ink")
+    Skin.Ink(row.level, off and "faint" or "soft")
+    Skin.Ink(row.count, (off or one.count <= 0) and "faint" or "soft")
+    Skin.Ink(row.any, (off or any <= 0) and "faint" or "ink")
+    Skin.Ink(row.five, (off or five <= 0) and "faint" or "ink")
     one.tipTitle, one.tip = SiteTip(one)
   end, function(one) site = one end)
 
-  view.about = UI.Label(view, "GameFontHighlightSmall", x + 2, -293, w - 4)
-  view.about:SetHeight(42)
-  view.about:SetJustifyV("TOP")
-  view.about:SetTextColor(0.72, 0.67, 0.74)
-  view.buy = UI.Button(view, "Buy V", x, -340, 118, function() BN.BuyAffix(thing.affix.family) end, "plain", 30)
+  view.buy = UI.Button(view, "", x, -340, 118, function() BN.BuyAffix(thing.affix.family) end, "plain", 30)
+  view.buy:Words(BN.Speak("Buy rank %s", BN.ROMAN[5]))
   UI.Tip(view.buy, "Buy", "Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first.")
-  view.go = UI.Button(view, "", x + 124, -340, 176, function()
+  view.go = UI.Button(view, "", x + 126, -340, 172, function()
     if view.on then
       Farm.End()
       BN.SetMode(nil)
@@ -125,7 +135,7 @@ function BN.DropsView(frame, x, w)
   UI.Tip(view.go, function() return view.on and "Stop" or "Lead me there" end, function()
     return view.on and "Moophisto is free again." or "Moophisto leads you to the door. The pointer counts the bosses that you've killed there, and says so when something with this affix at rank V is in your bags."
   end)
-  view.travel = UI.Button(view, "Teleport", x + 308, -340, 98, function()
+  view.travel = UI.Button(view, "Teleport", x + 306, -340, 98, function()
     local stone = site and site.dungeon and BN.StoneNear(site.dungeon)
 
     if stone then
@@ -150,16 +160,17 @@ function BN.DropsView(frame, x, w)
 
     site = there and site or sites[1]
     self.icon:SetTexture(affix.icon)
-    self.name:SetText(BN.Kind(affix.sort, affix.name))
-    self.sum:SetText(format("%s, for %s. %s", BN.Kind(affix.sort), BN.Tongue(Drops.Who(affix)), rank and format("You know rank %s.", BN.ROMAN[rank] or rank) or "You haven't learned it yet."))
+    self.name:SetText(affix.name)
+    self.sum:SetText(BN.Speak("%s, for %s. %s", BN.Tongue(BN.Kind(affix.sort)), BN.Tongue(Drops.Who(affix)), BN.Tongue(rank and format("You know rank %s.", BN.ROMAN[rank] or rank) or "You haven't learned it yet.")))
     self.what:SetText(format("%sRank V:|r %s.", UI.WHITE, affix.what))
-    self.word:SetText(which.kind == "every" and "Gear with an affix that everyone can use, on Normal and by Torment" or "How many items more a boss drops, by Torment")
+    self.word:SetText(which.kind == "every" and "Chance of an affix on gear, by Torment" or "How many items more a boss drops, by Torment")
     self.stages:Refresh()
 
     for index, line in ipairs(self.numbers) do
       local every, more = Drops.Row(index - 1)
 
-      line:SetText((index - 1 == torment and UI.GOLD or UI.WHITE) .. (which.kind == "every" and every .. "%" or More(more)) .. "|r")
+      line:SetText(which.kind == "every" and every .. "%" or More(more))
+      Skin.Ink(line, index - 1 == torment and "ink" or "soft")
     end
 
     self.list.selected = site
@@ -169,8 +180,7 @@ function BN.DropsView(frame, x, w)
 
     local late = site and Farm.Locked(site)
 
-    self.go:Look(self.on and "on" or late and "plain" or "main")
-    self.go:Words(self.on and "Stop" or "Lead me there")
+    UI.Go(self.go, self.on, not late)
     self.go:Usable(site ~= nil and not late and site.dungeon ~= nil)
     self.travel:Usable(site ~= nil and site.dungeon ~= nil and BN.StoneNear(site.dungeon) ~= nil)
     self.buy:Usable((rank or 0) < 5)

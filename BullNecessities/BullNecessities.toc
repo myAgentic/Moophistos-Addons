@@ -1,15 +1,15 @@
 ## Interface: 30300
-## Title: |cffffb347Bull Necessities by Moophisto|r 1.8 Beta
-## Notes: The all-in-one addon for Project Ebonhold, American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
+## Title: |cffffb347Bull Necessities by Moophisto|r 2.0 Beta
+## Notes: The all-in-one addon for Project Ebonhold, now with only what you need on your screen: say what you want to do, and the rest stays out of your way. American made for English players, with nothing lost in translation. Call board routes with Moophisto pointing the way, leveling 1 to 80 with the 400% bonus, rated builds with talents and gear, whispers in their own window, farming guides, and all of Moophisto's other tools. Type /bull.
 ## Author: Moophisto
 ## X-Contributors: Alandessa
-## Version: 1.8
-## X-List: 1f7ae268
+## Version: 2.0
+## X-List: c1293e47
 ## X-Beta: Beta
 ## X-License: GPL-2.0
 ## X-Website: https://github.com/myAgentic/Moophistos-Addons
 ## SavedVariables: BullNecessitiesDB, BullNecessitiesLogs, BullNecessitiesHerdLog
-## OptionalDeps: ProjectEbonhold, MoophistosTradesmanPanel, FrostveilFinder, MooRanks
+## OptionalDeps: ProjectEbonhold, MoophistosTradesmanPanel, MooRanks
 
 Data\Zones.lua
 Data\Nodes.lua
@@ -20,6 +20,7 @@ Data\Spots.lua
 Data\Places.lua
 Data\Farms.lua
 Data\Crafts.lua
+Data\Glyphs.lua
 Data\Pets.lua
 Data\Mounts.lua
 Data\People.lua
@@ -40,6 +41,8 @@ Data\Words.lua
 Data\Spelling.lua
 Data\Dolls.lua
 Data\Floor.lua
+Data\Weights.lua
+Skin.lua
 Size.lua
 Long.lua
 Yours.lua
@@ -47,12 +50,14 @@ Herd.lua
 Report.lua
 Ladder.lua
 Core.lua
+Same.lua
 Lang.lua
 Pieces.lua
 Ebonhold.lua
 Hour.lua
 Week.lua
 Switch.lua
+Activity.lua
 Ways.lua
 World.lua
 Log.lua
@@ -133,6 +138,7 @@ Chat.lua
 HerdChat.lua
 Widgets.lua
 Strip.lua
+Stars.lua
 Torment.lua
 TalentTrees.lua
 Face.lua
@@ -210,7 +216,6 @@ PagePortals.lua
 Herdbook.lua
 PageHerdbook.lua
 PageNodes.lua
-PageFrost.lua
 Chat.xml
 Later.lua
 Invite.lua
@@ -224,6 +229,7 @@ Maker.lua
 Gryphons.lua
 GameMenu.lua
 RunWindow.lua
+RunPanel.lua
 GearLock.lua
 Fishing.lua
 FishBar.lua
@@ -232,6 +238,9 @@ Zoo.lua
 PageZoo.lua
 Moodex.lua
 PageMoodex.lua
+Atlas.lua
+Folders.lua
+PageAtlas.lua
 QuestList.lua
 QuestBar.lua
 BullMark.lua
@@ -240,6 +249,8 @@ PageChat.lua
 ChatGame.lua
 Debug.lua
 HerdLog.lua
+Lookup.lua
+ViewLookup.lua
 Panel.lua
 Little.lua
 Picker.lua
@@ -251,6 +262,7 @@ ViewCalc.lua
 Data\Reach.lua
 Checkup.lua
 Today.lua
+ViewActivity.lua
 PageGoals.lua
 PageQuest.lua
 Got.lua
@@ -260,6 +272,7 @@ Dice.lua
 Modules.lua
 Seek.lua
 LinkTo.lua
+Way.lua
 Coords.lua
 PageSeek.lua
 Trades.lua
@@ -309,6 +322,7 @@ PageRaids.lua
 Siege.lua
 PageSiege.lua
 Medals.lua
+Circle.lua
 PageMedals.lua
 MeterBars.lua
 Feed.lua
@@ -324,12 +338,16 @@ UiFeats.lua
 UiBars.lua
 UiLine.lua
 UiMove.lua
+UiOwn.lua
 UiRoom.lua
 UiMarket.lua
 PageUi.lua
 ViewMaker.lua
 ViewBell.lua
 Thanks.lua
+Gauge.lua
+PageGauge.lua
+ViewSame.lua
 PageSettings.lua
 Guide.lua
 Enrol.lua

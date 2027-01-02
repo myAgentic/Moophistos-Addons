@@ -23,6 +23,7 @@ local part = { seats = {}, board = {}, lobby = {}, table = {} }
 local blind, open, cows = 10, true, true        -- how the next table of your own is set up
 local want                              -- what your raise is to be
 local wantFor                           -- the turn that this belongs to
+local betting                           -- "Bet" was clicked in this turn, so the amounts are there
 
 -- the Moophisto for a player: everybody has the same one each time
 local function Face(seat)
@@ -53,29 +54,28 @@ local function BuildLobby(frame)
   local own = UI.Box(frame, 0, 0, 360, 364, 1, 0.4)
   local other = UI.Box(frame, 372, 0, 360, 364, 1, 0.4)
 
-  own.back:SetTexture(0.055, 0.2, 0.135, 1)
   part.lobby = { own, other }
+
+  -- the cows sit at a piece of the table
+  local felt = UI.Plate(own, 10, -10, 340, 63, UI.FELT.felt)
 
   part.cow = {}
 
   for index, cow in ipairs({ Poker.COWS[1], Poker.WILD[1], Poker.WILD[4], Poker.COWS[3] }) do
-    part.cow[index] = UI.Bust(own, 46 + (index - 1) * 88, -70, 38, 0.56, 86, 66)
+    part.cow[index] = UI.Bust(felt, 38 + (index - 1) * 88, -60, 36, 0.56, 84, 60)
     part.cow[index]:Letters(cow.letters)
   end
 
   -- the edge of the table that they sit behind
-  local rim = UI.Fill(own, 0.62, 0.38, 0.19, 1, "ARTWORK")
+  local rim = UI.Plate(own, 10, -70, 340, 5, { 0.45, 0.26, 0.13 }, 2)
 
-  rim:ClearAllPoints()
-  rim:SetPoint("TOPLEFT", 12, -69)
-  rim:SetWidth(336)
-  rim:SetHeight(4)
+  rim:SetFrameLevel(felt:GetFrameLevel() + 3)
 
-  UI.Line(own, "GameFontNormalLarge", 16, -76, 330):SetText("Texas Hold'em")
+  UI.Line(own, "GameFontNormalLarge", 16, -80, 330):SetText("Texas Hold'em")
 
-  local what = UI.Label(own, "GameFontHighlightSmall", 16, -98, 330)
+  local what = UI.Label(own, "GameFontHighlightSmall", 16, -101, 330)
 
-  what:SetTextColor(0.8, 0.9, 0.82)
+  MooSkin.Ink(what, "soft")
   what:SetText("Two cards for everybody, five in the middle, and the best five of the seven win. Four cows play with you, some of them quite mad, and other players can take their seats.")
   UI.Line(own, "GameFontNormal", 16, -146, 330):SetText("How high do you play?")
 
@@ -97,14 +97,14 @@ local function BuildLobby(frame)
   end, "main", 34)
   part.ranks = UI.Button(own, "What beats what?", 16, -316, 130, function() part.Ranks() end, "quiet", 24)
   part.note = UI.Label(own, "GameFontHighlightSmall", 156, -314, 192)
-  part.note:SetTextColor(0.62, 0.78, 0.66)
+  MooSkin.Ink(part.note, "soft")
 
   UI.Line(other, "GameFontNormal", 14, -12, 330):SetText("Open tables of other players")
   part.list = UI.List(other, 10, -34, 340, 3, 46, function(row)
     row.face = UI.Moo(row, 1, 4, -4, 38)
     row.name = UI.Line(row, "GameFontNormal", 50, -8, 180)
     row.more = UI.Line(row, "GameFontHighlightSmall", 50, -25, 190)
-    row.more:SetTextColor(0.72, 0.67, 0.74)
+    MooSkin.Ink(row.more, "soft")
     row.sit = UI.Button(row, "Sit down", 236, -11, 86, function() Poker.Join(row.item.name) end, "plain", 24)
   end, function(row, item)
     UI.MooAt(row.face, Face({ name = item.name, kind = "player" }))
@@ -113,7 +113,7 @@ local function BuildLobby(frame)
     row.sit:Usable(Poker.Enough(item.blind))
   end)
   part.says = UI.Label(other, "GameFontHighlightSmall", 14, -174, 330)
-  part.says:SetTextColor(0.95, 0.75, 0.45)
+  MooSkin.Ink(part.says, "warn")
 
   -- for those who have never played it
   UI.Line(other, "GameFontNormal", 14, -212, 330):SetText("How a hand goes")
@@ -127,7 +127,8 @@ local function BuildLobby(frame)
 
     BN.Verbatim(number, tostring(index))
     label:SetText(text)
-    label:SetTextColor(0.8, 0.75, 0.82)
+    MooSkin.Ink(number, "faint")
+    MooSkin.Ink(label, "soft")
     y = y - (index == 1 and 18 or 42)
   end
 end
@@ -157,7 +158,7 @@ function part.Ranks()
 
       local more = UI.Line(ranks, "GameFontHighlightSmall", 160, y - 19, 244)
 
-      more:SetTextColor(0.72, 0.67, 0.74)
+      MooSkin.Ink(more, "soft")
       more:SetText(one[3])
     end
   end
@@ -180,7 +181,7 @@ local function BuildSeat(felt, place)
   seat.doll = UI.Bust(seat, 26, 1 - TALL, 36, 0.56, 96, 96)
   seat.doll:Do("hold")
 
-  local behind = UI.Fill(front, 0.055, 0.045, 0.075, 0.9)
+  local behind = MooSkin.Fill(UI.Fill(front, 0, 0, 0, 0.9), "card", 0.92)
 
   behind:ClearAllPoints()
   behind:SetPoint("TOPLEFT", 50, -1)
@@ -196,7 +197,7 @@ local function BuildSeat(felt, place)
   seat.away:SetPoint("BOTTOMLEFT", front, "TOPLEFT", 15, 22)
   -- how much time is left, along its lower edge
   seat.time = front:CreateTexture(nil, "OVERLAY")
-  seat.time:SetTexture(1, 0.78, 0.3, 1)
+  MooSkin.Fill(seat.time, "gold")
   seat.time:SetPoint("BOTTOMLEFT", 1, 1)
   seat.time:SetHeight(3)
   seat.cards = {}
@@ -265,7 +266,8 @@ local function Amount(view)
 end
 
 local function BuildTable(frame)
-  local felt = CreateFrame("Frame", nil, frame)
+  -- at the table it's always the same, whatever the look is
+  local felt = MooSkin.Night(CreateFrame("Frame", nil, frame))
 
   felt:SetPoint("TOPLEFT")
   felt:SetWidth(WIDE)
@@ -281,7 +283,7 @@ local function BuildTable(frame)
 
   part.what = UI.Line(felt, "GameFontHighlight", 96, -165, WIDE - 192, "CENTER")
   part.fair = UI.Line(felt, "GameFontHighlightSmall", 96, -183, WIDE - 192, "CENTER")
-  part.fair:SetTextColor(0.6, 0.78, 0.65)
+  part.fair:SetTextColor(unpack(UI.FELT.pale))
 
   local over = CreateFrame("Frame", nil, felt)
 
@@ -317,9 +319,17 @@ local function BuildTable(frame)
   UI.Tip(part.call, "Check or call", "Check: you stay in for nothing. Call: you put in as much as the others.")
   part.raise = UI.Button(row, "Raise", 232, 0, 148, function()
     local view = Poker.View()
-    local amount = view and view.turn == view.me and Amount(view)
+    local amount, low, high
 
-    if amount then
+    if view and view.turn == view.me then
+      amount, low, high = Amount(view)
+    end
+
+    -- the first click only asks how much, as long as there's something to choose
+    if amount and not betting and high > low then
+      betting = true
+      BN.Changed()
+    elseif amount then
       Poker.Do("r", amount)
       want = nil
     end
@@ -359,14 +369,31 @@ local function BuildTable(frame)
     Poker.Leave()
   end, "quiet", 24)
   UI.Tip(part.leave, "Get up", "You leave the table with your cowpies. What you have in this hand stays there.")
-  part.hands = UI.Button(row, "What beats what?", 98, -38, 128, function() part.Ranks() end, "quiet", 24)
-  part.guild = UI.Button(row, "Tell the guild", 388, -38, 117, function() Poker.Ad("guild") end, "quiet", 24)
-  UI.Tip(part.guild, "Tell the guild", function() return Poker.AdWhy("guild") or "One line for your guild: there's a table with free seats." end)
-  part.world = UI.Button(row, "Say it in /world", 508, -38, 117, function() Poker.Ad("world") end, "quiet", 24)
-  UI.Tip(part.world, "Say it in /world", function() return Poker.AdWhy("world") or "One line for the world chat, in English. After it there's a pause of three minutes." end)
-  part.lets = UI.Tick(row, "Others can sit down", 236, -41, 146, function() Poker.SetOpen(not Poker.Table().open) end)
-  part.whose = UI.Line(row, "GameFontHighlightSmall", 236, -45, 380)
-  part.whose:SetTextColor(0.72, 0.67, 0.74)
+  part.etc = UI.Button(row, "...", 98, -38, 32, function(self)
+    local list = { { "ranks", "What beats what?" } }
+
+    for _, one in ipairs(Poker.Where() == "host" and { { "guild", "Tell the guild", "One line for your guild: there's a table with free seats." },
+      { "world", "Say it in /world", "One line for the world chat, in English. After it there's a pause of three minutes." } } or {}) do
+      if not Poker.AdWhy(one[1]) then
+        list[#list + 1] = one
+      end
+    end
+
+    UI.Menu(self, list, nil, 160)
+  end, "quiet", 24)
+  part.etc.set = function(what)
+    if what == "ranks" then
+      part.Ranks()
+    elseif Poker.AdWait(what) > 0 then
+      BN.HeadLine("Three minutes have to pass between two lines.")
+    else
+      Poker.Ad(what)
+    end
+  end
+  UI.Tip(part.etc, "More", "What beats what, and how others hear of your table.")
+  part.lets = UI.Tick(row, "Others can sit down", 142, -41, 240, function() Poker.SetOpen(not Poker.Table().open) end)
+  part.whose = UI.Line(row, "GameFontHighlightSmall", 142, -45, 380)
+  MooSkin.Ink(part.whose, "soft")
 
   felt:SetScript("OnUpdate", function()
     local view = Poker.View()
@@ -533,7 +560,7 @@ local function Seat(view, place)
   end
 
   UI.Show(box.button, seat and view.button == index and view.hand > 0)
-  box:SetAlpha(seat and 1 or 0.35)
+  box:SetAlpha(seat and 1 or 0.55)
 
   if box.bubble and not (seat and seat.kind == "cow") then
     box.bubble:Hide()
@@ -552,7 +579,7 @@ local function Seat(view, place)
   end
 
   BN.Verbatim(box.name, seat and seat.name or "")
-  box.name:SetTextColor(1, 0.83, 0.45)
+  MooSkin.Ink(box.name, seat and seat.kind == "me" and "goldink" or "ink")
   box.chips:SetText(seat and (seat.chips > 0 and BN.Plural(seat.chips, "cowpie") or seat.cards and not seat.folded and "All in" or "No cowpies") or "Free seat")
 
   local words, color = nil, nil
@@ -570,7 +597,7 @@ local function Seat(view, place)
   box.did:SetText(words and color .. BN.Tongue(words) .. "|r" or "")
 
   for _, line in ipairs(box.edge) do
-    line:SetTexture(1, on and 0.8 or 0.7, on and 0.3 or 0.45, on and 1 or seat and seat.won and 0.9 or 0.35)
+    MooSkin.Fill(line, (on or seat and (seat.won or 0) > 0) and "gold" or "line")
   end
 
   local bet = seat and seat.bet or 0
@@ -652,7 +679,7 @@ local function Table(view)
     local key = format("%d;%d;%d", view.hand, view.phase, view.top)
 
     if wantFor ~= key then
-      want, wantFor = nil, key
+      want, wantFor, betting = nil, key, false
     end
   end
 
@@ -661,11 +688,15 @@ local function Table(view)
   end
 
   UI.Show(part.raise, on and low)
-  UI.Show(part.less, on and low and high > low)
-  UI.Show(part.more, on and low and high > low)
+  local sizes = on and low and high > low and betting
+
+  UI.Show(part.less, sizes)
+  UI.Show(part.more, sizes)
+  part.call:Look(sizes and "plain" or "main")
+  part.raise:Look(sizes and "main" or "plain")
 
   for index, button in ipairs(part.sizes) do
-    UI.Show(button, on and low and (high > low or index == 4))
+    UI.Show(button, sizes)
   end
 
   if on then
@@ -674,7 +705,7 @@ local function Table(view)
     if low then
       local amount = Amount(view)
 
-      part.raise:Words(amount >= high and BN.Speak("All in: %s", BN.Number(amount)) or BN.Speak(view.top > 0 and "Raise to %s" or "Bet %s", BN.Number(amount)))
+      part.raise:Words(high > low and not betting and (view.top > 0 and "Raise" or "Bet") or amount >= high and BN.Speak("All in: %s", BN.Number(amount)) or BN.Speak(view.top > 0 and "Raise to %s" or "Bet %s", BN.Number(amount)))
     end
   end
 
@@ -696,13 +727,6 @@ local function Table(view)
 
   UI.Show(part.lets, mine)
   part.lets:Set(about and about.open)
-
-  for chat, button in pairs({ guild = part.guild, world = part.world }) do
-    local wait = Poker.AdWait(chat)
-
-    UI.Show(button, mine)
-    button:Usable(not Poker.AdWhy(chat) and wait == 0)
-  end
 
   part.whose:SetText(mine and "" or BN.Speak("%s's table, blinds %s", about and about.name or "", Blinds(view.blind)))
 end
@@ -729,6 +753,6 @@ Casino.Views = Casino.Views or {}
 Casino.Views.poker = { build = Build, refresh = Refresh, show = function() Poker.Ask() end, busy = function() return Poker.Where() ~= nil end, parts = function()
   local seated = Poker.View() and Poker.Where() ~= "waits"
 
-  return { own = not seated and part.go, list = not seated and part.lobby[2], blinds = not seated and part.blinds and part.blinds.buttons, ranks = seated and part.hands or part.ranks, table = seated and part.felt or nil,
-    moves = seated and part.fold and { part.fold, part.sizes[4] } or nil, leave = seated and part.leave or nil }
+  return { own = not seated and part.go, list = not seated and part.lobby[2], blinds = not seated and part.blinds and part.blinds.buttons, ranks = seated and part.etc or part.ranks, table = seated and part.felt or nil,
+    moves = seated and part.fold and { part.fold, part.sizes[4]:IsShown() and part.sizes[4] or part.raise:IsShown() and part.raise or part.call } or nil, leave = seated and part.leave or nil }
 end }

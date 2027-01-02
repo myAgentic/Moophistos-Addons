@@ -7,9 +7,9 @@ local CreateFrame = MooSize.Frame
 local UI = TP.UI
 local format, lower, match = string.format, string.lower, string.match
 
-local HIGH, ROWS = 18, 14
+local HIGH, ROWS = 21, 12
 local REST = 600                        -- seconds without the small window after a click on its cross
-local GOOD, STAY, OFF = "|cff60e070", "|cffffd200", "|cff9a948c"
+local OFF = "|cff9a948c"
 
 local view = {}
 local tab = "violet"                    -- "mine", "bags", "trash", or the name of a list in Loot.lua
@@ -29,7 +29,7 @@ local function Row(id, from, count)
   local dusts = name and TP.Dusts(quality, place) or not name and one ~= nil and quality >= 3 or false
 
   return { id = id, name = name or one and one[2] or format("Item %d", id), link = link, quality = quality, level = level, value = value, texture = TP.Icon(id), from = from or one and one[6] or "",
-    count = count or 0, dusts = dusts, dust = dusts and TP.DustWorth(quality, level) or nil, what = TP.Auto(id), note = "Click: a vendor gets it. Right-click: it gets disenchanted. Again: neither." }
+    count = count or 0, dusts = dusts, dust = dusts and TP.DustWorth(quality, level) or nil, what = TP.Auto(id), note = "Click: a vendor gets it. Right-click: it gets disenchanted. Again: you leave it." }
 end
 
 -- opens the page with Moo Delete
@@ -69,7 +69,9 @@ local function Rows()
 
     if now and now[3] then
       row.from = format("%s: %s", now[2] == now[1] and "stays" or format("%d stays", now[2]), TP.STAYS[now[3]])
-      row.stays = true
+      row.held, row.stays = true, tab ~= "trash"
+    elseif tab ~= "trash" and TP.IsOverruled(id) then
+      row.from, row.over = "goes anyway", true
     end
 
     list[#list + 1] = row
@@ -186,7 +188,7 @@ local function Pick(row, what)
       return TP.Tell(format("%s stays, because %s.", row.name, why), true)
     end
 
-    return TP.AskTrash({ row.id }, row.name)
+    return TP.AskTrash({ row.id }, row.name, nil, true)
   elseif what == "dust" and not row.dusts then
     return TP.Tell(format("%s can't be disenchanted.", row.name), true)
   elseif what == "sell" and row.value <= 0 then
@@ -274,13 +276,36 @@ local function Add(text)
   TP.Tell(format("%s is on the list: %s.", row.name, TP.Auto(row.id) == "sell" and "a vendor gets it" or "it gets disenchanted"))
 end
 
+-- "Sell anyway": what speaks for keeping it doesn't count any more for this one thing. It says all of that first, because what's sold from anywhere can't be bought back.
+local function Anyway(row)
+  local why, count, value, house = TP.AutoReasons(row.id)
+  local sells = TP.Auto(row.id) ~= "dust" or not TP.CanDust()
+  local words, own = {}, false
+
+  for index, one in ipairs(why) do
+    words[index] = TP.STAYS[one]
+    own = own or one == "kept" or one == "protected" or one == "set"
+  end
+
+  if not why[1] then
+    return TP.Tell("That has just changed. Have a look at the line again.", true)
+  end
+
+  UI.Ask({ false, format(sells and "Sell %s anyway?" or "Disenchant %s anyway?", row.name) }, format("Why it stays now: %s.%s\n\nYou have %d. A vendor pays %s%s.\n\nFrom now on it goes like everything else on the list, also what "
+    .. "you get later. \"Let it stay\" on its line takes that back.", table.concat(words, ", "), own and " You've marked it to be kept yourself, so have a second look." or "", count, value > 0 and TP.Money(value) or "nothing",
+    house and format(", and at the auction house they'd bring about %s", TP.Coins(house)) or ""), sells and "Sell it anyway" or "Disenchant it anyway", function()
+    TP.Overrule(row.id, true)
+    TP.Changed()
+  end, "Let it stay")
+end
+
 local function Box(row, x, what)
   local box = CreateFrame("Button", nil, row)
 
   box:SetPoint("TOPLEFT", x, 0)
   box:SetWidth(24)
   box:SetHeight(HIGH)
-  UI.Mark(box, 4, -1)
+  UI.Mark(box, 4, -3)
   box:SetScript("OnClick", function()
     Pick(row.item, what)
     TP.Changed()
@@ -293,7 +318,7 @@ local function Build(page)
   view.tabs = UI.Choice(page, 0, 0, { { "mine", "My list", 82 }, { "violet", "The Violet Hold", 108 }, { "bags", "My bags", 70 }, { "trash", "Moo Delete", 84 } }, function() return tab end, function(value)
     tab = value
     TP.Changed()
-  end)
+  end, true)
   view.input = UI.Input(page, 376, 0, 294, 60, "Add something: its name, or click it with Shift", function(text) typed = text end, Add)
 
   local box = UI.Box(page, 0, -28, TP.WIDE, 22 + ROWS * HIGH + 2)
@@ -303,22 +328,36 @@ local function Build(page)
   view.heads = {}
 
   for index, one in ipairs({ { "Item", 26, 190 }, { "From", 222, 150 }, { "A vendor pays", 366, 84, "RIGHT" }, { "Its dust brings", 456, 84, "RIGHT" }, { "Sell", 552, 40 }, { "Disenchant", 594, 70 } }) do
-    view.heads[index] = UI.Label(box, "GameFontNormalSmall", one[2], -6, one[3], one[4])
+    view.heads[index] = UI.Head(box, one[2], -6, one[3], one[4])
     view.heads[index]:SetText(one[1])
   end
 
   view.list = UI.List(box, 1, -22, TP.WIDE - 2, ROWS, HIGH, { { 25, 192 }, { 221, 144 }, { 365, 84, "RIGHT" }, { 455, 84, "RIGHT" } }, function(row, item)
     if not row.sell then
       row.sell, row.dust = Box(row, 552, "sell"), Box(row, 612, "dust")
+      row.over = UI.Quiet(UI.Push(row, "", 457, -1, 82, function()
+        if row.item.over then
+          TP.Overrule(row.item.id, false)
+          TP.Changed()
+        else
+          Anyway(row.item)
+        end
+      end))
+      row.over:SetHeight(16)
+      UI.Tip(row.over, function() return row.item.over and "Let it stay" or "It goes anyway" end, function()
+        return row.item.over and "What speaks for keeping it counts again." or "It's on the list, but something speaks for keeping it. This overrules that, for this one thing only, after a question."
+      end)
     end
 
     local better, trash = Better(item), tab == "trash"
 
     row.icon:SetTexture(item.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
     row.text[1]:SetText(TP.Colored(item.name, item.quality) .. (item.count > 0 and format("  %sx%d|r", OFF, item.count) or ""))
-    row.text[2]:SetText((item.stays and STAY or OFF) .. item.from .. "|r")
-    row.text[3]:SetText(trash and "" or item.value > 0 and (better == "sell" and item.dust and GOOD or "") .. TP.Money(item.value) .. "|r" or OFF .. "nothing|r")
-    row.text[4]:SetText(trash and "" or item.dust and (better == "dust" and GOOD or "") .. TP.Money(item.dust) .. "|r" or item.dusts and OFF .. "no price yet|r" or "")
+    row.text[2]:SetText((item.held or item.over) and item.from or OFF .. item.from .. "|r")
+    row.text[3]:SetText(trash and "" or item.value > 0 and (better == "dust" and OFF .. TP.Coins(item.value) .. "|r" or TP.Money(item.value)) or OFF .. "nothing|r")
+    UI.Show(row.over, item.stays or item.over)
+    row.over:SetText(item.over and "Let it stay" or item.what == "dust" and "Dust anyway" or "Sell anyway")
+    row.text[4]:SetText((trash or item.stays or item.over) and "" or item.dust and (better == "sell" and OFF .. TP.Coins(item.dust) .. "|r" or TP.Money(item.dust)) or item.dusts and OFF .. "no price yet|r" or "")
     UI.Show(row.sell.tick, item.what == "sell")
     UI.Show(row.dust.tick, item.what == (trash and "trash" or "dust"))
     UI.Show(row.sell, item.value > 0 and not trash)
@@ -341,33 +380,32 @@ local function Build(page)
   box:SetScript("OnReceiveDrag", Drop)
   box:SetScript("OnMouseUp", Drop)
 
-  view.on = UI.Tick(page, 0, -306, 70, "By itself", function(on) TP.opt.autosell = on end)
-  UI.Tip(view.on, "By itself", "What's on the list goes without a click: with the Toolbelt's vendor from anywhere, a moment after each fight, and without it at the next vendor. Never while your mail, a bank, a trade "
+  view.on = UI.Tick(page, 0, -306, 108, "Sell without asking", function(on) TP.opt.autosell = on end)
+  UI.Tip(view.on, "Sell without asking", "What's on the list goes without a click: with the Toolbelt's vendor from anywhere, a moment after each fight, and without it at the next vendor. Never while your mail, a bank, a trade "
     .. "or the auction house is open. The chat says what has been sold.")
-  view.affix = UI.Tick(page, 74, -306, 104, "Keep V affixes", function(on)
+  view.affix = UI.Tick(page, 148, -306, 84, "Keep V affixes", function(on)
     TP.opt.autoaffix = on
     TP.Turn()
   end)
   UI.Tip(view.affix, "Keep V affixes", "A thing with an affix of rank V stays, also when it's on the list. The affix can be worth a lot more than the thing.")
-  view.better = UI.Tick(page, 182, -306, 160, "Keep what's better than mine", function(on)
+  view.better = UI.Tick(page, 268, -306, 150, "Keep what's better than mine", function(on)
     TP.opt.autobetter = on
     TP.Turn()
   end)
   UI.Tip(view.better, "Keep what's better than mine", "Gear that this character can wear, with a higher item level than what's worn there, stays, also when it's on the list. The copies from a higher Torment often are.")
-  view.dear = UI.Tick(page, 346, -306, 146, "Keep what's worth an auction", function(on)
+  view.dear = UI.Tick(page, 458, -306, 150, "Keep what's worth an auction", function(on)
     TP.opt.autodear = on
     TP.Turn()
   end)
   UI.Tip(view.dear, "Keep what's worth an auction", "A thing that brings a lot more at the auction house than a vendor pays or its dust is worth stays, also when it's on the list. That's 20g more and three times as much, or 50g more. "
     .. "What's soulbound can't be sold there, so that goes.")
-  view.way = UI.Label(page, "GameFontHighlightSmall", 494, -312, 178, "RIGHT")
   -- the same places when it's about Moo Delete
-  view.trash = UI.Tick(page, 0, -306, 70, "By itself", function(on)
+  view.trash = UI.Tick(page, 0, -306, 120, "Delete without asking", function(on)
     TP.opt.autotrash = on
     TP.TrashSoon()
   end)
-  UI.Tip(view.trash, "By itself", "What's on the list is deleted a moment after you've looted it, during a fight, too. Never while your mail, a bank, a trade or a vendor is open. The chat says what it was.")
-  view.stays = UI.Label(page, "GameFontHighlightSmall", 100, -312, TP.WIDE - 104)
+  UI.Tip(view.trash, "Delete without asking", "What's on the list is deleted a moment after you've looted it, during a fight, too. Never while your mail, a bank, a trade or a vendor is open. The chat says what it was.")
+  view.stays = UI.Label(page, "GameFontHighlightSmall", 160, -312, TP.WIDE - 164)
   view.stays:SetText("What you take out of your mail or a bank yourself stays, and so does what a quest of yours wants.")
 
   view.all = UI.Label(page, "GameFontNormalSmall", 2, -343, 60)
@@ -376,7 +414,7 @@ local function Build(page)
   view.alldust = UI.Quiet(UI.Push(page, "Disenchant", 130, -337, 80, function() All("dust") end))
   view.allbest = UI.Quiet(UI.Push(page, "What brings more", 214, -337, 116, function() All("better") end))
   UI.Tip(view.allbest, "What brings more", "For each line the better one of the two: what a vendor pays, or what the materials bring at the auction house after its fee. As long as I don't know their price it's the vendor.")
-  view.allnone = UI.Quiet(UI.Push(page, "Neither", 334, -337, 62, function() All(nil) end))
+  view.allnone = UI.Quiet(UI.Push(page, "Leave all", 334, -337, 66, function() All(nil) end))
   view.dusty = UI.Quiet(UI.Push(page, "All dust, shards and essences", 0, -337, 190, function()
     local ids = {}
 
@@ -387,7 +425,7 @@ local function Build(page)
     end
 
     if ids[1] then
-      TP.AskTrash(ids, "dust, shard and essence")
+      TP.AskTrash(ids)
     else
       TP.Tell("All of them are on the list.")
     end
@@ -460,7 +498,7 @@ local function Refresh()
     UI.Show(part, tab ~= "bags" and tab ~= "trash")
   end
 
-  for _, part in ipairs({ view.on, view.affix, view.better, view.dear, view.way, view.now, view.next }) do
+  for _, part in ipairs({ view.on, view.affix, view.better, view.dear, view.now, view.next }) do
     UI.Show(part, tab ~= "trash")
   end
 
@@ -490,10 +528,9 @@ local function Refresh()
   UI.Show(view.none, #view.items == 0)
   view.none:SetText(tab == "mine" and "Nothing yet.\n\nPut on it what you never want to keep: click something with Shift while the cursor is in the line above, drop it here, or tick it under The Violet Hold or My bags."
     or "Nothing in your bags that a vendor would take.")
-  view.way:SetText(not TP.opt.autosell and "Only when you click." or TP.Owns("vendor") and "After each fight, from anywhere." or "At the next vendor that you talk to.")
   view.now:SetText(places == 0 and "Nothing to sell" or format("Sell %d now", places))
   UI.Enable(view.now, places > 0 and (TP.AtVendor() or TP.Owns("vendor")) and not TP.Selling())
-  view.next:SetText(not TP.CanDust() and "No Enchanting" or #dust == 0 and "No dust to make" or format("Disenchant (%d)", #dust))
+  view.next:SetText(not TP.CanDust() and "Needs Enchanting" or #dust == 0 and "No dust to make" or format("Disenchant (%d)", #dust))
   UI.Enable(view.next, #dust > 0)
   view.sum = sum
 end
@@ -524,7 +561,7 @@ local function Suite()
 end
 
 local function BuildSmall()
-  small = CreateFrame("Frame", "TradesmanPanelDust", UIParent)
+  small = MooSkin.Night(CreateFrame("Frame", "TradesmanPanelDust", UIParent))
   small:Hide()
   small:SetWidth(270)
   small:SetHeight(58)
@@ -532,12 +569,7 @@ local function BuildSmall()
   small:SetToplevel(true)
   small:SetPoint("CENTER", 0, -150)
   UI.Drag(small, "dust")
-  UI.Edge(small, 0.8)
-
-  local back = small:CreateTexture(nil, "BACKGROUND")
-
-  back:SetTexture(0.045, 0.04, 0.05, 1)
-  back:SetAllPoints()
+  UI.Ground(small)
   small.icon = UI.Icon(small, 8, -8, 20)
   small.name = UI.Label(small, "GameFontHighlightSmall", 34, -12, 226)
   small.name:SetHeight(12)

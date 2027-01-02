@@ -10,7 +10,7 @@ local find, format, gmatch, match = string.find, string.format, string.gmatch, s
 local ceil, max = math.ceil, math.max
 
 local HIGH, ICON = 24, 16
-local EDGE, SPACE, UP = 7, 11, 19       -- from the rim, between two numbers, and from one line to the next when it stands upright
+local EDGE, SPACE, UP = 8, 12, 20       -- from the rim, between two numbers, and from one line to the next when it stands upright
 local ICONS = "Interface\\Icons\\"
 
 -- run: the name that Ebonhold has for what this life has brought. page: what a click opens.
@@ -97,10 +97,11 @@ function Purse.Frame()
   return bar
 end
 
-local function Color(name, dark)
-  local color = COLORS[name]
+-- what stands in second place: a number of this life, or one that isn't there yet
+local function Soft(text)
+  local red, green, blue = unpack(MooSkin.TONES.dark.soft)
 
-  return format("|cff%02x%02x%02x", color[1] * 255 * dark, color[2] * 255 * dark, color[3] * 255 * dark)
+  return format("|cff%02x%02x%02x%s|r", red * 255, green * 255, blue * 255, text)
 end
 
 local function Open(cell, owner)
@@ -132,7 +133,7 @@ local function Explain(cell)
   GameTooltip:AddDoubleLine(BN.Tongue("To spend"), have and BN.Number(have) or "?", 0.85, 0.8, 0.88, 1, 1, 1)
 
   if cell.run then
-    GameTooltip:AddDoubleLine(BN.Tongue("From this life"), "+" .. BN.Number(life), 0.85, 0.8, 0.88, 1, 1, 1)
+    GameTooltip:AddDoubleLine(BN.Tongue("This run"), "+" .. BN.Number(life), 0.85, 0.8, 0.88, 1, 1, 1)
   end
 
   -- what comes on top of every ash
@@ -211,11 +212,18 @@ local function Seat()
 
   local at, k = BN.Place("purse"), MooSize.K(bar)
   local x = type(at) == "table" and tonumber(at[1]) or UIParent:GetWidth() / 2 - 120
-  local y = type(at) == "table" and tonumber(at[2]) or UIParent:GetHeight() - 47
+  local y = type(at) == "table" and tonumber(at[2]) or math.min(UIParent:GetHeight() - 47, (BN.Modules.Low() or UIParent:GetHeight()) - 3)
 
   x, y = MooSize.Inside(x, y)
   bar:ClearAllPoints()
   bar:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / k, y / k)
+end
+
+-- the bar with the modules has another size
+function Purse.Seat()
+  if bar and type(BN.Place("purse")) ~= "table" then
+    Seat()
+  end
 end
 
 local function Draw()
@@ -227,8 +235,11 @@ local function Draw()
     local on = not cell.cell.opt or BN.opt[cell.cell.opt]
     local says = SAYS[name]
     local have, life = not says and Purse.Amount(name) or nil, not says and BN.opt.purselife and Purse.Life(name) or 0
-    local text = says and (on and Color(name, 1) .. says[1]() .. "|r" or "")
-      or (have and Color(name, 1) .. BN.Short(have) .. "|r" or UI.GREY .. "...|r") .. (life > 0 and Color(name, 0.68) .. " +" .. BN.Short(life) .. "|r" or "")
+    -- The pictures tell them apart, so what you can spend is simply white
+    local text = says and (on and says[1]() or "") or BN.Short(have or 0) .. (life > 0 and Soft(" +" .. BN.Short(life)) or "")
+
+    -- what nobody has said yet is left out, with its picture, until somebody does
+    on = on and (says and text ~= "" or not says and have ~= nil) or false
 
     if cell.text ~= text or cell.on ~= on then
       cell.text, cell.on, changed = text, on, true
@@ -250,19 +261,20 @@ local function Draw()
     if cell.on then
       cell:SetWidth(cell.wide)
       cell:ClearAllPoints()
-      cell:SetPoint("TOPLEFT", up and EDGE or EDGE + at, up and -4 - count * UP or -4)
+      cell:SetPoint("TOPLEFT", up and EDGE or EDGE + at, up and -EDGE - count * UP or -4)
       at, wide, count = at + cell.wide + SPACE, max(wide, cell.wide), count + 1
     end
   end
 
+  bar:SetAlpha(count > 0 and 1 or 0)
   bar:SetWidth(2 * EDGE + (up and wide or max(1, at - SPACE)))
-  bar:SetHeight(up and 8 + count * UP - UP + ICON or HIGH)
+  bar:SetHeight(up and 2 * EDGE + count * UP - UP + ICON or HIGH)
   Seat()
 end
 
 -- what a right-click offers
 local function Menu(owner)
-  UI.Menu(owner, {
+  local lines = {
     { "purseup", BN.opt.purseup and "Lay it down" or "Stand it upright", "The numbers next to each other, or one below the other." },
     { "purselife", BN.opt.purselife and "Hide what this life has brought" or "Show what this life has brought", "The paler numbers with a plus. They can be spent after an offering, or when the life is over." },
     { "purseartisan", BN.opt.purseartisan and "Hide Artisan Souls" or "Show Artisan Souls, too", "They come from the call board's crafting contracts." },
@@ -270,11 +282,16 @@ local function Menu(owner)
     { "pursesiege", BN.opt.pursesiege and "Hide Wintergrasp" or "Show Wintergrasp, too", "How long until the next battle. A click on it says who signs you up." },
     { "norun", BN.opt.norun and "Show Ebonhold's Torment window" or "Hide Ebonhold's Torment window", "The small one with your Torment, your ashes and your shards. This bar has all of that, too." },
     { "purse", "Hide the bar", "/bull purse brings it back, or the settings." },
-  }, nil, 170)
+  }
+  -- while Moophisto's own panel is there, Ebonhold's is away already, and the cog there has the way back
+  if BN.RunPanel and BN.RunPanel.Wanted() then
+    for i = #lines, 1, -1 do if lines[i][1] == "norun" then table.remove(lines, i) end end
+  end
+  UI.Menu(owner, lines, nil, 170)
 end
 
 local function Build()
-  bar = CreateFrame("Frame", "BullNecessitiesPurse", UIParent)
+  bar = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesPurse", UIParent))
   bar:SetFrameStrata("MEDIUM")
   bar:SetWidth(200)
   bar:SetHeight(HIGH)
@@ -282,8 +299,8 @@ local function Build()
   bar:SetClampedToScreen(true)
   bar:EnableMouse(true)
   bar:RegisterForDrag("LeftButton")
-  UI.Fill(bar, 0.075, 0.057, 0.1, 0.88)
-  UI.Edge(bar, 0.55)
+  MooSkin.Fill(UI.Soft(bar, nil, 8), "ground", 0.92)
+  UI.Edge(bar)
   bar.cells = {}
 
   local function Grab()
@@ -340,6 +357,7 @@ local function Build()
     cell.cell = one
     cell:SetHeight(ICON)
     cell:SetWidth(60)
+    MooSkin.Fill(UI.Soft(cell, "HIGHLIGHT", 5, 0, -5, -2), "veil")
     cell.icon = UI.Icon(cell, 0, 0, ICON)
     cell.icon:SetTexture((find(one[3], "\\", 1, true) and "" or ICONS) .. one[3])
     cell.words = UI.Line(cell, "GameFontHighlightSmall", ICON + 4, -2, 0)

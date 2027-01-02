@@ -7,15 +7,24 @@ local UI, Week = BN.UI, BN.Week
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
-local HEAD, LINE = 58, 25               -- where the list begins, and how high one line of it is
-local NAME, CELL = 188, 74              -- how wide the raids are, and at least each character
-local FOOT = 22
+local TOP, HEAD, LINE = 44, 40, 24       -- where the table begins, how high its head is, and one line of it
+local NAME, CELL, MOST = 188, 74, 120   -- how wide the raids are at least, and each character at least and at most
+local FEW, FEWS, ROOM = 2, 110, 40      -- up to so many characters have columns of that width, and the raids so much more room
+local FOOT, BAR = 28, 14                -- what's below the table, and the room for the bar that scrolls
+local METER = 48                        -- how wide the line is that says how much of a raid is done
 
 local part = {}
 local first = 1                         -- the character in the first column
 
 local function Color(class)
-  return RAID_CLASS_COLORS[class or ""] or { r = 0.8, g = 0.78, b = 0.82 }
+  local one = RAID_CLASS_COLORS[class or ""] or { r = 0.8, g = 0.78, b = 0.82 }
+
+  -- the blue of a Shaman and the red of a Death Knight are too dark to read on a dark ground. A light one darkens what it needs by itself.
+  if MooSkin.Mode() == "dark" and 0.2126 * one.r + 0.7152 * one.g + 0.0722 * one.b < 0.45 then
+    return { r = one.r + (1 - one.r) * 0.3, g = one.g + (1 - one.g) * 0.3, b = one.b + (1 - one.b) * 0.3 }
+  end
+
+  return one
 end
 
 -- "Monday, 9:00 PM", in your own time
@@ -73,32 +82,45 @@ local function TellWho(head)
   GameTooltip:Show()
 end
 
+-- where the columns are. The raids get what the characters leave, so that the numbers are always at the right.
+local function LayRow(row)
+  row.gear:SetPoint("TOPLEFT", part.name - 58, -6)
+  row.name:SetWidth(part.name - 74)
+
+  for index, cell in ipairs(row.cells) do
+    cell:SetPoint("TOPLEFT", part.name + (index - 1) * part.cell, 0)
+    cell:SetWidth(part.cell)
+    cell.text:SetWidth(part.cell - 4)
+    cell.back:SetPoint("TOPLEFT", (part.cell - METER) / 2, 4 - LINE)
+  end
+end
+
 local function Row(row)
-  row.name = UI.Line(row, "GameFontHighlightSmall", 8, -(LINE - 12) / 2, NAME - 52)
-  row.gear = UI.Line(row, "GameFontHighlightSmall", NAME - 46, -(LINE - 12) / 2, 38, "RIGHT")
-  row.gear:SetTextColor(0.6, 0.55, 0.62)
+  row.name = UI.Line(row, "GameFontHighlightSmall", 12, -6, 100)
+  row.gear = MooSkin.Ink(UI.Line(row, "GameFontHighlightSmall", 0, -6, 44, "RIGHT"), "faint")
   row.cells = {}
 
   for index = 1, part.columns do
     local cell = CreateFrame("Frame", nil, row)
 
-    cell:SetPoint("TOPLEFT", NAME + (index - 1) * part.cell, 0)
-    cell:SetWidth(part.cell)
     cell:SetHeight(LINE)
     cell:EnableMouse(true)
-    -- how much of it is done, as a bar behind the words
-    cell.back = UI.Fill(cell, 0.2, 0.17, 0.22, 0.9, "BORDER")
-    cell.back:ClearAllPoints()
-    cell.back:SetPoint("TOPLEFT", 3, -3)
-    cell.back:SetPoint("BOTTOMRIGHT", -3, 3)
-    cell.bar = cell:CreateTexture(nil, "ARTWORK")
-    cell.bar:SetPoint("TOPLEFT", 3, -3)
-    cell.bar:SetPoint("BOTTOMLEFT", 3, 3)
-    cell.text = UI.Line(cell, "GameFontHighlightSmall", 3, -(LINE - 12) / 2, part.cell - 6, "CENTER")
+    UI.Row(cell, "HIGHLIGHT", LINE, "veil")
+    -- how much of it is done, as a thin line below the words
+    cell.back = MooSkin.Fill(cell:CreateTexture(nil, "BORDER"), "sunk")
+    cell.back:SetWidth(METER)
+    cell.back:SetHeight(2)
+    cell.bar = MooSkin.Fill(cell:CreateTexture(nil, "ARTWORK"), "faint")
+    cell.bar:SetPoint("TOPLEFT", cell.back, "TOPLEFT")
+    cell.bar:SetHeight(2)
+    cell.text = UI.Line(cell, "GameFontHighlightSmall", 2, -6, 60, "CENTER")
+    cell.tick = MooSkin.Fill(UI.Art(cell, "Tick", 0, -7, 10, 10, "OVERLAY"), "faint")
     cell:SetScript("OnEnter", TellCell)
     cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
     row.cells[index] = cell
   end
+
+  LayRow(row)
 end
 
 local function Paint(row, raid)
@@ -106,7 +128,7 @@ local function Paint(row, raid)
   row.gear:SetText(raid.gear or "")
 
   for index, cell in ipairs(row.cells) do
-    local who = part.people[first + index - 1]
+    local who = index <= part.shown and part.people[first + index - 1] or nil
 
     cell.who, cell.raid = who, raid
     UI.Show(cell, who)
@@ -114,23 +136,49 @@ local function Paint(row, raid)
     if who then
       local done, all = Week.Count(who, raid)
       local known = who.at ~= nil
+      local some, over = done > 0 and done < all, done >= all
 
-      cell.bar:SetWidth(max(1, (part.cell - 6) * done / max(1, all)))
-      UI.Show(cell.bar, done > 0)
+      UI.Show(cell.back, some)
+      UI.Show(cell.bar, some)
+      UI.Show(cell.tick, over)
+      cell.text:SetText(over and BN.Tongue("done") or some and format("%d/%d", done, all) or known and BN.Tongue("open") or "-")
+      MooSkin.Ink(cell.text, over and "faint" or some and "ink" or known and "good" or "faint")
+      -- the sign and its word are in the middle together, and the number makes room for the line below it
+      cell.text:SetPoint("TOPLEFT", over and 8 or 2, some and -4 or -6)
 
-      if done >= all then
-        cell.bar:SetTexture(0.34, 0.3, 0.37, 1)
-        cell.text:SetTextColor(0.68, 0.64, 0.71)
-        cell.text:SetText(BN.Tongue("done"))
-      elseif done > 0 then
-        cell.bar:SetTexture(0.68, 0.42, 0.12, 1)
-        cell.text:SetTextColor(1, 0.93, 0.75)
-        cell.text:SetText(format("%d / %d", done, all))
-      else
-        cell.text:SetTextColor(known and 0.5 or 0.6, known and 0.87 or 0.57, known and 0.58 or 0.62)
-        cell.text:SetText(known and BN.Tongue("open") or "?")
+      if some then
+        cell.bar:SetWidth(max(2, floor(METER * done / all + 0.5)))
+      elseif over then
+        cell.tick:SetPoint("TOPLEFT", floor((part.cell - (cell.text:GetStringWidth() or 0)) / 2) - 8, -7)
       end
     end
+  end
+end
+
+-- so many characters side by side
+local function Lay(shown)
+  if part.shown == shown then
+    return
+  end
+
+  part.shown = shown
+  part.cell = shown <= FEW and FEWS or min(MOST, floor((part.wide - NAME - BAR) / max(1, shown)))
+  -- one or two stand right behind the item level, and the room stays at the right
+  part.name = shown <= FEW and NAME + ROOM or part.wide - BAR - part.cell * shown
+  part.gear:SetPoint("TOPLEFT", part.name - 104, -22)
+  part.mine:SetPoint("TOPLEFT", part.name, -1)
+  part.mine:SetPoint("BOTTOMLEFT", part.name, 1)
+  part.mine:SetWidth(part.cell)
+
+  for index, head in ipairs(part.heads) do
+    head:SetPoint("TOPLEFT", part.name + (index - 1) * part.cell, 0)
+    head:SetWidth(part.cell)
+    head.name:SetWidth(part.cell - 4)
+    head.under:SetWidth(part.cell - 4)
+  end
+
+  for _, row in ipairs(part.list.rows) do
+    LayRow(row)
   end
 end
 
@@ -143,28 +191,51 @@ end
 
 local function Build(frame)
   local wide, high = floor(frame:GetWidth() + 0.5), floor(frame:GetHeight() + 0.5)
-  local lines = floor((high - HEAD - FOOT) / LINE)
+  local lines = floor((high - TOP - HEAD - 2 - FOOT) / LINE)
 
-  part.columns = max(1, floor((wide - NAME - 14) / CELL))
-  part.cell = floor((wide - NAME - 14) / part.columns)
+  part.wide, part.columns = wide, max(1, floor((wide - NAME - BAR) / CELL))
+  part.cell, part.name = CELL, NAME
   part.people = {}
-  part.top = UI.Line(frame, "GameFontHighlightSmall", 4, -4, wide - 8)
-  part.back = UI.Button(frame, "<", NAME - 50, -24, 22, Step(-1), "quiet", 20)
-  part.on = UI.Button(frame, ">", NAME - 26, -24, 22, Step(1), "quiet", 20)
+
+  -- the number that matters, and below it what it's about
+  part.top = CreateFrame("Frame", nil, frame)
+  part.top:SetPoint("TOPLEFT", 0, 0)
+  part.top:SetWidth(wide - 60)
+  part.top:SetHeight(TOP - 6)
+  part.left = UI.Line(part.top, "GameFontNormalLarge", 4, -2, wide - 68)
+  part.when = MooSkin.Ink(UI.Line(part.top, "GameFontHighlightSmall", 4, -22, wide - 68), "soft")
+  part.back = UI.Button(frame, "<", wide - 48, -8, 22, Step(-1), "quiet", 22)
+  part.on = UI.Button(frame, ">", wide - 22, -8, 22, Step(1), "quiet", 22)
   UI.Tip(part.back, "More characters")
   UI.Tip(part.on, "More characters")
+
+  local box = UI.Box(frame, 0, -TOP, wide, HEAD + lines * LINE + 2)
+
+  part.box = box
+  -- a little light behind the character that you play
+  part.mine = MooSkin.Fill(box:CreateTexture(nil, "BORDER"), "veil", 0.035)
+  part.raid = MooSkin.Ink(UI.Line(box, "GameFontHighlightSmall", 13, -22, 80), "soft")
+  part.raid:SetText("Raid")
+  part.gear = MooSkin.Ink(UI.Line(box, "GameFontHighlightSmall", 0, -22, 90, "RIGHT"), "soft")
+  part.gear:SetText("Item level")
+
+  local line = MooSkin.Fill(box:CreateTexture(nil, "ARTWORK"), "line")
+
+  line:SetPoint("TOPLEFT", 1, -HEAD)
+  line:SetWidth(wide - 2)
+  line:SetHeight(1)
+  MooSkin.Hair(line, true)
+  part.line = line
   part.heads = {}
 
   for index = 1, part.columns do
-    local head = CreateFrame("Button", nil, frame)
+    local head = CreateFrame("Button", nil, box)
 
-    head:SetPoint("TOPLEFT", NAME + 1 + (index - 1) * part.cell, -22)
-    head:SetWidth(part.cell)
-    head:SetHeight(HEAD - 26)
+    head:SetHeight(HEAD)
     head:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    head.name = UI.Line(head, "GameFontNormalSmall", 1, -5, part.cell - 2, "CENTER")
-    head.under = UI.Line(head, "GameFontHighlightSmall", 1, -18, part.cell - 2, "CENTER")
-    head.under:SetTextColor(0.6, 0.55, 0.62)
+    UI.Row(head, "HIGHLIGHT", HEAD, "veil")
+    head.name = UI.Line(head, "GameFontNormalSmall", 2, -7, CELL, "CENTER")
+    head.under = MooSkin.Ink(UI.Line(head, "GameFontHighlightSmall", 2, -22, CELL, "CENTER"), "soft")
     head:SetScript("OnEnter", TellWho)
     head:SetScript("OnLeave", function() GameTooltip:Hide() end)
     head:SetScript("OnClick", function(self, which)
@@ -178,21 +249,18 @@ local function Build(frame)
     part.heads[index] = head
   end
 
-  local box = UI.Box(frame, 0, -HEAD, wide, lines * LINE + 2)
-
-  part.box = box
-  part.list = UI.List(box, 1, -1, wide - 2, lines, LINE, Row, Paint, function() end)
-  part.empty = UI.Label(box, "GameFontHighlight", 40, -60, wide - 80)
-  part.empty:SetJustifyH("CENTER")
-  part.empty:SetTextColor(0.72, 0.66, 0.74)
-  part.foot = UI.Line(frame, "GameFontHighlightSmall", 4, -HEAD - lines * LINE - 8, wide - 8)
+  part.list = UI.List(box, 1, -HEAD - 1, wide - 2, lines, LINE, Row, Paint, function() end)
+  part.void = UI.Empty(box, wide, HEAD + lines * LINE, 19)
 
   -- the small addon with only the timer doesn't know about it
+  local low = -TOP - HEAD - lines * LINE - 8
+
   if BN.Siege then
-    part.siege = UI.Button(frame, "", wide - 178, -high + 22, 178, function() BN.OpenPage("siege") end, "quiet", 20)
+    part.siege = UI.Button(frame, "", wide - 178, low, 178, function() BN.OpenPage("siege") end, "quiet", 20)
     UI.Tip(part.siege, "Wintergrasp", function() return BN.Tongue(BN.Siege.Words()) .. "\n\n" .. BN.Tongue("Click: who signs you up, and where.") end)
   end
-  part.foot:SetTextColor(0.6, 0.55, 0.62)
+
+  part.foot = MooSkin.Ink(UI.Line(frame, "GameFontHighlightSmall", 4, low - 4, wide - (BN.Siege and 194 or 8)), "faint")
 end
 
 local function Refresh()
@@ -202,10 +270,13 @@ local function Refresh()
 
   part.people = people
   first = max(1, min(first, #people - part.columns + 1))
-  part.top:SetText(BN.Speak("Every boss has loot for each character once a week. Open again in %s: %s.", UI.GOLD .. BN.Tongue(BN.Long(reset - time())) .. "|r", When(reset)))
+  Lay(min(part.columns, #people))
+  part.left:SetText(BN.Speak("New loot in %s", BN.Tongue(BN.Long(reset - time()))))
+  part.when:SetText(BN.Speak("%s. Each boss has loot once a week for each character.", When(reset)))
+  UI.Show(part.mine, first == 1 and #people > 1 and people[1].me and #raids > 0)
 
   for index, head in ipairs(part.heads) do
-    local who = people[first + index - 1]
+    local who = #raids > 0 and people[first + index - 1] or nil
 
     head.who = who
     UI.Show(head, who)
@@ -219,7 +290,7 @@ local function Refresh()
 
       BN.Verbatim(head.name, who.name)
       head.name:SetTextColor(color.r, color.g, color.b)
-      head.under:SetText(who.at and BN.Speak("%d open", all) or "")
+      head.under:SetText(who.at and BN.Speak("%d left", all) or "")
     end
   end
 
@@ -232,13 +303,19 @@ local function Refresh()
     raid.tip = raid.gear and BN.Speak("%s: gear of item level %d on Normal.", raid.title, raid.gear) or nil
   end
 
-  part.list:Set(#people > 0 and raids or {})
-  part.empty:SetText(#people == 0 and "Characters from level 80 on are listed here, each of them after its first login with this addon." or #raids == 0 and "Ebonhold's addon hasn't told me its raids yet." or "")
+  local full = #people > 0 and #raids > 0
+
+  part.list:Set(full and raids or {})
+  UI.Show(part.raid, full)
+  UI.Show(part.gear, full)
+  UI.Show(part.line, full)
+  part.void:Set(#people == 0 and "Characters from level 80 on are listed here, each of them after its first login with this addon." or #raids == 0 and "Waiting for Ebonhold. This takes a moment." or nil, #people > 0 and "Ask again", function() Week.Ask() end)
+
   if part.siege then
     part.siege:Words(BN.Speak("Wintergrasp: %s", BN.Siege.Short()))
   end
 
-  part.foot:SetText(#people > 0 and "A number says how many bosses are looted. Hold your mouse over it to see which ones." or "")
+  part.foot:SetText(full and "A number says how many bosses are looted. Hold your mouse over it to see which ones." or "")
 end
 
 BN.Page({ name = "raids", title = "Raid Lockouts", plain = "all your characters", moo = 19, build = Build, refresh = Refresh,
@@ -247,5 +324,7 @@ BN.Page({ name = "raids", title = "Raid Lockouts", plain = "all your characters"
     Week.Ask()
   end,
   parts = function()
-    return { top = part.top, heads = part.heads, list = part.box, box = part.box, timer = BN.Countdown.Shown() and BN.Countdown.Frame() or nil }
+    local void = part.void and part.void:IsShown() and part.void
+
+    return { top = part.top, heads = void or part.heads, list = part.box, box = part.box, timer = BN.Countdown.Shown() and BN.Countdown.Frame() or nil }
   end })

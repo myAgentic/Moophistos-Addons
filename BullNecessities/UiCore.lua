@@ -214,7 +214,10 @@ function My.Fresh(style)
   for _, piece in ipairs(My.pieces) do
     local at = from.at[piece.id] or { 5, 0, 0, off = true }
 
-    layout.at[piece.id] = { point = at[1], x = at[2], y = at[3], size = at[4] or 100, off = at.off, fade = at.fade, rows = at.rows or 0 }
+    -- bars of your own stay where they are in every layout, see UiOwn.lua
+    if not piece.own then
+      layout.at[piece.id] = { point = at[1], x = at[2], y = at[3], size = at[4] or 100, off = at.off, fade = at.fade, rows = at.rows or 0 }
+    end
   end
 
   return layout
@@ -234,7 +237,7 @@ local function Whole(layout)
 end
 
 function My.Set()
-  local set = BN.Under(Mine(), "set")
+  local set = BN.lists.set
 
   return set[Talents()] or set[1]
 end
@@ -250,7 +253,7 @@ function My.Layout()
 end
 
 function My.At(id)
-  return My.Layout().at[id]
+  return My.OwnAt(id) or My.Layout().at[id]
 end
 
 local changed = {}                      -- run(): who wants to know when the layout has changed
@@ -269,7 +272,7 @@ end
 
 -- writes down what has been moved
 function My.Save(name, id)
-  local set = BN.Under(Mine(), "set")
+  local set = BN.lists.set
   local at = set[Talents()] and Talents() or 1
   local one = set[at] or {}
 
@@ -284,7 +287,7 @@ end
 
 -- takes another one. second: only for the talents that are on now.
 function My.Wear(layout, name, id, second)
-  local set = BN.Under(Mine(), "set")
+  local set = BN.lists.set
   local at = second and Talents() or set[Talents()] and Talents() or 1
 
   set[at] = { name = name, code = My.Code(Whole(layout)), id = id, was = set[at] and { name = set[at].name, code = set[at].code, id = set[at].id } or nil }
@@ -424,7 +427,7 @@ end
 -- On and off. Both load the interface again, because the game only builds its own frames once.
 function My.Switch(on)
   if on then
-    Mine().on, Mine().fresh = true, true
+    Mine().on, Mine().fresh, BN.lists.set.on = true, true, true
 
     if not My.Set() then
       My.Wear(My.Fresh(My.Fits(BN.class)), My.StyleName(My.Fits(BN.class)))
@@ -432,7 +435,7 @@ function My.Switch(on)
 
     My.Aside(true)
   else
-    Mine().on, Mine().fresh = nil, nil
+    Mine().on, Mine().fresh, BN.lists.set.on = nil, nil, nil
     My.Aside(false)
     BN.Safe(My.ChatBack)
   end
@@ -494,16 +497,27 @@ local function Fit()
   root:SetHeight(high)
 end
 
--- one point of the screen, whatever the size of the interface is: that's how wide a thin edge has to be
-function My.Pixel()
+-- how many pixels the screen is high
+function My.Points()
   local _, points = match(type(GetCVar) == "function" and GetCVar("gxResolution") or "", "^(%d+)x(%d+)")
+
+  return max(600, tonumber(points) or 1080)
+end
+
+-- and one of them, whatever the size of the interface is
+function My.Pixel()
   local _, high = My.Screen()
 
-  return high / max(600, tonumber(points) or 1080)
+  return high / My.Points()
 end
 
 function My.Frame(id)
   return frames[id]
+end
+
+-- how many buttons of a bar stand side by side. A bar of your own keeps the number itself, and all others one of My.ROWS.
+function My.Many(piece, at)
+  return min(piece.bar.count, piece.own and (at.rows or piece.bar.count) or not piece.own and My.ROWS[at.rows or 0] or piece.bar.count)
 end
 
 -- How big a piece is, without its size in percent. A bar stands in rows: { count = its buttons, step = from one to the next, gap }
@@ -514,7 +528,7 @@ function My.Extent(piece, at)
     return piece.wide, piece.high
   end
 
-  local many = min(bar.count, My.ROWS[at.rows or 0] or bar.count)
+  local many = My.Many(piece, at)
 
   return many * bar.step - bar.gap, math.ceil(bar.count / many) * bar.step - bar.gap
 end
@@ -535,6 +549,16 @@ function My.Where(id, at, wide, high)
   return inX, inY, width, height, inX - x, inY - y
 end
 
+-- The small windows over the game are as large as all others, and so are their words. down: so far below the upper edge of the screen.
+function My.Sized(window, down)
+  window:SetScale(min((BN.opt.winsize or 100) / 100, (UIParent:GetWidth() - 16) / window:GetWidth()))
+
+  if down then
+    window:ClearAllPoints()
+    window:SetPoint("TOP", UIParent, "TOP", 0, down / window:GetScale())
+  end
+end
+
 -- puts a piece where the layout wants it
 function My.Put(id)
   local frame, at = frames[id], My.At(id)
@@ -544,8 +568,14 @@ function My.Put(id)
   end
 
   local scale = (at.size or 100) / 100
-  local _, _, _, _, moreX, moreY = My.Where(id, at, My.Screen())
+  local wide, high = My.Screen()
+  local x, y, width, height, moreX, moreY = My.Where(id, at, wide, high)
+  local one = My.Pixel()
 
+  -- Its left and its lower edge lie on whole pixels, or all of its thin lines get blurry. That's never more than half a pixel, and the layout itself stays as it is.
+  local left, low = (wide - width) / 2 + x, (high - height) / 2 + y
+
+  moreX, moreY = moreX + floor(left / one + 0.5) * one - left, moreY + floor(low / one + 0.5) * one - low
   frame:SetScale(scale)
   frame:ClearAllPoints()
   frame:SetPoint(My.POINTS[at.point], root, My.POINTS[at.point], (at.x + moreX) / scale, (at.y + moreY) / scale)
@@ -584,6 +614,7 @@ end
 -- everything in its place. Pieces that have just been switched on are made now, and those that are left out go.
 function My.Arrange()
   Fit()
+  My.Own.Ready()
 
   for _, piece in ipairs(My.pieces) do
     local at = My.At(piece.id)
@@ -601,6 +632,7 @@ function My.Arrange()
     end
   end
 
+  My.Sharpen()
   Tell()
 end
 
@@ -613,7 +645,31 @@ function My.Rival()
   return BN.Elvui.State() == "on"
 end
 
+-- Another layout counts now, because this character goes with the others or has its own again. It may be that MooUI is on there and off here.
+function My.Other()
+  now = nil
+
+  if (BN.lists.set.on and true or false) ~= (Mine().on and true or false) then
+    My.Switch(BN.lists.set.on)
+  elseif built.any then
+    My.Calm(My.Arrange)
+  else
+    Tell()
+  end
+end
+
 BN.Start(function()
+  if BN.Same.Level("screen") == "me" then
+    BN.lists.set.on = Mine().on and true or nil
+  elseif BN.lists.set.on and not Mine().on then
+    -- switched on with another character, for all of them
+    Mine().on, Mine().fresh = true, true
+  elseif Mine().on and not BN.lists.set.on then
+    Mine().on, Mine().fresh = nil, nil
+    Mine().again = My.Aside(false) or nil
+    BN.Safe(My.ChatBack)
+  end
+
   if not My.On() or My.Rival() then
     return
   end

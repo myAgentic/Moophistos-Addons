@@ -6,7 +6,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Folk, Live = BN.UI, BN.Folk, BN.Live
+local UI, Folk, Live, Skin = BN.UI, BN.Folk, BN.Live, MooSkin
 local format, find, lower = string.format, string.find, string.lower
 
 local WIDE, HIGH = 860, 560
@@ -29,8 +29,11 @@ local sort, class = "moo", nil          -- how they're sorted, and of which clas
 local made = {}                         -- { sign, at, list, all, rated }: that list doesn't have to be made anew all the time
 local LASTS = 3                         -- seconds
 
+-- two of the game's colors for classes are too dark to read on a dark ground, see PageChat.lua
+local BRIGHT = { SHAMAN = { r = 0.3, g = 0.64, b = 1 }, DEATHKNIGHT = { r = 1, g = 0.35, b = 0.43 } }
+
 local function Color(class)
-  return RAID_CLASS_COLORS[class or ""] or { r = 0.8, g = 0.78, b = 0.82 }
+  return BRIGHT[class or ""] or RAID_CLASS_COLORS[class or ""] or { r = 0.8, g = 0.78, b = 0.82 }
 end
 
 -- the classes for a dropdown
@@ -81,8 +84,8 @@ local function Builds()
     local tree = BN.Talents.Main(setup.build)
 
     list[index] = { name = setup.by, class = one.class, level = setup.char, on = setup.by == BN.name or BN.Setups.Here(setup.by), status = "", note = "", entry = one, tree = tree or BN.Role(one.role)[2],
-      tipTitle = setup.by, tip = BN.Speak("Level %d %s, gear level %d, Torment %s, prestige %d", setup.char, (tree and tree .. " " or "") .. BN.Tongue(BN.CLASSES[one.class]), setup.level or 0,
-        setup.torment > 0 and MooLadder.Roman(setup.torment) or "0", setup.prestige or 0) .. (one.moo and one.cost and "\n" .. BN.Tongue(BN.Know.Words(one)) or "") }
+      tipTitle = setup.by, tip = BN.Speak("Level %d %s, gear level %d, %s, prestige %d", setup.char, (tree and tree .. " " or "") .. BN.Tongue(BN.CLASSES[one.class]), setup.level or 0,
+        BN.TormentWord(setup.torment), setup.prestige or 0) .. (one.moo and one.cost and "\n" .. BN.Tongue(BN.Know.Words(one)) or "") }
   end
 
   made = { sign = sign, at = GetTime(), list = list, whole = all, ready = ready }
@@ -150,6 +153,7 @@ local function List()
       player.tipTitle = player.name
       player.tip = BN.Speak("Level %d", player.level) .. (player.guild and ", <" .. player.guild .. ">" or "") .. "\n" .. (player.has and BN.Speak("Has Bull Necessities by Moophisto%s", type(has) == "string" and " " .. has or "") or
         BN.Tongue(player.has == false and "Doesn't have Bull Necessities by Moophisto" or "Nobody knows yet whether this one has Bull Necessities by Moophisto."))
+      player.about = player.tip
     end
 
     if view == "find" and (whose == "all" or whose == "with" and player.has or whose == "without" and player.has == false) then
@@ -180,28 +184,56 @@ local function List()
 end
 
 local function Row(row)
-  row.dot = UI.Art(row, "Dot", 6, -6, 8, 8, "OVERLAY")
+  -- a full dot for online, and an empty ring for everybody else, so that it isn't the color alone
+  row.dot = UI.Art(row, "Dot", 7, -6, 8, 8, "OVERLAY")
   row.name = UI.Line(row, "GameFontHighlightSmall", 19, -4, 96)
-  row.level = UI.Line(row, "GameFontHighlightSmall", 116, -4, 22, "RIGHT")
+  row.level = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", 116, -4, 22, "RIGHT"), "soft")
   row.where = UI.Line(row, "GameFontHighlightSmall", 146, -4, 116)
-  row.where:SetTextColor(0.72, 0.66, 0.75)
+  Skin.Ink(row.where, "soft")
   row.bull = UI.Icon(row, 264, -2, 16)
   row.bull:SetTexture(BN.ART .. "Icon")
+  -- only for a search: the prestige
+  row.rank = UI.Icon(row, 220, -3, 14)
+  row.count = UI.Line(row, "GameFontHighlightSmall", 236, -4, 27)
   -- only for builds: Torment, and the Moo rating with its sign
   row.torment = UI.Line(row, "GameFontHighlightSmall", 190, -4, 44, "RIGHT")
-  row.torment:SetTextColor(0.95, 0.5, 0.42)
+  Skin.Ink(row.torment, "soft")
   row.moo = UI.Line(row, "GameFontHighlightSmall", 236, -4, 26, "RIGHT")
-  row.moo:SetTextColor(1, 0.83, 0.45)
   row.sign = UI.Art(row, "Ratings", 265, -4, 12, 12, "OVERLAY")
   row.sign:SetTexCoord(2 / 4, 3 / 4, 0, 1)
 end
 
+local function Here(row, on)
+  row.dot:SetTexture(BN.ART .. (on and "Dot" or "Ring"))
+  Skin.Fill(row.dot, on and "good" or "faint")
+end
+
+-- The prestige of somebody that a search has found, and nothing when nobody knows it. Only for the rows that one sees, so a long list asks nobody further down. Returns whether there's one.
+local function Prestige(row, player)
+  local count, more, rank, picture
+
+  if view == "find" then
+    count, more, rank = BN.NameTip.Prestige(player.name)
+    picture = rank and BN.NameTip.Picture(rank)
+    player.tip = player.about .. "\n" .. (player.zone and player.zone ~= "" and player.zone .. "\n" or "") .. BN.NameTip.Says(player.name)
+    BN.NameTip.Want(player.name)
+  end
+
+  UI.Show(row.rank, picture)
+  UI.Show(row.count, rank)
+  row.rank:SetTexture(picture)
+  row.count:SetText(rank and BN.NameTip.Short(count, more) or "")
+
+  return rank ~= nil
+end
+
 local function Paint(row, player)
   local color = Color(player.class)
+  local ranked = Prestige(row, player)
 
   BN.Verbatim(row.name, player.name)
   row.name:SetTextColor(color.r, color.g, color.b)
-  row.name:SetAlpha((player.on or player.as or player.entry) and 1 or 0.55)
+  row.name:SetAlpha((player.on or player.as or player.entry) and 1 or 0.75)
 
   for _, one in ipairs({ row.torment, row.moo, row.sign }) do
     UI.Show(one, player.entry)
@@ -209,7 +241,7 @@ local function Paint(row, player)
 
   row.where:ClearAllPoints()
   row.where:SetPoint("TOPLEFT", player.entry and 118 or 146, -4)
-  row.where:SetWidth(player.entry and 76 or 116)
+  row.where:SetWidth(player.entry and 76 or ranked and 72 or 116)
 
   if player.entry then
     local setup, moo = player.entry.setup, player.entry.moo
@@ -218,14 +250,14 @@ local function Paint(row, player)
     row.where:SetText(player.level < 80 and BN.Speak("Level %d", player.level) or BN.Tongue(player.tree or ""))
     row.torment:SetText(setup.torment > 0 and MooLadder.Roman(setup.torment) or "")
     row.moo:SetText(moo and moo > 0 and tostring(moo) or moo and "-" or "...")
-    row.dot:SetVertexColor(player.on and 0.5 or 0.45, player.on and 0.85 or 0.42, player.on and 0.58 or 0.48)
+    Here(row, player.on)
     row.bull:Hide()
     return
   end
 
   row.level:SetText(player.level > 0 and player.level or "")
   row.where:SetText(player.as and UI.GREEN .. BN.Speak("playing as %s", player.as) .. "|r" or (player.status ~= "" and UI.EMBER .. player.status .. "|r " or "") .. (player.zone or Folk.Away(player) or ""))
-  row.dot:SetVertexColor((player.on or player.as) and 0.5 or 0.45, (player.on or player.as) and 0.85 or 0.42, (player.on or player.as) and 0.58 or 0.48)
+  Here(row, player.on or player.as)
   -- whoever is looked for has it, in color, or doesn't, in gray
   local gray = view == "find" and player.has == false
 
@@ -239,7 +271,7 @@ local function Known(player)
   if player.name == BN.name then
     local setup = BN.Setups.Read((BN.Setups.Answer()) or "")
 
-    return setup and setup.build, setup, UI.GREEN .. BN.Tongue("That's you, the way others see you.") .. "|r"
+    return setup and setup.build, setup, BN.Tongue("That's you, the way others see you.")
   end
 
   local live = Live.Now()
@@ -248,7 +280,7 @@ local function Known(player)
   if player.entry and not (live and lower(live.name) == lower(player.name) and live.state == "all") then
     local setup = player.entry.setup
 
-    return setup.build, setup, UI.GREEN .. BN.Speak("Real: told by this player's own addon on %s.", date("%b %d", setup.at)) .. "|r", { boss = setup.boss, mobs = setup.mobs, bar = setup.bar }
+    return setup.build, setup, BN.Speak("From their own addon, %s", date("%b %d", setup.at)), { boss = setup.boss, mobs = setup.mobs, bar = setup.bar }
   end
 
   if live and lower(live.name) == lower(player.name) then
@@ -257,18 +289,18 @@ local function Known(player)
     if live.state == "asking" or live.state == "far" then
       return build, live.setup, BN.Speak("Asking %s...", player.name)
     elseif live.state == "all" then
-      return build, live.setup, UI.GREEN .. BN.Tongue("Real: told by this player's own addon, just now.") .. "|r"
+      return build, live.setup, BN.Tongue("From their own addon, just now")
     elseif build and live.gear then
-      return build, nil, UI.EMBER .. BN.Tongue("Seen from outside: the gear is real, and what else is known.") .. "|r", real
+      return build, nil, BN.Tongue("Seen from outside: the gear is real, and what else is known."), real
     end
   end
 
   local build, _, from = Live.Known(player.name, player.class)
 
   if from and from.setup then
-    return build, from.setup, UI.GREEN .. BN.Speak("Real: told by this player's own addon on %s.", date("%b %d", from.at)) .. "|r"
+    return build, from.setup, BN.Speak("From their own addon, %s", date("%b %d", from.at))
   elseif build then
-    return build, nil, UI.EMBER .. BN.Tongue("Put together from what this player has told, and what others have seen.") .. "|r"
+    return build, nil, BN.Tongue("Put together from what this player has told, and what others have seen.")
   elseif live and lower(live.name) == lower(player.name) then
     return nil, nil, live.state == "none" and BN.Speak("%s has Bull Necessities by Moophisto, but doesn't share.", player.name) or live.state == "gone" and BN.Speak("%s can't be reached right now, not even through the hidden channel.", player.name) or
       BN.Tongue("No answer. Only players who have Bull Necessities by Moophisto, too, can tell what they play. Of all others you see the gear when they stand near you.")
@@ -394,6 +426,7 @@ function page.build(frame)
       Look()
     end
   end)
+  UI.Tip(part.search, function() return view == "find" and "Find players" or nil end, "The same signs as with /who:\nn-\"Name\"\nc-\"Mage\" 80-80\nz-\"Dalaran\"\ng-\"Name of a guild\"")
   part.order = UI.Drop(frame, 192, -28, LEFT - 192, function() return view == "builds" and SORTS or ORDERS end, function() return view == "builds" and sort or order end, function(value)
     if view == "builds" then
       sort = value
@@ -428,7 +461,7 @@ function page.build(frame)
     online = on
     BN.Changed()
   end)
-  part.sum = UI.Line(frame, "GameFontHighlightSmall", 2, -486, LEFT - 4)
+  part.sum = Skin.Ink(UI.Line(frame, "GameFontHighlightSmall", 2, -487, LEFT - 4), "soft")
   part.add = UI.Button(frame, "", LEFT - 164, -462, 88, function()
     if view == "guild" then
       Name("Invite to the guild", "The name of a player who's online.", "Invite", GuildInvite)
@@ -442,13 +475,13 @@ function page.build(frame)
   -- the one that you look at
   local at = LEFT + 10
   local wide = INNER - at
-  local card = UI.Box(frame, at, 0, wide, 78, 0.85, 0.55)
+  local card = UI.Box(frame, at, 0, wide, 78)
 
   part.card = card
   part.name = UI.Line(card, "GameFontNormalLarge", 12, -10, wide - 270)
   part.who = UI.Line(card, "GameFontHighlightSmall", 12, -33, wide - 24)
   part.note = UI.Line(card, "GameFontHighlightSmall", 12, -53, wide - 24)
-  part.note:SetTextColor(0.72, 0.66, 0.75)
+  Skin.Ink(part.note, "soft")
   part.rates = UI.Ratings(card, 12, -53, 50, 14)
   part.whisper = UI.Button(card, "Whisper", wide - 252, -8, 80, function()
     if BN.Does("chat") then
@@ -460,8 +493,13 @@ function page.build(frame)
   part.invite = UI.Button(card, "Invite", wide - 168, -8, 72, function() BN.InvitePerson(part.player.as or part.player.name) end, "plain", 22)
   part.more = UI.Drop(card, wide - 92, -8, 82, Ways, function() return "more" end, Do, 22)
 
+  -- as long as there's nobody to look at
+  part.nobody = UI.Empty(frame, wide, 456, 12)
+  part.nobody:SetPoint("TOPLEFT", at, 0)
+
   part.from = UI.Label(frame, "GameFontHighlightSmall", at + 4, -86, wide - 100)
   part.from:SetHeight(26)
+  Skin.Ink(part.from, "soft")
   part.again = UI.Button(frame, "Ask again", INNER - 88, -84, 88, function() Ask(part.player, true) end, "quiet", 20)
 
   local body = CreateFrame("Frame", nil, frame)
@@ -557,16 +595,22 @@ function page.refresh()
   UI.Show(part.online, view ~= "find")
   part.online:Set(online)
   part.list:Set(list, view == "guild" and not (IsInGuild and IsInGuild()) and "You aren't in a guild." or view == "find" and (looking and "Looking..." or counts.all > 0 and (whose == "with" and "None of these has Bull Necessities by Moophisto." or "Nobody here is known to be without Bull Necessities by Moophisto.") or
-    "Type something above and press Enter, or /who and the same words in any chat.\n\nmage 80 or c-\"Mage\" 80-80\nz-\"Dalaran\"\ng-\"Name of a guild\"") or
+    "Type something above and press Enter, or /who and the same words in any chat.\n\n\"mage 80\", \"Dalaran\", or a guild's name") or
     view == "builds" and (words ~= "" and "Nobody's build has these words." or online and "Nobody of them is online right now." or "The builds of others come in while you play.") or words ~= "" and "Nobody has these words." or view == "friends" and "No friends on this character yet." or "The server hasn't told yet.")
 
   local motd = view == "guild" and GetGuildRosterMOTD and GetGuildRosterMOTD() or ""
 
   part.sum:SetText(view == "builds" and BN.Speak("%s, %d online", BN.Tongue(BN.Plural(#list, "build")), count) or view == "find" and (going and (going.on or counts.all > 0 and Folk.Found() == going.list) and BN.Speak("%s of %s online, question %d of %d", BN.Number(counts.all), going.online and BN.Number(going.online) or "?", going.done, going.all) or
-    counts.all > 0 and (counts.with + counts.without < counts.all and BN.Speak("%d of these aren't known yet.", counts.all - counts.with - counts.without) or BN.Tongue("The bull: has Bull Necessities by Moophisto.")) or "") or BN.Speak("%d of %d online", count, #all) .. (motd ~= "" and UI.GREY .. "   " .. motd .. "|r" or ""))
+    counts.all > 0 and (counts.with + counts.without < counts.all and (counts.all - counts.with - counts.without == 1 and BN.Tongue("1 of these isn't known yet.") or BN.Speak("%d of these aren't known yet.", counts.all - counts.with - counts.without)) or BN.Tongue("The bull: has Bull Necessities by Moophisto.")) or "") or BN.Speak("%d of %d online", count, #all) .. (motd ~= "" and UI.GREY .. "   " .. motd .. "|r" or ""))
   UI.Show(part.add, view == "friends" or view == "guild" and CanGuildInvite and CanGuildInvite())
   part.add:Words(view == "guild" and "Invite" or "Add")
   UI.Show(part.ranks, view == "guild" and BN.HasPage("ranks"))
+
+  -- with nobody on the left there's nobody to pick, but there are others
+  part.nobody:Set(not player and (list[1] and "Pick somebody on the left to see what they play." or view ~= "find" and "Look for others: by name, class, place, guild or level.") or nil, not list[1] and "Find players", function()
+    view = "find"
+    BN.Changed()
+  end)
 
   for _, one in ipairs({ part.card, part.from, part.body }) do
     UI.Show(one, player)
@@ -581,12 +625,14 @@ function page.refresh()
     BN.Verbatim(part.name, player.name)
     part.name:SetTextColor(color.r, color.g, color.b)
     part.who:SetText(BN.Speak("Level %d", player.level) .. " " .. BN.Tongue(BN.CLASSES[player.class or ""] or "") .. (player.on and UI.GREEN .. ", " .. BN.Tongue("online") .. "|r" or player.as and UI.GREEN .. ", " .. BN.Speak("playing as %s", player.as) .. "|r" or ", " .. (Folk.Away(player) and BN.Speak(
-      "last seen %s ago", Folk.Away(player)) or BN.Tongue("not online"))) .. (player.zone and player.zone ~= "" and ", " .. player.zone or "") .. (setup and ", " .. BN.Speak("gear level %d, Torment %s", setup.level or 0, (setup.torment or
-      0) > 0 and MooLadder.Roman(setup.torment) or "0") or ""))
+      "last seen %s ago", Folk.Away(player)) or BN.Tongue("not online"))) .. (player.zone and player.zone ~= "" and ", " .. player.zone or "") .. (setup and ", " .. BN.Speak("gear level %d, %s", setup.level or 0, BN.TormentWord(setup.torment)) or ""))
     part.note:SetText((player.rank and UI.GOLD .. player.rank .. "|r  " or "") .. (player.guild and "<" .. player.guild .. ">  " or "") .. player.note .. ((player.officer or "") ~= "" and UI.GREY .. "  (" .. player.officer .. ")|r" or
       ""))
-    part.whisper:Usable((player.on or player.as) and player.name ~= BN.name)
-    part.invite:Usable((player.on or player.as) and player.name ~= BN.name)
+    -- nobody whispers to himself
+    UI.Show(part.whisper, player.name ~= BN.name)
+    UI.Show(part.invite, player.name ~= BN.name)
+    part.whisper:Usable(player.on or player.as)
+    part.invite:Usable(player.on or player.as)
     part.more:Refresh()
     part.from:SetText(from or "")
     part.peek:Draw(build, setup)
@@ -601,6 +647,9 @@ function page.refresh()
   UI.Show(part.whole, build)
   UI.Show(part.theirs, view ~= "builds")
   UI.Show(part.link, view == "builds" and build)
+  -- one golden button at most: in the list of builds it's the build, in the search the search, and everywhere else a whisper
+  part.take:Look(view == "builds" and "main" or "plain")
+  part.whisper:Look((view == "friends" or view == "guild") and "main" or "plain")
   part.take:Words(build and build.class == BN.class and "Follow this build" or "Save this build")
   BN.HeadLine("")
 end

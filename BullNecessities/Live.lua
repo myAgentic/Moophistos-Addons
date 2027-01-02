@@ -390,7 +390,7 @@ function Live.Ask(what)
       done = true
       Take(code, "all", time())
       one.whole = one.setup and BN.Setups.Keep(name, one.class, time(), code)
-    elseif why == "gone" then
+    elseif why == "gone" or why == "busy" then
       Around()
     elseif why or not far then
       done = true

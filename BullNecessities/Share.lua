@@ -6,8 +6,10 @@
 --   set;<class, role>;<Torment>;<level of the gear>;<prestige>;<when>;?   somebody at level 80 shares everything that he has, see Setups.lua
 --   at;<places>;?                                                         where call boards stand
 --   ask;?                                                                 who knows call boards?
+--   bld;<name>;<number>;?                                                 a whisper doesn't get to him: may he say his build in here?
+--   bldbit;<number>;<number of the piece>;<of so many>;<piece>;?          his answer. Everybody hears it, so nobody has to ask for it again.
 -- A build itself is too long for a line, so it's sent as a whisper between the two addons when somebody wants it: "get;3" asks for build 3, "get;0" for
--- everything that this player has, "part;3;1;4;..." is a piece of the answer, and "none;0" says that there isn't any.
+-- everything that this player has, "part;3;1;4;..." is a piece of the answer, "none;0" says that there isn't any, and "busy;0" that too many others wait already.
 
 local _, BN = ...
 
@@ -23,6 +25,9 @@ local GAP = 1                           -- seconds between two
 local WAIT = 20                         -- seconds for an answer
 local SLOW, RARELY = 6, 600             -- seconds between two builds that are fetched without a click, and until one of them is tried again
 local MOST = 20                         -- pieces of one that are taken. A player with every node of the skill tree needs 18.
+local FULL, LINE = 60, 36               -- pieces that may wait to be sent, and of those for somebody who wants everything that you have
+local AROUND, NEXT = 26, 9              -- seconds until the first piece has to be there when it comes through the channel, and from one to the next
+local QUIET, LINES = 60, 12             -- so long nobody says the same build in there again, and so many lines at most
 local MAPS = { [0] = "a", [1] = "b", [530] = "c", [571] = "d" }
 local BACK = { a = 0, b = 1, c = 530, d = 571 }
 
@@ -34,6 +39,9 @@ BN.Share = Share
 local offers = {}                       -- "Name:3" -> { by, number, class, goal, role, echoes, affixes, at, name, talents, armor, heard }
 local asked = {}                        -- "Name:3" -> { til, parts, count, run }
 local outbox = {}                       -- whispers that wait: { name, text }
+local later = {}                        -- the same, for everything that you have. Many ask for that by themselves, so it waits for those who have clicked on something.
+local pieces = {}                       -- "Name:3" -> { count, til, parts }: what's coming in through the channel
+local said = {}                         -- number of a build -> when you've said it in there
 local wants = {}                        -- "Name:3" -> when somebody got it last
 local known = {}                        -- "Name:3" -> { at = the state of the build, build }: the ones that have been fetched
 local tried = {}                        -- "Name:3" -> when it was asked for without a click
@@ -55,12 +63,12 @@ end
 
 Channel.Counts(Count)
 
--- Your own builds
+-- Your own builds. What you share stays shared while the window with the builds only rests.
 
 local function Mine()
   local list = {}
 
-  for _, build in ipairs(BN.db and BN.Switch.On("tomes") and BN.db.builds or {}) do
+  for _, build in ipairs(BN.db and BN.Switch.May("tomes") and BN.db.builds or {}) do
     if build.shared and #list < PLACES then
       list[#list + 1] = build
     end
@@ -173,7 +181,12 @@ Channel.On("off", function(rest, sender)
   end
 end)
 
-Channel.OnLeft(function(name)
+Channel.OnLeft(function(name, still)
+  -- he's there, only whispers don't get to him
+  if still then
+    return
+  end
+
   for key, offer in pairs(offers) do
     if offer.by == name then
       offers[key] = nil
@@ -211,18 +224,18 @@ end
 -- Whispers between two addons
 
 local function Whisper(name, text)
-  if #outbox < 60 then
+  if #outbox < FULL then
     outbox[#outbox + 1] = { name, text }
   end
 end
 
 Share.Whisper = Whisper
 
--- asks for a shared build: run(build) when it's here, or run(nil)
-function Share.Get(offer, run)
+-- Asks for a shared build: run(build) when it's here, or run(nil). click: somebody waits for it, so when a whisper doesn't get there the channel is asked, too.
+function Share.Get(offer, run, click)
   local key = offer.by .. ":" .. offer.number
 
-  asked[key] = { til = GetTime() + WAIT, parts = {}, run = run }
+  asked[key] = { til = GetTime() + WAIT, parts = {}, run = run, offer = click and offer or nil }
   Whisper(offer.by, format("get;%d", offer.number))
 end
 
@@ -279,6 +292,14 @@ local function Give(name, number)
   end
 
   local count = code and floor((#code - 1) / PIECE) + 1 or 0
+  local queue = number == 0 and later or outbox
+
+  -- Half of an answer is of no use to anybody, so it's all of it or a word that there are too many right now.
+  if count > 0 and count <= MOST and #queue > 0 and #queue + count > (number == 0 and LINE or FULL) then
+    wants[key] = nil
+
+    return table.insert(outbox, 1, { name, format("busy;%d", number) })
+  end
 
   if count == 0 or count > MOST then
     -- somebody only wants to know whether this addon is here (Meet.lua), and which one it is
@@ -290,12 +311,12 @@ local function Give(name, number)
   end
 
   for index = 1, count do
-    Whisper(name, format("part;%d;%d;%d;%s", number, index, count, sub(code, (index - 1) * PIECE + 1, index * PIECE)))
+    queue[#queue + 1] = { name, format("part;%d;%d;%d;%s", number, index, count, sub(code, (index - 1) * PIECE + 1, index * PIECE)) }
   end
 end
 
 -- Asks a player for everything that he has: run(code), or run(nil, why). why is "none" when he has this addon but doesn't tell, and nil when nobody has
--- answered.
+-- answered. "busy" is when too many others ask him.
 function Share.GetSetup(name, run)
   asked[name .. ":0"] = { til = GetTime() + WAIT + MOST, parts = {}, raw = run }
   Whisper(name, "get;0")
@@ -308,11 +329,25 @@ function Share.Coming(name)
   return wait ~= nil and next(wait.parts) ~= nil
 end
 
+-- Somebody has clicked on a build, and its player is there, but the whisper hasn't brought anything. Then the channel does it. Returns whether that can be tried.
+local function Around(key, wait, why)
+  local state = Channel.State()
+
+  if not wait.offer or wait.around or why == "none" or Channel.Gone(wait.offer.by) or state ~= "in" and state ~= "asked" then
+    return false
+  end
+
+  wait.around, wait.parts, wait.til = true, {}, GetTime() + AROUND
+  Channel.Say(format("bld;%s;%d;?", Channel.Sober(wait.offer.by), wait.offer.number))
+
+  return true
+end
+
 -- there won't be an answer
 local function Fail(key, why)
   local wait = asked[key]
 
-  if wait then
+  if wait and not (wait.around and why) and not Around(key, wait, why) then
     asked[key] = nil
     BN.Safe(wait.run or wait.raw, nil, why)
     BN.Changed()
@@ -329,6 +364,18 @@ Channel.OnLeft(function(name)
   end
 end)
 
+-- a build that has come in: kept until its player changes it. nil when it can't be read.
+local function Keep(key, by, code)
+  local build = BN.ReadBuild(code)
+
+  if build then
+    build.by = by
+    known[key] = { at = (offers[key] or {}).at, build = BN.Mend(BN.Copy(build)) }
+  end
+
+  return build
+end
+
 BN.On("CHAT_MSG_ADDON", function(prefix, text, way, sender)
   if prefix ~= PREFIX or way ~= "WHISPER" or type(text) ~= "string" or sender == BN.name then
     return
@@ -341,10 +388,10 @@ BN.On("CHAT_MSG_ADDON", function(prefix, text, way, sender)
     return
   end
 
-  local none = match(text, "^none;(%d+)$")
+  local none, no = match(text, "^(%l+);(%d+)$")
 
-  if none then
-    Fail(sender .. ":" .. none, "none")
+  if none == "none" or none == "busy" then
+    Fail(sender .. ":" .. no, none)
     return
   end
 
@@ -359,7 +406,8 @@ BN.On("CHAT_MSG_ADDON", function(prefix, text, way, sender)
     return
   end
 
-  wait.parts[index] = piece
+  -- one comes every second, and a long build has twenty of them
+  wait.parts[index], wait.til = piece, max(wait.til, GetTime() + WAIT)
 
   for part = 1, count do
     if not wait.parts[part] then
@@ -375,14 +423,92 @@ BN.On("CHAT_MSG_ADDON", function(prefix, text, way, sender)
     return
   end
 
-  local build = BN.ReadBuild(table.concat(wait.parts))
+  BN.Safe(wait.run, Keep(key, sender, table.concat(wait.parts)))
+  BN.Changed()
+end)
 
-  if build then
-    build.by = sender
-    known[key] = { at = (offers[key] or {}).at, build = BN.Mend(BN.Copy(build)) }
+-- The same through the channel, for those whom a whisper doesn't get to, see Far.lua
+
+Channel.On("bld", function(rest)
+  local name, number = match(rest, "^([^;]+);(%d+);")
+
+  if not name or lower(Channel.Unsober(name)) ~= lower(BN.name) then
+    return
   end
 
-  BN.Safe(wait.run, build)
+  number = tonumber(number)
+
+  for _, build in ipairs(Mine()) do
+    if build.id == number and GetTime() - (said[number] or -QUIET) >= QUIET then
+      local text, count
+
+      -- without the macros when it's too long with them
+      for turn = 1, 2 do
+        local copy = BN.Copy(build)
+
+        copy.macros = turn == 1 and copy.macros or nil
+        text = BN.Beyond.Wrap(BN.BuildCode(copy))
+        count = floor((#text - 1) / BN.Beyond.PIECE) + 1
+
+        if count <= LINES then
+          break
+        end
+      end
+
+      if count <= LINES then
+        said[number] = GetTime()
+
+        for index = 1, count do
+          Channel.Say(format("bldbit;%d;%d;%d;%s;?", number, index, count, sub(text, (index - 1) * BN.Beyond.PIECE + 1, index * BN.Beyond.PIECE)))
+        end
+      end
+    end
+  end
+end)
+
+Channel.On("bldbit", function(rest, sender)
+  local number, index, count, piece = match(rest, "^(%d+);(%d+);(%d+);(.*);%?$")
+  local key = number and sender .. ":" .. number
+
+  index, count = tonumber(index), tonumber(count)
+
+  -- only builds that he shares
+  if not key or not offers[key] and not asked[key] or count > LINES or index < 1 or index > count then
+    return
+  end
+
+  local one, now = pieces[key], GetTime()
+
+  if not one or one.count ~= count or now > one.til then
+    one = { count = count, parts = {} }
+    pieces[key] = one
+  end
+
+  one.parts[index], one.til = piece, now + NEXT
+
+  if asked[key] then
+    asked[key].til = max(asked[key].til, one.til)
+  end
+
+  for part = 1, count do
+    if not one.parts[part] then
+      return
+    end
+  end
+
+  pieces[key] = nil
+
+  local build, wait = Keep(key, sender, BN.Beyond.Unwrap(table.concat(one.parts, "", 1, count))), asked[key]
+
+  if build then
+    BN.Know.Forget()
+  end
+
+  if build and wait then
+    asked[key] = nil
+    BN.Safe(wait.run, build)
+  end
+
   BN.Changed()
 end)
 
@@ -473,8 +599,8 @@ BN.Start(function()
   BN.Every(0.5, function()
     local now = GetTime()
 
-    if outbox[1] and now - saidAt >= GAP then
-      local one = table.remove(outbox, 1)
+    if (outbox[1] or later[1]) and now - saidAt >= GAP then
+      local one = table.remove(outbox[1] and outbox or later, 1)
 
       saidAt, wrote[lower(one[1])] = now, now
       SendAddonMessage(PREFIX, one[2], "WHISPER", one[1])
@@ -485,6 +611,10 @@ BN.Start(function()
         Fail(key)
         break
       end
+    end
+
+    for key, one in pairs(pieces) do
+      pieces[key] = now <= one.til and one or nil
     end
   end)
 end)

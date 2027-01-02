@@ -1,11 +1,13 @@
--- Glyphs: three major and three minor ones. A build can say which, and this knows whether you have them in, in your bags, or not at all. A glyph and
--- the item that brings it have the same name, so no list of them is needed. They only ever come from players who have them in: nothing is made up here.
+-- Glyphs: three major and three minor ones. A build can say which, and this knows whether you have them in, in your bags, in the bank, or not at all. What there is for a class stands in Data/Glyphs.lua.
+-- What a build says comes from players who have them in, or from a click of yours: nothing is made up here.
 
 local _, BN = ...
 
-local floor = math.floor
+local floor, max = math.floor, math.max
 
 local SOCKETS, MAJOR = 6, 1
+local THEIRS = 9500000                  -- Ebonhold has changed some of them. Those have the old number with this on top.
+local WHEEL = "Trade_Engineering"       -- the picture that the game has for every glyph
 
 local Glyphs = {}
 
@@ -13,6 +15,39 @@ BN.Glyphs = Glyphs
 
 local function Group()
   return GetActiveTalentGroup and GetActiveTalentGroup(false, false) or 1
+end
+
+local every = {}                        -- class -> { list, by = { [spell] = the same ones } }
+
+-- All glyphs of a class: { { spell, item, kind = 1 major, 2 minor, level, icon }, ... }, and the same ones by their spell
+function Glyphs.All(class)
+  if not every[class] then
+    local list, by = {}, {}
+
+    for spell, item, kind, level, icon in string.gmatch(BN.GLYPHS[class] or "", "(%d+),(%d+),(%d),(%d+),([^;]*)") do
+      local one = { spell = tonumber(spell), item = tonumber(item), kind = tonumber(kind), level = tonumber(level), icon = "Interface\\Icons\\" .. icon }
+
+      list[#list + 1], by[one.spell] = one, one
+    end
+
+    every[class] = { list = list, by = by }
+  end
+
+  return every[class].list, every[class].by
+end
+
+-- what's known of a glyph, or nil
+function Glyphs.Info(spell, class)
+  local _, by = Glyphs.All(class)
+
+  return by[spell] or by[spell - THEIRS]
+end
+
+-- the picture of what it's about
+function Glyphs.Icon(spell, class)
+  local info, icon = Glyphs.Info(spell, class), select(3, GetSpellInfo(spell))
+
+  return info and info.icon or icon and not string.find(icon, WHEEL, 1, true) and icon or "Interface\\Icons\\INV_Inscription_Tradeskill01"
 end
 
 -- the spells in your sockets, the three major ones first: { 54824, 0, ... }, 0 for an empty place. nil without any.
@@ -42,7 +77,7 @@ function Glyphs.Mine()
     end
   end
 
-  return list
+  return Glyphs.Own(list)
 end
 
 -- Up to 1.3.1 a build without glyphs got the usual ones of the plain game, for each class and tree. Nobody on Ebonhold had told those. So whoever still has them in a build of his, or gets such a build
@@ -80,8 +115,70 @@ function Glyphs.Filled(list)
   return list ~= nil and FILLED[table.concat(list, ".")] == true
 end
 
+-- Somebody can really want six that an older version had filled in, and they'd be gone again. In another order they stay, for everybody who gets this build, too.
+function Glyphs.Own(list)
+  if Glyphs.Filled(list) then
+    list[1], list[2] = list[2], list[1]
+  end
+
+  return list
+end
+
 function Glyphs.Name(spell)
   return GetSpellInfo(spell) or "Glyph " .. spell
+end
+
+-- without the words that all of them begin with, as far as the language has them in front
+function Glyphs.Short(spell)
+  local name = Glyphs.Name(spell)
+
+  return (string.gsub(string.match(name, "^Glyph of (.+)$") or name, "^the (%u)", "%1"))
+end
+
+-- the same glyph? Ebonhold's own one has another number, but the same name.
+function Glyphs.Same(one, other)
+  return one == other or one > 0 and other > 0 and Glyphs.Name(one) == Glyphs.Name(other)
+end
+
+-- where it is in a list, or nil
+function Glyphs.Place(list, spell)
+  for place = 1, list and spell > 0 and SOCKETS or 0 do
+    if Glyphs.Same(list[place] or 0, spell) then
+      return place
+    end
+  end
+
+  return nil
+end
+
+-- Puts a glyph at a place of a build, 0 leaves that one open. One that's at another place already changes places with what was here.
+function Glyphs.Pick(build, place, spell)
+  local list = {}
+
+  for index = 1, SOCKETS do
+    list[index] = build.glyphs and build.glyphs[index] or 0
+  end
+
+  local before = Glyphs.Place(list, spell)
+
+  if before then
+    list[before] = list[place]
+  end
+
+  list[place] = spell
+  Glyphs.Take(build, list)
+end
+
+-- these six are the ones of a build of yours from now on
+function Glyphs.Take(build, list)
+  list = Glyphs.Mend(list)
+  build.glyphs = list and Glyphs.Own(list)
+
+  if type(build.from) == "table" then
+    build.from.glyphs = nil
+  end
+
+  BN.Touch(build)
 end
 
 -- What others of the same class and role really have in, for a build that doesn't say any glyphs: { glyphs = six spells, the most used first, 0 where there's none, counts = how many of them have each one,
@@ -92,24 +189,34 @@ function Glyphs.Others(build)
   return theirs
 end
 
--- "in" when it's in one of your sockets, "bag" when you have it with you, or nil
+-- how many you have of it, and whether that's with the bank
+local function Having(spell, bank)
+  local info = Glyphs.Info(spell, BN.class)
+
+  return max(GetItemCount(Glyphs.Name(spell), bank) or 0, info and GetItemCount(info.item, bank) or 0)
+end
+
+-- "in" when it's in one of your sockets, "bag" when you have it with you, "bank" when it lies there, or nil
 function Glyphs.State(spell)
   for socket = 1, GetGlyphSocketInfo and SOCKETS or 0 do
-    if select(3, GetGlyphSocketInfo(socket, Group())) == spell then
+    if Glyphs.Same(select(3, GetGlyphSocketInfo(socket, Group())) or 0, spell) then
       return "in"
     end
   end
 
-  return (GetItemCount(Glyphs.Name(spell)) or 0) > 0 and "bag" or nil
+  return Having(spell) > 0 and "bag" or Having(spell, true) > 0 and "bank" or nil
+end
+
+-- the name of the item, for the auction house
+function Glyphs.Item(spell)
+  local info = Glyphs.Info(spell, BN.class)
+
+  return info and GetItemInfo(info.item) or Glyphs.Name(spell)
 end
 
 -- the socket for the glyph at this place of a list: an empty one of its kind, or else one with a glyph that isn't on the list
 function Glyphs.Socket(place, list)
-  local wanted, best = {}, nil
-
-  for _, spell in ipairs(list) do
-    wanted[spell] = true
-  end
+  local best
 
   for socket = 1, GetGlyphSocketInfo and SOCKETS or 0 do
     local on, kind, spell = GetGlyphSocketInfo(socket, Group())
@@ -117,7 +224,7 @@ function Glyphs.Socket(place, list)
     if on and (kind == MAJOR) == (place <= 3) then
       if not spell then
         return socket
-      elseif not wanted[spell] then
+      elseif not Glyphs.Place(list, spell) then
         best = best or socket
       end
     end
@@ -126,11 +233,21 @@ function Glyphs.Socket(place, list)
   return best
 end
 
--- What a click on a glyph in the bags does. Using an item takes a click of yours, so this belongs to a button of the game's own kind.
+-- What a click on a glyph in the bags does. Using an item takes a click of yours, so this belongs to a button of the game's own kind. Its second line clicks on the game's own socket, and that one is only
+-- there once the game has loaded its glyph window.
 function Glyphs.Macro(place, list)
-  local socket = Glyphs.Socket(place, list)
+  local socket, spell = Glyphs.Socket(place, list), list[place]
+  local info = Glyphs.Info(spell, BN.class)
 
-  return socket and "/use " .. Glyphs.Name(list[place]) .. "\n/click GlyphFrameGlyph" .. socket or nil
+  if socket and not _G["GlyphFrameGlyph" .. socket] and not InCombatLockdown() then
+    for _, load in ipairs({ "TalentFrame_LoadUI", "GlyphFrame_LoadUI" }) do
+      if _G[load] then
+        BN.Call(_G[load])
+      end
+    end
+  end
+
+  return socket and "/use " .. (info and (GetItemCount(info.item) or 0) > 0 and "item:" .. info.item or Glyphs.Name(spell)) .. "\n/click GlyphFrameGlyph" .. socket or nil
 end
 
 for _, event in ipairs({ "GLYPH_ADDED", "GLYPH_REMOVED", "GLYPH_UPDATED" }) do

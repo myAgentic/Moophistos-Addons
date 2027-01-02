@@ -24,14 +24,14 @@ TP.MooMoney = Money
 -- The books from Ebonhold's shop, and what each of them is good for in here: { its name there, words, picture, with it, without it }
 Money.BOOKS = {
   { "auction", "Auction house", "INV_Misc_Coin_02", "What has your yes goes up for sale from wherever you are.", "What has your yes waits until you're at an auctioneer." },
-  { "bank", "Bank", "INV_Misc_Bag_10_Blue", "What you want to keep goes into Moo's Piggy Bank or your bank from wherever you are.", "What you want to keep waits until you're at a bank." },
+  { "bank", "Bank", "INV_Misc_Bag_10_Blue", "What you want to keep goes into the Piggy Bank or your bank from wherever you are.", "What you want to keep waits until you're at a bank." },
   { "guildBank", "Guild bank", "INV_Misc_Bag_14", "You can also keep things in the bank of your guild.", "Only for those who keep things in the bank of their guild." },
   { "mail", "Mailbox", "INV_Letter_15", "The gold of your sales comes in from wherever you are.", "The gold of your sales waits at a mailbox." },
   { "vendor", "Vendor", "INV_Misc_Bag_07_Green", "What a vendor pays more for is sold from wherever you are.", "What a vendor should get waits for the next one that you talk to." },
 }
 
 -- where things to keep can go
-Money.STORES = { { "warband", "Moo's Piggy Bank" }, { "bank", "My bank" }, { "guild", "Guild bank" } }
+Money.STORES = { { "warband", "Piggy Bank" }, { "bank", "My bank" }, { "guild", "Guild bank" } }
 
 local on = false                        -- it only does something while its bar is on the screen
 local session                           -- since you've begun: { at, pocket, mail, up, auctions, stored }

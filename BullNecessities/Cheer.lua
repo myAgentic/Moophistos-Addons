@@ -38,14 +38,13 @@ BN.Start(function()
       BN.Cheer()
     end
   end)
-  -- a contract of the Spirit Healer, something from the call board, a gift, or the thing that you farm for
+  -- a contract of the Spirit Healer, something from the call board, or the thing that you farm for
   BN.Every(1, function()
     local bonus = Grown("bonus", BN.Healer.Ready() and BN.Healer.Bonus() or nil)
     local paid = Grown("paid", BN.earned.count)
-    local gifts = Grown("gifts", BN.Frost.Found())
     local farmed = Grown("farmed", BN.Farm.Full() and 1 or 0)
 
-    if bonus or paid or gifts or farmed then
+    if bonus or paid or farmed then
       BN.Cheer()
     end
   end)

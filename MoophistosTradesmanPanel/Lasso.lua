@@ -68,9 +68,8 @@ local function Similar(item, kind)
 end
 
 -- the words that explain a lasso, wherever there is one
-TP.LASSO = "A lasso lies in wait for you. You say what you'd pay at the most, and as long as this panel is open at the auction house, it looks "
-  .. "again and again. When something costs your Max price or less, it rings and holds it ready: one click, and it's yours. That click has to "
-  .. "come from you, the game doesn't let an addon buy alone.\n\nThe gray numbers are my suggestions. Click one and type your own.\n\n"
+TP.LASSO = "Waits until somebody sells it for your price, then you buy it with one click.\n\nAs long as this panel is open at the auction house, it looks again and again. When something costs your Max price or less, "
+  .. "it rings and holds it ready. The click has to come from you, the game doesn't let an addon buy alone.\n\nThe gray numbers are my suggestions. Click one and type your own.\n\n"
 
 -- A good price to wait for: a fifth below what the tome usually costs. Even if you'd sell it again, the auction house's fee wouldn't make you
 -- lose gold. When it's worth far more to those who want it for a build, somebody gives it away now and then, but not when you need it, so then

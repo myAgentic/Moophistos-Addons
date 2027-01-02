@@ -4,10 +4,11 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Siege = BN.UI, BN.Siege
+local UI, Siege, Skin = BN.UI, BN.Siege, MooSkin
 local max, min = math.max, math.min
 
 local WIDE, HIGH = 622, 274
+local CARD = 194                         -- how high the box with the time is
 local LEFT = 268                        -- how wide the box with the time is
 local ROW = 27
 local SPAN = 9000                       -- two and a half hours: how long the bar is that runs to the next battle
@@ -15,13 +16,11 @@ local SPAN = 9000                       -- two and a half hours: how long the ba
 local part = {}
 
 local function Build(frame)
-  local box = UI.Box(frame, 0, 0, LEFT, 186, 0.85, 0.7)
+  local box = UI.Box(frame, 0, 0, LEFT, CARD)
 
   part.box = box
-  box.under = UI.Line(box, "GameFontHighlightSmall", 14, -12, LEFT - 28)
-  box.under:SetTextColor(0.62, 0.57, 0.64)
-  box.clock = UI.Line(box, "GameFontNormalLarge", 14, -28, LEFT - 28)
-  box.clock:SetTextColor(1, 0.83, 0.45)
+  box.under = Skin.Ink(UI.Line(box, "GameFontHighlightSmall", 16, -14, LEFT - 32), "soft")
+  box.clock = Skin.Ink(UI.Line(box, "GameFontNormalLarge", 16, -30, LEFT - 32), "ink")
 
   local file, _, flags = box.clock:GetFont()
 
@@ -34,41 +33,49 @@ local function Build(frame)
     box.clock:SetFontObject(MooSize.Font("GameFontNormalLarge"))
   end
 
-  box.bar = UI.Bar(box, 14, -73, LEFT - 28, 12, 0.93, 0.62, 0.24)
-  box.words = UI.Label(box, "GameFontHighlightSmall", 14, -94, LEFT - 28)
-  part.go = UI.Button(box, "Lead me to the sign-up", 14, -146, LEFT - 28, function() Siege.Go() end, "main", 28)
-  UI.Tip(part.go, "Lead me to the sign-up", function()
+  box.bar = UI.Thin(box, 16, -72, LEFT - 32)
+  box.words = UI.Label(box, "GameFontHighlightSmall", 16, -88, LEFT - 32)
+  box.near = Skin.Ink(UI.Line(box, "GameFontHighlightSmall", 16, -CARD + 62, LEFT - 32), "soft")
+  part.go = UI.Button(box, "", 16, -CARD + 42, LEFT - 32, function()
+    if Siege.Leads() then
+      BN.SetMode(nil)
+    else
+      Siege.Go()
+    end
+  end, "main", 28)
+  UI.Tip(part.go, function() return Siege.Leads() and "Stop" or "Lead me there" end, function()
     local one = Siege.Nearest()
 
     return BN.Speak("To %s in %s. The Dalaran waystone brings you close.", one[1], one[6])
   end)
 
-  part.why = UI.Label(frame, "GameFontHighlightSmall", 2, -197, LEFT - 4)
-  part.why:SetTextColor(0.8, 0.76, 0.84)
+  part.why = UI.Label(frame, "GameFontHighlightSmall", 2, -CARD - 12, LEFT - 4)
+  Skin.Ink(part.why, "soft")
   part.why:SetText("Dying in there costs nothing. When you win it and the Reaper falls at its end, your contract bonus stays with you for two hours, even when you die.")
 
   local x = LEFT + 12
 
-  UI.Line(frame, "GameFontNormal", x + 2, -4, WIDE - x):SetText("Who signs you up")
+  UI.Line(frame, "GameFontNormal", x + 8, -2, WIDE - x - 8):SetText("Who signs you up")
   part.list = UI.List(frame, x, -22, WIDE - x, 6, ROW, function(row)
     row.city = UI.Line(row, "GameFontHighlight", 8, -7, 110)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 124, -8, 130)
-    row.name:SetTextColor(0.72, 0.67, 0.74)
-    row.go = UI.Button(row, "Lead me", WIDE - x - 76, -3, 68, function() Siege.Go(row.item) end, "quiet", 21)
-  end, function(row, one)
-    row.city:SetText(one[6])
-    BN.Verbatim(row.name, one[1])
-  end)
+    row.name = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", 124, -8, 130), "soft")
+    row.near = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", WIDE - x - 84, -8, 76, "RIGHT"), "soft")
+    row.near:SetText("nearest")
+  end, function(row, item)
+    row.city:SetText(item.one[6])
+    BN.Verbatim(row.name, item.one[1])
+    UI.Show(row.near, item.first)
+  end, function(item) Siege.Go(item.one) end)
   part.list.still = true
 
-  part.call = UI.Tick(frame, "Ask me 15 minutes before a battle", x, -192, WIDE - x, function(on) BN.opt.siegecall = on end)
+  part.call = UI.Tick(frame, "Ask me 15 minutes before a battle", x + 8, -191, WIDE - x - 8, function(on) BN.opt.siegecall = on end)
   UI.Tip(part.call, "Ask me 15 minutes before a battle", "A small question, once before each battle. Not in dungeons, not in a fight, and only from level 75 on.")
-  part.map = UI.Tick(frame, "Show them on the world map", x, -214, WIDE - x, function(on)
+  part.map = UI.Tick(frame, "Show these mages on the world map", x + 8, -213, WIDE - x - 8, function(on)
     BN.opt.siegemap = on
     Siege.Pins()
   end)
-  UI.Tip(part.map, "Show them on the world map", "On the maps of Dalaran and the large cities. A click on the sign sends Moophisto there.")
-  part.purse = UI.Tick(frame, "The time on the bar with my ashes", x, -236, WIDE - x, function(on)
+  UI.Tip(part.map, "Show these mages on the world map", "On the maps of Dalaran and the large cities. A click on the sign sends Moophisto there.")
+  part.purse = UI.Tick(frame, "The time on the bar with my ashes", x + 8, -235, WIDE - x - 8, function(on)
     BN.opt.pursesiege = on
     BN.opt.purse = on or BN.opt.purse
     BN.Changed()
@@ -81,16 +88,32 @@ local function Refresh()
   local low = UnitLevel("player") < Siege.LEVEL
 
   box.under:SetText(state.on and "The battle is on, for" or state.wait and "Next battle in" or "Next battle")
-  BN.Verbatim(box.clock, state.on and BN.Clock(state.since) or state.wait and BN.Clock(state.wait) or "?")
+  if state.on or state.wait then
+    BN.Verbatim(box.clock, BN.Clock(state.on and state.since or state.wait))
+  else
+    box.clock:SetText("Not known yet")
+  end
+
   UI.Show(box.bar, state.on or state.wait)
-  box.bar:Set(state.on and min(1, state.since / Siege.LONG) or state.wait and max(0, 1 - state.wait / SPAN) or 0, "")
+  box.bar:Set(state.on and min(1, state.since / Siege.LONG) or state.wait and max(0, 1 - state.wait / SPAN) or 0)
   box.words:SetText(low and BN.Speak("Nobody is let in below level %d.", Siege.LEVEL) or Siege.Words())
+
+  -- without a time there's no bar, and the words move up
+  box.words:SetPoint("TOPLEFT", 16, (state.on or state.wait) and -88 or -70)
 
   local good = not low and (state.open or state.queue)
 
-  box.words:SetTextColor(good and 0.56 or 0.88, good and 0.88 or 0.86, good and 0.63 or 0.92)
-  part.go:Look(good and not state.queue and "main" or "plain")
-  part.list:Set(Siege.People(), "")
+  Skin.Ink(box.words, good and "good" or "ink")
+  box.near:SetText(BN.Speak("Nearest: %s", Siege.Nearest()[6]))
+  UI.Go(part.go, Siege.Leads(), good and not state.queue)
+
+  local list = {}
+
+  for index, one in ipairs(Siege.Near()) do
+    list[index] = { one = one, first = index == 1, tipTitle = one[1], tip = "Click: Moophisto leads you to this one." }
+  end
+
+  part.list:Set(list, "")
   part.call:Set(BN.opt.siegecall)
   part.map:Set(BN.opt.siegemap)
   part.purse:Set(BN.opt.pursesiege and BN.opt.purse)

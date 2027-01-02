@@ -11,7 +11,7 @@ local SIDE, GAP, MID = 140, 8, 226
 local AT = SIDE + GAP + MID + GAP       -- where the right side begins
 local RIGHT = TP.WIDE - AT
 local ROWS, HIGH = 12, 22
-local PLACES, TALL = 5, 27
+local PLACES, TALL = 5, 30
 
 local view = { kinds = {}, rows = {} }
 local kind = "torment"                  -- the group that shows, or "track" or "queue"
@@ -59,14 +59,14 @@ local function Things()
   return list
 end
 
--- as many names as fit into one line
-local function Short(names)
+-- as many names as fit into one line of so many letters
+function TP.ShortNames(names, letters)
   local line = ""
 
   for name in string.gmatch(names, "[^,]+") do
     name = strtrim(name)
 
-    if line ~= "" and #line + #name > 42 then
+    if line ~= "" and #line + #name > letters then
       return line
     end
 
@@ -91,19 +91,11 @@ function TP.BuildReagents(page)
   view.side = side
 
   for index = 1, 11 do
-    local button = UI.Flat(side, 4, -4 - (index - 1) * 21, SIDE - 8, function(self)
+    view.kinds[index] = TP.SideRow(side, -4 - (index - 1) * 21, 20, function(self)
       kind, place = self.key, nil
       view.search:SetText("")
       view.search:ClearFocus()
     end)
-
-    button:SetHeight(20)
-    button.icon = UI.Icon(button, 3, -3, 14)
-    button.label:ClearAllPoints()
-    button.label:SetPoint("TOPLEFT", 21, -5)
-    button.label:SetWidth(SIDE - 34)
-    button.label:SetJustifyH("LEFT")
-    view.kinds[index] = button
   end
 
   view.search = UI.Input(side, 12, -262, SIDE - 22, 40, "Search a reagent", function(words) text = strtrim(words) end)
@@ -111,16 +103,17 @@ function TP.BuildReagents(page)
   local box = UI.Box(frame, SIDE + GAP, -26, MID, 290)
 
   view.box = box
-  UI.Label(box, "GameFontNormalSmall", 26, -7, 120):SetText("Reagent")
-  UI.Label(box, "GameFontNormalSmall", 130, -7, 74, "RIGHT"):SetText("You have")
+  UI.Head(box, 26, -7, 120):SetText("Reagent")
+  UI.Head(box, 131, -7, 74, "RIGHT"):SetText("You have")
   view.list = UI.List(box, 1, -23, MID - 2, ROWS, HIGH, { { 24, 124 }, { 146, 58, "RIGHT" } }, function(row, one)
     local bags, banks = TP.Have(one.id)
     local tracked = TP.Tracked(one.id)
     local need = one.need or tracked and tracked.goal
 
     row.icon:SetTexture(TP.Icon(one.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
-    row.text[1]:SetText((tracked and "|cffffd200" or "") .. one.name)
-    row.text[2]:SetText(need and format("%s%d|r/%d", bags + banks >= need and UI.GREEN or "", bags + banks, need) or bags + banks > 0 and tostring(bags + banks) or UI.GREY .. "-|r")
+    row.text[1]:SetText(one.name)
+    MooSkin.Ink(row.text[1], tracked and "goldink" or "ink")
+    row.text[2]:SetText(need and format("%s%d|r/%d", "", bags + banks, need) or bags + banks > 0 and tostring(bags + banks) or UI.GREY .. "-|r")
   end, function(one, which)
     if chosen ~= one.id then
       chosen, place = one.id, nil
@@ -130,7 +123,7 @@ function TP.BuildReagents(page)
       TP.TrackThis()
     end
   end)
-  view.none = UI.Label(box, "GameFontHighlightSmall", 20, -96, MID - 40, "CENTER")
+  view.none = MooSkin.Ink(UI.Label(box, "GameFontHighlightSmall", 20, -100, MID - 40, "CENTER"), "soft")
 
   local right = UI.Box(frame, AT, -26, RIGHT, 290)
 
@@ -146,27 +139,27 @@ function TP.BuildReagents(page)
   view.count = UI.Label(right, "GameFontHighlightSmall", 46, -25, RIGHT - 106)
   view.count:SetHeight(12)
   view.words = UI.Label(right, "GameFontHighlightSmall", 9, -46, RIGHT - 18)
-  view.words:SetHeight(82)
-  view.words:SetJustifyV("TOP")
-  view.head = UI.Label(right, "GameFontNormalSmall", 9, -132, RIGHT - 18)
+  -- the places begin right below those words, however many there are
+  view.spots = CreateFrame("Frame", nil, right)
+  view.spots:SetPoint("TOPLEFT", 0, -120)
+  view.spots:SetWidth(RIGHT)
+  view.spots:SetHeight(18 + PLACES * TALL)
+  view.head = UI.Head(view.spots, 9, -2, RIGHT - 18)
 
   for index = 1, PLACES do
-    local row = CreateFrame("Button", nil, right)
+    local row = CreateFrame("Button", nil, view.spots)
 
-    row:SetPoint("TOPLEFT", 2, -146 - (index - 1) * TALL)
+    row:SetPoint("TOPLEFT", 2, -17 - (index - 1) * TALL)
     row:SetWidth(RIGHT - 4)
-    row:SetHeight(TALL - 1)
-    row.back = row:CreateTexture(nil, "BACKGROUND")
-    row.back:SetAllPoints()
-
-    local lit = row:CreateTexture(nil, "HIGHLIGHT")
-
-    lit:SetTexture(1, 0.75, 0.35, 0.16)
-    lit:SetAllPoints()
-    row.zone = UI.Label(row, "GameFontHighlightSmall", 7, -2, RIGHT - 90)
+    row:SetHeight(TALL)
+    row.back = UI.Picked(row, "BACKGROUND", TALL)
+    row.hair = UI.Under(row)
+    UI.Row(row, "HIGHLIGHT", TALL, "veil")
+    row.zone = UI.Label(row, "GameFontHighlightSmall", 7, -3, RIGHT - 164)
     row.zone:SetHeight(12)
-    row.chance = UI.Label(row, "GameFontHighlightSmall", RIGHT - 84, -2, 72, "RIGHT")
-    row.names = UI.Label(row, "GameFontHighlightSmall", 7, -14, RIGHT - 76)
+    row.chance = UI.Label(row, "GameFontHighlightSmall", RIGHT - 156, -3, 58, "RIGHT")
+    row.chance:SetHeight(12)
+    row.names = MooSkin.Ink(UI.Label(row, "GameFontHighlightSmall", 7, -16, RIGHT - 105), "soft")
     row.names:SetHeight(12)
 
     local function Go()
@@ -179,8 +172,8 @@ function TP.BuildReagents(page)
     end
 
     -- the whole line can be clicked, and the button says what that does
-    row.go = UI.Flat(row, RIGHT - 64, -12, 52, Go)
-    row.go:SetHeight(14)
+    row.go = UI.Quiet(UI.Push(row, "", RIGHT - 92, -5, 84, Go))
+    row.go:SetHeight(20)
     row:SetScript("OnClick", function()
       Go()
       TP.Changed()
@@ -224,7 +217,7 @@ function TP.RefreshReagents(bar, main)
       end
     end)
     view.goal.hint:SetText("any")
-    view.many = UI.Label(bar, "GameFontHighlightSmall", TP.WIDE - 268, -19, 56, "RIGHT")
+    view.many = UI.Label(bar, "GameFontHighlightSmall", TP.WIDE - 276, -19, 58, "RIGHT")
     view.many:SetText("How many")
     UI.Tip(view.goal, "How many do you want?", "In all, with what you have already. It tells you when that's enough. Leave it empty for as many as you like.")
   end
@@ -239,7 +232,7 @@ function TP.RefreshReagents(bar, main)
 
       button.key = one.key
       button.icon:SetTexture("Interface\\Icons\\" .. one.icon)
-      button:Paint(format("%s %s%s|r", one.title, UI.GREY, many > 0 and many or ""), text == "" and kind == one.key and "chosen")
+      button:Paint(one.title, many > 0 and many or nil, text == "" and kind == one.key)
     end
   end
 
@@ -288,8 +281,10 @@ function TP.RefreshReagents(bar, main)
   view.name:SetText(TP.Colored(name, quality))
   view.count:SetText(format("%s%s%s", bags == 0 and banks == 0 and "You have none" or format("You have %d", bags + banks), banks > 0 and format(", %d in your banks", banks) or "", price and format(
     "  %s%s %s each|r", UI.GREY, vendor and "vendors:" or "auctions:", TP.Coins(price)) or ""))
-  view.words:SetText(words and format("%s\n%s%s|r%s", words.words, UI.GREY, words.use, words.note and "\n" .. words.note or "") or vendor and "Vendors sell it." or places[1] and
+  view.words:SetText(words and format("%s\n%s%s%s|r", words.words, UI.GREY, words.use, words.note and "\n" .. words.note or "") or vendor and "Vendors sell it." or places[1] and
     "The first place below brings the most at your level." or "I don't know yet where this one comes from.")
+  view.spots:ClearAllPoints()
+  view.spots:SetPoint("TOPLEFT", 0, -min(270 - min(PLACES, #places) * TALL, 46 + math.ceil(view.words:GetHeight()) + 12))
   view.head:SetText(places[1] and (from and "Made from" or words and places[1].stops and "The best rounds" or places[1].drop and "Who drops it" or "The best places") or "")
 
   for index, row in ipairs(view.rows) do
@@ -301,12 +296,13 @@ function TP.RefreshReagents(bar, main)
       local color = one.hard and UI.GREY or ""
 
       row.place = one
-      row.back:SetTexture(1, 1, 1, one == place and 0.1 or index % 2 == 0 and 0.035 or 0)
+      UI.Show(row.back, one == place)
+      UI.Show(row.hair, places[index + 1] and index < PLACES)
       row.zone:SetText(color .. one.zone .. (one.low and format(" %s%s|r", UI.GREY, one.low == one.high and one.low or one.low .. "-" .. one.high) or ""))
       row.chance:SetText(color .. (one.stops and "" or Percent(one.chance or 0)))
-      row.go:Paint(one.made and "Look" or TP.CanLead(chosen) and "Lead me" or "Map")
+      row.go:SetText(one.made and "Look" or TP.CanLead(chosen) and "Lead me there" or "Map")
       UI.Show(row.go, one.made or one.file or TP.CanLead(chosen))
-      row.names:SetText(UI.GREY .. (one.stops and format("%d stops, %d places for it", #one.stops, one.many) or Short(one.names)) .. "|r")
+      row.names:SetText(one.stops and format("%d stops, %d places for it", #one.stops, one.many) or TP.ShortNames(one.names, 36))
     end
   end
 

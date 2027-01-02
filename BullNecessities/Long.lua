@@ -13,7 +13,7 @@
 -- MooLong.Tab(window, parent, options) = the tab. options: { get() = how much longer it is right now, put(extra) = so much from now on, keep() = that's final, step() = how high a line is, room() = how much
 -- longer it can get at the most, speak(text) = the text in the language that somebody has picked }
 
-local VERSION = 1
+local VERSION = 2
 
 local old = _G.MooLong
 
@@ -404,37 +404,27 @@ function Long.Tab(window, parent, options)
   tab:SetFrameLevel(parent:GetFrameLevel() + 20)
   tab:SetHitRectInsets(-5, -5, -2, -5)
 
-  local back = tab:CreateTexture(nil, "BACKGROUND")
-
-  back:SetTexture(0.085, 0.065, 0.115, 0.985)
-  back:SetAllPoints()
-
-  for _, side in pairs({ { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" } }) do
-    local line = tab:CreateTexture(nil, "BORDER")
-
-    line:SetTexture(0.82, 0.5, 0.24, 0.75)
-    line:SetPoint(side[1])
-    line:SetPoint(side[2])
-    line:SetWidth(1)
-    line:SetHeight(1)
+  if _G.MooSkin then
+    MooSkin.Dress(tab)
   end
 
-  tab.lines = {}
-
-  for index = 1, 2 do
-    local line = tab:CreateTexture(nil, "ARTWORK")
-
-    line:SetTexture(0.98, 0.72, 0.36, 0.85)
-    line:SetWidth(24)
-    line:SetHeight(1)
-    line:SetPoint("TOP", 0, -1 - index * 3)
-    tab.lines[index] = line
-  end
-
+  -- a short line to pull at, like the one below a sheet on a phone
+  local line = tab:CreateTexture(nil, "ARTWORK")
   local lit = tab:CreateTexture(nil, "HIGHLIGHT")
 
-  lit:SetTexture(1, 0.9, 0.7, 0.16)
-  lit:SetAllPoints()
+  for _, one in ipairs({ line, lit }) do
+    one:SetTexture(0.55, 0.57, 0.62, 1)
+    one:SetWidth(36)
+    one:SetHeight(3)
+    one:SetPoint("TOP", 0, -3)
+  end
+
+  if _G.MooSkin then
+    MooSkin.Fill(line, "faint")
+    MooSkin.Fill(lit, "gold")
+  end
+
+  tab.lines = { line }
   tab:RegisterForClicks("RightButtonUp")
   tab:EnableMouseWheel(true)
   tab:SetScript("OnEnter", function() Tip(tab, options) end)

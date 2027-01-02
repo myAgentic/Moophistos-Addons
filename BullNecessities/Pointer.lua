@@ -11,7 +11,9 @@ local find, format, gsub = string.find, string.format, string.gsub
 local WIDE, HIGH, SMALL, LOW = 300, 48, 230, 40
 local ROW, NOTE = 26, 14                -- what a row of buttons and a third line add to its height
 local FRESH = 0.5                       -- seconds until a button with a new word takes a click, so that a double click doesn't hit what comes after
-local CROSS = 18                        -- the red cross that stops and closes
+local PUSH = 9                          -- so much higher the small one is with a button in it
+local CROSS = 18                        -- the cross that stops and closes
+local ROUND, THICK = 8, 0.92            -- the corners of all of it, and how solid its ground is over the game
 local STEP = 0.03                       -- seconds between two turns of the hand
 local CHEER = 2.6                       -- and how long the thumb stays up
 -- Big and small: where the point is that he turns around, his size as Figure.lua wants it, where the words begin, and how far he reaches to the left of the strip,
@@ -34,7 +36,7 @@ local extra                             -- and what's on the small one next to i
 local mode
 local closed = {}                       -- what somebody has closed with the cross, until something is started or the pointer is called back
 
--- Modes: "routes", "level", "farm", "frost", "portal", "nodes", "path", "zoo" or "lead". One at a time, because there's only one hand to point with.
+-- Modes: "routes", "level", "farm", "portal", "nodes", "path", "zoo" or "lead". One at a time, because there's only one hand to point with.
 
 function BN.Mode()
   return mode
@@ -76,10 +78,6 @@ function BN.SetMode(name)
 
     if name ~= "farm" then
       BN.Farm.End()
-    end
-
-    if name ~= "frost" then
-      BN.Frost.End()
     end
 
     if name ~= "portal" then
@@ -169,8 +167,6 @@ local function Way()
     return BN.Level.Show()
   elseif mode == "farm" then
     return BN.Farm.Show()
-  elseif mode == "frost" then
-    return BN.Frost.Show()
   elseif mode == "portal" then
     return BN.Portals.Show()
   elseif mode == "nodes" then
@@ -249,19 +245,14 @@ function BN.AimHow()
   return view and view.target and GetTime() - aim.at < 1 and aim.how or nil
 end
 
--- the frame around the words is faint, and clear when a click there would open something
-local FAINT, CLEAR = 0.16, 0.6
-
+-- what lies behind the words shows when a click there would open something
 local function Frame()
   local words = strip.words
   local lit = not BN.opt.lock and not UnitAffectingCombat("player") and MouseIsOver(words) and true or false
 
   if words.lit ~= lit then
     words.lit = lit
-
-    for _, line in ipairs(words.lines) do
-      line:SetAlpha(lit and CLEAR or FAINT)
-    end
+    UI.Show(words.ground, lit)
   end
 end
 
@@ -331,7 +322,7 @@ local function Press(button, action)
   UI.Show(button, action)
 end
 
--- The red cross in the corner. list(): what it stops, see Switch.lua. after(): what it does then.
+-- The cross in the corner, a quiet one that gets red under the mouse. list(): what it stops, see Switch.lua. after(): what it does then.
 local function Cross(parent, list, after)
   local button = UI.Button(parent, "", 0, 0, CROSS, function(self)
     if GetTime() - (self.since or 0) >= FRESH then
@@ -342,10 +333,12 @@ local function Cross(parent, list, after)
         after()
       end
     end
-  end, "danger", CROSS)
+  end, "quiet", CROSS)
 
-  UI.Corner(button, -2, -2)
-  UI.Art(button, "Cross", 3, -3, CROSS - 6, CROSS - 6, "OVERLAY"):SetVertexColor(1, 0.94, 0.88)
+  local cross = MooSkin.Fill(UI.Art(button, "Cross", 4, -4, CROSS - 8, CROSS - 8, "OVERLAY"), "soft")
+
+  UI.Corner(button, -3, -3)
+  button.back:Hide()
   UI.Tip(button, function() return not list()[1] and "Close" or after and "Stop and close" or "Stop" end, function()
     local words = BN.Halt.Words(list())
 
@@ -355,6 +348,9 @@ local function Cross(parent, list, after)
 
     return BN.Speak("Stops: %s.", words) .. "\n\n" .. BN.Tongue("The module itself stays on. /bull stop ends everything at once, whatever it's from.")
   end)
+  button:HookScript("OnEnter", function() MooSkin.Fill(cross, "bad") end)
+  button:HookScript("OnLeave", function() MooSkin.Fill(cross, "soft") end)
+  button:HookScript("OnHide", function() MooSkin.Fill(cross, "soft") end)
 
   return button
 end
@@ -484,8 +480,8 @@ local function Buttons(small, x, high, one, two)
   strip.one:ClearAllPoints()
 
   if small then
-    strip.one:SetPoint("TOPRIGHT", -8, -21)
-    strip.one:Wide(92, 16)
+    strip.one:SetPoint("TOPRIGHT", -8, -25)
+    strip.one:Wide(92, 20)
   else
     strip.one:SetPoint("TOPLEFT", x, 2 - high)
     strip.one:Wide(112, 20)
@@ -525,12 +521,12 @@ local function Besides(small, x)
   Press(beside.one, one)
   Press(beside.two, two)
   beside.one:ClearAllPoints()
-  beside.one:SetPoint("TOPLEFT", 10, small and -21 or -38)
-  beside.one:Wide(small and 100 or 112, small and 16 or 19)
+  beside.one:SetPoint("TOPLEFT", 10, small and -25 or -38)
+  beside.one:Wide(small and 100 or 112, 19)
   beside.two:ClearAllPoints()
   beside.two:SetPoint("TOPLEFT", one and 128 or 10, -38)
   UI.Show(beside.line, not small or not one)
-  beside:SetHeight(small and 40 or (one or two) and 63 or 39)
+  beside:SetHeight(small and (one and 48 or 40) or (one or two) and 63 or 39)
   beside.above = low and low < 130 or false
   beside:ClearAllPoints()
 
@@ -627,6 +623,8 @@ local function Draw()
     strip.line:ClearAllPoints()
     strip.line:SetPoint("TOPLEFT", x + far, small and -23 or -26)
     strip.line:SetWidth(room - far)
+    -- and it needs some room below the name
+    high = small and one and high + PUSH or high
 
     -- the number of the bonus is never cut off
     local color, words = view.late and UI.EMBER or UI.GREY, view.line or ""
@@ -645,7 +643,7 @@ local function Draw()
     strip.words:SetWidth(wide - x - 1)
     -- the small one has its button where the second line would be
     strip.words:SetHeight(small and one and 17 or high - 7)
-    strip.bar:SetWidth(max(1, wide * min(1, view.bar or 0)))
+    strip.bar:SetWidth(max(1, (wide - 2 * ROUND) * min(1, view.bar or 0)))
     UI.Show(strip.bar, view.bar and view.bar > 0)
     Besides(small, x)
   end
@@ -665,6 +663,7 @@ local function Draw()
     UI.Show(soon.never, asks and now.never)
     soon.no:Words(asks and now.later and now.later[1] or "No")
     UI.Show(soon.bar, not asks)
+    UI.Show(soon.rest, not asks)
 
     if asks then
       -- it needs your click, so both buttons are below the words
@@ -687,7 +686,7 @@ end
 local function Fill()
   local now, part = BN.SoonNow(), BN.SoonPart()
 
-  soon.bar:SetWidth(max(1, WIDE * part))
+  soon.bar:SetWidth(max(1, (WIDE - 20) * part))
 
   if now then
     -- it stands still while it has to wait, and doesn't look like a countdown then
@@ -695,7 +694,7 @@ local function Fill()
 
     if soon.dull ~= dull then
       soon.dull = dull
-      soon.bar:SetTexture(dull and 0.36 or 0.93, dull and 0.3 or 0.68, dull and 0.42 or 0.24, 1)
+      MooSkin.Fill(soon.bar, dull and "faint" or "gold")
     end
 
     local words = BN.Tongue(now.text)
@@ -706,30 +705,31 @@ local function Fill()
 end
 
 local function Build()
-  strip = CreateFrame("Frame", "BullNecessitiesPointer", UIParent)
+  strip = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesPointer", UIParent))
   strip:SetFrameStrata("MEDIUM")
   strip:SetMovable(true)
   strip:EnableMouse(true)
   strip:RegisterForDrag("LeftButton")
-  UI.Fill(strip, 0.075, 0.057, 0.1, 0.88)
-  UI.Edge(strip, 0.55)
+  MooSkin.Fill(UI.Soft(strip, nil, ROUND), "ground", THICK)
+  UI.Edge(strip)
   strip:SetClampedToScreen(true)
   sign, guide = UI.Art(strip, "Head", 0, 0, 34), UI.Figure(strip)
   strip.far = UI.Line(strip, "GameFontHighlightSmall", 56, -26, 48)
   strip.title = UI.Line(strip, "GameFontHighlight", 56, -8, 230)
-  strip.title:SetTextColor(0.98, 0.94, 0.86)
   strip.line = UI.Line(strip, "GameFontHighlightSmall", 56, -26, 230)
   strip.note = UI.Line(strip, "GameFontHighlightSmall", 56, -40, 230)
-  strip.bar = strip:CreateTexture(nil, "ARTWORK")
   -- how much is done is green, like everywhere. Gold is the bar that runs down.
-  strip.bar:SetTexture(0.5, 0.85, 0.58, 1)
-  strip.bar:SetPoint("BOTTOMLEFT")
-  strip.bar:SetHeight(3)
+  strip.bar = MooSkin.Fill(strip:CreateTexture(nil, "ARTWORK"), "good")
+  strip.bar:SetPoint("BOTTOMLEFT", ROUND, 1)
+  strip.bar:SetHeight(2)
 
-  -- Only a click on the words opens something. Who just misses a button doesn't want a window, and a thin frame shows how far the words go. It takes no mouse itself, so that the pointer can be dragged
+  -- Only a click on the words opens something. Who just misses a button doesn't want a window, and a soft ground shows how far the words go while the mouse is there. It takes no mouse itself, so that the pointer can be dragged
   -- there, too.
   strip.words = CreateFrame("Frame", nil, strip)
-  strip.words.lines = UI.Edge(strip.words, 1)
+  strip.words:SetFrameLevel(strip:GetFrameLevel() + 1)
+  -- only the ground is hidden: the game doesn't know where the mouse is on a hidden frame
+  strip.words.ground = MooSkin.Fill(UI.Soft(strip.words, nil, 5), "veil")
+  strip.words.ground:Hide()
 
   for _, name in ipairs({ "one", "two" }) do
     strip[name] = UI.Button(strip, "", 56, -46, 112, function(self)
@@ -745,10 +745,9 @@ local function Build()
   beside = CreateFrame("Frame", "BullNecessitiesBeside", strip)
   beside:EnableMouse(true)
   beside:Hide()
-  UI.Fill(beside, 0.075, 0.057, 0.1, 0.88)
-  UI.Edge(beside, 0.55)
+  MooSkin.Fill(UI.Soft(beside, nil, ROUND), "ground", THICK)
+  UI.Edge(beside)
   beside.title = UI.Line(beside, "GameFontHighlight", 10, -7, 230)
-  beside.title:SetTextColor(0.98, 0.94, 0.86)
   beside.line = UI.Line(beside, "GameFontHighlightSmall", 10, -23, 230)
   UI.Tip(beside, function() return extra and extra.title end, function() return extra and extra.line end)
 
@@ -765,8 +764,7 @@ local function Build()
   strip.hide:SetPoint("TOPRIGHT", -CROSS - 5, -4)
   strip.hide:SetWidth(14)
   strip.hide:SetHeight(14)
-  strip.hide.sign = UI.Art(strip.hide, "Minus", 0, 0, 14)
-  strip.hide.sign:SetVertexColor(0.7, 0.62, 0.7)
+  strip.hide.sign = MooSkin.Fill(UI.Art(strip.hide, "Minus", 2, -2, 10), "soft")
   strip.hide:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   UI.Tip(strip.hide, function() return BN.opt.small and "Open it again" or "Fold it up" end, "Click: makes the pointer small, or big again.\nRight-click: hides it. Nothing is switched off by that, and a right-click on " ..
     "the bull at the minimap or /bull show brings it back.")
@@ -824,21 +822,27 @@ local function Build()
   end)
 
   -- What is about to happen by itself. It's on top of everything, and it shows even when the pointer is hidden.
-  soon = CreateFrame("Frame", "BullNecessitiesSoon", UIParent)
+  soon = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesSoon", UIParent))
   soon:SetFrameStrata("FULLSCREEN_DIALOG")
   soon:SetClampedToScreen(true)
   soon:SetWidth(WIDE)
   soon:SetHeight(34)
   soon:EnableMouse(true)
-  UI.Fill(soon, 0.24, 0.15, 0.08, 0.97)
+  MooSkin.Fill(UI.Soft(soon, nil, ROUND), "card")
   UI.Edge(soon, 1)
-  soon.bar = soon:CreateTexture(nil, "BORDER")
-  soon.bar:SetTexture(0.93, 0.68, 0.24, 1)
-  soon.bar:SetPoint("BOTTOMLEFT")
-  soon.bar:SetHeight(5)
+  soon.rest = MooSkin.Fill(soon:CreateTexture(nil, "BORDER"), "sunk")
+  soon.bar = MooSkin.Fill(soon:CreateTexture(nil, "ARTWORK"), "gold")
+
+  -- what's left of the time, in its groove
+  for _, bar in ipairs({ soon.rest, soon.bar }) do
+    bar:SetPoint("BOTTOMLEFT", 10, 4)
+    bar:SetWidth(WIDE - 20)
+    bar:SetHeight(3)
+  end
+
   soon.text = UI.Line(soon, "GameFontHighlight", 10, -7, 196)
   soon.why = UI.Line(soon, "GameFontHighlightSmall", 10, -24, 280)
-  soon.why:SetTextColor(0.86, 0.78, 0.7)
+  MooSkin.Ink(soon.why, "soft")
   soon.no = UI.Button(soon, "No", 210, -4, 84, function() BN.SayNo() end, "plain", 21)
   soon.yes = UI.Button(soon, "Yes", 10, -42, 112, function() BN.SayYes(true) end, "main", 20)
   soon.never = UI.Button(soon, "Never", 220, -42, 74, function() BN.SayNever() end, "quiet", 20)
@@ -923,12 +927,12 @@ function BN.SkipNow()
     BN.Level.Skip()
   elseif mode == "farm" then
     BN.Farm.Next()
-  elseif mode == "frost" then
-    BN.Frost.Next()
   elseif mode == "portal" then
     BN.Portals.Next()
   elseif mode == "nodes" then
     BN.Nodes.Trip.Next()
+  elseif mode == "lead" and BN.Lead.Spot() and BN.Lead.Spot().on then
+    BN.Lead.Spot().on()
   end
 
   BN.Changed()
@@ -975,7 +979,7 @@ BN.Start(function()
     local strip = BN.opt.strip
 
     -- its module has been switched off, maybe on another character
-    if BN.me.mode and not BN.Switch.On(BN.me.mode) then
+    if BN.me.mode and not BN.Switch.On(BN.me.mode) or BN.me.mode == "frost" then
       BN.me.mode = nil
     end
 
@@ -985,8 +989,6 @@ BN.Start(function()
       BN.Routes.Begin(BN.ZONES[BN.me.zone])
     elseif BN.me.mode == "farm" then
       BN.Farm.Resume()
-    elseif BN.me.mode == "frost" then
-      BN.Frost.Resume()
     elseif BN.me.mode == "portal" then
       BN.Portals.Resume()
     elseif BN.me.mode == "nodes" then

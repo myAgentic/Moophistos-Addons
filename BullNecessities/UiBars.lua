@@ -85,14 +85,14 @@ local function Dress(button, size)
     key:SetAlpha(0)
     My.Away(key)
     button.mooWords = My.Words(button, 12, "RIGHT")
-    button.mooWords:SetPoint("TOPRIGHT", 1, -2)
-    button.mooWords:SetWidth(size)
+    button.mooWords:SetPoint("TOPRIGHT", -2, -2)
+    button.mooWords:SetWidth(size - 3)
     button.mooWords:SetHeight(13)
   end
 
   if count then
     count:ClearAllPoints()
-    count:SetPoint("BOTTOMRIGHT", 1, 2)
+    count:SetPoint("BOTTOMRIGHT", -2, 2)
   end
 
   if macro then
@@ -112,22 +112,27 @@ end
 local SHORT = { { "SHIFT%-", "s" }, { "CTRL%-", "c" }, { "STRG%-", "c" }, { "ALT%-", "a" }, { "MOUSEWHEELUP", "Wu" }, { "MOUSEWHEELDOWN", "Wd" }, { "BUTTON", "M" }, { "NUMPAD", "n" }, { "SPACE", "Sp" },
   { "INSERT", "Ins" }, { "DELETE", "Del" }, { "PAGEUP", "PU" }, { "PAGEDOWN", "PD" }, { "HOME", "Ho" } }
 
-local function Key(button)
-  local key = button.mooKey and GetBindingKey(button.mooKey)
-
-  if not button.mooWords then
-    return
-  end
-
-  for _, one in ipairs(key and SHORT or {}) do
+function My.KeyName(key)
+  for _, one in ipairs(SHORT) do
     key = key:gsub(one[1], one[2])
   end
 
-  button.mooWords:SetText(key or "")
+  return key
+end
+
+local function Key(button)
+  -- a bar of your own knows its keys itself
+  local key = button.mooHas or button.mooKey and GetBindingKey(button.mooKey)
+
+  if button.mooWords then
+    button.mooWords:SetText(key and My.KeyName(key) or "")
+  end
 end
 
 -- What can't be used right now: red is too far away, and blue is too little mana, rage or energy. The game only says the second one, and the first one with a small red key.
 local FAR, POOR, NOT = { 0.8, 0.2, 0.2 }, { 0.5, 0.5, 1 }, { 0.4, 0.4, 0.4 }
+
+My.TINTS = { far = FAR, poor = POOR, no = NOT, yes = { 1, 1, 1 } }
 
 local function Tint(button)
   local icon = dressed[button]
@@ -152,7 +157,7 @@ local function Lay(piece, at)
     return
   end
 
-  local many = min(#bar.buttons, My.ROWS[at.rows or 0] or MANY)
+  local many = My.Many(piece, at)
   local rows = math.ceil(#bar.buttons / many)
   local step = bar.size + GAP
 
@@ -191,8 +196,8 @@ local function Bar(piece, frame, buttons, size, commands)
   local bar = CreateFrame("Frame", "MooUI_" .. piece.id .. "Bar", frame, "SecureHandlerStateTemplate")
 
   bar:SetAllPoints(frame)
-  -- the pet's bar and the stances have no pages, and the game doesn't know how far their spells reach
-  bars[piece.id] = { frame = bar, buttons = buttons, size = size, ranged = size == SIZE }
+  -- a bar of your own looks after itself, the pet's bar and the stances have no pages, and the game doesn't know how far their spells reach
+  bars[piece.id] = { frame = bar, buttons = buttons, size = size, ranged = size == SIZE and not piece.own }
 
   for index, button in ipairs(buttons) do
     button.mooKey = commands and commands .. index or nil
@@ -203,6 +208,9 @@ local function Bar(piece, frame, buttons, size, commands)
 
   return bar
 end
+
+-- for the bars of your own, see UiOwn.lua
+My.Dress, My.Key, My.LayBar, My.MakeBar = Dress, Key, Lay, Bar
 
 local function Named(name, count)
   local list = {}
@@ -427,12 +435,13 @@ function My.BarClock(elapsed)
     Reach()
   end
 
+  My.Own.Clock(step / 5)
   My.GripClock()
 
   for id, bar in pairs(bars) do
     if bar.fade and not My.moving then
       -- something on the cursor has to be put somewhere
-      local goal = (Over(bar.frame) or My.gripped == id or GetCursorInfo and GetCursorInfo()) and 1 or 0
+      local goal = (Over(bar.frame) or My.gripped == id or My.Own.Naming(id) or GetCursorInfo and GetCursorInfo()) and 1 or 0
       local now = bar.frame:GetAlpha()
 
       if now ~= goal then

@@ -318,7 +318,7 @@ local function Points()
     if index <= count then
       pip:SetStatusBarColor(count == POINTS and 0.95 or 0.98, count == POINTS and 0.32 or 0.72, count == POINTS and 0.16 or 0.22)
     else
-      pip:SetStatusBarColor(0.17, 0.145, 0.2)
+      pip:SetStatusBarColor(0.157, 0.172, 0.208)
     end
   end
 
@@ -467,8 +467,8 @@ My.Piece({ id = "effects", letter = "m", title = "Your effects on your target", 
     row.art:SetPoint("LEFT")
     -- the stacks stand on the picture, like on your short buffs, so a long name can't push them out
     row.count = My.Words(row.art, 11, "RIGHT")
-    row.count:SetPoint("BOTTOMRIGHT", 3, -2)
-    row.count:SetTextColor(1, 0.82, 0.4)
+    row.count:SetPoint("BOTTOMRIGHT", 1, 0)
+    MooSkin.Ink(row.count, "goldink")
     row.line = My.Bar(row, piece.wide - THICK - 3, THICK)
     row.line:SetPoint("RIGHT")
     My.Late(row.line, false)
@@ -561,10 +561,10 @@ My.Piece({ id = "procs", letter = "n", title = "Your short buffs (procs)", group
     icon.glow = My.Glow(icon, 8)
     icon.glow:SetVertexColor(1, 0.76, 0.3)
     icon.time = My.Words(icon, 14, "CENTER")
-    icon.time:SetPoint("CENTER", 0, -1)
+    icon.time:SetPoint("BOTTOM", 0, 4)
     icon.count = My.Words(icon, 12, "RIGHT")
-    icon.count:SetPoint("TOPRIGHT", 3, 3)
-    icon.count:SetTextColor(1, 0.82, 0.4)
+    icon.count:SetPoint("TOPRIGHT", -1, -2)
+    MooSkin.Ink(icon.count, "goldink")
     icon:EnableMouse(true)
     icon:SetScript("OnEnter", function(self)
       if self.at then

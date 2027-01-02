@@ -1,130 +1,353 @@
--- The tab Glyphs of a build: three major and three minor ones, what each does, and a button that puts it in when it's in your bags. A build only has those that its player has told. Without them the tab
--- says so, and below that it shows what others of the same class and role really have in, with how many of them have each one. See Glyphs.lua.
+-- The tab Glyphs of a build: three major ones at the left and three minor ones at the right, each with the picture of the ability that it's about, what it does, whether you have it, and the button for the next
+-- step. In a build of yours a click on one opens the list of all glyphs of the class, and a click there takes it. A build that doesn't say any shows what others of the same class and role really have in, and
+-- says so. See Glyphs.lua.
 
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
+local Skin = MooSkin
 local UI, Glyphs = BN.UI, BN.Glyphs
-local min = math.min
+local find, floor, lower = string.find, math.floor, string.lower
 
-local HIGH = 27
-local UNDER, CLOSE = 32, 25             -- below the two lines that say whose they are the rows are closer together
+local KINDS = { "Major", "Minor" }
+local TOP, HIGH = -24, 58               -- where the first ones begin, and how far apart they are
+local ROWS, ROW = 6, 28                 -- of the list with all of them
+local PUT = 62                          -- how wide a button next to a name is
+local WIDE = 88                         -- and one at the bottom
 
--- frame: where it goes, wide: how much room there is. more: more lines for the words, in a higher window
-function BN.GlyphsView(frame, wide, high)
-  local view, rows = CreateFrame("Frame", nil, frame), {}
+-- frame: where it goes, wide: how much room there is. under: its last line goes below that frame, because it isn't high enough
+function BN.GlyphsView(frame, wide, under)
+  local view, cards = CreateFrame("Frame", nil, frame), {}
+  local half = floor((wide - 24) / 2)
+  local open, words = nil, ""           -- the place that the list is for, nil while the six are there, and what somebody looks for
 
-  high = high or HIGH
   view:SetAllPoints()
 
-  for place = 1, 6 do
-    local row = CreateFrame("Frame", nil, view)
+  local six, all = CreateFrame("Frame", nil, view), CreateFrame("Frame", nil, view)
 
-    row:SetPoint("TOPLEFT", 8, -4 - (place - 1) * high - (place > 3 and 5 or 0))
-    row:SetWidth(wide - 16)
-    row:SetHeight(high)
-    row:EnableMouse(true)
-    row.icon = UI.Icon(row, 0, -3, 20)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 27, -2, wide - 160)
-    row.what = UI.Line(row, "GameFontHighlightSmall", 27, -14, wide - 136)
-    row.what:SetTextColor(0.68, 0.62, 0.7)
-    row.state = UI.Line(row, "GameFontHighlightSmall", wide - 116, -8, 100, "RIGHT")
-    row.put = UI.Button(row, "Put it in", wide - 92, -3, 76, function() BN.Say("Not during a fight.") end, "main", 19)
-    UI.Cover(row.put, function() return row.list and Glyphs.Macro(place, row.list) end)
-    UI.Tip(row.put, "Put it in", "Uses the glyph from your bags. When the game asks for the socket, click it.")
-    row.buy = UI.Button(row, "Buy it", wide - 92, -3, 76, function()
-      if row.spell then
-        BN.BuyNamed(Glyphs.Name(row.spell))
-      end
-    end, "quiet", 19)
-    UI.Tip(row.buy, "Buy it", "Looks for it at the auction house. Glyphs are made by scribes, so your own one can do it, too.")
-    row:SetScript("OnEnter", function(self)
-      if self.spell then
-        UI.SpellTip(self, self.spell)
-      end
-    end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    rows[place] = row
+  six:SetAllPoints()
+  all:SetAllPoints()
+  view.six, view.all, view.cards, view.heads = six, all, cards, {}
+
+  local function Open(place)
+    open, words = place, ""
+    all.find:Write("")
+    all.find:ClearFocus()
+    all.fresh = true
+    GameTooltip:Hide()
+    BN.Changed()
   end
 
-  view.rows, view.top = rows, 0
-  view.head = UI.Line(view, "GameFontHighlightSmall", 8, -6, wide - 108)
-  view.head:SetTextColor(0.94, 0.55, 0.34)
-  view.whose = UI.Line(view, "GameFontHighlightSmall", 8, -19, wide - 108)
-  view.whose:SetTextColor(0.72, 0.67, 0.74)
-  view.none = UI.Label(view, "GameFontHighlightSmall", 24, -46, wide - 48, "CENTER")
-  view.none:SetTextColor(0.72, 0.67, 0.74)
-  view.note = UI.Label(view, "GameFontHighlightSmall", 8, -12 - 6 * high, wide - 104)
+  -- what's in the last line: x from the left edge of the view. It hangs at the lower edge where that's the one of the box, so it goes along when the window gets longer.
+  local function Low(piece, x, y)
+    piece:ClearAllPoints()
+
+    if under then
+      piece:SetPoint("TOPLEFT", view, "BOTTOMLEFT", x, y - 4)
+    else
+      piece:SetPoint("TOPLEFT", x, TOP - 3 * HIGH - 8 + y)
+    end
+  end
+
+  -- The six
+
+  for kind, name in ipairs(KINDS) do
+    local x = 8 + (kind - 1) * (half + 8)
+
+    UI.Line(six, "GameFontNormalSmall", x + 4, -8, 90):SetText(name)
+    view.heads[kind] = UI.Line(six, "GameFontHighlightSmall", x + 94, -8, half - 98, "RIGHT")
+    Skin.Ink(view.heads[kind], "soft")
+  end
+
+  for place = 1, 6 do
+    local card = CreateFrame("Button", nil, six)
+
+    card:SetPoint("TOPLEFT", place <= 3 and 8 or 16 + half, TOP - (place - 1) % 3 * HIGH)
+    card:SetWidth(half)
+    card:SetHeight(HIGH - 2)
+    card.lit = UI.Row(card, "HIGHLIGHT", HIGH - 2, "veil")
+    card.icon = UI.Icon(card, 4, -5, 30)
+    card.plus = UI.Art(card, "Plus", 12, -13, 14, 14, "OVERLAY")
+    Skin.Fill(card.plus, "soft")
+    card.name = UI.Line(card, "GameFontHighlightSmall", 42, -4, half - 46)
+    card.what = UI.Label(card, "GameFontHighlightSmall", 42, -18, half - 46)
+    card.what:SetHeight(39)
+    card.what:SetJustifyV("TOP")
+    Skin.Ink(card.what, "soft")
+    card.tick = UI.Art(card, "Tick", half - 15, -5, 11, 11, "OVERLAY")
+    Skin.Fill(card.tick, "good")
+    card.state = UI.Line(card, "GameFontHighlightSmall", half - 114, -4, 110, "RIGHT")
+    Skin.Ink(card.state, "soft")
+    card.put = UI.Button(card, "Put it in", half - PUT - 2, -2, PUT, function()
+      BN.Say(InCombatLockdown() and "Not during a fight." or "There's no free place for this one yet. More of them open up as you level.")
+    end, "plain", 17)
+    UI.Cover(card.put, function() return card.list and Glyphs.Macro(place, card.list) end)
+    UI.Tip(card.put, "Put it in", "Uses the glyph from your bags. When the game asks for the socket, click it.")
+    card.buy = UI.Button(card, "Buy it", half - PUT - 2, -2, PUT, function()
+      if card.spell then
+        BN.BuyNamed(Glyphs.Item(card.spell))
+      end
+    end, "quiet", 17)
+    UI.Tip(card.buy, "Buy it", "Looks for it at the auction house. Glyphs are made by scribes, so your own one can do it, too.")
+    card:SetScript("OnClick", function()
+      if view.own then
+        Open(place)
+      end
+    end)
+    card:SetScript("OnEnter", function(self)
+      if self.spell then
+        UI.SpellTip(self, self.spell, view.own and "Click to pick another one." or nil)
+      end
+    end)
+    card:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    cards[place] = card
+  end
+
+  view.note = UI.Label(six, "GameFontHighlightSmall", 0, 0, wide - 24)
   view.note:SetHeight(26)
-  view.note:SetTextColor(0.72, 0.67, 0.74)
-  view.mine = UI.Button(view, "Use mine", wide - 92, -14 - 6 * high, 76, function()
+  Low(view.note, under and 4 or 12, 0)
+  Skin.Ink(view.note, "soft")
+  view.every = UI.Button(six, "All glyphs", 0, 0, WIDE, function() Open(1) end, "quiet", 20)
+  UI.Tip(view.every, "All glyphs", "Every glyph of this class, what it does, and how many others use it.")
+  view.mine = UI.Button(six, "Use mine", 0, 0, WIDE, function()
     local mine = Glyphs.Mine()
 
     if view.build and mine then
-      view.build.glyphs = mine
-
-      if type(view.build.from) == "table" then
-        view.build.from.glyphs = nil
-      end
-
-      BN.Touch(view.build)
+      Glyphs.Take(view.build, mine)
     end
   end, "plain", 20)
   UI.Tip(view.mine, "Use mine", "Puts the glyphs that you have in right now into this build.")
+  view.take = UI.Button(six, "Take these", 0, 0, WIDE, function()
+    if view.build and view.others then
+      Glyphs.Take(view.build, view.others.glyphs)
+    end
+  end, "main", 20)
+  UI.Tip(view.take, "Take these", "Puts these glyphs into your build. After that you can change each of them.")
 
-  -- own: it's one of your builds
-  function view:Draw(build, own)
+  local last = wide - WIDE - (under and 0 or 8)
+
+  Low(view.every, last, 0)
+  Low(view.take, last - WIDE - 6, 0)
+
+  -- All of them
+
+  all.back = UI.Button(all, "Go back", 8, -4, 60, function() Open(nil) end, "quiet", 20)
+  all.kinds = UI.Choice(all, 76, -4, { { 1, "Major", 60 }, { 2, "Minor", 60 } }, function() return open and open > 3 and 2 or 1 end, function(kind)
+    local first, free = kind * 3 - 2, nil
+
+    -- a place that's still open, or else the first one
+    for place = first, first + 2 do
+      free = free or ((view.build.glyphs or {})[place] or 0) == 0 and place or nil
+    end
+
+    open, all.fresh = free or first, true
+    BN.Changed()
+  end)
+  all.find = UI.Input(all, wide - 168, -4, 160, 30, "Search", function(text)
+    words = lower(strtrim(text))
+    all.fresh = true
+  end)
+  all.list = UI.List(all, 1, -29, wide - 2, ROWS, ROW, function(row)
+    row.icon = UI.Icon(row, 8, -4, 20)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 36, -2, wide - 166)
+    row.what = UI.Line(row, "GameFontHighlightSmall", 36, -14, wide - 166)
+    Skin.Ink(row.what, "soft")
+    row.used = UI.Line(row, "GameFontHighlightSmall", wide - 124, -2, 104, "RIGHT")
+    Skin.Ink(row.used, "soft")
+    row.state = UI.Line(row, "GameFontHighlightSmall", wide - 124, -14, 104, "RIGHT")
+    row:HookScript("OnEnter", function(self)
+      local item = self.item
+
+      if item and item.spell > 0 then
+        UI.SpellTip(self, item.spell, item.level and BN.Speak("You can use it from level %d on.", item.level) or nil)
+      end
+    end)
+    row:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  end, function(row, item)
+    local real, state = item.spell > 0, item.state
+
+    row.icon:SetTexture(item.icon)
+    row.icon:SetAlpha(real and 1 or 0.4)
+    row.name:SetText(real and Glyphs.Short(item.spell) or "Leave it open")
+    row.what:SetText(real and BN.AffixShort(BN.SpellText(item.spell), wide - 166) or "Then this build says nothing about this place.")
+    row.used:SetText((item.count or 0) > 0 and BN.Speak("used by %d of %d", item.count, item.of) or "")
+    row.state:SetText(state == "in" and "it's in" or state == "bag" and "in your bags" or state == "bank" and "in your bank" or
+      real and item.level and view.build.class == BN.class and item.level > UnitLevel("player") and BN.Speak("from level %d", item.level) or "")
+    Skin.Ink(row.state, (state == "in" or state == "bag") and "good" or "soft")
+  end, function(item)
+    if view.own and open then
+      Glyphs.Pick(view.build, open, item.spell)
+      Open(nil)
+    end
+  end)
+
+  -- what the list has: the ones that most others use first, then the ones that you have, and then by name
+  local function Items(build)
+    local kind, class = open > 3 and 2 or 1, build.class
+    local others = Glyphs.Others(build)
+    local used = others and others.every and others.every[kind] or {}
+    local list, seen, counts, now = {}, {}, {}, build.glyphs and build.glyphs[open] or 0
+    local picked
+
+    for spell, count in pairs(used) do
+      local name = Glyphs.Name(spell)
+
+      counts[name] = (counts[name] or 0) + count
+    end
+
+    local function Add(spell, info)
+      local name = Glyphs.Name(spell)
+
+      if seen[name] then
+        return
+      end
+
+      seen[name] = true
+
+      if words == "" or find(lower(name), words, 1, true) or find(lower(BN.SpellText(spell)), words, 1, true) then
+        local item = { spell = spell, icon = Glyphs.Icon(spell, class), level = info and info.level, name = name, count = counts[name] or 0, of = others and others.of,
+          state = class == BN.class and Glyphs.State(spell) or nil }
+
+        list[#list + 1] = item
+        picked = Glyphs.Same(spell, now) and item or picked
+      end
+    end
+
+    -- Ebonhold's own ones, that only players know of, go before the game's with the same name
+    for spell in pairs(used) do
+      Add(spell, Glyphs.Info(spell, class))
+    end
+
+    if now > 0 then
+      Add(now, Glyphs.Info(now, class))
+    end
+
+    for _, info in ipairs((Glyphs.All(class))) do
+      if info.kind == kind then
+        Add(info.spell, info)
+      end
+    end
+
+    table.sort(list, function(a, b)
+      if a.count ~= b.count then
+        return a.count > b.count
+      elseif (a.state ~= nil) ~= (b.state ~= nil) then
+        return a.state ~= nil
+      end
+
+      return a.name < b.name
+    end)
+
+    if view.own and now > 0 and words == "" then
+      table.insert(list, 1, { spell = 0, icon = "Interface\\Icons\\INV_Misc_QuestionMark" })
+    end
+
+    return list, picked
+  end
+
+  local function DrawAll(build)
+    local list, picked = Items(build)
+
+    all.kinds:Refresh()
+    all.list.selected = picked
+    all.list:Set(list, "Nothing has these words.", all.fresh)
+    all.fresh = nil
+  end
+
+  local function DrawSix(build, own)
     local counts = build.class == BN.class
     local others = not build.glyphs and Glyphs.Others(build) or nil
     local list = build.glyphs or others and others.glyphs
-    local mine, same, have = counts and Glyphs.Mine(), true, 0
-    local top = others and UNDER or 0
+    local mine, have, wanted = counts and Glyphs.Mine(), { 0, 0 }, 0
 
-    self.build = build
+    view.others = others
 
-    for place, row in ipairs(rows) do
-      local spell = list and list[place] or 0
+    for place, card in ipairs(cards) do
+      local spell, kind = list and list[place] or 0, place > 3 and 2 or 1
       local state = counts and spell > 0 and Glyphs.State(spell)
+      local told = others and spell > 0 and others.of > 1
+      local put, buy = build.glyphs and state == "bag", build.glyphs and counts and spell > 0 and not state
 
-      if top ~= self.top then
-        row:ClearAllPoints()
-        row:SetPoint("TOPLEFT", 8, -4 - top - (place - 1) * (others and min(high, CLOSE) or high) - (place > 3 and (others and 2 or 5) or 0))
+      card.spell, card.list = spell > 0 and spell or nil, list
+      UI.Show(card.icon, spell > 0)
+      UI.Show(card.plus, spell == 0 and own)
+      card.lit:SetAlpha((spell > 0 or own) and 1 or 0)
+      UI.Show(card.put, put)
+      UI.Show(card.buy, buy)
+      UI.Show(card.tick, build.glyphs and state == "in")
+
+      if spell > 0 then
+        card.icon:SetTexture(Glyphs.Icon(spell, build.class))
       end
 
-      UI.Show(row, list and (spell > 0 or not others))
-      row.spell, row.list = spell > 0 and spell or nil, list
-      row.icon:SetTexture(spell > 0 and select(3, GetSpellInfo(spell)) or "Interface\\Icons\\INV_Misc_QuestionMark")
-      row.icon:SetAlpha(spell > 0 and 1 or 0.4)
-      row.name:SetText((place <= 3 and "Major: " or "Minor: ") .. (spell > 0 and (counts and state and UI.WHITE or UI.GOLD) .. Glyphs.Name(spell) .. "|r" or UI.GREY .. "any|r") .. (others and others.of > 1 and
-        "  " .. UI.GREY .. BN.Speak("%d of %d", others.counts[place], others.of) .. "|r" or ""))
-      row.what:SetText(spell > 0 and BN.SpellText(spell) or "")
-      UI.Show(row.put, state == "bag")
-      UI.Show(row.buy, counts and spell > 0 and not state)
-      row.state:SetText(state == "in" and UI.GREEN .. "it's in|r" or "")
-      have = have + (state == "in" and 1 or 0)
-      same = same and mine and mine[place] == spell
+      card.state:SetText(told and BN.Speak("used by %d of %d", others.counts[place], others.of) or build.glyphs and state == "bank" and "in your bank" or "")
+
+      card.name:SetWidth(half - 46 - ((put or buy) and PUT + 2 or told and math.max(84, (card.state:GetStringWidth() or 0) + 8) or build.glyphs and (state == "in" and 16 or state == "bank" and 74) or 0))
+      card.name:SetPoint("TOPLEFT", 42, spell > 0 and -4 or -13)
+      card.name:SetText(spell > 0 and Glyphs.Short(spell) or own and "Pick one" or "Left open")
+      Skin.Ink(card.name, spell > 0 and "ink" or "soft")
+      -- three lines of it, and the rest is in the tooltip
+      card.what:SetText(spell > 0 and BN.AffixShort(BN.SpellText(spell), (half - 46) * 3 - 24) or "")
+
+      have[kind] = have[kind] + (state == "in" and 1 or 0)
+      wanted = wanted + (spell > 0 and 1 or 0)
     end
 
-    if top ~= self.top then
-      self.mine:ClearAllPoints()
-      self.mine:SetPoint("TOPLEFT", wide - 92, others and -8 or -14 - 6 * high)
+    for kind, head in ipairs(view.heads) do
+      head:SetText(own and build.glyphs and counts and BN.Speak("%d of 3 in", have[kind]) or "")
     end
 
-    self.top, self.have = top, have
+    view.have = have[1] + have[2]
 
-    -- not known: it says so first, and then whose the others are
-    local lacks = own and "This build doesn't say any glyphs." or "The glyphs of this build aren't known."
+    local note
 
-    self.head:SetText(others and lacks or "")
-    self.whose:SetText(others and (others.of > 1 and BN.Speak("What %d others of this class and role really have in, the most used first:", others.of) or "What another player of this class and role has in:") or "")
-    self.none:SetText(list and "" or BN.Tongue(lacks) .. " " .. BN.Tongue("Nobody else who plays this has told any yet, either.") .. "\n\n" ..
-      BN.Tongue("The game and Ebonhold's website don't show anybody's glyphs. They only come from players who tell theirs at level 80, and then they show up here by themselves."))
+    if others then
+      note = own and counts and others.of > 1 and BN.Speak("This build has no glyphs yet. %d players of your class and role use these most.", others.of) or
+        BN.Tongue(own and "This build has no glyphs yet." or "The glyphs of this build aren't known.") .. " " .. (others.of > 1 and BN.Speak("%d others of this class and role use these most.", others.of) or BN.Tongue("Another player of this class and role uses these."))
+    elseif not list then
+      note = own and counts and "Nobody with your class has shared glyphs yet." or "The glyphs of this build aren't known, and nobody else who plays this has told any."
+    elseif counts then
+      -- how many of them are in is in the two headings
+      note = wanted == 0 and "Nothing picked yet. Click a place to see all glyphs for it." or view.have == wanted and "You have all of them in." or nil
+      note = build.from and build.from.glyphs and BN.Tongue(build.from.glyphs) .. (note and " " .. BN.Tongue(note) or "") or note
+    else
+      note = build.from and build.from.glyphs
+    end
 
-    local real = build.glyphs and build.from and build.from.glyphs and UI.GREEN .. BN.Tongue(build.from.glyphs) .. "|r"
-    local yours = build.glyphs and counts and (have == 6 and UI.GREEN .. BN.Tongue("You have all six in.") .. "|r" or BN.Speak("You have %d of 6 in.", have))
+    view.note:SetText(note or "")
 
-    self.note:SetText((real or "") .. (real and yours and "  " or "") .. (yours or ""))
-    UI.Show(self.mine, own and mine and not (build.glyphs and same))
+    -- your own ones, when the build says something else
+    local other, room = false, last
+
+    for place = 1, mine and 6 or 0 do
+      other = other or mine[place] > 0 and not Glyphs.Place(build.glyphs, mine[place])
+    end
+
+    room = room - (own and others and WIDE + 6 or 0)
+    UI.Show(view.take, own and others)
+    UI.Show(view.mine, own and other)
+    room = room - (own and other and WIDE + 6 or 0)
+    Low(view.mine, room, 0)
+    view.note:SetWidth(room - 20)
+  end
+
+  -- own: it's one of your builds, gold: is "Take these" the next step of the page?
+  function view:Draw(build, own, gold)
+    -- the list belongs to one build
+    if build ~= self.build then
+      open = nil
+    end
+
+    self.build, self.own = build, own
+    self.take:Look(gold and "main" or "plain")
+    UI.Show(six, not open)
+    UI.Show(all, open)
+
+    if open then
+      DrawAll(build)
+    else
+      DrawSix(build, own)
+    end
   end
 
   return view

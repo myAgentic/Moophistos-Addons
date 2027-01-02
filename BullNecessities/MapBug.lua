@@ -89,7 +89,7 @@ local function Make(kind)
   -- without the server's own position it's the place on the map
   local px, py = GetPlayerMapPosition("player")
   local place = x and format("%d,%d,%d", floor(x + 0.5), floor(y + 0.5), floor(z + 0.5)) or px and px > 0 and format("%.3f,%.3f", px, py) or ""
-  local head = table.concat({ kind, BN.VERSION or "?", file or GetMapInfo() or "?", level or 0, place,
+  local head = table.concat({ kind, BN.SAYS or "?", file or GetMapInfo() or "?", level or 0, place,
     goal and sub(gsub(goal.name or "", "[/;?|%c]", " "), 1, 28) or "", pace and format("%d,%d,%d", pace[1], pace[2], pace[3]) or "",
     format("%d,%d,%d", BN.opt.oversize or 0, BN.opt.overzoom or 0, BN.opt.overalpha or 0) }, "/")
   local room = LONG - #head - 2

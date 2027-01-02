@@ -175,11 +175,14 @@ local function Pause()
 end
 
 -- The leader tells the group which ones are new, also when it was done in the menu on the portrait. The server names them one after another, so it's a moment later and one line for all. In English, because nobody
--- knows what the others speak.
+-- knows what the others speak. At level 80 it also says how many dungeons of this hour the leader has used, the same number as on the timer.
 local function Tell()
   local names = table.concat(news, ", ")
   local text = #news == 1 and format("%s has been reset.", names) or format("%d dungeons have been reset: %s.", #news, names)
+  local count, most = BN.Hour.Clock()
   local raid = GetNumRaidMembers() > 0
+
+  text = count and format("%s Dungeon lockout: %d/%d.", text, count, most) or text
 
   news = nil
 

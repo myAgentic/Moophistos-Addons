@@ -92,15 +92,44 @@ function Siege.Nearest()
   return least and least < 600 and best or Siege.People()[1]
 end
 
+-- all of them, the nearest one first
+function Siege.Near()
+  local first = Siege.Nearest()
+  local list = { first }
+
+  for _, one in ipairs(Siege.People()) do
+    list[#list + 1] = one ~= first and one or nil
+  end
+
+  return list
+end
+
 function Siege.Spot(one)
   return { map = one[2], x = one[3], y = one[4], z = one[5], reach = 8 }
 end
 
 -- Moophisto leads you to one of them
+local led                               -- the one that he leads you to
+
 function Siege.Go(one)
   one = one or Siege.Nearest()
-  BN.Lead.Begin(Siege.Spot(one), BN.Speak("Sign up at %s", one[1]))
+  led = BN.Speak("Sign up at %s", one[1])
+  BN.Lead.Begin(Siege.Spot(one), led)
   BN.Say("Moophisto leads you to %s in %s. Talk to that mage, and you're in the queue for Wintergrasp.", one[1], one[6])
+end
+
+-- is he on the way to one of them right now?
+function Siege.Leads()
+  local now = led and BN.Lead.Show()
+
+  return now and now.title == led or false
+end
+
+-- does anybody know how it stands? Without that there's nothing to show in a small place.
+function Siege.Known()
+  local state = Siege.State()
+
+  return (state.queue or state.on or state.wait or state.open) and true or false
 end
 
 -- When it is, in a few letters for the bar: "1h 12m", "12m", "now", "queued"
@@ -112,7 +141,7 @@ function Siege.Short()
   elseif state.on then
     return BN.Tongue("now")
   elseif not state.wait then
-    return state.open and BN.Tongue("now") or "?"
+    return BN.Tongue(state.open and "now" or "not known yet")
   end
 
   local minutes = max(1, ceil(state.wait / 60))

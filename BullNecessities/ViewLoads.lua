@@ -3,6 +3,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
+local Skin = MooSkin
 local UI, Echoes, Loads = BN.UI, BN.Echoes, BN.Loads
 local format = string.format
 local max = math.max
@@ -20,7 +21,7 @@ local function Build(row)
   row.name = UI.Line(row, "GameFontNormal", 10, -5, 220)
   row.state = UI.Line(row, "GameFontHighlightSmall", 236, -6, row:GetWidth() - 236 - 16, "RIGHT")
   row.info = UI.Line(row, "GameFontHighlightSmall", 10, -21, row:GetWidth() - 26)
-  row.info:SetTextColor(0.75, 0.7, 0.78)
+  Skin.Ink(row.info, "soft")
   row.icons = {}
 
   for index = 1, ICONS do
@@ -61,7 +62,7 @@ local function Paint(row, item)
   if item.title then
     row.state:SetText("")
   elseif one.cost then
-    row.state:SetText(one.cost > 0 and UI.GOLD .. BN.Speak("%s gold", BN.Number(one.cost)) .. "|r" or UI.GREEN .. BN.Tongue("free") .. "|r")
+    row.state:SetText(one.cost > 0 and UI.WHITE .. BN.Speak("%s gold", BN.Number(one.cost)) .. "|r" or UI.GREEN .. BN.Tongue("free") .. "|r")
   elseif one.wish then
     row.state:SetText(one.active and UI.GREEN .. BN.Tongue("marked in Ebonhold's window") .. "|r" or UI.GREY .. BN.Tongue("wishlist") .. "|r")
   else
@@ -84,7 +85,7 @@ local function BuildEcho(row)
   row.icon = UI.Icon(row, 4, -2, 16)
   row.name = UI.Line(row, "GameFontHighlightSmall", 26, -4, row:GetWidth() - 26 - 66)
   row.lock = UI.Art(row, "Lock", row:GetWidth() - 62, -4, 12, 12, "OVERLAY")
-  row.lock:SetVertexColor(1, 0.8, 0.32)
+  Skin.Fill(row.lock, "goldink")
   row.count = UI.Line(row, "GameFontHighlightSmall", row:GetWidth() - 48, -4, 34, "RIGHT")
 end
 
@@ -107,6 +108,7 @@ function UI.Loads(parent, x, y, width, height)
   view:SetHeight(height)
 
   view.what = UI.Label(view, "GameFontHighlightSmall", 2, -2, left - 4)
+  Skin.Ink(view.what, "soft")
   view.what:SetText(WHAT)
   view.what:SetHeight(38)
   view.list = UI.List(UI.Box(view, 0, -44, left, ROWS * LINE + 2, 0.9, 0.5), 1, -1, left - 2, ROWS, LINE, Build, Paint, function(item)
@@ -119,6 +121,7 @@ function UI.Loads(parent, x, y, width, height)
   view.card = card
   view.title = UI.Line(card, "GameFontNormalLarge", 12, -11, SIDE - 24)
   view.info = UI.Label(card, "GameFontHighlightSmall", 12, -33, SIDE - 24)
+  Skin.Ink(view.info, "soft")
   view.info:SetHeight(39)
   view.info:SetJustifyV("TOP")
   view.echoes = UI.List(card, 8, -76, SIDE - 16, ECHOES, STEP, BuildEcho, PaintEcho)

@@ -105,8 +105,10 @@ local function DeleteTicked()
 end
 
 local function BuildClean(page)
-  UI.Label(page, "GameFontHighlightSmall", 4, -4, 410):SetText("A click ticks something or leaves it out. A right-click keeps it for good.")
-  clean.note = UI.Label(page, "GameFontHighlightSmall", 414, -4, 258, "RIGHT")
+  UI.Label(page, "GameFontHighlightSmall", 4, -4, 326):SetText("A click ticks something or leaves it out. A right-click keeps it for good.")
+  clean.note = UI.Label(page, "GameFontHighlightSmall", 470, -4, 202, "RIGHT")
+  clean.much = UI.Quiet(UI.Push(page, "Worthless or too much", 332, 0, 132, function() TP.Excess.Open() end))
+  UI.Tip(clean.much, "Worthless or too much", "What no vendor pays for, and what you have far too much of in your bags and banks: a click sells or deletes it.")
 
   local box = UI.Box(page, 0, -24, TP.WIDE, 312)
 
@@ -124,7 +126,7 @@ local function BuildClean(page)
   UI.Tip(clean.all, "Tick all", "Everything for the vendor and the auction house, or nothing. What would be thrown away you tick yourself.")
 
   for _, one in ipairs({ { "Item", 34, 180 }, { "What to do", 226, 80 }, { "Why", 312, 250 }, { "You get", 572, 80, "RIGHT" } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+    UI.Head(box, one[2], -7, one[3], one[4]):SetText(one[1])
   end
 
   local columns = { { 48, 172 }, { 225, 80 }, { 311, 262 }, { 571, 82, "RIGHT" } }
@@ -201,7 +203,7 @@ local function RefreshClean()
   clean.full = some and all
   UI.Show(clean.all, some)
   UI.Show(clean.all.tick, clean.full)
-  clean.note:SetText(checking and format("%sLooking up %s|r", UI.GOLD, TP.Plural(checking, "price")) or unknown > 0
+  clean.note:SetText(checking and format("Looking up %s", TP.Plural(checking, "price")) or unknown > 0
     and format("%s%s no price yet, see Sell|r", UI.GREY, TP.Plural(unknown, "thing has", "things have")) or "")
   UI.Show(clean.none, #clean.items == 0)
   clean.none:SetText("Your bags are tidy. There is nothing to sell or to throw away." .. (unknown > 0 and not checking
@@ -246,7 +248,7 @@ TP.Page({
   build = BuildClean,
   refresh = RefreshClean,
   show = function() clean.turn = nil end,
-  parts = function() return { list = clean.box, sell = clean.sell, post = clean.post, delete = clean.delete } end,
+  parts = function() return { list = clean.box, sell = clean.sell, post = clean.post, delete = clean.delete, much = clean.much } end,
 })
 
 -- Deals
@@ -282,7 +284,7 @@ local function BuildDeals(page)
 
   for _, one in ipairs({ { "Item", 10, 200 }, { "Seller", 246, 110 }, { "Your offer", 360, 90, "RIGHT" }, { "You save", 456, 80, "RIGHT" },
     { "What they say", 556, 110 } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+    UI.Head(box, one[2], -7, one[3], one[4]):SetText(one[1])
   end
 
   deals.list = UI.List(box, 1, -23, TP.WIDE - 2, 10, 18, { { 24, 216 }, { 245, 110 }, { 359, 90, "RIGHT" }, { 455, 80, "RIGHT" },
@@ -346,7 +348,7 @@ local function RefreshDeals()
   local words = {}
 
   for index, text in ipairs(deal.replies) do
-    words[index] = format("%s%s:|r %s", UI.GOLD, deal.owner, text)
+    words[index] = format("%s: %s", deal.owner, text)
   end
 
   deal.new = nil

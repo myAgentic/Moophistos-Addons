@@ -232,7 +232,7 @@ function Spelling.Named(text)
     return text
   end
 
-  local name = "Bull Necessities " .. BN.VERSION .. (BN.BETA and " " .. BN.BETA or "")
+  local name = "Bull Necessities " .. BN.SAYS .. (BN.BETA and " " .. BN.BETA or "")
 
   return (string.gsub(string.gsub(" " .. text .. " ", "([%s%p])#[Bb][Nn]([%s%p])", "%1" .. name .. "%2"), "^ (.-) $", "%1"))
 end

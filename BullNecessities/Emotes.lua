@@ -118,7 +118,7 @@ function BN.EmoteBar(parent, host, down)
   UI.Tip(bar.more, "One more", "Pick an emote, and it gets a button of its own. Up to sixteen fit.")
   bar.fold = UI.Button(bar, "", EDGE, -EDGE, WORD + 1 + ARROW, function() BN.opt.emotefold = not BN.opt.emotefold end, "quiet", HEAD)
   bar.sign = UI.Art(bar.fold, "Minus", WORD + 1 + ARROW - 13, -3, 10, 10, "OVERLAY")
-  bar.sign:SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(bar.sign, "soft")
   UI.Tip(bar.fold, function() return BN.opt.emotefold and "Emotes" or "Fold it up" end, function()
     return BN.opt.emotefold and "Click: brings your quick emotes back." or "Only a small button stays, and a click on that brings them back."
   end)

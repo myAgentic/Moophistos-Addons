@@ -1,4 +1,4 @@
--- The library of affixes, in two lists: those that you know, and those that you don't. A line is a name in the color of its kind, who can use it, and what it does. Dropdowns and a search make it short, and below
+-- The library of affixes, in two lists: those that you know, and those that you don't. A line is a name with a dot in the color of its kind, who can use it, and what it does. Dropdowns and a search make it short, and below
 -- it is what one can do with the picked one: put it on something that you wear, or buy it, find out where it drops, or ask other players for it. It's in the window Affix forge and in the Toolbelt's tool
 -- Affixes, see PageAnvil.lua and PageBelt.lua.
 
@@ -8,8 +8,12 @@ local CreateFrame = MooSize.Frame
 local UI, Gear = BN.UI, BN.Gear
 local format, lower = string.format, string.lower
 
-local ROWS, HIGH = 10, 20
+local ROWS, HIGH = 9, 20
+local HEADS = { 19, 163, 267, 367, 447 } -- where the columns begin
+local FITS = 4.3                         -- about so wide is a letter of what it does
 local TOP = 5
+local SAME = 104                         -- how wide the column "For" is
+local COST = 72                          -- and the one with the price, without the gap behind it
 
 local ONLY = {
   known = { { "all", "Everything" }, { "best", "Rank V" }, { "low", "Below rank V" }, { "worn", "On my gear" }, { "build", "In my build" } },
@@ -39,7 +43,7 @@ local function Targets(affix)
     if worn and Fits(affix, one[1]) then
       local has = worn.affix and BN.Affix(worn.affix)
 
-      list[#list + 1] = { one[1], format("%s: %s%s", one[2], worn.double and "x2, " or "", has and format("has %s %s", has.name, BN.ROMAN[worn.rank] or "") or "free") }
+      list[#list + 1] = { one[1], format("%s: %s%s", one[2], worn.double and "x2, " or "", has and format("has %s", BN.AffixRank(has.name, worn.rank)) or "free") }
     end
   end
 
@@ -146,68 +150,103 @@ function BN.AffixCount(lib)
   return count
 end
 
+-- as much of it as fits on the line, up to a whole word. Before, each long one got smaller letters than the others, and was cut off all the same. All of it is below the list and in the tooltip.
+function BN.AffixShort(words, wide)
+  -- larger words need a bit more room
+  local most = math.floor(wide / ((tonumber(BN.opt.textsize) or 100) > 100 and FITS + 0.4 or FITS))
+
+  if #words <= most then
+    return words
+  end
+
+  return (string.gsub(string.gsub(string.sub(words, 1, most - 2), "%s+%S*$", ""), "[,;:]$", "")) .. " ..."
+end
+
 -- frame: where it goes, w and h: how big that is, rows: how many lines the list has. view:Refresh("known") or view:Refresh("unknown") shows one of the two.
 function BN.AffixView(frame, w, h, rows)
   local view = CreateFrame("Frame", nil, frame)
-  local foot = -50 - (rows or ROWS) * HIGH
+  local slim = w <= BN.WIDE              -- in the Toolbelt there are tabs at the left, so the dropdowns have a line of their own
+  local top, drops, down = slim and -59 or -38, 10, slim and -33 or -8
+  local head = slim and 14 or 15
+  local foot = top - head - (rows or ROWS) * HIGH
   local lib = "known"
 
   local function Now()
     return state[lib]
   end
 
-  view:SetAllPoints()
-  view.who = UI.Drop(view, w - 336, -7, 112, Whose, function() return Now().who end, function(value) Now().who = value end, 21)
-  view.sort = UI.Drop(view, w - 220, -7, 92, BN.Kinds, function() return Now().sort end, function(value) Now().sort = value end, 21)
-  view.only = UI.Drop(view, w - 124, -7, 116, function() return ONLY[lib] end, function() return Now().only end, function(value) Now().only = value end, 21)
-  view.heads = {}
-
-  for index, one in ipairs({ { 18, 140 }, { 163, 100 }, { 267, 96 }, { 367, 70 }, { 447, w - 627 } }) do
-    view.heads[index] = UI.Line(view, "GameFontNormalSmall", one[1], -35, one[2])
+  -- as long as nobody knows a single price, what they do gets the room of that column
+  local function Gone()
+    return view.priced == false and COST or 0
   end
 
-  view.find = UI.Input(view, w - 172, -29, 164, 40, "Search all of them", function(words) Now().text = strtrim(words) end)
-  view.list = UI.List(view, 1, -50, w - 2, rows or ROWS, HIGH, function(row)
-    -- a dot for those that your build wants
-    row.want = row:CreateTexture(nil, "ARTWORK")
-    row.want:SetTexture(BN.ART .. "Dot")
-    row.want:SetVertexColor(1, 0.76, 0.28)
-    row.want:SetWidth(8)
-    row.want:SetHeight(8)
-    row.want:SetPoint("LEFT", 6, 0)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 17, -4, 142)
+  view:SetAllPoints()
+  view.who = UI.Drop(view, drops, down, 112, Whose, function() return Now().who end, function(value) Now().who = value end, 21)
+  view.sort = UI.Drop(view, drops + 116, down, 92, BN.Kinds, function() return Now().sort end, function(value) Now().sort = value end, 21)
+  view.only = UI.Drop(view, drops + 212, down, 116, function() return ONLY[lib] end, function() return Now().only end, function(value) Now().only = value end, 21)
+  view.heads = {}
+
+  for index, wide in ipairs({ 140, 100, 96, 70, w - 471 }) do
+    view.heads[index] = MooSkin.Ink(UI.Line(view, "GameFontHighlightSmall", HEADS[index], top, wide), "soft")
+  end
+
+  view.find = UI.Input(view, w - 174, slim and -7 or -8, 164, 40, "Search all of them", function(words) Now().text = strtrim(words) end)
+  view.list = UI.List(view, 1, top - head, w - 2, rows or ROWS, HIGH, function(row)
+    row.kind = UI.Art(row, "Dot", 7, -7, 6, 6)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 18, -4, 124)
+    -- what your build wants: a tick when you wear it, a ring when you don't
+    row.want = UI.Art(row, "Ring", 145, -5, 10, 10)
     row.who = UI.Line(row, "GameFontHighlightSmall", 162, -4, 100)
-    row.who:SetTextColor(0.75, 0.7, 0.77)
+    MooSkin.Ink(row.who, "soft")
     row.where = UI.Line(row, "GameFontHighlightSmall", 266, -4, 98)
     row.on = UI.Line(row, "GameFontHighlightSmall", 366, -4, 72)
     row.what = UI.Line(row, "GameFontHighlightSmall", 446, -4, w - 471)
-    row.what:SetTextColor(0.75, 0.7, 0.77)
+    MooSkin.Ink(row.what, "soft")
   end, function(row, item)
+    BN.KindDot(row.kind, item.affix.sort)
     UI.Show(row.want, item.wanted)
-    row.name:SetText(BN.Kind(item.affix.sort, item.affix.name))
-    row.who:SetText(BN.Tongue(BN.Drops.Who(item.affix)))
+
+    if item.wanted then
+      row.want:SetTexture(BN.ART .. (item.on and "Tick" or "Ring"))
+      MooSkin.Fill(row.want, item.on and "good" or "soft")
+    end
+
+    row.name:SetText(item.affix.name)
+    row.who:SetText(view.same and "" or BN.Tongue(BN.Drops.Who(item.affix)))
+
+    -- without the column for whom the others have its room
+    local left, more = view.same and SAME or 0, Gone()
+
+    if row.left ~= left or row.more ~= more then
+      row.left, row.more = left, more
+      row.where:SetPoint("TOPLEFT", 266 - left, -4)
+      row.on:SetPoint("TOPLEFT", 366 - left, -4)
+      row.what:SetPoint("TOPLEFT", 446 - left - more, -4)
+      row.what:SetWidth(w - 471 + left + more)
+    end
 
     if lib == "known" then
       row.where:SetText(item.rank >= TOP and UI.GREEN .. BN.ROMAN[TOP] .. "|r" or BN.Speak("only %s", BN.ROMAN[item.rank] or item.rank))
       row.on:SetText(item.on and item.on.slot or "")
     else
       BN.Verbatim(row.where, item.others[1] and UI.GREEN .. BN.Speak("%s knows it", item.others[1]) .. "|r" or Where(item.affix))
-      row.on:SetText(item.price and BN.Money(item.price) or UI.GREY .. "-|r")
+      row.on:SetText(item.price and BN.Money(item.price) or view.priced and UI.GREY .. "-|r" or "")
     end
 
-    row.what:SetText(BN.AffixWords(item.affix, item.rank))
+    row.what:SetText(BN.AffixShort(BN.AffixWords(item.affix, item.rank), w - 471 + left + more))
   end, function(item)
     if Now().family ~= item.affix.family then
       Now().family, Now().target = item.affix.family, nil
     end
   end)
-  view.note = UI.Label(view, "GameFontHighlightSmall", 12, foot - 6, 264)
+  view.note = UI.Label(view, "GameFontHighlightSmall", 12, foot - 4, slim and 264 or w - 24)
   -- a few of them have a lot to say. All of it is in the tip of the line.
-  view.note:SetHeight(h + foot - 10)
+  view.note:SetHeight(slim and h + foot - 6 or h + foot - 38)
   view.note:SetJustifyV("TOP")
-  view.where = UI.Button(view, "Where it drops", 0, 0, 104, function() BN.OpenPage("farm", Now().family and "affix:" .. Now().family or nil) end, "plain", 26)
+  view.where = UI.Button(view, "Where it drops", 0, 0, 84, function() BN.OpenPage("farm", Now().family and "affix:" .. Now().family or nil) end, "plain", 26)
   UI.Tip(view.where, "Where it drops", "Which raids and dungeons have it, how often on which Torment, and the way there.")
-  view.buy = UI.Button(view, "Buy V", 0, 0, 74, function() BN.BuyAffix(Now().family) end, "main", 26)
+  view.buy = UI.Button(view, "", 0, 0, 96, function() BN.BuyAffix(Now().family) end, "main", 26)
+  view.buy:Words(BN.Speak("Buy rank %s", BN.ROMAN[TOP]))
   UI.Tip(view.buy, "Buy", "Goes straight to the auction house and shows everything that has this affix at rank V, the cheapest first.")
   view.ask = UI.Button(view, "Ask for it", w - 100, -h + 34, 90, function() BN.AskAffixes(Now().family) end, "plain", 26)
   UI.Tip(view.ask, "Ask for it", "A question in the world chat or to your guild: who has this one? You say how much gold you pay, or you ask for a price. You see the line before it goes out.")
@@ -286,8 +325,16 @@ function BN.AffixView(frame, w, h, rows)
     here = here or list[1]
     now.family = here and here.affix.family or nil
 
-    for index, words in ipairs(lib == "known" and { "Affix", "For", "Your rank", "Worn on", "What it does" } or { "Affix", "For", "Where it drops", "Rank V costs", "What it does" }) do
-      self.heads[index]:SetText(words)
+    self.same, self.priced = list[1] ~= nil, lib == "known"
+
+    for _, item in ipairs(list) do
+      self.same = self.same and item.affix.classes == 0
+      self.priced = self.priced or item.price ~= nil
+    end
+
+    for index, words in ipairs(lib == "known" and { "Affix", "For", "Your rank", "Worn on", "What it does" } or { "Affix", "For", "Where it drops", "Cost of rank V", "What it does" }) do
+      self.heads[index]:SetText((index == 2 and self.same or index == 4 and not self.priced) and "" or words)
+      self.heads[index]:SetPoint("TOPLEFT", HEADS[index] - (index > 2 and self.same and SAME or 0) - (index == 5 and Gone() or 0), top)
     end
 
     self.who:Refresh()
@@ -318,20 +365,29 @@ function BN.AffixView(frame, w, h, rows)
     self.where:ClearAllPoints()
 
     if known then
-      self.buy:SetPoint("TOPLEFT", 262, -h + 34)
+      self.buy:SetPoint("TOPLEFT", 242, -h + 34)
       self.where:SetPoint("TOPLEFT", 152, -h + 34)
     else
       self.buy:SetPoint("TOPLEFT", w - 288, -h + 34)
-      self.where:SetPoint("TOPLEFT", w - 210, -h + 34)
+      self.where:SetPoint("TOPLEFT", w - 188, -h + 34)
     end
 
     UI.Show(self.twice, known and targets[1] ~= nil)
     UI.Show(self.target, targets[1] ~= nil)
     UI.Show(self.put, known and affix ~= nil)
     self.target:Refresh()
-    self.put:Usable(one ~= nil and one ~= false and Gear.CanPut(one) and not Gear.Putting())
-    self.note:SetWidth(not known and w - 308 or here and here.rank < TOP and (w > 700 and 136 or 244) or 326)
-    self.note:SetText(affix and format("%s: %s.%s", BN.Kind(affix.sort, affix.name), BN.AffixWords(affix, here.rank), one and one.worn.double and UI.GREEN .. " Twice that on your two-handed weapon.|r" or "") or "")
+    -- one golden button: with a piece that it can go on right now that's "Enhance"
+    local can = one ~= nil and one ~= false and Gear.CanPut(one) and not Gear.Putting()
+
+    self.put:Usable(can)
+    self.buy:Look(known and can and "plain" or "main")
+    self.note:SetWidth(not slim and w - 24 or not known and w - 308 or here and here.rank < TOP and 224 or 326)
+
+    -- only what the row had no room for
+    local words = affix and BN.AffixWords(affix, here.rank) or ""
+    local cut = BN.AffixShort(words, w - 471 + (self.same and SAME or 0) + Gone()) ~= words
+
+    self.note:SetText(affix and (cut or one and one.worn.double) and format("%s: %s.%s", affix.name, words, one and one.worn.double and UI.GREEN .. " Twice that on your two-handed weapon.|r" or "") or "")
   end
 
   return view

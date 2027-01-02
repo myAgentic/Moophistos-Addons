@@ -85,7 +85,7 @@ local function Build(frame)
   part.go = UI.Button(side, "", 12, -250, LEFT - 24, function() Quick.Set(not BN.me.quick) end, "main", 32)
   UI.Tip(part.go, "Quick prestige", "While it's on, the route begins by itself when you're back, the steps at the right light up one after the other, and Moophisto wears his red band.")
   part.what = UI.Drop(side, 12, -292, 88, Quick.SHOWS, function() return BN.opt.quickshow end, function(value) BN.opt.quickshow = value end, 22)
-  part.show = UI.Button(side, "Look", 106, -292, LEFT - 118, function() Quick.Play(BN.name, UnitLevel("player"), "only a look at it") end, "quiet", 22)
+  part.show = UI.Button(side, "Show me", 106, -292, LEFT - 118, function() Quick.Play(BN.name, UnitLevel("player"), "only a look at it") end, "quiet", 22)
   UI.Tip(part.show, "The end of a run", "What Moophisto does then: he turns until he's dizzy and falls flat on his face, or he cuts the bamboo pole.")
 
   local note = UI.Label(side, "GameFontHighlightSmall", 12, -324, LEFT - 24, "CENTER")

@@ -7,9 +7,9 @@ local CreateFrame = MooSize.Frame
 local UI = TP.UI
 local format = string.format
 
-local COLORS = { red = "|cffff5040", orange = "|cffff8040", yellow = "|cffffff00", green = "|cff40c040", gray = "|cffa0a0a0" }
+local TONES = { red = "bad", orange = "warn", yellow = "gold", green = "good", gray = "faint" }
 local SAYS = { orange = "It gives you a skill point every time.", yellow = "It gives you a skill point nearly every time.", green = "It gives you a skill point now and then.",
-  gray = "It doesn't give you skill points any more." }
+  gray = "It doesn't give you skill points any more.", red = "Your skill is too low for it." }
 
 local view = { teachers = {} }
 local chosen                            -- what's picked on the list: its name
@@ -25,21 +25,29 @@ function TP.BuildGather(box, below, bar, wide)
   view.finds:SetAllPoints()
   view.head = {}
 
-  for index, one in ipairs({ { 26, 150 }, { 184, 46, "RIGHT" }, { 242, 180 }, { 432, 70, "RIGHT" } }) do
-    view.head[index] = UI.Label(view.finds, "GameFontNormalSmall", one[1], -6, one[2], one[3])
+  for index, one in ipairs({ { 26, 150 }, { 176, 46, "RIGHT" }, { 246, 180 }, { 432, 70, "RIGHT" } }) do
+    view.head[index] = UI.Head(view.finds, one[1], -7, one[2], one[3])
   end
 
   view.head[2]:SetText("Skill")
   view.head[4]:SetText("Brings")
-  view.list = UI.List(view.finds, 1, -23, wide - 2, 10, 21, { { 25, 162 }, { 183, 46, "RIGHT" }, { 241, 184 }, { 431, 70, "RIGHT" } }, function(row, one)
+  view.list = UI.List(view.finds, 1, -23, wide - 2, 10, 21, { { 25, 150 }, { 175, 46, "RIGHT" }, { 245, 184 }, { 431, 70, "RIGHT" } }, function(row, one)
     row.icon:SetTexture(TP.Icon(one.id))
     row.text[1]:SetText(one.zone and one.name or TP.Colored(one.name, select(2, TP.Thing(tostring(one.id))) or 1))
-    row.text[2]:SetText(COLORS[one.color] .. one.need .. "|r")
-    row.text[3]:SetText(UI.GREY .. one.where .. "|r")
-    row.text[4]:SetText(one.worth and TP.Money(one.worth) or UI.GREY .. "?|r")
+    row.text[2]:SetText(one.need)
+    row.text[3]:SetText(TP.ShortNames(one.where, 34))
+    MooSkin.Ink(row.text[3], "soft")
+
+    if not row.dot then
+      row.dot = UI.Art(row, "Dot", 230, -8, 6, 6)
+    end
+
+    -- the game's colors for how well it teaches, the same as on the recipes
+    MooSkin.Fill(row.dot, TONES[one.color])
+    row.text[4]:SetText(one.worth and TP.Money(one.worth) or UI.GREY .. "-|r")
   end, function(one) chosen = one.name end)
-  view.none = UI.Label(view.finds, "GameFontHighlight", 40, -80, wide - 80, "CENTER")
-  view.text = UI.Label(below, "GameFontHighlightSmall", 12, -9, wide - 24)
+  view.none = MooSkin.Ink(UI.Label(view.finds, "GameFontHighlightSmall", 40, -100, wide - 80, "CENTER"), "soft")
+  view.text = UI.Label(below, "GameFontHighlightSmall", 14, -11, wide - 28)
   view.text:SetHeight(36)
   view.text:SetJustifyV("TOP")
 
@@ -48,15 +56,16 @@ function TP.BuildGather(box, below, bar, wide)
   view.about:SetAllPoints()
   view.icon = UI.Icon(view.about, 16, -16, 36)
   view.title = UI.Label(view.about, "GameFontNormalLarge", 64, -18, wide - 80)
-  view.none2 = UI.Label(view.about, "GameFontHighlightSmall", 64, -38, wide - 80)
-  view.none2:SetText(UI.GREY .. "You don't have this one yet.|r")
+  view.none2 = MooSkin.Ink(UI.Label(view.about, "GameFontHighlightSmall", 64, -38, wide - 80), "soft")
+  view.none2:SetText("You don't have this one yet.")
   view.good = UI.Label(view.about, "GameFontHighlight", 16, -66, wide - 32)
   view.good:SetHeight(44)
   view.good:SetJustifyV("TOP")
-  view.room = UI.Label(view.about, "GameFontHighlightSmall", 16, -112, wide - 32)
+  UI.Line(view.about, 16, -148, wide - 32)
+  view.room = UI.Label(view.about, "GameFontHighlightSmall", 16, -108, wide - 32)
   view.room:SetHeight(38)
   view.room:SetJustifyV("TOP")
-  UI.Label(view.about, "GameFontNormalSmall", 16, -158, 200):SetText("Who teaches it")
+  UI.Head(view.about, 16, -160, 200):SetText("Who teaches it")
 
   for index = 1, 2 do
     local y = -150 - index * 26
@@ -128,7 +137,7 @@ function TP.RefreshGather(name, words, bar, main, icon)
     view.text:SetText("The first step costs next to nothing. After that you come back whenever your skill is at its limit: 75, 150, 225, 300, 375.")
     UI.Show(view.fish, false)
     bar:Write(format("Learn %s", about.title), format("From %s in %s.", about.teachers[1].name, about.teachers[1].city), "", icon)
-    main:SetText("Show me where")
+    main:SetText("Show me")
     UI.Enable(main, true)
 
     return function() Showing(about.teachers[1]) end
@@ -178,7 +187,7 @@ function TP.RefreshGather(name, words, bar, main, icon)
     mine.title, one.need, short)) or one.zone and "Your skill is good enough for everything here." or SAYS[one.color] or "", "", one and TP.Icon(one.id) or icon)
   UI.Show(view.fish, name == "fishing")
   UI.Show(main, name ~= "fishing")
-  main:SetText("Show me where")
+  main:SetText("Show me")
   UI.Enable(main, one)
 
   return function()

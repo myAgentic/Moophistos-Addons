@@ -6,6 +6,10 @@
 --
 -- The mouse on the picture of his prestige says which rank that is, and how many prestiges, as soon as his addon has told that along with the levels.
 
+--
+-- The list of /who has the prestige, too (Moophisto's wish, January 2, 2027), see NameTip.Prestige. For players without this addon it comes from the mark that Ebonhold's server puts at everything that somebody
+-- writes in a chat. That one only says the rank, so there it's "8+". Whoever hasn't written anything stays without one.
+
 local _, BN = ...
 
 local floor, max = math.floor, math.max
@@ -24,11 +28,17 @@ local SINCE = "1.6.5"                   -- the first version that tells the leve
 local FETCH = 5                         -- seconds that your own ranks may take to come from the server when somebody asks, see Tree.Fetch
 local DATED = 600                       -- seconds from which on the tooltip says how old it is
 
+local COUNTS = "1.8"                    -- the first version that tells the prestiges
+local AGAIN, LINE = 600, 40             -- seconds until somebody from a list is asked again, and so many wait at most
+local KEEP, MOST = 60 * 86400, 4000     -- seconds and players that the marks from the chat are kept
+
 local known = {}                        -- small name -> { levels, told = time() of that, next = not asked before that, asked = the question is still on its way, at = when that was, old = his version doesn't tell,
                                         -- empty = his game hasn't read his tree, silent = no answer, prestiges = how many, or nil }
 local trees = {}                        -- name -> { code, levels }: what was in the setup that he has given
 local over                              -- whose tooltip is on the screen: { name, head, lines = what makes its lines, owner, title, at = since when, words }
 local askedAt = -99
+local line = {}                         -- names from a list that get asked one after the other, the one that was on the screen last comes first
+local told = {}                         -- small name -> { at, prestiges, when }: what his setup says, so that a list doesn't search all of them each time it's drawn
 
 local function One(name)
   local key = lower(name)
@@ -86,7 +96,7 @@ local function Given(name)
       top[step[1]] = max(top[step[1]] or 0, step[2])
     end
 
-    one = { code = code, levels = path and {} or nil }
+    one = { code = code, levels = path and {} or nil, prestiges = setup and setup.prestige }
     trees[lower(name)] = one
 
     for index, node in ipairs(path and NODES or {}) do
@@ -236,6 +246,130 @@ function NameTip.Rank(tooltip, name, rank)
   over.owner, over.title = tooltip:GetOwner(), _G.GameTooltipTextLeft1:GetText()
 end
 
+-- The prestige of a player, for a list
+
+-- name -> the time of it * 100 + the rank. One number for each, because there can be thousands.
+local function Seen()
+  return BN.Under(BN.Under(BN.db, "prestiges"), GetRealmName() or "?")
+end
+
+local function Data(name, ...)
+  return BN.Call(BN.Part("PrestigeData", name), ...)
+end
+
+for _, kind in ipairs({ "SAY", "YELL", "EMOTE", "WHISPER", "GUILD", "OFFICER", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING", "BATTLEGROUND", "BATTLEGROUND_LEADER", "CHANNEL" }) do
+  BN.On("CHAT_MSG_" .. kind, function(_, name, _, _, _, flag)
+    -- "AFK" and the like stand in its place, and say nothing about it
+    if not BN.ready or type(name) ~= "string" or name == "" or type(flag) ~= "string" or flag ~= "" and not match(flag, "^PR") then
+      return
+    end
+
+    local seen, rank = Seen(), tonumber(match(flag, "^PR%a*(%d%d)$"))
+    local before = seen[name] and seen[name] % 100
+
+    seen[name] = rank and time() * 100 + rank or nil
+
+    if rank ~= before and BN.PageOpen("friends") then
+      BN.Changed()
+    end
+  end)
+end
+
+local function FromSetup(name)
+  local key = lower(name)
+
+  if not told[key] or GetTime() - told[key].at > SOON then
+    local _, when = Given(name)
+
+    told[key] = { at = GetTime(), prestiges = when and trees[key] and trees[key].prestiges or 0, when = when }
+  end
+
+  return told[key].prestiges, told[key].when
+end
+
+-- What's known of his prestige, or nil for none or when nobody knows: count, more = it can be more than that, rank, at = when that was said. It only ever goes up, so the highest one counts.
+function NameTip.Prestige(name)
+  local one = known[lower(name)]
+  local count, at = FromSetup(name)
+  local seen = Seen()[name]
+  local rank = seen and seen % 100 or 0
+
+  if lower(name) == lower(BN.name) then
+    count, at, rank = BN.Mint.Done(), time(), 0
+  elseif one and (one.prestiges or 0) >= count and one.prestiges then
+    count, at = one.prestiges, one.counted
+  end
+
+  local own = count > 0 and tonumber((Data("GetRank", count))) or 0
+
+  if rank > own then
+    local ranks = BN.Part("PrestigeData", "Milestones")
+    local first = type(ranks) == "table" and ranks[rank] and tonumber(ranks[rank].totalPrestiges) or nil
+
+    return first, true, rank, floor(seen / 100)
+  elseif count > 0 then
+    return count, false, own, at
+  end
+end
+
+-- the picture of a rank, or nil
+function NameTip.Picture(rank)
+  return rank > 0 and (Data("GetRankIcon", rank) or match(_G[format("CHAT_FLAG_PR%02d", rank)] or "", "^|T([^:|]+)")) or nil
+end
+
+-- "10", "8+", or "" when Ebonhold's list doesn't have that rank
+function NameTip.Short(count, more)
+  return count and count .. (more and "+" or "") or ""
+end
+
+-- picture and number for a line of text, or ""
+function NameTip.Sign(name)
+  local count, more, rank = NameTip.Prestige(name)
+  local picture = rank and NameTip.Picture(rank)
+
+  return rank and (picture and "|T" .. picture .. ":13:13:0:0|t " or "") .. NameTip.Short(count, more) or ""
+end
+
+-- the same in a sentence
+function NameTip.Says(name)
+  local count, more, rank, at = NameTip.Prestige(name)
+
+  if not rank then
+    return BN.Speak("No prestige, or nobody knows it yet. It shows when this player writes in a chat that you see, or has Bull Necessities %s or newer.", COUNTS)
+  end
+
+  local words = more and Count(name, rank) or not more and BN.Tongue(BN.Plural(count, "prestige", "prestiges")) or nil
+
+  return (rank > 0 and BN.Speak("Prestige rank %d", rank) .. (words and ", " or "") or "") .. (words or "") .. (time() - (at or 0) >= 86400 and "\n" .. BN.Speak("Prestige from %s", Ago(at)) or "")
+end
+
+-- His addon gets asked when it's his turn, for the exact number. Only for a player who's on the screen, and only when it's sure that he has a version that tells it.
+function NameTip.Want(name)
+  local has = BN.opt.meet and lower(name) ~= lower(BN.name) and BN.Meet.Has(name)
+
+  if type(has) ~= "string" or BN.Meet.Before(has, COUNTS) or BN.Meet.Why(name) == "gone" then
+    return
+  end
+
+  local one = One(name)
+
+  if one.asked or GetTime() - (one.wanted or -9999) < AGAIN or one.told and time() - one.told < FRESH then
+    return
+  end
+
+  for index = #line, 1, -1 do
+    if line[index] == name then
+      table.remove(line, index)
+    end
+  end
+
+  line[#line + 1] = name
+
+  if #line > LINE then
+    table.remove(line, 1)
+  end
+end
+
 local function Ask(name)
   local one, now = One(name), GetTime()
 
@@ -260,7 +394,8 @@ BN.On("CHAT_MSG_ADDON", function(prefix, text, way, who)
   local harvest, growth, vitality = match(text, "^lvl;(%d%d?%d?%d?);(%d%d?%d?%d?);(%d%d?%d?%d?)$")
 
   if prestiges then
-    one.prestiges = tonumber(prestiges)
+    one.prestiges, one.counted = tonumber(prestiges), time()
+    BN.Changed()
   elseif harvest then
     one.levels, one.told, one.next = { tonumber(harvest), tonumber(growth), tonumber(vitality) }, time(), GetTime() + FRESH
     one.asked, one.old, one.empty, one.silent = nil, nil, nil, nil
@@ -283,6 +418,22 @@ BN.Channel.OnLeft(function(name)
 end)
 
 -- While the mouse stays there: he's asked, and the answer comes into the tooltip that's open
+local function Next()
+  if #line == 0 then
+    return
+  elseif not BN.PageOpen("friends") or BN.FriendsAt() ~= "find" then
+    line = {}
+  elseif GetTime() - askedAt >= PAUSE then
+    local name = table.remove(line)
+
+    -- he may have left since then
+    if BN.Meet.Why(name) ~= "gone" then
+      One(name).wanted = GetTime()
+      Ask(name)
+    end
+  end
+end
+
 local function Watch()
   if not over then
     return
@@ -313,6 +464,29 @@ local function Watch()
   end
 end
 
+-- marks that are too old, and the oldest ones when there are too many
+function NameTip.Tidy()
+  local seen, list = Seen(), {}
+
+  for name, one in pairs(seen) do
+    if type(one) ~= "number" or time() - one / 100 > KEEP then
+      seen[name] = nil
+    else
+      list[#list + 1] = name
+    end
+  end
+
+  if #list > MOST then
+    table.sort(list, function(a, b) return seen[a] > seen[b] end)
+
+    for index = MOST + 1, #list do
+      seen[list[index]] = nil
+    end
+  end
+end
+
 BN.Start(function()
+  NameTip.Tidy()
   BN.Every(0.2, Watch)
+  BN.Every(0.5, Next)
 end)

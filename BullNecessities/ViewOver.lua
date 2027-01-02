@@ -4,7 +4,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Over = BN.UI, BN.Over
+local UI, Over, Skin = BN.UI, BN.Over, MooSkin
 
 local WIDE, HIGH = 218, 310
 local window
@@ -39,9 +39,9 @@ local function Build()
   UI.Place(window, "overset", UIParent:GetWidth() / 2 - WIDE / 2 - 24, 150)
   window:SetClampedToScreen(true)
   UI.Drag(window, "overset")
-  UI.Fill(window, 0.075, 0.057, 0.1, 0.92)
-  UI.Edge(window, 0.85)
-  window.on = UI.Tick(window, "Map over the screen (beta)", 8, -8, WIDE - 40, function(on)
+  Skin.Fill(UI.Soft(window, nil, 8), "ground", 1)
+  UI.Edge(window)
+  window.on = UI.Tick(window, "Map over the screen (beta)", 10, -8, WIDE - 42, function(on)
     kept = not on
     Over.Switch(on)
   end)
@@ -72,20 +72,21 @@ local function Build()
   end
 
   -- the other thing in dungeons that takes the game some time, for whoever has a slow computer (Moophisto's order)
-  window.scan = UI.Tick(window, "Boss scan", 8, -142, WIDE - 20, function(on)
+  window.scan = UI.Tick(window, "Boss scan", 10, -142, WIDE - 20, function(on)
     BN.opt.scanwhere = on and (Scans("level") and "level" or "dungeons") or "off"
     BN.Changed()
   end)
   UI.Tip(window.scan, "Boss scan", "A note when a boss is within 30 yards, once for each of them. Without the tick nothing of it runs any more. The settings have a list for where it should be.")
 
   -- What the minimap would show, because that one is gone: herbs and ore, and what the game looks for. A player has asked where that button is now.
-  window.nodes = UI.Tick(window, "Herbs, ore, chests, pools", 8, -162, WIDE - 44, function(on)
+  window.nodes = UI.Tick(window, "Herbs, ore, chests, pools", 10, -162, WIDE - 46, function(on)
     BN.opt.overnodes = on
     BN.Changed()
   end)
   UI.Tip(window.nodes, "Herbs, ore, chests and fishing pools", "Small dots: places where one can come up. Green for herbs, orange for ore, blue for pools, gold for chests. A picture: somebody has seen it there. Gray with a clock: it's been gathered, "
     .. "and that's when the next one is due.")
-  window.more = UI.Button(window, "...", WIDE - 34, -162, 24, function() BN.OpenPage("nodes") end, "quiet", 17)
+  window.more = UI.Button(window, "", WIDE - 34, -162, 24, function() BN.OpenPage("nodes") end, "quiet", 18)
+  Skin.Fill(UI.Art(window.more, "Wheel", 6, -3, 12, 12, "OVERLAY"), "soft")
   UI.Tip(window.more, "More about them", "Which ones are shown, a list of all around you, and Moophisto leads you from one to the next.")
   window.track = UI.Button(window, "", 10, -184, WIDE - 20, function(self)
     local list = BN.Tracks.Menu()
@@ -94,17 +95,17 @@ local function Build()
   end, "quiet", 20)
   window.track.set = function(index) BN.Tracks.Chosen(index) end
   window.track.icon = UI.Icon(window.track, 3, -3, 14, "OVERLAY")
-  UI.Tip(window.track, "What the game looks for", "The same list that the button at the minimap has. The game only finds one kind of thing at a time, so those that you know can take turns by themselves.")
-  window.turns = UI.Tick(window, "They take turns", 8, -208, WIDE - 20, function(on)
+  UI.Tip(window.track, "Game tracking", "The same list that the button at the minimap has. The game only finds one kind of thing at a time, so those that you know can take turns by themselves.")
+  window.turns = UI.Tick(window, "Switch the tracking by itself", 10, -208, WIDE - 20, function(on)
     BN.opt.trackturns = on
     BN.Changed()
   end)
-  UI.Tip(window.turns, "They take turns", "Find Herbs, Find Minerals and Find Fish, whichever of them you know: every few seconds the next one, the more often the faster you move. Not in a fight, while you cast or eat, or with an enemy in front of you.")
+  UI.Tip(window.turns, "Switch the tracking by itself", "Find Herbs, Find Minerals and Find Fish, whichever of them you know: every few seconds the next one, the more often the faster you move. Not in a fight, while you cast or eat, or with an enemy in front of you.")
 
   -- it's a beta, and says so
   window.beta = UI.Label(window, "GameFontHighlightSmall", 10, -236, WIDE - 20)
   window.beta:SetText("Still a beta: Ebonhold has changed some dungeons, so a way can be wrong. One click tells Moophisto:")
-  window.beta:SetTextColor(0.75, 0.7, 0.77)
+  Skin.Ink(window.beta, "soft")
   window.wrong = UI.Button(window, "Wrong way", 10, -282, WIDE / 2 - 12, function() BN.MapBug.Send("w") end, "quiet", 20)
   UI.Tip(window.wrong, "The way is wrong here", "Click it right where the way goes wrong. Moophisto gets the dungeon, your place, the way and your last steps from this character, and nothing else.")
   window.stutters = UI.Button(window, "It stutters", WIDE / 2 + 2, -282, WIDE / 2 - 12, function() BN.MapBug.Send("s") end, "quiet", 20)

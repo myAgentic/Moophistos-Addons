@@ -5,14 +5,14 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
-local abs, floor, max, min, sqrt = math.abs, math.floor, math.max, math.min, math.sqrt
+local abs, ceil, floor, max, min, sqrt = math.abs, math.ceil, math.floor, math.max, math.min, math.sqrt
 
 local CLOSE, FAR = 2.2, 0.12            -- how far one can zoom in and out
 local STEP = 1.18                       -- one notch of the wheel
 local FIRM = 5                          -- a click that moves less than this is no drag
 local CAP, ASIDE = 34, 26               -- how large the end of a branch is on the screen, and how far it may move aside for another one
 local WORDS, BIG = 10, 24               -- how high the words are on the screen, whatever the zoom, and the highest letters that the game gets for that
-local RANK, SHOWN = 11, 0.4             -- the ranks on the medals: how high they are close by, and from which zoom on one could read them at all
+local RANK, LARGE, LEAST = 11, 20, 9    -- the ranks on the medals: how high they are close by, the highest letters they get from far away, and how high they have to be on the screen to show at all
 
 -- where the rings lie in their picture, see art/treering.py
 local RINGS = { have = 0, can = 1, none = 2, pick = 3 }
@@ -78,8 +78,8 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
   -- the ranks on the medals: large enough to read, and none when one is too far away for that
   local function Ranks()
     local pool = pools.medal
-    local high = max(RANK, min(BIG, floor(8 / zoom + 0.5)))
-    local on = zoom >= SHOWN
+    local high = max(RANK, min(LARGE, ceil(LEAST / zoom)))
+    local on = high * zoom >= LEAST
 
     for index = 1, pool and pool.used or 0 do
       local text = pool[index].rank
@@ -90,7 +90,7 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
         text.high = high
 
         if font then
-          text:SetFont(font, high, "OUTLINE")
+          text:SetFont(font, high, "")
         end
       end
 
@@ -204,6 +204,8 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     line:SetVertexColor(red, green, blue, alpha or 1)
     -- only a quarter of the picture's height is the thread itself
     Stretch(line, board, x1, y1, x2, y2, wide * 4)
+
+    return line
   end
 
   function canvas:Glow(x1, y1, x2, y2, wide, red, green, blue, alpha)
@@ -314,6 +316,7 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
     node.edge:SetTexture(red, green, blue, 1)
     node.icon:SetTexture(icon)
     node.icon:SetVertexColor(pale and 0.55 or 1, pale and 0.5 or 1, pale and 0.55 or 1)
+    node.icon:SetAlpha(1)
     node:SetAlpha(pale and 0.7 or 1)
     node:SetWidth(size)
     node:SetHeight(size)
@@ -335,7 +338,8 @@ function UI.Canvas(parent, x, y, width, height, tip, click)
       one.ring:SetTexture(BN.ART .. "TreeRing")
       one.ring:SetAllPoints()
       one.rank = MooSize.Text(one, "GameFontNormalSmall", "OVERLAY")
-      one.rank:SetPoint("BOTTOMRIGHT", 5, -4)
+      one.rank:SetPoint("TOP", one, "BOTTOM", 0, -2)
+      one.rank:SetShadowColor(0, 0, 0, 0)
 
       local lit = one:CreateTexture(nil, "HIGHLIGHT")
 

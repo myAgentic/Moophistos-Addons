@@ -300,13 +300,13 @@ local function Announce(plan)
       if worked then
         wait = MORE
       elseif fails >= TRIES then
-        Over("Filling your skill tree hasn't worked three times in a row. It's a cast, so stand still for it. \"Max all\" on the map of the skill tree does it with one click.")
+        Over("Filling your skill tree hasn't worked three times in a row. It's a cast, so stand still for it. \"Buy all I can pay\" on the map of the skill tree does it with one click.")
       else
         failedAt = GetTime()
       end
     end)
   end, stop = function()
-    Over("Then it stays as it is in this life. \"Max all\" on the map of the skill tree does it with one click.")
+    Over("Then it stays as it is in this life. \"Buy all I can pay\" on the map of the skill tree does it with one click.")
   end })
 end
 

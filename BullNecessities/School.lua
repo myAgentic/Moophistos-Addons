@@ -90,7 +90,8 @@ function School.Holds(name)
   elseif not School.Mode() then
     -- the very first start: nothing but these until the questions are answered
     return BN.opt.first and not START[name] and true or false
-  elseif not School.Few() or START[name] or Tools()[name] then
+  elseif not School.Few() or BN.Activity.On() or START[name] or Tools()[name] then
+    -- who has said what he wants to do has the modules for it, and the others rest
     return false
   end
 
@@ -353,9 +354,9 @@ local COMES = {
   bossmods = function() return UnitLevel("player") >= 15 end,
   fishing = function() return BN.Fishing.Skill() ~= nil end,
   zoo = function() return UnitLevel("player") >= 10 end,
+  atlas = function() return true end,
   moodex = function() return UnitLevel("player") >= 20 end,
   web = function() return Echoes() >= WEB end,
-  frost = function() return BN.FrostState() == "on" and UnitLevel("player") >= 5 end,
   ranks = function() return IsInGuild() and (IsGuildLeader() or CanGuildPromote() or CanGuildDemote()) and true or false end,
   farm = function() return UnitLevel("player") >= 25 end,
   herdbook = function() return UnitLevel("player") >= 10 end,

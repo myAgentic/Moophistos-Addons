@@ -15,8 +15,8 @@ local TABS, PLACES = 8, 98              -- a guild bank has that many tabs at th
 
 -- the places, in the order in which they're named
 TP.STORES = {
-  { "bags", "Bags", "INV_Misc_Bag_08" }, { "bank", "Bank", "INV_Misc_Bag_10" }, { "extended", "Extended bank", "INV_Misc_Bag_EnchantedMageweave" },
-  { "warband", "Piggy Bank", "INV_Misc_Bag_10_Green" }, { "mail", "Mailbox", "INV_Letter_15" }, { "auctions", "For sale", "INV_Misc_Coin_02" },
+  { "bags", "Your bags", "INV_Misc_Bag_08" }, { "bank", "Your bank", "INV_Misc_Bag_10" }, { "extended", "Extra bank", "INV_Misc_Bag_EnchantedMageweave" },
+  { "warband", "Piggy Bank", "*PiggyIcon" }, { "mail", "Mailbox", "INV_Letter_15" }, { "auctions", "For sale", "INV_Misc_Coin_02" },
   { "guild", "Guild bank", "INV_Misc_Bag_CenarionHerbBag" },
 }
 
@@ -26,8 +26,12 @@ for _, place in ipairs(TP.STORES) do
   WORDS[place[1]] = place[2]
 end
 
-function TP.PlaceName(place)
-  return WORDS[place] or place
+-- what's "yours" for the character that you play are only "bags" for another one
+local THEIRS = { bags = "bags", bank = "bank", extended = "extra bank", mail = "mailbox", auctions = "for sale" }
+
+-- who: another one of your characters, when it's about that one's
+function TP.PlaceName(place, who)
+  return who and who ~= TP.name and THEIRS[place] or WORDS[place] or place
 end
 
 local cells = { [0] = {}, {} }          -- the Extended bank and the Warband bank as they are right now: "bag:place" -> { id, count, key }
@@ -458,9 +462,27 @@ function TP.Keepers()
   return names
 end
 
--- How many of an item there are in your bags, and how many more in the banks that this character can take something out of
 local counted, countedAt
+local banked, bankedAt
 
+-- What lies in the banks that this character can take something out of, as they were the last time: key -> how many
+function TP.Banked()
+  if bankedAt ~= TP.turn then
+    banked, bankedAt = {}, TP.turn
+
+    local person = Under(Under(Store(), "people"), TP.name)
+
+    for _, one in ipairs({ { person.bank }, { person.extended }, { Store().warband } }) do
+      for key, count in pairs(type(one[1]) == "table" and one[1].items or {}) do
+        banked[key] = (banked[key] or 0) + count
+      end
+    end
+  end
+
+  return banked
+end
+
+-- How many of an item there are in your bags, and how many more in the banks that this character can take something out of
 function TP.Have(id)
   if countedAt ~= TP.turn then
     counted, countedAt = {}, TP.turn
@@ -599,9 +621,12 @@ function TP.PutStack(bag, slot, place)
   elseif place == "bank" then
     UseContainerItem(bag, slot)
   elseif place == "warband" and TP.realm.warband.open == false then
-    return false, "Your Warband bank isn't unlocked yet. That costs 1,000 gold once, at any bank."
+    return false, "The Piggy Bank isn't unlocked yet. That costs 1,000 gold once, at any bank."
   elseif not TP.HasWarband() then
     return false, "Is Ebonhold's own addon switched on?"
+  elseif TP.ForQuest(bag, slot, GetContainerItemLink(bag, slot)) then
+    -- the server wouldn't answer, and the thing would stay gray until the next login
+    return false, "Ebonhold's banks don't take quest items."
   else
     Move(STORE[place], bag, slot, INTO, 0, 0)
   end

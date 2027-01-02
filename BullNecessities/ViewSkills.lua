@@ -4,10 +4,11 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
+local Skin = MooSkin
 local UI, Skills = BN.UI, BN.Skills
 local format = string.format
 
-local ROWS, HIGH = 8, 18
+local ROWS, HIGH = 8, 17
 
 -- parent, how wide it is
 function BN.SkillsView(parent, wide)
@@ -15,15 +16,15 @@ function BN.SkillsView(parent, wide)
   local half = wide / 2 - 14
 
   view:SetAllPoints()
-  view.from = UI.Line(view, "GameFontHighlightSmall", 10, -6, wide - 20)
-  view.from:SetTextColor(0.75, 0.7, 0.77)
+  view.from = UI.Line(view, "GameFontHighlightSmall", 10, -7, wide - 20)
+  Skin.Ink(view.from, "soft")
 
   for how, title in ipairs({ "Pushing: against a boss", "Farming: against many" }) do
     local x = 10 + (how - 1) * (half + 10)
     local list = { rows = {} }
 
-    UI.Line(view, "GameFontNormalSmall", x, -22, half - 84):SetText(title)
-    list.macro = UI.Button(view, "As a macro", x + half - 80, -18, 80, function()
+    UI.Line(view, "GameFontNormalSmall", x, -26, half - 84):SetText(title)
+    list.macro = UI.Button(view, "As a macro", x + half - 80, -23, 80, function()
       local steps = {}
 
       for _, one in ipairs(list.items or {}) do
@@ -42,11 +43,11 @@ function BN.SkillsView(parent, wide)
     for index = 1, ROWS do
       local row = CreateFrame("Frame", nil, view)
 
-      row:SetPoint("TOPLEFT", x, -36 - (index - 1) * HIGH)
+      row:SetPoint("TOPLEFT", x, -43 - (index - 1) * HIGH)
       row:SetWidth(half)
       row:SetHeight(HIGH)
       row:EnableMouse(true)
-      row.icon = UI.Icon(row, 0, -1, 16)
+      row.icon = UI.Icon(row, 0, -1, 15)
       row.name = UI.Line(row, "GameFontHighlightSmall", 21, -3, half - 78)
       row.why = UI.Line(row, "GameFontHighlightSmall", half - 60, -3, 60, "RIGHT")
       row:SetScript("OnEnter", function(self)
@@ -65,13 +66,14 @@ function BN.SkillsView(parent, wide)
     lists[how] = list
   end
 
-  view.barWords = UI.Line(view, "GameFontNormalSmall", 10, -184, 76)
+  view.barWords = UI.Line(view, "GameFontHighlightSmall", 10, -185, 76)
+  Skin.Ink(view.barWords, "soft")
   view.bar = {}
 
   for index = 1, 12 do
     local slot = CreateFrame("Frame", nil, view)
 
-    slot:SetPoint("TOPLEFT", 88 + (index - 1) * 28, -181)
+    slot:SetPoint("TOPLEFT", 88 + (index - 1) * 28, -182)
     slot:SetWidth(18)
     slot:SetHeight(18)
     slot:EnableMouse(true)
@@ -96,7 +98,7 @@ function BN.SkillsView(parent, wide)
 
       real = real or casts ~= nil
       list.items = items
-      UI.Show(list.macro, items[2] and build.class == BN.class and BN.Switch.On("maker"))
+      UI.Show(list.macro, items[2] and build.class == BN.class and BN.Switch.May("maker"))
 
       for index, row in ipairs(list.rows) do
         local item = items[index]
@@ -108,7 +110,7 @@ function BN.SkillsView(parent, wide)
           row.icon:SetTexture(item.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
           row.icon:SetAlpha(item.icon and 1 or 0.35)
           row.name:SetText(format("%s%d.|r %s", UI.GREY, index, (casts or item.known or build.class ~= BN.class) and item.name or UI.GREY .. item.name .. "|r"))
-          row.why:SetText(casts and UI.GOLD .. item.part .. "%|r" or item.boosts > 0 and UI.GREEN .. "+ " .. BN.Plural(item.boosts, "Echo", "Echoes") .. "|r" or "")
+          row.why:SetText(casts and UI.WHITE .. item.part .. "%|r" or item.boosts > 0 and UI.GREEN .. "+ " .. BN.Plural(item.boosts, "Echo", "Echoes") .. "|r" or "")
           row.tip = not casts and format("%s.%s%s", item.name, item.boosts > 0 and format(" %s of this build %s it stronger, so it's further up.", BN.Plural(item.boosts, "Echo or glyph",
             "Echoes and glyphs"), item.boosts == 1 and "makes" or "make") or "", build.class == BN.class and not item.known and " You haven't learned it yet." or "") or nil
         end

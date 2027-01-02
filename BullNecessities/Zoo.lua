@@ -152,7 +152,7 @@ end
 
 -- "54-55"
 function Zoo.Levels(pet)
-  return pet.low == pet.high and tostring(pet.low) or pet.low .. "-" .. pet.high
+  return pet.low == pet.high and tostring(pet.low) or BN.Speak("%d to %d", pet.low, pet.high)
 end
 
 -- what a family eats: "meat, fish"

@@ -12,12 +12,14 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.8", nil
+BN.VERSION, BN.PUBLIC = "2.0", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
-BN.LIST = "1f7ae268"
+BN.LIST = "c1293e47"
 BN.HALF = not MooSize.Files(ADDON, function() return BN.TITLE end, BN.LIST)
 BN.RUNS = BN.HALF and GetAddOnMetadata(ADDON, "Version") or BN.VERSION
+-- what others hear in the channel and in chat: a version that isn't out yet calls itself the one that is
+BN.SAYS = BN.PUBLIC or BN.VERSION
 BN.BETA = GetAddOnMetadata(ADDON, "X-Beta") -- "Beta" as long as it's one
 BN.ART = "Interface\\AddOns\\" .. ADDON .. "\\Art\\"
 -- Another addon that many players have, by the name that it has in the game. What its players tell each other can be heard, see Api.lua, Ear.lua and Heard.lua, and for some
@@ -44,11 +46,14 @@ local DEFAULTS = {
   barway = "left",                      -- where its tabs unfold: right, down, left or up
   modules = true,                       -- the bar with a tab for every module
   modfold = false,                      -- folded up
-  modway = "left",
+  modway = "left",                      -- or "drop": a drop-down list
+  favbar = false,                       -- the small bar with only your favorites and quick functions, see Stars.lua
+  favfold = false,
+  favway = "right",
   tradebar = false,                     -- the bar with your professions
   tradefold = false,
   tradeway = "right",
-  barlook = "moo",                      -- how the bars look: "moo" with pictures, "plain" with simple icons, "text" with words
+  barlook = "text",                     -- how the bars look: "text" with words, "moo" with pictures, "plain" with simple icons
   purse = true,                         -- the small bar with ashes, shards, orbs and essence
   purseup = false,                      -- one below the other
   purselife = true,                     -- with what this life has brought so far
@@ -57,7 +62,11 @@ local DEFAULTS = {
   pursesiege = false,                   -- and with the time until the next battle for Wintergrasp
   siegecall = true,                     -- a question 15 minutes before one, see Siege.lua
   siegemap = true,                      -- who signs one up for it, on the maps of the cities
-  nopoints = true,                      -- Ebonhold's yellow bubble "You have points to spend!" stays closed, see RunWindow.lua
+  nopoints = true,                      -- Ebonhold's yellow boxes over the game's small buttons stay closed, and a small mark says it instead, see RunWindow.lua
+  ownrun = true,                        -- a panel of this addon in the place of that one, see RunPanel.lua
+  runcog = true,                        -- the cog at Ebonhold's one that brings this one back
+  runfold = false,                      -- only one line is left of it
+  runlock = false,                      -- it can't be moved
   norun = false,                        -- Ebonhold's own small window with the Torment, ashes and shards is put away, see RunWindow.lua
   bullmark = true,                      -- a tiny green bull in all chats in front of what players with this addon write
   saveown = true,                       -- Ebonhold's own items are always picked up, and never sold
@@ -82,7 +91,7 @@ local DEFAULTS = {
   questall = false,                     -- all quests of the log, and not only those that are watched
   questinfo = true,                     -- the small line with the way, the tally and what it pays
   questsort = "near",                   -- the nearest first, or "pays": what pays most
-  questback = 40,                       -- how dark the ground behind it is, in percent
+  questback = 80,                       -- how dark the ground behind it is, in percent
   questsize = 100,                      -- how big all of it is
   questlock = false,                    -- it stays where it is
   questfold = false,                    -- and it's folded up to its title
@@ -110,6 +119,7 @@ local DEFAULTS = {
   sellfull = false,                     -- only when your bags are nearly full
   sellmany = 8,                         -- or as soon as so many things have come together
   sellwait = 2,                         -- seconds that you have to say no. With 0 it sells at once
+  light = false,                        -- the light look of all windows, see Skin.lua
   winsize = 100,                        -- how big windows are that have no size of their own, in percent
   barsize = 100,                        -- the same for the two bars
   scale = 100,                          -- its size in percent
@@ -141,6 +151,10 @@ local DEFAULTS = {
   nodeherb = true, nodeore = true, nodepool = true, nodechest = true,  -- what's shown of it
   nodemine = true,                      -- but only what you can gather
   nodemap = true,                       -- also on the world map
+  atlaskey = false,                     -- the key for the world map opens Moo's Map, see Atlas.lua
+  atlasbutton = true,                   -- a small button on the game's map that leads there
+  atlasmarks = false,                   -- at its left side are the bookmarks, not what's on the map
+  atlasfog = false,                     -- the parts of a zone that you haven't discovered, in gray
   nodemini = true,                      -- and on the minimap
   trackturns = true,                    -- the spells that find herbs, ore and fish take turns, see Tracks.lua
   trackherb = true, trackore = true, trackfish = true, trackchest = true,  -- those of them that do
@@ -212,6 +226,7 @@ local DEFAULTS = {
   ear = true,                           -- listen to what other players tell each other about their builds
   echoes = true,                        -- take the Echoes of the build that you follow
   mooalone = true,                      -- with MooUI on the small bar and the purse aren't there, because its line at the bottom has all of that, see UiLine.lua
+  combatglow = true,                    -- your health bar in MooUI glows red while you fight, see UiUnits.lua
   elvframes = true,                     -- Torment and prestige on the frames of ElvUI, see Elv.lua
   picks = "show",                       -- while Echoes aren't taken for you: "show" says which one is best, "off" says nothing, see Picker.lua
   pickerwin = true,                     -- the picker's window comes up by itself when a choice is yours
@@ -263,9 +278,10 @@ local DEFAULTS = {
   nogryphons = true,                    -- the two at the ends of the game's action bar are hidden, see Gryphons.lua
   emojis = true,                        -- little taurens for :) ;) =P and the like, see Emojis.lua
   emojisgame = true,                    -- in the game's own chat, too
-  chatall = false,                      -- talks with players who have this addon, too, go on by themselves with all characters of both, see People.lua
+  chatall = true,                       -- talks with players who have this addon, too, go on by themselves with all characters of both, see People.lua
   chatpeek = true,                      -- the last lines of Main stay above a talk with somebody
   chatback = "stay",                    -- what becomes of a talk that you're in: "stay", "sent" = back to Main as soon as you've sent something, "time" = after some quiet minutes
+  textsize = 100,                       -- how large the words in the windows are, in percent
   chatletters = 0,                      -- how much bigger the letters of the talks are than the game's, or smaller when it's below 0
   chatquiet = 5,                        -- so many minutes
   chatchoices = false,                  -- the choices below Moo Chat are unfolded
@@ -289,11 +305,12 @@ local DEFAULTS = {
   feednames = false,                    -- with the names of the skills
   feedmin = 0,                          -- only hits of at least so many thousands
   feedsize = 100,                       -- how big it is, in percent
-  meterbars = "auto",                   -- "auto" = in dungeons and raids, when there's no other meter, "on", or "off"
+  meterbars = "fight",                  -- "fight" = as long as you fight, "auto" = in dungeons and raids, both when there's no other meter, "on", or "off". It always counts.
   metermode = "damage",                 -- what the bars show, see Meter.MODES
   meteralone = true,                    -- Details, which comes inside Ebonhold's own addon, is off while Moo's Meter is on, see MeterBars.lua
   fightlog = true,                      -- your own fights are written down, see Logs.lua
   fightsend = true,                     -- and a short form of them goes to Moophisto, see Results.lua
+  lookup = false,                       -- testers with a pass from Moophisto get an answer when they ask about you, see Lookup.lua
   meterfresh = true,                    -- the sum begins at zero in every new dungeon
   -- the Toolbelt
   belt = true,                          -- its page takes the place of Ebonhold's own two windows
@@ -349,7 +366,7 @@ local function Safe(run, ...)
   return ok
 end
 
-BN.Safe, BN.Trouble = Safe, Trouble
+BN.Safe, BN.Plainly, BN.Trouble = Safe, Safe, Trouble
 
 -- What a module wants to add to a report. run returns a few words in English, or nil.
 local notes = {}
@@ -383,10 +400,41 @@ end
 
 -- Events
 
+-- Whose work is it? For the page that shows what each module costs (Gauge.lua): the file that each of them comes from is written down once, when it's handed in. watch is only there while that page is open.
+local whose = {}
+local watch
+
+local function Mark(run)
+  if debugstack and not whose[run] then
+    for file in string.gmatch(debugstack(2, 6, 0) or "", "([%w_]+)%.lua:%d+") do
+      if file ~= "Core" then
+        whose[run] = file
+        break
+      end
+    end
+  end
+end
+
+-- one: { Call = function(run, file, ...), File = function() }, or nil when nobody looks any more
+function BN.SetWatch(one)
+  watch = one
+  BN.Safe = one and function(run, ...) return one.Call(run, whose[run], ...) end or Safe
+end
+
+local function Run(run, ...)
+  if watch then
+    return watch.Call(run, whose[run], ...)
+  end
+
+  return Safe(run, ...)
+end
+
 local frame = CreateFrame("Frame")
 local handlers = {}
 
 function BN.On(event, run)
+  Mark(run)
+
   if not handlers[event] then
     handlers[event] = {}
     frame:RegisterEvent(event)
@@ -401,6 +449,8 @@ local LOG = "COMBAT_LOG_EVENT_UNFILTERED"
 local logs, every = {}, {}
 
 function BN.Log(run, ...)
+  Mark(run)
+
   if select("#", ...) == 0 then
     every[#every + 1] = run
   end
@@ -428,6 +478,14 @@ function BN.LogOff(run)
 end
 
 local function Tell(list, ...)
+  if watch then
+    for index = 1, #list do
+      Run(list[index], ...)
+    end
+
+    return
+  end
+
   for index = 1, #list do
     local ok, problem = pcall(list[index], ...)
 
@@ -458,7 +516,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
   end
 
   for _, run in ipairs(handlers[event]) do
-    Safe(run, ...)
+    Run(run, ...)
   end
 end)
 
@@ -480,11 +538,16 @@ function BN.After(seconds, run)
 
   timers[#timers + 1] = timer
 
+  if watch then
+    timer.file = watch.File()
+  end
+
   return timer
 end
 
 -- run() every so many seconds
 function BN.Every(seconds, run)
+  Mark(run)
   ticks[#ticks + 1] = { every = seconds, at = 0, run = run }
 end
 
@@ -527,7 +590,9 @@ frame:SetScript("OnUpdate", function(_, elapsed)
 
     due[index] = nil
 
-    if timer.run then
+    if timer.run and watch then
+      watch.Call(timer.run, timer.file)
+    elseif timer.run then
       Safe(timer.run)
     end
   end
@@ -536,7 +601,7 @@ frame:SetScript("OnUpdate", function(_, elapsed)
     for _, tick in ipairs(ticks) do
       if now >= tick.at then
         tick.at = now + tick.every
-        Safe(tick.run)
+        Run(tick.run)
       end
     end
   end
@@ -556,12 +621,13 @@ end
 local views = {}
 
 function BN.View(run)
+  Mark(run)
   views[#views + 1] = run
 end
 
 function BN.Refresh()
   for _, run in ipairs(views) do
-    Safe(run)
+    Run(run)
   end
 end
 
@@ -578,14 +644,25 @@ end
 BN.Under = Under
 
 local function Load()
-  if type(BullNecessitiesDB) ~= "table" then
+  local fresh = type(BullNecessitiesDB) ~= "table"      -- nobody has ever had it on this account
+
+  if fresh then
     BullNecessitiesDB = {}
   end
 
   local db = BullNecessitiesDB
+  local who, realm = UnitName("player"), GetRealmName()
+  local _, class = UnitClass("player")
+  local key = who .. "-" .. realm
+  local new, people = type(Under(db, "characters")[key]) ~= "table", {}
+  local me = Under(db.characters, key)
+
+  for _, one in pairs(db.characters) do
+    people[#people + 1] = type(one) == "table" and one or nil
+  end
 
   BN.db = db
-  BN.opt = Under(db, "options")
+  BN.opt = BN.Same.Open({ db = db, me = me, new = new, people = people })
 
   -- The map over the screen was too solid at first. Whoever hasn't touched that gets the new look.
   if not BN.opt.overnew then
@@ -647,6 +724,29 @@ local function Load()
     BN.opt.overdots, BN.opt.dotsown = nil, true
   end
 
+  -- The bars had Moophisto's pictures up to 1.7, and that was saved for everybody. Now they begin with words. Whoever has chosen simple icons keeps those.
+  if not BN.opt.wordsown then
+    BN.opt.barlook, BN.opt.wordsown = BN.opt.barlook ~= "moo" and BN.opt.barlook or nil, true
+  end
+
+  -- The meter's bars stood there for the whole dungeon. Now they come with a fight and go with it (Moophisto's order, January 1, 2027). Who has said "Always" or "Never" keeps that.
+  if not BN.opt.meterfight then
+    BN.opt.meterbars = BN.opt.meterbars ~= "auto" and BN.opt.meterbars or nil
+    BN.opt.meterfight = true
+  end
+
+  -- Talks with all characters were off up to 1.6.8, with a question in the first talk. Now they go by themselves (Moophisto's order, January 1, 2027). Whoever has said no to that question keeps the no.
+  if not BN.opt.allown then
+    if BN.opt.chatasked ~= true then
+      BN.opt.chatall = nil
+    end
+
+    BN.opt.chatasked, BN.opt.allown = nil, true
+  end
+
+  -- Whoever installs it for the first time gets a bar with five headings instead of thirty words. Everybody else keeps what he has. Without this line the bar of a new player is the long one again.
+  BN.opt.barheads = fresh or BN.opt.barheads
+
   for name, value in pairs(DEFAULTS) do
     if type(BN.opt[name]) ~= type(value) then
       BN.opt[name] = value
@@ -660,16 +760,15 @@ local function Load()
   Under(db, "trees")                    -- realm -> which of them your account follows there, and whether it's bought by itself
   Under(db, "places")                   -- where you've put the windows, and how big they are
 
-  local who, realm = UnitName("player"), GetRealmName()
-  local _, class = UnitClass("player")
-  local me = Under(Under(db, "characters"), who .. "-" .. realm)
-
   me.class = class
-  Under(me, "off")                      -- contracts of the call board that you don't want: number -> true
   Under(me, "steps")                    -- steps of the leveling guide that are done or skipped: name -> true or "skip"
 
   BN.me, BN.name, BN.class = me, who, class
 end
+
+BN.On("PLAYER_LOGOUT", function()
+  BN.Same.Close()
+end)
 
 -- where a window was put: { x, y }, or its size. BN.SetPlace(name, nil) forgets it.
 function BN.Place(name)
@@ -697,6 +796,8 @@ BN.On("PLAYER_LOGIN", function()
   MooHerd.addons[BN.LETTER].other = BN.OTHER
   MooHerd:Note(BN.LETTER, BN.Notes)
 
+  MooSkin.Set(BN.opt.light and "light" or "dark")
+
   for _, run in ipairs(starts) do
     Safe(run)
   end
@@ -706,6 +807,16 @@ BN.On("PLAYER_LOGIN", function()
 end)
 
 -- Numbers in words
+
+-- A Torment the way it's written everywhere: "Normal" or "Torment XXX". From its level, 0 is Normal. The numbers are those of Ladder.lua, they go as far as the Torments do. BN.ROMAN is only for ranks of affixes.
+function BN.TormentWord(level)
+  return (level or 0) <= 0 and BN.Tongue("Normal") or BN.Speak("Torment %s", MooLadder.Roman(level))
+end
+
+-- the same from the server's tier, where 1 is Normal
+function BN.TormentName(tier)
+  return BN.TormentWord((tier or 1) - 1)
+end
 
 function BN.Number(number)
   local text = reverse(gsub(reverse(tostring(floor((number or 0) + 0.5))), "(%d%d%d)", "%1,"))

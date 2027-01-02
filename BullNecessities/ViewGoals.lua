@@ -46,16 +46,18 @@ local function Build()
   popup = UI.Popup("BullNecessitiesGoals", WIDE, HIGH)
   UI.Line(popup, "GameFontNormalLarge", 20, -16, 300):SetText("Goals for your skill tree")
   popup.count = UI.Line(popup, "GameFontHighlightSmall", WIDE - 160, -20, 104, "RIGHT")
+  MooSkin.Ink(popup.count, "soft")
 
   local close = UI.Button(popup, "", 0, 0, 22, function() popup:Hide() end, "quiet", 22)
 
   UI.Corner(close, -14, -12)
-  UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Art(close, "Cross", 5, -5, 12, 12, "OVERLAY")
 
   local text = UI.Label(popup, "GameFontHighlightSmall", 20, -40, WIDE - 40)
 
   text:SetText("They come after your own steps, the first one first, with everything that's in front of them. What's bought becomes a part of your steps.")
   text:SetHeight(26)
+  MooSkin.Ink(text, "soft")
 
   local box = UI.Box(popup, 18, -70, WIDE - 36, MOST * LINE + 2)
 
@@ -71,7 +73,7 @@ local function Build()
     UI.Tip(row.off, "Take it off")
   end, function(row, one)
     row.icon:SetTexture(one.icon)
-    row.name:SetText(UI.GOLD .. one.place .. ".|r " .. one.name)
+    row.name:SetText(UI.GREY .. one.place .. "|r  " .. one.name)
     row.cost:SetText(UI.GREY .. BN.Tongue(Price(one.id)) .. "|r")
     UI.Show(row.up, one.place > 1)
   end)

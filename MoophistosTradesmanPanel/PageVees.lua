@@ -6,7 +6,7 @@ local CreateFrame = MooSize.Frame
 local UI = TP.UI
 local format, gsub = string.format, string.gsub
 
-local CHECK = "|TInterface\\Buttons\\UI-CheckBox-Check:18|t"
+local CHECK = "|TInterface\\AddOns\\MoophistosTradesmanPanel\\Check:14|t"
 local box = { say = true }              -- open, post = the offer of somebody else, chosen = the affix that's picked in there
 
 -- Opens the chat with a whisper that's ready to go out: the affix that somebody has picked, or what your build wants

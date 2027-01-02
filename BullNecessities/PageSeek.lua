@@ -122,21 +122,22 @@ local function Draw()
     end
   end
 
-  window.hint:SetText(linking and "Pick a window or a setting, and a click on the button puts a link to it into your line." or "Click: what it is. Click again, or press Enter: go there. With Shift: links it in the chat.")
+  window.hint:SetText(linking and "Pick a window or a setting, and a click on the button puts a link to it into your line." or "Enter opens it. Shift-click links it in chat.")
   window.found:SetText(strtrim(typed) == "" and "What many look for" or question and "Answers to that" or BN.Speak("%s found", BN.Tongue(BN.Plural(#list, "thing"))))
 end
 
 local function Build()
   window = UI.Popup("BullNecessitiesSeek", WIDE, HIGH)
-  UI.Flat(window, 35, 16, -12, 24):SetVertexColor(1, 0.82, 0.45)
-  UI.Line(window, "GameFontNormalLarge", 46, -16, 300):SetText("Find anything")
-  window.shut = UI.Button(window, "x", WIDE - 34, -10, 22, function() window:Hide() end, "quiet", 22)
-  window.input = UI.Input(window, 24, -46, WIDE - 48, 120, "Type a word or a question: how do I get orbs?", function(text)
+  MooSkin.Fill(UI.Art(window, "Lens", 16, -15, 20), "ink")
+  UI.Line(window, "GameFontNormalLarge", 44, -16, 300):SetText("Find anything")
+  window.shut = UI.Button(window, "x", WIDE - 38, -12, 22, function() window:Hide() end, "quiet", 22)
+  window.input = UI.Input(window, 16, -46, WIDE - 32, 120, "Type a word or a question: how do I get orbs?", function(text)
     typed = text
     Fill()
     Draw()
   end, function() Go(chosen) end)
-  window.found = UI.Line(window, "GameFontNormalSmall", 20, -74, LEFT - 20)
+  window.found = UI.Line(window, "GameFontHighlightSmall", 18, -73, LEFT - 20)
+  MooSkin.Ink(window.found, "soft")
   window.list = UI.List(window, 16, -90, LEFT, ROWS, ROW, function(row)
     row.icon = UI.Icon(row, 4, -2, ROW - 5)
     row.moo = UI.Moo(row, 1, 4, -2, ROW - 5)
@@ -174,13 +175,14 @@ local function Build()
   window.sort:SetTextColor(0.68, 0.62, 0.72)
   window.words = UI.Label(box, "GameFontHighlightSmall", 12, -46, WIDE - LEFT - 66)
   window.go = UI.Button(box, "", 10, 32 - ROWS * ROW, WIDE - LEFT - 62, function() Go(chosen) end, "main", 24)
-  window.paper = UI.Button(window, "Copy for an AI", WIDE - 152, 28 - HIGH, 126, function()
+  window.paper = UI.Button(window, "Copy for an AI", WIDE - 158, 28 - HIGH, 126, function()
     window:Hide()
     UI.CodeBox("For an AI outside of the game", "The game can't talk to an AI. Copy this with Ctrl-C and paste it into Claude, ChatGPT or any other one. Your question and your character are in it, but no names.", Seek.Paper(
       typed))
   end, "plain", 20)
   UI.Tip(window.paper, "Copy for an AI", "What you've typed, and everything about your character that it needs: Echoes, affixes, talents, glyphs, gear and stats.")
-  window.hint = UI.Line(window, "GameFontHighlightSmall", 20, 22 - HIGH, 478)
+  window.hint = UI.Line(window, "GameFontHighlightSmall", 18, 22 - HIGH, 470)
+  MooSkin.Ink(window.hint, "soft")
   window:SetScript("OnShow", function(self)
     self:Raise()
     Fill()
@@ -219,8 +221,8 @@ end
 function Seek.Button(parent, x, y, size)
   local button = UI.Button(parent, "", x, y, size, function() Seek.Open() end, "quiet", size)
 
-  button.glass = UI.Flat(button, 35, 3, -3, size - 6, "OVERLAY")
-  button.glass:SetVertexColor(0.98, 0.86, 0.6)
+  button.glass = UI.Art(button, "Lens", 3, -3, size - 6, size - 6, "OVERLAY")
+  button.glass:SetVertexColor(0.95, 0.88, 0.8)
   UI.Tip(button, "Find anything", "Modules, settings, mounts, Echoes, affixes, builds, and answers to a question in plain words. /bull find does the same.")
 
   return button

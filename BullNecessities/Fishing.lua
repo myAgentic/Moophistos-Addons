@@ -287,6 +287,11 @@ function Fishing.Line()
   return line and line.from, line and line.till
 end
 
+-- is your key a right-click right now? Then there's something to stop, see Switch.lua.
+function Fishing.Taken()
+  return swapped or line ~= nil
+end
+
 -- is the mouse on the bobber? The game's tooltip has its name then.
 function Fishing.Over()
   local words = line and GameTooltip:IsShown() and GameTooltipTextLeft1 and GameTooltipTextLeft1:GetText()

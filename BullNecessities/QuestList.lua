@@ -22,17 +22,18 @@ BN.MooQuest = Quests
 -- what kind of thing it is -> its sign in Flat.tga
 Quests.SIGNS = { kill = 49, bounty = 50, gather = 51, talk = 52, boss = 49, gate = 53, healer = 54, quest = 55, done = 56, any = 57, craft = 12, event = 9, raid = 28, torment = 14, medal = 34 }
 
+-- None of them has a golden color: that's for what comes next.
 -- { key, title, red, green, blue, sign, option, what it is }
 Quests.SECTIONS = {
-  { "place", "This dungeon", 0.96, 0.47, 0.4, 53, "questplace", "The bosses that are left where you are, what it pays when all are dead, and the contracts that count in there." },
-  { "healer", "Spirit Healer", 0.46, 0.88, 0.82, 54, "questhealer", "The contract that brings your bonus, how high that is, and how long it still counts. Without one: how far the next healer is." },
-  { "board", "Call board", 0.98, 0.72, 0.34, 17, "questboard", "Contracts out in the world. Those of the zone where you are come first, the others have one line for each zone." },
+  { "place", "This dungeon", 0.95, 0.55, 0.5, 53, "questplace", "The bosses that are left where you are, what it pays when all are dead, and the contracts that count in there." },
+  { "healer", "Spirit Healer", 0.46, 0.84, 0.78, 54, "questhealer", "The contract that brings your bonus, how high that is, and how long it still counts. Without one: how far the next healer is." },
+  { "board", "Call board", 0.5, 0.7, 1, 17, "questboard", "Contracts out in the world. Those of the zone where you are come first, the others have one line for each zone." },
   { "event", "Events", 0.62, 0.86, 1, 9, "questevent", "Contracts of an event, like Frostveil." },
-  { "craft", "Professions", 0.55, 0.74, 1, 12, "questcraft", "Contracts for your professions." },
-  { "inside", "Dungeons and raids", 0.84, 0.6, 0.98, 28, "questinside", "Contracts that count in a dungeon or a raid, while you aren't in the right one." },
-  { "other", "Anywhere", 0.76, 0.86, 0.5, 57, "questother", "What the call board has on its page \"Other\", and contracts for a Torment." },
-  { "quest", "Quests", 1, 0.86, 0.42, 55, "questlog", "The game's own quests that you're watching, and Ebonhold's for level 80." },
-  { "medal", "Achievements", 0.94, 0.78, 0.52, 34, "questmedal", "The achievements that you're following." },
+  { "craft", "Professions", 0.84, 0.66, 0.5, 12, "questcraft", "Contracts for your professions." },
+  { "inside", "Dungeons and raids", 0.76, 0.64, 0.98, 28, "questinside", "Contracts that count in a dungeon or a raid, while you aren't in the right one." },
+  { "other", "Anywhere", 0.72, 0.82, 0.56, 57, "questother", "What the call board has on its page \"Other\", and contracts for a Torment." },
+  { "quest", "Quests", 0.88, 0.86, 0.8, 55, "questlog", "The game's own quests that you're watching, and Ebonhold's for level 80." },
+  { "medal", "Achievements", 0.92, 0.66, 0.78, 34, "questmedal", "The achievements that you're following." },
 }
 
 local pace = {}                         -- "13204:Clattering Scorpid" -> { { when, how many }, ... }
@@ -277,7 +278,7 @@ end
 function Quests.Near(row, x, y, map)
   local best, far
 
-  if not x or row.done then
+  if not x or row.done or row.unknown then
     return nil
   elseif row.boss then
     local north, west = BN.Over.Place(row.title)
@@ -327,9 +328,16 @@ function Quests.Led()
   end
 end
 
--- the bosses where you are, out of the server's own list
+local alive = {}                        -- the bosses of this place that you've seen alive: name -> true. Once one of them is dead his loot lies there for you.
+
+-- the bosses where you are, as the server lists them, and in the Violet Hold those of this run
 local function Bosses(add)
-  local place, list = BN.BossList()
+  local place, list = BN.BossRows()
+
+  if alive.place ~= place then
+    alive = { place = place }
+  end
+
   local goal = BN.Over.Goal()
   local left = 0
 
@@ -337,7 +345,8 @@ local function Bosses(add)
     local again = BN.Week.Left(place, boss.name) or boss.looted and Quests.Weekly() or nil
 
     left = left + (boss.dead and 0 or 1)
-    add("place", { key = "b" .. boss.name, title = boss.name, boss = true, done = boss.dead, kind = "boss", parts = {}, raid = list.raid, looted = again ~= nil, again = again, next = goal and goal.name == boss.name and goal.yards or nil })
+    alive[boss.name] = not boss.dead or alive[boss.name]
+    add("place", { key = "b" .. boss.name, title = boss.unknown and BN.Tongue(boss.name) or boss.name, boss = true, unknown = boss.unknown, done = boss.dead, kind = "boss", parts = {}, raid = list.raid, looted = again ~= nil, again = again, lies = list.raid and boss.dead and not again and alive[boss.name] or nil, next = goal and goal.name == boss.name and goal.yards or nil })
   end
 
   return place, list, left

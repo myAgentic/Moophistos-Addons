@@ -1,11 +1,11 @@
--- Moo's Goals, a page with four sides. "Today": what do you want to do today, and the three best ways to it (Today.lua). "Am I ready?": how far players like you have got, and what you're still missing (Checkup.lua).
+-- Moo's Goals, a page with five sides. "Activities": what do you want to do, and the modules for it (Activity.lua). "Today": what do you want to earn, and the three best ways to it (Today.lua). "Am I ready?": how far players like you have got, and what you're still missing (Checkup.lua).
 -- "After level 80": Redox's guide (ViewSummit.lua). "Prestige": what the next one takes and brings (PagePrestige.lua). The last two are in Moovelong and in Moo's Stable, too, for whoever looks for them there.
 
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Checkup, Summit, Today = BN.UI, BN.Checkup, BN.Summit, BN.Today
-local ceil, max, min = math.ceil, math.max, math.min
+local ceil, floor, max, min = math.ceil, math.floor, math.max, math.min
 
 local WIDE, HIGH = BN.WIDE, 424
 local TOP = 34                          -- where the page below the tabs begins
@@ -16,21 +16,27 @@ local WAY, GAP = 79, 5                  -- how high the box of a way is, and wha
 local CARD, ITEM = 268, 27              -- "Am I ready?": the box at the left, and how high a line at the right is
 local FIRST = 74                        -- and the box with what brings the most
 local SOON = 6                          -- seconds after the login
-local TABS = { { "today", "Today", 120 }, { "ready", "Am I ready?", 120 }, { "after", "After level 80", 130 }, { "prestige", "Prestige", 110 } }
+local TABS = { { "do", "Activities", 96 }, { "today", "Today", 120 }, { "ready", "Am I ready?", 120 }, { "after", "After level 80", 130 }, { "prestige", "Prestige", 110 } }
 
 local part = {}
 local entered                           -- the side that it has got everything ready for
 
+-- Activities
+
+local function BuildDo(frame)
+  part.tiles = BN.ActivityPage(frame, WIDE)
+end
+
 -- Today
 
 local function BuildToday(frame)
-  UI.Line(frame, "GameFontNormalLarge", 0, 0, 400):SetText("What do you want to do today?")
+  UI.Line(frame, "GameFontNormalLarge", 0, 0, 400):SetText("What do you want to earn?")
 
   part.goals = UI.List(frame, 0, -24, SIDE, #Today.GOALS - 1, ROW, function(row)
     row.icon = UI.Icon(row, 6, -5, ROW - 10)
-    row.name = UI.Line(row, "GameFontHighlight", 38, -5, SIDE - 46)
-    row.status = UI.Line(row, "GameFontHighlightSmall", 38, -20, SIDE - 46)
-    row.status:SetTextColor(0.72, 0.67, 0.74)
+    row.name = UI.Line(row, "GameFontHighlight", 38, -4, SIDE - 46)
+    row.status = UI.Line(row, "GameFontHighlightSmall", 38, -21, SIDE - 46)
+    MooSkin.Ink(row.status, "soft")
   end, function(row, item)
     row.icon:SetTexture("Interface\\Icons\\" .. item.goal[3])
     row.name:SetText(item.goal[2])
@@ -40,7 +46,7 @@ local function BuildToday(frame)
 
   part.title = UI.Line(frame, "GameFontNormalLarge", LEFT, -24, MAIN)
   part.about = UI.Label(frame, "GameFontHighlightSmall", LEFT, -44, MAIN)
-  part.about:SetTextColor(0.8, 0.76, 0.84)
+  MooSkin.Ink(part.about, "soft")
   part.ways = {}
 
   for index = 1, 3 do
@@ -48,12 +54,18 @@ local function BuildToday(frame)
 
     box.number = UI.Line(box, "GameFontNormalLarge", 10, -9, 20, "CENTER")
     box.number:SetText(index)
-    box.done = UI.Art(box, "Tick", 9, -7, 21, 21, "OVERLAY")
-    box.title = UI.Line(box, "GameFontNormal", 38, -9, 240)
-    box.rate = UI.Line(box, "GameFontHighlight", 238, -9, MAIN - 250, "RIGHT")
-    box.rate:SetTextColor(0.56, 0.88, 0.6)
-    box.words = UI.Label(box, "GameFontHighlightSmall", 38, -28, MAIN - 192)
-    box.go = UI.Button(box, "", MAIN - 146, -WAY + 32, 136, function(self) self.action[2]() end, "plain", 24)
+    MooSkin.Ink(box.number, "faint")
+    box.done = UI.Art(box, "Tick", 12, -9, 16, 16, "OVERLAY")
+    box.open = UI.Art(box, "Ring", 13, -11, 13, 13, "OVERLAY")
+    box.title = UI.Line(box, "GameFontNormal", 38, -10, MAIN - 192)
+    -- what it pays stands large, and what that means small below it
+    box.rate = UI.Line(box, "GameFontNormalLarge", MAIN - 148, -8, 136, "RIGHT")
+    box.hour = UI.Line(box, "GameFontHighlightSmall", MAIN - 148, -27, 136, "RIGHT")
+    box.hour:SetText("an hour")
+    MooSkin.Ink(box.hour, "soft")
+    box.words = UI.Label(box, "GameFontHighlightSmall", 38, -29, MAIN - 196)
+    MooSkin.Ink(box.words, "soft")
+    box.go = UI.Button(box, "", MAIN - 148, -WAY + 32, 136, function(self) self.action[2]() end, "plain", 24)
     UI.Tip(box.go, function(self) return self.action and self.action[3] and self.action[1] end, function(self) return self.action and self.action[3] end)
     UI.Tip(box, function(self) return self.way and self.way.rate and "What it has paid you" end, function(self)
       local way = self.way
@@ -65,14 +77,13 @@ local function BuildToday(frame)
 
   local y = -72 - 3 * (WAY + GAP) - 2
 
-  part.more = UI.Label(frame, "GameFontHighlightSmall", LEFT + 2, y - 2, MAIN - 150)
-  part.more:SetTextColor(1, 0.83, 0.45)
-  part.moreGo = UI.Button(frame, "", WIDE - 146, y, 136, function(self) self.action[2]() end, "quiet", 24)
-  part.measured = UI.Label(frame, "GameFontHighlightSmall", LEFT + 2, -HIGH + TOP + 27, MAIN - 4)
-  part.measured:SetTextColor(0.62, 0.57, 0.64)
-  part.pin = UI.Tick(frame, "Keep this goal on my screen", 2, -HIGH + TOP + 41, SIDE, function(on) Today.PinIt(on and Today.Goal() or nil) end)
+  part.more = UI.Label(frame, "GameFontHighlightSmall", LEFT + 12, y - 2, MAIN - 172)
+  part.moreGo = UI.Button(frame, "", WIDE - 148, y, 136, function(self) self.action[2]() end, "plain", 24)
+  part.measured = UI.Label(frame, "GameFontHighlightSmall", LEFT + 12, -HIGH + TOP + 31, MAIN - 24)
+  MooSkin.Ink(part.measured, "faint")
+  part.pin = UI.Tick(frame, "Keep this goal on my screen", 6, -HIGH + TOP + 54, SIDE - 6, function(on) Today.PinIt(on and Today.Goal() or nil) end)
   UI.Tip(part.pin, "Keep this goal on my screen", "It stands on the sign next to Moophisto, with what comes next and how far you are. In a fight it's gone, and also while he leads you somewhere. One goal at a time.")
-  part.ask = UI.Tick(frame, "Ask me this when I log in", 2, -HIGH + TOP + 20, SIDE, function(on) BN.opt.askgoal = on end)
+  part.ask = UI.Tick(frame, "Ask me this when I log in", 6, -HIGH + TOP + 33, SIDE - 6, function(on) BN.opt.askgoal = on end)
 end
 
 local function RefreshToday()
@@ -90,6 +101,13 @@ local function RefreshToday()
   part.title:SetText(now[2])
   part.about:SetText(now[4])
 
+  -- the golden button is for the first one that isn't done yet
+  local first
+
+  for _, way in ipairs(ways) do
+    first = first or not way.done and way or nil
+  end
+
   for index, box in ipairs(part.ways) do
     local way = ways[index]
 
@@ -97,25 +115,20 @@ local function RefreshToday()
     UI.Show(box, way)
 
     if way then
-      -- the numbers are a ranking, but some goals go one step after the other
-      local x = now.steps and not way.done and 14 or 38
-
-      for _, line in ipairs({ box.title, box.words }) do
-        line:ClearAllPoints()
-        line:SetPoint("TOPLEFT", x, line == box.title and -9 or -28)
-      end
-
       box.title:SetText(now.steps and BN.Speak("Step %d: %s", index, BN.Tongue(way.title)) or way.title)
       box.words:SetText(way.words)
-      box.rate:SetText(way.rate or "")
+      box.rate:SetText(way.much or "")
+      UI.Show(box.hour, way.much)
       UI.Show(box.done, way.done)
+      -- the numbers are a ranking, but some goals go one step after the other, and then they're a list to tick off
       UI.Show(box.number, not way.done and not now.steps)
+      UI.Show(box.open, not way.done and now.steps)
       box.go.action = way.button
       UI.Show(box.go, way.button)
 
       if way.button then
         box.go:Words(way.button[1])
-        box.go:Look(index == 1 and not way.done and "main" or "plain")
+        box.go:Look(way == first and "main" or "plain")
       end
     end
   end
@@ -134,7 +147,7 @@ local function RefreshToday()
 
   local measured = Today.Measured(now)
 
-  part.measured:SetText(not now.what and "" or measured > 1 and "The green numbers are what each of them has paid you per hour so far. The best one is on top." or "I count what each of them pays you while you play, and then the best one stands on top.")
+  part.measured:SetText(not now.what and "" or measured > 1 and "That's what each of them has paid you per hour so far. The best one is on top." or "I count what each of them pays you while you play, and then the best one stands on top.")
   part.ask:Set(BN.opt.askgoal)
   UI.Show(part.pin, Today.CanPin(now))
   part.pin:Set(Today.IsPinned(now))
@@ -142,60 +155,68 @@ end
 
 -- Am I ready?
 
-local BARS = { { 0.45, 0.62, 0.86 }, { 0.72, 0.5, 0.86 }, { 0.62, 0.42, 0.16 } }
-
 local function BuildReady(frame)
   local box = UI.Box(frame, 0, 0, CARD, HIGH - TOP - 6, 0.85, 0.5)
 
   part.card = box
   box.now = UI.Line(box, "GameFontHighlightSmall", 12, -10, CARD - 24)
   box.now:SetText("Right now")
-  box.now:SetTextColor(0.62, 0.57, 0.64)
-  box.title = UI.Label(box, "GameFontNormalLarge", 12, -24, CARD - 24)
-  box.title:SetTextColor(1, 0.83, 0.45)
-  box.words = UI.Label(box, "GameFontHighlightSmall", 12, -40, CARD - 24)
+  MooSkin.Ink(box.now, "soft")
+  box.title = UI.Label(box, "GameFontNormalLarge", 12, -28, CARD - 24)
+  box.title:SetTextColor(1, 1, 1)
+  box.words = UI.Label(box, "GameFontHighlightSmall", 12, -48, CARD - 24)
+  MooSkin.Ink(box.words, "soft")
+  box.line = MooSkin.Fill(box:CreateTexture(nil, "ARTWORK"), "line")
+  box.line:SetWidth(CARD - 24)
+  MooSkin.Hair(box.line, true)
   box.next = UI.Label(box, "GameFontNormal", 12, -160, CARD - 24)
-  box.next:SetTextColor(1, 0.83, 0.45)
+  box.next:SetTextColor(1, 1, 1)
   box.note = UI.Label(box, "GameFontHighlightSmall", 12, -260, CARD - 24)
-  box.note:SetTextColor(0.62, 0.57, 0.64)
+  MooSkin.Ink(box.note, "faint")
   box.bars = {}
 
-  for index, color in ipairs(BARS) do
-    box.bars[index] = UI.Bar(box, 12, 0, CARD - 24, 18, color[1], color[2], color[3])
+  for index = 1, 3 do
+    box.bars[index] = Summit.Meter(box, 12, 0, CARD - 24)
   end
 
-  box.go = UI.Button(box, "Builds of stronger players", 12, -(HIGH - TOP - 6) + 36, CARD - 24, function() BN.OpenPage("tomes", "others") end, "quiet", 24)
+  -- what else there is to say about it, where the card only has room for the short words
+  UI.Tip(box, function() return box.more and box.title.says end, function() return box.more end)
+  box:EnableMouse(true)
+
+  -- what's below these makes room for them
+  box.title.airy, box.words.airy = true, true
+  box.note:SetJustifyV("TOP")
+
+  box.go = UI.Button(box, "Builds of stronger players", 12, -(HIGH - TOP - 6) + 36, CARD - 24, function() BN.OpenPage("tomes", "others") end, "plain", 24)
   UI.Tip(box.go, "Builds of stronger players", "By the Tomes has what they play: the best ones stand on top, with their Echoes, talents, gear and affixes.")
 
   local x = CARD + 10
 
   -- what brings the most right now, with one big button
-  local first = UI.Box(frame, x, 0, WIDE - x, FIRST, 0.85, 0.9)
+  local first = UI.Box(frame, x, 0, WIDE - x, FIRST, 0.85, 0.5)
 
   part.first = first
   first.under = UI.Line(first, "GameFontHighlightSmall", 12, -9, 200)
-  first.under:SetTextColor(0.62, 0.57, 0.64)
+  MooSkin.Ink(first.under, "goldink")
   first.title = UI.Line(first, "GameFontNormalLarge", 12, -22, WIDE - x - 24)
-  first.title:SetTextColor(1, 0.83, 0.45)
-  first.words = UI.Label(first, "GameFontHighlightSmall", 12, -43, WIDE - x - 164)
+  first.words = UI.Label(first, "GameFontHighlightSmall", 12, -44, WIDE - x - 164)
+  MooSkin.Ink(first.words, "soft")
   first.go = UI.Button(first, "", WIDE - x - 140, -36, 128, function(self) self.action[2]() end, "main", 28)
   first:EnableMouse(true)
   UI.Tip(first, function() return part.top and part.top.title or "" end, function() return part.top and part.top.tip or "" end)
 
   part.sum = UI.Line(frame, "GameFontNormal", x + 2, -FIRST - 11, WIDE - x - 4)
   part.list = UI.List(frame, x, -FIRST - 30, WIDE - x, 9, ITEM, function(row)
-    row.dot = UI.Art(row, "Dot", 8, -8, 10, 10, "OVERLAY")
-    row.name = UI.Line(row, "GameFontHighlight", 25, -7, 104)
-    row.words = UI.Line(row, "GameFontHighlightSmall", 118, -8, WIDE - x - 118 - 98)
-    row.go = UI.Button(row, "", WIDE - x - 92, -3, 84, function(self) self.action[2]() end, "quiet", 21)
+    row.ring = UI.Art(row, "Ring", 12, -9, 9, 9, "OVERLAY")
+    row.name = UI.Line(row, "GameFontHighlight", 30, -6, 96)
+    row.words = UI.Line(row, "GameFontHighlightSmall", 130, -8, WIDE - x - 130 - 102)
+    MooSkin.Ink(row.words, "soft")
+    row.go = UI.Button(row, "", WIDE - x - 96, -3, 84, function(self) self.action[2]() end, "plain", 21)
   end, function(row, item)
-    local good, todo = item.state == "good", item.state == "todo"
-
-    row.dot:SetVertexColor(good and 0.5 or todo and 0.98 or 0.45, good and 0.85 or todo and 0.62 or 0.42, good and 0.58 or todo and 0.25 or 0.5)
+    -- a full ring has something to do, a faint one is what I can't see yet
+    MooSkin.Fill(row.ring, item.state == "todo" and "ink" or "faint")
     row.name:SetText(item.title)
-    row.name:SetTextColor(good and 0.72 or 1, good and 0.68 or 0.9, good and 0.74 or 0.72)
     row.words:SetText(item.words)
-    row.words:SetTextColor(good and 0.62 or 0.92, good and 0.58 or 0.88, good and 0.64 or 0.92)
     row.go.action = item.button
     UI.Show(row.go, item.button)
 
@@ -205,18 +226,18 @@ local function BuildReady(frame)
   end)
 
   -- what's in order only gets its name
-  part.fine = UI.Label(frame, "GameFontHighlightSmall", x + 20, -300, WIDE - x - 26)
-  part.fine:SetTextColor(0.55, 0.85, 0.6)
-  part.fineDot = UI.Art(frame, "Done", x + 3, -300, 13, 13, "OVERLAY")
-  part.fineDot:SetVertexColor(0.5, 0.85, 0.58)
+  part.fine = UI.Label(frame, "GameFontHighlightSmall", x + 30, -300, WIDE - x - 42)
+  MooSkin.Ink(part.fine, "soft")
+  part.fineDot = UI.Art(frame, "Tick", x + 11, -300, 12, 12, "OVERLAY")
+  part.fine.airy = true
 end
 
 local function RefreshReady()
   local box, first = part.card, part.first
   local list, good, of, reach = Checkup.Look()
-  local title, words = Checkup.Verdict(reach)
+  local title, words, more = Checkup.Verdict(reach)
   local steps = Checkup.Steps(reach)
-  local todo, fine, y = {}, {}, -26
+  local todo, fine, y = {}, {}, -28
 
   for _, one in ipairs(list) do
     one.tipTitle = one.title
@@ -233,7 +254,7 @@ local function RefreshReady()
   first.title:SetText(todo[1] and todo[1].title or "Everything's fine!")
   first.words:SetText(todo[1] and todo[1].words or "Nothing is missing on your character. Now it's gear, prestige and practice.")
   -- for some of it there's no page: then the words have to do
-  first.go.action = todo[1] and todo[1].button or not todo[1] and { "To the dungeons", function() BN.Hour.Go() end } or nil
+  first.go.action = todo[1] and todo[1].button or not todo[1] and { "Open the finder", function() BN.Hour.Go() end } or nil
   UI.Show(first.go, first.go.action)
 
   if first.go.action then
@@ -250,27 +271,33 @@ local function RefreshReady()
   local low = -FIRST - 30 - min(#todo, 9) * ITEM - 12
 
   part.fine:ClearAllPoints()
-  part.fine:SetPoint("TOPLEFT", CARD + 30, low)
+  part.fine:SetPoint("TOPLEFT", CARD + 40, low)
   part.fineDot:ClearAllPoints()
-  part.fineDot:SetPoint("TOPLEFT", CARD + 13, low + 1)
+  part.fineDot:SetPoint("TOPLEFT", CARD + 21, low)
+  box.more = more
   box.title:SetText(title)
   y = y - ceil(box.title:GetHeight()) - 8
   box.words:SetText(words)
   box.words:ClearAllPoints()
   box.words:SetPoint("TOPLEFT", 12, y)
-  y = y - ceil(box.words:GetHeight()) - 18
+  y = y - ceil(box.words:GetHeight()) - 16
   UI.Show(box.next, steps)
   UI.Show(box.note, steps)
+  UI.Show(box.line, steps)
+  box.line:ClearAllPoints()
+  box.line:SetPoint("TOPLEFT", 12, y)
+  y = y - 16
 
   for index, bar in ipairs(box.bars) do
     UI.Show(bar, steps)
 
     if steps then
       local one = steps[index]
+      local enough = one[2] >= one[3]
 
       bar:ClearAllPoints()
-      bar:SetPoint("TOPLEFT", 12, y - 22 - (index - 1) * 23)
-      bar:Set(one[3] > 0 and one[2] / one[3] or 1, BN.Speak(one[2] >= one[3] and "%s: %s, enough" or "%s: %s of %s", BN.Tongue(one[1]), BN.Number(one[2]), BN.Number(one[3])))
+      bar:SetPoint("TOPLEFT", 12, y - 28 - (index - 1) * 34)
+      bar:Set(one[3] > 0 and one[2] / one[3] or 1, BN.Speak(enough and "%s, enough" or "%s of %s", BN.Number(one[2]), BN.Number(one[3])), one[1])
     end
   end
 
@@ -280,7 +307,10 @@ local function RefreshReady()
     box.next:SetPoint("TOPLEFT", 12, y)
     box.note:SetText(BN.Speak("Full bars are what half of the %d players have who play there. Some got there with less.", steps.count))
     box.note:ClearAllPoints()
-    box.note:SetPoint("TOPLEFT", 12, y - 22 - #box.bars * 23 - 6)
+    y = y - 28 - #box.bars * 34
+    box.note:SetPoint("TOPLEFT", 12, y)
+    -- it ends above the button
+    box.note:SetHeight(max(24, min(40, HIGH - TOP - 48 + y)))
   end
 end
 
@@ -299,7 +329,9 @@ end
 local function Build(frame)
   part.frame = frame
   part.tabs = UI.Choice(frame, 0, 0, TABS, Today.Side, function(name) Today.Turn(name) end, 24, true)
-  part.today, part.ready, part.after, part.prestige = Holder(frame, -TOP), Holder(frame, -TOP), Holder(frame, -TOP), Holder(frame, -TOP + 4)
+  part["do"] = Holder(frame, -TOP)
+  BuildDo(part["do"])
+  part.today, part.ready, part.after, part.prestige = Holder(frame, -TOP), Holder(frame, -TOP), Holder(frame, -TOP), Holder(frame, -TOP)
   BuildToday(part.today)
   BuildReady(part.ready)
   part.gone = UI.Label(frame, "GameFontHighlight", 100, -160, WIDE - 200, "CENTER")
@@ -340,9 +372,12 @@ local function Refresh()
     UI.Show(part[one[1]], one[1] == name)
   end
 
-  BN.HeadLine("")
+  -- one quiet line for those who had this addon before there were activities
+  BN.HeadLine(name ~= "do" and not BN.Activity.Chosen() and "New in 2.0: Activities" or "")
 
-  if name == "today" then
+  if name == "do" then
+    part.tiles:Refresh()
+  elseif name == "today" then
     RefreshToday()
   elseif name == "ready" then
     RefreshReady()
@@ -360,7 +395,7 @@ local function Refresh()
 end
 
 BN.Page({ name = "goals", title = "Moo's Goals", plain = "what to do today", moo = 27, behind = "school", big = { WIDE + 28, HIGH + 58 },
-  tip = "What do you want to do today? The three best ways to ashes, shards, gold and more, with your own numbers. Whether you're ready for the next Torment, what you're still missing, and the guide for after level 80.",
+  tip = "What do you want to earn? The three best ways to ashes, shards, gold and more, with your own numbers. Whether you're ready for the next Torment, what you're still missing, and the guide for after level 80.",
   build = Build, refresh = Refresh, at = function() return Today.Side() end, show = function(more)
     entered = nil
 
@@ -379,7 +414,9 @@ BN.Page({ name = "goals", title = "Moo's Goals", plain = "what to do today", moo
     local name = Today.Side()
     local parts = { tabs = part.tabs and part.tabs.buttons }
 
-    if name == "today" then
+    if name == "do" then
+      parts.tiles = part.tiles and part.tiles.tiles
+    elseif name == "today" then
       parts.goals, parts.ways, parts.first, parts.more, parts.ask = part.goals, part.ways, part.ways and part.ways[1], part.moreGo, part.ask
       parts.pin = part.pin
     elseif name == "ready" then

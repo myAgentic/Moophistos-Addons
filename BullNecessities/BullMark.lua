@@ -43,9 +43,10 @@ end
 local function Found(_, _, text, ...)
   local name = type(text) == "string" and not BN.Chat.Filtering() and string.match(text, "^|Hplayer:([^|:]+)[^|]*|h%[[^%]]+%]|h: ")
   local mark = name and BN.Bull(name) or ""
+  local prestige = name and BN.ready and BN.NameTip.Sign(name) or ""
 
-  if mark ~= "" then
-    return false, mark .. text, ...
+  if mark ~= "" or prestige ~= "" then
+    return false, mark .. text .. (prestige ~= "" and " " .. prestige or ""), ...
   end
 
   return false

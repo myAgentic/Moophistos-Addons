@@ -54,7 +54,7 @@ local function Places(map)
   end
 
   local finder = _G.FrostveilFinder
-  local near = type(finder) == "table" and type(finder.Near) == "function" and BN.Switch.On("frost") and BN.Call(finder.Near, GIFTS)
+  local near = type(finder) == "table" and type(finder.Near) == "function" and BN.Call(finder.Near, GIFTS)
 
   for _, one in ipairs(type(near) == "table" and near or {}) do
     if one.map == map and tonumber(one.x) and tonumber(one.y) then

@@ -14,9 +14,9 @@ local ORANGE = UI.EMBER
 local COLUMNS = {
   { 66, 58, "Prestige", "From how many to how many." },
   { 150, 80, "Ashes", "So many Soul Ashes have to be banked, by offerings or at the end of your runs. Spent ones count, too. After the prestige all of them are gone, and they don't turn into anything." },
-  { 226, 72, "Shards for 1", "So many Soul Shards make one Soul Essence. It's 50 more each time, and 375 from the eighth prestige on." },
-  { 312, 82, "Shards, most", "More than that a prestige doesn't take. The rest stays in your bank. From the 16th one on there's no limit." },
-  { 398, 82, "Essence, most", "What it gives when you have that many shards." },
+  { 226, 72, "Shards per essence", "So many Soul Shards make one Soul Essence. It's 50 more each time, and 375 from the eighth prestige on." },
+  { 312, 82, "Most shards", "More than that a prestige doesn't take. The rest stays in your bank. From the 16th one on there's no limit." },
+  { 398, 82, "Most essence", "What it gives when you have that many shards." },
   { 566, 164, "Still missing", "From where you are until this prestige is done: ashes, and shards when each of them gives the most that it can. Without a limit it's the shards for one essence." },
   { 640, 70, "Reward", "The rank that Ebonhold gives for it. The tooltip of its line says what comes with it." },
 }
@@ -107,7 +107,7 @@ local function Paint(row, item)
     cells[6]:SetText(words and (item.now and ORANGE or color) .. words .. "|r" or UI.GREEN .. BN.Tongue("you have it all") .. "|r")
   end
 
-  cells[7]:SetText(item.rank and (item.done and UI.GREY or UI.GOLD) .. BN.Speak("Rank %d", item.rank) .. "|r" or "")
+  cells[7]:SetText(item.rank and (item.done and UI.GREY or item.now and UI.GOLD or UI.WHITE) .. BN.Speak("Rank %d", item.rank) .. "|r" or "")
 end
 
 -- the two lines at the top: the next prestige with these numbers
@@ -159,7 +159,7 @@ function Mint.View(parent)
   UI.Tip(head.mine, "My own numbers", "What Ebonhold says that you have right now.")
   UI.Tip(head.ashes, "Ashes in your tree", "This is what you have. Type in something else to see what would be.")
   UI.Tip(head.shards, "Your shards", "This is what you have. Type in something else to see what would be.")
-  view.back = UI.Button(head, "Go back", BN.WIDE - 90, -9, 80, function() BN.Prestige.Turn(false) end, "quiet", 20)
+  view.back = UI.Button(head, "Go back", BN.WIDE - 90, -9, 80, function() BN.Prestige.Turn(false) end, "plain", 20)
   head.one = UI.Line(head, "GameFontHighlight", 12, -38, BN.WIDE - 24)
   head.two = UI.Line(head, "GameFontHighlight", 12, -58, BN.WIDE - 24)
 
@@ -170,6 +170,7 @@ function Mint.View(parent)
     title:SetWidth(one[2])
     title:SetHeight(18)
     title.words = UI.Line(title, "GameFontNormalSmall", 0, -4, one[2], index == 1 and "LEFT" or "RIGHT")
+    MooSkin.Ink(title.words, "soft")
     title.words:SetText(one[3])
     title:EnableMouse(true)
     UI.Tip(title, one[3], one[4])
@@ -185,7 +186,7 @@ function Mint.View(parent)
     end
   end, Paint)
   view.note = UI.Label(view, "GameFontHighlightSmall", 4, -110 - ROWS * HIGH, BN.WIDE - 8)
-  view.note:SetTextColor(0.75, 0.7, 0.77)
+  MooSkin.Ink(view.note, "soft")
   view.fresh = true
 
   return view

@@ -31,7 +31,7 @@ function TP.LearnAmount(name, amount)
     local key = TP.FindKey(name)
 
     if key then
-      TP.realm.stacks[TP.Id(key)] = nil
+      TP.lists.stacks[TP.Id(key)] = nil
     end
   end
 
@@ -69,7 +69,7 @@ end
 -- How many pieces of something go into one auction: the number that you've used for it the last time, what a contract asks for, or a full stack. The second return is true when it's for a contract.
 -- item: { key, name, stack = how many fit into one }
 function TP.SizeOf(item)
-  local most, own = item.stack or 1, TP.realm.stacks[TP.Id(item.key)]
+  local most, own = item.stack or 1, TP.lists.stacks[TP.Id(item.key)]
   local amount = not own and TP.opt.byamount and TP.Amount(item.name, TP.Id(item.key)) or nil
 
   if amount and amount <= most then
@@ -83,7 +83,7 @@ end
 function TP.SizesOf(item, count)
   local most, sizes = item.stack or 1, {}
   local size = TP.SizeOf(item)
-  local amount = not TP.realm.stacks[TP.Id(item.key)] and TP.opt.byamount and TP.Amount(item.name, TP.Id(item.key)) or 0
+  local amount = not TP.lists.stacks[TP.Id(item.key)] and TP.opt.byamount and TP.Amount(item.name, TP.Id(item.key)) or 0
 
   local function Add(pieces, times)
     if pieces < 1 or times < 1 then

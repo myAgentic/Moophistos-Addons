@@ -4,10 +4,17 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Level, Healer, Tree = BN.UI, BN.Level, BN.Healer, BN.Tree
-local format = string.format
+local format, gsub = string.format, string.gsub
 
-local ROAD, SIDE = 244, 398
-local ROWS, HIGH = 6, 21
+local Skin = MooSkin
+local ROAD, SIDE = 244, 400
+local GAP, PAD = 8, 12                  -- between two cards, and from the edge of one to what's in it
+local DEEP = 332                        -- so far down the cards go, and the choices are below them
+local ROWS, HIGH = 6, 20
+local TOP, STEP = -32, 24               -- the first step of the road, and how high one is
+local NEXT, STAKE = 100, 73             -- how high the card with the next step is, and the one with the numbers
+local WIDTHS = { 68, 76, 80, 74 }      -- of the ticks below the list
+local SIGN = 39                         -- the middle of its signs
 
 local START = { "Start Moovelong", function()
   Level.Begin()
@@ -17,27 +24,69 @@ end, "The pointer shows what comes next, and it goes on from where you are. You 
 local page = { name = "level", title = "Moovelong", plain = "level 1 to 80", moo = 2, hat = "HatLevel", tip =
   "From level 1 to 80, with up to 400% contract bonus on the way. There's always one thing to do next, and Moophisto points to it." }
 
+-- Where a step has more to say than there's room for on the road. All of it is in its tooltip.
+local SHORT = { arena = "Six fights in a row, for a lot of experience. In the second one kill both twins. Point here for more." }
+
 local part = { steps = {}, extras = {} }
 local turned                            -- the other side of the page, Redox's guide for after level 80. nil: whatever fits your level.
 
 page.running = Level.On
 
+-- the second line in the menu: at the top there's another thing to do
+local function Name()
+  page.plain = UnitLevel("player") >= 80 and "after level 80" or "level 1 to 80"
+end
+
+BN.Start(Name)
+BN.On("PLAYER_LEVEL_UP", function(_, level)
+  Name()
+
+  -- the game says the new level here before it counts
+  if tonumber(level) == 80 then
+    page.plain = "after level 80"
+  end
+end)
+
 local function Card(frame)
-  local card = UI.Box(frame, ROAD + 10, 0, SIDE, 104, 0.85, 0.55)
+  local card = UI.Box(frame, ROAD + GAP, 0, SIDE, NEXT)
 
   part.card = card
 
-  part.title = UI.Line(card, "GameFontNormalLarge", 12, -11, SIDE - 24)
-  part.line = UI.Line(card, "GameFontHighlight", 12, -33, SIDE - 24)
-  part.note = UI.Label(card, "GameFontHighlightSmall", 12, -51, SIDE - 24)
-  part.one = UI.Button(card, "", 12, -74, 120, function(self) self.action[2]() end, "main", 22)
-  part.two = UI.Button(card, "", 138, -74, 100, function(self) self.action[2]() end, "plain", 22)
-  part.skip = UI.Button(card, "Skip this", SIDE - 104, -74, 92, function() Level.Skip() end, "quiet", 22)
+  part.title = UI.Line(card, "GameFontNormalLarge", PAD, -11, SIDE - 2 * PAD)
+  part.line = UI.Line(card, "GameFontHighlight", PAD, -33, SIDE - 2 * PAD)
+  part.note = Skin.Ink(UI.Label(card, "GameFontHighlightSmall", PAD, -51, SIDE - 2 * PAD), "soft")
+  part.one = UI.Button(card, "", PAD, -67, 112, function(self) self.action[2]() end, "main", 24)
+  part.two = UI.Button(card, "", PAD + 118, -67, 92, function(self) self.action[2]() end, "plain", 24)
+  part.calm = Skin.Ink(UI.Line(card, "GameFontHighlightSmall", PAD, -73, SIDE - 2 * PAD - 164), "soft")
+  part.calm:SetText("Nothing to click. I'm watching.")
+  part.skip = UI.Button(card, "Skip this", SIDE - PAD - 160, -67, 76, function() Level.Skip() end, "quiet", 24)
+  part.stop = UI.Button(card, "Stop", SIDE - PAD - 80, -67, 80, function() BN.SetMode(nil) end, "quiet", 24)
+  UI.Tip(part.stop, "Stop", "You can stop and come back whenever you like.")
   UI.Tip(part.skip, "Skip this", "Goes on with what comes after it. The road at the left brings a step back.")
 
   for _, button in ipairs({ part.one, part.two }) do
     UI.Tip(button, function(self) return self.action and self.action[1] end, function(self) return self.action and self.action[3] end)
   end
+end
+
+-- three numbers, each with its name below it, and how full the bonus is
+local function Stake(frame)
+  local card = UI.Box(frame, ROAD + GAP, -NEXT - GAP, SIDE, STAKE)
+
+  part.bonus = card
+
+  for index, name in ipairs({ "percent", "ashes", "offers" }) do
+    local x, wide = PAD + (index - 1) * 126, 122
+
+    part[name] = UI.Line(card, "GameFontNormalLarge", x, -8, wide)
+    part[name .. "name"] = Skin.Ink(UI.Line(card, "GameFontHighlightSmall", x, -27, wide), "soft")
+  end
+
+  part.percentname:SetText(format("bonus, %d%% at most", BN.TOP_BONUS))
+  part.ashesname:SetText("ashes to offer")
+  part.offersname:SetText("offerings left this week")
+  part.bar = UI.Thin(card, PAD, -45, SIDE - 2 * PAD)
+  part.hint = UI.Line(card, "GameFontHighlightSmall", PAD, -54, SIDE - 2 * PAD)
 end
 
 -- a step of the road that has been left out comes back with a click
@@ -75,38 +124,43 @@ function page.build(whole)
   frame:SetWidth(BN.WIDE)
   frame:SetHeight(BN.HIGH)
 
-  local road = UI.Box(frame, 0, 0, ROAD, 306)
+  local road = UI.Box(frame, 0, 0, ROAD, DEEP)
 
   part.road = road
-
-  part.later = UI.Button(road, "After level 80, by Redox", 8, -278, ROAD - 16, function() Level.Turn(true) end, "plain", 22)
+  UI.Line(road, "GameFontHighlight", PAD, -11, ROAD - 2 * PAD):SetText("Your way to level 80")
+  part.later = UI.Button(road, "After level 80, by Redox", GAP, -DEEP + 32, ROAD - 2 * GAP, function() Level.Turn(true) end, "quiet", 24)
+  Skin.Fill(UI.Art(part.later, "Chevron", ROAD - 2 * GAP - 18, -7, 10, 10, "OVERLAY"), "soft")
   UI.Tip(part.later, "After level 80", "Redox's guide to farming, with your own numbers in it: ashes, shards, prestiges, portals and raids, and what to do right now.")
 
-  UI.Line(frame, "GameFontNormalSmall", 4, -315, ROAD):SetText("Your way to level 80")
-  part.way = UI.Choice(frame, 0, -332, { { "bonus", "Full bonus", 120, "With contracts from the Spirit Healer on the way up, for up to +400% on the ashes that you offer. That takes trips to the healer and "
-    .. "certain dungeons." }, { "fast", "Only fast", 121, "Nothing but experience: one random dungeon after the other, and creatures in between. No contracts before level 80. A contract that you click in the "
-    .. "list comes all the same." } }, function() return BN.me.way or "bonus" end, Level.SetWay, 24)
+  Skin.Ink(UI.Line(frame, "GameFontHighlightSmall", 2, -DEEP - GAP - 6, 58), "soft"):SetText("Your way:")
+  part.way = UI.Choice(frame, 62, -DEEP - GAP, { { "bonus", "Full bonus", 89, "With contracts from the Spirit Healer on the way up, for up to +400% on the ashes that you offer. That takes trips to the healer and "
+    .. "certain dungeons." }, { "fast", "Only fast", 90, "Nothing but experience: one random dungeon after the other, and creatures in between. No contracts before level 80. A contract that you click in the "
+    .. "list comes all the same." } }, function() return BN.me.way or "bonus" end, Level.SetWay, 22)
 
-  part.now = road:CreateTexture(nil, "BACKGROUND")
-  part.now:SetTexture(0.91, 0.6, 0.29, 0.16)
-  part.now:SetWidth(ROAD - 2)
+  -- where you are
+  part.now = CreateFrame("Frame", nil, road)
+  part.now:SetWidth(ROAD - 8)
+  Skin.Fill(UI.Soft(part.now, nil, 6), "raised", 0.7)
 
   for index, step in ipairs(Level.ROAD) do
     local row = CreateFrame("Button", nil, road)
 
-    row:SetWidth(ROAD - 2)
-    row.level = UI.Line(row, "GameFontHighlightSmall", 6, -6, 22, "RIGHT")
+    row:SetFrameLevel(part.now:GetFrameLevel() + 2)
+    row:SetWidth(ROAD - 8)
+    row.level = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", 2, -6, 24, "RIGHT"), "soft")
     row.level:SetText(step[2])
-    row.level:SetTextColor(0.66, 0.6, 0.68)
-    row.dot = UI.Art(row, "Dot", 35, -7, 9, 9, "OVERLAY")
-    row.name = UI.Line(row, "GameFontHighlight", 52, -5, ROAD - 60)
-    row.text = UI.Label(row, "GameFontHighlightSmall", 52, -22, ROAD - 62)
-    row.text:SetTextColor(0.78, 0.73, 0.8)
+    row.dot = UI.Art(row, "Dot", SIGN - 5, -7, 10, 10, "OVERLAY")
+    row.name = UI.Line(row, "GameFontHighlight", 54, -5, ROAD - 66)
+    row.text = Skin.Ink(UI.Label(row, "GameFontHighlightSmall", 54, -23, ROAD - 72), "soft")
 
-    local lit = row:CreateTexture(nil, "HIGHLIGHT")
+    -- from this one's sign to the next one's
+    if index < #Level.ROAD then
+      row.thread = Skin.Fill(row:CreateTexture(nil, "ARTWORK"), "high")
+      row.thread:SetPoint("TOP", row, "TOPLEFT", SIGN, -20)
+      Skin.Hair(row.thread)
+    end
 
-    lit:SetTexture(0.91, 0.6, 0.29, 0.1)
-    lit:SetAllPoints()
+    Skin.Fill(UI.Soft(row, "HIGHLIGHT", 6), "veil")
     UI.Tip(row, function() return (Level.Words(step)) end, function()
       return select(2, Level.Words(step)) .. Level.Quests(step[1]) .. (Level.IsDone(step[1]) and "\n\nYou've skipped it. Click to bring it back." or "")
     end)
@@ -118,31 +172,37 @@ function page.build(whole)
   end
 
   Card(frame)
-  part.bonus = UI.Bar(frame, ROAD + 10, -112, SIDE, 16, 0.58, 0.36, 0.12)
+  Stake(frame)
 
-  local box = UI.Box(frame, ROAD + 10, -134, SIDE, ROWS * HIGH + 41)
+  local y = -NEXT - STAKE - 2 * GAP
+  local box = UI.Box(frame, ROAD + GAP, y, SIDE, DEEP + y)
 
-  part.head = UI.Line(box, "GameFontHighlightSmall", 8, -5, SIDE - 16)
-  part.head:SetTextColor(0.66, 0.6, 0.68)
-  part.list = UI.List(box, 1, -19, SIDE - 2, ROWS + 1, HIGH, function(row)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 8, -5, 200)
-    row.why = UI.Line(row, "GameFontHighlightSmall", 210, -5, 126, "RIGHT")
-    row.why:SetTextColor(0.7, 0.65, 0.72)
-    row.bonus = UI.Line(row, "GameFontNormalSmall", 340, -5, 44, "RIGHT")
+  UI.Line(box, "GameFontHighlight", PAD, -5, 100):SetText("Contracts")
+  part.head = Skin.Ink(UI.Line(box, "GameFontHighlightSmall", PAD + 104, -6, SIDE - 2 * PAD - 104, "RIGHT"), "soft")
+  part.list = UI.List(box, 1, -22, SIDE - 2, ROWS, HIGH, function(row)
+    row.name = UI.Line(row, "GameFontHighlightSmall", PAD - 1, -4, 196)
+    row.why = UI.Line(row, "GameFontHighlightSmall", 208, -4, 124, "RIGHT")
+    row.bonus = UI.Line(row, "GameFontHighlightSmall", 338, -4, 44, "RIGHT")
   end, function(row, item)
     local one = item.one
 
     -- a line of its own between those that come by themselves and those that don't
     if item.words then
-      row.name:SetText(UI.GREY .. item.words .. "|r")
+      Skin.Ink(row.name, "faint")
+      row.name:SetText(item.words)
       row.why:SetText("")
       row.bonus:SetText("")
       return
     end
 
-    row.name:SetText((item.warn and UI.EMBER .. "! |r" or "") .. (item.points and not item.last and UI.WHITE or UI.GREY) .. Healer.Name(one) .. "|r")
+    local able = item.points and not item.last
+
+    Skin.Ink(row.name, able and "ink" or "soft")
+    Skin.Ink(row.bonus, able and "ink" or "soft")
+    Skin.Ink(row.why, item.tone or "soft")
+    row.name:SetText(Healer.Name(one))
     row.why:SetText(item.word)
-    row.bonus:SetText((item.points and not item.last and "" or UI.GREY) .. format("+%d%%", one.bonus or 0))
+    row.bonus:SetText(format("+%d%%", one.bonus or 0))
   end, function(item)
     if item.words then
       return
@@ -157,13 +217,14 @@ function page.build(whole)
   end)
 
   -- what isn't for everybody
-  local x = ROAD + 10
+  local x = ROAD + GAP
 
-  UI.Line(frame, "GameFontHighlightSmall", x, -310, 56):SetText("Dungeons:")
-  x = x + 58
+  Skin.Ink(UI.Line(frame, "GameFontHighlightSmall", x, -DEEP - GAP - 6, 90), "soft"):SetText("Dungeon contracts:")
+  x = x + 91
 
-  for _, extra in ipairs(Healer.EXTRAS) do
-    local tick = UI.Tick(frame, extra[4] or extra[2], x, -306, extra[5], function(on)
+  for index, extra in ipairs(Healer.EXTRAS) do
+    local wide = WIDTHS[index] or 88
+    local tick = UI.Tick(frame, extra[4] or extra[2], x, -DEEP - GAP - 3, wide, function(on)
       BN.opt[extra[1]] = on
       BN.Changed()
     end)
@@ -171,13 +232,8 @@ function page.build(whole)
     UI.Tip(tick, "Contracts for " .. (extra[2] == "Outland" and "dungeons in Outland" or extra[2] == "Northrend" and "dungeons in Northrend" or extra[2]), extra[3]
       .. "\n\nWith the tick they count like all others: the highest bonus comes first. Without it they're only taken when you choose one in the list.")
     part.extras[extra[1]] = tick
-    x = x + extra[5] + 4
+    x = x + wide + 3
   end
-
-  part.go = UI.Button(frame, "Stop Moovelong", ROAD + 10, -336, 120, function() BN.SetMode(nil) end, "quiet", 22)
-  UI.Tip(part.go, "Stop Moovelong", "You can come back whenever you like. It goes on from where you are.")
-  part.hint = UI.Label(frame, "GameFontHighlightSmall", ROAD + 142, -336, SIDE - 132)
-  part.hint:SetTextColor(0.72, 0.67, 0.74)
 end
 
 local function Contracts()
@@ -204,9 +260,11 @@ local function Contracts()
       local til = Healer.Til(one)
 
       if one.state == 1 then
-        entry.points, entry.word = 1e6, UI.GOLD .. (left and BN.Clock(left) .. " left" or "taken") .. "|r"
+        entry.points, entry.word = 1e6, left and BN.Clock(left) .. " left" or "taken"
+        entry.tone = "goldink"
       elseif best and one.key == best.key then
-        entry.word = UI.GREEN .. (one.key == BN.me.chosen and "your choice" or "comes next") .. (til and ", up to " .. til or "") .. "|r"
+        entry.word = (one.key == BN.me.chosen and "your choice" or "comes next") .. (til and ", up to " .. til or "")
+        entry.tone = "good"
       else
         entry.word = why or til and "up to level " .. til or ""
       end
@@ -217,7 +275,17 @@ local function Contracts()
       entry.tip = format("+%d%% for this run.%s%s%s%s", one.bonus or 0, (one.duration or 0) > 0 and format(" You get %s, from the first kill on.", BN.Long(one.duration))
         or "", til and format("\nIt counts up to level %d.", til) or "", entry.note and "\n" .. entry.note or "", one.state == 1 and (Healer.Open() and "\n\nClick to give it back." or "\n\nA Spirit Healer takes it back.") or entry.points and "\n\nClick to choose it as the next one."
         or "\n" .. (why or ""))
-      entry.warn = one.state ~= 2 and Healer.Warning(one) ~= nil
+
+      -- what one should know before he goes there stands where the eye is, and the whole sentence is in the tooltip
+      local careful = one.state ~= 1 and (item or not why) and Healer.Careful(one)
+
+      if careful then
+        local sentence = Healer.Warning(one) or select(2, Healer.Extra(one))
+
+        entry.tip = (entry.word ~= "" and gsub(BN.Tongue(entry.word), "^%l", string.upper) .. ".\n" or "") .. entry.tip .. (sentence and sentence ~= entry.note and "\n\n" .. sentence or "")
+        entry.word, entry.tone = careful, "warn"
+      end
+
       -- the one that's taken comes first, and then the one that's next
       entry.first = one.state == 1 and 2 or best and one.key == best.key and 1 or 0
       entry.rated = rated
@@ -258,7 +326,7 @@ end
 
 -- gap: between two steps
 local function Lay(gap)
-  local at, y = Level.At(), -1
+  local at, y = Level.At(), TOP
   local level = UnitLevel("player")
   local passed = true
 
@@ -266,38 +334,37 @@ local function Lay(gap)
     local row = part.steps[index]
     local now = step[1] == at
     local skipped = Level.IsDone(step[1])
-    local done = not now and not skipped and Level.ChainDone(step[1])
+    local done = not now and not skipped and (Level.ChainDone(step[1]) or passed and not now and step[2] <= level)
+    local title, words = Level.Words(step)
 
     if now then
       passed = false
     end
 
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", 1, y)
-
-    local high = now and 25 + math.ceil(row.text:GetHeight()) + 4 or 24
-
-    row:SetHeight(high)
+    row:SetPoint("TOPLEFT", 4, y)
     UI.Show(row.text, now)
-    local title, words = Level.Words(step)
-
-    row.text:SetText(now and words or "")
-    row.name:SetText((now and UI.GOLD or (passed or skipped or done) and UI.GREY or UI.WHITE) .. title .. "|r")
+    row.text:SetText(now and (SHORT[step[1]] or words) or "")
+    Skin.Ink(row.name, now and "ink" or "soft")
+    row.name:SetText(title)
     row.level:SetText(skipped and "skip" or step[2])
 
+    -- each one has a sign of its own, so nobody has to tell colors apart
+    row.dot:SetTexture(BN.ART .. (now and "Dot" or skipped and "Minus" or done and "Tick" or "Ring"))
+    Skin.Fill(row.dot, now and "gold" or done and "good" or "faint")
+
+    local high = now and 23 + math.ceil(row.text:GetHeight()) + 7 or STEP
+
+    row:SetHeight(high)
+
+    if row.thread then
+      row.thread:SetHeight(high + gap - 16)
+    end
+
     if now then
-      row.dot:SetVertexColor(1, 0.8, 0.36)
       part.now:ClearAllPoints()
-      part.now:SetPoint("TOPLEFT", 1, y)
-      high = 25 + math.ceil(row.text:GetHeight()) + 4
-      row:SetHeight(high)
+      part.now:SetPoint("TOPLEFT", 4, y)
       part.now:SetHeight(high)
-    elseif skipped then
-      row.dot:SetVertexColor(0.36, 0.3, 0.42)
-    elseif done or passed and step[2] <= level then
-      row.dot:SetVertexColor(0.5, 0.85, 0.58)
-    else
-      row.dot:SetVertexColor(0.36, 0.3, 0.42)
     end
 
     y = y - high - gap
@@ -308,7 +375,9 @@ end
 
 -- with a long step in it they move together, so that the button below them keeps its place
 local function Road()
-  if Lay(5) < -276 and Lay(2) < -276 then
+  local low = -DEEP + 36
+
+  if Lay(4) < low and Lay(2) < low then
     Lay(0)
   end
 end
@@ -352,16 +421,16 @@ function page.refresh()
 
   if now then
     part.title:SetText(now.title or "")
-    part.line:SetText((now.late and UI.EMBER or "") .. (now.line or "") .. (now.late and "|r" or "") .. (now.bonus and UI.GOLD .. format("   bonus +%d%%", now.bonus) .. "|r"
+    part.line:SetText((now.late and UI.EMBER or "") .. (now.line or "") .. (now.late and "|r" or "") .. (now.bonus and UI.WHITE .. format("   bonus +%d%%", now.bonus) .. "|r"
       or ""))
-    part.note:SetText(now.note and UI.GOLD .. now.note .. "|r" or now.who and UI.GREY .. now.who .. "|r" or now.target and UI.GREY .. BN.Where(now.target) .. "|r" or "")
+    part.note:SetText(now.note or now.who and UI.GREY .. now.who .. "|r" or now.target and UI.GREY .. BN.Where(now.target) .. "|r" or "")
   end
 
   -- as long as the guide is off the only thing to do is to start it
   local run = Level.On()
 
   part.two:ClearAllPoints()
-  part.two:SetPoint("TOPLEFT", run and now and now.button and 138 or 12, -74)
+  part.two:SetPoint("TOPLEFT", run and now and now.button and PAD + 118 or PAD, -67)
 
   for name, action in pairs({ one = run and now and now.button or not run and START or false, two = run and now and now.other or false }) do
     part[name].action = action or nil
@@ -372,12 +441,16 @@ function page.refresh()
     end
   end
 
+  UI.Show(part.calm, run and now and not now.button and not now.other)
+  UI.Show(part.stop, run and not (now and (now.button and now.button[1] == "Stop" or now.other and now.other[1] == "Stop")))
   UI.Show(part.skip, run and Level.CanSkip() and not (now and now.other and (now.more or now.other[1] == "Skip it")))
-  UI.Show(part.go, run)
-  part.bonus:Set(bonus / BN.TOP_BONUS, format("Bonus of this run: %d of %d%%", bonus, BN.TOP_BONUS))
+  part.percent:SetText(format("%d%%", bonus))
+  part.ashes:SetText(BN.Number(ashes))
+  part.offers:SetText(left)
+  part.bar:Set(bonus / BN.TOP_BONUS)
   part.way:Refresh()
-  part.head:SetText(Level.Fast() and "Only fast: no contracts, but a click on one takes it all the same" or bonus >= BN.TOP_BONUS and "The bonus is full. Contracts bring nothing more until you offer your ashes." or UnitLevel("player") >= 80 and BN.opt.outdoors and
-    "Contracts at the Spirit Healer, at 80 the open world first: it's quicker" or "Contracts at the Spirit Healer, the highest bonus first")
+  part.head:SetText(Level.Fast() and "Only fast: no contracts, unless you click one" or bonus >= BN.TOP_BONUS and "Your bonus is full, so offer your ashes first" or UnitLevel("player") >= 80 and BN.opt.outdoors
+    and "Open world first, it's quicker" or "Highest bonus first")
   part.list:Set(Contracts(), not BN.Loaded() and "Ebonhold's own addon isn't loaded, so I can't see the contracts." or UnitLevel("player") < 15 and
     "Spirit Healers have contracts for you from level 15 on." or not Healer.Ready() and "The server hasn't sent the list yet." or Healer.Unseen() and
     "Only a Spirit Healer says what there is for your level." or "Nothing for your level right now.")
@@ -389,11 +462,8 @@ function page.refresh()
   -- what's at stake comes first, as long as nothing protects it
   local risk = bonus > 0 and not BN.Ward.Left() and (BN.Ward.Known() and format("Dying loses the bonus. %s isn't on.", BN.Ward.Name()) or "Dying loses the bonus. Last Resort saves it.")
 
-  part.hint:ClearAllPoints()
-  part.hint:SetPoint("TOPLEFT", run and ROAD + 142 or ROAD + 10, -336)
-  part.hint:SetWidth(run and SIDE - 132 or SIDE)
-  part.hint:SetText((risk and UI.EMBER .. risk .. "|r\n" or "") .. (ashes > 0 and format(risk and "%s ashes wait, %s left this week." or "%s ashes wait for an offering, %s left this week.", BN.Number(ashes), BN.Plural(left, "offering")) or not risk and
-    "An offering at a Spirit Healer pays your ashes out with the bonus." or ""))
+  Skin.Ink(part.hint, risk and "warn" or "soft")
+  part.hint:SetText(risk or "An offering at a Spirit Healer pays your ashes out with the bonus.")
   BN.HeadLine(format("Level %d", UnitLevel("player")))
 end
 
@@ -425,7 +495,7 @@ page.parts = function()
 
   local after = BN.Summit.Parts()
 
-  return setmetatable({ extras = ticks, now80 = after.now, goals = after.goals, goal = after.goal }, { __index = part })
+  return setmetatable({ go = part.one and part.one:IsVisible() and part.one or part.card, extras = ticks, now80 = after.now, goals = after.goals, goal = after.goal }, { __index = part })
 end
 
 -- which tab shows, for a link to it (LinkTo.lua)

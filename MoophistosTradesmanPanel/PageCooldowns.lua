@@ -23,7 +23,7 @@ function TP.BuildCooldowns(page)
   view.left, view.right = left, right
 
   for _, one in ipairs({ { "Once a day, or less often", 26, 190 }, { "Character", 222, 86 }, { "Ready", 306, 92, "RIGHT" } }) do
-    UI.Label(left, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+    UI.Head(left, one[2], -7, one[3], one[4]):SetText(one[1])
   end
 
   view.list = UI.List(left, 1, -23, LEFT - 2, 12, 22, { { 26, 192 }, { 222, 86 }, { 306, 90, "RIGHT" } }, function(row, one)
@@ -39,10 +39,10 @@ function TP.BuildCooldowns(page)
       TP.ShowQueue(true)
     end
   end)
-  view.none = UI.Label(left, "GameFontHighlightSmall", 40, -100, LEFT - 80, "CENTER")
+  view.none = MooSkin.Ink(UI.Label(left, "GameFontHighlightSmall", 40, -112, LEFT - 80, "CENTER"), "soft")
 
-  UI.Label(right, "GameFontNormalSmall", 26, -7, 130):SetText("Take it apart")
-  UI.Label(right, "GameFontNormalSmall", 134, -7, 34, "RIGHT"):SetText("Bags")
+  UI.Head(right, 26, -7, 108):SetText("Take it apart")
+  UI.Head(right, 134, -7, 34, "RIGHT"):SetText("Bags")
 
   view.apart = UI.List(right, 1, -23, RIGHT - 2, 11, 22, { { 26, 112 }, { 138, 30, "RIGHT" }, { 172, RIGHT - 192, "RIGHT" } }, function(row, one)
     if not row.covered then
@@ -53,10 +53,10 @@ function TP.BuildCooldowns(page)
     row.icon:SetTexture(TP.Icon(one.item))
     row.text[1]:SetText(TP.Colored(one.name, select(2, TP.Thing(tostring(one.item)))))
     row.text[2]:SetText(one.count)
-    row.text[3]:SetText(one.macro and UI.GOLD .. WORDS[one.kind] .. "|r" or UI.GREY .. one.brief .. "|r")
+    row.text[3]:SetText(one.macro and WORDS[one.kind] or UI.GREY .. one.brief .. "|r")
   end)
-  view.nothing = UI.Label(right, "GameFontHighlightSmall", 24, -100, RIGHT - 48, "CENTER")
-  UI.Label(right, "GameFontHighlightSmall", 10, -271, RIGHT - 20, "RIGHT"):SetText(UI.GREY .. "With ideas from Alandessa|r")
+  view.nothing = MooSkin.Ink(UI.Label(right, "GameFontHighlightSmall", 24, -112, RIGHT - 48, "CENTER"), "soft")
+  MooSkin.Ink(UI.Label(right, "GameFontHighlightSmall", 10, -271, RIGHT - 20, "RIGHT"), "faint"):SetText("With ideas from Alandessa")
 
   return frame
 end
@@ -94,7 +94,7 @@ function TP.RefreshCooldowns(bar, main)
     UI.Enable(main, true)
   else
     bar:Write(ready[1] and format("%s ready", TP.Plural(#ready, "craft is", "crafts are")) or waits and format("Next: %s", waits.name) or "Nothing is ready", ready[1] and table.concat(names, ", ") or waits and
-      format("%s, in %s", waits.who, TP.Until(waits.left)) or "", "", ready[1] and select(3, GetSpellInfo(ready[1].spell)) or nil)
+      format("%s, in %s", waits.who, TP.Until(waits.left)) or "As soon as something is, it shows up here.", "", select(3, GetSpellInfo((ready[1] or waits or {}).spell or 0)) or "Interface\\Icons\\INV_Misc_PocketWatch_01")
     main:SetText(ready[1] and #ready > 1 and "Make them" or "Make it")
     UI.Enable(main, ready[1] and (not TP.ReadingTrades() or TP.ReadingTrades().more))
   end

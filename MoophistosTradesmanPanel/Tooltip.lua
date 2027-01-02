@@ -48,22 +48,30 @@ local function Add(tooltip)
   local _, link = tooltip:GetItem()
   local key = TP.Key(link)
 
-  if not TP.opt or not TP.opt.tips or tooltip.tradesman or not key then
+  if not TP.opt or tooltip.tradesman or not key or not (TP.opt.tips or TP.opt.why or TP.opt.where) then
     return
   end
+
+  -- three ticks in the settings, and each of them counts for itself
+  local tips = TP.opt.tips
 
   tooltip.tradesman = true
 
   local bound, id = Bound(tooltip), TP.Id(key)
   local price, when, basis, wanted = TP.Fair(key)
   local vendor, affix = TP.Vendor(link), TP.Affix(key)
+  local late = TP.Late(link)            -- the game doesn't know it yet, see Core.lua
   local lines = {}
 
   local function Line(left, right)
     lines[#lines + 1] = { left, right }
   end
 
-  if price and not bound then
+  if late then
+    Line("No details yet", late > 2 and "the server doesn't answer, I keep asking" or "the server hasn't sent them, I ask again")
+  end
+
+  if tips and price and not bound then
     local low = TP.Value(key)
 
     Line(wanted and "Worth" or "Auction house", format("%s%s, you get %s", wanted and "about " or "", TP.Money(price), TP.Money(TP.Net(price))))
@@ -75,7 +83,7 @@ local function Add(tooltip)
   end
 
   -- what a V is worth, and whether it's news for this character. On something soulbound it can still be taken out.
-  if affix then
+  if tips and affix then
     local known, one, wants = TP.KnowsAffix(affix.key), TP.Price(affix.key), TP.BuildWants(affix.key)
 
     Line(affix.name, format("%s%s", one and one.low and format("from %s", TP.Money(one.low)) or "no price yet",
@@ -95,12 +103,12 @@ local function Add(tooltip)
     end
   end
 
-  if vendor > 0 then
+  if tips and vendor > 0 then
     Line("Vendor", TP.Money(vendor))
   end
 
   -- what every raid boss drops on Ebonhold, and nobody explains
-  local part = TP.Fragment(id)
+  local part = tips and TP.Fragment(id)
 
   if part then
     Line("Drops from", table.concat(part.from, ", "))
@@ -126,85 +134,98 @@ local function Add(tooltip)
     end
   end
 
-  if TP.Auto(id) then
-    Line("Auto-sell list", TP.Auto(id) == "sell" and "a vendor gets it" or "it gets disenchanted")
-  elseif TP.MooMoney.Rule(id) then
-    Line("MooMoney", ({ house = "goes up for sale", store = "goes to your bank", leave = "stays with you" })[TP.MooMoney.Rule(id)])
-  end
+  if tips then
+    if TP.Auto(id) then
+      local what, stays = TP.Auto(id), not late and TP.AutoStays(link) or nil
 
-  if price and not bound then
-    local where, more = TP.Where(key)
+      if what == "trash" then
+        for _, one in ipairs(late and {} or (select(2, TP.TrashFind()))) do
+          stays = stays or one.link == link
+        end
 
-    if where == "vendor" and TP.Learner(id) then
-      Line("Better", "|cff4fa3fflearn it|r")
-    else
-      Line("Better at", (where == "auction" and "|cff60e070the auction house|r" or "|cffff9040a vendor|r") .. (more > 0 and vendor > 0
-        and ", +" .. TP.Money(more) or ""))
-    end
-  end
-
-  if price and when then
-    Line("Price seen", TP.Ago(when))
-  end
-
-  local really = not bound and TP.ReallyWords(key)
-
-  if really then
-    Line("Really sold", "|cff60e070" .. really .. "|r")
-  end
-
-  local tome = TP.Tome(id)
-  local needs, any = TP.NeededBy(id)
-
-  for index, one in ipairs(needs) do
-    if index <= MOST then
-      Line(index == 1 and "Needed by" or " ", format("%s for %s%s%s", Name(one.name, one.class), one.builds[1], one.builds[2] and format(" and %s", #one.builds > 2 and #one.builds - 1 .. " more"
-        or one.builds[2]) or "", one.unsure and ", if it isn't known there" or ""))
-    elseif index == #needs then
-      Line(" ", format("and %d more of your characters", #needs - MOST))
-    end
-  end
-
-  if any and not needs[1] then
-    Line("Needed by", "none of your builds")
-  end
-
-  wanted = tome and TP.Wanted(id)
-
-  if wanted then
-    Line("Builds", wanted.count == 0 and "none wants it" or format("%d of %d want it%s", wanted.count, wanted.of, TP.WantedBy(wanted) and ", " .. TP.WantedBy(wanted) or ""))
-  end
-
-  if tome then
-    local yes, no = TP.WhoKnows(id)
-
-    if #yes > 0 then
-      Line("Known by", table.concat(yes, ", "))
+        Line("Moo Delete", late and "it waits for its details" or stays and "|cff60e070it stays|r" or "it gets deleted")
+      else
+        Line("Auto-sell list", late and "it waits for its details" or stays and "|cff60e070it stays|r: " .. TP.STAYS[stays] or what == "sell" and "a vendor gets it" or "it gets disenchanted")
+      end
+    elseif TP.MooMoney.Rule(id) then
+      Line("MooMoney", ({ house = "goes up for sale", store = "goes to your bank", leave = "stays with you" })[TP.MooMoney.Rule(id)])
     end
 
-    if #no > 0 then
-      Line("Can learn it", table.concat(no, ", "))
+    -- while nobody knows whether it's soulbound or what a vendor pays, there's nothing to compare
+    if price and not bound and not late then
+      local where, more = TP.Where(key)
+
+      if where == "vendor" and TP.Learner(id) then
+        Line("Better", "|cff4fa3fflearn it|r")
+      else
+        Line("Better at", (where == "auction" and "|cff60e070the auction house|r" or "|cffff9040a vendor|r") .. (more > 0 and vendor > 0
+          and ", +" .. TP.Money(more) or ""))
+      end
     end
-  end
 
-  for index, drop in ipairs(TP.Drops(id)) do
-    if index <= 2 then
-      Line(index == 1 and "Drops from" or " ", format("%s, %s, %s", drop.boss, drop.place, TP.Often(drop)))
+    if price and when then
+      Line("Price seen", TP.Ago(when))
     end
-  end
 
-  if tome and not TP.Drops(id)[1] then
-    Line("Drops", TP.Source(id))
-  end
+    local really = not bound and TP.ReallyWords(key)
 
-  if TP.Drops(id)[1] and TP.IsOpen(TP.Drops(id)[1]) == false then
-    Line(" ", "|cffff9040That raid isn't open yet.|r")
-  end
+    if really then
+      Line("Really sold", "|cff60e070" .. really .. "|r")
+    end
 
-  local before = TP.TotalOf((GetItemInfo(link)))
+    local tome = TP.Tome(id)
+    local needs, any = TP.NeededBy(id)
 
-  if before and before.sold > 0 then
-    Line("You've sold", format("%d%s", before.sold, before.average and format(", for about %s each", TP.Money(before.average)) or ""))
+    for index, one in ipairs(needs) do
+      if index <= MOST then
+        Line(index == 1 and "Needed by" or " ", format("%s for %s%s%s", Name(one.name, one.class), one.builds[1], one.builds[2] and format(" and %s", #one.builds > 2 and #one.builds - 1 .. " more"
+          or one.builds[2]) or "", one.unsure and ", if it isn't known there" or ""))
+      elseif index == #needs then
+        Line(" ", format("and %d more of your characters", #needs - MOST))
+      end
+    end
+
+    if any and not needs[1] then
+      Line("Needed by", "none of your builds")
+    end
+
+    wanted = tome and TP.Wanted(id)
+
+    if wanted then
+      Line("Builds", wanted.count == 0 and "none wants it" or format("%d of %d want it%s", wanted.count, wanted.of, TP.WantedBy(wanted) and ", " .. TP.WantedBy(wanted) or ""))
+    end
+
+    if tome then
+      local yes, no = TP.WhoKnows(id)
+
+      if #yes > 0 then
+        Line("Known by", table.concat(yes, ", "))
+      end
+
+      if #no > 0 then
+        Line("Can learn it", table.concat(no, ", "))
+      end
+    end
+
+    for index, drop in ipairs(TP.Drops(id)) do
+      if index <= 2 then
+        Line(index == 1 and "Drops from" or " ", format("%s, %s, %s", drop.boss, drop.place, TP.Often(drop)))
+      end
+    end
+
+    if tome and not TP.Drops(id)[1] then
+      Line("Drops", TP.Source(id))
+    end
+
+    if TP.Drops(id)[1] and TP.IsOpen(TP.Drops(id)[1]) == false then
+      Line(" ", "|cffff9040That raid isn't open yet.|r")
+    end
+
+    local before = TP.TotalOf((GetItemInfo(link)))
+
+    if before and before.sold > 0 then
+      Line("You've sold", format("%d%s", before.sold, before.average and format(", for about %s each", TP.Money(before.average)) or ""))
+    end
   end
 
   local where = TP.opt.where and TP.WhereWords(affix and key or tostring(id))

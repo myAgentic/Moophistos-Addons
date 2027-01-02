@@ -5,12 +5,13 @@ local _, TP = ...
 local CreateFrame = MooSize.Frame
 
 local UI, Money = TP.UI, TP.MooMoney
-local format = string.format
+local format, max = string.format, math.max
 
-local HIGH, ROWS = 18, 9
-local WIDE, SMALL, LARGE = 300, 56, 138 -- the bar without a question, and with one
+local HIGH, ROWS = 22, 7
+local WIDE, SMALL, LARGE = 300, 58, 148 -- the bar without a question, and with one
 local ART = "Interface\\AddOns\\MoophistosTradesmanPanel\\"
-local GOOD, STAY, OFF = "|cff60e070", "|cffffd200", "|cff9a948c"
+local OFF = UI.GREY
+local EARLY = 5                         -- what an hour brings is a wild guess before that, in minutes
 
 -- the ways that a thing can go: { rule, words, what the tooltip says }
 local WAYS = {
@@ -82,114 +83,141 @@ local function Rows()
   return list
 end
 
+-- what has come in since it's on. all: also how it came, for a tooltip
+local function Account(all)
+  local now = Money.State()
+
+  return now and format("%s\nFrom loot and vendors: %s\nUp for sale: %s for %s, after the fee, when all of it sells\nFrom your mailbox: %s, that's not in the sum\nPut away: %s%s", TP.Plural(now.minutes, "minute"), TP.Coins(now.pocket),
+    TP.Plural(now.auctions, "auction"), TP.Coins(now.up), TP.Coins(now.mail), TP.Plural(now.stored, "thing"), all and now.lines[1] and "\n\n" .. table.concat(now.lines, "\n") or "")
+end
+
+local function Head()
+  local now = Money.State()
+
+  view.head:SetText(not now and "What you pick up goes where it brings the most" or now.all > 0 and (now.minutes < EARLY and format("%s so far", TP.Coins(now.all)) or format("%s an hour", TP.Coins(now.hour))) or "Nothing has come in yet")
+  view.sub:SetText(not now and "A small bar asks once for each kind of thing, also during a fight." or now.all > 0 and format("%s in %s: %s from loot and vendors, %s up for sale", TP.Coins(now.all), TP.Plural(max(1, now.minutes), "minute"),
+    TP.Coins(now.pocket), TP.Coins(now.up)) or "Go and farm. The bar on your screen asks what to do with each new kind of thing.")
+end
+
+-- the lines of the drop-down, with what each of them does
+local function Options()
+  local list = {}
+
+  for index, way in ipairs(WAYS) do
+    list[index] = { way[1], way[2], tip = way[3] }
+  end
+
+  return list
+end
+
+-- what's chosen for a thing: a rule, false for Ask, or nil when something else says what happens to it
+local function Way(item)
+  if item.other == "dust" or item.other == "trash" or not item.rule and item.why then
+    return nil
+  end
+
+  return item.rule or false
+end
+
 local function Build(page)
-  view.head = UI.Label(page, "GameFontHighlight", 2, -5, 540)
-  view.head:SetText("What you pick up goes where it brings the most, also during a fight.")
-  view.go = UI.Golden(UI.Push(page, "", 556, 0, 120, function() Money.Switch(not Money.On()) end))
+  -- what farming brings, or what this page is good for as long as it's off
+  view.head = UI.Label(page, "GameFontNormalLarge", 2, 2, 540)
+  view.head:SetHeight(18)
+  view.sub = MooSkin.Ink(UI.Label(page, "GameFontHighlightSmall", 2, -18, 540), "soft")
+  view.sub:SetHeight(13)
+  view.sum = CreateFrame("Frame", nil, page)
+  view.sum:SetPoint("TOPLEFT", 0, 2)
+  view.sum:SetWidth(540)
+  view.sum:SetHeight(33)
+  view.sum:EnableMouse(true)
+  UI.Tip(view.sum, function() return Money.On() and "Since you've begun" or nil end, function() return Account(true) end)
+  view.go = UI.Push(page, "", 556, -3, 120, function() Money.Switch(not Money.On()) end)
   UI.Tip(view.go, function() return Money.On() and "Stop" or "Begin" end, function()
     return Money.On() and "The bar goes away, and nothing happens by itself any more." or "A small bar comes up. Then go and farm: for each new thing that's worth it the bar asks once what to do with it."
   end)
 
-  local box = UI.Box(page, 0, -28, TP.WIDE, 22 + ROWS * HIGH + 2)
+  local box = UI.Box(page, 0, -36, TP.WIDE, 22 + ROWS * HIGH + 2)
 
   view.box = box
 
-  for _, one in ipairs({ { "Item", 26, 190 }, { "Auction house", 216, 96, "RIGHT" }, { "A vendor pays", 318, 84, "RIGHT" } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -6, one[3], one[4]):SetText(one[1])
+  for _, one in ipairs({ { "Item", 26, 230 }, { "Auction house", 262, 96, "RIGHT" }, { "A vendor pays", 372, 90, "RIGHT" } }) do
+    UI.Head(box, one[2], -6, one[3], one[4]):SetText(one[1])
   end
 
-  view.heads = {}
+  UI.Head(box, 494, -6, 160):SetText("What happens to it")
 
-  for index, way in ipairs(WAYS) do
-    local head = CreateFrame("Frame", nil, box)
-
-    head:SetPoint("TOPLEFT", 416 + (index - 1) * 50, -2)
-    head:SetWidth(50)
-    head:SetHeight(18)
-    UI.Label(head, "GameFontNormalSmall", 0, -4, 50, "CENTER"):SetText(way[2])
-    head:EnableMouse(true)
-    UI.Tip(head, way[2], way[3])
-    view.heads[index] = head
-  end
-
-  view.list = UI.List(box, 1, -22, TP.WIDE - 2, ROWS, HIGH, { { 25, 190 }, { 215, 96, "RIGHT" }, { 317, 84, "RIGHT" } }, function(row, item)
-    if not row.ways then
-      row.ways = {}
-
-      for index, way in ipairs(WAYS) do
-        local spot = CreateFrame("Button", nil, row)
-
-        spot:SetPoint("TOPLEFT", 415 + (index - 1) * 50, 0)
-        spot:SetWidth(50)
-        spot:SetHeight(HIGH)
-        UI.Mark(spot, 17, -1)
-        spot:SetScript("OnClick", function()
-          Money.SetRule(row.item.base, way[1] or nil)
-          TP.Changed()
-        end)
-        row.ways[index] = spot
-      end
+  view.list = UI.List(box, 1, -22, TP.WIDE - 2, ROWS, HIGH, { { 25, 230 }, { 261, 96, "RIGHT" }, { 371, 90, "RIGHT" } }, function(row, item)
+    if not row.way then
+      row.way = UI.Drop(row, 484, -1, 184, Options, function() return Way(row.item) end, function(way)
+        Money.SetRule(row.item.base, way or nil)
+        TP.Changed()
+      end)
+      row.way:SetHeight(20)
     end
 
     row.icon:SetTexture(item.texture or "Interface\\Icons\\INV_Misc_QuestionMark")
-    row.text[1]:SetText(TP.Colored(item.name, item.quality) .. (item.count > 0 and format("  %sx%d|r", item.farmed > 0 and GOOD or OFF, item.count) or ""))
-    row.text[2]:SetText(item.net and (item.net > item.vendor and GOOD or OFF) .. TP.Coins(item.net) .. "|r" or OFF .. "no price yet|r")
-    row.text[3]:SetText(item.vendor > 0 and (item.net and item.net <= item.vendor and GOOD or OFF) .. TP.Coins(item.vendor) .. "|r" or OFF .. "nothing|r")
+    row.text[1]:SetText(TP.Colored(item.name, item.quality) .. (item.count > 0 and format(item.farmed > 0 and "  x%d" or "  " .. OFF .. "x%d|r", item.count) or ""))
+    row.text[2]:SetText(item.net and (item.net > item.vendor and "" or OFF) .. TP.Coins(item.net) .. (item.net > item.vendor and "" or "|r") or OFF .. "no price yet|r")
+    row.text[3]:SetText(item.vendor > 0 and (item.net and item.net <= item.vendor and "" or OFF) .. TP.Coins(item.vendor) .. (item.net and item.net <= item.vendor and "" or "|r") or OFF .. "nothing|r")
 
-    for index, way in ipairs(WAYS) do
-      UI.Show(row.ways[index].tick, (item.rule or false) == way[1] and not (item.other == "dust" or item.other == "trash"))
+    row.way:Refresh()
+
+    -- what happens to it without a rule
+    if Way(item) == nil then
+      row.way:SetText(item.other == "dust" and "Disenchant" or item.other == "trash" and "Moo Delete" or "Stays, " .. (WHY[item.why] or "you may need it"))
     end
   end, function() end)
-  view.none = UI.Label(box, "GameFontHighlightSmall", 100, -84, TP.WIDE - 200, "CENTER")
+  view.none = MooSkin.Ink(UI.Label(box, "GameFontHighlightSmall", 100, -92, TP.WIDE - 200, "CENTER"), "soft")
   view.none:SetText("Nothing in your bags that somebody would buy.")
 
   -- how it goes about it
-  view.from = UI.Cell(page, 58, -220, 44, 5, function(gold)
+  view.from = UI.Cell(page, 48, -230, 44, 5, function(gold)
     TP.opt.moneyfrom = gold
     TP.Turn()
   end, function() end)
-  UI.Label(page, "GameFontHighlightSmall", 2, -223, 54):SetText("Ask from")
-  UI.Label(page, "GameFontHighlightSmall", 106, -223, 230):SetText("gold. What brings less stays.")
-  view.fight = UI.Tick(page, 0, -238, 300, "Also during a fight", function(on) TP.opt.moneyfight = on end)
+  UI.Label(page, "GameFontHighlightSmall", 2, -232, 46):SetText("Ask from")
+  UI.Label(page, "GameFontHighlightSmall", 98, -232, 230):SetText("gold. What brings less stays.")
+  view.fight = UI.Tick(page, -4, -248, 300, "Also during a fight", function(on) TP.opt.moneyfight = on end)
   UI.Tip(view.fight, "Also during a fight", "The bar asks and sells while you fight, too. Without the tick it waits until each fight is over.")
-  view.mine = UI.Tick(page, 0, -258, 300, "What was in my bags before stays", function(on)
+  view.mine = UI.Tick(page, -4, -268, 300, "What was in my bags before stays", function(on)
     TP.opt.moneymine = on
     TP.Turn()
   end)
-  UI.Tip(view.mine, "What was in my bags before stays", "Only what you've picked up since you've begun goes away. Without the tick everything goes that has a mark at Auction, Bank or Vendor, also what you've had all along.")
-  view.mail = UI.Tick(page, 0, -278, 150, "Fetch new mail", function(on) TP.opt.moneymail = on end)
+  UI.Tip(view.mine, "What was in my bags before stays", "Only what you've picked up since you've begun goes away. Without the tick everything goes that's set to Auction, Bank or Vendor, also what you've had all along.")
+  view.mail = UI.Tick(page, -4, -288, 130, "Fetch new mail", function(on) TP.opt.moneymail = on end)
   UI.Tip(view.mail, "Fetch new mail", "When something has sold, its gold comes in by itself, at most every two minutes. That takes the book for the mailbox.")
-  view.gold = UI.Tick(page, 154, -278, 150, "only the gold", function(on) TP.opt.moneygold = on end)
+  view.gold = UI.Tick(page, 130, -288, 150, "Only the gold", function(on) TP.opt.moneygold = on end)
   UI.Tip(view.gold, "Only the gold", "Things in your mail stay there, so your bags don't fill up while you farm.")
-  view.where = UI.Label(page, "GameFontHighlightSmall", 2, -305, 90)
-  view.where:SetText("Things to keep:")
-  view.stores = UI.Choice(page, 88, -300, { { "warband", "Moo's Piggy Bank", 108 }, { "bank", "My bank", 58 }, { "guild", "Guild bank", 70 } }, function() return TP.opt.moneyto end, function(value)
+  view.where = UI.Label(page, "GameFontHighlightSmall", 2, -317, 84)
+  view.where:SetText("Things to keep")
+  view.stores = UI.Choice(page, 84, -312, { { "warband", "Piggy Bank", 108 }, { "bank", "Your bank", 58 }, { "guild", "Guild bank", 70 } }, function() return TP.opt.moneyto end, function(value)
     TP.opt.moneyto = value
     TP.Changed()
   end)
-  UI.Label(page, "GameFontHighlightSmall", 2, -327, 160):SetText("They go there when fewer than")
-  view.room = UI.Cell(page, 164, -324, 30, 2, function(count) TP.opt.moneyroom = count end, function() end)
-  UI.Label(page, "GameFontHighlightSmall", 198, -327, 140):SetText("places in your bags are free")
+  UI.Label(page, "GameFontHighlightSmall", 2, -340, 130):SetText("They go there when fewer than")
+  view.room = UI.Cell(page, 132, -338, 30, 2, function(count) TP.opt.moneyroom = count end, function() end)
+  UI.Label(page, "GameFontHighlightSmall", 168, -340, 150):SetText("places in your bags are free")
 
   -- the books
-  local books = UI.Box(page, 344, -218, TP.WIDE - 344, 146)
+  local books = UI.Box(page, 344, -228, TP.WIDE - 344, 138)
 
   view.shelf = books
-  UI.Label(books, "GameFontNormalSmall", 8, -7, 310):SetText("The books from Ebonhold's shop that it works with")
+  UI.Head(books, 10, -7, 310):SetText("It works with these books from Ebonhold's shop")
   view.books = {}
 
   for index, one in ipairs(Money.BOOKS) do
     local line = CreateFrame("Frame", nil, books)
 
-    line:SetPoint("TOPLEFT", 6, -2 - index * 23)
+    line:SetPoint("TOPLEFT", 8, 0 - index * 22)
     line:SetWidth(TP.WIDE - 356)
-    line:SetHeight(23)
+    line:SetHeight(22)
     line:EnableMouse(true)
     line.icon = UI.Icon(line, 2, -2, 18)
     UI.Picture(line.icon, one[3])
     line.name = UI.Label(line, "GameFontHighlightSmall", 26, -6, 84)
     line.name:SetText(one[2])
-    line.state = UI.Label(line, "GameFontHighlightSmall", 112, -6, 206)
+    line.tick = UI.Art(line, "Tick", 104, -6, 11, 11, "ARTWORK", "good")
+    line.state = UI.Label(line, "GameFontHighlightSmall", 120, -6, 198)
     UI.Tip(line, function() return "Book: " .. one[2] end, function() return Owned(one[1]) and one[4] or one[5] .. " It's sold for donation points in Ebonhold's shop." end)
     view.books[index] = line
   end
@@ -202,8 +230,8 @@ local function Refresh()
 
     for _, item in ipairs(view.items) do
       view.again = view.again or not item.link or nil
-      item.note = item.other == "dust" and "It's on your auto-sell list to be disenchanted. A mark here changes that." or item.other == "trash" and "It's on the list of Moo Delete. A mark here changes that."
-        or item.why and format("It doesn't ask about this one: %s. A mark at Auction, Bank or Vendor counts more than that.", WHY[item.why] or "you may still need it") or nil
+      item.note = item.other == "dust" and "It's on your auto-sell list to be disenchanted. Another choice here changes that." or item.other == "trash" and "It's on the list of Moo Delete. Another choice here changes that."
+        or item.why and format("It doesn't ask about this one: %s. Auction, Bank or Vendor counts more than that.", WHY[item.why] or "you may still need it") or nil
     end
 
     view.list:Set(view.items)
@@ -212,6 +240,8 @@ local function Refresh()
   end
 
   UI.Show(view.none, #view.items == 0)
+  Head()
+  UI.Look(view.go, Money.On() and "quiet" or "main")
   view.go:SetText(Money.On() and "Stop" or "Begin")
   view.from:Write(TP.opt.moneyfrom)
   view.room:Write(TP.opt.moneyroom)
@@ -227,7 +257,8 @@ local function Refresh()
 
     line.icon:SetDesaturated(has == false)
     line.icon:SetAlpha(has == false and 0.6 or 1)
-    line.state:SetText(has and GOOD .. "yours|r" or has == nil and OFF .. "the server hasn't said yet|r" or STAY .. "not yours|r" .. (one[1] == "guildBank" and OFF .. ", only for the guild bank|r" or OFF .. ", so it waits until you're there|r"))
+    UI.Show(line.tick, has)
+    line.state:SetText(has and "yours" or has == nil and OFF .. "the server hasn't said yet|r" or "not yours" .. (one[1] == "guildBank" and OFF .. ", only for the guild bank|r" or OFF .. ", so it waits until you're there|r"))
   end
 end
 
@@ -243,7 +274,7 @@ TP.Page({
     view.room:ClearFocus()
   end,
   parts = function()
-    return { list = view.box, go = view.go, ways = view.heads, books = view.shelf, ticks = { view.fight, view.mine }, from = view.from, mail = view.mail, stores = view.stores.buttons, bar = bar and bar:IsShown() and bar or nil }
+    return { list = view.box, go = view.go, ways = { view.box, 484, -2, 186, 20 + ROWS * HIGH }, books = view.shelf, ticks = { view.fight, view.mine }, from = view.from, mail = view.mail, stores = view.stores.buttons, bar = bar and bar:IsShown() and bar or nil }
   end,
 })
 
@@ -258,13 +289,8 @@ local function Place(index, what, picture, title, words)
   spot:SetHeight(24)
   spot.icon = UI.Icon(spot, 0, 0, 24)
   UI.Picture(spot.icon, picture)
-  UI.Edge(spot, 0.6)
   spot.count = UI.Label(spot, "NumberFontNormalSmall", 0, -12, 23, "RIGHT")
-
-  local lit = spot:CreateTexture(nil, "HIGHLIGHT")
-
-  lit:SetTexture(1, 0.82, 0.3, 0.25)
-  lit:SetAllPoints()
+  MooSkin.Fill(spot:CreateTexture(nil, "HIGHLIGHT"), "gold", 0.25):SetAllPoints()
   spot:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   spot:SetScript("OnClick", function(_, which)
     if which == "RightButton" then
@@ -292,19 +318,14 @@ local function Names(list)
 end
 
 local function BuildBar()
-  bar = CreateFrame("Frame", "TradesmanPanelMoney", UIParent)
+  bar = MooSkin.Night(CreateFrame("Frame", "TradesmanPanelMoney", UIParent))
   bar:Hide()
   bar:SetWidth(WIDE)
   bar:SetHeight(SMALL)
   bar:SetFrameStrata("MEDIUM")
   bar:SetToplevel(true)
   UI.Drag(bar, "money")
-  UI.Edge(bar, 0.8)
-
-  local back = bar:CreateTexture(nil, "BACKGROUND")
-
-  back:SetTexture(0.045, 0.04, 0.05, 0.94)
-  back:SetAllPoints()
+  UI.Ground(bar)
 
   local icon = UI.Icon(bar, 8, -5, 16)
 
@@ -321,13 +342,8 @@ local function BuildBar()
   bar.hour:SetWidth(168)
   bar.hour:SetHeight(18)
   bar.hour:EnableMouse(true)
-  bar.hour.text = UI.Label(bar.hour, "GameFontHighlightSmall", 0, -4, 168, "RIGHT")
-  UI.Tip(bar.hour, "Since you've begun", function()
-    local now = Money.State()
-
-    return now and format("%s\nFrom loot and vendors: %s\nUp for sale: %s for %s, after the fee, when all of it sells\nFrom your mailbox: %s, that's not in the sum\nPut away: %s", TP.Plural(now.minutes, "minute"), TP.Coins(now.pocket),
-      TP.Plural(now.auctions, "auction"), TP.Coins(now.up), TP.Coins(now.mail), TP.Plural(now.stored, "thing"))
-  end)
+  bar.hour.text = UI.Label(bar.hour, "GameFontHighlight", 0, -3, 168, "RIGHT")
+  UI.Tip(bar.hour, "Since you've begun", function() return Account() end)
   bar.close = CreateFrame("Button", nil, bar, "UIPanelCloseButton")
   bar.close:SetWidth(24)
   bar.close:SetHeight(24)
@@ -358,7 +374,7 @@ local function BuildBar()
   bar.over:SetHeight(24)
   bar.over:EnableMouse(true)
   UI.Tip(bar.over, function() return ((Money.State() or {}).lines or {})[1] and "What has happened" or nil end, function() return table.concat((Money.State() or {}).lines or {}, "\n") end)
-  bar.click = UI.Golden(UI.Push(bar, "Put the next one up", 124, -27, 168, function()
+  bar.click = UI.Golden(UI.Push(bar, "Put the next one up", 124, -28, 168, function()
     local now = Money.State()
 
     if now and now.wait then
@@ -375,12 +391,7 @@ local function BuildBar()
   ask:SetWidth(WIDE)
   ask:SetHeight(LARGE - SMALL)
 
-  local line = ask:CreateTexture(nil, "ARTWORK")
-
-  line:SetTexture(1, 0.82, 0.3, 0.25)
-  line:SetPoint("TOPLEFT", 8, 0)
-  line:SetWidth(WIDE - 16)
-  line:SetHeight(1)
+  UI.Line(ask, 8, 0, WIDE - 16)
   ask.item = UI.Square(ask, 8, -7, 28)
   ask.name = UI.Label(ask, "GameFontHighlight", 42, -7, 200)
   ask.name:SetHeight(14)
@@ -388,9 +399,9 @@ local function BuildBar()
   ask.words = UI.Label(ask, "GameFontHighlightSmall", 42, -23, 250)
   ask.buttons = {}
 
-  for index, one in ipairs({ { "house", "Auction", 74, "It goes up for sale, just below the cheapest one." }, { "store", "Bank", 56, "It goes to where you keep things." }, { "sell", "Vendor", 62, "A vendor gets it." },
-    { "leave", "Not now", 72, "It stays. It asks again when you have twice as many of them." } }) do
-    local x = 8 + (index > 1 and 78 or 0) + (index > 2 and 60 or 0) + (index > 3 and 66 or 0)
+  for index, one in ipairs({ { "house", "Auction", 78, "It goes up for sale, just below the cheapest one." }, { "store", "Bank", 62, "It goes to where you keep things." }, { "sell", "Vendor", 66, "A vendor gets it." },
+    { "leave", "Not now", 66, "It stays. It asks again when you have twice as many of them." } }) do
+    local x = 8 + (index > 1 and 82 or 0) + (index > 2 and 66 or 0) + (index > 3 and 70 or 0)
     local button = UI.Push(ask, one[2], x, -41, one[3], function()
       local row = Money.Questions()[1]
 
@@ -407,7 +418,7 @@ local function BuildBar()
     UI.Tip(button, one[2], function() return one[4] .. (always and " From now on that happens by itself." or "") end)
   end
 
-  ask.always = UI.Tick(ask, 6, -61, 200, "Always do that with this one", function(on) always = on end)
+  ask.always = UI.Tick(ask, 4, -65, 200, "Always do that with this one", function(on) always = on end)
   UI.Tip(ask.always, "Always", "It does the same with it from now on, without a question. The page MooMoney shows and changes all of these rules.")
 
   -- nearly all of it takes clicks or has a tooltip, so all of that has to pass on the drag (Moophisto, December 31, 2026: "unable to move this")
@@ -418,6 +429,10 @@ end
 
 function Money.Draw()
   local now = Money.State()
+
+  if view.head and view.head:IsVisible() then
+    Head()
+  end
 
   if not now then
     if bar then
@@ -437,13 +452,15 @@ function Money.Draw()
     asked, always = new, false
   end
 
-  bar.hour.text:SetText(now.all > 0 and format("%s an hour", TP.Coins(now.hour)) or "")
+  -- what the first minutes bring says nothing about an hour
+  bar.hour.text:SetText(now.all == 0 and "" or now.minutes < EARLY and format("after %d minutes", EARLY) or format("%s an hour", TP.Coins(now.hour)))
+  MooSkin.Ink(bar.hour.text, now.minutes < EARLY and "faint" or "ink")
 
   for index, list in ipairs({ now.house, now.store, {}, now.sell }) do
     local spot = bar.places[index]
     local has = Owned(({ "auction", TP.opt.moneyto == "guild" and "guildBank" or "bank", "mail", "vendor" })[index])
 
-    spot.count:SetText(#list > 0 and #list or index == 3 and now.news and GOOD .. "!|r" or "")
+    spot.count:SetText(#list > 0 and #list or index == 3 and now.news and "!" or "")
     spot.icon:SetDesaturated(has == false)
     spot.icon:SetAlpha(has == false and 0.55 or 1)
   end
@@ -459,7 +476,7 @@ function Money.Draw()
     bar.ask.item.link = row.link
     bar.ask.name:SetText(format("%s x%d", TP.Colored(row.name, row.quality), row.goes))
     bar.ask.more:SetText(#now.questions > 1 and format("1 of %d", #now.questions) or "")
-    bar.ask.words:SetText(format("Auction house %s%s|r, vendor %s", GOOD, TP.Coins(row.net * row.goes), row.vendor > 0 and TP.Coins(row.vendor * row.goes) or "nothing"))
+    bar.ask.words:SetText(format("Auction house %s, vendor %s", TP.Coins(row.net * row.goes), row.vendor > 0 and TP.Coins(row.vendor * row.goes) or "nothing"))
     bar.ask.always:SetChecked(always)
   end
 

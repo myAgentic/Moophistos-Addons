@@ -20,6 +20,7 @@ local room = "cowsino"                  -- what one reads in it right now
 local near                              -- the game that you're at, or nil
 local listed = false                    -- the list of all who are here takes the place of the talk
 local unread = {}
+local heard = false                     -- somebody was here or has said something, so it unfolds by itself
 
 local function Line(name, text)
   if not name then
@@ -100,14 +101,51 @@ local function Send(text)
   end
 end
 
+-- Is it only a narrow strip at the right? As long as you're alone and nobody has said anything, and after that it stays as you leave it.
+function Casino.Folded()
+  heard = heard or Guests.Count() > 0
+
+  if BN.opt.cowtalk ~= nil then
+    return not BN.opt.cowtalk
+  end
+
+  return not heard
+end
+
+local function Fold(on)
+  BN.opt.cowtalk = not on
+  listed = false
+  Read()
+  BN.Changed()
+end
+
 local function Count()
   local pieces, letters = BN.Pieces.Measure(talk.input:GetText(), Guests.LETTERS)
 
   BN.Verbatim(talk.count, pieces > 1 and format("%d x", pieces) or letters > Guests.LETTERS - 60 and tostring(Guests.LETTERS - letters) or "")
 end
 
-function Casino.Talk(frame, x, y, wide, high)
-  local box = UI.Box(frame, x, y, wide, high, 0.8, 0.3)
+-- right: where it ends. narrow: how wide it is while it's folded
+function Casino.Talk(frame, right, y, wide, high, narrow)
+  local box = UI.Box(frame, right - wide, y, wide, high, 0.8, 0.3)
+  local strip = UI.Button(frame, "", right - narrow, y, narrow, function() Fold(false) end, "quiet", high)
+
+  MooSkin.Fill(UI.Art(strip, "Chevron", (narrow - 10) / 2, -12, 10, 10, "OVERLAY"), "soft"):SetTexCoord(1, 0, 0, 1)
+  strip.count = UI.Line(strip, "GameFontHighlightSmall", 0, -30, narrow, "CENTER")
+  strip.new = UI.Line(strip, "GameFontNormalSmall", 0, -46, narrow, "CENTER")
+  MooSkin.Ink(strip.count, "soft")
+  MooSkin.Ink(strip.new, "goldink")
+  UI.Tip(strip, "Open the chat", function()
+    return BN.Speak("Here: %d", Guests.Count() + 1) .. (strip.lines > 0 and "\n" .. BN.Tongue(BN.Plural(strip.lines, "new line")) or "")
+  end)
+  strip.lines = 0
+  talk.strip = strip
+
+  local fold = UI.Button(box, "", wide - 24, -6, 18, function() Fold(true) end, "quiet", 22)
+
+  MooSkin.Fill(UI.Art(fold, "Chevron", 4, -6, 10, 10, "OVERLAY"), "soft")
+  UI.Tip(fold, "Put the chat away", "The table gets its room.")
+  talk.fold = fold
 
   talk.box, talk.wide = box, wide
   talk.tabs = {}
@@ -133,12 +171,12 @@ function Casino.Talk(frame, x, y, wide, high)
     row.dot:SetHeight(14)
     row.name = UI.Line(row, "GameFontHighlight", 26, -3, wide - 48)
     row.where = UI.Line(row, "GameFontHighlightSmall", 26, -17, wide - 48)
-    row.where:SetTextColor(0.72, 0.67, 0.74)
+    MooSkin.Ink(row.where, "soft")
   end, function(row, one)
     row.dot:SetTexture(BN.ART .. (one.away and "Away" or "Dot"))
     row.dot:SetVertexColor(one.away and 1 or 0.45, one.away and 1 or 0.9, one.away and 1 or 0.5)
     BN.Verbatim(row.name, one.name)
-    row.name:SetTextColor(one.me and 1 or one.away and 0.66 or 1, one.me and 0.83 or one.away and 0.62 or 1, one.me and 0.45 or one.away and 0.68 or 1)
+    MooSkin.Ink(row.name, one.me and "goldink" or one.away and "soft" or "ink")
     row.where:SetText(Where(one))
   end, Write)
 
@@ -167,7 +205,9 @@ function Casino.Talk(frame, x, y, wide, high)
   end
 
   talk.lines = lines
-  talk.input = UI.Input(box, 6, -high + 28, wide - 46, 1000, "Say something", Count, function(text)
+  talk.none = MooSkin.Ink(UI.Label(box, "GameFontHighlightSmall", 16, -floor(high / 2) + 20, wide - 32, "CENTER"), "faint")
+  talk.none:SetText("Quiet in here. Say hi.")
+  talk.input = UI.Input(box, 6, -high + 28, wide - 12, 1000, "Say something", Count, function(text)
     text = strtrim(text)
 
     if text ~= "" then
@@ -177,7 +217,7 @@ function Casino.Talk(frame, x, y, wide, high)
       talk.input:SetFocus()
     end
   end)
-  talk.count = UI.Line(box, "GameFontDisableSmall", wide - 38, -high + 23, 32, "RIGHT")
+  talk.count = UI.Line(box, "GameFontDisableSmall", wide - 40, -high + 41, 32, "RIGHT")
   Read()
 
   return box
@@ -197,13 +237,31 @@ end
 -- shows the list of all who are here, or the talk again
 function Casino.WhosHere(on)
   listed = on and true or false
+
+  if on and Casino.Folded() then
+    BN.opt.cowtalk = true
+  end
+
   BN.Changed()
 end
 
 function Casino.TalkRefresh()
+  local folded, new = Casino.Folded(), 0
+
+  for _, lines in pairs(unread) do
+    new = new + lines
+  end
+
+  talk.shown = folded and talk.strip or nil
+  talk.strip.lines = new
+  BN.Verbatim(talk.strip.count, tostring(Guests.Count() + 1))
+  BN.Verbatim(talk.strip.new, new > 0 and "+" .. new or "")
+  UI.Show(talk.strip, folded)
+  UI.Show(talk.box, not folded)
+
   local others = near and NAMES[near]
   local count = others and 3 or 2
-  local wide = (talk.wide - 10 - 4 * count) / count
+  local wide = (talk.wide - 30 - 4 * count) / count
 
   for index, tab in ipairs(talk.tabs) do
     local at = index == 3 and count or index
@@ -225,6 +283,7 @@ function Casino.TalkRefresh()
   talk.tabs[3]:Words(BN.Speak("Here: %d", Guests.Count() + 1))
   talk.tabs[3]:Look(listed and "on" or "quiet")
   UI.Show(talk.lines, not listed)
+  UI.Show(talk.none, not listed and #Guests.Said(room) == 0)
   UI.Show(talk.input, not listed)
   UI.Show(talk.count, not listed)
   UI.Show(talk.list, listed)
@@ -237,9 +296,18 @@ end
 Guests.On("chat", function(where, name, text)
   if where == room and talk.lines then
     talk.lines:AddMessage(Line(name, text))
+    talk.none:Hide()
   end
 
-  if name and (where ~= room or listed) then
+  local folded = Casino.Folded()
+
+  heard = heard or name ~= nil
+
+  if name and folded and not Casino.Folded() then
+    BN.Changed()
+  end
+
+  if name and (where ~= room or listed or Casino.Folded()) then
     unread[where] = (unread[where] or 0) + 1
     BN.Changed()
   end
@@ -254,7 +322,12 @@ end
 local rows = {}                         -- game -> { frame, seats = { { doll, name, title } } }
 
 function Casino.Row(frame, place, x, y, wide)
-  local row = UI.Box(frame, x, y, wide, ROW, 0.9, 0.3)
+  -- a look into the room, which doesn't get any lighter
+  local night = MooSkin.Night(CreateFrame("Frame", nil, frame))
+
+  night:SetAllPoints()
+
+  local row = UI.Box(night, x, y, wide, ROW, 0.9, 0)
   local view = CreateFrame("ScrollFrame", nil, row)
   local child = CreateFrame("Frame", nil, view)
 
@@ -343,7 +416,7 @@ function Casino.RowRefresh(place)
     if name then
       seat.doll:Letters(house[name] or name == BN.name and Wardrobe.Write(Casino.Looks()) or Wardrobe.Of(name))
       BN.Verbatim(seat.name, name)
-      seat.name:SetTextColor(house[name] and 0.62 or name == BN.name and 1 or 0.86, house[name] and 0.86 or name == BN.name and 0.83 or 0.82, house[name] and 0.62 or name == BN.name and 0.45 or 0.88)
+      MooSkin.Ink(seat.name, name == BN.name and "goldink" or house[name] and "soft" or "ink")
     end
   end
 end

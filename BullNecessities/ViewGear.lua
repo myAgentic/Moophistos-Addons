@@ -4,6 +4,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
+local Skin = MooSkin
 local UI, Gear = BN.UI, BN.Gear
 local format, lower = string.format, string.lower
 
@@ -18,7 +19,7 @@ local function Name(item, name)
   local known, _, quality = GetItemInfo(item)
   local color = known and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[quality or 1]
 
-  return (color and color.hex or "|cffd9c9a3") .. (known or name or "Item " .. item) .. "|r"
+  return (color and color.hex or UI.WHITE) .. (known or name or "Item " .. item) .. "|r"
 end
 
 local function BuildRight()
@@ -38,7 +39,8 @@ local function BuildRight()
     end
   end)
   part.now:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  part.head = UI.Line(view, "GameFontNormalSmall", x, -39, wide)
+  part.head = UI.Line(view, "GameFontHighlightSmall", x, -39, wide)
+  Skin.Ink(part.head, "soft")
   part.others, part.lines = {}, {}
 
   for index = 1, OTHERS do
@@ -61,14 +63,23 @@ local function BuildRight()
   end
 
   for index, name in ipairs({ "enchant", "gems", "affix" }) do
-    part.lines[name] = { UI.Line(view, "GameFontNormalSmall", x, -99 - (index - 1) * 16, 48), UI.Line(view, "GameFontHighlightSmall", x + 50, -99 - (index - 1) * 16, wide - 50) }
+    part.lines[name] = { UI.Line(view, "GameFontHighlightSmall", x, -99 - (index - 1) * 16, 48), UI.Line(view, "GameFontHighlightSmall", x + 50, -99 - (index - 1) * 16, wide - 50) }
     part.lines[name][1]:SetText(name == "enchant" and "Enchant" or name == "gems" and "Gems" or "Affix")
+    Skin.Ink(part.lines[name][1], "soft")
   end
+
+  -- the game doesn't tell the name of every enchant. Then its number is in the tooltip.
+  part.nameless = CreateFrame("Frame", nil, view)
+  part.nameless:SetPoint("TOPLEFT", x + 50, -97)
+  part.nameless:SetWidth(wide - 50)
+  part.nameless:SetHeight(16)
+  part.nameless:EnableMouse(true)
+  UI.Tip(part.nameless, "Enchant", function() return BN.Speak("Its number is %d.", part.nameless.number or 0) end)
 
   part.what = UI.Label(view, "GameFontHighlightSmall", x + 50, -146, wide - 50)
   part.what:SetHeight(26)
   part.what:SetJustifyV("TOP")
-  part.what:SetTextColor(0.7, 0.65, 0.72)
+  Skin.Ink(part.what, "soft")
   part.wear = UI.Button(view, "Wear the better one", x, -177, 128, function()
     local one = view.look
     local ok, why
@@ -114,11 +125,12 @@ local function Build(parent, wide, high)
 
   local line = view:CreateTexture(nil, "BORDER")
 
-  line:SetTexture(0.91, 0.6, 0.29, 0.22)
+  Skin.Fill(line, "line")
   line:SetPoint("TOPLEFT", LEFT + 3, 0)
   line:SetPoint("BOTTOMLEFT", LEFT + 3, 0)
   line:SetWidth(1)
   line:SetHeight(1)
+  Skin.Hair(line)
   BuildRight()
 end
 
@@ -152,7 +164,7 @@ local function DrawPlace(one, counts)
 
     if other then
       row.name:SetText(Name(other.item, other.name))
-      row.count:SetText(other.own and UI.GOLD .. "in the build|r" or UI.GREY .. (other.of > 1 and format("%d of %d", other.count, other.of) or BN.Plural(other.count, "player")) .. "|r")
+      row.count:SetText(other.own and UI.WHITE .. "in the build|r" or UI.GREY .. (other.of > 1 and format("%d of %d", other.count, other.of) or BN.Plural(other.count, "player")) .. "|r")
     end
   end
 
@@ -161,7 +173,10 @@ local function DrawPlace(one, counts)
   local yours = worn and worn.enchant ~= 0 and Gear.EnchantWords(worn.enchant, worn.id)
 
   part.lines.enchant[2]:SetText(worn and worn.enchant ~= 0 and UI.GREEN .. (yours or "you have one") .. "|r" .. (words and words ~= yours and one.enchant ~= worn.enchant and UI.GREY ..
-    ", they: " .. words .. "|r" or "") or one.enchant and (counts and UI.EMBER or UI.WHITE) .. (words or "enchant number " .. one.enchant) .. "|r" or UI.GREY .. "none needed|r")
+    ", they: " .. words .. "|r" or "") or one.enchant and (counts and UI.EMBER or UI.WHITE) .. (words or "an enchant I can't name yet") .. "|r" or UI.GREY .. "none needed|r")
+
+  part.nameless.number = not (worn and worn.enchant ~= 0) and not words and one.enchant or nil
+  UI.Show(part.nameless, part.nameless.number)
 
   local gem = one.gem and one.gem[2]
 
@@ -171,9 +186,9 @@ local function DrawPlace(one, counts)
   local affix = one.affix
 
   if affix then
-    part.lines.affix[2]:SetText(BN.Kind(affix.sort, affix.name) .. "  " .. (not counts and "" or affix.full and UI.GREEN .. "V, it's on|r" or affix.right and UI.WHITE .. "you have rank " .. (BN.ROMAN[
+    part.lines.affix[2]:SetText(UI.WHITE .. affix.name .. "|r  " .. (not counts and "" or affix.full and UI.GREEN .. "V, it's on|r" or affix.right and UI.WHITE .. "you have rank " .. (BN.ROMAN[
       affix.now] or affix.now) .. "|r" or affix.rank and UI.WHITE .. "rank " .. (BN.ROMAN[affix.rank] or affix.rank) .. " learned|r" or UI.GREY .. "not learned yet|r"))
-    part.what:SetText((counts and worn and worn.double and UI.GOLD .. "Counts double, because it's two-handed.|r " or "") .. affix.what)
+    part.what:SetText((counts and worn and worn.double and UI.WHITE .. "Counts double, because it's two-handed.|r " or "") .. affix.what)
   else
     local now = worn and worn.affix and BN.Affix(worn.affix)
     local kinds = {}
@@ -182,7 +197,7 @@ local function DrawPlace(one, counts)
       kinds[#kinds + 1] = BN.Kind(tonumber(digit), lower(BN.SORTS[tonumber(digit)]))
     end
 
-    part.lines.affix[2]:SetText(now and BN.Kind(now.sort, now.name) or UI.GREY .. "none on the list|r")
+    part.lines.affix[2]:SetText(now and UI.WHITE .. now.name .. "|r" or UI.GREY .. "none on the list|r")
     part.what:SetText("Goes here: " .. (#kinds == 5 and "every kind" or table.concat(kinds, " or ")) .. "." .. (one.slot == 16 and " It counts double on a two-handed weapon." or ""))
   end
 

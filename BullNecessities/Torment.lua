@@ -375,11 +375,38 @@ function Torment.Button(parent, x, y, width, height)
   local button = UI.Button(parent, "", x, y, width, function(self) Torment.OpenList(self) end, "quiet", height)
 
   button.label:SetJustifyH("LEFT")
-  button.label:SetWidth(width - 22)
+  button.label:SetWidth(width - 20)
+  -- its sign, for when there's no room for the word
+  button.fire = MooSkin.Fill(UI.Flat(button, 14, 3, -(height - 16) / 2, 16, "OVERLAY"), "warn")
+  button.fire:Hide()
+
+  -- "Torment: XII" where that fits, and else the sign and "XII"
+  function button:Say()
+    local tier = waits and waits.tier or Torment.Now()
+    local color, off = waits and UI.EMBER or "", waits and "|r" or ""
+    local short = not tier and "-" or tier > 1 and MooLadder.Roman(tier - 1) or BN.Tongue("Normal")
+    local words = color .. BN.Speak("Torment: %s", short) .. off
+
+    self:Words(words)
+
+    local whole = BN.FullWidth(self.label) <= width - 20
+
+    if not whole then
+      self:Words(color .. short .. off)
+    end
+
+    if self.whole ~= whole then
+      self.whole = whole
+      UI.Show(self.fire, not whole)
+      self.label:ClearAllPoints()
+      self.label:SetPoint("TOPLEFT", whole and 6 or 20, -(height - 11) / 2)
+      self.label:SetWidth(width - (whole and 20 or 34))
+    end
+  end
 
   local arrow = UI.Art(button, "Down", width - 15, -(height - 9) / 2, 9, 9, "OVERLAY")
 
-  arrow:SetVertexColor(0.85, 0.72, 0.5)
+  MooSkin.Fill(arrow, "soft")
   UI.Tip(button, "Your Torment", function() return Torment.Tip() end)
   buttons[#buttons + 1] = button
 
@@ -477,7 +504,7 @@ BN.Start(function()
   Torment.Dress()
   BN.View(function()
     for _, button in ipairs(buttons) do
-      button:Words(Torment.Words())
+      button:Say()
     end
   end)
 

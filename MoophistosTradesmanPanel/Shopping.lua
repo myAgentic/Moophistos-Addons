@@ -37,15 +37,14 @@ local function Refresh()
 end
 
 local function Build()
-  window = UI.Popup("TradesmanPanelShopping", 356, 316, "Shopping list", nil, true)
-  UI.Rim(window)
+  window = UI.Popup("TradesmanPanelShopping", 356, 316, "Shopping list", nil, true, true)
   window:SetScript("OnDragStart", function(self)
     self.moved = true
     self:StartMoving()
   end)
 
   for _, one in ipairs({ { "Item", 14, 150 }, { "For", 204, 60 }, { "DP", 246, 30, "RIGHT" } }) do
-    UI.Label(window, "GameFontNormalSmall", one[2], -42, one[3], one[4]):SetText(one[1])
+    UI.Head(window, one[2], -42, one[3], one[4]):SetText(one[1])
   end
 
   window.list = UI.List(window, 8, -HEAD, 340, ROWS, ROW, { { 24, 168 }, { 196, 58 }, { 238, 30, "RIGHT" } }, function(row, line)

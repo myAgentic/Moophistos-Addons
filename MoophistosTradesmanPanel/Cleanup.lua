@@ -218,7 +218,7 @@ local GOES = { auction = true, boe = true, board = true, new = true, yours = tru
 
 -- What you've decided about a thing: "keep", "free" (you've let go of something that would be kept by itself), or nil. One with a V is a thing of its own.
 function TP.Choice(key)
-  return TP.realm.choice[key] or TP.realm.choice[TP.Id(key)]
+  return TP.lists.choice[key] or TP.lists.choice[TP.Id(key)]
 end
 
 -- Something that you want to keep: "kept" (a right-click on the pages My bags or Clean up), "protected" (an alt-click for Ebonhold's own scrap button), "own", "better", "affix" or "dust" (Bull Necessities
@@ -237,7 +237,13 @@ end
 
 -- never suggest this one again, or do so again
 function TP.KeepItem(id, on)
-  TP.realm.choice[id] = on and "keep" or nil
+  TP.lists.choice[id] = on and "keep" or nil
+
+  -- what one wants to keep from now on doesn't go anyway
+  if on then
+    TP.lists.anyway[TP.AutoBase(id)] = nil
+  end
+
   TP.Turn()
 end
 
@@ -245,11 +251,11 @@ end
 function TP.LetGo(key)
   local id = TP.Id(key)
 
-  TP.realm.choice[id], TP.realm.choice[key] = nil, nil
+  TP.lists.choice[id], TP.lists.choice[key] = nil, nil
   MooYours.LetGo(id)
 
   if TP.Kept(key) or TP.Learner(id) then
-    TP.realm.choice[tonumber(key) or key] = "free"
+    TP.lists.choice[tonumber(key) or key] = "free"
   end
 
   TP.Turn()
@@ -259,7 +265,7 @@ end
 function TP.Choices()
   local kept, free = 0, 0
 
-  for _, choice in pairs(TP.realm.choice) do
+  for _, choice in pairs(TP.lists.choice) do
     kept, free = kept + (choice == "keep" and 1 or 0), free + (choice == "free" and 1 or 0)
   end
 

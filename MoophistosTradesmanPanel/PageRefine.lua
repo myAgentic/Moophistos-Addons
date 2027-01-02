@@ -28,7 +28,7 @@ local function From(way)
 end
 
 local function Percent(one)
-  local color = one.fits and UI.GREEN or one.percent > 0 and UI.GOLD or UI.ORANGE
+  local color = one.fits and UI.GREEN or one.percent > 0 and "|cffffffff" or UI.ORANGE
 
   return color .. format("%d%%", one.percent) .. "|r"
 end
@@ -38,16 +38,16 @@ local function Build(frame)
   local box = UI.Box(frame, 0, 0, TP.WIDE, 314)
 
   UI.Label(box, "GameFontHighlightSmall", 10, -11, 60):SetText("At least")
-  page.profit = UI.Count(box, 58, -6, 34, 4, function(text)
+  page.profit = UI.Count(box, 56, -6, 34, 4, function(text)
     set.profit = tonumber(text) or 50
     TP.Turn()
   end)
-  UI.Label(box, "GameFontHighlightSmall", 98, -11, 150):SetText("% profit after the fee, and")
-  page.sold = UI.Count(box, 250, -6, 40, 5, function(text)
+  UI.Label(box, "GameFontHighlightSmall", 96, -11, 134):SetText("% profit after the fee, and")
+  page.sold = UI.Count(box, 224, -6, 40, 5, function(text)
     set.sold = tonumber(text) or 100
     TP.Turn()
   end)
-  UI.Label(box, "GameFontHighlightSmall", 296, -11, 120):SetText("sold in 24 hours")
+  UI.Label(box, "GameFontHighlightSmall", 270, -11, 90):SetText("sold in 24 hours")
   page.alls = UI.Tick(box, 400, -6, 110, "Show all", function(on)
     page.all = on
     TP.Turn()
@@ -60,7 +60,7 @@ local function Build(frame)
   UI.Tip(page.mines, "Only what I can make", "What one of your characters can make, as soon as its professions have been read on the page Professions, and what everybody can put together with a right-click.")
 
   for _, one in ipairs({ { "Refined", 28, 150 }, { "Made of", 186, 170 }, { "Raw costs", 356, 74, "RIGHT" }, { "Sells for", 434, 74, "RIGHT" }, { "Profit", 512, 52, "RIGHT" }, { "Sold 24 h", 568, 84, "RIGHT" } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -34, one[3], one[4]):SetText(one[1])
+    UI.Head(box, one[2], -34, one[3], one[4]):SetText(one[1])
   end
 
   page.list = UI.List(box, 1, -48, TP.WIDE - 2, 13, 20, { { 27, 152 }, { 185, 172 }, { 341, 88, "RIGHT" }, { 421, 88, "RIGHT" }, { 511, 52, "RIGHT" }, { 567, 84, "RIGHT" } }, function(row, one)
@@ -70,21 +70,21 @@ local function Build(frame)
     row.icon:SetTexture(TP.Icon(tostring(one.item)))
     row.text[1]:SetText(TP.Colored(name or "?", quality or 1) .. (out ~= 1 and " x" .. out or ""))
     row.text[2]:SetText(UI.GREY .. From(one.way) .. "|r")
-    row.text[3]:SetText(one.cost and TP.Coins(one.cost) or UI.GREY .. "?|r")
-    row.text[4]:SetText(one.price and (one.real and "" or UI.GREY) .. TP.Coins(one.price * out) .. (one.real and "" or "|r") or UI.GREY .. "?|r")
-    row.text[5]:SetText(one.percent and Percent(one) or UI.GREY .. "?|r")
+    row.text[3]:SetText(one.cost and TP.Coins(one.cost) or UI.GREY .. "-|r")
+    row.text[4]:SetText(one.price and (one.real and "" or UI.GREY) .. TP.Coins(one.price * out) .. (one.real and "" or "|r") or UI.GREY .. "-|r")
+    row.text[5]:SetText(one.percent and Percent(one) or UI.GREY .. "-|r")
     row.text[6]:SetText(one.sold and one.sold > 0 and TP.Number(one.sold) or UI.GREY .. "none|r")
     row.link = TP.Link(tostring(one.item))
   end, function(one)
     page.picked = one.way
     TP.Changed()
   end)
-  page.none = UI.Label(box, "GameFontHighlight", 120, -130, 440, "CENTER")
+  page.none = UI.Label(box, "GameFontHighlightSmall", 120, -130, 440, "CENTER")
 
   local bar = UI.Bar(frame)
 
   page.bar = bar
-  UI.Label(bar, "GameFontHighlightSmall", 352, -19, 60, "RIGHT"):SetText("Pieces")
+  UI.Label(bar, "GameFontHighlightSmall", 346, -19, 60, "RIGHT"):SetText("Pieces")
   page.want = UI.Count(bar, 418, -14, 46, 6, function(text)
     set.want = tonumber(text) or 200
   end)
@@ -162,7 +162,7 @@ local function Refresh()
   else
     page.bar:Write(snipes[1] and format("%s lie in wait", TP.Plural(#snipes, "raw material")) or format("%s", TP.Plural(fits, "thing fits", "things fit")), snipes[1] and "One click for each that's cheap enough. Leave this open at the "
       .. "auction house." or format("What the raw ones may cost leaves %d%%.", set.profit), "", "Interface\\Icons\\INV_Ingot_08")
-    page.snipe:SetText(snipes[1] and "Stop all of them" or "Snipe all that fit")
+    page.snipe:SetText(snipes[1] and "Stop all of them" or "Buy all that fit")
     UI.Enable(page.snipe, snipes[1] or fits > 0)
   end
 

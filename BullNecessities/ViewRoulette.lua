@@ -13,7 +13,7 @@ local STEP = 2 * pi / 37
 local SPIN = 5.4                        -- seconds until the ball lies still
 local TURNS, ROUNDS = 1.4, 6            -- how often the wheel turns meanwhile, and how often the ball runs around it the other way
 local RIM, POCKET = 0.462, 0.3          -- where the ball runs and where it comes to rest, in wheels from the middle
-local COLORS = { red = { 0.62, 0.1, 0.11 }, black = { 0.13, 0.1, 0.15 }, green = { 0.08, 0.42, 0.23 }, felt = { 0.09, 0.27, 0.18 } }
+local COLORS = UI.FELT
 local SHOWN = 14                        -- so many of the last numbers
 
 local part = { cells = {} }
@@ -145,10 +145,11 @@ local function Cell(field, x, y, wide, high, color, words)
   cell:SetPoint("TOPLEFT", x, y)
   cell:SetWidth(wide)
   cell:SetHeight(high)
-  cell.color = COLORS[color or "felt"]
+  cell.color = COLORS[color or "cell"]
   cell.back = UI.Fill(cell, cell.color[1], cell.color[2], cell.color[3], 1)
-  cell.edge = UI.Edge(cell, 0.35, { 0.95, 0.85, 0.6 })
+  cell.edge = UI.Edge(cell, 0.2, { 0.95, 0.9, 0.75 })
   cell.label = UI.Line(cell, "GameFontHighlight", 0, -(high - 13) / 2, wide, "CENTER")
+  UI.Wrote(cell.label)
   cell.label:SetText(words or Name(field))
   -- on a number the chip lies right on it, beside the words of the wide fields, and on the corner of the others
   cell.small = wide < 50
@@ -231,7 +232,7 @@ local function Cell(field, x, y, wide, high, color, words)
 end
 
 local function Build(frame)
-  part.dish = CreateFrame("Frame", nil, frame)
+  part.dish = MooSkin.Night(CreateFrame("Frame", nil, frame))
   part.dish:SetPoint("TOPLEFT", 6, -4)
   part.dish:SetWidth(SIZE)
   part.dish:SetHeight(SIZE)
@@ -246,22 +247,23 @@ local function Build(frame)
   -- Moophisto sits in the middle of it, and he doesn't turn
   part.head = UI.Art(part.dish, "Head", SIZE / 2 - 19, 19 - SIZE / 2, 38, 38, "OVERLAY")
 
-  part.box = UI.Box(frame, 6, -266, 46, 46, 1, 0.8)
+  part.box = UI.Plate(frame, 6, -266, 46, 46, COLORS.felt)
   part.number = UI.Line(part.box, "GameFontNormalLarge", 0, -14, 46, "CENTER")
-  part.number:SetTextColor(1, 1, 1)
+  UI.Wrote(part.number)
   part.words = UI.Line(frame, "GameFontNormal", 62, -272, 196)
   part.won = UI.Line(frame, "GameFontHighlight", 62, -291, 196)
   part.shown = {}
 
   for index = 1, SHOWN do
-    local box = UI.Box(frame, 6 + (index - 1) * 17.7, -326, 17, 17, 1, 0.25)
-
-    box.words = UI.Line(box, "GameFontHighlightSmall", -3, -3, 23, "CENTER")
-    part.shown[index] = box
+    part.shown[index] = UI.Before(frame, 6 + (index - 1) * 17.7, -326)
   end
 
-  part.table = CreateFrame("Frame", nil, frame)
+  -- the felt, and on it everything keeps its colors
+  local felt = UI.Plate(frame, LEFT - 8, -4, 732 - LEFT + 8, 197, COLORS.felt, 10)
+
+  part.table = MooSkin.Keep(CreateFrame("Frame", nil, frame))
   part.table:SetAllPoints()
+  part.table:SetFrameLevel(felt:GetFrameLevel() + 1)
   Cell("n0", LEFT, -14, NUMBERS - LEFT - GAP, 3 * HIGH - GAP, "green")
 
   for index = 0, 11 do
@@ -287,7 +289,7 @@ local function Build(frame)
   end
 
   part.hint = UI.Line(frame, "GameFontHighlightSmall", LEFT, -211, 300)
-  part.hint:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.hint, "soft")
   part.hint:SetText("Pick a cowpie, and click on the table")
   part.chips = UI.Chooser(frame, LEFT + 2, -230, 36, function() return pick end, function(index) pick = index end)
   part.sum = UI.Line(frame, "GameFontNormal", LEFT + 224, -241, 236)
@@ -314,15 +316,15 @@ local function Build(frame)
     end
   end, "quiet", 32)
   UI.Tip(part.double, "Double", "Twice as much on each field that has cowpies.")
-  part.clear = UI.Button(frame, "Clear", LEFT + 336, -281, 84, function()
+  part.clear = UI.Button(frame, "Clear", LEFT + 372, -281, 84, function()
     if With() then
       Tables.Clear()
     else
       Roulette.Clear()
     end
   end, "quiet", 32)
-  part.rules = UI.Label(frame, "GameFontHighlightSmall", LEFT, -326, 456)
-  part.rules:SetTextColor(0.6, 0.55, 0.62)
+  part.rules = UI.Label(frame, "GameFontHighlightSmall", LEFT, -322, 456)
+  MooSkin.Ink(part.rules, "soft")
   Turn(nil)
 end
 
@@ -359,11 +361,12 @@ local function Refresh()
     if chips then
       cell.pile.sum:SetText(BN.Short(chips))
       cell.pile.art:Dye(UI.ChipFor(chips))
+      UI.ChipInk(cell.pile.sum, UI.ChipFor(chips))
       cell.pile:SetAlpha(result and not wins and 0.4 or 1)
     end
 
     for _, line in ipairs(cell.edge) do
-      line:SetTexture(own and 1 or 0.95, own and 0.9 or 0.85, own and 0.35 or 0.6, own and 1 or wins and 0.75 or 0.35)
+      line:SetTexture(own and 1 or 0.95, own and 0.82 or 0.9, own and 0.35 or 0.75, own and 1 or wins and 0.75 or 0.2)
     end
 
     cell.back:SetTexture(cell.color[1] * (own and 1.5 or 1), cell.color[2] * (own and 1.5 or 1), cell.color[3] * (own and 1.5 or 1), 1)
@@ -371,9 +374,9 @@ local function Refresh()
 
   local number = result and result.number
 
-  part.box.back:SetTexture(unpack(COLORS[number and Roulette.Color(number) or "felt"]))
+  part.box:Dye(COLORS[number and Roulette.Color(number) or "felt"])
   BN.Verbatim(part.number, number and tostring(number) or "")
-  part.words:SetText((spin or with and with.phase == "play") and "Nothing goes any more" or number and (number == 0 and (bets.n0 and "Zero: green wins!" or "Zero: the house wins") or BN.Speak("The ball lies on %d", number)) or "Place your bets")
+  part.words:SetText((spin or with and with.phase == "play") and "No more bets" or number and (number == 0 and (bets.n0 and "Zero: green wins!" or "Zero: the house wins") or BN.Speak("The ball landed on %d", number)) or "Place your bets")
   part.won:SetText(result and not result.looks and (result.back > 0 and BN.Speak("%s cowpies come back, %s", BN.Number(result.back), UI.Won(result.won)) or BN.Speak("%s cowpies", UI.Won(result.won))) or "")
 
   for index, box in ipairs(part.shown) do
@@ -382,12 +385,17 @@ local function Refresh()
     UI.Show(box, one)
 
     if one then
-      box.back:SetTexture(unpack(COLORS[Roulette.Color(one)]))
-      BN.Verbatim(box.words, tostring(one))
+      box:Put(one, Roulette.Color(one))
     end
   end
 
   part.sum:SetText(sum > 0 and BN.Speak("On the table: %s", BN.Tongue(BN.Plural(sum, "cowpie"))) or "")
+
+  -- after a round the next step is the same once more, until something new lies there
+  local again = sum == 0 and not spin and (with and Tables.CanAgain() or not with and Roulette.CanAgain())
+
+  part.go:Look(again and "plain" or "main")
+  part.again:Look(again and "main" or "plain")
 
   if with then
     part.go:Words(with.ready and not with.closed and with.phase == "bets" and "Waiting..." or "Ready")

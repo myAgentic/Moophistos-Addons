@@ -446,11 +446,10 @@ local function Card()
   card.all = UI.Button(card, "", 18, 0, 198, function() Take(card, card.one, false, card.from) end, "main", 24)
   card.own = UI.Button(card, "", 224, 0, 198, function() Take(card, card.one, true, card.from) end, "plain", 24)
   card.maker = UI.Button(card, "Look at it in the Macro Maker", WIDE - 218, -57, 200, function()
-    if BN.Maker.OpenText(card.one) then
-      card:Hide()
-    end
+    BN.Maker.OpenText(card.one)
+    card:Hide()
   end, "quiet", 20)
-  UI.Tip(card.maker, "Look at it in the Macro Maker", "As lines with skills and their \"if\", and what it does in plain words. There you can change it before you take it.")
+  UI.Tip(card.maker, "Look at it in the Macro Maker", "As lines with skills and their \"if\", or as its text when they can't say it. There you can change it before you take it.")
   UI.Tip(card.all, "Add it for all characters", "It becomes one of your macros and hangs on your mouse, so that you can drop it on an action bar. The game has 36 places for these.")
   UI.Tip(card.own, "Add it only for this one", "The same, only for the character that you're playing. The game has 18 places for these.")
 
@@ -489,7 +488,8 @@ function Macros.Show(one, from)
 
   local hides = #Macros.Hides(one.body)
 
-  UI.Show(card.maker, BN.Switch.On("maker") and BN.Maker.Read(one.body, one.name) ~= nil)
+  -- what runs code only gets in through the question of the buttons below
+  UI.Show(card.maker, BN.Switch.May("maker") and hides == 0)
   card.title:SetText(from ~= "" and BN.Speak("A macro from %s", from) or "A macro")
   card.icon:SetTexture(one.icon)
   BN.Verbatim(card.name, one.name)

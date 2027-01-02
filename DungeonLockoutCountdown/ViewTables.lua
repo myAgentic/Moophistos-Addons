@@ -60,13 +60,13 @@ local function Status(with)
   elseif with.phase == "looks" then
     return "You're in the next round."
   elseif with.phase == "over" then
-    return with.seen and "The next round comes" or "Nothing goes any more"
+    return with.seen and "The next round comes" or "No more bets"
   elseif mine then
     return BN.Speak("Your turn: %d seconds", ceil(mine))
   elseif with.phase == "play" then
-    return Tables.GAMES[with.game].chain > 1 and with.step > 0 and "The others are still playing" or "Nothing goes any more"
+    return Tables.GAMES[with.game].chain > 1 and with.step > 0 and "The others are still playing" or "No more bets"
   elseif left then
-    return left > 0 and BN.Speak("%d seconds for your bets", left) or "Nothing goes any more"
+    return left > 0 and BN.Speak("%d seconds for your bets", left) or "No more bets"
   end
 
   return own and #with.names < 2 and "Your table is open. Others can sit down." or "It begins with the first bet"
@@ -100,7 +100,7 @@ function Casino.Bar(frame, game, y, wide)
   bar.open = UI.Button(box, "Open a table", 3, -3, 118, function() Tables.Open(game) end, "plain", 24)
   UI.Tip(bar.open, "Open a table", "Up to five others with this addon can sit down with you. Everybody plays against the house with their own cowpies, and all of you see the same. What comes up is made by all of you together, so nobody can choose it. For a contest only rounds without others count.")
   bar.says = UI.Line(box, "GameFontHighlightSmall", 130, -10, wide - 140)
-  bar.says:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(bar.says, "soft")
   bar.offers = {}
 
   for index = 1, OFFERS do
@@ -119,8 +119,9 @@ function Casino.Bar(frame, game, y, wide)
   end, "plain", 24)
 
   -- with a seat
-  bar.whose = UI.Line(box, "GameFontNormal", 8, -3, 214)
-  bar.status = UI.Line(box, "GameFontHighlightSmall", 8, -17, 214)
+  bar.whose = UI.Line(box, "GameFontNormal", 10, -2, 212)
+  bar.status = UI.Line(box, "GameFontHighlightSmall", 10, -15, 212)
+  MooSkin.Ink(bar.status, "soft")
   bar.names = {}
 
   for index = 1, Tables.SEATS do
@@ -206,6 +207,13 @@ function Casino.BarRefresh(game)
     UI.Show(line.words, one)
 
     if one then
+      -- up to three are in the middle of its height, and more of them in two lines
+      local down = #shown > 3 and -3 - (index > 3 and 13 or 0) or -9
+      local x = 228 + (index - 1) % 3 * 136
+
+      line.dot:SetPoint("TOPLEFT", x, down - 2)
+      line.words:SetPoint("TOPLEFT", x + 11, down)
+
       local sum, words = Tables.Sum(one.bets), ""
 
       if with.phase == "over" and with.seen and one.seat then

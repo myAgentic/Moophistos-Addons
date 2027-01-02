@@ -66,6 +66,46 @@ function Hold.Look()
   end
 end
 
+-- Turns the map for a moment to read something that the game only says of the map that's shown, and then back to where it was. Nobody hears of it: not the game's own map, not other addons, and the zone that you've
+-- picked stays. run() gets done in between. For Moo's Map.
+function Hold.Quiet(run)
+  if busy then
+    return false
+  end
+
+  local before, list = held, GetFramesRegisteredForEvent and { GetFramesRegisteredForEvent("WORLD_MAP_UPDATE") } or {}
+
+  for _, frame in ipairs(list) do
+    frame:UnregisterEvent("WORLD_MAP_UPDATE")
+  end
+
+  busy, held = true, Now()
+
+  local ok, problem = pcall(run)
+  -- mostly it was your own zone
+  local back, other = pcall(function()
+    SetMapToCurrentZone()
+
+    local now = Now()
+
+    if now[1] ~= held[1] or now[5] ~= held[5] then
+      Back()
+    end
+  end)
+
+  busy, held = false, before
+
+  for _, frame in ipairs(list) do
+    frame:RegisterEvent("WORLD_MAP_UPDATE")
+  end
+
+  if not ok or not back then
+    geterrorhandler()(not ok and problem or other)
+  end
+
+  return ok
+end
+
 -- does it stand on a map that you've picked, and you aren't on that one?
 function Hold.Held()
   if not held or not Open() then

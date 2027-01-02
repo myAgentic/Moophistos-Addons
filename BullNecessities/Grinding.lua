@@ -31,9 +31,9 @@ BN.Grind = Grind
 Grind.ORDER = { "mill", "prospect" }
 Grind.KINDS = {
   mill = { spell = 51005, trade = 45357, button = "BullNecessitiesMill", macro = "Moo Mill", icon = "INV_Inscription_Tradeskill01", things = HERBS, title = "Milling", told = "One key can mill your herbs, five with each press. %s", page = "Mill herbs with one key", does = "Mill %s, %d left", none = "This character can't mill.",
-    empty = "Nothing left to mill: five of a kind, with a tick.", go = "Mill 5 %s" },
+    empty = "Nothing left to mill: five of a kind, with a tick.", go = "Mill 5 %s", five = "Mill the next five herbs" },
   prospect = { spell = 31252, trade = 25229, button = "BullNecessitiesProspect", macro = "Moo Prospect", icon = "INV_Misc_Gem_01", things = ORES, title = "Prospecting", told = "One key can prospect your ore, five with each press. %s", page = "Prospect ore with one key", does = "Prospect %s, %d left", none = "This character can't prospect.",
-    empty = "Nothing left to prospect: five of a kind, with a tick.", go = "Prospect 5 %s" },
+    empty = "Nothing left to prospect: five of a kind, with a tick.", go = "Prospect 5 %s", five = "Prospect the next five pieces of ore" },
 }
 
 local buttons = {}                      -- "mill" and "prospect" -> the button that does it
@@ -71,7 +71,7 @@ end
 
 -- Your ticks: number of the item -> true or false. What has none goes, too, unless it's on the list of what never gets sold, because a contract or a quest wants it.
 local function Ticks(kind)
-  return BN.Under(BN.Under(BN.me, "grind"), kind)
+  return BN.Under(BN.lists.grind, kind)
 end
 
 function Grind.Tick(kind, id, on)

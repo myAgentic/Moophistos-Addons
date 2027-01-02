@@ -6,7 +6,7 @@ local CreateFrame = MooSize.Frame
 local UI, Fishing = BN.UI, BN.Fishing
 local max, min = math.max, math.min
 
-local BOX, TALL = 264, 62
+local BOX, TALL, PAD = 288, 68, 12
 local HOME = -190                       -- so far below the middle of the screen it is at first
 local REST = 60                         -- seconds that it stays after a line
 local SMALLEST, BIGGEST, STEP = 60, 250, 10
@@ -16,6 +16,7 @@ local Bar = {}
 BN.FishBar = Bar
 
 local bar
+local fresh                             -- the catch that's shown
 local seen = -999                       -- when a line was out
 
 local function Tip(self)
@@ -42,8 +43,25 @@ local function Picked(value)
   BN.Changed()
 end
 
+-- a thin strip with round ends
+local function Strip(above)
+  local strip = CreateFrame("Frame", nil, bar)
+
+  strip:SetPoint("TOPLEFT", PAD, -31)
+  strip:SetWidth(BOX - 2 * PAD)
+  strip:SetHeight(4)
+  strip:SetFrameLevel(bar:GetFrameLevel() + above)
+  strip.back = UI.Soft(strip)
+
+  if strip.back.Bend then
+    strip.back:Bend(4)
+  end
+
+  return strip
+end
+
 local function Make()
-  bar = CreateFrame("Button", "BullNecessitiesFishBar", UIParent)
+  bar = MooSkin.Night(CreateFrame("Button", "BullNecessitiesFishBar", UIParent))
   bar:Hide()
   bar:SetWidth(BOX)
   bar:SetHeight(TALL)
@@ -56,13 +74,19 @@ local function Make()
       self:StartMoving()
     end
   end)
-  UI.Fill(bar, 0.055, 0.042, 0.065, 0.9)
-  UI.Edge(bar, 0.8)
-  bar.title = UI.Line(bar, "GameFontNormalSmall", 10, -7, BOX - 20)
-  bar.strip = UI.Bar(bar, 10, -24, BOX - 20, 6, 0.24, 0.56, 0.86)
-  bar.count = UI.Line(bar, "GameFontHighlightSmall", 10, -38, 150)
-  bar.icon = UI.Icon(bar, 164, -35, 18, "ARTWORK")
-  bar.name = UI.Line(bar, "GameFontHighlightSmall", 186, -38, BOX - 194)
+  MooSkin.Fill(UI.Soft(bar, nil, 8), "ground", 0.88)
+  UI.Edge(bar)
+  bar.title = UI.Line(bar, "GameFontNormal", PAD, -9, BOX - 2 * PAD - 26)
+  -- the mouse is where it should be: somebody who looks at the water sees that without reading
+  bar.sign = MooSkin.Fill(UI.Art(bar, "Tick", PAD, -9, 13, 13, "OVERLAY"), "good")
+  bar.left = UI.Line(bar, "GameFontHighlightSmall", BOX - PAD - 24, -10, 24, "RIGHT")
+  MooSkin.Ink(bar.left, "soft")
+  bar.empty, bar.full = Strip(1), Strip(2)
+  MooSkin.Fill(bar.empty.back, "raised")
+  bar.icon = UI.Icon(bar, PAD, -42, 16, "ARTWORK")
+  bar.name = UI.Line(bar, "GameFontHighlightSmall", PAD + 22, -44, 116)
+  bar.count = UI.Line(bar, "GameFontHighlightSmall", BOX - PAD - 124, -44, 124, "RIGHT")
+  MooSkin.Ink(bar.count, "soft")
   bar:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   bar:SetScript("OnClick", function(_, which)
     GameTooltip:Hide()
@@ -85,31 +109,52 @@ local function Make()
   bar.set = Picked
 end
 
--- what to do next: words, red, green, blue
+-- what to do next: the words, and the tone of them and of the strip
 local function Words(from)
   local key = Fishing.Key()
 
   if not from then
-    return key and BN.Speak("%s: throw out the line", key) or "Throw out the line again", 1, 0.82, 0.4
+    return key and BN.Speak("%s: throw out the line", key) or "Throw out the line again", "ink"
   elseif Fishing.Over() then
-    return key and BN.Speak("On the bobber. When it splashes: %s", key) or "On the bobber. When it splashes: right-click", 0.42, 0.95, 0.5
+    -- the key must always be readable, and the sign in front of it says the rest
+    if key and #key > 10 then
+      return BN.Speak("When it splashes: %s", key), "good"
+    end
+
+    return key and BN.Speak("On the bobber. When it splashes: %s", key) or "On the bobber. When it splashes: right-click", "good"
   end
 
-  return "Put the mouse on the bobber", 1, 0.62, 0.2
+  return "Put the mouse on the bobber", "goldink"
 end
 
 local function Draw(from, till)
-  local words, red, green, blue = Words(from)
+  local words, tone = Words(from)
   local one, caught = Fishing.Count(), Fishing.Last()
+  local left = from and till > from and max(0, till - GetTime()) or 0
 
   bar.title:SetText(words)
-  bar.title:SetTextColor(red, green, blue)
-  bar.strip:Set(from and till > from and (till - GetTime()) / (till - from) or 0)
+  MooSkin.Ink(bar.title, tone)
+
+  if bar.over ~= (tone == "good") then
+    bar.over = tone == "good"
+    UI.Show(bar.sign, bar.over)
+    bar.title:SetPoint("TOPLEFT", bar.over and PAD + 18 or PAD, -9)
+    bar.title:SetWidth(BOX - 2 * PAD - (bar.over and 44 or 26))
+  end
+  bar.left:SetText(left > 0 and math.ceil(left) or "")
+  UI.Show(bar.full, left > 0)
+
+  if left > 0 then
+    bar.full:SetWidth(max(4, (BOX - 2 * PAD) * min(1, left / (till - from))))
+    MooSkin.Fill(bar.full.back, tone == "good" and "good" or "gold")
+  end
+
   bar.count:SetText(BN.Speak("%s caught, %s got away", BN.Number(one.caught), BN.Number(one.away)))
   UI.Show(bar.icon, caught and caught.icon)
   UI.Show(bar.name, caught)
 
-  if caught then
+  if caught and caught ~= fresh then
+    fresh = caught
     bar.icon:SetTexture(caught.icon)
     BN.Verbatim(bar.name, (string.match(caught.link, "(|c%x+)") or "") .. (string.match(caught.link, "|h%[(.-)%]|h") or "?") .. "|r")
   end

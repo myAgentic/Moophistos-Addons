@@ -11,7 +11,7 @@ local Bell = BN.Bell
 local cos, exp, max, min, sin = math.cos, math.exp, math.max, math.min, math.sin
 local ceil, floor, format, match = math.ceil, math.floor, string.format, string.match
 
-local WIDE, HIGH, PIC = 352, 46, 40
+local WIDE, HIGH, PIC = 360, 52, 40
 local STAY = 25                         -- seconds that the note stays when nobody does anything
 local COMES, GOES = 0.25, 0.8           -- seconds until it's all there, and until it's gone
 local CALM, INSIDE = 5, 20              -- seconds after a fight, out in the world and in a dungeon or raid, where the next one is never far
@@ -76,7 +76,7 @@ local function BuildPage()
 
   local art = UI.Art(page, "Bell", 14, -12, 42, 42)
 
-  page.head = UI.Line(page, "GameFontNormalSmall", 62, -16, 200)
+  page.head = MooSkin.Ink(UI.Line(page, "GameFontHighlightSmall", 62, -16, 200), "soft")
   page.date = UI.Line(page, "GameFontDisableSmall", PAGE - 172, -16, 128, "RIGHT")
   page.title = UI.Label(page, "GameFontNormalLarge", 62, -31, PAGE - 82)
   page.title:SetTextColor(1, 1, 1)
@@ -195,7 +195,7 @@ local function Live(self, elapsed)
 end
 
 local function BuildNote()
-  note = CreateFrame("Frame", "BullNecessitiesBellNote", UIParent)
+  note = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesBellNote", UIParent))
   note:Hide()
   note:SetWidth(WIDE)
   note:SetHeight(HIGH)
@@ -207,12 +207,12 @@ local function BuildNote()
   -- below the upper edge of the screen and the bar with the modules, where nothing of the game is
   UI.Place(note, "bell", 0, UIParent:GetHeight() / 2 - 84)
   UI.Drag(note, "bell")
-  UI.Fill(note, 0.075, 0.057, 0.1, 0.94)
-  UI.Edge(note, 0.9)
-  note.art = UI.Art(note, "Bell", 4, -3, PIC, PIC)
-  note.head = UI.Line(note, "GameFontNormalSmall", PIC + 10, -8, WIDE - PIC - 100)
-  note.title = UI.Line(note, "GameFontHighlight", PIC + 10, -23, WIDE - PIC - 100)
-  note.read = UI.Button(note, "Read", WIDE - 84, -11, 54, function()
+  MooSkin.Fill(UI.Soft(note, nil, 8), "ground", 0.94)
+  UI.Edge(note, 0.5)
+  note.art = UI.Art(note, "Bell", 8, -6, PIC, PIC)
+  note.head = MooSkin.Ink(UI.Line(note, "GameFontHighlightSmall", PIC + 16, -10, WIDE - PIC - 122), "soft")
+  note.title = UI.Line(note, "GameFontHighlight", PIC + 16, -26, WIDE - PIC - 122)
+  note.read = UI.Button(note, "Read", WIDE - 98, -14, 60, function()
     local one = now and now.one
 
     Away()
@@ -223,7 +223,7 @@ local function BuildNote()
       Bell.Show(one.number)
     end
   end, "main", 24)
-  note.cross = UI.Button(note, "", WIDE - 25, -13, 20, function()
+  note.cross = UI.Button(note, "", WIDE - 32, -16, 20, function()
     local one = now and now.one
 
     Away()

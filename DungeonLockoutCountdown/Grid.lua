@@ -29,13 +29,12 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
   bar:SetWidth(8)
   bar:SetHeight(rows * height - 2)
   bar:SetOrientation("VERTICAL")
-  bar:SetThumbTexture(BN.ART .. "Thumb")
+  MooSkin.Thumb(bar, BN.ART .. "Thumb")
   bar:GetThumbTexture():SetWidth(8)
   bar:GetThumbTexture():SetHeight(28)
   bar:SetValueStep(1)
   bar:SetMinMaxValues(1, 1)
   bar:SetValue(1)
-  UI.Fill(bar, 0, 0, 0, 0.35)
 
   -- the last line that can stand at the top
   local function Last()
@@ -50,7 +49,16 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
       UI.Show(tile, item)
 
       if item then
-        UI.Show(tile.chosen, grid.selected ~= nil and grid.selected == item)
+        local picked = grid.selected ~= nil and grid.selected == item
+
+        if picked and not tile.chosen then
+          tile.chosen = UI.Picked(tile, "BACKGROUND", height, height > 48)
+        end
+
+        if tile.chosen then
+          UI.Show(tile.chosen, picked)
+        end
+
         paint(tile, item)
       end
     end
@@ -66,12 +74,7 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
     tile:SetWidth(wide)
     tile:SetHeight(height)
     tile:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    tile.chosen = UI.Fill(tile, 0.91, 0.6, 0.29, 0.24, "BACKGROUND")
-
-    local lit = tile:CreateTexture(nil, "HIGHLIGHT")
-
-    lit:SetTexture(0.91, 0.6, 0.29, 0.13)
-    lit:SetAllPoints()
+    UI.Row(tile, "HIGHLIGHT", height, "veil")
     build(tile)
     UI.Mouse(tile, onClick)
     tile:Hide()                         -- until there's something to put into it
@@ -116,6 +119,7 @@ function UI.Grid(parent, x, y, width, columns, rows, height, build, paint, onCli
     local first = fromStart and 1 or max(1, min(self.first, Last()))
 
     bar:SetMinMaxValues(1, Last())
+    UI.Knob(bar, rows, ceil(#items / columns))
     self.first = first
     bar:SetValue(first)
     self.first = first

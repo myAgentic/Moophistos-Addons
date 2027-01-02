@@ -43,7 +43,6 @@ local SIGNS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 local lastAt = -PAUSE
 local queue, sentAt = {}, 0             -- messages to other panels
 local told = {}                         -- name -> when the last one went to them, so their "isn't online" can be hidden
-local spoken = {}                       -- name in small letters -> when you've really whispered to them
 local away = {}                         -- name -> when the game said that they aren't there
 
 -- All of them: number -> { with, role, first, items, dp, price, gold, at, mine, theirs, n, acked, heard, deal, over, log, ... }
@@ -1014,7 +1013,7 @@ local function NotThere(text)
       if lower(known) == lower(name) and GetTime() - at < 5 then
         away[known] = GetTime()
 
-        return GetTime() - (spoken[lower(known)] or -5) >= 5    -- when you've whispered yourself, you want to know
+        return not Channel.Owed(name)    -- when you've whispered yourself, you want to know
       end
     end
   end
@@ -1111,11 +1110,6 @@ TP.OnStart(function()
     Orders()[old[index].id] = nil
   end
 
-  hooksecurefunc("SendChatMessage", function(_, kind, _, name)
-    if kind == "WHISPER" and type(name) == "string" then
-      spoken[lower(name)] = GetTime()
-    end
-  end)
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, text) return NotThere(text) end)
   TP.After(6, Work)
   TP.After(4, Look)

@@ -3,22 +3,24 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, Echoes, Picker, Swap = BN.UI, BN.Echoes, BN.Picker, BN.Swap
+local UI, Echoes, Picker, Swap, Skin = BN.UI, BN.Echoes, BN.Picker, BN.Swap, MooSkin
 local floor, max, min = math.floor, math.max, math.min
 local format = string.format
 
 local WIDE = 330
 local CARD, CARDS = 38, 4
+local TAKE = 104                        -- the room for a name on the button that takes it
 local HEAD = 34
+local TABLE = HEAD + 80                -- where the cards begin
 local LACK = 8                          -- so many of what's missing, as small pictures
 
 local window
 local hidden                            -- you've closed it, so it stays away until the next choice
 local seen                              -- the choice that it has come up for
-local MODES = { { "auto", "Takes them", 82, "Every choice is made for you, at once, by the list of the build that you follow." },
-  { "show", "Shows me", 78, "You choose. This window and the cards themselves say which one is best, and why." },
-  { "own", "My own", 78, "You make your own build. Nothing is picked or rolled for you, every card tells you about itself, and what you take is written down." },
-  { "off", "Off", 64, "Nothing is taken and nothing is marked." } }
+local MODES = { { "auto", "Picks for me", 88, "Every choice is made for you, at once, by the list of the build that you follow." },
+  { "show", "Shows the best", 94, "You choose. This window and the cards themselves say which one is best, and why." },
+  { "own", "I pick", 74, "You make your own build. Nothing is picked or rolled for you, every card tells you about itself, and what you take is written down." },
+  { "off", "Off", 49, "Nothing is taken and nothing is marked." } }
 
 function Picker.Shown()
   return window ~= nil and window:IsVisible() and true or false
@@ -72,24 +74,30 @@ local function More(row)
   UI.Menu(row, list, nil, 150)
 end
 
+-- a golden line around what's picked or best, and a quiet one around the others
+local function Ring(edge, on)
+  for _, line in ipairs(edge) do
+    Skin.Fill(line, on and "gold" or "line", on and 1 or nil)
+  end
+end
+
 local function Card(parent, index)
   local row = CreateFrame("Button", nil, parent)
 
   row:SetPoint("TOPLEFT", 8, -(index - 1) * (CARD + 2))
   row:SetWidth(WIDE - 16)
   row:SetHeight(CARD)
-  UI.Fill(row, 0.1, 0.078, 0.13, 0.95)
+  row.back = Skin.Fill(UI.Soft(row, nil, 6), "card")
   row.edge = UI.Edge(row, 0.35)
   row.icon = UI.Icon(row, 4, -4, CARD - 8)
   row.name = UI.Line(row, "GameFontHighlight", CARD + 4, -5, WIDE - CARD - 116)
-  row.why = UI.Line(row, "GameFontHighlightSmall", CARD + 4, -21, WIDE - CARD - 30)
-  row.why:SetTextColor(0.74, 0.7, 0.78)
+  row.why = UI.Line(row, "GameFontHighlightSmall", CARD + 4, -21, WIDE - CARD - 116)
+  Skin.Ink(row.why, "soft")
+  -- how good it is as a word, for those who can't tell the colors apart
+  row.kind = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", WIDE - 114, -21, 92, "RIGHT"), "soft")
   row.word = UI.Line(row, "GameFontNormal", WIDE - 114, -5, 92, "RIGHT")
 
-  local lit = row:CreateTexture(nil, "HIGHLIGHT")
-
-  lit:SetTexture(1, 0.9, 0.7, 0.1)
-  lit:SetAllPoints()
+  Skin.Fill(UI.Soft(row, "HIGHLIGHT", 6), "veil")
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   row:SetScript("OnClick", function(self, which)
     GameTooltip:Hide()
@@ -122,22 +130,23 @@ local function Build()
   UI.Place(window, "picker", min(430, floor(UIParent:GetWidth() / 2 - WIDE / 2 - 10)), 40)
   window:SetClampedToScreen(true)
   UI.Drag(window, "picker")
-  UI.Fill(window, 0.075, 0.057, 0.1, 0.96)
+  Skin.Fill(UI.Soft(window, nil, 8), "ground")
   UI.Edge(window, 0.9)
   UI.Moo(window, 3, 7, -6, 24)
   UI.Line(window, "GameFontNormalLarge", 38, -10, WIDE - 80):SetText("Echo picker")
-  window.close = UI.Button(window, "x", WIDE - 26, -8, 18, function()
+  window.close = UI.Button(window, "", WIDE - 28, -8, 20, function()
     hidden = true
     window:Hide()
-  end, "quiet", 18)
+  end, "quiet", 20)
+  UI.Art(window.close, "Cross", 3, -3, 14, 14, "OVERLAY")
   window.modes = UI.Choice(window, 8, -HEAD, MODES, Picker.Mode, Picker.SetMode, 21)
   window.build = UI.Line(window, "GameFontHighlight", 8, -HEAD - 30, WIDE - 96)
   window.other = UI.Button(window, "Builds", WIDE - 78, -HEAD - 27, 70, function() BN.OpenPage("tomes") end, "quiet", 20)
-  window.bar = UI.Bar(window, 8, -HEAD - 50, WIDE - 16, 14, 0.4, 0.62, 0.42)
+  window.bar = UI.Meter(window, 8, -HEAD - 50, WIDE - 16)
 
   -- the table
   window.table = CreateFrame("Frame", nil, window)
-  window.table:SetPoint("TOPLEFT", 0, -HEAD - 72)
+  window.table:SetPoint("TOPLEFT", 0, -TABLE)
   window.table:SetWidth(WIDE)
   window.table:SetHeight(CARDS * (CARD + 2) + 28)
   window.cards = {}
@@ -148,8 +157,8 @@ local function Build()
 
   window.best = UI.Button(window.table, "", 8, 0, 152, function() Echoes.DoBest() end, "main", 24)
   window.roll = UI.Button(window.table, "", 166, 0, 156, function() Echoes.ByHand("reroll") end, "plain", 24)
-  window.none = UI.Label(window, "GameFontHighlightSmall", 8, -HEAD - 76, WIDE - 16)
-  window.none:SetTextColor(0.74, 0.7, 0.78)
+  window.none = UI.Label(window, "GameFontHighlightSmall", 8, -TABLE - 4, WIDE - 16)
+  Skin.Ink(window.none, "soft")
 
   -- what's below it moves with the number of cards
   window.low = CreateFrame("Frame", nil, window)
@@ -161,15 +170,14 @@ local function Build()
   for index = 1, LACK do
     local one = CreateFrame("Button", nil, window.low)
 
-    one:SetPoint("TOPLEFT", 8 + (index - 1) * 39, -18)
+    one:SetPoint("TOPLEFT", 8 + (index - 1) * 39, -20)
     one:SetWidth(34)
     one:SetHeight(34)
     one.icon = UI.Icon(one, 1, -1, 32)
-    one.back = UI.Fill(one, 0, 0, 0, 0.75, "OVERLAY")
-    one.back:ClearAllPoints()
+    one.back = Skin.Fill(one:CreateTexture(nil, "OVERLAY"), "card")
     one.back:SetPoint("BOTTOMLEFT", 1, 1)
     one.back:SetPoint("BOTTOMRIGHT", -1, 1)
-    one.back:SetHeight(11)
+    one.back:SetHeight(12)
 
     local top = CreateFrame("Frame", nil, one)
 
@@ -178,32 +186,35 @@ local function Build()
     one.edge = UI.Edge(one, 0.4)
     one:SetScript("OnClick", function(self) Picker.Aim(self.one.wish.g) end)
     one:SetScript("OnEnter", function(self)
-      UI.SpellTip(self, self.one.echo.ids[self.one.echo.best], self.one.can and "Click: the hunt looks for this one." or "It can't come yet: its tome isn't learned, or your level is too low.")
+      local lack = self.one
+      local all = (lack.wish.n or 0) == 0 and BN.Speak("You have %d, and your build takes all it can get.", lack.have) .. "\n" or ""
+
+      UI.SpellTip(self, lack.echo.ids[lack.echo.best], all .. BN.Tongue(lack.can and "Click: the hunt looks for this one." or "It can't come yet: its tome isn't learned, or your level is too low."))
     end)
     one:SetScript("OnLeave", function() GameTooltip:Hide() end)
     window.lacks[index] = one
   end
 
-  window.more = UI.Line(window.low, "GameFontHighlightSmall", 8, -56, WIDE - 16)
-  window.more:SetTextColor(0.74, 0.7, 0.78)
-  UI.Line(window.low, "GameFontNormal", 8, -74, 150):SetText("Hunt with orbs")
-  window.lasso = UI.Button(window.low, "Only one: Lasso", 112, -72, 112, function() BN.ShowLasso() end, "quiet", 19)
+  window.more = UI.Line(window.low, "GameFontHighlightSmall", 8, -60, WIDE - 16)
+  Skin.Ink(window.more, "soft")
+  UI.Line(window.low, "GameFontNormal", 8, -82, 150):SetText("Hunt with orbs")
+  window.lasso = UI.Button(window.low, "Hunt just one Echo", 8, -178, WIDE - 16, function() BN.ShowLasso() end, "quiet", 22)
   UI.Tip(window.lasso, "Echo Lasso", "Are you after one single Echo? Put it on the rope: it's caught as soon as it comes up, or orbs hunt for exactly that one. It doesn't have to be in your build.")
-  window.orbs = UI.Line(window.low, "GameFontHighlightSmall", 226, -76, WIDE - 234, "RIGHT")
-  window.aim = UI.Line(window.low, "GameFontHighlightSmall", 8, -92, WIDE - 16)
-  UI.Line(window.low, "GameFontHighlightSmall", 8, -112, 66):SetText("At most")
-  window.most = UI.Input(window.low, 72, -108, 44, 3, "", function(text)
+  window.orbs = UI.Line(window.low, "GameFontHighlightSmall", 162, -84, WIDE - 170, "RIGHT")
+  window.aim = UI.Line(window.low, "GameFontHighlightSmall", 8, -102, WIDE - 16)
+  UI.Line(window.low, "GameFontHighlightSmall", 8, -125, 66):SetText("At most")
+  window.most = UI.Input(window.low, 72, -121, 44, 3, "", function(text)
     local number = tonumber(text)
 
     if number then
       Picker.Most(number)
     end
   end)
-  window.stay = BN.Guard.Stay(window.low, 124, -112, WIDE - 124 - 58)
-  window.hunt = UI.Button(window.low, "", 8, -134, WIDE - 16, Picker.Hunt, "main", 24)
-  window.space = UI.Tick(window.low, "The space bar takes the golden one", 8, -165, WIDE - 16, function(on) BN.opt.pickspace = on end)
-  UI.Tip(window.space, "The space bar takes the golden one", "Only while you choose yourself, with cards on the table, and never during a fight.")
-  window.theirs = UI.Button(window.low, "Take over my lists from EchoPicker", 8, -187, WIDE - 16, function()
+  window.stay = BN.Guard.Stay(window.low, 124, -125, WIDE - 124 - 58)
+  window.hunt = UI.Button(window.low, "", 8, -150, WIDE - 16, Picker.Hunt, "main", 24)
+  window.space = UI.Tick(window.low, "The space bar takes the best one", 8, -208, WIDE - 16, function(on) BN.opt.pickspace = on end)
+  UI.Tip(window.space, "The space bar takes the best one", "Only while you choose yourself, with cards on the table, and never during a fight.")
+  window.theirs = UI.Button(window.low, "Take over my lists from EchoPicker", 8, -232, WIDE - 16, function()
     Picker.TakeOver()
     BN.db.tookOver = true
   end, "plain", 22)
@@ -256,10 +267,11 @@ local function Refresh()
 
   local progress = build and Echoes.Progress(build)
 
-  window.bar:Set(progress and progress.want > 0 and progress.have / progress.want or 0, progress and BN.Speak("%d of %d", progress.have, progress.want) or "")
+  window.bar:Set(progress and progress.want > 0 and progress.have / progress.want or 0, progress and BN.Speak("%d of %d", progress.have, progress.want) or "", "Echoes")
 
   -- the cards
   local count = list and min(CARDS, #list) or 0
+  local best
 
   for index, row in ipairs(window.cards) do
     local one = list and list[index]
@@ -270,15 +282,17 @@ local function Refresh()
     if one then
       local word, why, r, g, b = Picker.Words(one)
 
+      best = one.best and GetSpellInfo(one.card.spellId) or best
+
       row.icon:SetTexture(select(3, GetSpellInfo(one.card.spellId)) or "Interface\\Icons\\INV_Misc_QuestionMark")
       row.name:SetText(Echoes.Color(GetSpellInfo(one.card.spellId) or "?", one.card.quality))
       row.why:SetText(why or "")
+      row.kind:SetText(BN.QUALITY[one.card.quality or 0] or "")
       row.word:SetText(word)
       row.word:SetTextColor(r, g, b)
 
-      for _, line in ipairs(row.edge) do
-        line:SetTexture(one.best and 1 or 0.6, one.best and 0.8 or 0.5, one.best and 0.35 or 0.35, one.best and 1 or 0.35)
-      end
+      Ring(row.edge, one.best)
+      Skin.Fill(row.back, one.best and "gold" or "card", one.best and 0.14 or 1)
     end
   end
 
@@ -295,13 +309,13 @@ local function Refresh()
     window.best:SetPoint("TOPLEFT", 8, y)
     window.roll:SetPoint("TOPLEFT", 166, y)
     UI.Show(window.best, act ~= "ask")
-    window.best:Words(act == "take" and "Take the golden one" or act == "reroll" and "Roll again: better" or act == "orb" and "Roll again with an orb" or act == "banish" and "Banish it: better" or act == "freeze" and "Freeze it: better" or
+    window.best:Words(act == "take" and BN.Speak("Take %s", BN.AffixShort(best or "", TAKE)) or act == "reroll" and "Roll again: better" or act == "orb" and "Roll again with an orb" or act == "banish" and "Banish it: better" or act == "freeze" and "Freeze it: better" or
       act == "draw" and "Three others: better" or "")
     window.roll:Words(BN.Speak("Roll again (%d left)", rolls))
     window.roll:Usable(rolls > 0 and not Echoes.OrbOffer())
   end
 
-  local high = HEAD + 72 + (list and count * (CARD + 2) + 34 or 34)
+  local high = TABLE + (list and count * (CARD + 2) + 34 or 34)
 
   window.low:SetPoint("TOPLEFT", 0, -high)
 
@@ -318,15 +332,13 @@ local function Refresh()
     if lack then
       one.icon:SetTexture(lack.echo.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
       one.icon:SetVertexColor(lack.can and 1 or 0.45, lack.can and 1 or 0.45, lack.can and 1 or 0.45)
-      one.count:SetText((lack.wish.n or 0) > 0 and format("%d/%d", lack.have, lack.asked) or lack.have .. "+")
+      one.count:SetText((lack.wish.n or 0) > 0 and format("%d/%d", lack.have, lack.asked) or lack.have)
 
-      for _, line in ipairs(one.edge) do
-        line:SetTexture(aims[lack.wish.g] and 1 or 0.6, aims[lack.wish.g] and 0.8 or 0.5, 0.35, aims[lack.wish.g] and 1 or 0.35)
-      end
+      Ring(one.edge, aims[lack.wish.g])
     end
   end
 
-  window.more:SetText(not build and "" or not missing[1] and "Nothing. Your build is complete." or #missing > LACK and BN.Speak("and %d more", #missing - LACK) or "A click on one: the hunt looks only for that.")
+  window.more:SetText(not build and "" or not missing[1] and "Nothing. Your build is complete." or #missing > LACK and BN.Speak("and %d more", #missing - LACK) or "Click one to hunt only for it.")
 
   local run = Swap.On() and Swap.State()
   local idle = not run and build and missing[1] and Swap.Idle(build)
@@ -335,6 +347,8 @@ local function Refresh()
   window.orbs:SetText(Echoes.OrbWords())
   window.aim:SetText(run and BN.Speak("%s spent, %d for your build so far", BN.Tongue(BN.Plural(run.used, "orb")), #run.got) or idle or BN.Speak("Looks for: %s", BN.Tongue((Picker.AimWords(build)))))
   window.hunt:Words(run and "Stop the hunt" or "Start the hunt")
+  -- with cards on the table the golden button is the one for them
+  window.hunt:Look(list and act ~= "ask" and "plain" or "main")
   window.hunt:Usable(run and true or build and missing[1] and not idle)
 
   if not window.most:HasFocus() and window.most:GetText() ~= tostring(Picker.Most()) then
@@ -346,7 +360,7 @@ local function Refresh()
   local theirs = not BN.db.tookOver and type(_G.EchoPickerDB) == "table"
 
   UI.Show(window.theirs, theirs)
-  window:SetHeight(high + (theirs and 217 or 191))
+  window:SetHeight(high + (theirs and 262 or 236))
 end
 
 -- /bull picker, and the buttons for it

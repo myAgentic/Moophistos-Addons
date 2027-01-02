@@ -13,6 +13,7 @@ local ROWS, ROW = 13, 21
 local window
 local part = {}
 local waits                             -- it waits for a key
+local goes = 0                          -- so many things in the list may go
 
 -- Which key? The next one that's pressed, with Shift, Ctrl and Alt. Escape: none after all.
 
@@ -55,12 +56,12 @@ local function Build()
   local line = UI.Line(window, "GameFontHighlightSmall", 56, -34, WIDE - 110)
 
   line:SetText("Each press does the next thing in your bags. What's gone is gone, so look here first.")
-  line:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(line, "soft")
 
   local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
 
   UI.Corner(close, -12, -12)
-  UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"), "ink")
 
   -- which ones
   local side = UI.Box(window, 14, -58, LEFT, HIGH - 72, 0.9, 0.5)
@@ -78,17 +79,17 @@ local function Build()
   for index, one in ipairs({ { "dustboe", "Keep blue and purple BoEs", "Gear that binds when it's equipped, and that nobody has worn yet. Somebody else may want it." }, { "dustyours", "Keep what I've bought",
     "What has come by mail, from a vendor or in a trade. Take the tick out when you buy cheap gear for its dust." }, { "dusttomes", "Tomes, too, when I know their Echo",
     "Never one of an Echo that this character hasn't learned, and none that another character of yours has in its build." } }) do
-    part.ticks[one[1]] = UI.Tick(side, one[2], 10, -62 - index * 23, LEFT - 20, function(on)
+    part.ticks[one[1]] = UI.Tick(side, one[2], 12, -62 - index * 24, LEFT - 24, function(on)
       BN.opt[one[1]] = on
       BN.Changed()
     end)
     UI.Tip(part.ticks[one[1]], one[2], one[3])
   end
 
-  local more = UI.Label(side, "GameFontHighlightSmall", 12, -160, LEFT - 24)
+  local more = UI.Label(side, "GameFontHighlightSmall", 12, -164, LEFT - 24)
 
   more:SetText("What's better than yours, a new affix, what sells for much more and your equipment sets stay as well. Click on a thing at the right to decide it yourself.")
-  more:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(more, "soft")
   UI.Line(side, "GameFontNormal", 12, -230, 200):SetText("How you do it")
   part.key = UI.Button(side, "", 12, -250, LEFT - 24, function(_, which)
     if which == "RightButton" then
@@ -114,12 +115,12 @@ local function Build()
   local box = UI.Box(window, LEFT + 22, -58, WIDE - LEFT - 36, ROWS * ROW + 24, 0.9, 0.5)
 
   part.count = UI.Line(box, "GameFontHighlightSmall", 10, -7, WIDE - LEFT - 60)
-  part.count:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.count, "soft")
   part.list = UI.List(box, 1, -23, WIDE - LEFT - 38, ROWS, ROW, function(row)
     row.icon = UI.Icon(row, 5, -2, 17)
     row.name = UI.Line(row, "GameFontHighlightSmall", 28, -5, 170)
     row.level = UI.Line(row, "GameFontHighlightSmall", 200, -5, 30, "RIGHT")
-    row.level:SetTextColor(0.7, 0.65, 0.72)
+    MooSkin.Ink(row.level, "soft")
     row.state = UI.Line(row, "GameFontHighlightSmall", 238, -5, 122, "RIGHT")
   end, function(row, one)
     local color = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[one.quality]
@@ -135,6 +136,7 @@ local function Build()
     Dusting.Choose(one.id, one.why and "go" or "stay")
   end)
   part.go = UI.Button(window, "", LEFT + 22, -HIGH + 42, WIDE - LEFT - 36, function() end, "main", 30)
+  UI.Tip(part.go, function() return part.why and "Disenchant the next one" end, function() return part.why end)
   UI.Cover(part.go, function()
     if not BN.opt.dustseen then
       return nil
@@ -152,7 +154,8 @@ local function Build()
   end)
   -- the first click is only your yes to this list
   part.go:SetScript("OnClick", function()
-    if not BN.opt.dustseen and BN.Dust.Can() then
+    -- nobody can say yes to an empty one
+    if not BN.opt.dustseen and BN.Dust.Can() and goes > 0 then
       BN.opt.dustseen = true
       BN.Say("From now on each press does the next one.")
       BN.Changed()
@@ -165,7 +168,9 @@ local function Draw()
     return
   end
 
-  local list, goes = Dusting.List(), 0
+  local list = Dusting.List()
+
+  goes = 0
 
   for _, one in ipairs(list) do
     one.first = not one.why and goes == 0
@@ -182,8 +187,10 @@ local function Draw()
   part.list:Set(list, "Nothing in your bags can become dust.")
   part.count:SetText(#list == 0 and "" or format("%s, %d stay", BN.Plural(goes, "thing goes", "things go"), #list - goes))
   part.key:Words(waits and "Press a key now, Escape: none" or Dusting.Key() and BN.Speak("Your key: %s", Dusting.Key()) or "Choose a key")
-  part.go:Words(not BN.Dust.Can() and "This character hasn't learned Enchanting" or not BN.opt.dustseen and "That's right, my key may do it" or goes == 0 and "Nothing to do" or BN.Speak("Disenchant the next one (%d)", goes))
-  part.go:Usable(BN.Dust.Can() and (not BN.opt.dustseen or goes > 0))
+  -- what's in the way is in its tooltip
+  part.why = not BN.Dust.Can() and "This character hasn't learned Enchanting" or goes == 0 and "Nothing in your bags can become dust." or nil
+  part.go:Words(part.why and "Disenchant the next one" or not BN.opt.dustseen and "That's right, my key may do it" or BN.Speak("Disenchant the next one (%d)", goes))
+  part.go:Usable(not part.why)
 end
 
 function Dusting.Open()

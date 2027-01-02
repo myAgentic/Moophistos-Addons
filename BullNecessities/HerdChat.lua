@@ -44,6 +44,10 @@ function Room.Why()
     return nil
   end
 
+  if not MooHerd:May(NAME) then
+    return "The Herd made room for another channel of yours. It comes back when two of your ten places are free."
+  end
+
   return full and "You're in ten channels already, and the game doesn't allow more. Leave one of them, and you join The Herd automatically." or tries >= TRIES and
     "The Herd didn't let you in. It tries again every ten minutes." or "You're joining The Herd. After a login that takes about a minute."
 end
@@ -77,11 +81,15 @@ local function Work()
     return
   end
 
-  local list, count = { GetChannelList() }, 0
+  local list, count = { GetChannelList() }, MooHerd:Places()
 
   for index, value in ipairs(list) do
-    count = count + (type(value) == "string" and 1 or 0)
     list[index] = tostring(value)
+  end
+
+  -- it has made room for a channel of yours
+  if not MooHerd:May(NAME) then
+    count = CHANNELS
   end
 
   local now_ = table.concat(list, ",")
@@ -99,7 +107,7 @@ local function Work()
 
   tries = tries + 1
   tryAt = now + (tries < TRIES and SOON or LATER)
-  JoinChannelByName(NAME, WORD, DEFAULT_CHAT_FRAME:GetID())
+  MooHerd:Enter(NAME, WORD)
 
   if tries == TRIES then
     BN.Changed()
@@ -140,6 +148,11 @@ end
 BN.Start(function()
   startedAt = GetTime()
   hooksecurefunc("LeaveChannelByName", Left)
+  MooHerd:Gives(NAME, 6, function()
+    tryAt, leaving = GetTime() + SOON, true
+    LeaveChannelByName(NAME)
+    leaving = false
+  end)
 
   for _, event in ipairs({ "CHAT_MSG_CHANNEL_JOIN", "CHAT_MSG_CHANNEL_LEAVE" }) do
     ChatFrame_AddMessageEventFilter(event, Comes)

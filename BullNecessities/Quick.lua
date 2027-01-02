@@ -104,10 +104,10 @@ local function Can()
   return BN.Call(BN.Part("PrestigeService", "CanPrestige")) and true or false
 end
 
--- Is everything done that should be done before? Returns the first thing that isn't.
+-- Is everything done that should be done before? Returns the first thing that isn't. What has no button is only something to know, like shards that would make one more essence: that doesn't stop anybody.
 function Quick.Before()
   for _, one in ipairs(BN.Prestige.Advice()) do
-    if not one[1] then
+    if not one[1] and one[3] then
       return one
     end
   end

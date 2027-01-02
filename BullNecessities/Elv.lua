@@ -100,7 +100,7 @@ local TEXTS = {
       return BN.Tongue("from level 80 on")
     end
 
-    return wait and wait > 0 and BN.Speak("next dungeon in %s", BN.Clock(wait)) or BN.Speak("%d of %d dungeons", count, most)
+    return wait and wait > 0 and BN.Speak("next dungeon in %s", BN.Clock(wait)) or BN.Speak("%d left", math.max(0, most - count))
   end, function() BN.Countdown.Switch(not BN.Countdown.Shown()) end },
   { "BN Build", "Your build", function()
     local build = BN.Build()

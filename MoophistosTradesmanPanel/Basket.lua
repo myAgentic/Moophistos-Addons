@@ -701,7 +701,7 @@ function Basket.Now(craft)
     now.note = format("%s in all, %s. The button stays here, just go on clicking.", TP.Coins(sum), TP.Plural(steps, "click"))
   elseif run.state == "ready" then
     now.words, now.can = format("Buy %s for %s", #rows == 1 and rows[1].name or format("all %d", #rows), TP.Coins(sum)), true
-    now.note = GetMoney() < sum and TP.CanPay(sum) and "Missing gold comes out of Moo's Piggy Bank." or GetMoney() < sum and TP.Short(sum) or run.whole and "One click buys all of it." or ""
+    now.note = GetMoney() < sum and TP.CanPay(sum) and "Missing gold comes out of the Piggy Bank." or GetMoney() < sum and TP.Short(sum) or run.whole and "One click buys all of it." or ""
   else
     now.words = run.state == "look" and format("Looking, %d of %d", run.seen, run.all) or run.state == "gold" and "Getting the gold..." or run.state == "back" and (TP.Owns("auction") and "One moment..."
       or "Talk to the auctioneer again") or run.state == "buying" and "Buying..." or "One moment..."
@@ -713,7 +713,7 @@ end
 -- The small window. It comes up when the auction house opens and there's something for your contracts.
 
 local function Build()
-  popup = UI.Popup("TradesmanPanelBasket", WIDE, 120, "For your contracts", "DIALOG")
+  popup = UI.Popup("TradesmanPanelBasket", WIDE, 120, "For your contracts", "DIALOG", nil, true)
   popup.words = UI.Label(popup, "GameFontHighlightSmall", 20, -38, WIDE - 40)
   popup.lines = {}
 

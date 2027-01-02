@@ -3,7 +3,7 @@
 --
 -- NewWalk{ name = the beginning of the names of its frames, art = the folder with Hand.tga, window(page) = the window that a page is in, top = so much of its upper edge stays bright (or a function of the page), shows(page) = does
 -- that page show, go(page) opens one, title(page) = its name, parts(page) = { name = a frame, several of them, or { frame, x, y, width, height } }, tours = see below, seen = a function that returns
--- a saved table, speak(text) = the text in the language that somebody has picked, busy() = is this no good moment to ask, done(tour) }
+-- a saved table, speak(text) = the text in the language that somebody has picked, done(tour) }
 --
 -- A tour: { name, title, page, steps }. A step: { page = the tour's one when it's missing, at = names of parts, the first one that shows counts, title, text = words or a function, start() gets the page
 -- ready, done(now, before) = has somebody done it (both are the parts of the page), wait = nothing after it works without that, skip() leaves it out, anywhere = done() counts on other pages, too }. One that's somewhere else has run() instead of steps, and about, a text
@@ -11,6 +11,7 @@
 
 local _, NS = ...
 local CreateFrame = MooSize.Frame
+local Skin = MooSkin
 
 local cos, max, min, sin = math.cos, math.max, math.min, math.sin
 local format = string.format
@@ -22,6 +23,7 @@ local EDGE = 8                          -- to the edge of the screen
 local CHEER = 0.9                       -- seconds between a step that's done and the next one
 local AWAY = 300                        -- so long the window may be closed
 local ROW = 19                          -- of the list of all tours
+local DOT, VISITS = 6, 3                -- for whoever is new: how big the dot is, and how often a page opens with it
 local GOLD, GREEN, ORANGE = "|cffffd27a", "|cff8fe0a0", "|cffff9a5a"
 -- which corner of the picture goes where, so that the hand points another way
 local TURNS = { up = { 0, 0, 0, 1, 1, 0, 1, 1 }, down = { 1, 1, 1, 0, 0, 1, 0, 0 }, left = { 1, 0, 0, 0, 1, 1, 0, 1 }, right = { 0, 1, 1, 1, 0, 0, 1, 0 } }
@@ -41,30 +43,9 @@ local function Show(what, on)
   end
 end
 
-local function Fill(frame, r, g, b, a, layer)
-  local fill = frame:CreateTexture(nil, layer or "BACKGROUND")
-
-  fill:SetTexture(r, g, b, a)
-  fill:SetAllPoints()
-
-  return fill
-end
-
-local function Frame(frame, alpha)
-  local lines = {}
-
-  for index, one in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 1 }, { "TOPLEFT", "BOTTOMLEFT", 1 }, { "TOPRIGHT", "BOTTOMRIGHT", 1 } }) do
-    local line = frame:CreateTexture(nil, "BORDER")
-
-    line:SetTexture(0.86, 0.52, 0.22, alpha)
-    line:SetPoint(one[1])
-    line:SetPoint(one[2])
-    line:SetWidth(one[3] or 1)
-    line:SetHeight(one[4] or 1)
-    lines[index] = line
-  end
-
-  return lines
+-- the ground of a window or a button, in a color of Skin.lua
+local function Fill(frame, tone, alpha, radius, layer)
+  return Skin.Fill(Skin.Soft(frame, layer, radius), tone, alpha)
 end
 
 local function Text(parent, font, x, y, wide)
@@ -82,19 +63,20 @@ local function Push(parent, words, wide, high, main, run)
 
   button:SetWidth(wide)
   button:SetHeight(high)
-  button.back = Fill(button, main and 0.86 or 0.16, main and 0.6 or 0.12, main and 0.2 or 0.21, 1)
-  Frame(button, main and 1 or 0.55)
+  button.back = Fill(button, main and "gold" or "raised")
+
+  if button.back.Bend then
+    button.back:Bend(high)
+  end
+
   button.words = Text(button, "GameFontHighlightSmall", 4, -(high - 11) / 2, wide - 8)
   button.words:SetJustifyH("CENTER")
   button.words:SetText(words)
   button.label = button.words
 
-  if main then
-    button.words:SetTextColor(0.12, 0.07, 0.02)
-    button.words:SetShadowColor(0, 0, 0, 0)
-  end
+  Skin.Ink(button.words, main and "ongold" or "ink")
 
-  local lit = Fill(button, 1, 0.9, 0.7, 0.16, "HIGHLIGHT")
+  local lit = Fill(button, "veil", nil, 5, "HIGHLIGHT")
 
   button.lit = lit
   button:SetScript("OnClick", function()
@@ -131,8 +113,8 @@ local function Popup(name, wide, high, strata)
     self:StartMoving()
   end)
   popup:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
-  Fill(popup, 0.075, 0.055, 0.105, 0.98)
-  Frame(popup, 0.95)
+  Fill(popup, "card", nil, 8)
+  Skin.Edge(popup)
   popup:Hide()
   tinsert(UISpecialFrames, name)
 
@@ -200,7 +182,8 @@ end
 
 function NS.NewWalk(own)
   local walk                            -- what is going on: { tour, steps, at, before, met, cheer, away, shown }
-  local menu, bubble, spot, ticker, hint
+  local menu, bubble, spot, ticker
+  local dots = {}                       -- a button for the walkthroughs -> its dot
   local pausing = false                 -- the small window goes away, but it isn't over
   local Walk = {}
 
@@ -425,7 +408,7 @@ function NS.NewWalk(own)
     bubble.text:SetText(type(step.text) == "function" and step.text() or Speak(step.text))
     bubble.note:SetText(note)
     bubble.count:SetText(format(Speak("%d of %d"), walk.at, #steps))
-    bubble.before.words:SetText(Speak("Back"))
+    bubble.before.words:SetText(Speak("Go back"))
     bubble.before:Usable(walk.at > 1)
     bubble.after.words:SetText(Speak(walk.at < #steps and "Next" or "Done"))
     bubble.after:Usable(not Waits(step))
@@ -610,6 +593,19 @@ function NS.NewWalk(own)
     return steps
   end
 
+  -- somebody knows that it's there
+  local function Known(tour)
+    if tour then
+      own.seen()["?" .. tour.name] = true
+    end
+
+    for _, dot in pairs(dots) do
+      if not tour or dot.key == "?" .. tour.name then
+        dot:Hide()
+      end
+    end
+  end
+
   -- starts one of them
   function Walk:Start(name)
     local tour = Tour(name)
@@ -621,6 +617,8 @@ function NS.NewWalk(own)
     end
 
     if tour.run then
+      Known(tour)
+
       if menu then
         menu:Hide()
       end
@@ -630,9 +628,7 @@ function NS.NewWalk(own)
       return true
     end
 
-    if hint then
-      hint:Hide()
-    end
+    Known(tour)
 
     if menu then
       menu:Hide()
@@ -702,8 +698,7 @@ function NS.NewWalk(own)
       one[1]:SetPoint("TOPLEFT", one[2], -46)
       one[1]:SetWidth(one[3])
       one[1]:SetHeight(high)
-      Fill(one[1], 0.03, 0.02, 0.05, 0.6)
-      Frame(one[1], 0.4)
+      Fill(one[1], "sunk", nil, 6)
     end
 
     menu.rows = {}
@@ -714,8 +709,8 @@ function NS.NewWalk(own)
       row:SetPoint("TOPLEFT", 1, -4 - (index - 1) * ROW)
       row:SetWidth(254)
       row:SetHeight(ROW)
-      row.on = Fill(row, 0.91, 0.6, 0.29, 0.2)
-      Fill(row, 1, 0.9, 0.7, 0.08, "HIGHLIGHT")
+      row.on = Fill(row, "raised", nil, 4)
+      Fill(row, "veil", nil, 4, "HIGHLIGHT")
       row.words = Text(row, "GameFontHighlightSmall", 9, -4, 202)
       row.words:SetHeight(12)
       row.seen = Text(row, "GameFontHighlightSmall", 210, -4, 38)
@@ -745,53 +740,73 @@ function NS.NewWalk(own)
       BuildMenu()
     end
 
-    if hint then
-      hint:Hide()
-    end
-
+    Known(Walk:For(page))
     menu.chosen = Walk:For(page) or own.tours[1]
     Refresh()
     menu:Show()
   end
 
-  -- The first time that a page opens it says that there's a walkthrough, below the button for that. Once for each page.
+  -- No bubble and no question: a small golden dot at the corner of the button for the walkthroughs, until that's been pressed, or until its page has been opened three times. Call it whenever a page opens.
   function Walk:Offer(page, button)
     local tour = Walk:For(page)
+    local key = tour and "?" .. tour.name
     local asked = own.seen()
 
-    if not tour or asked[tour.name] or asked["?" .. tour.name] or walk or own.busy and own.busy() or not button or not button:IsVisible() then
-      if hint and hint.page ~= page then
-        hint:Hide()
+    if not button or not button:IsVisible() then
+      return
+    end
+
+    local dot = dots[button]
+
+    -- true is from the time when a bubble asked that, and it's what a pressed button leaves here
+    if not tour or asked[tour.name] or asked[key] == true or walk then
+      if dot then
+        dot:Hide()
+      end
+
+      return
+    elseif dot and dot:IsShown() and dot.key == key then
+      return                            -- it hasn't been closed since
+    end
+
+    local times = (tonumber(asked[key]) or 0) + 1
+
+    if times > VISITS then
+      asked[key] = true
+
+      if dot then
+        dot:Hide()
       end
 
       return
     end
 
-    if not hint then
-      hint = CreateFrame("Frame", nil, UIParent)
-      hint:SetWidth(236)
-      hint:SetHeight(76)
-      hint:EnableMouse(true)
-      Fill(hint, 0.12, 0.085, 0.16, 1)
-      Frame(hint, 1)
-      hint.words = Text(hint, "GameFontHighlightSmall", 10, -9, 216)
-      hint.go = Push(hint, "", 108, 20, true, function() Walk:Start(hint.tour.name) end)
-      hint.go:SetPoint("BOTTOMLEFT", 10, 8)
-      hint.no = Push(hint, "", 104, 20, false, function() hint:Hide() end)
-      hint.no:SetPoint("BOTTOMRIGHT", -10, 8)
+    asked[key] = times
+
+    if not dot then
+      dot = CreateFrame("Frame", nil, button)
+      dot:SetWidth(DOT)
+      dot:SetHeight(DOT)
+      dot:SetPoint("CENTER", button, "TOPRIGHT", -3, -3)
+      dot:SetFrameLevel(button:GetFrameLevel() + 2)
+
+      local art = dot:CreateTexture(nil, "OVERLAY")
+
+      art:SetTexture(own.art .. "Dot")
+      art:SetAllPoints()
+      Skin.Fill(art, "gold")
+      -- the next time that its window opens counts again
+      dot:SetScript("OnHide", dot.Hide)
+      dots[button] = dot
     end
 
-    -- below the button of the window that has the page
-    MooSize.Under(hint, button)
-    hint:SetFrameLevel(button:GetFrameLevel() + 50)
-    hint:ClearAllPoints()
-    hint:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -6)
-    asked["?" .. tour.name] = true
-    hint.page, hint.tour = page, tour
-    hint.words:SetText(format(Speak("New here? Moophisto shows you %s, step by step."), Speak(own.title(page) or tour.title)))
-    hint.go.words:SetText(Speak("Show me"))
-    hint.no.words:SetText(Speak("Not now"))
-    hint:Show()
+    dot.key = key
+    dot:Show()
+  end
+
+  -- for the tooltip of that button: does it have the dot right now?
+  function Walk:IsNew(button)
+    return dots[button] ~= nil and dots[button]:IsShown() and true or false
   end
 
   return Walk

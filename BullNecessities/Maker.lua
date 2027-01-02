@@ -13,13 +13,14 @@ BN.Maker = Maker
 Maker.LONG, Maker.LETTERS = 255, 16     -- so many letters fit into a macro, and into its name
 Maker.MOST = 10                         -- skills in one macro, and conditions for one skill
 Maker.IFS = 6
+Maker.TIMES = 40                        -- so often in a row can the same skill stand in the turns
 
 local BLANK = "Interface\\Icons\\INV_Misc_QuestionMark"
 local KEEPS = 30                        -- so many are kept for later
 
 -- What one can ask in a macro: { key, how it goes on after "if", what the game calls it }. The other thing that many would like to ask, cooldowns, health, buffs, the game lets no macro ask.
 local CONDITIONS = {
-  { "shift", "Shift is held", "mod:shift" }, { "ctrl", "Ctrl is held", "mod:ctrl" }, { "alt", "Alt is held", "mod:alt" }, { "nokey", "none of these keys is held", "nomod" },
+  { "shift", "Shift is held", "mod:shift" }, { "ctrl", "Ctrl is held", "mod:ctrl" }, { "alt", "Alt is held", "mod:alt" }, { "nokey", "none of these keys is held", "nomod" }, { "anykey", "Shift, Ctrl or Alt is held", "mod" },
   { "right", "you click with the right button", "button:2" }, { "fight", "you're fighting", "combat" }, { "nofight", "you aren't fighting", "nocombat" },
   { "enemy", "it's an enemy", "harm" }, { "friend", "it's a friend", "help" }, { "alive", "it's alive", "nodead" }, { "dead", "it's dead", "dead" }, { "there", "there is one", "exists" },
   { "nobody", "there is none", "noexists" }, { "stealth", "you're stealthed", "stealth" }, { "nostealth", "you aren't stealthed", "nostealth" },
@@ -29,16 +30,19 @@ local CONDITIONS = {
   { "alone", "you're alone", "nogroup" }, { "pet", "your pet is there", "pet" }, { "nopet", "you have no pet", "nopet" }, { "shield", "you wear a shield", "equipped:Shields" },
 }
 -- two that are never true at the same time
-local NEVER = { fight = "nofight", enemy = "friend", alive = "dead", there = "nobody", stealth = "nostealth", channel = "nochannel", mounted = "nomount", inside = "outside", pet = "nopet", shift = "nokey", ctrl = "nokey",
+local NEVER = { fight = "nofight", enemy = "friend", alive = "dead", there = "nobody", stealth = "nostealth", channel = "nochannel", mounted = "nomount", inside = "outside", pet = "nopet", shift = "nokey", ctrl = "nokey", anykey = "nokey",
   alt = "nokey", raid = "alone", group = "alone" }
 
--- who a skill goes to: { key, how it goes on after "on", the game's word for him, orelse = your target when there's nobody, short = the same with less room, ahead = a line above it takes the next enemy in front of you
--- as your target when you have none (a player's wish, January 1, 2027) }
+-- who a skill goes to: { key, how it goes on after "on", the game's word for him, says = how it stands in its line, orelse = your target when there's nobody, short = the same with less room, ahead = a line
+-- above it takes the next enemy in front of you as your target when you have none (a player's wish, January 1, 2027) }
 Maker.WHO = {
-  { "target", "your target" }, { "mouse", "whoever your mouse is over", "mouseover", short = "under your mouse" },
-  { "mouseelse", "whoever your mouse is over, or else your target", "mouseover", orelse = true, short = "under your mouse, or target" }, { "focus", "your focus", "focus" },
-  { "focuselse", "your focus, or else your target", "focus", orelse = true, short = "your focus, or target" }, { "me", "yourself", "player" }, { "theirs", "your target's target", "targettarget" },
-  { "pet", "your pet", "pet" }, { "ahead", "the next enemy in front of you, if you have none", ahead = true, short = "next enemy in front of you" },
+  { "target", "your target", says = "on your target" }, { "mouse", "whoever your mouse is over", "mouseover", short = "under your mouse", says = "under your mouse" },
+  { "mouseelse", "whoever your mouse is over, or else your target", "mouseover", orelse = true, short = "under your mouse, or target",
+    says = "under your mouse, or target" }, { "focus", "your focus", "focus", says = "on your focus" },
+  { "focuselse", "your focus, or else your target", "focus", orelse = true, short = "your focus, or target", says = "on your focus, or target" },
+  { "me", "yourself", "player", says = "on yourself" }, { "theirs", "your target's target", "targettarget", says = "on your target's target" },
+  { "pet", "your pet", "pet", says = "on your pet" },
+  { "ahead", "the next enemy in front of you, if you have none", ahead = true, short = "next enemy in front of you", says = "next enemy in front of you" },
 }
 
 local AHEAD = "/targetenemy [noexists][dead][help]"     -- a dead one and a friend are none
@@ -114,6 +118,22 @@ function Maker.Deed(key)
   return { kind = "deed", key = key, ifs = ifs }
 end
 
+-- What the lines have no words for stays what it is, a text: { text, name, icon, steps = {} }. Nothing of it gets lost, and it can be changed just the same.
+function Maker.Text(body, name, icon)
+  return { text = body, name = name, icon = icon, steps = {}, reset = {} }
+end
+
+-- is there nothing in it yet?
+function Maker.Empty(recipe)
+  for _, step in ipairs(recipe.steps) do
+    if not Maker.Blank(step) then
+      return false
+    end
+  end
+
+  return strtrim(recipe.text or "") == ""
+end
+
 -- what stands in the window for it: its name and its picture
 function Maker.Name(step)
   if not step.kind then
@@ -161,11 +181,17 @@ end
 local function Word(step)
   if step.kind == "slot" then
     return tostring(step.slot)
-  elseif step.kind == "spell" and find(step.name, "%)$") then
-    return step.name .. "()"            -- or the game takes the words in brackets for the rank
   end
 
-  return step.name
+  local stays = step.stays and "!" or ""
+
+  if step.kind == "spell" and step.rank then
+    return stays .. step.name .. "(" .. step.rank .. ")"
+  elseif step.kind == "spell" and find(step.name, "%)$") then
+    return stays .. step.name .. "()"   -- or the game takes the words in brackets for the rank
+  end
+
+  return stays .. step.name
 end
 
 -- The conditions of one skill, split at "or": { { condition, ... }, ... }
@@ -328,6 +354,13 @@ function Maker.Turns(recipe)
   return false
 end
 
+-- How often in a row it has its turn. Ten traps one after the other are one line with a number, not ten lines.
+function Maker.Times(recipe, index)
+  local step = recipe.steps[index]
+
+  return step and (Maker.How(recipe, index) == "next" or Maker.How(recipe, index + 1) == "next") and step.times or 1
+end
+
 local function Reset(recipe)
   local reset, list = recipe.reset or {}, {}
 
@@ -354,8 +387,10 @@ local function Line(recipe, line)
   for index, clause in ipairs(line) do
     local words = {}
 
-    for place, step in ipairs(clause) do
-      words[place] = Word(step)
+    for _, step in ipairs(clause) do
+      for _ = 1, #clause > 1 and step.times or 1 do
+        words[#words + 1] = Word(step)
+      end
     end
 
     parts[index] = Brackets(clause[1]) .. (#clause > 1 and Reset(recipe) or "") .. concat(words, ", ")
@@ -364,8 +399,23 @@ local function Line(recipe, line)
   return (turns and "/castsequence " or first.kind == "spell" and "/cast " or "/use ") .. concat(parts, "; ")
 end
 
+-- The line for its picture. One that somebody has written by hand stays, unless the skill that it names is gone.
+local function Shown(recipe)
+  for _, step in ipairs(recipe.showfor and recipe.steps or {}) do
+    if lower(step.name or "") == recipe.showfor then
+      return recipe.show
+    end
+  end
+
+  return not recipe.showfor and recipe.show or "#showtooltip"
+end
+
 -- the text of the macro. show: the game shows the picture and the tooltip of whatever comes next.
 function Maker.Write(recipe)
+  if recipe.text then
+    return recipe.text
+  end
+
   local lines, shows, ahead = {}, false, false
 
   for _, line in ipairs(Maker.Lines(recipe)) do
@@ -380,23 +430,65 @@ function Maker.Write(recipe)
     shows = shows or line[1][1].kind ~= "deed"
   end
 
-  if shows then
-    table.insert(lines, 1, "#showtooltip")
+  if shows or recipe.show and lines[1] then
+    table.insert(lines, 1, Shown(recipe))
   end
 
   return concat(lines, "\n")
+end
+
+-- How many letters it has without its "if", when every skill in it has the same one. Otherwise nil.
+local function Plain(recipe)
+  local same, count = nil, 0
+  local copy = {}
+
+  for key, value in pairs(recipe) do
+    copy[key] = value
+  end
+
+  copy.steps = {}
+
+  for index, step in ipairs(recipe.steps) do
+    local words, other = {}, {}
+
+    for place, one in ipairs(Maker.Leads(recipe, index) and step.ifs or {}) do
+      words[place] = one[1] .. (place > 1 and one[2] or "") .. (one.no and "!" or "")
+    end
+
+    if Maker.Leads(recipe, index) then
+      words = concat(words, " ")
+      count = count + 1
+
+      if words == "" or same and same ~= words then
+        return nil
+      end
+
+      same = words
+    end
+
+    for key, value in pairs(step) do
+      other[key] = key ~= "ifs" and value or nil
+    end
+
+    copy.steps[index] = other
+  end
+
+  return count > 1 and #Maker.Write(copy) or nil
 end
 
 -- What's wrong with it, the worst first: { words, hard = it can't be used like that }
 function Maker.Flaws(recipe)
   local list, body = {}, Maker.Write(recipe)
 
-  if body == "" then
+  if strtrim(body) == "" then
     return { { BN.Tongue("Put a skill in first."), hard = true, empty = true } }
   end
 
   if #body > Maker.LONG then
-    list[#list + 1] = { BN.Speak("%d letters, and only %d fit into a macro. Take a skill or a condition out.", #body, Maker.LONG), hard = true }
+    local plain = Plain(recipe)
+
+    -- the same "if" in each line takes the most room, and nobody sees that by himself
+    list[#list + 1] = { BN.Speak("%d letters too many. Take a skill or a condition out.", #body - Maker.LONG) .. (plain and " " .. BN.Speak("All of them have the same if. Without it: %d letters.", plain) or ""), hard = true }
   end
 
   for _, line in ipairs(Maker.Lines(recipe)) do
@@ -509,6 +601,10 @@ end
 
 -- What it does, in whole sentences
 function Maker.Say(recipe)
+  if recipe.text then
+    return (gsub(recipe.text, "|", "||"))
+  end
+
   local lines, said, index = Maker.Lines(recipe), {}, 1
 
   while lines[index] do
@@ -542,6 +638,10 @@ function Maker.Say(recipe)
 
         for number, step in ipairs(clause) do
           names[number] = number == 1 and Called(step) or Maker.Name(step)
+
+          if #clause > 1 and (step.times or 1) > 1 then
+            names[number] = BN.Speak("%s (%d times)", names[number], step.times)
+          end
         end
 
         local all = concat(names, ", ")
@@ -729,25 +829,56 @@ local function Step(word)
     return nil
   end
 
+  local stays = sub(word, 1, 1) == "!" or nil       -- a second press doesn't switch it off again
+
+  word = stays and strtrim(sub(word, 2)) or word
+
+  if word == "" then
+    return nil
+  end
+
+  -- "Frostbolt(Rank 4)" is a rank, "Mangle (Cat)" is a name. One of somebody else's class has to be told by its number.
+  local base, rank = match(word, "^(.-)%s*%(([^%(%)]+)%)$")
   local name, _, icon = GetSpellInfo(word)
+  local plain = base and GetSpellInfo(base)
+
+  if base and (name and name == plain or not name and (plain or find(rank, "%d"))) then
+    name, icon = plain or base, icon or select(3, GetSpellInfo(base))
+  else
+    rank = nil
+  end
 
   if name then
-    return Maker.Spell(name, icon)
+    local step = Maker.Spell(name, icon)
+
+    step.stays, step.rank = stays, rank
+
+    return step
   end
 
   local thing, link = GetItemInfo(word)
 
-  if thing then
+  if thing and not stays then
     return Maker.Item(tonumber(match(link or "", "item:(%d+)")), thing, select(10, GetItemInfo(word)))
   end
 
   -- a skill of somebody else's class
-  return Maker.Spell((gsub(word, "^!", "")))
+  local step = Maker.Spell(word)
+
+  step.stays = stays
+
+  return step
+end
+
+-- once more the same one
+local function Same(step, other)
+  return step.kind == other.kind and step.name == other.name and step.id == other.id and step.slot == other.slot and step.rank == other.rank and step.stays == other.stays
 end
 
 function Maker.Read(body, name)
   local recipe = { name = name, steps = {}, reset = {} }
   local ahead                           -- the line that takes the next enemy, until it's clear whose it is
+  local again                           -- when the turns begin anew. There's one answer for the whole macro.
 
   for line in string.gmatch((body or "") .. "\n", "([^\n]*)\n") do
     line = strtrim(line)
@@ -761,8 +892,14 @@ function Maker.Read(body, name)
       deed = one[3] == command and one or deed
     end
 
-    if line == "" or match(lower(line), "^#show") then
+    if line == "" or lower(line) == "#showtooltip" then
       -- its picture, that comes by itself
+    elseif match(lower(line), "^#show") then
+      if recipe.show then
+        return nil, line
+      end
+
+      recipe.show = line
     elseif deed then
       local step = { kind = "deed", key = deed[1] }
       local groups, after = Opened(rest)
@@ -774,6 +911,8 @@ function Maker.Read(body, name)
       recipe.steps[#recipe.steps + 1] = step
       ahead = gsub(lower(line), "%s", "") == gsub(AHEAD, "%s", "") and #recipe.steps or nil
     elseif command == "/cast" or command == "/use" or command == "/castsequence" then
+      local turns = false
+
       for index, clause in ipairs({ strsplit(";", rest) }) do
         local groups, after = Opened(clause)
 
@@ -803,7 +942,17 @@ function Maker.Read(body, name)
           end
 
           words = { strsplit(",", after) }
+          reset = lower(reset or "")
+
+          -- two different ones, or one for a skill that stands alone: the lines can't say that
+          if #words > 1 and again and again ~= reset or #words == 1 and reset ~= "" then
+            return nil, line
+          end
+
+          again, turns = #words > 1 and reset or again, turns or #words > 1
         end
+
+        local last                      -- the one before in these turns. The first one has the "if", so it stays by itself.
 
         for place, word in ipairs(words) do
           local step = Step(word)
@@ -819,9 +968,19 @@ function Maker.Read(body, name)
           end
 
           ahead = nil
-          step.how = place > 1 and "next" or index > 1 and "else" or #recipe.steps > 0 and "also" or nil
-          recipe.steps[#recipe.steps + 1] = step
+
+          if last and Same(last, step) and (last.times or 1) < Maker.TIMES then
+            last.times = (last.times or 1) + 1
+          else
+            step.how = place > 1 and "next" or index > 1 and "else" or #recipe.steps > 0 and "also" or nil
+            recipe.steps[#recipe.steps + 1] = step
+            last = place > 1 and step or nil
+          end
         end
+      end
+
+      if command == "/castsequence" and not turns then
+        return nil, line
       end
     else
       return nil, line
@@ -830,6 +989,12 @@ function Maker.Read(body, name)
 
   if #recipe.steps == 0 or #recipe.steps > Maker.MOST then
     return nil
+  end
+
+  local shown = recipe.show and match(lower(recipe.show), "^#%a+%s+(.+)$")
+
+  for _, step in ipairs(recipe.steps) do
+    recipe.showfor = shown and lower(step.name or "") == shown and shown or recipe.showfor
   end
 
   return recipe
@@ -956,7 +1121,8 @@ function Maker.Put(recipe, own)
     if have.name == made.name and strtrim(have.body) == strtrim(made.body) then
       -- another one could have the new name already
       name = (name == have.name or GetMacroIndexByName(name) == 0) and name or have.name
-      EditMacro(have.index, name, 1, body)
+      -- a text keeps the picture that its macro has
+      EditMacro(have.index, name, not recipe.text and 1 or nil, body)
       recipe.made = { name = name, body = body }
 
       local index = GetMacroIndexByName(name)
@@ -971,7 +1137,7 @@ function Maker.Put(recipe, own)
     end
   end
 
-  local ok, words = BN.Macros.Add({ name = name, icon = BLANK, body = body }, own)
+  local ok, words = BN.Macros.Add({ name = name, icon = recipe.text and recipe.icon or BLANK, body = body }, own)
 
   for _, have in ipairs(ok and BN.Macros.List() or {}) do
     if have.body == body then
@@ -982,22 +1148,22 @@ function Maker.Put(recipe, own)
   return ok, words
 end
 
--- Examples: { name, what it's good for, the recipe }. The empty places say what belongs there.
+-- Examples: { name, what it's good for, the recipe, short = the same in a few words }. The empty places say what belongs there.
 Maker.EXAMPLES = {
-  { "Everything at once", "For your big moments: each press uses all of them that are ready.", function() return { steps = { { hint = "A big skill" }, { hint = "Another one", how = "also" }, { kind = "slot", slot = 13,
+  { "Everything at once", "For your big moments: each press uses all of them that are ready.", short = "Big skills and both trinkets with one press", function() return { steps = { { hint = "A big skill" }, { hint = "Another one", how = "also" }, { kind = "slot", slot = 13,
     how = "also" }, { kind = "slot", slot = 14, how = "also" } } } end },
-  { "One key, two skills", "The first one while Shift is held, otherwise the second one.", function() return { steps = { { hint = "The one with Shift", ifs = { { "shift" } } }, { hint = "The one without",
+  { "One key, two skills", "The first one while Shift is held, otherwise the second one.", short = "Hold Shift for the first, let go for the second", function() return { steps = { { hint = "The one with Shift", ifs = { { "shift" } } }, { hint = "The one without",
     how = "else" } } } end },
-  { "Skills in turns", "Each press uses the next one, and after the fight it begins with the first one again.", function() return { steps = { { hint = "The first one" }, { hint = "Then this one", how = "next" },
+  { "Skills in turns", "Each press uses the next one, and after the fight it begins with the first one again.", short = "Each press uses the next one", function() return { steps = { { hint = "The first one" }, { hint = "Then this one", how = "next" },
     { hint = "And then this one", how = "next" } }, reset = { fight = true, after = 10 } } end },
-  { "Heal whoever my mouse is over", "On somebody's frame or in the world, without taking them as your target first. When there's nobody, it goes to your target.", function() return { steps = { { hint =
+  { "Heal whoever my mouse is over", "On somebody's frame or in the world, without taking them as your target first. When there's nobody, it goes to your target.", short = "Without changing your target", function() return { steps = { { hint =
     "Your heal", on = "mouseelse" } } } end },
-  { "Interrupt my focus", "Your focus is who you've set with /focus. The interrupt goes there, and your target stays. Without a focus it goes to your target.", function() return { steps = { { hint =
+  { "Interrupt my focus", "Your focus is who you've set with /focus. The interrupt goes there, and your target stays. Without a focus it goes to your target.", short = "Your target stays the same", function() return { steps = { { hint =
     "Your interrupt", on = "focuselse" } } } end },
-  { "On myself with Alt", "With Alt held it goes to you, otherwise to your target.", function() return { steps = { { hint = "A heal or a shield", on = "me", ifs = { { "alt" } } }, { hint = "The same one again",
+  { "On myself with Alt", "With Alt held it goes to you, otherwise to your target.", short = "Hold Alt for you, otherwise your target", function() return { steps = { { hint = "A heal or a shield", on = "me", ifs = { { "alt" } } }, { hint = "The same one again",
     how = "else" } } } end },
-  { "In a fight, and in between", "One button, two jobs: a skill for the fight, and something else outside of it, like food or a mount.", function() return { steps = { { hint = "The one for fights", ifs = {
+  { "In a fight, and in between", "One button, two jobs: a skill for the fight, and something else outside of it, like food or a mount.", short = "One button, two jobs", function() return { steps = { { hint = "The one for fights", ifs = {
     { "fight" } } }, { hint = "The one for in between", how = "else" } } } end },
-  { "Always with a target", "Takes the nearest enemy when you have none, starts attacking, and then uses the skill.", function() return { steps = { Maker.Deed("nearest"), Maker.Deed("attack"), { hint = "Your attack",
+  { "Always with a target", "Takes the nearest enemy when you have none, starts attacking, and then uses the skill.", short = "Takes the nearest enemy when you have none", function() return { steps = { Maker.Deed("nearest"), Maker.Deed("attack"), { hint = "Your attack",
     how = "also" } } } end },
 }

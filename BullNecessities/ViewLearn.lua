@@ -33,12 +33,17 @@ local function Costs(list)
   return format(enough > 0 and " It costs %s. You have %s on hand, that's enough for %d of them." or " It costs %s. You only have %s on hand.", BN.Money(sum), have, enough)
 end
 
+-- "Cinderfall 5" stands everywhere else as "Cinderfall V"
+local function Ranked(item)
+  return (string.gsub(item.affix, " (%d)$", function(rank) return " " .. (BN.ROMAN[tonumber(rank)] or rank) end))
+end
+
 -- the page By the Tomes asks the same way
 function BN.AskLearn(list)
   local names, dear = {}, nil
 
   for index, one in ipairs(list) do
-    names[index] = format("%s%s|r teaches you %s", COLORS[one.quality], one.name, one.affix)
+    names[index] = format("%s%s|r teaches you %s", COLORS[one.quality], one.name, Ranked(one))
     dear = dear or one.worth and one.worth > one.cost * 2 and one.worth > 5000000 and one or nil
   end
 
@@ -62,46 +67,54 @@ local function Outfits()
   return list
 end
 
--- frame: where it goes, w: how wide it is, rows: how many lines the list has
-function BN.LearnView(frame, w, _, rows)
+-- frame: where it goes, w and h: how big that is, rows: how many lines the list has
+function BN.LearnView(frame, w, h, rows)
   local view = CreateFrame("Frame", nil, frame)
   local more = w - BN.WIDE              -- a wider one has more room for the names
 
   rows = rows or 10
 
   local foot = -50 - rows * HIGH
+  local low = more > 0 and 34 - h or foot - 19    -- where the buttons are: in the forge at the same height as those of its other tabs
 
   view:SetAllPoints()
 
   for _, one in ipairs({ { "Gear in your bags with an affix", 30, 240 }, { "The affix", 250 + more / 2, 150 }, { "You", 412 + more, 110 }, { "Auction house", 536 + more, 90, "RIGHT" } }) do
-    UI.Line(view, "GameFontNormalSmall", one[2], -35, one[3], one[4]):SetText(one[1])
+    MooSkin.Ink(UI.Line(view, "GameFontHighlightSmall", one[2], -35, one[3], one[4]), "soft"):SetText(one[1])
   end
 
   view.list = UI.List(view, 1, -50, w - 2, rows, HIGH, function(row)
     row.icon = UI.Icon(row, 6, -2, 16)
     row.name = UI.Line(row, "GameFontHighlightSmall", 28, -4, 216 + more / 2)
-    row.affix = UI.Line(row, "GameFontHighlightSmall", 250 + more / 2, -4, 156 + more / 2)
+    row.kind = UI.Art(row, "Dot", 250 + more / 2, -7, 6, 6)
+    row.affix = UI.Line(row, "GameFontHighlightSmall", 261 + more / 2, -4, 145 + more / 2)
     row.you = UI.Line(row, "GameFontHighlightSmall", 412 + more, -4, 120)
     row.worth = UI.Line(row, "GameFontHighlightSmall", 536 + more, -4, 90, "RIGHT")
   end, function(row, item)
     row.icon:SetTexture(item.icon)
     row.name:SetText(COLORS[item.quality] .. item.name .. "|r")
-    row.affix:SetText(item.sort and BN.Kind(item.sort, item.affix) or item.affix)
+    BN.KindDot(row.kind, item.sort)
+    row.affix:SetText(Ranked(item))
     row.you:SetText(item.word)
-    row.worth:SetText(item.worth and BN.Money(item.worth) or UI.GREY .. "?|r")
+    row.worth:SetText(item.worth and BN.Money(item.worth) or UI.GREY .. "-|r")
   end, function(item) chosen = { item.link, item.bag, item.slot } end)
-  view.lower = UI.Tick(view, "Show ranks I to IV, too", w - 212, -9, 200, function(on) BN.opt.lowranks = on end)
+  view.lower = UI.Tick(view, "Show ranks I to IV, too", more > 0 and 12 or w - 212, -9, 200, function(on) BN.opt.lowranks = on end)
   UI.Tip(view.lower, "Show ranks I to IV, too", "Learning destroys the gear, so only rank V is worth it. If you want a lower one anyway, pick it yourself and press \"Learn this one\".")
+  -- the one thing that everybody has to read, right above the buttons
+  view.warn = UI.Line(view, "GameFontHighlightSmall", w - 280, low + 16, 270)
+  view.warn:SetText("Learning destroys the item.")
   view.note = UI.Label(view, "GameFontHighlightSmall", 12, foot - 8, w - 312)
-  view.note:SetTextColor(0.72, 0.67, 0.74)
-  view.one = UI.Button(view, "Learn this one", w - 280, foot - 14, 124, function()
+  MooSkin.Ink(view.note, "soft")
+  view.one = UI.Button(view, "Learn this one", w - 280, low, 124, function()
     if view.chosen then
       BN.AskLearn({ view.chosen })
     end
   end, "plain", 26)
-  view.all = UI.Button(view, "", w - 150, foot - 14, 140, function() BN.AskLearn(view.fresh) end, "main", 26)
-  UI.Tip(view.all, "Learn all new ones", "One piece for every affix of rank V that you don't know yet, for your class. It asks first, with all of their names, so not more than eight at once. "
-    .. "Lower ranks are never in it, and what's in one of the game's equipment sets stays.")
+  view.all = UI.Button(view, "", w - 150, low, 140, function() BN.AskLearn(view.fresh) end, "main", 26)
+  UI.Tip(view.all, "Learn all new ones", function()
+    return not view.fresh[1] and "Nothing in your bags teaches you something new." or "One piece for every affix of rank V that you don't know yet, for your class. It asks first, with all of their names, so not more than eight at once. "
+    .. "Lower ranks are never in it, and what's in one of the game's equipment sets stays."
+  end)
 
   function view:Refresh()
     local list, hidden, lower = {}, 0, BN.opt.lowranks
@@ -126,7 +139,7 @@ function BN.LearnView(frame, w, _, rows)
 
       item.word = item.best and (item.suits and UI.GREEN .. (item.known > 0 and "better than yours" or "new for you") or UI.GREY .. "another class") .. "|r" or UI.GREY .. (item.fresh and (item.low and
         "a lower rank" or "you have another one") or "you know it") .. "|r"
-      item.tipTitle = item.affix
+      item.tipTitle = Ranked(item)
       item.tip = format("%s\n\nLearning it costs %s, and destroys the item.", item.words, BN.Money(item.cost))
 
       if chosen and chosen[1] == item.link and chosen[2] == item.bag and chosen[3] == item.slot then
@@ -141,8 +154,8 @@ function BN.LearnView(frame, w, _, rows)
     self.one:Usable(can and not busy and here and here.fresh)
     self.all:Usable(can and not busy and #fresh > 0)
     self.all:Words(busy and (busy.paying and "Getting gold..." or format("%d of %d...", busy.done, #busy.list)) or #fresh > 0 and (count > #fresh and format("Learn the first %d", #fresh) or
-      format("Learn all new (%d)", #fresh)) or "Nothing new")
-    self.note:SetText(can and "Learning destroys the item. After that you can put the affix on other gear, at the anvil." or not Belt.Ready() and "Asking the server what you own..." or
+      format("Learn all new (%d)", #fresh)) or "Learn all new ones")
+    self.note:SetText(can and "After that you can put the affix on other gear, at the anvil." or not Belt.Ready() and "Asking the server what you own..." or
       UI.EMBER .. "You don't have the Portable Affix-Anvil from Ebonhold's shop.|r It also works next to an Enchanted Anvil, while its window is open.")
   end
 

@@ -290,6 +290,7 @@ end
 
 local function Collect(class)
   local list, trouble = {}, false
+  local told = {}                       -- who has told a newer one than those that came with this addon
 
   local function Add(one)
     Rest(0.2)
@@ -321,6 +322,8 @@ local function Collect(class)
   for _, setup in ipairs(BN.Setups.List(class)) do
     local echoes = {}
 
+    told[setup.by] = true
+
     for _, wish in ipairs(setup.build.echoes) do
       local echo = Echoes.Echo(wish.g, class)
 
@@ -337,6 +340,8 @@ local function Collect(class)
 
     if build then
       local echoes = {}
+
+      told[offer.by] = true
 
       for _, wish in ipairs(build.echoes) do
         local echo = Echoes.Echo(wish.g, class)
@@ -356,7 +361,10 @@ local function Collect(class)
   trouble = reading or trouble
 
   for _, one in ipairs(theirs) do
-    Add({ key = format("api%s:%d", one.by, one.slot), source = "api", name = format("%s's build %d", one.by, one.slot), by = one.by, echoes = one.echoes, day = one.day, locked = one.locked })
+    -- the day is only there for those that came with this addon
+    if not one.day or not told[one.by] then
+      Add({ key = format("api%s:%d", one.by, one.slot), source = "api", name = format("%s's build %d", one.by, one.slot), by = one.by, echoes = one.echoes, day = one.day, at = one.at, locked = one.locked })
+    end
   end
 
   for _, one in ipairs(BN.EbonholdBuilds()) do
@@ -520,7 +528,7 @@ local function Compute(class, count)
     most = max(most, sum > 0 and share / sum or 0)
   end
 
-  local good, poor = {}, 0
+  local good, low, poor = {}, {}, 0
 
   for _, one in ipairs(list) do
     Rest(1)
@@ -529,7 +537,7 @@ local function Compute(class, count)
     if one.moo > POOR then
       good[#good + 1] = one
     else
-      poor = poor + 1
+      low[#low + 1], poor = one, poor + 1
     end
   end
 
@@ -544,7 +552,7 @@ local function Compute(class, count)
 
     return a.key < b.key
   end)
-  made[class] = { at = GetTime(), list = list, common = common, most = most, voices = all, reading = reading, poor = poor, count = count }
+  made[class] = { at = GetTime(), list = list, common = common, most = most, voices = all, reading = reading, poor = poor, low = low, count = count }
 end
 
 local function Piece(class)
@@ -556,7 +564,7 @@ local function Piece(class)
 
   if not ok then
     -- not again at once, or it would never end
-    made[class] = made[class] or { list = {}, common = {}, most = 0, voices = 0, poor = 0, count = #BN.EbonholdBuilds() }
+    made[class] = made[class] or { list = {}, low = {}, common = {}, most = 0, voices = 0, poor = 0, count = #BN.EbonholdBuilds() }
     made[class].at = GetTime()
     geterrorhandler()(problem)
   end
@@ -574,7 +582,7 @@ local function Work(class)
   end
 end
 
-local NONE = { list = {}, common = {}, most = 0, voices = 0, poor = 0, count = 0 }
+local NONE = { list = {}, low = {}, common = {}, most = 0, voices = 0, poor = 0, count = 0 }
 
 -- All builds of a class with a Moo rating above 4, the best first: { key, source, name, by, class, role, all = its Echoes, push, farm, moo = its ratings, cost =
 -- what it takes to get it, build = a function that makes one of ours out of it, ... }. The second value: are there more on their way? whole: it has to be the
@@ -625,8 +633,8 @@ local MONTHS = { Dec = 12, Jan = 13, Feb = 14, Mar = 15, Apr = 16, May = 17, Jun
 
 -- from when it is, 0 when nobody knows
 local function When(one)
-  if one.setup and one.setup.at then
-    return one.setup.at
+  if one.setup and one.setup.at or one.at then
+    return one.setup and one.setup.at or one.at
   end
 
   local month, day = match(one.day or "", "^(%a+) (%d+)")
@@ -700,6 +708,20 @@ local function Words(one)
   end
 
   return one.words
+end
+
+-- Is it this player that somebody looks for? Then his builds show even when they're rated low.
+function Know.By(by, text)
+  text = strtrim(lower(text or ""))
+
+  return #text >= 3 and by ~= nil and find(lower(by), text, 1, true) ~= nil
+end
+
+-- "Jan 02", the day when its player has told it, or nil when nobody knows
+function Know.Day(one)
+  local at = one.setup and one.setup.at or one.at
+
+  return at and at > 0 and date("%b %d", at) or one.day
 end
 
 -- are all of these words in there?
@@ -1259,7 +1281,7 @@ end
 
 -- the reasons for its ratings
 function Know.Why(one)
-  local parts = { format("%d of %d Echoes", min(RUN, one.all), RUN) }
+  local parts = { format("%d of %d Echoes", one.all, RUN) }
   local setup = one.setup
 
   if one.known and one.usual >= 0.8 then

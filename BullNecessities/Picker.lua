@@ -151,7 +151,7 @@ function Picker.Marks()
   return marks
 end
 
--- The space bar takes the golden one, as long as a choice of yours is on the table. Never during a fight: there one jumps with it.
+-- The space bar takes the best one, as long as a choice of yours is on the table. Never during a fight: there one jumps with it.
 
 local key, holds = nil, false
 

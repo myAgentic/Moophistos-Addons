@@ -893,11 +893,11 @@ function Meter.Parts(person, what)
   local list, kinds, by, total = {}, {}, {}, 0
 
   local function Add(skill, kind, parent, icon, pet)
-    local key = pet and "pet " .. pet or parent and kind .. " " .. parent or "skill " .. skill.name
+    local key = pet and "pet " .. pet .. " " .. skill.name or parent and kind .. " " .. parent or "skill " .. skill.name
     local part = by[key]
 
     if not part then
-      part = { name = pet or parent or skill.name, icon = icon or select(3, GetSpellInfo(skill.id or 0)), kind = kind, amount = 0, hits = 0, crits = 0, top = 0, over = 0, id = not pet and not parent and skill.id or nil, parts = {} }
+      part = { name = pet and pet .. ": " .. skill.name or parent or skill.name, icon = icon or select(3, GetSpellInfo(skill.id or 0)), kind = kind, amount = 0, hits = 0, crits = 0, top = 0, over = 0, skill = pet and skill.name or nil, id = not parent and skill.id or nil, parts = {} }
       by[key] = part
       list[#list + 1] = part
     end

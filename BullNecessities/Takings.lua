@@ -177,7 +177,7 @@ function Takings.Time(much, what)
   return best and much / best * HOUR, by
 end
 
--- "1.2M an hour", with the Torment that it was on
+-- "1.2M an hour", with the Torment that it was on, and only the number
 function Takings.Words(way, what)
   local rate, torment = Takings.Best(way, what)
 
@@ -187,7 +187,7 @@ function Takings.Words(way, what)
 
   local much = what == "gold" and BN.Money(floor(rate / 10000 + 0.5) * 10000) or BN.Number(rate >= 100000 and floor(rate / 1000 + 0.5) * 1000 or rate >= 1000 and floor(rate / 10 + 0.5) * 10 or floor(rate + 0.5))
 
-  return BN.Speak("%s an hour", much), torment and torment > 0 and "Torment " .. MooLadder.Roman(torment) or BN.Tongue("Normal")
+  return BN.Speak("%s an hour", much), torment and torment > 0 and "Torment " .. MooLadder.Roman(torment) or BN.Tongue("Normal"), much
 end
 
 function Takings.Clear()

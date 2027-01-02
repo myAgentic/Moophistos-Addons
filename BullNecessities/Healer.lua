@@ -178,11 +178,6 @@ function Healer.Torment()
   return tier and max(0, tier - 1) or nil
 end
 
--- 0 is "Normal", 30 is "Torment XXX"
-function BN.TormentName(torment)
-  return MooLadder.Name((torment or 0) + 1)
-end
-
 -- the dungeon that a contract is about: { map, name, x, y, ... }
 function Healer.Dungeon(one)
   local dungeon = one.kind == 2 and BN.Dungeon(one.mapId, one.name) or nil
@@ -258,6 +253,13 @@ function Healer.Warning(one)
   end
 end
 
+-- the same in two words, for a list
+function Healer.Careful(one)
+  local extra = Healer.Extra(one)
+
+  return extra == "northrend" and "may be heroic" or extra == "outland" and "hits hard" or extra == "raid" and "needs a group" or Healer.Warning(one) and "careful" or nil
+end
+
 -- has this one been finished in this run?
 function Healer.IsDone(key)
   for _, one in ipairs(Healer.List()) do
@@ -282,7 +284,7 @@ end
 
 -- At level 80 a contract only counts on its own Torment or a higher one. Says so when yours is too low.
 function Healer.TooLow(one)
-  return UnitLevel("player") >= 80 and (one.torment or 0) > (Healer.Torment() or 0) and "It only counts on " .. BN.TormentName(one.torment) or nil
+  return UnitLevel("player") >= 80 and (one.torment or 0) > (Healer.Torment() or 0) and "It only counts on " .. BN.TormentWord(one.torment) or nil
 end
 
 -- Can it be taken, and how good is it? Returns a number, higher is better, or nil and why not.
@@ -294,7 +296,7 @@ function Healer.Rate(one)
   elseif Healer.Outgrown(one) then
     return nil, format("only up to level %d", one.levelMax)
   elseif Healer.TooLow(one) then
-    return nil, "needs " .. BN.TormentName(one.torment)
+    return nil, "needs " .. BN.TormentWord(one.torment)
   elseif one.kind ~= 1 and one.kind ~= 2 then
     return nil, "another kind"
   elseif one.kind == 2 and level < FINDER then

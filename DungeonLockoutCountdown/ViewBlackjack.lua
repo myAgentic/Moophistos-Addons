@@ -167,7 +167,7 @@ local function Other(felt, index)
 end
 
 local function Build(frame)
-  local felt = CreateFrame("Frame", nil, frame)
+  local felt = MooSkin.Night(CreateFrame("Frame", nil, frame))
 
   felt:SetPoint("TOPLEFT")
   felt:SetWidth(WIDE)
@@ -176,7 +176,7 @@ local function Build(frame)
   UI.Table(felt, -4, 0, WIDE + 8, FELT, true)
   UI.Moo(felt, 17, 52, -14, 88)
   part.talk = UI.Label(felt, "GameFontHighlightSmall", 52, -110, 142)
-  part.talk:SetTextColor(0.93, 0.88, 0.72)
+  part.talk:SetTextColor(unpack(UI.FELT.cream))
   part.dealer = Row(felt, 216, -8)
   part.his = UI.Line(felt, "GameFontNormal", 216, -101, 260)
 
@@ -196,9 +196,9 @@ local function Build(frame)
     part.others[index] = Other(felt, index)
   end
 
-  part.rules = UI.Label(felt, "GameFontHighlightSmall", 482, -18, 200, "RIGHT")
-  part.rules:SetTextColor(0.55, 0.72, 0.6)
-  part.rules:SetText("Blackjack pays 3 to 2\nHe stands on every 17\nDouble on any two cards\nSplit a pair once")
+  part.rules = UI.Label(felt, "GameFontHighlightSmall", 464, -18, 200, "RIGHT")
+  part.rules:SetTextColor(unpack(UI.FELT.pale))
+  part.rules:SetText("Blackjack pays 3 to 2\nMoophisto stands on 17\nDouble on any two cards\nSplit a pair once")
 
   local y = -FELT - 12
 
@@ -228,7 +228,7 @@ local function Build(frame)
       Tables.Again()
     end
   end, "main", 32)
-  part.clear = UI.Button(frame, "Clear", 508, y - 4, 108, function()
+  part.clear = UI.Button(frame, "Clear", 526, y - 4, 96, function()
     if With() then
       Tables.Clear()
 
@@ -413,7 +413,7 @@ local function Shared(with)
 
   local bet = Tables.Sum(with.bets)
 
-  part.sum:SetText(turn and "" or with.phase ~= "bets" and (with.me and "" or "You're in the next round.") or bet > 0 and BN.Speak("Your bet: %s", BN.Number(bet)) or "Click a cowpie")
+  part.sum:SetText(turn and "" or with.phase ~= "bets" and (with.me and "" or "You're in the next round.") or bet > 0 and BN.Speak("Your bet: %s", BN.Number(bet)) or "Click a cowpie to bet")
   part.deal:Words(with.phase == "bets" and (bet > 0 and (with.ready and not with.closed and "Waiting..." or "Ready") or Tables.CanAgain() and "Same again") or "Ready")
   part.deal:Usable(Tables.Bets() and (bet > 0 and not with.ready or Tables.CanAgain()) or false)
   part.clear:Usable(Tables.Bets() and bet > 0)
@@ -451,8 +451,8 @@ local function Refresh()
 
   part.talk:SetText(LINES[key] and Say(key) or "")
   Buttons(playing, function(button) return not button.can or button.can() end)
-  part.sum:SetText(playing and "" or bet > 0 and BN.Speak("Your bet: %s", BN.Number(bet)) or "Click a cowpie")
-  part.deal:Words(phase == "over" and "Deal again" or "Deal")
+  part.sum:SetText(playing and "" or bet > 0 and BN.Speak("Your bet: %s", BN.Number(bet)) or "Click a cowpie to bet")
+  part.deal:Words(phase == "over" and "Same again" or "Deal")
   part.deal:Usable(done and bet > 0 and bet <= Casino.Chips())
   part.clear:Usable(done and (bet > 0 or phase == "over"))
 end

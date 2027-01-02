@@ -7,11 +7,11 @@ local UI, Echoes, Grades, Lasso, Swap = BN.UI, BN.Echoes, BN.Grades, BN.Lasso, B
 local find, format, lower = string.find, string.format, string.lower
 local floor, max, min = math.floor, math.max, math.min
 
-local WIDE = 392
-local INNER = WIDE - 28
+local WIDE = 432
+local INNER = WIDE - 32
 local TOP = 86                          -- where the rope begins
 local ROW, HITS, HIT = 43, 7, 23        -- how high one on the rope is, and how many hits of the search there are, and how high those are
-local EMPTY, LOW = 84, 178              -- how high it is with nothing on the rope, and everything below it
+local EMPTY, LOW = 88, 206              -- how high it is with nothing on the rope, and everything below it
 local LIMITS = { 1, 5, 10, 25, 50, 100, 250, 500, 1000 }
 local READ = 90                         -- seconds that the last line says how it ended
 
@@ -73,28 +73,26 @@ local function Ask()
 end
 
 local function Tied(index)
-  local row = CreateFrame("Frame", nil, window)
+  local row = UI.Box(window, 16, -TOP - (index - 1) * ROW, INNER, ROW - 4)
 
-  row:SetPoint("TOPLEFT", 14, -TOP - (index - 1) * ROW)
-  row:SetWidth(INNER)
-  row:SetHeight(ROW - 4)
   row:EnableMouse(true)
-  UI.Fill(row, 0.1, 0.078, 0.13, 0.95)
-  row.edge = UI.Edge(row, 0.4)
-  row.icon = UI.Icon(row, 5, -5, ROW - 14)
-  row.name = UI.Line(row, "GameFontHighlight", 42, -6, 140)
-  row.state = UI.Line(row, "GameFontHighlightSmall", 42, -22, 200)
-  row.less = UI.Button(row, "-", 186, -10, 18, function() Lasso.Many(row.one.g, -1) end, "quiet", 18)
-  row.count = UI.Line(row, "GameFontHighlight", 204, -13, 24, "CENTER")
-  row.more = UI.Button(row, "+", 228, -10, 18, function() Lasso.Many(row.one.g, 1) end, "quiet", 18)
+  row.icon = UI.Icon(row, 6, -5, ROW - 14)
+  row.name = UI.Line(row, "GameFontHighlight", 42, -6, 134)
+  row.state = UI.Line(row, "GameFontHighlightSmall", 42, -22, 134)
+  row.tick = UI.Art(row, "Tick", 42, -23, 10, 10, "OVERLAY")
+  -- what the number is: so many of it are caught
+  row.catch = MooSkin.Ink(UI.Line(row, "GameFontHighlightSmall", 178, -14, 40, "RIGHT"), "soft")
+  row.catch:SetText("Catch")
+  row.less = UI.Button(row, "-", 222, -9, 20, function() Lasso.Many(row.one.g, -1) end, "quiet", 20)
+  row.count = UI.Line(row, "GameFontHighlight", 242, -13, 22, "CENTER")
+  row.more = UI.Button(row, "+", 264, -9, 20, function() Lasso.Many(row.one.g, 1) end, "quiet", 20)
   UI.Tip(row.less, "How many of it", "So many stacks of it you want to have in a life.")
   UI.Tip(row.more, "How many of it", "So many stacks of it you want to have in a life.")
-  row.least = UI.Drop(row, 252, -9, 86, function() return row.one and Echoes.Echo(row.one.g) and Grade(Echoes.Echo(row.one.g)) or {} end, function() return row.one and row.one.q or 0 end, function(quality)
+  row.least = UI.Drop(row, 290, -9, 80, function() return row.one and Echoes.Echo(row.one.g) and Grade(Echoes.Echo(row.one.g)) or {} end, function() return row.one and row.one.q or 0 end, function(quality)
     Lasso.Least(row.one.g, quality)
   end, 20)
   UI.Tip(row.least, "Which quality counts", "Only this quality or a better one is a catch. Poorer ones are left alone. What has been caught stays on you as long as it's on the rope: no swap for your build forgets it.")
-  row.off = UI.Button(row, "", INNER - 22, -10, 18, function() Lasso.Off(row.one.g) end, "quiet", 18)
-  UI.Art(row.off, "Cross", 4, -4, 10, 10, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  row.off = UI.Button(row, "x", INNER - 25, -10, 20, function() Lasso.Off(row.one.g) end, "tab", 20)
   UI.Tip(row.off, "Take it off the rope")
   row:SetScript("OnEnter", function(self)
     local echo = self.one and Echoes.Echo(self.one.g)
@@ -116,16 +114,13 @@ local function Build()
   UI.Flat(window, 59, 15, -12, 24, "OVERLAY"):SetVertexColor(0.93, 0.68, 0.24)
   UI.Line(window, "GameFontNormalLarge", 46, -14, 240):SetText("Echo Lasso")
 
-  local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
-
-  UI.Corner(close, -12, -12)
-  UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  UI.Corner(UI.Button(window, "x", 0, 0, 22, function() window:Hide() end, "quiet", 22), -14, -12)
 
   local line = UI.Line(window, "GameFontHighlightSmall", 16, -39, INNER)
 
   line:SetText("Pick the Echo that you're after. It's caught as soon as it comes up.")
-  line:SetTextColor(0.76, 0.71, 0.79)
-  part.search = UI.Input(window, 14, -59, INNER, 40, "Which one? Type a few letters of its name", function(text)
+  MooSkin.Ink(line, "soft")
+  part.search = UI.Input(window, 16, -59, INNER, 40, "Which one? Type a few letters of its name", function(text)
     words = lower(strtrim(text))
   end, function()
     local first = part.hits.items[1]
@@ -142,20 +137,15 @@ local function Build()
   end
 
   -- nothing on it yet
-  part.empty = UI.Box(window, 14, -TOP, INNER, EMPTY - 4, 0.85, 0.35)
+  part.empty = UI.Box(window, 16, -TOP, INNER, EMPTY - 4)
   part.none = UI.Label(part.empty, "GameFontHighlightSmall", 24, -14, INNER - 48, "CENTER")
   part.none:SetText("Nothing is on the rope yet. Type a name up there, or look through all of them and click \"Lasso it\".")
-  part.all = UI.Button(part.empty, "Show me all Echoes", (INNER - 170) / 2, -46, 170, function() BN.OpenPage("echoes", "all") end, "plain", 24)
+  part.all = UI.Button(part.empty, "Show me all Echoes", (INNER - 170) / 2, -48, 170, function() BN.OpenPage("echoes", "all") end, "plain", 24)
 
   -- what the search finds lies on top of all that
-  part.found = CreateFrame("Frame", nil, window)
-  part.found:SetPoint("TOPLEFT", 14, -TOP + 3)
-  part.found:SetWidth(INNER)
-  part.found:SetHeight(HITS * HIT + 4)
+  part.found = UI.Box(window, 16, -TOP + 3, INNER, HITS * HIT + 4, nil, 0.9)
   part.found:SetFrameLevel(window:GetFrameLevel() + 12)
   part.found:EnableMouse(true)
-  UI.Fill(part.found, 0.05, 0.038, 0.07, 1)
-  UI.Edge(part.found, 0.8)
   part.hits = UI.List(part.found, 1, -2, INNER - 2, HITS, HIT, function(row)
     row.icon = UI.Icon(row, 5, -2, 19)
     row.name = UI.Line(row, "GameFontHighlight", 31, -5, 190)
@@ -181,17 +171,17 @@ local function Build()
   part.low = CreateFrame("Frame", nil, window)
   part.low:SetWidth(WIDE)
   part.low:SetHeight(LOW)
-  part.take = UI.Tick(part.low, "Take it by itself when it comes up", 14, -2, INNER, function(on)
+  part.take = UI.Tick(part.low, "Take it automatically when it comes up", 16, -2, INNER, function(on)
     BN.opt.lassotake = on
     BN.Changed()
   end)
-  UI.Tip(part.take, "Take it by itself when it comes up", "With every new level: as soon as one of these is among the three it's yours, before anything else, also when you don't follow a build or pick the others yourself. With a build your rerolls go for it, too.")
+  UI.Tip(part.take, "Take it automatically when it comes up", "With every new level: as soon as one of these is among the three it's yours, before anything else, also when you don't follow a build or pick the others yourself. With a build your rerolls go for it, too.")
 
-  local box = UI.Box(part.low, 14, -28, INNER, LOW - 42, 0.85, 0.5)
+  local box = UI.Box(part.low, 16, -28, INNER, LOW - 44)
 
   UI.Line(box, "GameFontNormal", 12, -9, 200):SetText("Hunt it with orbs")
-  part.orbs = UI.Line(box, "GameFontHighlightSmall", 170, -10, INNER - 182, "RIGHT")
-  UI.Line(box, "GameFontHighlightSmall", 12, -33, 90):SetText("At most")
+  part.orbs = UI.Line(box, "GameFontHighlightSmall", 12, -55, INNER - 24, "RIGHT")
+  UI.Line(box, "GameFontHighlightSmall", 12, -33, 86):SetText("At most")
   part.most = UI.Drop(box, 102, -29, 92, function()
     local list = {}
 
@@ -207,9 +197,10 @@ local function Build()
 
     return list
   end, function() return BN.opt.lassoorbs end, function(count) BN.opt.lassoorbs = count end, 20)
-  part.stay = BN.Guard.Stay(box, 204, -33, 96)
-  UI.Line(box, "GameFontHighlightSmall", 12, -57, 90):SetText("Goes for it")
-  part.goes = UI.Drop(box, 102, -53, INNER - 114, function()
+  part.stay, part.least = BN.Guard.Stay(box, INNER - 190, -33, 130)
+  part.least:SetText("Keep at least")
+  UI.Line(box, "GameFontHighlightSmall", 12, -77, 86):SetText("Echo you give up")
+  part.goes = UI.Drop(box, 102, -73, INNER - 114, function()
     local list = {}
 
     for _, one in ipairs(Lasso.Spare()) do
@@ -218,10 +209,10 @@ local function Build()
 
     return list
   end, function() return (Lasso.Goes(1)[1] or {}).id end, Lasso.Give, 20)
-  UI.Tip(part.goes, "What goes for it", "An orb only brings new Echoes when one stack of another goes away. It's the one that you miss least, and here you pick another one. With several catches the others come after it.")
-  part.chance = UI.Label(box, "GameFontHighlightSmall", 12, -78, INNER - 24)
+  UI.Tip(part.goes, "What you give up", "An orb only brings new Echoes when one stack of another goes away. It's the one that you miss least, and here you pick another one. With several catches the others come after it.")
+  part.chance = UI.Label(box, "GameFontHighlightSmall", 12, -99, INNER - 24)
   part.chance:SetHeight(24)
-  part.throw = UI.Button(box, "", 12, -105, INNER - 24, function()
+  part.throw = UI.Button(box, "", 12, -126, INNER - 24, function()
     if Lasso.On() then
       Swap.Stop()
     else
@@ -263,10 +254,14 @@ local function Paint(row, one, mine)
   row.icon:SetVertexColor(why and 0.5 or 1, why and 0.5 or 1, why and 0.5 or 1)
   -- in the color of what counts as a catch: a blue name that a white one is enough for would promise too much
   BN.Verbatim(row.name, echo and Echoes.Color(echo.name, max(one.q, echo.least)) or "?")
-  row.name:SetWidth(most > 1 and 140 or 204)
+  -- what's still to come stands out
+  row.icon:SetAlpha(have >= one.n and 0.55 or 1)
+  row.name:SetAlpha(have >= one.n and 0.7 or 1)
+  row.name:SetWidth(most > 1 and 134 or 240)
+  row.state:SetWidth(most > 1 and 134 or 240)
   row.state:SetText(have >= one.n and UI.GREEN .. (one.n > 1 and BN.Speak("caught, all %d of them", one.n) or BN.Tongue("caught")) .. "|r" or why and UI.EMBER .. BN.Tongue(why) .. "|r" or BN.Speak("%d of %d caught", have, one.n))
 
-  for _, piece in ipairs({ row.less, row.count, row.more }) do
+  for _, piece in ipairs({ row.catch, row.less, row.count, row.more }) do
     UI.Show(piece, most > 1)
   end
 
@@ -281,9 +276,9 @@ local function Paint(row, one, mine)
     row.least:Words(Echoes.Color(BN.Tongue(BN.QUALITY[max(one.q, echo.least)]) .. " +", max(one.q, echo.least)))
   end
 
-  for _, line in ipairs(row.edge) do
-    line:SetTexture(have >= one.n and 0.4 or 0.75, have >= one.n and 0.8 or 0.55, have >= one.n and 0.45 or 0.3, 0.55)
-  end
+  -- what's caught has a tick in front of its words
+  UI.Show(row.tick, have >= one.n)
+  row.state:SetPoint("TOPLEFT", have >= one.n and 56 or 42, -22)
 end
 
 local function Refresh()
@@ -315,7 +310,12 @@ local function Refresh()
   part.low:SetPoint("TOPLEFT", 0, -TOP - high)
   window:SetHeight(TOP + high + LOW)
   part.take:Set(BN.opt.lassotake)
-  part.orbs:SetText(BN.Guard.Words())
+  -- what the number above it comes to. Each part is translated by itself, a mixed line isn't found in every language.
+  local stays, orbs = BN.opt.orbkeep or 0, Echoes.Orbs()
+  local count = BN.Tongue(BN.Plural(orbs, "orb"))
+
+  BN.Verbatim(part.orbs, UI.GREY .. (stays < 1 and orbs ~= 1 and BN.Speak("%s orbs, all of them free to use", BN.Number(orbs)) or count .. ", " .. (stays < 1 and BN.Tongue("none held back") or
+    orbs <= stays and BN.Tongue("all of them stay") or BN.Speak("%d stay", stays))) .. "|r")
 
   local run, hunting = Swap.State(), Lasso.On()
   local idle, chance, limit = Lasso.Idle(), Lasso.Chance(), Lasso.Limit()
@@ -329,10 +329,10 @@ local function Refresh()
   end
 
   part.chance:SetText(hunting and BN.Speak("%s, %d of %d orbs spent.", Lasso.Names(2), run.used, run.hunt.most) .. (waits and "\n" .. UI.EMBER .. BN.Tongue(waits) .. "|r" or "") or last and GetTime() - last.at < READ and (last.good and UI.GREEN or UI.EMBER) .. last.text .. "|r" or
-    idle and rope[1] and UI.GREY .. BN.Tongue(idle) .. "|r" or chance and (limit > 1 and BN.Speak("The chance for a catch: %s with one orb, %s with %d.", Percent(chance), Percent(Grades.Luck(chance, limit)), limit) or
+    idle and UI.GREY .. BN.Tongue(idle) .. "|r" or chance and (limit > 1 and BN.Speak("The chance for a catch: %s with one orb, %s with %d.", Percent(chance), Percent(Grades.Luck(chance, limit)), limit) or
     BN.Speak("The chance for a catch: %s.", Percent(chance))) or rope[1] and "It costs one stack of another Echo, and it asks before." or "")
-  part.throw:Words(hunting and "Stop it" or "Throw the lasso")
-  part.throw:Look(hunting and "plain" or "main")
+  part.throw:Words(hunting and "Stop" or "Throw the lasso")
+  part.throw:Look(hunting and "quiet" or "main")
   part.throw:Usable(hunting or not idle and not Swap.On() and not Grades.On())
 end
 

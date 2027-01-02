@@ -105,7 +105,7 @@ local function BuildSpot()
 
   for index = 1, 12 do
     spot.lines[index] = spot:CreateTexture(nil, "ARTWORK")
-    spot.lines[index]:SetTexture(1, 0.82, 0.25, ({ 0.95, 0.4, 0.15 })[math.ceil(index / 4)])
+    MooSkin.Fill(spot.lines[index], "gold", ({ 0.95, 0.4, 0.15 })[math.ceil(index / 4)])
   end
 
   spot.front = CreateFrame("Frame", nil, spot)
@@ -385,7 +385,7 @@ local function Build()
   bubble.count = UI.Label(bubble, "GameFontDisableSmall", 0, 0, 80)
   bubble.count:ClearAllPoints()
   bubble.count:SetPoint("BOTTOMLEFT", 14, 14)
-  bubble.before = UI.Quiet(UI.Push(bubble, "Back", 0, 0, 70, function() Enter(walk.at - 1) end))
+  bubble.before = UI.Back(bubble, 0, 0, 70, function() Enter(walk.at - 1) end)
   bubble.before:ClearAllPoints()
   bubble.before:SetPoint("BOTTOMRIGHT", -92, 9)
   bubble.after = UI.Push(bubble, "Next", 0, 0, 78, function() Enter(walk.at + 1) end)
@@ -438,6 +438,64 @@ local function Steps(tour)
   return steps
 end
 
+-- Somebody new gets a golden dot on "Walkthrough", and nothing opens by itself. It goes when that's pressed, when the walkthrough of the page is started, or when the page has been opened three times.
+
+local VISITS = 3
+local dot, offering                     -- the dot, and the page that it's there for
+
+local function Offered(page)
+  for _, tour in ipairs(TP.TOURS) do
+    if tour.page == page then
+      TP.opt.offered[tour.name] = true
+    end
+  end
+
+  if dot then
+    dot:Hide()
+  end
+
+  offering = nil
+end
+
+function TP.IsNew()
+  return dot and dot:IsShown() and true or false
+end
+
+-- a page has come up
+function TP.ShowDot(page)
+  local tour
+
+  for _, one in ipairs(TP.TOURS) do
+    tour = tour or one.page == page and one or nil
+  end
+
+  if offering == page then
+    return
+  end
+
+  offering = page
+
+  local times = tour and TP.opt.offered[tour.name] or 0
+  local on = TP.opt.guide and tour and not walk and times ~= true and not TP.opt.walked[tour.name] and times < VISITS
+
+  if on then
+    TP.opt.offered[tour.name] = times + 1
+  end
+
+  if on and not dot then
+    dot = CreateFrame("Frame", nil, TradesmanPanelWindow.walk)
+    dot:SetWidth(6)
+    dot:SetHeight(6)
+    dot:SetPoint("CENTER", TradesmanPanelWindow.walk, "TOPRIGHT", -3, -3)
+    dot:SetFrameLevel(TradesmanPanelWindow.walk:GetFrameLevel() + 2)
+    UI.Art(dot, "Dot", 0, 0, 6, 6, "OVERLAY", "gold")
+  end
+
+  if dot then
+    UI.Show(dot, on)
+  end
+end
+
 -- starts one of the walkthroughs
 function TP.Walk(name)
   local tour = Tour(name)
@@ -447,6 +505,8 @@ function TP.Walk(name)
   elseif walk then
     Stop()
   end
+
+  Offered(tour.page)
 
   walk = { tour = tour, steps = Steps(tour), at = 1 }
   TP.CloseGuide()
@@ -508,7 +568,11 @@ local function BuildMenu()
   menu.name = UI.Label(box, "GameFontNormal", 14, -12, 256)
   menu.steps = UI.Label(box, "GameFontHighlightSmall", 14, -32, 262)
   menu.go = UI.Push(menu, "Walk me through it", 242, -high - 90, 170, function() TP.Walk(menu.chosen.name) end)
-  UI.Quiet(UI.Push(menu, "Close", 422, -high - 90, 104, function() menu:Hide() end))
+  menu.about = UI.Quiet(UI.Push(menu, "What's this page?", 418, -high - 90, 108, function()
+    menu:Hide()
+    TP.Guide()
+  end))
+  UI.Tip(menu.about, "What's this page?", "Explains the page that you're on. A click on Moophisto does the same, and /mtp help.")
   UI.Label(menu, "GameFontDisableSmall", 16, -high - 88, 214):SetText("I only show you around. Nothing is bought or sold without your click.")
   menu.face = UI.Face(menu, 300, 0, "HIGH")
   menu:SetScript("OnShow", function(self)
@@ -531,6 +595,7 @@ function TP.Walkthrough(page)
   end
 
   TP.CloseGuide()
+  Offered(TP.Current())
   menu.chosen = TP.TOURS[1]
 
   for _, tour in ipairs(TP.TOURS) do

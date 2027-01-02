@@ -5,9 +5,11 @@
 	<Binding name="BULLNECESSITIES_NO">BullNecessities_Key("no")</Binding>
 	<Binding name="BULLNECESSITIES_YES">BullNecessities_Key("yes")</Binding>
 	<Binding name="BULLNECESSITIES_MAP">BullNecessities_Key("map")</Binding>
+	<Binding name="BULLNECESSITIES_ATLAS">BullNecessities_Key("atlas")</Binding>
 	<Binding name="BULLNECESSITIES_CHAT">BullNecessities_Key("chat")</Binding>
 	<Binding name="BULLNECESSITIES_DALARAN">BullNecessities_Key("dalaran")</Binding>
 	<Binding name="BULLNECESSITIES_LOCAL">BullNecessities_Key("local")</Binding>
+	<Binding name="BULLNECESSITIES_DO">BullNecessities_Key("do")</Binding>
 	<Binding name="CLICK BullNecessitiesTarget:LeftButton"></Binding>
 	<Binding name="CLICK BullNecessitiesDust:LeftButton"></Binding>
 	<Binding name="CLICK BullNecessitiesMill:LeftButton"></Binding>

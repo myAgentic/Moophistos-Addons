@@ -132,6 +132,7 @@ BN.CHAINS = {
     { { 12790 }, "Learning to Leave and Return: the Magical Way", { "Archmage Celindra", 571, 5808, 585 }, { "Archmage Celindra", 571, 5808, 585 } },
   },
   last = {
+    { { 11598 }, "Taking Back Mightstone Quarry", { "Overlord Razgor", 571, 2785, 6081 }, { "Overlord Razgor", 571, 2785, 6081 } },
     { { 11614 }, "Untold Truths", { "Shadowstalker Barthus", 571, 2782, 6081 }, { "Shadowstalker Luther", 571, 2896, 6264 } },
     { { 11615 }, "Nerub'ar Secrets", { "Shadowstalker Luther", 571, 2896, 6264 }, { "Shadowstalker Barthus", 571, 2782, 6081 } },
     { { 11616 }, "Message to Hellscream", { "Shadowstalker Barthus", 571, 2782, 6081 }, { "Garrosh Hellscream", 571, 2838, 6187 } },

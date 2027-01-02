@@ -1,14 +1,16 @@
 -- One person, many characters. Moo Chat has a talk for each player, and with this it's a talk for each person: what you write goes to the character that's online right now, whatever comes from any of
 -- the others lands in the same talk, and all characters of your own have it, too.
 --
--- Nobody hears about anybody's characters without a yes. There are two ways to that. Everybody gets asked once whether his talks may go on like this by themselves. With a yes to that, a talk with somebody
--- else who has said yes, too, needs no question any more: as soon as both have written something, both know the names of each other's characters on this realm. So a stranger who only writes to you doesn't
--- learn them. And for everybody else one of two players asks, the other one says yes, and then it's the same.
+-- It goes by itself between players with this addon (Moophisto's order, January 1, 2027: no question any more). As soon as both have written something, both know the names of each other's characters on
+-- this realm. So a stranger who only writes to you doesn't learn them. Before the first time the chat says once what others get to see, and one tick in the settings, or /bull alts off, ends it. Whoever
+-- had said no to it before that keeps the no. With the tick off one of two players can still ask, and the other one says yes.
 --
 -- Each two of them have a secret word of their own, made by chance. Whoever comes online says a sign in the hidden channel that's made of that word and the name of the character, so only the
 -- other one can read out of it who that is. And a character only belongs to somebody when it has said such a sign itself. Its name in a list isn't enough.
 --
 -- For friends without this addon you can type in the names yourself. Then a whisper that nobody sees finds out who of them is online: the server says so when somebody isn't.
+--
+-- Whoever is on the game's own list of ignored players is ignored with all characters that are his for sure, on all of yours. He doesn't hear of it, and his new characters give themselves away with their sign.
 --
 -- Behind the hidden prefix:  ask;<word>   auto;<word>   got;<sign>   yes;<sign>;<names>   no;<sign>   off;<sign>   here;<sign>;<names>   who;<sign>   bye;<sign>
 -- In the hidden channel:     on;<sign>,<sign>,...;?
@@ -35,6 +37,7 @@ local OPEN = 1800                       -- and for the question itself
 local NEVER = 30 * 86400                -- after a no nobody can ask again for that long
 local PAST = 120 * 86400                -- and so long the word of somebody is kept that it's over with, to tell him
 local LINES = 150                       -- of a talk
+local FIRST = 8                         -- seconds after the login until the chat says once what this does
 local AGAIN = 600                       -- seconds until the same player gets the same offer once more
 
 local People = {}
@@ -51,18 +54,30 @@ local offered = {}                      -- small name -> when he got that from y
 local looks = {}                        -- small name -> until when the server's answers about it stay out of the chat
 local search                            -- { person, til, left = small name -> true, done = { run, ... } }: a look for one that's online
 local signs = {}                        -- word .. name -> its sign
+local blocked = {}                      -- small name -> what's written down about somebody who's ignored, see Ignored()
+local had                               -- small name -> true: whom this character ignores, as far as the game has said it since the login
+local tried = {}                        -- small name -> when it was asked whether it really belongs to the one who has it on his list
+local heard = {}                        -- signs from the channel that still have to be read: { sender, rest, people, at }
+local AFEW = 4                          -- so many people are compared with them at once, that's some work
 
 -- { name = the character that the talk is named after, chars = name -> { class, sure = it has said the sign itself, or you've typed it in }, word = the secret, or nil: only typed in, talk, later }
 local function List()
   return BN.Under(BN.Under(BN.db, "people"), GetRealmName())
 end
 
-local function Sign(word, name)
+-- Those who are ignored, on all characters of yours: { name = the one on the game's list, by = the character of yours that has it there, person }
+local function Ignored()
+  return BN.Under(BN.Under(BN.db, "peopleignored"), GetRealmName())
+end
+
+-- strange: somebody that you may never hear of again, so it isn't kept
+local function Sign(word, name, strange)
   local key = word .. ":" .. lower(name)
+  local sign = signs[key] or sub(Seal.Pack(Seal.Hash(key)), 1, SIGN)
 
-  signs[key] = signs[key] or sub(Seal.Pack(Seal.Hash(key)), 1, SIGN)
+  signs[key] = signs[key] or not strange and sign or nil
 
-  return signs[key]
+  return sign
 end
 
 local function Whisper(name, text)
@@ -221,6 +236,16 @@ function People.Know()
       end
     end
   end
+
+  blocked = {}
+
+  for _, one in ipairs(Ignored()) do
+    for name, about in pairs(one.person.chars) do
+      if about.sure then
+        blocked[lower(name)] = one
+      end
+    end
+  end
 end
 
 local function Refill(person)
@@ -253,6 +278,11 @@ local function Add(person, name, sure)
     person.chars[name].sure = true
     whose[lower(name)] = person
     People.Gather(person)
+
+    -- this character has been on the list of ignored ones before
+    if had and had[lower(name)] then
+      BN.After(0.1, People.Ignores)
+    end
   end
 
   return true
@@ -575,17 +605,17 @@ end
 
 -- By itself
 
--- has something of yours gone to him, and something of his to you?
+-- has something of yours gone to him?
 local function Wrote(name)
-  local talk, mine, theirs = BN.Under(BN.me, "chat")[name], false, false
+  local talk = BN.Under(BN.me, "chat")[name]
 
   for _, line in ipairs(type(talk) == "table" and talk.lines or {}) do
-    local who = match(line, "^%d+|(%d)")
-
-    mine, theirs = mine or who == "1", theirs or who == "0"
+    if match(line, "^%d+|(%d)") == "1" then
+      return true
+    end
   end
 
-  return mine, theirs
+  return false
 end
 
 local function Fresh(name)
@@ -596,25 +626,42 @@ end
 
 local NOTE = "From now on this talk goes on with all characters of %s. The button at the top shows them, and undoes it."
 
+-- Somebody has this name on his list, but it hasn't said so itself yet. Then it gets asked, and its sign is the answer. Only once in a while, because anybody can write any name on a list. Returns true when
+-- that has just gone out.
+local function Claimed(name)
+  name = BN.Chat.Name(name) or name
+
+  if GetTime() - (tried[lower(name)] or -AGAIN) < AGAIN then
+    return false
+  end
+
+  for _, person in ipairs(List()) do
+    if person.word and person.chars[name] and not person.chars[name].sure then
+      tried[lower(name)] = GetTime()
+      Whisper(name, "who;" .. Sign(person.word, BN.name))
+      return true
+    end
+  end
+
+  return false
+end
+
 -- after each whisper, and when something new is known about him
 local function Along(name)
-  if not BN.Does("chat") or People.Of(name) or Alone()[lower(name)] then
+  if not BN.Does("chat") or People.Of(name) or blocked[lower(name)] then
+    return
+  elseif Claimed(name) then
+    BN.After(WAIT, function() People.Met(name) end)
+    return
+  elseif Alone()[lower(name)] or not BN.opt.chatall or not BN.db.toldall then
     return
   end
 
-  local mine, theirs = Wrote(name)
+  local mine = Wrote(name)
   local offer = Fresh(name)
 
   if not mine then
     return
-  elseif not BN.opt.chatall then
-    -- the question whether you want that at all: once, in the first talk where it would make a difference
-    local there = BN.opt.chatasked
-
-    if (not there or type(there) == "string" and People.Of(there)) and theirs and (offer or BN.Meet.Has(name)) then
-      BN.opt.chatasked = name
-      BN.ChatRefill(name)
-    end
   elseif offer then
     local person = New(offer.name, offer.word)
 
@@ -638,35 +685,48 @@ end
 -- his addon has shown up
 People.Met = Along
 
--- Is the question whether talks may go on by themselves in this talk?
-function People.Choice(key)
-  return key ~= nil and not BN.opt.chatall and BN.opt.chatasked == key and not People.Of(key)
+-- On or off, in the settings or with /bull alts. Off: those that came by themselves go their own ways again, one after the other, and hear of it. What was agreed on with a question stays.
+function People.Switch(yes)
+  local list = {}
+
+  BN.opt.chatall = yes
+
+  if yes then
+    for _, one in pairs(offers) do
+      list[#list + 1] = one.name
+    end
+
+    for _, one in ipairs(list) do
+      Along(one)
+      BN.ChatRefill(People.Key(one))
+    end
+
+    return
+  end
+
+  for _, person in ipairs(List()) do
+    list[#list + 1] = person.auto and person.name or nil
+  end
+
+  for index, name in ipairs(list) do
+    BN.After((index - 1) * STEP, function()
+      if not BN.opt.chatall then
+        People.Part(name, nil, true)
+      end
+    end)
+  end
 end
 
--- on or off, in the settings or in a talk. Nobody gets asked after that.
-function People.Switch(on)
-  local name, list = BN.opt.chatasked, {}
+-- /bull alts on, off, or nothing: how it is
+function People.Command(rest)
+  local word = lower(strtrim(rest or ""))
 
-  BN.opt.chatall, BN.opt.chatasked = on, true
-
-  -- those who are waiting for it, and the one that you're just talking to
-  for _, one in pairs(offers) do
-    list[#list + 1] = one.name
+  if word == "on" or word == "off" then
+    People.Switch(word == "on")
   end
 
-  if type(name) == "string" then
-    list[#list + 1] = name
-  end
-
-  for _, one in ipairs(list) do
-    Along(one)
-    BN.ChatRefill(People.Key(one))
-  end
-end
-
-function People.Choose(yes)
-  People.Switch(yes)
-  BN.Say(yes and "Talks go on with all characters from now on, when the other one wants that, too. The settings have a tick for it." or "Talks stay between two characters. The settings have a tick for it.")
+  BN.Say(BN.opt.chatall and "Talks with players who have this addon go on with all characters, theirs and yours. /bull alts off ends that." or
+    "Talks stay between two characters. /bull alts on changes that.")
 end
 
 -- names: a text with names, typed in by hand
@@ -693,8 +753,8 @@ function People.Type(name, names)
   return person
 end
 
--- it's over. The talk stays with this character of yours.
-function People.Part(name, quiet)
+-- it's over. The talk stays with this character of yours. quiet: he knows it already. again: it may come back by itself
+function People.Part(name, quiet, again)
   local person = People.Of(name)
 
   if not person then
@@ -711,7 +771,7 @@ function People.Part(name, quiet)
 
   -- not again by itself
   for one in pairs(person.chars) do
-    Alone()[lower(one)] = time()
+    Alone()[lower(one)] = not again and time() or nil
     offers[lower(one)] = nil
   end
 
@@ -729,14 +789,126 @@ function People.Part(name, quiet)
   Refill(person)
 end
 
+-- Ignoring
+
+-- He's on the game's list with this character, so that holds for all of them
+local function Block(name)
+  local person, list = People.Of(name), List()
+
+  for index = #list, 1, -1 do
+    if list[index] == person then
+      table.remove(list, index)
+    end
+  end
+
+  table.insert(Ignored(), { name = BN.Chat.Name(name) or name, by = BN.name, person = person })
+  on[person] = nil
+
+  if search and search.person == person then
+    Found()
+  end
+
+  for one in pairs(person.chars) do
+    offers[lower(one)], asks[lower(one)], asked[lower(one)] = nil, nil, nil
+  end
+
+  People.Know()
+  Refill(person)
+  BN.Say("You ignore %s now, with all characters of this player that I know.", person.name)
+end
+
+-- and not any more: it goes on as before
+local function Free(one)
+  local list = Ignored()
+
+  for index = #list, 1, -1 do
+    if list[index] == one then
+      table.remove(list, index)
+    end
+  end
+
+  if Room() then
+    table.insert(List(), one.person)
+  end
+
+  People.Know()
+
+  if People.Of(one.name) == one.person then
+    People.Gather(one.person)
+  end
+end
+
+-- is this a character of somebody who's ignored with another one?
+function People.Blocked(name)
+  return name and blocked[lower(name)] ~= nil or false
+end
+
+-- "Stop ignoring" on any of his characters
+function People.Unblock(name)
+  local one = blocked[lower(name)]
+
+  if one then
+    Free(one)
+
+    if one.by == BN.name then
+      DelIgnore(one.name)
+    end
+  end
+end
+
+-- what the game's list says now
+function People.Ignores()
+  local now = {}
+
+  for index = 1, GetNumIgnores and GetNumIgnores() or 0 do
+    local name = GetIgnoreName(index)
+
+    if name and name ~= "" then
+      now[lower(name)] = true
+
+      if People.Of(name) then
+        Block(name)
+      end
+    end
+  end
+
+  -- only what has gone since the last time: after a login the list can be empty for a moment
+  for name in pairs(had or {}) do
+    local one = not now[name] and blocked[name]
+
+    if one and one.by == BN.name and lower(one.name) == name then
+      Free(one)
+    end
+  end
+
+  had = now
+end
+
 -- What the others say
 
 local function ByWord(sender, sign)
   for _, person in ipairs(List()) do
-    if person.word and Sign(person.word, sender) == sign then
+    if person.word and Sign(person.word, sender, true) == sign then
       return person
     end
   end
+end
+
+-- Is that the sign of somebody who's ignored? Then this character of his is, too.
+local function Shut(sender, sign)
+  if blocked[lower(sender)] then
+    return true
+  end
+
+  for _, one in ipairs(Ignored()) do
+    if one.person.word and Sign(one.person.word, sender, true) == sign and not whose[lower(sender)] then
+      one.person.chars[BN.Chat.Name(sender) or sender] = { sure = true }
+      blocked[lower(sender)] = one
+      return true
+    end
+  end
+
+  return false
 end
 
 -- a character that knows the word is one of theirs for sure
@@ -783,6 +955,14 @@ local SAYS = {
       -- one of theirs already, so they've only lost what was agreed on
       known.word, on[known] = word, sender
       Tell(sender, "yes", word)
+      return
+    end
+
+    -- It goes by itself here, so there's no question: now, or as soon as you've written back. Only somebody that you've unlinked yourself has to ask.
+    if BN.opt.chatall and not Alone()[lower(sender)] then
+      offers[lower(sender)] = { word = word, at = GetTime(), name = sender }
+      Whisper(sender, "got;" .. Sign(word, BN.name))
+      Along(sender)
       return
     end
 
@@ -885,7 +1065,7 @@ local SAYS = {
 
     if person then
       Note(sender, "This talk is only with %s again.", person.name)
-      People.Part(person.name, true)
+      People.Part(person.name, true, true)
     end
   end }
 
@@ -893,7 +1073,7 @@ BN.On("CHAT_MSG_ADDON", function(prefix, text, way, sender)
   if prefix == PREFIX and way == "WHISPER" and BN.ready and type(sender) == "string" and sender ~= "" and sender ~= BN.name then
     local word, sign, rest = match(text or "", "^(%a+);([^;]*);?(.*)$")
 
-    if word and SAYS[word] then
+    if word and SAYS[word] and not Shut(sender, sign) then
       SAYS[word](sender, sign, rest)
       BN.Changed()
     end
@@ -932,21 +1112,60 @@ BN.On("CHAT_MSG_CHANNEL_LEAVE", function(_, sender, _, channel, _, _, _, _, name
   end
 end)
 
--- the signs of those who have just come online
+-- The signs of those who have just come online. Everybody with this addon says some, and to know whether one is for you each of your people has to be compared with the name. So they wait in a line.
 local function Signs(rest, sender)
   local list = match(rest, "^([^;]+);")
 
-  for sign in gmatch(list or "", "[^,]+") do
-    local person = ByWord(sender, sign)
+  if not list or blocked[lower(sender)] then
+    return
+  end
 
-    if person and Sure(person, sender) then
-      Tell(sender, "here", person.word)
-    elseif not person then
-      for word in pairs(BN.Under(BN.Under(BN.db, "peoplebye"), GetRealmName())) do
-        if Sign(word, sender) == sign then
-          Whisper(sender, "bye;" .. Sign(word, BN.name))
-        end
+  local one = { sender = sender, list = "," .. list .. ",", people = {}, at = 1 }
+
+  -- the one that it most likely is comes first
+  one.people[1] = People.Of(sender)
+
+  for _, person in ipairs(List()) do
+    if person.word and person ~= one.people[1] then
+      one.people[#one.people + 1] = person
+    end
+  end
+
+  for _, ignored in ipairs(Ignored()) do
+    one.people[#one.people + 1] = ignored.person.word and { ignored = true, word = ignored.person.word } or nil
+  end
+
+  for word in pairs(BN.Under(BN.Under(BN.db, "peoplebye"), GetRealmName())) do
+    one.people[#one.people + 1] = { bye = true, word = word }
+  end
+
+  heard[#heard + 1] = one.people[1] and one or nil
+end
+
+local function Read()
+  local one, count = heard[1], 0
+
+  while one and count < AFEW do
+    local person = one.people[one.at]
+    local sign = person and person.word and Sign(person.word, one.sender, true)
+
+    count, one.at = count + 1, one.at + 1
+
+    if sign and find(one.list, "," .. sign .. ",", 1, true) then
+      if person.bye then
+        Whisper(one.sender, "bye;" .. Sign(person.word, BN.name))
+      elseif person.ignored then
+        Shut(one.sender, sign)
+      elseif ByWord(one.sender, sign) == person and Sure(person, one.sender) then
+        Tell(one.sender, "here", person.word)
       end
+
+      one.at = #one.people + 1
+    end
+
+    if one.at > #one.people then
+      table.remove(heard, 1)
+      one = heard[1]
     end
   end
 end
@@ -987,6 +1206,14 @@ local function Bring()
     end
   end
 
+  for index = #Ignored(), 1, -1 do
+    local one = Ignored()[index]
+
+    if type(one) ~= "table" or type(one.name) ~= "string" or type(one.person) ~= "table" or type(one.person.name) ~= "string" or type(one.person.chars) ~= "table" then
+      table.remove(Ignored(), index)
+    end
+  end
+
   People.Know()
 
   for list, long in pairs({ [BN.Under(BN.db, "peopleno")] = NEVER, [Alone()] = PAST, [BN.Under(BN.Under(BN.db, "peoplebye"), GetRealmName())] = PAST }) do
@@ -1005,16 +1232,41 @@ BN.On("PLAYER_LOGOUT", function()
   end
 end)
 
+BN.On("IGNORELIST_UPDATE", function()
+  if BN.ready then
+    People.Ignores()
+  end
+end)
+
 BN.Start(function()
+  local start = GetTime()
+
   Bring()
   MooHerd:Listen("on", Signs)
+  People.Ignores()
+  BN.Every(0.1, Read)
+
+  -- what the game does with an ignored player, for his other characters. Moo Chat asks these, too.
+  for _, event in ipairs({ "CHAT_MSG_WHISPER", "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_CHANNEL" }) do
+    ChatFrame_AddMessageEventFilter(event, function(_, _, _, name)
+      return type(name) == "string" and blocked[lower(name)] ~= nil
+    end)
+  end
+
   ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, text)
     local name = BN.Channel.NotThere(text)
 
-    return name ~= nil and People.Looking(name)
+    return name ~= nil and People.Looking(name) and not BN.Channel.Owed(name)
   end)
   BN.Every(0.5, function()
     local now = GetTime()
+
+    -- once, and before anybody hears a name
+    if not BN.db.toldall and BN.opt.chatall and BN.Does("chat") and now > start + FIRST and not InCombatLockdown() then
+      BN.db.toldall = true
+      BN.Say("Talks in Moo Chat go on with all characters now. When you and another player with this addon have written to each other, you both see the names of each other's characters on this realm, and who's "
+        .. "online with which one. /bull alts off ends that, and so does the tick in the settings.")
+    end
 
     if MooHerd:Inside() and not said then
       said = true

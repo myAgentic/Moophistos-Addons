@@ -410,9 +410,9 @@ local function Slot(parent, x, y, place, click)
   local slot = UI.Square(parent, x, y, 36)
 
   slot.back = slot:CreateTexture(nil, "BACKGROUND")
-  slot.back:SetTexture(0.03, 0.025, 0.035, 0.9)
+  MooSkin.Fill(slot.back, "sunk")
   slot.back:SetAllPoints()
-  slot.count = MooSize.Text(slot, "NumberFontNormalSmall")
+  slot.count = UI.Over(MooSize.Text(slot, "NumberFontNormalSmall"))
   slot.count:SetPoint("BOTTOMRIGHT", -2, 2)
   slot:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   slot:SetScript("OnClick", function(self, which)
@@ -478,15 +478,15 @@ local function BuildForm(page)
 
   UI.Label(right, "GameFontNormalSmall", 10, -10, 234):SetText("What goes with it")
 
-  local hint = UI.Label(right, "GameFontHighlightSmall", 10, -25, 234)
+  local hint = UI.Label(right, "GameFontHighlightSmall", 10, -24, 234)
 
   hint:SetText("Right-click things in your bags, or drop them here. Ctrl-click: everything with that name.")
   hint:SetTextColor(0.68, 0.64, 0.6)
-  hint:SetHeight(24)
+  hint:SetHeight(30)
   form.slots = {}
 
   for place = 1, PLACES do
-    local slot = Slot(right, 9 + (place - 1) % 6 * 40, -52 - math.floor((place - 1) / 6) * 40, place, function(at, which)
+    local slot = Slot(right, 9 + (place - 1) % 6 * 40, -58 - math.floor((place - 1) / 6) * 40, place, function(at, which)
       ClickSendMailItemButton(at, which == "RightButton")
     end)
 
@@ -494,10 +494,10 @@ local function BuildForm(page)
     form.slots[place] = slot
   end
 
-  UI.Label(right, "GameFontNormalSmall", 10, -145, 60):SetText("Gold")
-  form.gold = UI.MoneyBox(right, 50, -140, function() end)
-  form.send = UI.Tick(right, 8, -168, 210, "Send this gold with it", function() cod = false end, true)
-  form.ask = UI.Tick(right, 8, -188, 210, "Ask for it: cash on delivery", function() cod = true end, true)
+  UI.Label(right, "GameFontNormalSmall", 10, -149, 60):SetText("Gold")
+  form.gold = UI.MoneyBox(right, 50, -144, function() end)
+  form.send = UI.Tick(right, 8, -172, 210, "Send this gold with it", function() cod = false end, true)
+  form.ask = UI.Tick(right, 8, -192, 210, "Ask for it: cash on delivery", function() cod = true end, true)
   UI.Tip(form.ask, "Cash on delivery", "The receiver only gets the things when he pays this much. 10,000g at the most, and only with something in the letter.")
   form.price = UI.Label(right, "GameFontHighlightSmall", 10, -262, 234)
   form.price:SetTextColor(0.68, 0.64, 0.6)
@@ -678,7 +678,7 @@ local function RefreshSheet()
   local full = mail.money > 0 or mail.items > 0
 
   sheet.title:SetText(mail.subject ~= "" and mail.subject or "A letter")
-  sheet.from:SetText(format("From %s%s|r   %s", UI.GOLD or "|cffffd100", mail.sender, mail.days > 0 and UI.GREY .. format("still here for %s", mail.days >= 1 and TP.Plural(math.floor(
+  sheet.from:SetText(format("From %s   %s", mail.sender, mail.days > 0 and UI.GREY .. format("still here for %s", mail.days >= 1 and TP.Plural(math.floor(
     mail.days), "day") or "less than a day") .. "|r" or ""))
 
   sheet.instead:SetText(instead or "")

@@ -7,9 +7,10 @@ local CreateFrame = MooSize.Frame
 local UI, Casino, Doll, Emote, Floor, Guests, Tokens, Wardrobe = BN.UI, BN.Casino, BN.Doll, BN.Emote, BN.Floor, BN.Guests, BN.Tokens, BN.Wardrobe
 local abs, floor, max, min, random = math.abs, math.floor, math.max, math.min, math.random
 
-local WIDE, HIGH = 732, 440             -- the window
+local WIDE, HIGH = 732, 440             -- the window. It's wider while the chat is folded, see Wide
 local BASE = 70                         -- pixels for one unit
-local LEAST, MOST, NORMAL = 0.476, 1.8, 0.85    -- how small and how big it can be
+local LEAST, MOST, NORMAL = 0.38, 1.8, 0.85     -- how small and how big it can be: with the smallest one sees all of it
+local PIECE = 11                        -- so wide is one picture of the ground, the last one is narrower
 local SE = Doll.SE
 local LEVELS = 96                       -- so many frame levels are there for all who overlap
 local ROOT = BN.ART .. "Floor\\"
@@ -88,10 +89,18 @@ local function Tag(one)
   local tag = CreateFrame("Frame", nil, part.over)
 
   tag:SetWidth(150)
-  tag:SetHeight(26)
+  tag:SetHeight(14)
+  -- the boards and the carpets have all kinds of colors, and on this one can read it everywhere
+  tag.back = MooSkin.Fill(UI.Soft(tag), "ground", 0.66)
   tag.name = UI.Line(tag, "GameFontNormalSmall", 0, 0, 150, "CENTER")
   tag.title = UI.Line(tag, "GameFontHighlightSmall", 0, -12, 150, "CENTER")
-  tag.title:SetTextColor(0.98, 0.72, 0.86)
+  MooSkin.Ink(tag.title, "soft")
+
+  for index, words in ipairs({ tag.name, tag.title }) do
+    words:ClearAllPoints()
+    words:SetPoint("TOP", 0, index == 1 and -1 or -13)
+  end
+
   tag:Hide()
 
   -- a sleeping screen above the head of somebody who has closed the window
@@ -236,14 +245,17 @@ local function Named(one)
   BN.Verbatim(one.tag.name, one.name)
 
   if one.kind == "keeper" or one.kind == "cow" then
-    one.tag.name:SetTextColor(0.62, 0.86, 0.62)
+    MooSkin.Ink(one.tag.name, "soft")
   elseif one.kind == "me" or one.kind == "winner" then
-    one.tag.name:SetTextColor(1, 0.83, 0.45)
+    MooSkin.Ink(one.tag.name, "goldink")
   else
-    one.tag.name:SetTextColor(1, 1, 1)
+    MooSkin.Ink(one.tag.name, "ink")
   end
 
   one.tag.title:SetText(title or "")
+  one.tag:SetWidth(min(150, max(one.tag.name:GetStringWidth(), title and one.tag.title:GetStringWidth() or 0) + 12))
+  one.tag:SetHeight(title and 27 or 15)
+  one.tag.back:Bend(title and 20 or 15)
 end
 
 -- What somebody says. own: a line of the house, in your language
@@ -390,7 +402,7 @@ local function Stroll(one, now)
   elseif dice < 0.7 then
     one.walker:Go(Floor.DANCE[1] + (random() - 0.5) * 4, Floor.DANCE[2] + (random() - 0.5) * 2.4)
   elseif dice < 0.9 then
-    one.walker:Go(1 + random() * 20, 3 + random() * 12)
+    one.walker:Go(1 + random() * (Floor.WIDE - 2), 3 + random() * 12)
   else
     Emote.Do(one.doll, ({ "wave", "laugh", "flex", "think", "clap" })[random(5)])
   end
@@ -938,7 +950,8 @@ local function Tick(_, seconds)
 end
 
 local function Build(frame)
-  local view = CreateFrame("ScrollFrame", nil, frame)
+  -- the room has its own light, whatever the look is
+  local view = MooSkin.Night(CreateFrame("ScrollFrame", nil, frame))
   local child = CreateFrame("Frame", nil, view)
   local world = CreateFrame("Frame", nil, child)
 
@@ -953,12 +966,13 @@ local function Build(frame)
   world:SetHeight(Floor.HIGH * BASE)
   part.view, part.child, part.world, part.level = view, child, world, world:GetFrameLevel()
 
-  for half = 1, 2 do
+  for index = 1, math.ceil(Floor.WIDE / PIECE) do
     local art = world:CreateTexture(nil, "BACKGROUND")
+    local left = (index - 1) * PIECE
 
-    art:SetTexture(ROOT .. "ground" .. half)
-    art:SetPoint("TOPLEFT", (half - 1) * Floor.WIDE * BASE / 2, 0)
-    art:SetWidth(Floor.WIDE * BASE / 2)
+    art:SetTexture(ROOT .. "ground" .. index)
+    art:SetPoint("TOPLEFT", left * BASE, 0)
+    art:SetWidth(min(PIECE, Floor.WIDE - left) * BASE)
     art:SetHeight(Floor.HIGH * BASE)
   end
 
@@ -1039,8 +1053,8 @@ local function Build(frame)
   child:SetScript("OnHide", function() Tips(nil) end)
 
   -- closer and farther away
-  local plus = UI.Button(part.over, "+", WIDE - 30, -8, 22, function() Zoom(zoom * 1.25) end, "quiet", 22)
-  local minus = UI.Button(part.over, "-", WIDE - 30, -33, 22, function() Zoom(zoom / 1.25) end, "quiet", 22)
+  local plus = UI.Button(part.over, "+", WIDE - 30, -8, 22, function() Zoom(zoom * 1.25) end, "plain", 22)
+  local minus = UI.Button(part.over, "-", WIDE - 30, -33, 22, function() Zoom(zoom / 1.25) end, "plain", 22)
 
   UI.Tip(plus, "Closer", "The mouse wheel does it, too. Hold the right mouse button and pull to look around.")
   UI.Tip(minus, "Farther away", "The mouse wheel does it, too.")
@@ -1048,15 +1062,14 @@ local function Build(frame)
   plus:SetFrameLevel(part.over:GetFrameLevel() + 6)
   minus:SetFrameLevel(part.over:GetFrameLevel() + 6)
   part.plus, part.minus = plus, minus
-  part.shade = UI.Fill(part.over, 0.04, 0.03, 0.05, 0.66)
-  part.shade:ClearAllPoints()
-  part.shade:SetPoint("TOPLEFT", 0, 0)
-  part.shade:SetHeight(24)
-  part.count = UI.Line(part.over, "GameFontHighlightSmall", 10, -7, WIDE - 60)
   -- a click on it shows them all
-  part.who = CreateFrame("Button", nil, part.over)
-  part.who:SetPoint("TOPLEFT", part.shade)
-  part.who:SetPoint("BOTTOMRIGHT", part.shade)
+  part.shade = CreateFrame("Button", nil, part.over)
+  part.who = part.shade
+  MooSkin.Fill(UI.Soft(part.shade, nil, 6), "ground", 0.8)
+  part.shade:ClearAllPoints()
+  part.shade:SetPoint("TOPLEFT", 8, -8)
+  part.shade:SetHeight(22)
+  part.count = UI.Line(part.shade, "GameFontHighlightSmall", 10, -5, WIDE - 70)
   part.who:SetScript("OnClick", function() Casino.WhosHere(true) end)
   UI.Tip(part.who, "Who's here", "A click shows the list of everybody who's in the Cowsino right now, and what they're at.")
   part.emotes = {}
@@ -1092,6 +1105,28 @@ local function Build(frame)
   end
 end
 
+-- how wide the window is
+local function Wide(wide)
+  if wide == WIDE then
+    return
+  end
+
+  WIDE = wide
+  part.view:SetWidth(wide)
+  part.child:SetWidth(wide)
+  part.plus:SetPoint("TOPLEFT", wide - 30, -8)
+  part.minus:SetPoint("TOPLEFT", wide - 30, -33)
+
+  local each = (wide + 2) / #part.emotes
+
+  for index, button in ipairs(part.emotes) do
+    button:Wide(each - 2, 24)
+    button:SetPoint("TOPLEFT", (index - 1) * each, -HIGH - 6)
+  end
+
+  Show()
+end
+
 local function Refresh()
   Winners()
 
@@ -1115,7 +1150,7 @@ local function Refresh()
   part.count:SetText((trouble or others == 0 and "Nobody else is here right now" or others == 1 and BN.Tongue("One other player is here") or BN.Speak("%d other players are here", others)) ..
     (not trouble and away > 0 and ", " .. (away == others and others > 1 and BN.Tongue("all with a closed window") or away == 1 and BN.Tongue(others == 1 and "with a closed window" or "one with a closed window")
     or BN.Speak("%d with a closed window", away)) or ""))
-  part.count:SetTextColor(trouble and 1 or 0.86, trouble and 0.6 or 0.82, trouble and 0.4 or 0.88)
+  MooSkin.Ink(part.count, trouble and "warn" or "ink")
   part.shade:SetWidth(min(WIDE - 40, part.count:GetStringWidth() + 20))
 end
 
@@ -1203,7 +1238,7 @@ function Casino.Mood(which, seconds)
 end
 
 Casino.Views = Casino.Views or {}
-Casino.Views.floor = { build = Build, refresh = Refresh, busy = function() return false end,
+Casino.Views.floor = { build = Build, refresh = Refresh, wide = Wide, busy = function() return false end,
   show = function()
     if me then
       Dress(me, Casino.Looks())

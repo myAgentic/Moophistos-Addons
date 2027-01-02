@@ -28,6 +28,7 @@ local PLACES = { { "a weapon or shield", "1" }, { "boots", "25" }, { "a necklace
 local Drops = {}
 
 BN.Drops = Drops
+Drops.RAIDS = RAIDS                     -- also for the World Tour, see Folders.lua
 
 local place, placeFrom                  -- family -> its place among the six of its specialization
 local crowd                             -- how many affixes for everyone can be on such an item

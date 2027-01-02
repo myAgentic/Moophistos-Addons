@@ -85,13 +85,12 @@ end
 local function ShowReviews(name)
   if not reviews then
     reviews = UI.Popup("TradesmanPanelReviews", 560, 332, "")
-    UI.Rim(reviews)
     reviews.sum = UI.Label(reviews, "GameFontHighlightSmall", 20, -42, 520)
     reviews.also = UI.Label(reviews, "GameFontHighlightSmall", 20, -56, 520)
     reviews.also:SetHeight(12)
 
     for _, one in ipairs({ { 24, 100, "Review" }, { 214, 90, "From" }, { 308, 90, "About" }, { 402, 76, "When" } }) do
-      UI.Label(reviews, "GameFontNormalSmall", one[1], -73, one[2]):SetText(one[3])
+      UI.Head(reviews, one[1], -73, one[2]):SetText(one[3])
     end
 
     reviews.list = UI.List(reviews, 14, -88, 532, 9, 18, { { 10, 186 }, { 200, 90 }, { 294, 90 }, { 388, 76 }, { 464, 50 } }, function(row, one)
@@ -113,7 +112,6 @@ local function ShowReviews(name)
     end)
     UI.Quiet(reviews.deny)
     UI.Tip(reviews.deny, "That isn't true", "Click a review first. Everybody then sees that you say it isn't true.")
-    UI.Quiet(UI.Push(reviews, "Close", 432, -296, 110, function() reviews:Hide() end))
   end
 
   reviews.name, reviews.chosen = name, nil
@@ -127,7 +125,6 @@ end
 local function ShowRate(order)
   if not rate then
     rate = UI.Popup("TradesmanPanelRate", 420, 264, "")
-    UI.Rim(rate)
     rate.what = UI.Label(rate, "GameFontHighlightSmall", 20, -40, 380)
     rate.ticks = {}
 
@@ -352,8 +349,6 @@ local function BuildPick(page)
   local box = UI.Box(page, 0, 0, TP.WIDE, TP.HIGH, 0.92)
   local kinds, widths = { { "all", "All", 34 } }, { belt = 60, mount = 50, job = 76, bag = 98, travel = 50, other = 46 }
 
-  UI.Gild(box.back, "dark")
-  UI.Rim(box)
   pick.box = box
 
   for _, kind in ipairs(TP.GOODS_KINDS) do
@@ -367,7 +362,7 @@ local function BuildPick(page)
 
   for _, one in ipairs({ { "Item", 26, 200 }, { "Who gets it", 262, 160 }, { "DP", 432, 40, "RIGHT" }, { "How many", 492, 80, "CENTER" },
     { "Gold", 580, 62, "RIGHT" } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -61, one[3], one[4]):SetText(one[1])
+    UI.Head(box, one[2], -61, one[3], one[4]):SetText(one[1])
   end
 
   pick.list = UI.List(box, 1, -76, TP.WIDE - 2, 10, 20, { { 25, 230 }, { 261, 168 }, { 431, 40, "RIGHT" }, { 517, 30, "CENTER" },
@@ -376,13 +371,13 @@ local function BuildPick(page)
         row.less = UI.Flat(row, 492, -2, 22, function() Step(row.item, -1) end)
         row.less:Paint("-")
         row.more = UI.Flat(row, 550, -2, 22, function() Step(row.item, 1) end)
-        row.more:Paint("+", true)
+        row.more:Paint("+")
       end
 
       local count = pick.items[good.page] or 0
 
       row.icon:SetTexture(TP.GoodIcon(good))
-      row.text[1]:SetText((count > 0 and UI.GOLD or "") .. good.name)
+      row.text[1]:SetText(good.name)
       row.text[2]:SetText(UI.GREY .. (pick.ready[good.page] and format("%s%s has it already|r", UI.GREEN, pick.who) or good.whose))
       row.text[3]:SetText(tostring(good.dp))
       row.text[4]:SetText(count > 0 and tostring(count) or UI.GREY .. "0|r")
@@ -509,9 +504,6 @@ end
 local function BuildForm(page)
   local box = UI.Box(page, 0, 0, TP.WIDE, 262, 0.92)
 
-  UI.Gild(box.back, "dark")
-  UI.Rim(box)
-
   form.box = box
   UI.Label(box, "GameFontNormalLarge", 16, -14, 640):SetText("Sell DP")
   UI.Label(box, "GameFontHighlightSmall", 16, -38, 640):SetText("Players tell you which items from Ebonhold's shop they need. You buy them "
@@ -603,7 +595,7 @@ local function Story(order)
       .. "aren't online."))
   elseif state == "offered" then
     Add(order.again and format("The panel of %s says that you've agreed on this before.", with)
-      or selling and format("%s wants to order this from you.", with) or format("%s offers to get you this.", with), UI.GOLD)
+      or selling and format("%s wants to order this from you.", with) or format("%s offers to get you this.", with))
 
     if order.strange then
       Add("Your panels have different shop prices. The older one needs an update first.", UI.ORANGE)
@@ -873,11 +865,8 @@ local function BuildSteps(box)
     step:SetPoint("TOPLEFT", (index - 1) * 133, 0)
     step:SetWidth(131)
     step:SetHeight(16)
-    step.back = step:CreateTexture(nil, "BACKGROUND")
-    step.back:SetAllPoints()
-    step.edge = CreateFrame("Frame", nil, step)
-    step.edge:SetAllPoints()
-    UI.Edge(step.edge, 1, 1, 0.84, 0.4)
+    step.back = MooSkin.Soft(step, nil, 4)
+    step.tick = UI.Art(step, "Tick", 4, -3, 10, 10, "OVERLAY", "good")
     step.label = UI.Label(step, "GameFontHighlightSmall", 2, -3, 127, "CENTER")
     step.label:SetText(format("%d. %s", index, text))
     steps[index] = step
@@ -894,16 +883,10 @@ local function PaintSteps(steps, order)
   for index, step in ipairs(steps) do
     local past, now = reached and index <= reached, reached and index == reached + 1
 
-    if past then
-      UI.Gild(step.back, "gold")
-    else
-      step.back:SetTexture(0.045, 0.04, 0.05, 0.75)
-      step.back:SetVertexColor(1, 1, 1)
-    end
-
-    UI.Show(step.edge, now)
-    step.label:SetTextColor(past and 0.16 or now and 1 or 0.64, past and 0.07 or now and 1 or 0.61, past and 0.02 or now and 1 or 0.56)
-    step.label:SetShadowColor(0, 0, 0, past and 0 or 0.6)
+    -- done has a tick, the one that's next a golden ground, and the rest only its words
+    MooSkin.Fill(step.back, past and "good" or now and "gold" or "raised", past and 0.16 or now and 0.2 or 0.35)
+    MooSkin.Ink(step.label, past and "good" or now and "goldink" or "soft")
+    UI.Show(step.tick, past)
   end
 end
 
@@ -948,7 +931,7 @@ local function Build(page)
     function() return view.show end, function(show)
       view.show, view.fresh = show, true
       FirstWaiting()
-    end)
+    end, true)
   view.lift = UI.Push(top, "TP to Dalaran", 367, -1, 93, TP.Travel)
   UI.Quiet(view.lift)
   UI.Tip(view.lift, "TP to Dalaran", "Uses its waystone, to meet somebody for a trade. Stand still until the cast is done.")
@@ -964,17 +947,9 @@ local function Build(page)
 
   for name, tab in pairs(TABS) do
     local box, columns = UI.Box(page, 0, -30, TP.WIDE, 224), {}
-    local band = box:CreateTexture(nil, "BORDER")
-
-    UI.Gild(box.back, "dark")
-    UI.Gild(band, "bronze")
-    band:SetPoint("TOPLEFT")
-    band:SetPoint("TOPRIGHT")
-    band:SetHeight(22)
-    UI.Rim(box)
 
     for index, one in ipairs(tab.heads) do
-      UI.Label(box, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+      UI.Head(box, one[2], -7, one[3], one[4]):SetText(one[1])
       columns[index] = { one[2] - 1, one[3], one[4] }
     end
 
@@ -987,7 +962,6 @@ local function Build(page)
 
   local foot = UI.Box(page, 0, -260, TP.WIDE, 112)
 
-  UI.Gild(foot.back, "dark")
   view.foot = foot
   view.square = UI.Square(foot, 10, -10, 36)
   view.title = UI.Label(foot, "GameFontNormal", 56, -8, 334)

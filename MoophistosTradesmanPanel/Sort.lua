@@ -6,7 +6,6 @@
 
 local _, TP = ...
 
-local UI = TP.UI
 local band = bit.band
 local format, max, min = string.format, math.max, math.min
 
@@ -19,10 +18,8 @@ local STEP, CALM, PATIENCE = 0.12, 0.7, 4               -- seconds between two m
 local SPARE = 1                                         -- so many places in your bags stay free
 local ROUNDS, TRIES = 80, 2                             -- it's over after so many rounds, and something that didn't move so often is left alone
 local BLIND = 20                                        -- so often it waits for the names of things that the game doesn't know yet
-local WIDE, HIGH, ROWS, LINE = 470, 392, 8, 18          -- the window
 
 local job                                               -- what's going on: see Start
-local card                                              -- the window
 local bindings = {}                                     -- item -> does it bind when it's picked up?
 local goods, gems                                       -- what trade goods and gems are called in this language
 
@@ -33,7 +30,7 @@ local function Bound(stack)
   if stack.shelf.place.native then
     local look = TP.Look(stack.shelf.bag, stack.slot)
 
-    return look.bound or look.quest or look.conjured
+    return look.bound or look.conjured or TP.ForQuest(stack.shelf.bag, stack.slot, GetContainerItemLink(stack.shelf.bag, stack.slot))
   end
 
   if bindings[stack.id] == nil then
@@ -199,7 +196,7 @@ local function Material(stack, needed)
   goods = goods or type(GetAuctionItemClasses) == "function" and select(6, GetAuctionItemClasses()) or "Trade Goods"
   gems = gems or type(GetAuctionItemClasses) == "function" and select(10, GetAuctionItemClasses()) or "Gem"
 
-  return (stack.about.class == goods or stack.about.class == gems) and not needed[stack.id] and not TP.me.stays[stack.id] and not Bound(stack)
+  return (stack.about.class == goods or stack.about.class == gems) and not needed[stack.id] and not TP.lists.stays[stack.id] and not Bound(stack)
 end
 
 -- How it goes from one place to another. "way": it has to go through your bags.
@@ -389,7 +386,7 @@ end
 
 -- Half-full stacks
 
--- { { from = stack, to = stack }, ... }: which stack goes onto which
+-- { { from = stack, to = stack, count }, ... }: which stack goes onto which, and how many of it
 local function Halves(model)
   local by, order, list = {}, {}, {}
 
@@ -449,10 +446,10 @@ local function Halves(model)
       elseif room <= 0 then
         at = at + 1
       elseif from.count <= room then
-        list[#list + 1] = { from = from, to = to }
+        list[#list + 1] = { from = from, to = to, count = from.count }
         to.count, last = to.count + from.count, last - 1
       elseif straight then
-        list[#list + 1] = { from = from, to = to }
+        list[#list + 1] = { from = from, to = to, count = room }
         from.count, to.count, at = from.count - room, to.count + room, at + 1
       else
         at = at + 1
@@ -648,10 +645,6 @@ local function Finish(ok, why)
 
   TP.Turn()
   one.back(ok, why, one.home1, one.halves)
-
-  if card and card:IsShown() then
-    card:Refresh()
-  end
 end
 
 local function Locked(spot)
@@ -734,10 +727,6 @@ local function Send()
   job.told[#job.told + 1] = one.sign
   Do(one)
   job.sent, job.moved = GetTime(), job.moved + 1
-
-  if card and card:IsShown() then
-    card:Refresh()
-  end
 
   TP.After(STEP, Send)
 end
@@ -839,10 +828,6 @@ local function Start(back)
   end
 
   Wait()
-
-  if card and card:IsShown() then
-    card:Refresh()
-  end
 end
 
 -- Sorts all banks, at a bank or with the Toolbelt's one. done(ok, why, how many went into a bag made for them, how many half-full ones there were). Returns false and why not.
@@ -865,9 +850,67 @@ function TP.SortAll(done)
   return TP.AtTheBank(Start, done)
 end
 
--- The window: what it does, what would move, and how far it is
+-- What would move, for the list in PageStorage.lua: { { key, id, name, quality, count, from, to, words, mine = it lies in your bags and can stay there, stays = you've taken the tick off }, ... }, how many things that are, how many
+-- stacks only change places inside of their bank, and whether any bank has a bag that's made for something
+function TP.SortRows()
+  local model = Model()
+  local list, rows, seen, count, special = Homeless(model), {}, {}, 0, false
 
-local function Told(ok, why, home, halves)
+  local function Add(stack, shelf, many, words, mine, stays)
+    local from, to = stack.shelf.place.name, shelf.place.name
+    local sign = stack.key .. from .. to .. words .. tostring(stays)
+
+    if not seen[sign] then
+      seen[sign] = { key = stack.key, id = stack.id, name = stack.about.name, quality = stack.about.quality, count = 0, from = from, to = to, words = words, mine = mine and from == "bags", stays = stays }
+      rows[#rows + 1] = seen[sign]
+    end
+
+    seen[sign].count, count = seen[sign].count + many, count + (stays and 0 or many)
+  end
+
+  local function Into(shelf)
+    return "Into the " .. (shelf.name and GetItemInfo(shelf.name) or "bag made for it")
+  end
+
+  for _, one in ipairs(list) do
+    Add(one.stack, one.shelf, one.count, Into(one.shelf), true)
+  end
+
+  -- what you've taken the tick off for is still there to be ticked again
+  for _, shelf in ipairs(TP.opt.sorthome and TP.opt.sortmine and model[1].bags or {}) do
+    for _, stack in pairs(shelf.stacks) do
+      if not stack.made and stack.about and not stack.about.bag and not Special(shelf) and TP.lists.stays[stack.id] and band(stack.about.family, GOOD) ~= 0 then
+        local to = BestShelf(model, stack)
+
+        if to then
+          Add(stack, to, stack.count, Into(to), true, true)
+        end
+      end
+    end
+  end
+
+  for _, place in ipairs(model) do
+    for _, shelf in ipairs(place.bags) do
+      special = special or place.name ~= "bags" and Special(shelf)
+    end
+  end
+
+  for _, one in ipairs(Halves(Model())) do
+    Add(one.from, one.to.shelf, one.count, "Fills up a stack")
+  end
+
+  return rows, count, #InOrder(Model()), special
+end
+
+-- how far it is: a part of 1, and what it's doing. nil when it isn't working
+function TP.SortState()
+  if job then
+    return job.all > 0 and (job.all - #job.queue) / job.all or 0, WORDS[job.phase] or ""
+  end
+end
+
+-- says how it ended
+function TP.SortTold(ok, why, home, halves)
   if why == "stopped" then
     TP.Tell("Stopped. What has moved already stays where it is now.")
   elseif not ok then
@@ -877,135 +920,6 @@ local function Told(ok, why, home, halves)
 
     parts[1] = home > 0 and format("%s in the bags made for them", TP.Plural(home, "stack")) or nil
     parts[#parts + 1] = halves > 0 and format("%s put together", TP.Plural(halves, "half-full stack")) or nil
-    TP.Tell(parts[1] and "Sorted: " .. table.concat(parts, ", ") .. "." or "Everything is in its place.")
+    TP.Tell(parts[1] and "Tidied up: " .. table.concat(parts, ", ") .. "." or "Everything is in its place.")
   end
-end
-
-local TICKS = {
-  { "sorthome", "Into the bags made for them", "Ore into a mining bag, herbs into a herb bag, and so on. It doesn't matter in which bank that bag is: what's in the wrong one goes through your bags into the right one." },
-  { "sortfull", "Half-full stacks go together", "Also when they lie in different banks. They end up in the bag made for them, or else in Moo's Piggy Bank." },
-  { "sortkind", "One kind next to each other", "Inside of each bank: cloth with cloth, gems with gems, the best ones first." },
-  { "sortmine", "My own bags, too", "Materials go from there into a bag made for them, and your bags get sorted. What your quests or your queue want stays with you." },
-}
-
-local function Refresh(self)
-  local running, open = job ~= nil, TP.AtBank()
-  local model = running and {} or Model()
-  local list = running and {} or Homeless(model)
-  local rows, seen = {}, {}
-
-  for _, one in ipairs(list) do
-    local from, to = one.stack.shelf.place.name, one.shelf
-    local key = one.stack.key .. from .. to.place.name .. to.bag
-
-    if not seen[key] then
-      seen[key] = { key = one.stack.key, id = one.stack.id, name = one.stack.about.name, quality = one.stack.about.quality, count = 0, from = from, to = to, link = TP.Link(one.stack.key) }
-      rows[#rows + 1] = seen[key]
-    end
-
-    seen[key].count = seen[key].count + one.count
-  end
-
-  local halves, special = running and 0 or #Halves(Model()), false
-
-  for _, place in ipairs(model) do
-    for _, shelf in ipairs(place.bags) do
-      special = special or place.name ~= "bags" and Special(shelf)
-    end
-  end
-
-  for option, tick in pairs(self.ticks) do
-    tick:SetChecked(TP.opt[option])
-    UI.Enable(tick, not running)
-  end
-
-  -- while it works one still sees what goes where
-  if not running then
-    self.list:Set(rows)
-  end
-
-  self.none:SetText(running and "" or not open and "Open a bank, then I see what's in the wrong bag." or rows[1] and "" or not TP.opt.sorthome and "" or not special
-    and "None of your banks has a bag for ore, herbs, gems or the like.\n\nPut one into any of them. In Moo's Piggy Bank it holds what all of your characters find." or "Everything that has a bag of its own is in it.")
-  self.halves:SetText(running and (WORDS[job.phase] or "") or open and halves > 0 and format("%s would go together.", TP.Plural(halves, "half-full stack")) or "")
-  UI.Show(self.bar, running and job.all > 0)
-  self.bar:SetWidth(max(1, (WIDE - 42) * (running and job.all > 0 and (job.all - #job.queue) / job.all or 0)))
-  self.go:SetText(running and "Stop" or "Sort it")
-  UI.Enable(self.go, running or open or TP.Owns("bank") and true or false)
-end
-
-function TP.ShowSort()
-  if not card then
-    card = UI.Popup("TradesmanPanelSort", WIDE, HIGH, "Sort all banks", nil, true)
-    card.ticks = {}
-
-    for index, one in ipairs(TICKS) do
-      local tick = UI.Tick(card, index % 2 == 1 and 16 or 236, index < 3 and -38 or -60, 210, one[2], function(on)
-        TP.opt[one[1]] = on and true or false
-        card:Refresh()
-      end)
-
-      UI.Tip(tick, one[2], one[3])
-      card.ticks[one[1]] = tick
-    end
-
-    local box = UI.Box(card, 16, -88, WIDE - 32, ROWS * LINE + 24)
-
-    UI.Label(box, "GameFontNormalSmall", 8, -5, 200):SetText("What goes into its own bag")
-    card.list = UI.List(box, 1, -21, WIDE - 34, ROWS, LINE, { { 24, 182 }, { 208, 36, "RIGHT" }, { 252, 182 } }, function(row, item)
-      row.icon:SetTexture(GetItemIcon(item.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
-      row.text[1]:SetText(format("%s%s|r", ITEM_QUALITY_COLORS[item.quality] and ITEM_QUALITY_COLORS[item.quality].hex or "", item.name))
-      row.text[2]:SetText(item.count)
-      row.text[3]:SetText(UI.GREY .. TP.PlaceName(item.from) .. "|r > " .. (item.from ~= item.to.place.name and TP.PlaceName(item.to.place.name) or "its own bag"))
-      item.note = item.to.name and "Goes into: " .. (GetItemInfo(item.to.name) or item.to.name) or nil
-    end)
-    card.none = UI.Label(box, "GameFontHighlight", 40, -56, WIDE - 112, "CENTER")
-    card.halves = UI.Label(card, "GameFontHighlightSmall", 20, -88 - ROWS * LINE - 32, WIDE - 40)
-
-    local back = card:CreateTexture(nil, "BORDER")
-
-    back:SetTexture(0.2, 0.17, 0.22, 1)
-    back:SetPoint("TOPLEFT", 20, -290)
-    back:SetWidth(WIDE - 40)
-    back:SetHeight(10)
-    card.bar = card:CreateTexture(nil, "ARTWORK")
-    card.bar:SetTexture(0.93, 0.68, 0.24, 1)
-    card.bar:SetPoint("TOPLEFT", 21, -291)
-    card.bar:SetHeight(8)
-    UI.Label(card, "GameFontHighlightSmall", 20, -308, WIDE - 40):SetText(UI.GREY .. "What changes the bank goes through your bags, so a few free places there make it faster. Stay at the bank meanwhile.|r")
-    card.go = UI.Big(UI.Push(card, "Sort it", WIDE / 2 - 90, -346, 180, function()
-      if job then
-        return TP.StopSort()
-      end
-
-      local ok, why = TP.SortAll(Told)
-
-      if not ok then
-        TP.Tell(why, true)
-      end
-
-      card:Refresh()
-    end))
-    card.Refresh = Refresh
-  end
-
-  card:Refresh()
-  card:Show()
-end
-
--- it follows what happens in the banks
-local soon = false
-
-for _, event in ipairs({ "BAG_UPDATE", "PLAYERBANKSLOTS_CHANGED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED" }) do
-  TP.On(event, function()
-    if card and card:IsShown() and not soon then
-      soon = true
-      TP.After(0.6, function()
-        soon = false
-
-        if card:IsShown() then
-          card:Refresh()
-        end
-      end)
-    end
-  end)
 end

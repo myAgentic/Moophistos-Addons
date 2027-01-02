@@ -7,7 +7,7 @@ local Floor = {}
 BN.Floor = Floor
 
 -- how wide and how deep it is, and how high the wall is on the picture
-Floor.WIDE, Floor.DEEP, Floor.TOP = 22, 16.6, 2.203
+Floor.WIDE, Floor.DEEP, Floor.TOP = 27.5, 16.6, 2.203
 Floor.HIGH = 11
 
 -- a thing: where it lies on its picture, from 0 to 1, how big it is, where its corner is from its foot, and how much of the ground it takes to each side
@@ -53,7 +53,7 @@ Floor.STANDS = {
   { "lamp", 0.55, 3.5 },
   { "roulette", 6.2, 6.6 },
   { "blackjack", 15.3, 6.3 },
-  { "craps", 11, 6 },
+  { "craps", 24.75, 6.3 },
   { "poker", 16, 11.6 },
   { "closet", 1.4, 5.6 },
   { "mirror", 1.1, 7.7 },
@@ -67,16 +67,21 @@ Floor.STANDS = {
   { "hay", 13, 15.3 },
   { "hay", 9, 15.6 },
   { "podium", 18.9, 4.85 },
-  { "lamp", 11.9, 9.1 },
+  { "lamp", 12.3, 8.4 },
   { "cactus", 21.3, 11.9 },
   { "cactus", 0.6, 9.3 },
+  { "cactus", 22.9, 1.2 },
+  { "cactus", 26.6, 1.2 },
+  { "lamp", 27, 3.6 },
+  { "hay", 26.7, 12.6 },
+  { "hays", 24.9, 15.2 },
 }
 
 -- the places where something happens: where one stands there and which way one looks, and where somebody works
 Floor.PLACES = {
   roulette = { { 5, 8, 0 }, { 5.9, 8.05, 0 }, { 6.8, 8.05, 0 }, { 7.7, 8, 0 }, { 4, 6.7, 48 }, { 8.4, 6.7, 16 }, keeper = { 6.6, 5.25, 32 } },
   blackjack = { { 15.3, 7.75, 0 }, { 14.3, 7.5, 58 }, { 16.3, 7.5, 6 }, { 13.5, 6.75, 52 }, { 17.1, 6.75, 12 }, keeper = { 15.3, 5.35, 32 } },
-  craps = { { 10.5, 7.05, 0 }, { 11.3, 7.1, 0 }, { 12.1, 7.05, 0 }, { 10.9, 4.95, 32 }, { 11.8, 4.95, 32 }, keeper = { 9.25, 6.05, 48 } },
+  craps = { { 24, 7.4, 0 }, { 24.8, 7.45, 0 }, { 25.6, 7.4, 0 }, { 24.5, 5.25, 32 }, { 25.4, 5.25, 32 }, { 26.6, 6.35, 16 }, keeper = { 23, 6.35, 48 } },
   slots = { { 14.6, 2.15, 0 }, { 15.65, 2.15, 0 }, { 16.7, 2.15, 0 }, { 17.75, 2.15, 0 }, { 18.8, 2.15, 0 }, { 19.85, 2.15, 0 } },
   poker = { { 16, 13.05, 0 }, { 14.8, 12.95, 0 }, { 17.2, 12.95, 0 }, { 13.95, 11.7, 48 }, { 18.05, 11.7, 16 }, { 14.9, 10.25, 32 }, { 17.1, 10.25, 32 }, keeper = { 16, 10.2, 32 } },
   bar = { { 3.2, 2.95, 4 }, { 4.2, 2.95, 0 }, { 5.2, 2.95, 60 }, { 6.2, 2.95, 58 }, { 2.2, 2.95, 6 }, keeper = { 4.2, 1.15, 32 } },

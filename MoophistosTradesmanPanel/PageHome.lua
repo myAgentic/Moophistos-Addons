@@ -54,19 +54,16 @@ local function BuildTrade(page)
   local box = UI.Box(page, 0, 0, TP.WIDE, 62, 1)
 
   home.trade = box
-  UI.Gild(box.back, "bronze")
-  UI.Rim(box)
   UI.Picture(UI.Icon(box, 9, -7, 48), "*Coin")
   home.head = UI.Label(box, "GameFontNormalLarge", 68, -11, 360)
   home.head:SetHeight(18)
   home.words = UI.Label(box, "GameFontHighlightSmall", 68, -33, 360)
   home.words:SetHeight(24)
   home.words:SetJustifyV("TOP")
-  home.alarm = box:CreateTexture(nil, "ARTWORK")
-  home.alarm:SetTexture(0.75, 0.06, 0.03, 1)
-  home.alarm:SetPoint("TOPLEFT")
-  home.alarm:SetPoint("BOTTOMLEFT")
-  home.alarm:SetWidth(5)
+  home.alarm = MooSkin.Fill(box:CreateTexture(nil, "ARTWORK"), "bad")
+  home.alarm:SetPoint("TOPLEFT", 0, -8)
+  home.alarm:SetPoint("BOTTOMLEFT", 0, 8)
+  home.alarm:SetWidth(3)
   home.sell = UI.Quiet(UI.Push(box, "", 436, -20, 104, TP.SellDP))
   home.get = UI.Golden(UI.Push(box, "", 548, -17, 118, function()
     if TP.OrdersWaiting() > 0 then
@@ -189,7 +186,7 @@ local function Jobs()
   local more = TP.Surplus()
 
   if more >= 2 * TP.LITTLE and TP.HasWarband() and TP.Warband().open ~= false then
-    Add("*PiggyIcon", format("Put %s into Moo's Piggy Bank", TP.Coins(more)), format("All your characters share it. %s stays with you.",
+    Add("*PiggyIcon", format("Put %s into the Piggy Bank", TP.Coins(more)), format("All your characters share it. %s stays with you.",
       TP.Coins(TP.Keep())), 0, "Put gold away", function() Told(TP.BankFromHere()) end, "bank", TP.AtBank)
   end
 
@@ -228,7 +225,7 @@ local function Hints(jobs)
 
   for _, one in ipairs(HINTS) do
     if not TP.opt.walked[one[1]] and not has[one[5]] and #list < math.min(room, 3) then
-      list[#list + 1] = { hint = one[1], icon = one[2], title = one[3], note = one[4], copper = 0, text = "Show me", run = function() TP.Walk(one[1]) end }
+      list[#list + 1] = { hint = one[1], icon = one[2], title = one[3], note = one[4], copper = 0, text = "Show me how", run = function() TP.Walk(one[1]) end }
     end
   end
 
@@ -251,13 +248,7 @@ local function BuildHome(page)
     line:SetWidth(TP.WIDE - 2)
     line:SetHeight(36)
 
-    if index % 2 == 1 then
-      local stripe = line:CreateTexture(nil, "BACKGROUND")
-
-      stripe:SetTexture(1, 1, 1, 0.035)
-      stripe:SetAllPoints()
-    end
-
+    line.hair = UI.Under(line)
     line.icon = UI.Icon(line, 11, -5, 26)
     line.title = UI.Label(line, "GameFontHighlight", 47, -5, 330)
     line.note = UI.Label(line, "GameFontHighlightSmall", 47, -20, 330)
@@ -297,10 +288,7 @@ local function BuildHome(page)
     button:SetWidth(65)
     button:SetHeight(40)
 
-    local lit = button:CreateTexture(nil, "HIGHLIGHT")
-
-    lit:SetTexture(0.91, 0.6, 0.27, 0.16)
-    lit:SetAllPoints()
+    MooSkin.Fill(MooSkin.Soft(button, "HIGHLIGHT", 5), "veil")
 
     local square = CreateFrame("Frame", nil, button)
 
@@ -310,11 +298,14 @@ local function BuildHome(page)
     UI.Edge(square, 0.6)
     button.icon = UI.Icon(square, 0, 0, 26)
     UI.Picture(button.icon, part[3])
-    button.plus = square:CreateTexture(nil, "OVERLAY")
-    button.plus:SetTexture("Interface\\Buttons\\UI-PlusButton-Up")
-    button.plus:SetPoint("BOTTOMRIGHT", 4, -2)
-    button.plus:SetWidth(14)
-    button.plus:SetHeight(14)
+
+    -- a small plus at the corner: this one can still be had
+    button.plus = CreateFrame("Frame", nil, square)
+    button.plus:SetPoint("BOTTOMRIGHT", 5, -2)
+    button.plus:SetWidth(13)
+    button.plus:SetHeight(13)
+    MooSkin.Fill(MooSkin.Soft(button.plus, nil, 4), "high")
+    UI.Art(button.plus, "Plus", 2, -2, 9, 9, "OVERLAY", "ink")
     button.word = UI.Label(button, "GameFontHighlightSmall", 0, -29, 65, "CENTER")
     button:SetScript("OnClick", function()
       if TP.Owns(part[1]) == false then
@@ -335,6 +326,7 @@ local function RefreshTrade()
   local waiting, sellers, low, buyers = TP.TradeNews()
   local first = waiting > 0 and TP.Orders()[1]
 
+  home.first = first
   UI.Show(home.alarm, first)
   home.head:SetText(first and "|cffffffff" .. (waiting > 1 and format("%d orders wait for you", waiting) or "An order waits for you") .. "|r"
     or sellers > 0 and format("%s DP, from %s per DP", sellers == 1 and "1 player sells" or sellers .. " players sell", TP.Coins(low * 10000))
@@ -368,6 +360,7 @@ local function RefreshHome()
       local first = not main and not job.far and not job.hint
 
       main = main or first
+      UI.Show(line.hair, jobs[index + 1] and index < LINES)
       UI.Picture(line.icon, job.icon)
       line.title:SetText(job.title)
       -- where there's no sum the words have its room, too
@@ -381,9 +374,12 @@ local function RefreshHome()
       line.go:SetText(job.text)
       line.go:SetWidth(job.hint and 104 or 132)
       UI.Show(line.off, job.hint)
-      UI.Look(line.go, first and "main" or "quiet")
+      -- only one golden button: an order that waits for an answer comes before everything else
+      UI.Look(line.go, first and not home.first and "main" or "quiet")
     end
   end
+
+  UI.Look(home.get, (home.first or not main) and "main" or "quiet")
 
   UI.Show(home.done, #jobs == 0)
 
@@ -417,17 +413,16 @@ local set = { ticks = {} }
 
 local TICKS = {
   { "This panel" },
-  { "cow", "Picture in the background", 12, 144 },
-  { "face", "Moophisto on top of the window", 178, 168 },
-  { "button", "Button at the minimap" },
   { "house", "Open the auction house whenever I open this panel" },
   { "tips", "Show prices, tomes and drops in tooltips" },
-  { "why", "And what's protected and why, or that nothing needs it" },
-  { "where", "And where you have more of it, on all characters" },
+  { "why", "Show what's protected and why, or that nothing needs it" },
+  { "where", "Show where you have more of it, on all characters" },
   { "soldshare", "Tell what I've sold in 48 hours, see what others got" },
   { "Vendor" },
   { "yours", "Protect what came by mail or from a vendor" },
   { "grey", "Sell gray items whenever a vendor opens" },
+  { "offernew", "Ask about worthless loot", 12, 150 },
+  { "offermuch", "Ask about far too much of one thing", 178, 190 },
   { "dustask", "Small window when there's something to disenchant" },
   { "junk", "Tomes that I know, when an auction isn't worth it" },
   { "spare", "But keep those that another character could learn" },
@@ -442,33 +437,41 @@ local TICKS = {
   { "mailout", "In a small window of its own, not in the panel" },
 }
 
-local STEP = 15.5                          -- all of them have to fit into the box, so two short ones share a row: { option, words, x, width }
+local STEP = 16                         -- all of them have to fit into the box, so two short ones share a row: { option, words, x, width }
+
+-- a tick for one option
+local function Tick(box, x, y, width, name, words)
+  set.ticks[name] = UI.Tick(box, x, y, width, words, function(on)
+    if name == "light" then
+      TP.SetLight(on)
+    else
+      TP.opt[name] = on
+    end
+
+    if name == "button" then
+      TP.SetButton(on)
+    elseif name == "cow" then
+      TP.SetSky(on)
+    elseif name == "face" then
+      TP.SetFace(on)
+    elseif name == "yours" then
+      TP.GuardYours()
+    end
+
+    TP.Turn()
+  end)
+end
 
 local function BuildSettings(page)
   local left = UI.Box(page, 0, 0, 372, TP.HIGH)
-  local y = -7
+  local y = -8
 
   for _, one in ipairs(TICKS) do
     if one[2] then
-      y = (one[3] or 12) > 12 and y + STEP or y
-      set.ticks[one[1]] = UI.Tick(left, one[3] or 12, y, one[4] or 320, one[2], function(on)
-        TP.opt[one[1]] = on
-
-        if one[1] == "button" then
-          TP.SetButton(on)
-        elseif one[1] == "cow" then
-          TP.SetSky(on)
-        elseif one[1] == "face" then
-          TP.SetFace(on)
-        elseif one[1] == "yours" then
-          TP.GuardYours()
-        end
-
-        TP.Turn()
-      end)
-      y = y - STEP
+      Tick(left, one[3] or 12, y, one[4] or 330, one[1], one[2])
+      y = y - ((one[3] or 0) == 12 and 0 or STEP)
     else
-      y = y - (y < -7 and 2 or 0)
+      y = y - (y < -8 and 4 or 0)
       UI.Label(left, "GameFontNormalSmall", 14, y - 2, 320):SetText(one[1])
       y = y - 13
     end
@@ -477,6 +480,10 @@ local function BuildSettings(page)
   UI.Tip(set.ticks.offline, "Players who are offline", "Their offers and requests stay on the lists for three days after they've gone. They're gray, and you can leave them a message that "
     .. "goes out by itself as soon as they're back.")
   UI.Tip(set.ticks.dustask, "Something to disenchant", "After a fight a small window asks for a click that disenchants the next thing of your auto-sell list. Without the tick it never comes, and what waits is on the page Auto-sell list.")
+  UI.Tip(set.ticks.offernew, "Worthless loot", "When you loot something that no vendor pays for, or when it comes back from an expired auction, a small window offers to delete it. Once for each thing, and nothing goes without your click.")
+  UI.Tip(set.ticks.offermuch, "Far too much of one thing", function()
+    return format("The same window offers to sell or delete the rest when you have more than %d full stacks of one thing, over your bags and all banks. /mtp excess opens it, and you can change the number there.", TP.opt.muchstacks)
+  end)
   UI.Tip(set.ticks.returns, "Expired auctions to a vendor", "What nobody wanted at the auction house is sold to a vendor as soon as it's out of your mailbox: with the Toolbelt's one right away, otherwise at the next one. What you keep and what others pay a lot for stays, unless you say so: /mtp expired opens the window for that.")
   UI.Tip(set.ticks.why, "Protected, and why", "For your own things the tooltip says who needs them: a contract from the call board, something that's made out of it, a recipe of yours, a quest or your build. And when nothing does, it says that, "
     .. "too, and whether a vendor gets it by itself.")
@@ -486,47 +493,58 @@ local function BuildSettings(page)
 
   local right = UI.Box(page, 382, 0, 294, TP.HIGH)
 
-  UI.Label(right, "GameFontNormalSmall", 14, -14, 260):SetText("A character keeps this much gold")
-  set.keep = UI.Count(right, 20, -30, 64, 6, function(text) TP.opt.keep = tonumber(text) or 0 end)
-  UI.Label(right, "GameFontHighlightSmall", 92, -35, 190):SetText("gold. Moo's Piggy Bank has a box for each character's own sum.")
-  UI.Label(right, "GameFontNormalSmall", 14, -76, 260):SetText("A known tome is worth an auction from")
-  set.tomes = UI.Count(right, 20, -92, 64, 5, function(text)
+  UI.Label(right, "GameFontNormalSmall", 14, -12, 150):SetText("How it looks")
+  UI.Tip(UI.Quiet(UI.Push(right, "For all characters", 174, -7, 112, function() TP.ShowSame() end)), "For all characters", "What you set up counts for every character, at the auction house and everywhere else. Here you choose what this one has for itself, or that all of them take over what it has.")
+  Tick(right, 12, -32, 90, "light", "Light windows")
+  Tick(right, 136, -32, 122, "cow", "Picture in the background")
+  Tick(right, 12, -50, 158, "face", "Moophisto on top of the window")
+  Tick(right, 196, -50, 64, "button", "Minimap button")
+  UI.Tip(set.ticks.light, "Light windows", function()
+    return TP.LookIsSet() and "Bull Necessities by Moophisto decides that for all of Moophisto's windows. Its settings have the same tick." or "Dark words on a light ground, for all windows of this panel. /mtp light and /mtp dark do the same."
+  end)
+  set.words = UI.Slider(right, 14, -74, 264, "Size of the words", 90, 130, 10, UI.WordSize, TP.TextSize)
+  UI.Tip(set.words, "Size of the words", function()
+    return select(2, TP.LookIsSet()) and "Bull Necessities by Moophisto decides that for all of Moophisto's windows. Its settings have the same choice."
+      or "Larger words where there's room for them. To make everything larger, pull at the lower right corner of the window."
+  end)
+
+  UI.Label(right, "GameFontHighlightSmall", 14, -116, 184):SetText("A character keeps this much gold")
+  set.keep = UI.Count(right, 218, -112, 62, 6, function(text) TP.opt.keep = tonumber(text) or 0 end)
+  UI.Tip(set.keep, "Gold that stays on a character", "Moo's Piggy Bank has a box for each character's own sum.")
+  UI.Label(right, "GameFontHighlightSmall", 14, -140, 184):SetText("A known tome is worth an auction from")
+  set.tomes = UI.Count(right, 218, -136, 62, 5, function(text)
     TP.opt.tomes = tonumber(text) or 0
     TP.Turn()
   end)
-  UI.Label(right, "GameFontHighlightSmall", 92, -97, 190):SetText("gold, after the auction house's fee.")
-  UI.Label(right, "GameFontNormalSmall", 14, -126, 260):SetText("Auction house")
-  set.ticks.first = UI.Tick(right, 12, -138, 240, "At an auctioneer, show this panel first", function(on) TP.opt.first = on end)
+  UI.Tip(set.tomes, "Tomes that you know", "So much gold, after the auction house's fee.")
+
+  UI.Label(right, "GameFontNormalSmall", 14, -168, 260):SetText("Auction house")
+  Tick(right, 12, -181, 240, "first", "At an auctioneer, show this panel first")
   UI.Tip(set.ticks.first, "This panel first", "Without the tick the game's own page is the first one, and this panel is on the tabs next to it.")
-  set.ticks.scan = UI.Tick(right, 12, -158, 240, "Scan it by itself when many prices are missing", function(on) TP.opt.scan = on end)
+  Tick(right, 12, -199, 240, "scan", "Scan it by itself when many prices are missing")
   UI.Tip(set.ticks.scan, "Scan by itself", "Only the quick scan of some seconds, and only after Scan all has worked once with one click. When your "
     .. "game closes during a scan, this turns itself off.")
-  set.ticks.byamount = UI.Tick(right, 12, -178, 240, "As many in one auction as a contract asks for", function(on)
-    TP.opt.byamount = on
-    TP.Turn()
-  end)
+  Tick(right, 12, -217, 240, "byamount", "As many in one auction as a contract asks for")
   UI.Tip(set.ticks.byamount, "As many as a contract asks for", "Whoever buys something for a profession contract of the call board wants exactly that many. So cloth, ore, potions and the like go up for sale by those amounts, as soon as "
     .. "the board or your quest log has shown them once. A size that you type in yourself goes first.")
-  UI.Label(right, "GameFontNormalSmall", 14, -205, 260):SetText("Things that you wanted to keep")
-  set.kept = UI.Label(right, "GameFontHighlightSmall", 14, -220, 266)
-  set.again = UI.Quiet(UI.Push(right, "Suggest them again", 14, -236, 160, function()
-    for id in pairs(TP.realm.choice) do
-      TP.realm.choice[id] = nil
+  UI.Label(right, "GameFontNormalSmall", 14, -244, 260):SetText("Things that you wanted to keep")
+  set.kept = UI.Label(right, "GameFontHighlightSmall", 14, -259, 266)
+  set.again = UI.Quiet(UI.Push(right, "Suggest them again", 14, -276, 130, function()
+    for id in pairs(TP.lists.choice) do
+      TP.lists.choice[id] = nil
     end
+
+    wipe(TP.lists.noask)
 
     TP.Turn()
   end))
-  set.asks = UI.Quiet(UI.Push(right, "", 180, -236, 102, function()
+  set.asks = UI.Quiet(UI.Push(right, "", 150, -276, 130, function()
     TradesmanPanelDB.unasked = nil
     TP.Tell("I ask you everything again.")
   end))
   UI.Tip(set.asks, "Bring the questions back", "All of those that you've ticked off with \"Never ask this again\".")
-  UI.Label(right, "GameFontNormalSmall", 14, -266, 260):SetText("Support")
-  set.give = UI.Quiet(UI.Push(right, "Tip the creator", 14, -281, 130, function() MooHerd:Tip() end))
-  UI.Tip(set.give, "Tip the creator", "Opens a mail to Moophisto. You only type how much gold.")
-  set.ideas = UI.Quiet(UI.Push(right, "Ideas or bugs?", 150, -281, 130, function() MooHerd:Ideas() end))
-  UI.Tip(set.ideas, "Ideas or bugs?", "Message Moophisto on Discord.")
-  set.about = UI.Label(right, "GameFontHighlightSmall", 14, -310, 272)
+  UI.Line(right, 14, -307, 266)
+  set.about = MooSkin.Ink(UI.Label(right, "GameFontHighlightSmall", 14, -314, 266), "soft")
 end
 
 local function RefreshSettings()
@@ -547,8 +565,13 @@ local function RefreshSettings()
 
   set.asks:SetText(off > 0 and format("Ask again (%d)", off) or "Ask again")
   UI.Enable(set.asks, off > 0)
-  set.about:SetText(format("%sVersion %s. Prices for %s, %s. The auction house keeps %d%% of a sale%s.\n/mtp help explains the page that you're on, "
-    .. "/mtp walkthrough has the tours.|r", UI.GREY, TP.VERSION, TP.Plural(TP.CountPrices(), "item"), TP.opt.soldshare and "and what you sell goes to the other panels, never who bought it" or "all of them only on your computer", TP.Cut() * 100 + 0.5, TP.realm.cut and ", that's from your own sales" or ""))
+  local light, words = TP.LookIsSet()
+
+  UI.Rest(set.ticks.light, light)
+  UI.Rest(set.words, words)
+  set.ticks.light:SetChecked(MooSkin.Mode() == "light")
+  set.words:Refresh()
+  set.about:SetText(format("Version %s. Prices for %s, %s. The auction house keeps %d%% of a sale%s.", TP.VERSION, TP.Plural(TP.CountPrices(), "item"), TP.opt.soldshare and "and what you sell goes to other panels, never who bought it" or "all of them only on your computer", TP.Cut() * 100 + 0.5, TP.realm.cut and ", that's from your own sales" or ""))
 end
 
 TP.Page({

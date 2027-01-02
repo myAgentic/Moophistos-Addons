@@ -44,6 +44,7 @@ local WROTE = {
   { "jokysha", INSTALL },
   { "JustATextBox", "Possible and confirmed Gifts, and help for everybody in the thread." },
   { "l3x", INSTALL },
+  { "lazra", "Settings that count for all characters." },
   { "Naoline", "Found the vendor window that was empty in French." },
   { "Nathalie", "The same Echoes as in the last run, and using only the modules you like." },
   { "Pimparoò", "Putting Ebonhold's Torment window away." },
@@ -54,6 +55,7 @@ local WROTE = {
   { "RoiNeko", "Selling by itself when the bags are full." },
   { "Sarah", "Found out that the gold of other characters was missing." },
   { "StankyPete", INSTALL },
+  { "Stella", "Helped test the MooNet system." },
   { "stern", "Ebonhold's own windows next to mine." },
   { "Velbloud", INSTALL },
   { "Velicor", EMPTY },
@@ -75,11 +77,11 @@ local function Name(parent, one, x, y, width)
   BN.Verbatim(spot.text, one[1])
   UI.Tip(spot, one[1], one[2])
   spot:SetScript("OnEnter", function(self)
-    self.text:SetTextColor(1, 0.82, 0.4)
+    MooSkin.Ink(self.text, "goldink")
     self:tipped()
   end)
   spot:SetScript("OnLeave", function(self)
-    self.text:SetTextColor(1, 1, 1)
+    MooSkin.Ink(self.text, "ink")
     GameTooltip:Hide()
   end)
 
@@ -94,7 +96,7 @@ local function Group(parent, title, x, y, width, across, list)
   UI.Line(box, "GameFontNormal", 10, -8, width - 20):SetText(title)
 
   for index, one in ipairs(list) do
-    Name(box, one, 12 + ((index - 1) % across) * wide, -26 - floor((index - 1) / across) * HIGH, wide)
+    Name(box, one, 10 + ((index - 1) % across) * wide, -26 - floor((index - 1) / across) * HIGH, wide)
   end
 
   return box
@@ -104,7 +106,11 @@ end
 function BN.BuildThanks(part)
   UI.Moo(part, 22, 4, 0, 74)
   UI.Line(part, "GameFontNormalLarge", 88, -8, 540):SetText("Thank you!")
-  UI.Label(part, "GameFontHighlightSmall", 88, -30, 540):SetText("Most of what's in here is there because somebody asked for it or told me what was broken. Point at a name to see what came of it.")
+
+  local words = UI.Label(part, "GameFontHighlightSmall", 88, -30, 540)
+
+  MooSkin.Ink(words, "soft")
+  words:SetText("Most of what's in here is there because somebody asked for it or told me what was broken. Point at a name to see what came of it.")
 
   Group(part, "Inspiration", 4, -84, 262, 2, INSPIRED)
   Group(part, "Contributors", 272, -84, 376, 3, HELPED)

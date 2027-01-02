@@ -16,7 +16,7 @@ My.moving = false
 
 local sheets = {}
 local panel, lines, chosen
-local before                            -- the layout as it was, for "Undo all"
+local before, bars                      -- the layout and the bars of your own as they were, for "Undo all"
 
 -- where the middle of a piece is, from the middle of the screen, and its size
 local function Where(id)
@@ -50,8 +50,9 @@ local function Lay(sheet)
 
   local at = My.At(sheet.id)
 
-  -- dark enough to read its name over whatever is below it
-  sheet.back:SetTexture(chosen == sheet.id and 0.5 or 0.12, chosen == sheet.id and 0.32 or 0.09, chosen == sheet.id and 0.1 or 0.15, at.off and 0.4 or 0.85)
+  -- dark enough to read its name over whatever is below it, and only the chosen one has a golden line
+  MooSkin.Fill(sheet.back, chosen == sheet.id and "raised" or "ground", at.off and 0.45 or 0.88)
+  sheet.Rim(unpack(MooSkin.TONES.dark[chosen == sheet.id and "gold" or "faint"]))
   sheet.words:SetText(BN.Tongue(sheet.title) .. (at.off and " (" .. BN.Tongue("left out") .. ")" or ""))
   -- on an upright bar its name takes several lines
   sheet.words:SetWidth(max(height > 40 and 30 or 60, width - 6))
@@ -132,10 +133,25 @@ local function Say()
   end
 
   local at = chosen and My.At(chosen)
+  local own = chosen and My.Own.Get(chosen)
 
   panel.what:SetText(at and BN.Tongue(My.by[chosen].title) or BN.Tongue("Drag a thing to where you want it"))
   panel.how:SetText(at and BN.Speak("Size %d%%. Arrow keys: one step, with Shift ten. Wheel: size. Right-click: more.", at.size or 100)
     or BN.Tongue("The wheel makes it bigger or smaller, and a right-click has more. Things stick to the middle and to each other. With Shift they don't."))
+
+  -- the second row: a bar of your own has its numbers and its end there
+  for _, one in ipairs({ panel.slots, panel.side, panel.remove }) do
+    UI.Show(one, own)
+  end
+
+  UI.Show(panel.hint, not own)
+
+  if own then
+    local many = My.Many(My.by[chosen], at)
+
+    panel.slots:Set(BN.Speak(own.slots == 1 and "%d slot" or "%d slots", own.slots), own.slots > 1, own.slots < My.Own.SLOTS)
+    panel.side:Set(BN.Speak("%d side by side", many), many > 1, many < own.slots)
+  end
 end
 
 local function Choose(id)
@@ -157,7 +173,7 @@ end
 local function Rows(id, rows)
   local x, y = Where(id)
 
-  My.At(id).rows = rows
+  My.At(id).rows = My.by[id].own and rows >= My.by[id].bar.count and nil or rows
   My.Put(id)
   To(id, x, y)
   My.Put(id)
@@ -166,18 +182,44 @@ end
 
 -- What one can do with a piece, as a list below its sheet, or below the small button that its bar shows, see below
 local function More(sheet)
-  local id = sheet.id
+  local id, sides = sheet.id, {}
   local piece, at = My.by[id], My.At(id)
+  local own = piece.own and My.Own.Get(id) or nil
   local list = { { "off", at.off and "Bring it back" or "Leave it out" }, { "size", "Its normal size" }, { "place", "Back to its place" } }
 
+  -- a bar of your own has no place that it came with, and it's there or it isn't
+  if own then
+    list = { { "keys", "Keys for its slots" }, { "size", "Its normal size" } }
+
+    if own.slots < My.Own.SLOTS then
+      table.insert(list, 1, { "more", "One slot more" })
+    end
+
+    if own.slots > 1 then
+      table.insert(list, #list - 1, { "less", "One slot fewer" })
+    end
+  end
+
   if piece.bar or id == "menu" then
-    table.insert(list, 2, { "fade", at.fade and "Always there" or "Only there with the mouse on it" })
+    table.insert(list, own and #list or 2, { "fade", at.fade and "Always there" or "Only there with the mouse on it" })
   end
 
   if piece.bar then
-    for index = 0, #My.ROWS do
-      list[#list + 1] = { index, BN.Speak(My.ROWS[index] == 1 and "%d button side by side" or "%d buttons side by side", My.ROWS[index]) }
+    for index, many in pairs(own and My.Own.Sides(id) or My.ROWS) do
+      sides[#sides + 1] = { own and many or index, BN.Speak(many == 1 and "%d button side by side" or "%d buttons side by side", many), many = many }
     end
+
+    table.sort(sides, function(a, b) return a.many > b.many end)
+
+    for _, one in ipairs(sides) do
+      list[#list + 1] = one
+    end
+
+    list[#list + 1] = { "add", "Add a bar", apart = true }
+  end
+
+  if own then
+    list[#list + 1] = { "remove", "Remove this bar" }
   end
 
   if not My.moving then
@@ -192,6 +234,24 @@ local function More(sheet)
       return
     elseif value == "move" then
       My.Move(true)
+      Choose(id)
+
+      return
+    elseif value == "add" then
+      -- the list of numbers takes the place of this one
+      BN.After(0, function() My.Own.Menu(sheet) end)
+
+      return
+    elseif value == "remove" then
+      My.Own.Remove(id)
+
+      return
+    elseif value == "keys" then
+      My.Own.Keys(id)
+
+      return
+    elseif value == "more" or value == "less" then
+      My.Own.Slots(id, My.Own.Get(id).slots + (value == "more" and 1 or -1))
       Choose(id)
 
       return
@@ -232,7 +292,7 @@ local function More(sheet)
       Rows(id, value)
     end
   end
-  UI.Menu(sheet, list, piece.bar and at.rows or nil, 210)
+  UI.Menu(sheet, list, piece.bar and (own and My.Many(piece, at) or at.rows) or nil, 210)
 end
 
 -- A small button at the end of a bar, as long as the mouse is on that bar and nobody fights: a click has everything that one can do with it. (Moophisto's wish)
@@ -247,16 +307,17 @@ local function Grip(id)
     grip:SetHeight(GRIP)
     grip.back = grip:CreateTexture(nil, "BACKGROUND")
     grip.back:SetAllPoints()
-    grip.back:SetTexture(0.085, 0.065, 0.115, 0.92)
-    My.Edge(grip, 0.98, 0.72, 0.36)
-    UI.Flat(grip, 40, 2, -2, GRIP - 4, "ARTWORK"):SetVertexColor(1, 0.82, 0.5)
+    MooSkin.Fill(grip.back, "ground", 0.94)
+    grip.night = true
+    My.Edge(grip)
+    UI.Flat(grip, 40, 2, -2, GRIP - 4, "ARTWORK"):SetVertexColor(0.95, 0.955, 0.965)
 
     local lit = grip:CreateTexture(nil, "HIGHLIGHT")
 
-    lit:SetTexture(1, 0.8, 0.42, 0.35)
+    MooSkin.Fill(lit, "veil", 0.2)
     lit:SetAllPoints()
     grip:SetScript("OnClick", More)
-    UI.Tip(grip, function() return My.by[grip.id].title end, "Click: hide this bar or keep it there, how many buttons stand side by side, and moving things.")
+    UI.Tip(grip, function() return My.by[grip.id].title end, "Click: hide this bar or keep it there, how many buttons stand side by side, one more bar, and moving things.")
   end
 
   if id and grip.id ~= id then
@@ -327,7 +388,8 @@ local function Sheet(piece)
   sheet:SetFrameStrata("HIGH")
   sheet.back = sheet:CreateTexture(nil, "BACKGROUND")
   sheet.back:SetAllPoints()
-  My.Edge(sheet, 0.98, 0.72, 0.36)
+  sheet.night = true                    -- its list is a dark one, too
+  sheet.Rim = My.Edge(sheet)
   sheet.words = My.Words(sheet, 10, "CENTER")
   sheet.words:SetPoint("CENTER")
   sheet:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -410,46 +472,82 @@ local function Keys(on)
   end
 end
 
+-- a number with "-" and "+" at its sides. run(1 or -1)
+local function Stepper(x, run)
+  local box = CreateFrame("Frame", nil, panel)
+
+  box:SetPoint("TOPLEFT", x, -110)
+  box:SetWidth(130)
+  box:SetHeight(22)
+  box.words = UI.Line(box, "GameFontHighlightSmall", 24, -5, 82, "CENTER")
+
+  local function Turn(step)
+    return function()
+      if chosen and My.Own.Get(chosen) then
+        run(step)
+        Choose(chosen)
+      end
+    end
+  end
+
+  box.less = UI.Button(box, "-", 0, 0, 22, Turn(-1), "quiet", 22)
+  box.more = UI.Button(box, "+", 108, 0, 22, Turn(1), "quiet", 22)
+
+  function box:Set(words, less, more)
+    self.words:SetText(words)
+    self.less:Usable(less)
+    self.more:Usable(more)
+  end
+
+  return box
+end
+
 local function Panel()
-  panel = CreateFrame("Frame", "MooUIMove", UIParent)
+  panel = MooSkin.Dress(MooSkin.Night(CreateFrame("Frame", "MooUIMove", UIParent)))
   panel:SetFrameStrata("DIALOG")
   panel:SetWidth(590)
-  panel:SetHeight(96)
-  panel:SetPoint("TOP", 0, -30)
+  panel:SetHeight(144)
   panel:EnableMouse(true)
-  UI.Fill(panel, 0.085, 0.065, 0.115, 0.96)
+  MooSkin.Fill(UI.Soft(panel, nil, 10), "ground")
   UI.Edge(panel, 0.8)
   panel.what = UI.Line(panel, "GameFontNormalLarge", 14, -12, 562)
-  panel.how = UI.Label(panel, "GameFontHighlightSmall", 14, -32, 562)
-  panel.done = UI.Button(panel, "Done", 14, -66, 130, function() My.Move(false) end, "main", 22)
-  panel.undo = UI.Button(panel, "Undo all of it", 150, -66, 130, function()
-    if before then
+  panel.how = MooSkin.Ink(UI.Label(panel, "GameFontHighlight", 14, -36, 562), "soft")
+  panel.done = UI.Button(panel, "Done", 14, -82, 130, function() My.Move(false) end, "main", 22)
+  panel.undo = UI.Button(panel, "Undo all of it", 150, -82, 130, function()
+    if before and not InCombatLockdown() then
+      My.Own.Restore(bars)
       My.Wear(before, nil, nil)
       before = My.Read(My.Code(My.Layout()))
-      LayAll()
+      My.Sheets()
     end
   end, "quiet", 22)
   -- everything as it came: one of the three styles, or the layout from the market that this one began as
-  panel.styles = UI.Button(panel, "Back to the original", 286, -66, 130, function()
+  panel.styles = UI.Button(panel, "Back to the original", 286, -82, 130, function()
     My.Original()
     LayAll()
     Say()
   end, "quiet", 22)
-  panel.room = UI.Button(panel, "Room for the chat", 422, -66, 154, function()
+  panel.room = UI.Button(panel, "Room for the chat", 422, -82, 154, function()
     My.MakeRoom()
     LayAll()
     Say()
   end, "quiet", 22)
   UI.Tip(panel.room, "Room for the chat", "Put your chat where you want to have it, and as big as you like. Then a click here moves whatever lies on it: the bars stand next to the chat, and your health bar comes closer to your target's.")
+  panel.add = UI.Button(panel, "Add a bar", 14, -110, 130, function(self) My.Own.Menu(self) end, "quiet", 22)
+  panel.hint = MooSkin.Ink(UI.Line(panel, "GameFontHighlightSmall", 156, -115, 420), "soft")
+  panel.hint:SetText("One more bar, with as many slots as you like, for skills, items, macros and mounts.")
+  panel.slots = Stepper(150, function(step) My.Own.Slots(chosen, My.Own.Get(chosen).slots + step) end)
+  panel.side = Stepper(286, function(step) My.Own.Side(chosen, My.Many(My.by[chosen], My.At(chosen)) + step) end)
+  panel.remove = UI.Button(panel, "Remove this bar", 422, -110, 154, function() My.Own.Remove(chosen) end, "quiet", 22)
   panel.sheets = CreateFrame("Frame", nil, My.Root())
   panel.sheets:SetAllPoints(My.Root())
 
   lines = { up = My.Root():CreateTexture(nil, "OVERLAY"), over = My.Root():CreateTexture(nil, "OVERLAY") }
 
   for name, line in pairs(lines) do
-    line:SetTexture(1, 0.78, 0.36, 0.7)
-    line:SetWidth(name == "up" and 1 or 4000)
-    line:SetHeight(name == "up" and 2000 or 1)
+    MooSkin.Fill(line, "gold", 0.8)
+    line:SetWidth(name == "up" and My.Pixel() or 4000)
+    line:SetHeight(name == "up" and 2000 or My.Pixel())
     line:Hide()
   end
 
@@ -582,6 +680,24 @@ function My.Example(on)
   Bars(on)
 end
 
+-- A sheet over each piece, and none over a bar of your own that's gone. id: the one that's chosen then.
+function My.Sheets(id)
+  if not My.moving then
+    return
+  end
+
+  for _, piece in ipairs(My.pieces) do
+    local there = not piece.own or My.Own.Get(piece.id)
+    local sheet = sheets[piece.id] or there and My.Frame(piece.id) and Sheet(piece)
+
+    if sheet then
+      UI.Show(sheet, there)
+    end
+  end
+
+  Choose(id)
+end
+
 function My.Move(on)
   if on and InCombatLockdown() then
     BN.Say("Not in a fight. The game doesn't let anybody move these things then.")
@@ -602,23 +718,12 @@ function My.Move(on)
       Panel()
     end
 
-    before, chosen = My.Read(My.Code(My.Layout())), nil
-
-    for _, piece in ipairs(My.pieces) do
-      if My.Frame(piece.id) or My.At(piece.id).off then
-        local sheet = sheets[piece.id] or My.Frame(piece.id) and Sheet(piece)
-
-        if sheet then
-          Lay(sheet)
-          sheet:Show()
-        end
-      end
-    end
-
+    before, bars = My.Read(My.Code(My.Layout())), My.Own.Keep()
+    My.Sheets()
     My.Example(true)
-    Say()
     Keys(true)
     panel.sheets:Show()
+    My.Sized(panel, -30)
     panel:Show()
 
     -- the combat feed has a place of its own, and one drags it the same way

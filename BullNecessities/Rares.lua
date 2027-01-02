@@ -60,6 +60,8 @@ local function OfMap(map)
   return maps[map]
 end
 
+Rares.OfMap = OfMap
+
 local function Nearer(one, other)
   if one.far ~= other.far then
     return one.far < other.far

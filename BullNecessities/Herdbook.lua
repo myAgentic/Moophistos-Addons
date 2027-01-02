@@ -255,6 +255,15 @@ local function Levels(low, high)
   return low and low > 0 and (high > low and low .. "-" .. high or tostring(low)) or nil
 end
 
+-- the same in words: "level 70 to 72", "level 80" or nil
+local function LevelWords(low, high)
+  if not low or low <= 0 then
+    return nil
+  end
+
+  return high > low and BN.Speak("level %d to %d", low, high) or BN.Speak("level %d", low)
+end
+
 -- where a creature stands, by zone, the one with the most of them first: { zone, count, spots = { { map, x, y, count } } }
 function Book.Homes(one)
   if one.homes then
@@ -619,7 +628,7 @@ end
 
 -- the name in the color of its quality
 function Book.Title(one)
-  return one.quality and Echoes.Color(one.name, one.quality) or one.rare and "|cff9fc8ff" .. one.name .. "|r" or one.affix and BN.Kind(one.affix.sort, one.name) or one.name
+  return one.quality and Echoes.Color(one.name, one.quality) or one.rare and "|cff9fc8ff" .. one.name .. "|r" or one.name
 end
 
 -- What a page says
@@ -706,10 +715,22 @@ function View.echo(one, torment)
   words[3] = echo.stacks > 1 and BN.Speak("up to %d of them", echo.stacks) or nil
   words[#words + 1] = echo.level > 1 and BN.Speak("from level %d on", echo.level) or nil
   view.about = concat(words, ", ")
-  Head(rows, "Its qualities")
+
+  local many = 0
+
+  for _ in pairs(echo.ids) do
+    many = many + 1
+  end
+
+  -- with only one quality the words at the top have said it all, as long as there's something else to list
+  local all = many > 1 or not echo.tome
+
+  if all then
+    Head(rows, "Its qualities")
+  end
 
   for quality = 4, 0, -1 do
-    local id = echo.ids[quality]
+    local id = all and echo.ids[quality]
 
     if id then
       rows[#rows + 1] = { name = Echoes.Color(BN.QUALITY[quality], quality), words = BN.SpellText(id), spell = id, echoid = id, quality = quality }
@@ -730,7 +751,7 @@ function View.echo(one, torment)
       rows[#rows + 1] = { words = format("Ebonhold says it can be found %s.", thing.hint) }
 
       for _, place in ipairs(thing.places or {}) do
-        To(rows, Book.Entry("zone", place.zone.id), Levels(place.low, place.high))
+        To(rows, Book.Entry("zone", place.zone.id), LevelWords(place.low, place.high))
       end
     elseif #rows == before then
       rows[#rows + 1] = { words = "Nobody has written down where this one drops." }
@@ -742,15 +763,56 @@ function View.echo(one, torment)
   return view
 end
 
+-- What's different from rank to rank: rank -> "100%, 20". nil when that's more than some numbers. Of a word like "(20%)," only what belongs to the number stays.
+local function Changing(affix)
+  local texts, most, out = {}, 0, {}
+
+  for rank in pairs(affix.ranks) do
+    local words = {}
+
+    for word in gmatch(BN.AffixWords(affix, rank), "%S+") do
+      words[#words + 1] = word
+    end
+
+    texts[rank], most = words, max(most, #words)
+  end
+
+  for at = 1, most do
+    local first, same = nil, true
+
+    for _, words in pairs(texts) do
+      first = first or words[at]
+      same = same and words[at] == first
+    end
+
+    for rank, words in pairs(same and {} or texts) do
+      local number = words[at] and match(words[at], "[%+%-]?%d[%d%.,]*%%?")
+
+      if not number then
+        return nil
+      end
+
+      number = gsub(number, "[%.,]$", "")
+      out[rank] = (out[rank] and out[rank] .. ", " or "") .. number
+    end
+  end
+
+  return next(out) and out or nil
+end
+
 function View.affix(one)
   local affix, rows = one.affix, {}
   local view = { rows = rows, sub = "Affix", about = BN.Tongue(BN.SORTS[affix.sort] or "") .. ", " .. BN.Speak("For %s", BN.Tongue(BN.Drops.Who(affix))), text = affix.what, farm = "affix:" .. affix.family }
 
   Head(rows, "Its ranks")
 
+  local changing = Changing(affix)
+
   for rank = 5, 1, -1 do
     if affix.ranks[rank] then
-      rows[#rows + 1] = { name = BN.ROMAN[rank], words = BN.AffixWords(affix, rank) }
+      local words = BN.AffixWords(affix, rank)
+
+      rows[#rows + 1] = { name = BN.ROMAN[rank], words = changing and changing[rank] or BN.AffixShort(words, 350), full = words }
     end
   end
 
@@ -937,7 +999,7 @@ function View.zone(one)
       end
 
       To(rows, place, place.raid and "raid" or "dungeon")
-      dots[#dots + 1] = { map = door.map, x = door.x, y = door.y, count = 1 }
+      dots[#dots + 1] = { map = door.map, x = door.x, y = door.y, count = 1, name = place.name }
     end
   end
 
@@ -962,7 +1024,7 @@ function View.zone(one)
     Head(rows, "Rare creatures")
 
     for _, list in ipairs(rares) do
-      To(rows, list[1], Levels(list[1].from, list[1].to))
+      To(rows, list[1], LevelWords(list[1].from, list[1].to))
 
       for _, spot in ipairs(list[3]) do
         dots[#dots + 1] = spot
@@ -1006,7 +1068,7 @@ function View.zone(one)
     Head(rows, format("Creatures: %d", #others))
 
     for _, list in ipairs(others) do
-      To(rows, list[1], (Levels(list[1].from, list[1].to) or "") .. "  x" .. list[2])
+      To(rows, list[1], (LevelWords(list[1].from, list[1].to) or "") .. "  x" .. list[2])
     end
   end
 
@@ -1087,7 +1149,7 @@ function View.creature(one)
 
   best = best or home and home.spots[1]
 
-  return { rows = rows, sub = one.rare and "Rare creature" or "Creature", about = BN.Tongue(TYPES[one.type] or "Creature") .. (Levels(one.from, one.to) and ", " .. BN.Speak("level %s", Levels(one.from, one.to)) or "") .. (one.rank == 1 and ", "
+  return { rows = rows, sub = one.rare and "Rare creature" or "Creature", about = BN.Tongue(TYPES[one.type] or "Creature") .. (LevelWords(one.from, one.to) and ", " .. LevelWords(one.from, one.to) or "") .. (one.rank == 1 and ", "
     .. BN.Tongue("elite") or ""), text = one.rare and "It can be at any of these places, one at a time." or format("%d of them in the world.", all), homes = homes, home = home, map = home and home.zone, dots = home and home.spots,
     go = best and Lead({ map = best.map, x = best.x, y = best.y, how = "crowd", who = one.name }, one.name) or nil }
 end
@@ -1110,7 +1172,7 @@ function View.thing(one, torment)
     local home = { zone = place.zone, spots = place.stops and node and Growing(place.zone)[node] or place.stops or { { map = place.map, x = place.x, y = place.y, count = place.many } } }
 
     homes[#homes + 1] = home
-    To(rows, zone, place.stops and BN.Plural(place.many, "place") or Levels(place.low, place.high))
+    To(rows, zone, place.stops and BN.Plural(place.many, "place") or LevelWords(place.low, place.high))
     rows[#rows].home = home
 
     for index, name in ipairs(place.names or {}) do

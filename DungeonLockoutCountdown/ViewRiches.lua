@@ -10,7 +10,7 @@ local TOP = 30                          -- below the three tabs
 local LEFT, RIGHT, HIGH = 398, 322, 446
 local SCENE, UNIT, BASE = 336, 104, 292 -- the picture with the podium: how high, how big one unit is, and how far down the podium stands
 local STEPS = { { 0, 0.62 }, { -0.88, 0.42 }, { 0.88, 0.28 } }      -- the first in the middle, the second at the left: where, and how high
-local NAMES = { { 0.5, 1, 0.83, 0.45 }, { 0.17, 0.85, 0.88, 0.93 }, { 0.83, 0.93, 0.68, 0.48 } }
+local NAMES = { 0.5, 0.17, 0.83 }        -- where their names are, in widths of the picture
 local GLAD = { "win", "good", "good" }
 
 Riches.STEPS = STEPS
@@ -250,9 +250,9 @@ local function Scene(box)
     seat.doll = UI.Doll(box, seat.x, seat.y, UNIT * 0.86)
     -- the one in the middle stands in front of the other two
     seat.doll:Level(box:GetFrameLevel() + (index == 1 and 60 or 4 + index * 14))
-    seat.name = UI.Line(box, "GameFontNormal", NAMES[index][1] * LEFT - 64, -SCENE - 10, 128, "CENTER")
-    seat.name:SetTextColor(NAMES[index][2], NAMES[index][3], NAMES[index][4])
-    seat.value = UI.Line(box, "GameFontHighlight", NAMES[index][1] * LEFT - 64, -SCENE - 28, 128, "CENTER")
+    seat.name = UI.Line(box, "GameFontNormal", NAMES[index] * LEFT - 64, -SCENE - 10, 128, "CENTER")
+    MooSkin.Ink(seat.name, index == 1 and "goldink" or "ink")
+    seat.value = UI.Line(box, "GameFontHighlight", NAMES[index] * LEFT - 64, -SCENE - 28, 128, "CENTER")
     part.seats[index] = seat
   end
 end
@@ -274,14 +274,14 @@ local function Build(frame)
   local boss = BN.Bell.CanRing()
 
   part.lists = UI.Choice(frame, 0, 0, { { "cup", "Contest", boss and 84 or 110 }, { "net", "Net winnings", boss and 104 or 130 }, { "best", "Biggest win", boss and 94 or 130 },
-    { "debt", "Biggest Moogenerates", boss and 156 or 180 } }, function() return by end, function(value) by = value end, 24, true)
+    { "debt", "Biggest Moogenerates", boss and 156 or 180 } }, function() return by end, function(value) by = value end, 24)
 
   local box = UI.Box(frame, 0, -TOP, LEFT, HIGH, 1, 0.4)
 
   Scene(box)
   part.mine = UI.Label(box, "GameFontHighlight", 14, -SCENE - 48, LEFT - 28, "CENTER")
   part.what = UI.Label(box, "GameFontHighlightSmall", 14, -SCENE - 66, LEFT - 28, "CENTER")
-  part.what:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.what, "soft")
   BN.Every(1, function()
     if by == "cup" and part.what:IsVisible() then
       What()
@@ -301,24 +301,24 @@ local function Build(frame)
     row.bust.slow, row.bust.calm = true, true
     row.name = UI.Line(row, "GameFontNormal", 74, -5, 128)
     row.title = UI.Line(row, "GameFontHighlightSmall", 74, -20, 128)
-    row.title:SetTextColor(0.98, 0.72, 0.86)
+    MooSkin.Ink(row.title, "soft")
     row.value = UI.Line(row, "GameFontHighlight", 200, -11, 74, "RIGHT")
     row.pie = UI.Art(row, "Cowpie", 277, -10, 16, 16)
   end, function(row, item)
     local title = Tokens.Title(Tokens.Level(item.debt))
     local rounds = (by == "cup" or by == "net") and Rounds(item)
 
-    row.place:SetText(tostring(item.place))
+    MooSkin.Ink(row.place, "faint"):SetText(tostring(item.place))
     row.bust:Letters(item.looks)
     -- only Moophisto sees that something may not be right about somebody. Why is in the tooltip.
     local odd = rounds and not item.me and BN.Bell.CanRing() and (#Riches.Doubts(item.mark) > 0 or Scores.Backs(item.mark) > 0)
 
     BN.Verbatim(row.name, item.name)
-    row.name:SetTextColor(1, odd and 0.42 or item.me and 0.83 or 1, odd and 0.36 or item.me and 0.45 or 1)
+    MooSkin.Ink(row.name, odd and "bad" or item.me and "goldink" or "ink")
     row.title:SetText(rounds and BN.Plural(rounds, "round") or title or "")
     -- somebody with an older version only says that it's not above zero
     row.value:SetText(item.low and "0 or less" or Signed(item.value))
-    row.value:SetTextColor(item.value > 0 and 1 or 0.6, item.value > 0 and 1 or 0.55, item.value > 0 and 1 or 0.62)
+    MooSkin.Ink(row.value, item.value > 0 and "ink" or "faint")
   end, function(item, which, row)
     if which ~= "RightButton" or item.me then
       return
@@ -336,9 +336,9 @@ local function Build(frame)
     UI.Menu(row, { { "whisper", "Whisper" }, { "off", "Take off the leaderboard" } }, nil, 180)
   end)
   part.empty = UI.Label(list, "GameFontHighlight", 30, -150, RIGHT - 60, "CENTER")
-  part.empty:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.empty, "soft")
   part.foot = UI.Label(list, "GameFontHighlightSmall", 12, -HIGH + 34, RIGHT - 24, "CENTER")
-  part.foot:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.foot, "soft")
   part.back = UI.Button(list, "", RIGHT - 142, -HIGH + 30, 130, function(self)
     local names = {}
 

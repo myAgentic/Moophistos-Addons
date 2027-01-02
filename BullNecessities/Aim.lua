@@ -46,7 +46,7 @@ function Aim.Here(which)
   inside = inside and (kind == "party" or kind == "raid")
 
   if where == "level" then
-    return inside and kind == "party" and UnitLevel("player") < TOP and BN.Switch.On("level") and true or false
+    return inside and kind == "party" and UnitLevel("player") < TOP and BN.Switch.May("level") and true or false
   end
 
   return where == "all" or where == "dungeons" and inside or false

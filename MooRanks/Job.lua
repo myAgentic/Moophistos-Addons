@@ -1144,6 +1144,7 @@ driver:SetScript("OnEvent", function(_, event, first, second)
   elseif event == "PLAYER_LOGIN" then
     MooRanksDB = MooRanksDB or {}
     MR.db = MooRanksDB
+    MR.Dress()
     MR.db.herd = type(MR.db.herd) == "table" and MR.db.herd or {}
     MooHerd:Join("M", "MooRanks", MR.VERSION, MR.db.herd, GetAddOnMetadata(ADDON, "X-Public"))
     MR.db.ring = type(MR.db.ring) == "table" and MR.db.ring or {}

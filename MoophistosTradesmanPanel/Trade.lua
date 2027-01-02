@@ -106,7 +106,7 @@ function TP.TradeIsRight(order)
   elseif buying and some then
     return false, format("This is missing: %s.", TP.NameGoods(missing, 3))
   elseif not buying and paid * 10000 + GetMoney() > TP.CAP then
-    return false, "With what you have that's more gold than you can carry. Put some into Moo's Piggy Bank first."
+    return false, "With what you have that's more gold than you can carry. Put some into the Piggy Bank first."
   elseif not buying and paid < gold then
     return false, format("Only %s of %s gold is in there. Don't accept before all of it is.", TP.Number(paid), TP.Number(gold))
   elseif buying and paid > gold then
@@ -335,8 +335,8 @@ function Refresh()
   local names = ahead and "Nothing yet, it comes with the last trade" or TP.NameGoods(part, nil, true)
 
   helper.order = order
-  helper.give:SetText(format("%sYou give|r\n%s", UI.GOLD, buying and coins or names))
-  helper.get:SetText(format("%sYou get|r\n%s", UI.GOLD, buying and names or coins))
+  helper.give:SetText(format("%sYou give|r\n%s", UI.GREY, buying and coins or names))
+  helper.get:SetText(format("%sYou get|r\n%s", UI.GREY, buying and names or coins))
   helper.put:SetText(buying and "Put the gold in" or "Put the items in")
   UI.Enable(helper.put, buying and last.gold < gold or not buying and yours)
 
@@ -371,17 +371,13 @@ end
 
 local function Build()
   UI = TP.UI
-  helper = CreateFrame("Frame", "TradesmanPanelTrade", TradeFrame)
+  helper = MooSkin.Night(CreateFrame("Frame", "TradesmanPanelTrade", TradeFrame))
   helper:SetWidth(232)
   helper:SetHeight(268)
   helper:SetPoint("TOPLEFT", TradeFrame, "TOPRIGHT", -30, -12)
   helper:EnableMouse(true)
 
-  local back = helper:CreateTexture(nil, "BACKGROUND")
-
-  back:SetTexture(0.075, 0.06, 0.09, 1)
-  back:SetAllPoints()
-  UI.Rim(helper)
+  UI.Ground(helper)
   helper.with = UI.Label(helper, "GameFontNormal", 12, -100, 208)
   helper.other = UI.Flat(helper, 160, -97, 62, function()
     local list, at = TP.OrdersWith(partner), 0
@@ -411,18 +407,18 @@ local function Build()
     end
   end)
 
-  -- the light at the top
+  -- the light at the top: a thin line below a sign and the words that say the same
   helper.light = helper:CreateTexture(nil, "ARTWORK")
-  helper.light:SetPoint("TOPLEFT", 1, -1)
-  helper.light:SetPoint("TOPRIGHT", -1, -1)
-  helper.light:SetHeight(38)
+  helper.light:SetPoint("TOPLEFT", 12, -37)
+  helper.light:SetPoint("TOPRIGHT", -12, -37)
+  helper.light:SetHeight(3)
   helper.sign = helper:CreateTexture(nil, "OVERLAY")
   helper.sign:SetPoint("TOPLEFT", 9, -8)
   helper.sign:SetWidth(24)
   helper.sign:SetHeight(24)
   helper.title = UI.Label(helper, "GameFontNormalLarge", 40, -11, 186)
   helper.title:SetTextColor(1, 1, 1)
-  helper.word = UI.Label(helper, "GameFontHighlightSmall", 12, -46, 208)
+  helper.word = UI.Label(helper, "GameFontHighlightSmall", 12, -48, 208)
   helper.word:SetHeight(48)
   helper.word:SetJustifyV("TOP")
   UI.Golden(helper.put)

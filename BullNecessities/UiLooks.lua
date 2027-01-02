@@ -15,36 +15,47 @@ My.HORN = BN.ART .. "UiHorn"
 My.POWERS = { [0] = { 0.27, 0.53, 0.96 }, { 0.86, 0.22, 0.2 }, { 0.95, 0.55, 0.28 }, { 0.98, 0.86, 0.3 }, { 0.3, 0.8, 0.45 }, nil, { 0.16, 0.78, 0.95 } }
 
 local FOE, NEUTRAL, FRIEND, GONE = { 0.82, 0.25, 0.2 }, { 0.88, 0.72, 0.24 }, { 0.33, 0.68, 0.31 }, { 0.42, 0.4, 0.44 }
-local CALM = { 0.235, 0.2, 0.27 }
+local CALM = { 0.2, 0.22, 0.265 }
+
+-- A thin line has to be whole pixels thick, or one side of a frame gets twice as strong as the other. How many units that is depends on the size that its piece has, so it's measured again after each change.
+local rims = setmetatable({}, { __mode = "k" })
+
+local function Thin(frame, lines)
+  local thick = MooSkin.Pixel(frame) * max(1, floor(My.Points() / 1080 + 0.25))
+
+  if lines.thick == thick then
+    return
+  end
+
+  lines.thick = thick
+  lines[1]:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -thick, 0)
+  lines[1]:SetPoint("TOPRIGHT", frame, "TOPRIGHT", thick, thick)
+  lines[2]:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -thick, 0)
+  lines[2]:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", thick, -thick)
+  lines[3]:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
+  lines[3]:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -thick, 0)
+  lines[4]:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, 0)
+  lines[4]:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", thick, 0)
+end
+
+-- after something has another size, or the screen does
+function My.Sharpen()
+  for frame, lines in pairs(rims) do
+    Thin(frame, lines)
+  end
+end
 
 -- A thin dark edge around something, just outside of it. It gets back a function that gives it another color.
-function My.Edge(frame, red, green, blue, wide)
-  local thick = wide or My.Pixel()
+function My.Edge(frame, red, green, blue)
   local lines = {}
 
-  for index, one in ipairs({ { "TOPLEFT", -thick, thick, "TOPRIGHT", thick, 0 }, { "BOTTOMLEFT", -thick, 0, "BOTTOMRIGHT", thick, -thick }, { "TOPLEFT", -thick, 0, "BOTTOMLEFT", 0, 0 },
-    { "TOPRIGHT", 0, 0, "BOTTOMRIGHT", thick, 0 } }) do
-    local line = frame:CreateTexture(nil, "BORDER")
-
-    line:SetTexture(red or 0, green or 0, blue or 0, 1)
-
-    -- each of them hangs at two corners, so it grows with the frame
-    if index == 1 then
-      line:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", -thick, 0)
-      line:SetPoint("TOPRIGHT", frame, "TOPRIGHT", thick, thick)
-    elseif index == 2 then
-      line:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -thick, 0)
-      line:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", thick, -thick)
-    elseif index == 3 then
-      line:SetPoint("TOPRIGHT", frame, "TOPLEFT", 0, 0)
-      line:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", -thick, 0)
-    else
-      line:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, 0)
-      line:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", thick, 0)
-    end
-
-    lines[index] = line
+  for index = 1, 4 do
+    lines[index] = frame:CreateTexture(nil, "BORDER")
+    lines[index]:SetTexture(red or 0, green or 0, blue or 0, 1)
   end
+
+  rims[frame] = lines
+  Thin(frame, lines)
 
   return function(one, two, three)
     for _, line in ipairs(lines) do
@@ -66,7 +77,7 @@ function My.Ground(frame, alpha)
   local ground = frame:CreateTexture(nil, "BACKGROUND")
 
   ground:SetAllPoints()
-  ground:SetTexture(0.06, 0.046, 0.078, alpha or 0.86)
+  ground:SetTexture(0.045, 0.051, 0.064, alpha or 0.88)
 
   return ground
 end
@@ -75,7 +86,7 @@ end
 function My.Late(bar, late)
   if bar.isLate ~= late then
     bar.isLate = late
-    bar.ground:SetTexture(late and 0.5 or 0.06, late and 0.09 or 0.046, late and 0.08 or 0.078, late and 0.94 or 0.86)
+    bar.ground:SetTexture(late and 0.5 or 0.045, late and 0.09 or 0.051, late and 0.08 or 0.064, late and 0.94 or 0.88)
     bar:SetStatusBarColor(late and 0.92 or 0.5, late and 0.26 or 0.42, late and 0.2 or 0.7)
   end
 end
@@ -111,8 +122,8 @@ function My.Words(parent, size, side, plain)
   end
 
   words:SetJustifyH(side or "LEFT")
-  words:SetShadowOffset(1, -1)
-  words:SetShadowColor(0, 0, 0, 0.8)
+  -- an outline and a shadow at once only smear small letters
+  words:SetShadowColor(0, 0, 0, 0)
 
   return words
 end
@@ -145,13 +156,43 @@ function My.Icon(parent, size)
   return icon
 end
 
--- a soft light around a frame, far units outside of it
-function My.Glow(frame, far)
-  local glow = frame:CreateTexture(nil, "BACKGROUND")
+-- A soft light around a frame, far units outside of it. The picture is a square, and stretched over a wide bar its ends would be gone. So its corners keep their shape, and only what's between them grows.
+local BEND = 0.28                       -- so much of the picture is a corner
 
-  glow:SetTexture(GLOW)
-  glow:SetPoint("TOPLEFT", -(far or 7), far or 7)
-  glow:SetPoint("BOTTOMRIGHT", far or 7, -(far or 7))
+function My.Glow(frame, far)
+  far = far or 7
+
+  local pieces = {}
+
+  for index, one in ipairs({ { 1, 2 }, { 0, 2 }, { 2, 2 }, { 0, 1 }, { 2, 1 }, { 0, 0 }, { 1, 0 }, { 2, 0 } }) do
+    local column, row = one[1], one[2]  -- from the left and from below
+    local piece = frame:CreateTexture(nil, "BACKGROUND")
+
+    piece:SetTexture(GLOW)
+    piece:SetTexCoord(column == 0 and 0 or column == 1 and BEND or 1 - BEND, column == 0 and BEND or column == 1 and 1 - BEND or 1, row == 2 and 0 or row == 1 and BEND or 1 - BEND,
+      row == 2 and BEND or row == 1 and 1 - BEND or 1)
+    piece:SetPoint("BOTTOMLEFT", frame, (row == 2 and "TOP" or "BOTTOM") .. (column == 2 and "RIGHT" or "LEFT"), column == 0 and -far or column == 1 and far or -far, row == 1 and far or -far)
+    piece:SetPoint("TOPRIGHT", frame, (row == 0 and "BOTTOM" or "TOP") .. (column == 0 and "LEFT" or "RIGHT"), column == 1 and -far or far, row == 1 and -far or far)
+    pieces[index] = piece
+  end
+
+  -- the first one stands for all of them
+  local glow = pieces[1]
+
+  for _, what in ipairs({ "Show", "Hide", "SetAlpha", "SetVertexColor", "SetBlendMode" }) do
+    local own = {}
+
+    for index, piece in ipairs(pieces) do
+      own[index] = piece[what]
+    end
+
+    glow[what] = function(_, ...)
+      for index, piece in ipairs(pieces) do
+        own[index](piece, ...)
+      end
+    end
+  end
+
   glow:SetBlendMode("ADD")
   glow:Hide()
 

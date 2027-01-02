@@ -17,7 +17,8 @@ local function Ignored(name)
     end
   end
 
-  return false
+  -- or with another character of the same player
+  return BN.People.Blocked(name)
 end
 
 -- is he in your own guild already?
@@ -34,7 +35,14 @@ local DO = {
   -- only the game itself may do that, with the button that lies on this line, see UI.Cover. During a fight that can't get there.
   target = function() BN.Say("The game doesn't let addons change your target during a fight.") end,
   ignore = function(one) AddIgnore(one.name) end,
-  unignore = function(one) DelIgnore(one.name) end,
+  unignore = function(one)
+    if BN.People.Blocked(one.name) then
+      BN.People.Unblock(one.name)
+    else
+      DelIgnore(one.name)
+    end
+  end,
+  lookup = function(one) BN.Lookup.Toggle(one.name) end,
   report = function(one)
     local dialog = StaticPopup_Show("CONFIRM_REPORT_SPAM_CHAT", one.name)
 
@@ -63,6 +71,11 @@ function BN.NameMenu(parent, name, key, line, forget)
 
   list[#list + 1] = { "target", "Target", nil, nil, "/targetexact " .. name }
   list[#list + 1] = Ignored(name) and { "unignore", "Stop ignoring" } or { "ignore", "Ignore" }
+
+  -- only for testers with a pass
+  if BN.Lookup.May() then
+    list[#list + 1] = { "lookup", "Look up" }
+  end
 
   if line and CanComplainChat and CanComplainChat(line) and StaticPopupDialogs.CONFIRM_REPORT_SPAM_CHAT then
     list[#list + 1] = { "report", "Report spam" }

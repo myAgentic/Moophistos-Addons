@@ -509,6 +509,8 @@ local function Healers(other)
   return other and strangers or healers
 end
 
+BN.Healers = Healers
+
 -- the one nearest to a spot, and how far it is. other: the healers at the graveyards of the other side
 function BN.HealerNear(map, x, y, other)
   local best, bestFar

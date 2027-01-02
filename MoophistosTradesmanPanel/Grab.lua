@@ -157,7 +157,7 @@ local function Attach()
   end))
   button:ClearAllPoints()
   button:SetPoint("BOTTOMRIGHT", TradeSkillCreateButton, "TOPRIGHT", 0, 8)
-  UI.Tip(button, "Grab materials", "Takes exactly what's missing for the number below out of your bank, the Extended bank and Moo's Piggy Bank. At any bank, or from anywhere with the Toolbelt's one.")
+  UI.Tip(button, "Grab materials", "Takes exactly what's missing for the number below out of your bank, your Extra bank and the Piggy Bank. At any bank, or from anywhere with the Toolbelt's one.")
 
   local since = 0
 

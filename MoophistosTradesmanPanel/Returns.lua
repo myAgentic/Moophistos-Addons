@@ -340,13 +340,13 @@ local function Refresh()
 end
 
 local function Build()
-  popup = UI.Popup("TradesmanPanelReturns", WIDE, 372, "Expired auctions: sell to a vendor")
-  UI.Label(popup, "GameFontHighlightSmall", 20, -38, WIDE - 40):SetText("Nobody wanted these at the auction house. A click on a line takes it out, or puts it back in.")
+  popup = UI.Popup("TradesmanPanelReturns", WIDE, 372, "Expired auctions: sell to a vendor", nil, nil, true)
+  UI.Label(popup, "GameFontHighlightSmall", 20, -38, WIDE - 40):SetText("A click on a line takes it out, or puts it back in. On one that no vendor pays for it opens the window to delete it.")
 
   local box = UI.Box(popup, 18, -58, WIDE - 36, ROWS * HIGH + 26)
 
   for _, head in ipairs({ { "Item", 48, 180 }, { "Vendor pays", 232, 84, "RIGHT" }, { "", 326, 130 } }) do
-    UI.Label(box, "GameFontNormalSmall", head[2], -7, head[3], head[4]):SetText(head[1])
+    UI.Head(box, head[2], -7, head[3], head[4]):SetText(head[1])
   end
 
   popup.list = UI.List(box, 1, -23, WIDE - 38, ROWS, HIGH, { { 48, 186 }, { 232, 84, "RIGHT" }, { 326, 128 } }, function(row, one)
@@ -366,7 +366,11 @@ local function Build()
   end, function(one)
     if one.why == "mixed" then
       TP.Tell("They lie in one stack with your own. Split it first, then the right ones can go.", true)
-    elseif not one.never then
+    elseif one.never then
+      -- what no vendor takes can only be deleted, and that has a window of its own
+      popup:Hide()
+      TP.Excess.Open()
+    else
       ticked[one.bag * 100 + one.slot] = { link = one.link, on = not one.goes }
     end
   end)
@@ -406,8 +410,7 @@ local function Build()
       TP.Tell(why, true)
     end
   end))
-  UI.Quiet(UI.Push(popup, "Close", 246, -336, 90, function() popup:Hide() end))
-  popup.note = UI.Label(popup, "GameFontHighlightSmall", 346, -336, WIDE - 364)
+  popup.note = UI.Label(popup, "GameFontHighlightSmall", 250, -336, WIDE - 268)
   popup:SetScript("OnShow", function() ticked = {} end)
   popup.clock = 0
   popup:SetScript("OnUpdate", function(self, elapsed)

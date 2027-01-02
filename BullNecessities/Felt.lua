@@ -14,8 +14,101 @@ local SUITS = { { 312, 0, 60, 60 }, { 372, 0, 60, 60 }, { 312, 60, 60, 60 }, { 3
 local COLORS = { { 0.93, 0.93, 0.95 }, { 0.92, 0.24, 0.2 }, { 0.25, 0.72, 0.36 }, { 0.3, 0.36, 0.5 }, { 0.98, 0.72, 0.2 } }
 local RED, BLACK = { 0.78, 0.09, 0.12 }, { 0.11, 0.08, 0.13 }
 
+-- what one reads on a chip: dark on the white one, white on the others
+local WRITES = { { 0.11, 0.1, 0.13 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } }
+
+-- The colors of the tables. They're the same in the light and in the dark look, see Plate below.
+UI.FELT = { felt = { 0.055, 0.29, 0.18 }, cell = { 0.075, 0.35, 0.22 }, red = { 0.64, 0.11, 0.12 }, black = { 0.085, 0.08, 0.1 }, green = { 0.1, 0.5, 0.29 }, line = { 0.09, 0.42, 0.26 }, dont = { 0.33, 0.11, 0.13 },
+  once = { 0.07, 0.22, 0.25 }, wood = { 0.27, 0.15, 0.08 }, cream = { 0.96, 0.93, 0.84 }, pale = { 0.77, 0.87, 0.78 } }
+
 local function Cut(texture, place)
   texture:SetTexCoord(place[1] / WIDE, (place[1] + place[3]) / WIDE, place[2] / HIGH, (place[2] + place[4]) / HIGH)
+end
+
+-- A piece of a table with round corners, in a color of its own that no look changes. What's made in it keeps its colors, too.
+function UI.Plate(parent, x, y, width, height, color, radius)
+  local plate = MooSkin.Keep(CreateFrame("Frame", nil, parent))
+
+  radius = radius or 8
+  plate:SetPoint("TOPLEFT", x, y)
+  plate:SetWidth(width)
+  plate:SetHeight(height)
+  plate.pieces = {}
+
+  for index, corner in ipairs({ "TOPLEFT", "TOPRIGHT", "BOTTOMLEFT", "BOTTOMRIGHT" }) do
+    local right, low = index % 2 == 0, index > 2
+    local art = UI.Art(plate, "Soft", 0, 0, radius, radius, "BACKGROUND")
+
+    art:ClearAllPoints()
+    art:SetPoint(corner)
+    art:SetTexCoord(right and 0.75 or 0, right and 1 or 0.25, low and 0.75 or 0, low and 1 or 0.25)
+    plate.pieces[index] = art
+  end
+
+  -- the middle, and a band above and below it between the corners
+  for index, one in ipairs({ { 0, radius }, { radius, 0 }, { radius, 0 } }) do
+    local piece = plate:CreateTexture(nil, "BACKGROUND")
+
+    if index < 3 then
+      piece:SetPoint("TOPLEFT", one[1], -one[2])
+    else
+      piece:SetPoint("BOTTOMLEFT", radius, 0)
+    end
+
+    if index == 2 then
+      piece:SetPoint("TOPRIGHT", -radius, 0)
+    else
+      piece:SetPoint("BOTTOMRIGHT", -one[1], one[2])
+    end
+
+    if index > 1 then
+      piece:SetHeight(radius)
+    end
+
+    plate.pieces[4 + index] = piece
+  end
+
+  function plate:Dye(one)
+    for index, piece in ipairs(self.pieces) do
+      if index < 5 then
+        piece:SetVertexColor(one[1], one[2], one[3])
+      else
+        piece:SetTexture(one[1], one[2], one[3], 1)
+      end
+    end
+  end
+
+  plate:Dye(color)
+
+  return plate
+end
+
+-- words on a table or on a chip: one of the colors above, and no shadow behind them
+function UI.Wrote(text, color)
+  text:SetTextColor(unpack(UI.FELT[color or "cream"] or color))
+  text:SetShadowColor(0, 0, 0, 0)
+
+  return text
+end
+
+-- how much lies there, written on a chip of this color
+function UI.ChipInk(text, index)
+  text:SetTextColor(unpack(WRITES[index]))
+  text:SetShadowColor(0, 0, 0, 0)
+end
+
+-- a number from before: a small square in the color that it had, tag:Put(number, color)
+function UI.Before(parent, x, y)
+  local tag = UI.Plate(parent, x, y, 17, 17, UI.FELT.felt, 4)
+
+  tag.words = UI.Wrote(UI.Line(tag, "GameFontHighlightSmall", -3, -3, 23, "CENTER"))
+
+  function tag:Put(number, color)
+    self:Dye(UI.FELT[color])
+    BN.Verbatim(self.words, tostring(number))
+  end
+
+  return tag
 end
 
 function UI.Suit(parent, suit, x, y, size, layer)
@@ -62,7 +155,7 @@ end
 
 -- A card, so and so wide. card:Set(number), card:Set(0) for its back, card:Set(nil) for an empty place, card:Gray(on) when it's out
 function UI.Card(parent, x, y, width)
-  local card = CreateFrame("Frame", nil, parent)
+  local card = MooSkin.Keep(CreateFrame("Frame", nil, parent))
   local high = width * 1.4
   local large = width >= 46
 
@@ -117,16 +210,17 @@ function UI.Chooser(parent, x, y, size, get, set)
   local row = { buttons = {} }
 
   for index = 1, 5 do
-    local button = CreateFrame("Button", nil, parent)
+    local button = MooSkin.Keep(CreateFrame("Button", nil, parent))
 
     button:SetPoint("TOPLEFT", x + (index - 1) * (size + 6), y)
     button:SetWidth(size)
     button:SetHeight(size)
     button.ring = UI.Art(button, "Ring", -4, 4, size + 8, size + 8, "BACKGROUND")
-    button.ring:SetVertexColor(1, 0.82, 0.4)
+    button.ring:SetVertexColor(0.945, 0.71, 0.2)
     button.chip = UI.Chip(button, 0, 0, size)
     button.chip:Dye(index)
     button.words = UI.Line(button, "GameFontHighlightSmall", 0, -(size - 11) / 2, size, "CENTER")
+    UI.ChipInk(button.words, index)
     button:SetScript("OnClick", function()
       BN.Casino.Sound("igBackPackCoinSelect")
       set(index)

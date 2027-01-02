@@ -60,7 +60,8 @@ end
 function Guard.Words()
   local stay, orbs = BN.opt.orbkeep or 0, Echoes.Orbs()
 
-  return Echoes.OrbWords() .. UI.GREY .. ", " .. (stay < 1 and BN.Tongue("none held back") or orbs <= stay and BN.Tongue("all of them stay") or BN.Speak("%d stay", stay)) .. "|r"
+  -- each part in its own language, because the whole line is in no list
+  return "|TInterface\\Icons\\inv_112_arcane_orb:13|t " .. BN.Tongue(BN.Plural(orbs, "orb")) .. UI.GREY .. ", " .. (stay < 1 and BN.Tongue("none held back") or orbs <= stay and BN.Tongue("all of them stay") or BN.Speak("%d stay", stay)) .. "|r"
 end
 
 local boxes = {}
@@ -72,8 +73,8 @@ function Guard.Stay(parent, x, y, wide)
     BN.opt.orbkeep = tonumber(string.match(text, "%d+")) or 0
   end)
 
-  words:SetText("Orbs that stay")
-  UI.Tip(box, "Orbs that stay", "So many orbs are never spent, whatever takes some: the hunt, the lasso, a swap, an upgrade, or My Echoes. It's one number for all of them.")
+  words:SetText("Keep at least")
+  UI.Tip(box, "Keep at least", "So many orbs are never spent, whatever takes some: the hunt, the lasso, a swap, an upgrade, or My Echoes. It's one number for all of them.")
   boxes[#boxes + 1] = box
 
   return box, words

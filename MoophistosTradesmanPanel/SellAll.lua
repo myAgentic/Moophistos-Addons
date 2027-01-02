@@ -89,7 +89,7 @@ function TP.Marked(item, needed)
     return mark
   end
 
-  local choice = TP.realm.ticks[item.key]
+  local choice = TP.lists.ticks[item.key]
 
   -- what's better than your own gear is no doubt when you sell by hand (Moophisto's order, December 30, 2026)
   mark.can, mark.doubt = true, item.kept ~= "better" and item.kept or item.count <= stays and "contract" or learner and "learner" or nil
@@ -99,7 +99,7 @@ function TP.Marked(item, needed)
     mark.raw = true
 
     if choice ~= true and not hands[item.key] then
-      mark.note = "Raw material, so it stays. With \"Raw materials, too\" below the list all of them go along, or tick only this one."
+      mark.note = "Raw material, so it stays. With \"Raw materials, too\" under \"To the vendor\" below the list all of them go along, or tick only this one."
       return mark
     end
   end
@@ -160,12 +160,12 @@ function TP.TickSale(item, on)
   hands[item.key] = on and item.mark.doubt and true or nil
 
   if item.mark.raw then
-    TP.realm.ticks[item.key] = on and true or nil
+    TP.lists.ticks[item.key] = on and true or nil
   elseif item.mark.doubt and on or on == (TP.opt.sellall and true or false) then
     -- what the box at the top does anyway needs no line of its own
-    TP.realm.ticks[item.key] = nil
+    TP.lists.ticks[item.key] = nil
   else
-    TP.realm.ticks[item.key] = item.mark.doubt and "doubt" or on
+    TP.lists.ticks[item.key] = item.mark.doubt and "doubt" or on
   end
 
   TP.Turn()
@@ -173,7 +173,8 @@ end
 
 -- the box at the top: everything that may go, now and from now on, or nothing
 function TP.TickSales(on)
-  TP.opt.sellall, TP.realm.ticks, hands = on, {}, on and hands or {}
+  TP.opt.sellall, hands = on, on and hands or {}
+  wipe(TP.lists.ticks)
   TP.Turn()
 end
 

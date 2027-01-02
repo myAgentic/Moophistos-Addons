@@ -12,7 +12,27 @@ local FOLDED, BAR = 372, 42             -- a window's size when it's folded up
 
 BN.WIDE, BN.HIGH = 520, 330
 
+BN.TEXTSIZES = { 90, 130, 10 }          -- the smallest and the largest, and one step, in percent
+
 local pages, drawing = {}, nil
+
+-- how large the words are, without the windows around them
+function BN.TextSize(percent)
+  BN.opt.textsize = BN.Clamp(math.floor((tonumber(percent) or 100) + 0.5), BN.TEXTSIZES[1], BN.TEXTSIZES[2])
+  BN.Refit()
+  BN.Changed()
+end
+
+-- the light look or the dark one. on: true or false, without it the other one
+function BN.Light(on)
+  if on == nil then
+    on = not BN.opt.light
+  end
+
+  BN.opt.light = on
+  MooSkin.Set(on and "light" or "dark")
+  BN.Changed()
+end
 
 -- { name, title, moo = its picture, big = { width, height }, build(frame), refresh(), show(more), parts() }
 function BN.Page(page)
@@ -88,48 +108,51 @@ local function Make(page)
   local map = UI.Art(window, "Contours", 0, 0, wide, high, "BACKGROUND")
 
   map:SetTexCoord(0, math.min(1, wide / 1024), 0, math.min(1, high / 512))
-  UI.Edge(window, 0.75)
+  MooSkin.Fill(map, "paper")
+  UI.Edge(window)
   tinsert(UISpecialFrames, name)
 
   local body = UI.Body(window)
 
   MooSize.Corner(window, body, UI.Grip(body, 13))
   UI.Moo(window, page.moo or 17, 11, -7, 29)
-  UI.Line(window, "GameFontNormalLarge", 49, -7, 280):SetText(page.title)
+  UI.Line(window, "GameFontNormalLarge", 49, -5, 280):SetText(page.title)
 
-  local small = UI.Line(window, "GameFontHighlightSmall", 49, -25, 260)
+  local small = UI.Line(window, "GameFontHighlightSmall", 49, -26, 260)
 
-  small:SetText(BN.TITLE)
-  small:SetTextColor(0.7, 0.62, 0.72)
+  MooSkin.Ink(small, "soft"):SetText(BN.TITLE)
 
   local at = wide - 88
 
-  window.wheel = UI.Button(body, "", at, -9, 22, function()
-    if page.name == "settings" then
+  window.wheel = UI.Button(body, "", at, -9, 22, function(_, button)
+    if button == "RightButton" then
+      BN.Light()
+    elseif page.name == "settings" then
       window:Hide()
     else
       BN.OpenPage("settings")
     end
   end, "quiet", 22)
-  UI.Art(window.wheel, "Wheel", 3, -3, 16, 16, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
-  UI.Tip(window.wheel, "Settings")
+  MooSkin.Fill(UI.Art(window.wheel, "Wheel", 3, -3, 16, 16, "OVERLAY"), "ink")
+  window.wheel:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  UI.Tip(window.wheel, "Settings", "Right-click: bright windows, or dark ones again.")
 
   if page.name ~= "settings" then
     window.walk = UI.Button(body, "Walkthrough", at - 6 - WALK, -9, WALK, function() BN.Tour:Menu(page.name) end, "plain", 22)
-    UI.Tip(window.walk, "Walkthrough", "Moophisto shows you this page step by step, or any other one.")
+    UI.Tip(window.walk, function(self) return BN.Tour:IsNew(self) and "New here? Moophisto shows you around." or "Walkthrough" end, "Moophisto shows you this page step by step, or any other one.")
   end
 
   window.footer = MooHerd:Footer(body, BN.LETTER)
   window.footer:SetPoint("TOPLEFT", SIDE, 15 - high)
   window.footer:SetWidth(wide - 2 * SIDE - 9)
   window.note = UI.Line(body, "GameFontHighlightSmall", SIDE + 150, 14 - high, wide - 2 * SIDE - 310, "CENTER")
-  window.note:SetTextColor(0.8, 0.74, 0.8)
+  MooSkin.Ink(window.note, "soft")
 
   local close = UI.Button(window, "", 0, 0, 22, function() window:Hide() end, "quiet", 22)
 
   UI.Corner(close, -14, -9)
   UI.Tip(close, "Close")
-  UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
+  MooSkin.Fill(UI.Art(close, "Cross", 4, -4, 14, 14, "OVERLAY"), "ink")
   UI.Fold(window, FOLDED, BAR, -40, -9, 22, function()
     map:SetWidth(window:GetWidth())
     map:SetHeight(window:GetHeight())
@@ -191,9 +214,7 @@ BN.Tour = BN.NewWalk({ name = "DungeonLockoutCountdown", art = BN.ART, hand = "P
   return pages[name] and pages[name].title
 end, parts = BN.Parts, tours = BN.TOURS, seen = function()
   return BN.Under(BN.db, "walked")
-end, speak = function(text) return BN.Tongue(text) end, busy = function()
-  return UI.Asking() or UnitAffectingCombat("player")
-end, done = function() end })
+end, speak = function(text) return BN.Tongue(text) end, done = function() end })
 
 local GAMES = { floor = true, roulette = true, blackjack = true, craps = true, slots = true, poker = true, shop = true, wardrobe = true, tab = true, riches = true }
 
@@ -210,6 +231,12 @@ SlashCmdList.DUNGEONLOCKOUT = function(text)
 
   if word == "settings" or word == "options" then
     BN.OpenPage("settings")
+  elseif word == "light" then
+    BN.Light()
+  elseif word == "dark" then
+    BN.Light(false)
+  elseif word == "text" then
+    BN.TextSize(match(text, "%d+"))
   elseif word == "raids" or word == "raid" then
     BN.OpenPage("raids")
   elseif word == "cowsino" or word == "casino" or GAMES[word] then

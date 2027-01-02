@@ -68,7 +68,7 @@ local function Paint(one)
 
   popup.icon:SetTexture(one.icon or select(3, GetSpellInfo(one.id)) or "Interface\\Icons\\INV_Misc_QuestionMark")
   popup.what:SetText(one.what or one.many and "" or format("For your build, %s", one.place or ""))
-  popup.name:SetText(one.medal and UI.GOLD .. one.name .. "|r" or Echoes.Color(one.name, one.quality))
+  popup.name:SetText(one.medal and UI.WHITE .. one.name .. "|r" or Echoes.Color(one.name, one.quality))
   popup.count:SetText(one.most > 1 and format("%d of %d", min(one.have, one.most), one.most) or "")
   popup.bar:Set(one.done / max(1, one.want))
   popup.all:SetText(one.all or format("%d of %d", one.done, one.want))
@@ -128,7 +128,7 @@ local function Live(self)
 end
 
 local function Build()
-  popup = CreateFrame("Frame", "BullNecessitiesGot", UIParent)
+  popup = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesGot", UIParent))
   popup:Hide()
   popup:SetWidth(WIDE)
   popup:SetHeight(HIGH)
@@ -138,13 +138,13 @@ local function Build()
   UI.Sizable(popup, "got", false)
   UI.Place(popup, "got", 305, 100)
   UI.Drag(popup, "got")
-  UI.Fill(popup, 0.075, 0.057, 0.1, 0.94)
+  MooSkin.Fill(UI.Soft(popup, nil, 8), "ground", 0.94)
   popup.edge = UI.Edge(popup, 0.9)
   popup.icon = UI.Icon(popup, 9, -9, PIC)
   popup.what = UI.Line(popup, "GameFontNormalSmall", PIC + 18, -9, WIDE - PIC - 28)
   popup.name = UI.Line(popup, "GameFontHighlight", PIC + 18, -23, WIDE - PIC - 82)
   popup.count = UI.Line(popup, "GameFontHighlight", WIDE - 66, -23, 56, "RIGHT")
-  popup.bar = UI.Bar(popup, PIC + 18, -44, WIDE - PIC - 88, 6, 0.45, 0.8, 0.52)
+  popup.bar = UI.Thin(popup, PIC + 18, -44, WIDE - PIC - 88, 6)
   popup.row = {}
 
   for index = 1, ROW do

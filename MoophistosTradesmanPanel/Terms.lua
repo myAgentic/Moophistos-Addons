@@ -69,16 +69,15 @@ end
 local terms
 local HIGH = 432                        -- without a warning
 
-local TEXT = "|cffffd1001.|r Prices are public. The rules want the exact price for things from the shop in the world chat first, and nobody may "
-  .. "haggle about it in whispers. So this panel says it there for you, and an order always goes by a price that was public.\n\n|cffffd1002.|r Until something has changed hands, both of you can still back out, and that isn't "
-  .. "against any rule. What isn't allowed is a scam: taking the gold or the items and then not doing your part of the trade.\n\n|cffffd1003.|r The shop doesn't take anything back. The seller only buys after "
-  .. "both have said yes, and even then the buyer could still back out. So look at the reviews first.\n\n|cffffd1004.|r The GMs ask you to document what you agree on. This panel writes it down for both of you, and it goes out "
-  .. "as a whisper, so it's in the server's log, too.\n\n|cffffd1005.|r If somebody scams you, the button Report makes a ticket for the "
+local TEXT = "|cffabb1bd1.|r Prices are public. The rules want the exact price for things from the shop in the world chat first, and nobody may "
+  .. "haggle about it in whispers. So this panel says it there for you, and an order always goes by a price that was public.\n\n|cffabb1bd2.|r Until something has changed hands, both of you can still back out, and that isn't "
+  .. "against any rule. What isn't allowed is a scam: taking the gold or the items and then not doing your part of the trade.\n\n|cffabb1bd3.|r The shop doesn't take anything back. The seller only buys after "
+  .. "both have said yes, and even then the buyer could still back out. So look at the reviews first.\n\n|cffabb1bd4.|r The GMs ask you to document what you agree on. This panel writes it down for both of you, and it goes out "
+  .. "as a whisper, so it's in the server's log, too.\n\n|cffabb1bd5.|r If somebody scams you, the button Report makes a ticket for the "
   .. "GMs out of it. Afterwards you can review each other. Reviews count for all characters of a player, so others see which ones are yours."
 
 local function BuildTerms()
   terms = UI.Popup("TradesmanPanelTerms", 540, HIGH, "")
-  UI.Rim(terms)                         -- all small windows of the DP market have the golden frame
   terms.icon = UI.Icon(terms, 24, -52, 44)
   terms.icon:SetTexture("Interface\\Icons\\INV_Scroll_06")
   UI.Label(terms, "GameFontNormalLarge", 82, -56, 430):SetText("Terms for trading DP")
@@ -122,7 +121,7 @@ function TP.Terms(what, yes, run, worries, line)
   terms.what:SetText(what)
   terms.go:SetText(yes)
   terms.warn:SetText(worries and #worries > 0 and UI.ORANGE .. table.concat(worries, "\n") .. "|r" or "")
-  terms.line:SetText(line and format("%sThis goes into the world chat:|r %s", UI.GOLD, line) or "")
+  terms.line:SetText(line and format("%sThis goes into the world chat:|r %s", UI.GREY, line) or "")
 
   local more = line and 46 or 0
 
@@ -194,7 +193,6 @@ local function BuildReport()
   report = UI.Popup("TradesmanPanelReport", 560, 424, "Ticket for the GMs")
   report:ClearAllPoints()
   report:SetPoint("CENTER", 0, -14)     -- below Moophisto's chin
-  UI.Rim(report)
   report.what = UI.Label(report, "GameFontHighlightSmall", 20, -40, 510)
   report.ticks = {}
 

@@ -27,14 +27,13 @@ local function Yours(frame)
   -- only he gets to see this one, until his key is in
   part.me = UI.Button(box, "I'm Moophisto", LEFT - 122, -12, 112, function() BN.Bell.Open("key") end, "main", 22)
   part.debt = UI.Line(box, "GameFontNormalLarge", 16, -40, 270)
-  part.debt:SetTextColor(1, 0.6, 0.5)
   part.level = UI.Line(box, "GameFontNormal", 16, -66, 270)
-  part.level:SetTextColor(0.98, 0.72, 0.86)
-  part.bar = UI.Bar(box, 16, -86, 250, 12, 0.9, 0.42, 0.66)
+  part.bar = UI.Bar(box, 16, -87, 250, 8)
+  MooSkin.Fill(part.bar.full, "gold")
   part.next = UI.Line(box, "GameFontHighlightSmall", 16, -104, 270)
-  part.next:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.next, "soft")
   part.what = UI.Label(box, "GameFontHighlightSmall", 16, -124, 262)
-  part.what:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.what, "soft")
   part.what:SetText("It's only a number and has nothing to do with gold. Every 15,000 make you a level more of a Moogenerate, and everybody here sees that.")
 
   UI.Line(box, "GameFontNormal", 16, -182, 350):SetText("Ask him for cowpies")
@@ -47,13 +46,14 @@ local function Yours(frame)
         part.plea:Write("")
         plea = ""
       end
-    end, index == 2 and "main" or "plain", 28)
+    end, "plain", 28)
   end
 
   part.state = UI.Label(box, "GameFontHighlightSmall", 16, -268, 270)
   part.cancel = UI.Button(box, "Never mind", 292, -266, 92, Tokens.Cancel, "quiet", 22)
 
-  UI.Line(box, "GameFontNormal", 16, -326, 350):SetText("Pay some of it back")
+  part.paying = UI.Line(box, "GameFontNormal", 16, -326, 350)
+  part.paying:SetText("Pay some of it back")
   part.pays = {}
 
   for index, amount in ipairs({ 1000, 5000, false }) do
@@ -63,7 +63,8 @@ local function Yours(frame)
 
   local note = UI.Label(box, "GameFontHighlightSmall", 16, -386, LEFT - 32)
 
-  note:SetTextColor(0.72, 0.67, 0.74)
+  part.note = note
+  MooSkin.Ink(note, "soft")
   note:SetText("More cowpies come only from Moophisto himself, and from the dungeons and raids that you finish. When you've paid everything back, you're no Moogenerate any more.")
 end
 
@@ -77,10 +78,10 @@ local function His(frame)
   part.list = UI.List(box, 10, -40, LEFT - 20, 5, 58, function(row)
     row.name = UI.Line(row, "GameFontNormal", 8, -6, 190)
     row.more = UI.Line(row, "GameFontHighlightSmall", 8, -22, 220)
-    row.more:SetTextColor(0.98, 0.72, 0.86)
+    MooSkin.Ink(row.more, "soft")
     row.plea = UI.Line(row, "GameFontHighlightSmall", 8, -37, 220)
-    row.plea:SetTextColor(0.78, 0.73, 0.8)
-    row.give = UI.Button(row, "", 236, -6, 116, function() Tokens.Give(row.item.name, row.item.amount) end, "main", 24)
+    MooSkin.Ink(row.plea, "soft")
+    row.give = UI.Button(row, "", 236, -6, 116, function() Tokens.Give(row.item.name, row.item.amount) end, "plain", 24)
     row.less = UI.Button(row, "1,000", 236, -32, 56, function() Tokens.Give(row.item.name, 1000) end, "quiet", 20)
     row.no = UI.Button(row, "No", 296, -32, 56, function() Tokens.Give(row.item.name, 0) end, "quiet", 20)
   end, function(row, item)
@@ -98,7 +99,7 @@ local function His(frame)
     row.give:Words(BN.Speak("Grant %s", BN.Number(item.amount)))
   end)
   part.none = UI.Label(box, "GameFontHighlight", 40, -150, LEFT - 80, "CENTER")
-  part.none:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.none, "soft")
   part.none:SetText("Nobody asks for anything right now. Whoever does shows up here, and you get a small note.")
   part.all = UI.Button(box, "Grant all of them", 10, -340, 150, function()
     for _, one in ipairs(Tokens.Asks()) do
@@ -136,20 +137,20 @@ local function Build(frame)
     row.place = UI.Line(row, "GameFontNormal", 4, -10, 22, "RIGHT")
     row.name = UI.Line(row, "GameFontNormal", 34, -4, 158)
     row.title = UI.Line(row, "GameFontHighlightSmall", 34, -19, 158)
-    row.title:SetTextColor(0.98, 0.72, 0.86)
+    MooSkin.Ink(row.title, "soft")
     row.debt = UI.Line(row, "GameFontHighlight", 194, -10, 88, "RIGHT")
   end, function(row, item)
-    row.place:SetText(tostring(item.place))
+    MooSkin.Ink(row.place, "faint"):SetText(tostring(item.place))
     BN.Verbatim(row.name, item.name)
-    row.name:SetTextColor(1, item.me and 0.83 or 1, item.me and 0.45 or 1)
+    MooSkin.Ink(row.name, item.me and "goldink" or "ink")
     row.title:SetText(item.title and BN.Speak("%d: %s", item.level, BN.Tongue(item.title)) or "Not yet one of them")
     row.debt:SetText(BN.Number(item.debt))
   end)
   part.empty = UI.Label(box, "GameFontHighlight", 30, -150, RIGHT - 60, "CENTER")
-  part.empty:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.empty, "soft")
   part.empty:SetText("Nobody owes him anything. That can't stay like this.")
   part.foot = UI.Label(box, "GameFontHighlightSmall", 14, -424, RIGHT - 28)
-  part.foot:SetTextColor(0.72, 0.67, 0.74)
+  MooSkin.Ink(part.foot, "soft")
   part.foot:SetText("Everybody that you've heard of in the last three weeks.")
 end
 
@@ -174,7 +175,7 @@ local function Refresh()
 
     UI.Show(part.me, BN.Bell.Open and BN.Bell.Home())
     part.debt:SetText(debt > 0 and BN.Speak("You owe him %s", BN.Tongue(BN.Plural(debt, "cowpie"))) or "You owe him nothing")
-    part.debt:SetTextColor(debt > 0 and 1 or 0.56, debt > 0 and 0.6 or 0.86, debt > 0 and 0.5 or 0.6)
+    MooSkin.Ink(part.debt, debt > 0 and "warn" or "ink")
     part.level:SetText(level > 0 and BN.Speak("Moogenerate level %d: %s", level, BN.Tongue(Tokens.Title(level))) or "No Moogenerate yet")
     part.bar:Set(debt % Tokens.STEP / Tokens.STEP)
     part.next:SetText(BN.Speak("%s more until level %d: %s", BN.Number(Tokens.STEP - debt % Tokens.STEP), level + 1, BN.Tongue(Tokens.Title(level + 1))))
@@ -182,13 +183,19 @@ local function Refresh()
     for index, amount in ipairs(Tokens.AMOUNTS) do
       part.asks[index]:Words(BN.Plural(amount, "cowpie"))
       part.asks[index]:Usable(not waits)
+      part.asks[index]:Look(index == 2 and not waits and Casino.Broke() and "main" or "plain")
     end
 
     part.state:SetText(waits and BN.Speak("You've asked for %s. When Moophisto is online, he sees it and decides.", BN.Tongue(BN.Plural(waits.amount, "cowpie"))) or "He sees who asks, what you write to it, and how deep you're in already.")
-    part.state:SetTextColor(waits and 1 or 0.72, waits and 0.83 or 0.67, waits and 0.45 or 0.74)
+    MooSkin.Ink(part.state, waits and "goldink" or "soft")
     UI.Show(part.cancel, waits)
 
+    -- without a debt there's nothing to pay
+    UI.Show(part.paying, debt > 0)
+    part.note:SetPoint("TOPLEFT", 16, debt > 0 and -386 or -326)
+
     for _, button in ipairs(part.pays) do
+      UI.Show(button, debt > 0)
       button:Words(button.amount and BN.Plural(button.amount, "cowpie") or min(debt, chips) > 0 and BN.Speak("All I can: %s", BN.Number(min(debt, chips))) or "All I can")
       button:Usable(debt > 0 and chips >= (button.amount and min(button.amount, debt) or 1))
     end
@@ -208,4 +215,4 @@ end
 
 Casino.Views = Casino.Views or {}
 Casino.Views.tab = { build = Build, refresh = Refresh, busy = function() return false end, show = Tokens.Here,
-  parts = function() return { ask = part.asks and part.asks[2], pay = part.pays and part.pays[1], board = part.board, requests = part.list } end, all = part }
+  parts = function() return { ask = part.asks and part.asks[2], pay = part.pays and part.pays[1]:IsShown() and part.pays[1] or nil, board = part.board, requests = part.list } end, all = part }

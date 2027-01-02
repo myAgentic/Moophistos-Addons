@@ -11,12 +11,12 @@
 local _, BN = ...
 
 local max, min, random = math.max, math.min, math.random
-local gsub, lower, match = string.gsub, string.lower, string.match
+local gsub, lower, match, upper = string.gsub, string.lower, string.match, string.upper
 
 -- The game allows ten channels and wants some of them for itself, so all of Moophisto's addons meet in one: Herd.lua goes in there, and knows which rooms that one has. Older versions had one here for builds alone. As long as
 -- there's plenty of room that one is used, too, so that they hear us and we hear them, and some weeks after everybody has a newer version that's over.
 local CHANNEL, TAG = "BullHerd", "BN1"
-local ROOM, CROWDED = 6, 9              -- with more channels than the first number nobody goes into the old one, and from the second one on it's left again
+local ROOM, CROWDED = 6, 8              -- with more channels than the first number nobody goes into the old one, and from the second one on it's left again
 local UNTIL = 1801440000                -- February 1, 2027
 local BOTH = 5                          -- seconds in which the same line comes out of both channels
 local GAP = 2                           -- seconds between two lines of yours
@@ -129,7 +129,7 @@ function Channel.On(word, run)
   words[word] = run
 end
 
--- run(name): somebody has left, or can't be reached
+-- run(name, still): somebody has left, or can't be reached. still: a whisper doesn't get to him, but he's in the channel.
 function Channel.OnLeft(run)
   farewells[#farewells + 1] = run
 end
@@ -237,15 +237,21 @@ local function Joined(_, sender, _, channel, _, _, _, _, name)
   end
 end
 
-local function Forget(name)
-  for known in pairs(here) do
+-- nowhere: only a whisper hasn't got there. Somebody who has just been heard in here is still playing, on another Torment for example, see Far.lua. What he has said stays then, and run(name, true) says so.
+local STILL = 1200                      -- seconds since his last word for that
+
+local function Forget(name, nowhere)
+  local still = false
+
+  for known, at in pairs(here) do
     if lower(known) == lower(name) then
-      here[known] = nil
+      still = nowhere and GetTime() - at < STILL and not Channel.Gone(name) or still
+      here[known] = still and at or nil
     end
   end
 
   for _, run in ipairs(farewells) do
-    BN.Safe(run, name)
+    BN.Safe(run, name, still)
   end
 end
 
@@ -264,18 +270,73 @@ function Channel.NotThere(text)
   return noSuch and type(text) == "string" and match(text, noSuch) or nil
 end
 
--- Addons ask each other things with whispers that nobody sees. When the other one isn't there, the server answers "No player named ... is currently playing", and that's of no use to anybody. Is this
--- such an answer? at: when the last of those whispers went out. long: for how many seconds an answer can still come. Whoever has just written to that player himself has to see it.
-local own = {}                          -- small name -> when you've whispered to him yourself
+-- Addons ask each other things with whispers that nobody sees. When the other one isn't there, the server answers "No player named ... is currently playing", and that's of no use to anybody, whichever
+-- addon it was. Whoever has written to that player himself has to see it.
+local LONG, AGAIN = 15, 60             -- for so many seconds an answer can still come, and the same one once more within so many is somebody's addon
+local by = {}                           -- small name -> when any addon has whispered to him that way the last time
+local own = {}                          -- small name -> { left = whispers of yours without an answer, til }
+local answers = {}                      -- small name -> { at = the last "No player named ...", owed = it was for you, again = it was the second one in a short time }
 
+-- Any addon, not only these: some go on asking players who have left, every few seconds, and the chat is full of the answers.
+hooksecurefunc("SendAddonMessage", function(_, _, way, who)
+  if type(way) == "string" and upper(way) == "WHISPER" and type(who) == "string" then
+    by[lower(who)] = GetTime()
+  end
+end)
 hooksecurefunc("SendChatMessage", function(_, kind, _, who)
-  if kind == "WHISPER" and type(who) == "string" then
-    own[lower(who)] = GetTime()
+  if type(kind) == "string" and upper(kind) == "WHISPER" and type(who) == "string" then
+    local one = own[lower(who)]
+    local now = GetTime()
+
+    own[lower(who)] = { left = (one and now < one.til and one.left or 0) + 1, til = now + LONG }
   end
 end)
 
+-- Is the game's answer that's just coming in one to a whisper that you've written yourself? Then it has to be seen: one answer for each of them. All filters that hear the same answer get the same word.
+function Channel.Owed(name)
+  local key, now = lower(name), GetTime()
+  local one, heard = own[key], answers[key]
+
+  if not heard then
+    heard = {}
+    answers[key] = heard
+  end
+
+  if heard.at ~= now then
+    heard.again = heard.at and now - heard.at < AGAIN
+    heard.at, heard.owed = now, one ~= nil and one.left > 0 and now < one.til
+
+    if heard.owed then
+      one.left = one.left - 1
+    end
+  end
+
+  return heard.owed
+end
+
+-- one of your whispers less: it has arrived, or it was the addon that has sent it
+function Channel.Settled(name)
+  local one = own[lower(name or "")]
+
+  if one then
+    one.left = max(0, one.left - 1)
+  end
+end
+
+-- Is this such an answer? at: when the last of those whispers went out. long: for how many seconds an answer can still come.
 function Channel.Hides(name, at, long)
-  return GetTime() - (at or -99) < long and GetTime() - (own[lower(name)] or -99) > 3
+  return not Channel.Owed(name) and GetTime() - (at or -99) < long
+end
+
+-- Is this line only the answer to an addon? An addon that has loaded before this one can whisper past us. Its first answer shows, and the ones after it don't.
+local function Answers(_, _, text)
+  local name = Channel.NotThere(text)
+
+  if not name or Channel.Owed(name) then
+    return false
+  end
+
+  return GetTime() - (by[lower(name)] or -99) < LONG or answers[lower(name)].again
 end
 
 -- nothing of this channel shows in the chat, not even who comes and goes
@@ -291,21 +352,20 @@ local function Index(name)
   return index and index > 0 and index or nil
 end
 
--- your channels as one text, and how many there are
+-- your channels as one text, how many of the ten places are taken for sure, and how many may be, see Herd.lua
 local function Channels()
-  local list, count = { GetChannelList() }, 0
+  local list = { GetChannelList() }
 
   for index, value in ipairs(list) do
-    count = count + (type(value) == "string" and 1 or 0)
     list[index] = tostring(value)
   end
 
-  return table.concat(list, ","), count
+  return table.concat(list, ","), MooHerd:Places()
 end
 
 -- alone: the common one isn't there, so this is the only way to the others
 local function Join(now, alone)
-  local list, count = Channels()
+  local list, count, most = Channels()
 
   calm, channels = list == channels and calm + 1 or 0, list
 
@@ -321,13 +381,15 @@ local function Join(now, alone)
     end
 
     return
-  elseif not alone and count > ROOM then
+  elseif not MooHerd:May(CHANNEL) then
+    return
+  elseif not alone and most > ROOM then
     return
   end
 
   full, tries = false, tries + 1
   tryAt = now + (tries < TRIES and 4 or LATER)
-  JoinChannelByName(CHANNEL, nil, DEFAULT_CHAT_FRAME:GetID())
+  MooHerd:Enter(CHANNEL)
 end
 
 -- once a second
@@ -359,7 +421,7 @@ local function Work()
 
   if old then
     -- nobody needs it, or it's only here because the game remembers it, or it takes the room away from others
-    if (not wanted or time() > UNTIL or home and select(2, Channels()) >= CROWDED) and now - startedAt > JOIN_LATEST and now >= tryAt then
+    if (not wanted or time() > UNTIL or home and select(3, Channels()) >= CROWDED) and now - startedAt > JOIN_LATEST and now >= tryAt then
       tryAt = now + (wanted and LATER or 15)
       LeaveChannelByName(CHANNEL)
     end
@@ -408,6 +470,10 @@ end
 
 BN.Start(function()
   startedAt = GetTime()
+  MooHerd:Gives(CHANNEL, 2, function()
+    tryAt = GetTime() + LATER
+    LeaveChannelByName(CHANNEL)
+  end)
   ChatFrame_AddMessageEventFilter("CHAT_MSG_CHANNEL", Filter)
   -- before Ebonhold's own one, which looks for web addresses in every line and takes very long for a code, see Herd.lua
   MooHerd:Front("CHAT_MSG_CHANNEL", Filter)
@@ -417,6 +483,9 @@ BN.Start(function()
     ChatFrame_AddMessageEventFilter(event, Filter)
   end
 
+  ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", Answers)
+  BN.On("CHAT_MSG_WHISPER_INFORM", function(_, name) Channel.Settled(name) end)
+
   BN.On("CHAT_MSG_CHANNEL", Hear)
   BN.On("CHAT_MSG_CHANNEL_JOIN", Joined)
   BN.On("CHAT_MSG_CHANNEL_LEAVE", Left)
@@ -424,7 +493,7 @@ BN.Start(function()
     local name = Channel.NotThere(text)
 
     if name then
-      Forget(name)
+      Forget(name, true)
     end
   end)
   BN.After(2, Work)

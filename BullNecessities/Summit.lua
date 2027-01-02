@@ -276,10 +276,10 @@ function Summit.Now()
   local count, most, wait = BN.Hour.Clock()
 
   if not wait then
-    return { title = BN.Speak("Dungeons: %d of %d are left this hour", max(0, (most or 10) - (count or 0)), most or 10), words = "On the highest Torment that you can clear.", button = { "To the dungeons", BN.Hour.Go } }
+    return { title = BN.Speak("Dungeons: %d left this hour", max(0, (most or 10) - (count or 0))), words = "On the highest Torment that you can clear.", button = { "Open the finder", BN.Hour.Go } }
   end
 
-  return { title = "Portals, until the next dungeon is free", words = BN.Speak("That's in %s. Loch Modan is the best place for them.", BN.Clock(wait)), button = { "To the portals", Summit.ToPortals } }
+  return { title = "Portals, until the next dungeon is free", words = BN.Speak("That's in %s. Loch Modan is the best place for them.", BN.Clock(wait)), button = { "Lead me there", Summit.ToPortals } }
 end
 
 BN.Start(function()

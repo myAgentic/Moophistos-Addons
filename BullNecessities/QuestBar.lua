@@ -21,6 +21,8 @@ local HERE = 28                          -- yards: then you're there
 local THING, THINGS = 24, 6              -- the buttons for what a quest wants you to use
 local POUCH = 15                         -- how much room the sign for a boss's loot takes at the right
 local DIM = 0.6                          -- how bright the cog is while the mouse is elsewhere
+local DARK = 70                          -- with a ground that's less dark than this, in percent, the words get a shadow
+local ROUND = 4                          -- how round what lies behind a row is
 local BELOW = 70                         -- so much of the screen stays free below it
 
 local Bar = {}
@@ -60,14 +62,47 @@ function Bar.Frame()
   return window
 end
 
--- its colors
+-- Its colors. Gold is only for the line that Moophisto leads to and for the button that comes next. A section has its own color on its sign and on what counts, and all words are white or gray.
 
-local function Shade(color, dark)
-  return format("|cff%02x%02x%02x", floor(color[1] * 255 * dark), floor(color[2] * 255 * dark), floor(color[3] * 255 * dark))
+local NIGHT = MooSkin.TONES.dark         -- it lies over the game's world, so it's always dark
+
+local function Code(name)
+  local one = NIGHT[name]
+
+  return format("|cff%02x%02x%02x", floor(one[1] * 255 + 0.5), floor(one[2] * 255 + 0.5), floor(one[3] * 255 + 0.5))
 end
 
-local ASH, SHARD = Shade(BN.Tree.MONEY.ash, 0.92), Shade(BN.Tree.MONEY.shard, 0.92)
-local PALE, FAINT, DONE = { 0.95, 0.92, 0.88 }, { 0.66, 0.62, 0.68 }, { 0.55, 0.86, 0.5 }
+local INK, SOFT, FAINT, GOLDINK = Code("ink"), Code("soft"), Code("faint"), Code("goldink")
+local PALE, DONE = { 0.95, 0.92, 0.88 }, { 0.55, 0.86, 0.5 }
+
+-- On a dark ground words are crisp by themselves. Who wants to see more of the world behind them gets a shadow with them, or nobody could read them on snow.
+local texts, shadow = {}, nil
+
+local function Cast(label)
+  label:SetShadowOffset(1, -1)
+  label:SetShadowColor(0, 0, 0, shadow or 0)
+end
+
+local function Line(...)
+  local label = UI.Line(...)
+  local set = label.SetFontObject
+
+  -- other letters would take it away
+  function label:SetFontObject(font)
+    set(self, font)
+    Cast(self)
+  end
+
+  texts[#texts + 1] = label
+  Cast(label)
+
+  return label
+end
+
+-- a soft shape behind a row, as high as that one
+local function Behind(row, layer)
+  return UI.Soft(row, layer, ROUND, 0, 2, 0)
+end
 
 -- puts words that are ready into a label, as wide as they are, and returns how wide that is
 local function Fit(label, text, most)
@@ -135,12 +170,13 @@ end
 
 -- What stands below a row, next to how far it is: how often it can still be done, what it pays, and how long it takes
 
--- a boss of a raid: has he still loot for you this week?
+-- a boss of a raid: has he still loot for you this week? One who has just died and lies there is the next thing to do.
 local function Loot(row)
-  return row.looted and UI.GREY .. BN.Speak("looted %s", Quests.Until(row.again)) .. "|r" or row.raid and UI.GREEN .. BN.Tongue("not looted") .. "|r" or nil
+  return row.lies and GOLDINK .. BN.Tongue("loot it") .. "|r" or row.looted and SOFT .. BN.Speak("looted %s", Quests.Until(row.again)) .. "|r" or row.raid and UI.GREEN .. BN.Tongue("not looted") .. "|r" or nil
 end
 
-local SPAN = { [0] = "%d/%d today", [1] = "%d/%d this week" }
+-- how often that can still be done before it starts over
+local SPAN = { [0] = true, [1] = true }
 
 -- also for the page. brief: in fewer letters, for when it doesn't fit
 function Bar.Below(row, brief)
@@ -173,14 +209,14 @@ function Bar.Below(row, brief)
   end
 
   if one then
-    words[#words + 1] = row.tally and BN.Speak(not brief and SPAN[one.cadence] or "%d/%d", one.done or 0, row.tally) .. (row.again and " (" .. Quests.Until(row.again, brief) .. ")" or "") or nil
+    words[#words + 1] = row.tally and FAINT .. format("%d/%d", one.done or 0, row.tally) .. (row.again and ", " .. Quests.Until(row.again, brief) or "") .. "|r" or nil
 
     if row.ashes > 0 then
-      words[#words + 1] = ASH .. "+" .. BN.Short(row.ashes) .. "|r"
+      words[#words + 1] = INK .. "+" .. BN.Short(row.ashes) .. "|r"
     end
 
     if (one.shards or 0) > 0 then
-      words[#words + 1] = SHARD .. "+" .. BN.Short(one.shards) .. "|r"
+      words[#words + 1] = INK .. "+" .. (brief and BN.Short(one.shards) or BN.Speak(one.shards == 1 and "%s shard" or "%s shards", BN.Short(one.shards))) .. "|r"
     end
   end
 
@@ -266,6 +302,10 @@ end
 -- the words for a row, also for the page
 function Bar.Tip(tip, row, color)
   local one = row.one
+
+  if row.key and Quests.Led() == row.key then
+    tip:AddLine(BN.Tongue("Moophisto leads you here."), unpack(NIGHT.goldink))
+  end
 
   tip:AddLine(row.quest and not row.boss and row.quest.title or row.title, color[1], color[2], color[3], 1)
 
@@ -406,18 +446,12 @@ end
 
 Bar.Menu = RowMenu
 
-local BACKS = { 0, 20, 40, 60, 80 }
-
 local function Menu(owner)
   function owner.set(name)
     if name == "folds" then
       for _, one in ipairs(Quests.SECTIONS) do
         Folds()[one[1]] = nil
       end
-    elseif name == "bigger" or name == "smaller" then
-      BN.opt.questsize = max(70, min(150, BN.opt.questsize + (name == "bigger" and 10 or -10)))
-    elseif name == "darker" or name == "lighter" then
-      BN.opt.questback = max(BACKS[1], min(BACKS[#BACKS], BN.opt.questback + (name == "darker" and 20 or -20)))
     elseif name == "back" then
       BN.SetPlace("quests", nil)
       BN.SetPlace("questshape", nil)
@@ -437,13 +471,12 @@ local function Menu(owner)
 
   local list = {
     { "theirs", "Ebonhold's list instead", "The small cog at that one brings this one back." },
-    { "questinfo", "Way, tally and pay below each line", "The small words: how far it is, how often it can still be done, and what it pays.", BN.opt.questinfo },
-    { "questall", "All quests of your log", "Also those that you aren't watching.", BN.opt.questall },
-    { "questsort", BN.opt.questsort == "near" and "Put first what pays most" or "Put first what's nearest" },
-    { "bigger", "Bigger" }, { "smaller", "Smaller" }, { "darker", "Darker behind it" }, { "lighter", "Lighter behind it" },
-    { "questlock", "Keep it where it is", "Then nobody moves it by mistake.", BN.opt.questlock },
+    { "questinfo", "Distance, count and pay", "The small words: how far it is, how often it can still be done, and what it pays.", BN.opt.questinfo },
+    { "questall", "All quests in your log", "Also those that you aren't watching.", BN.opt.questall },
+    { "questsort", BN.opt.questsort == "near" and "Best pay first" or "Nearest first" },
+    { "questlock", "Lock its place", "So nobody moves it by mistake.", BN.opt.questlock },
     { "back", "Back to its first place", "Where Ebonhold's list is, and as big as it came." },
-    { "page", "All choices" },
+    { "page", "Size, background and more" },
   }
 
   UI.Menu(owner, list, nil, 210)
@@ -451,37 +484,30 @@ end
 
 -- its pieces
 
-local function Lit(self, on)
-  UI.Show(self.glow, on)
-end
-
 local function NewRow(index)
   local row = CreateFrame("Button", nil, window.body)
 
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  row.glow = UI.Fill(row, 1, 1, 1, 0.07, "BORDER")
-  row.glow:Hide()
-  row.flash = UI.Fill(row, 1, 1, 1, 0.3, "BORDER")
+  MooSkin.Fill(Behind(row, "HIGHLIGHT"), "veil")
+  row.flash = Behind(row, "BORDER")
   row.flash:Hide()
   row.sign = UI.Flat(row, 49, 3, -1, 14, "ARTWORK")
-  row.title = UI.Line(row, "GameFontHighlight", IN, -1, 100)
-  row.count = UI.Line(row, "GameFontHighlight", 0, -1, 60, "RIGHT")
+  row.title = Line(row, "GameFontHighlight", IN, -1, 100)
+  row.count = Line(row, "GameFontHighlight", 0, -1, 60, "RIGHT")
   row.count:ClearAllPoints()
   row.count:SetPoint("TOPRIGHT", -EDGE, -1)
   row.loot = UI.Flat(row, 51, 0, -1, 12, "ARTWORK")
   row.loot:ClearAllPoints()
   row.loot:SetPoint("TOPRIGHT", -EDGE, -2)
-  row.arrow = UI.Art(row, "You", IN - 2, -LINE, 13, 13, "ARTWORK")
-  row.far = UI.Line(row, "GameFontHighlightSmall", IN + 13, -LINE, 60)
-  row.words = UI.Line(row, "GameFontHighlightSmall", IN, -LINE, 100)
+  row.arrow = UI.Art(row, "Way", IN - 1, -LINE, 11, 11, "ARTWORK")
+  row.far = Line(row, "GameFontHighlightSmall", IN + 13, -LINE, 60)
+  row.words = Line(row, "GameFontHighlightSmall", IN, -LINE, 100)
   row.beads = Beads(row)
   row.lines = {}
   row:SetScript("OnEnter", function(self)
-    Lit(self, true)
     Explain(self)
   end)
   row:SetScript("OnLeave", function(self)
-    Lit(self, false)
     GameTooltip:Hide()
   end)
   row:SetScript("OnClick", function(self, which)
@@ -505,7 +531,10 @@ local function Sub(row, index)
   local line = row.lines[index]
 
   if not line then
-    line = { words = UI.Line(row, "GameFontHighlightSmall", 0, 0, 100), count = UI.Line(row, "GameFontHighlightSmall", 0, 0, 60, "RIGHT") }
+    line = { words = Line(row, "GameFontHighlightSmall", 0, 0, 100), count = Line(row, "GameFontHighlightSmall", 0, 0, 60, "RIGHT") }
+    line.tick = UI.Art(row, "Tick", 0, 0, 9, 9, "ARTWORK")
+    line.tick:ClearAllPoints()
+    MooSkin.Fill(line.tick, "good")
     row.lines[index] = line
   end
 
@@ -521,9 +550,16 @@ local function Paint(row, one, section, wide)
   row:SetHeight(High(one) - 1)
   UI.FlatAt(row.sign, one.done and Quests.SIGNS.done or one.wanted and Quests.SIGNS.bounty or Quests.SIGNS[one.kind] or Quests.SIGNS.quest)
 
-  local shade = one.failed and { 1, 0.4, 0.3 } or one.done and DONE or color
+  MooSkin.Fill(row.sign, one.failed and "bad" or one.done and "good" or led and "gold" or "soft")
+  row.flash:SetTexture(color[1], color[2], color[3], 0.34)
 
-  row.sign:SetVertexColor(shade[1], shade[2], shade[3], one.boss and one.done and 0.6 or 1)
+  if led and not row.led then
+    row.led = MooSkin.Fill(Behind(row, "BACKGROUND"), "gold", 0.14)
+  end
+
+  if row.led then
+    UI.Show(row.led, led)
+  end
 
   -- at the right: how many, how far a boss is and what a contract pays for him, or how long there's time
   local count = one.done and "" or one.need and format("%d/%d", one.have, one.need) or one.til and UI.EMBER .. BN.Clock(max(0, one.til - GetTime())) .. "|r" or ""
@@ -531,31 +567,29 @@ local function Paint(row, one, section, wide)
   if one.boss and not one.done then
     local far = Far(one)
 
-    count = one.wanted and one.ashes > 0 and ASH .. "+" .. BN.Short(one.ashes) .. "|r" .. (far and "   " or "") or ""
+    count = one.wanted and one.ashes > 0 and INK .. "+" .. BN.Short(one.ashes) .. "|r" .. (far and "   " or "") or ""
     count = count .. (far or "")
   end
 
-  -- the pouch of a raid's boss: green as long as he has loot for you this week, and gray with the time until he has some again. Without a way to him there's room for the words.
+  -- the pouch of a raid's boss: green as long as he has loot for you this week, and faint with the time until he has some again. Without a way to him there's room for the words.
   if one.boss and (one.looted or one.raid) then
-    count = (one.looted or count == "") and (one.wanted and not one.done and one.ashes > 0 and ASH .. "+" .. BN.Short(one.ashes) .. "|r   " or "") .. Loot(one) or count
+    count = (one.looted or count == "") and (one.wanted and not one.done and one.ashes > 0 and INK .. "+" .. BN.Short(one.ashes) .. "|r   " or "") .. Loot(one) or count
   end
 
   local pouch = one.boss and (one.looted or one.raid) and POUCH or 0
 
   UI.Show(row.loot, pouch > 0)
-  row.loot:SetVertexColor(unpack(one.looted and { 0.5, 0.48, 0.53 } or { 0.45, 0.9, 0.45 }))
+  MooSkin.Fill(row.loot, one.looted and "faint" or one.lies and "gold" or "good")
   row.count:ClearAllPoints()
   row.count:SetPoint("TOPRIGHT", -EDGE - pouch, -1)
-
-  local text = one.done and FAINT or one.away and { 0.8, 0.76, 0.8 } or led and { 1, 0.86, 0.45 } or PALE
 
   local broad = Fit(row.count, count, one.boss and 130 or 90)
 
   broad = broad + pouch
-  row.count:SetTextColor(color[1], color[2], color[3])
+  MooSkin.Ink(row.count, "ink")
   row.title:SetWidth(right - IN - (broad > 0 and broad + 6 or 0))
   BN.Verbatim(row.title, one.title)
-  row.title:SetTextColor(text[1], text[2], text[3])
+  MooSkin.Ink(row.title, one.done and "soft" or led and "goldink" or "ink")
   y = y - LINE + 1
 
   if one.need and not one.done then
@@ -579,16 +613,24 @@ local function Paint(row, one, section, wide)
 
     local broad = Fit(line.count, many, 90)
 
+    UI.Show(line.tick, part.done)
+
+    if part.done then
+      line.tick:SetPoint("TOPRIGHT", -EDGE, y - 3)
+      broad = 9
+    end
+
     line.words:SetWidth(right - IN - (broad > 0 and broad + 6 or 0))
     BN.Verbatim(line.words, (many ~= "" or part.done) and part.name ~= "" and part.name or part.text)
-    line.count:SetTextColor(color[1], color[2], color[3])
-    line.words:SetTextColor(unpack(part.done and FAINT or { 0.84, 0.8, 0.8 }))
+    MooSkin.Ink(line.count, "ink")
+    MooSkin.Ink(line.words, part.done and "soft" or "ink")
     y = y - PART
   end
 
   for index = #(one.lines or {}) + 1, #row.lines do
     row.lines[index].words:Hide()
     row.lines[index].count:Hide()
+    row.lines[index].tick:Hide()
   end
 
   -- below: the arrow and how far it is, then the rest
@@ -602,10 +644,11 @@ local function Paint(row, one, section, wide)
 
   if far then
     row.arrow:ClearAllPoints()
-    row.arrow:SetPoint("TOPLEFT", IN - 2, y)
+    row.arrow:SetPoint("TOPLEFT", IN - 1, y - 2)
+    row.arrow:SetVertexColor(unpack(NIGHT[led and "gold" or "soft"]))
     row.far:ClearAllPoints()
     row.far:SetPoint("TOPLEFT", IN + 13, y - 1)
-    row.far:SetTextColor(0.88, 0.85, 0.82)
+    MooSkin.Ink(row.far, "ink")
     x = IN + 13 + max(34, Fit(row.far, far, 80) + 9)
   end
 
@@ -627,13 +670,13 @@ local function Paint(row, one, section, wide)
     end
 
     row.words:SetWidth(right - x)
-    row.words:SetTextColor(0.72, 0.68, 0.73)
+    MooSkin.Ink(row.words, "soft")
   end
 end
 
 -- what the button of a section does: words, run, tip
 local function Deed(section)
-  if section.key ~= "board" and section.key ~= "place" or not BN.Switch.On("routes") then
+  if section.key ~= "board" and section.key ~= "place" or not BN.Switch.May("routes") then
     return nil
   end
 
@@ -687,22 +730,26 @@ local function NewHead(index)
   head:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   head:SetHeight(TOP)
   head.sign = UI.Flat(head, 17, 2, -3, 14, "ARTWORK")
-  head.title = UI.Line(head, "GameFontNormal", IN, -3, 100)
-  head.note = UI.Line(head, "GameFontHighlightSmall", 0, -4, 100, "RIGHT")
+  head.title = Line(head, "GameFontNormal", IN, -3, 100)
+  head.note = Line(head, "GameFontHighlightSmall", 0, -4, 100, "RIGHT")
   head.note:ClearAllPoints()
   head.note:SetPoint("TOPRIGHT", -EDGE, -4)
   head.line = head:CreateTexture(nil, "BORDER")
   head.line:SetPoint("TOPLEFT", 3, -TOP + 2)
-  head.line:SetHeight(1)
+  MooSkin.Fill(head.line, "line")
+  MooSkin.Hair(head.line, true)
   -- the same line again, as far as the section is done
   head.part = head:CreateTexture(nil, "ARTWORK")
   head.part:SetPoint("TOPLEFT", 3, -TOP + 2)
   head.part:SetHeight(2)
   head.go = CreateFrame("Button", nil, head)
-  head.go:SetHeight(15)
-  head.go:SetPoint("TOPRIGHT", -EDGE, -2)
-  head.go.back = UI.Fill(head.go, 1, 1, 1, 0.25, "BORDER")
-  head.go.words = UI.Line(head.go, "GameFontHighlightSmall", 0, -2, 60, "CENTER")
+  head.go:SetHeight(16)
+  head.go:SetPoint("TOPRIGHT", -EDGE, 0)
+  head.go.back = MooSkin.Fill(UI.Soft(head.go, nil, ROUND), "gold", 0.34)
+  head.go.words = Line(head.go, "GameFontHighlightSmall", 0, -2, 60, "CENTER")
+  MooSkin.Ink(head.go.words, "goldink")
+  -- folded up
+  head.down = UI.Art(head, "Down", 0, 0, 9, 9, "ARTWORK")
   head.go:SetScript("OnEnter", function(self)
     self.back:SetAlpha(1)
     GameTooltip:SetOwner(self, Side(self))
@@ -744,9 +791,8 @@ local function PaintHead(head, section, wide)
   head:SetWidth(wide)
   UI.FlatAt(head.sign, section.sign)
   head.sign:SetVertexColor(color[1], color[2], color[3])
-  head.title:SetTextColor(color[1], color[2], color[3])
+  MooSkin.Ink(head.title, "soft")
   head.line:SetWidth(wide - 3 - EDGE)
-  head.line:SetTexture(color[1], color[2], color[3], 0.34)
   UI.Show(head.part, (section.part or 0) > 0)
   head.part:SetWidth(max(1, floor((wide - 3 - EDGE) * min(1, section.part or 0) + 0.5)))
   head.part:SetTexture(color[1], color[2], color[3], 0.95)
@@ -758,21 +804,31 @@ local function PaintHead(head, section, wide)
   if words then
     head.go.run, head.go.tip, head.go.title = run, tip, words
 
-    local broad = Fit(head.go.words, words, 160) + 12
+    local broad = Fit(head.go.words, words, 160) + 16
 
     head.go:SetWidth(broad)
     head.go.words:SetWidth(broad)
-    head.go.back:SetTexture(color[1], color[2], color[3], 0.5)
     head.go.back:SetAlpha(0.62)
     room = room - broad - 6
   end
+
+  UI.Show(head.down, folded)
+
+  if folded then
+    head.down:ClearAllPoints()
+    head.down:SetPoint("TOPRIGHT", -EDGE - (wide - EDGE - IN - room), -6)
+    room = room - 15
+  end
+
+  head.note:ClearAllPoints()
+  head.note:SetPoint("TOPRIGHT", -EDGE - (folded and 15 or 0), -4)
 
   local note = not words and (folded and format("%d", section.all - section.done) or section.note) or ""
 
   local broad = Fit(head.note, note, 130)
 
   UI.Show(head.note, broad > 0)
-  head.note:SetTextColor(0.74, 0.7, 0.75)
+  MooSkin.Ink(head.note, "soft")
   head.title:SetWidth(room - (broad > 0 and broad + 6 or 0))
   BN.Verbatim(head.title, section.title)
 end
@@ -781,7 +837,7 @@ end
 -- top, whose place never changes while the list below does, and they hang at the screen and not at the window, or the game would hold that one during a fight, too.
 
 local function NewThing(index)
-  local button = CreateFrame("Button", "BullNecessitiesThing" .. index, UIParent, "SecureActionButtonTemplate")
+  local button = MooSkin.Night(CreateFrame("Button", "BullNecessitiesThing" .. index, UIParent, "SecureActionButtonTemplate"))
 
   button:SetFrameStrata("LOW")
   button:SetFrameLevel(window:GetFrameLevel() + 12)
@@ -791,7 +847,7 @@ local function NewThing(index)
   button:SetAttribute("type", "item")
   UI.Fill(button, 0.02, 0.02, 0.03, 1)
   button.icon = UI.Icon(button, 1, -1, THING - 2)
-  button.count = UI.Line(button, "GameFontHighlightSmall", 0, -THING + 12, THING - 2, "RIGHT")
+  button.count = Line(button, "GameFontHighlightSmall", 0, -THING + 12, THING - 2, "RIGHT")
   button.wait = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
   button.wait:SetAllPoints(button)
   button:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
@@ -902,7 +958,7 @@ local function Small(place, x, title, words, run, parent)
   button:SetHeight(16)
   button:SetPoint("TOPRIGHT", x, -2)
   button.sign = UI.Art(button, place, 2, -2, 12, 12, "OVERLAY")
-  button.sign:SetVertexColor(0.86, 0.8, 0.74)
+  MooSkin.Fill(button.sign, "soft")
   UI.Tip(button, title, words)
   button:SetScript("OnClick", run)
 
@@ -948,13 +1004,13 @@ local function Pull(self)
 end
 
 local function Build()
-  window = CreateFrame("Frame", "BullNecessitiesQuests", UIParent)
+  window = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesQuests", UIParent))
   window:SetFrameStrata("LOW")
   window:SetWidth(WIDE)
   window:SetHeight(HEAD)
   window:SetMovable(true)
   window:SetClampedToScreen(true)
-  window.back = UI.Fill(window, 0.05, 0.04, 0.07, 0.4, "BACKGROUND")
+  window.back = UI.Soft(window, nil, 8)
   window.body = CreateFrame("Frame", nil, window)
   window.body:SetAllPoints(window)
   window:SetScript("OnMouseWheel", function(_, way)
@@ -971,8 +1027,8 @@ local function Build()
   head:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   head:RegisterForDrag("LeftButton")
   head.sign = UI.Art(head, "Minus", 5, -5, 11, 11, "ARTWORK")
-  head.sign:SetVertexColor(0.86, 0.8, 0.74)
-  head.title = UI.Line(head, "GameFontNormal", IN, -3, 160)
+  MooSkin.Fill(head.sign, "soft")
+  head.title = Line(head, "GameFontNormal", IN, -3, 160)
   head:SetScript("OnDragStart", function()
     GameTooltip:Hide()
 
@@ -1025,8 +1081,7 @@ local function Build()
   grip.lines = {}
 
   for index = 1, 3 do
-    grip.lines[index] = grip:CreateTexture(nil, "OVERLAY")
-    grip.lines[index]:SetTexture(0.91, 0.6, 0.29, 0.9)
+    grip.lines[index] = MooSkin.Fill(grip:CreateTexture(nil, "OVERLAY"), "soft")
     grip.lines[index]:SetWidth(2)
     grip.lines[index]:SetHeight(2)
   end
@@ -1046,8 +1101,10 @@ local function Build()
 
   window.rest = CreateFrame("Button", nil, window)
   window.rest:SetHeight(FOOT)
-  window.rest.words = UI.Line(window.rest, "GameFontHighlightSmall", IN, -1, 160)
-  window.rest.words:SetTextColor(1, 0.83, 0.45)
+  window.rest.words = Line(window.rest, "GameFontHighlightSmall", IN, -1, 160)
+  window.rest.sign = UI.Art(window.rest, "Down", 5, -3, 10, 10, "ARTWORK")
+  MooSkin.Ink(window.rest.words, "soft")
+  MooSkin.Fill(Behind(window.rest, "HIGHLIGHT"), "veil")
   window.rest:SetScript("OnClick", function()
     first = window.rest.til and first + window.rest.til or 0
     Bar.Draw()
@@ -1098,7 +1155,17 @@ function Bar.Draw()
   end
 
   window:SetWidth(wide)
-  window.back:SetTexture(0.05, 0.04, 0.07, BN.opt.questback / 100)
+  MooSkin.Fill(window.back, "ground", BN.opt.questback / 100)
+
+  local cast = BN.opt.questback < DARK and 1 or 0
+
+  if shadow ~= cast then
+    shadow = cast
+
+    for _, label in ipairs(texts) do
+      Cast(label)
+    end
+  end
 
   local todo = 0
 
@@ -1106,7 +1173,7 @@ function Bar.Draw()
     todo = todo + section.all - section.done
   end
 
-  BN.Verbatim(window.head.title, BN.Tongue("Objectives") .. (todo > 0 and "  |cffb8afbc" .. todo .. "|r" or ""))
+  BN.Verbatim(window.head.title, BN.Tongue("Objectives") .. (todo > 0 and "  " .. SOFT .. todo .. "|r" or ""))
   window.head.sign:SetTexture(BN.ART .. (folded and "Down" or "Minus"))
 
   local top = MooSize.Rect(window) and select(4, MooSize.Rect(window)) or UIParent:GetHeight()
@@ -1164,8 +1231,8 @@ function Bar.Draw()
       if not piece then
         piece = CreateFrame("Frame", nil, window.body)
         piece:SetHeight(FOOT)
-        piece.words = UI.Line(piece, "GameFontHighlightSmall", IN, -3, 100)
-        piece.words:SetTextColor(0.74, 0.7, 0.75)
+        piece.words = Line(piece, "GameFontHighlightSmall", IN, -3, 100)
+        MooSkin.Ink(piece.words, "soft")
         feet[f] = piece
       end
 
@@ -1195,6 +1262,7 @@ function Bar.Draw()
   if not fits then
     window.rest.til = rest > 0 and til - first or nil
     BN.Verbatim(window.rest.words, rest > 0 and BN.Speak("%d more below", rest) or BN.Tongue("Back to the top"))
+    window.rest.sign:SetTexture(BN.ART .. (rest > 0 and "Down" or "Up"))
     window.rest:SetWidth(wide)
     window.rest:ClearAllPoints()
     window.rest:SetPoint("TOPLEFT", 0, -y)
@@ -1378,7 +1446,7 @@ local function Tick(_, past)
       UI.Show(row.flash, bright > 0)
 
       if bright > 0 then
-        row.flash:SetTexture(row.color[1], row.color[2], row.color[3], 0.34 * bright)
+        row.flash:SetAlpha(bright)
       end
     end
   end
@@ -1390,6 +1458,12 @@ local function Tick(_, past)
 end
 
 BN.Start(function()
+  -- The ground behind it was 40 percent dark at first, and that was saved for everybody. Nobody could read white words on snow with that, so now it's 80. Who has chosen another number keeps it.
+  if not BN.opt.questdark then
+    BN.opt.questback = BN.opt.questback == 40 and 80 or BN.opt.questback
+    BN.opt.questdark = true
+  end
+
   BN.View(Refresh)
   BN.Every(LOOK, function()
     looks = looks + 1

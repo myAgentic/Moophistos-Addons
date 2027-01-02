@@ -152,10 +152,10 @@ local function Build(page)
   top:SetHeight(24)
   view.top = top
   view.input = UI.Input(top, 8, -2, 102, 30, "Search", function(text) view.words = text end)
-  view.choice = UI.Choice(top, 117, -2, OPTIONS, function() return view.show end, function(show) view.show, view.fresh = show, true end)
+  view.choice = UI.Choice(top, 117, -2, OPTIONS, function() return view.show end, function(show) view.show, view.fresh = show, true end, true)
   view.want = UI.Quiet(UI.Push(top, "I want", 480, -1, 54, function() Open(true) end))
   view.sell = UI.Quiet(UI.Push(top, "I sell", 537, -1, 48, function() Open(false) end))
-  view.vees = UI.Push(top, "My V affixes", 588, -1, 88, function() TP.OpenVees() end)
+  view.vees = UI.Quiet(UI.Push(top, "My V affixes", 588, -1, 88, function() TP.OpenVees() end))
   UI.Tip(view.want, "WTB: I want something", format("Asks everybody with this panel for it: a rare tome, for example. It stays for three days after you've logged off. You can have %d posts.", TP.PEER_PLACES))
   UI.Tip(view.vees, "WTS: all V affixes that I know", "Puts all of them up for sale at once: you put one onto the gear of somebody else, as often as you like, and he takes it out again and knows it, too. One more click says it in the world chat.")
   UI.Tip(view.sell, "WTS: I sell something", "Offers something to everybody with this panel, without the auction house and its fee.")
@@ -165,7 +165,7 @@ local function Build(page)
   view.box = box
 
   for _, one in ipairs({ { "What", 10, 200 }, { "How many", 296, 56, "RIGHT" }, { "Gold for each", 358, 90, "RIGHT" }, { "Player", 462, 90 }, { "Posted", 582, 80 } }) do
-    UI.Label(box, "GameFontNormalSmall", one[2], -7, one[3], one[4]):SetText(one[1])
+    UI.Head(box, one[2], -7, one[3], one[4]):SetText(one[1])
   end
 
   view.list = UI.List(box, 1, -23, TP.WIDE - 2, 11, 18, { { 24, 34 }, { 60, 232 }, { 295, 56, "RIGHT" }, { 357, 90, "RIGHT" }, { 461, 114 }, { 581, 76 } }, function(row, post)

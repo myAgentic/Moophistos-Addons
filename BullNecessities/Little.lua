@@ -141,7 +141,7 @@ local function Items(build)
 end
 
 local function Build()
-  small = CreateFrame("Frame", "BullNecessitiesLittle", UIParent)
+  small = MooSkin.Night(CreateFrame("Frame", "BullNecessitiesLittle", UIParent))
   small:SetWidth(WIDE)
   small:SetHeight(ROWS * HIGH + 29)
   UI.Sizable(small, "tally")

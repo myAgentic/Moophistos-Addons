@@ -1,16 +1,24 @@
 -- The page Step by step: at the left all professions with how good you are, at the right what to do now for the one that you've picked, with the button that lets Moophisto lead you through all of it, and below
--- the whole way from 1 to 450. What's next is worked out in Path.lua.
+-- the whole way from 1 to 450, as a road with signs like the one of Moovelong. What's next is worked out in Path.lua.
 
 local _, BN = ...
 
 local UI, Path = BN.UI, BN.Path
 local format, match = string.format, string.match
-local max, min = math.max, math.min
+local floor, max, min = math.floor, math.max, math.min
 
-local LEFT, AT, RIGHT = 196, 206, 446   -- how wide the list is, where the right side begins, and how wide that is
-local HIGH = 26                         -- of a profession in the list
-local CARD = 150                        -- what to do now
-local ROWS, ROW = 8, 20                 -- the steps
+local Skin = MooSkin
+local LEFT, RIGHT = 196, 448            -- how wide the list is, and what to do now
+local GAP, PAD = 8, 12                  -- between two cards, and from the edge of one to what's in it
+local AT = LEFT + GAP
+local DEEP = 372                        -- so far down the cards go
+local HIGH = 24                         -- of a profession in the list
+local CARD, CHOICE = 125, 22            -- what to do now, and the choices below it
+local ROWS, ROW = 8, 22                 -- the steps
+local LESS = 32                         -- so much lower is the card when there's nothing left to do
+local SIGN = 42                         -- the middle of their signs
+local LAST, TIER = 450, 75
+local ORIGIN = "Worked out from the original game. What your trainers and recipes say here goes first."
 local SOURCES = {
   { "own", "Get it myself", 104, "Moophisto leads you to where the materials are: creatures, ore, herbs. Only what a vendor sells is bought." },
   { "buy", "Auction house", 104, "What you don't have yet is bought from other players. That's quicker and costs more." },
@@ -106,7 +114,22 @@ local function Tip(one)
     text = text .. bit[2] .. " x " .. Path.Item(bit[1]) .. "\n"
   end
 
-  return text .. "\n" .. BN.Tongue(SOURCE[recipe.learn.kind]) .. (recipe.learn.skill > 1 and ", " .. BN.Speak("from skill %d on", recipe.learn.skill) or "")
+  return text .. "\n" .. BN.Tongue(SOURCE[recipe.learn.kind]) .. (recipe.learn.skill > 1 and ", " .. BN.Speak("from skill %d on", recipe.learn.skill) or "") .. "\n\n" .. BN.Tongue(ORIGIN)
+end
+
+-- how high the beasts are that bring these skill points: from the lowest to the highest place for them
+local function Beasts(one)
+  if one.texts and not one.beasts then
+    local low, high
+
+    for _, place in ipairs(BN.Farm.Places(one.texts)) do
+      low, high = min(low or place.low, place.low), max(high or place.high, place.high)
+    end
+
+    one.beasts = { low, high }
+  end
+
+  return unpack(one.beasts or {})
 end
 
 -- the whole way, with the ranks of the trainers in between
@@ -119,25 +142,32 @@ local function Steps(trade)
     local row = ranks[number]
     local real = BN.Under(BN.db, "trainers")[row[5]]
 
-    list[#list + 1] = { train = number, from = max(1, (number - 1) * 75), level = real and real[1] or row[2], cost = real and real[2] or row[3], done = top ~= nil and top >= number * 75,
-      here = top == nil and number == 1 or top == (number - 1) * 75 and rank >= top }
+    list[#list + 1] = { train = number, from = max(1, (number - 1) * TIER), level = real and real[1] or row[2], cost = real and real[2] or row[3], done = top ~= nil and top >= number * TIER,
+      here = top == nil and number == 1 or top == (number - 1) * TIER and rank >= top }
   end
 
   Rank(1)
 
   for _, one in ipairs(Path.Way(trade)) do
-    while tier < 6 and one.from >= tier * 75 do
+    while tier < 6 and one.from >= tier * TIER do
       tier = tier + 1
       Rank(tier)
     end
 
     local recipe = one.spell and Path.Recipe(one.spell)
-    local item = { from = one.from, to = one.to, spell = one.spell, item = one.item, fish = one.fish, recipe = recipe, done = rank ~= nil and rank >= one.to, here = rank ~= nil and rank >= one.from and rank < one.to }
+    local item = { from = one.from, to = one.to, spell = one.spell, item = one.item, fish = one.fish, recipe = recipe, done = rank ~= nil and rank >= one.to, here = rank ~= nil and rank >= one.from and rank < one.to and rank < top }
 
     item.count = recipe and Path.Tries(recipe, one.from, one.to)
     item.tipTitle, item.tip = recipe and Path.Name(recipe) or nil, Tip(one)
+
+    if trade == "skinning" then
+      item.low, item.high = Beasts(one)
+    end
+
     list[#list + 1] = item
   end
+
+  list[#list + 1] = { from = LAST, finish = true, done = rank ~= nil and rank >= LAST }
 
   return list
 end
@@ -156,20 +186,23 @@ function page.show(more)
 end
 
 function page.build(frame)
-  local box = UI.Box(frame, 0, 0, LEFT, #items * HIGH + 6)
+  local box = UI.Box(frame, 0, 0, LEFT, DEEP)
 
   part.box = box
-  part.list = UI.List(box, 1, -3, LEFT - 2, #items, HIGH, function(row)
-    row.icon = UI.Icon(row, 6, -4, 18, "ARTWORK")
-    row.name = UI.Line(row, "GameFontHighlightSmall", 32, -8, 106)
-    row.rank = UI.Line(row, "GameFontHighlightSmall", LEFT - 62, -8, 52, "RIGHT")
+  UI.Line(box, "GameFontHighlight", PAD, -11, LEFT - 2 * PAD):SetText("Professions")
+  part.list = UI.List(box, 1, -32, LEFT - 2, #items, HIGH, function(row)
+    -- he leads you through this one
+    row.dot = Skin.Fill(UI.Art(row, "Chevron", 2, -8, 8, 8, "OVERLAY"), "ink")
+    row.icon = UI.Icon(row, PAD - 1, -4, 16, "ARTWORK")
+    row.name = UI.Line(row, "GameFontHighlightSmall", 34, -6, 104)
+    row.rank = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", LEFT - 2 - PAD - 52, -6, 52, "RIGHT"), "soft")
   end, function(row, item)
+    UI.Show(row.dot, Path.On() and Path.Trade() == item.name)
     row.icon:SetTexture(BN.Trades.Icon(item.name))
-    row.icon:SetAlpha(item.rank and 1 or 0.45)
+    row.icon:SetAlpha(item.rank and 1 or 0.55)
     BN.Verbatim(row.name, Path.Title(item.name))
-    row.name:SetTextColor(item.rank and 0.98 or 0.66, item.rank and 0.94 or 0.6, item.rank and 0.86 or 0.68)
+    Skin.Ink(row.name, item.rank and "ink" or "soft")
     row.rank:SetText(item.rank and format("%d/%d", item.rank, item.top) or "")
-    row.rank:SetTextColor(0.55, 0.85, 0.6)
   end, function(item)
     chosen, jump = item, true
 
@@ -179,26 +212,35 @@ function page.build(frame)
     end
   end)
 
-  local card = UI.Box(frame, AT, 0, RIGHT, CARD, 0.85, 0.4)
+  local card = UI.Box(frame, AT, 0, RIGHT, CARD)
 
   part.card = card
-  part.icon = UI.Icon(card, 14, -14, 38)
-  part.head = UI.Line(card, "GameFontHighlightSmall", 62, -12, RIGHT - 76)
-  part.head:SetTextColor(0.66, 0.6, 0.68)
-  part.title = UI.Line(card, "GameFontNormalLarge", 62, -27, RIGHT - 76)
-  part.line = UI.Line(card, "GameFontHighlight", 14, -60, RIGHT - 28)
-  part.note = UI.Line(card, "GameFontHighlightSmall", 14, -79, RIGHT - 28)
-  part.note:SetTextColor(0.86, 0.76, 0.56)
-  part.bar = UI.Bar(card, 14, -98, RIGHT - 28, 12, 0.36, 0.62, 0.4)
-  part.go = UI.Button(card, "", 14, -116, 180, function()
+  part.icon = UI.Icon(card, PAD, -PAD, 32)
+  part.title = UI.Line(card, "GameFontNormalLarge", 54, -10, RIGHT - 54 - 88)
+  part.line = UI.Line(card, "GameFontHighlight", 54, -31, RIGHT - 54 - 88)
+  part.note = UI.Line(card, "GameFontHighlightSmall", 54, -50, RIGHT - 54 - PAD)
+  part.rank = UI.Line(card, "GameFontNormalLarge", RIGHT - PAD - 70, -10, 70, "RIGHT")
+  part.of = Skin.Ink(UI.Line(card, "GameFontHighlightSmall", RIGHT - PAD - 70, -31, 70, "RIGHT"), "soft")
+  part.of:SetText(BN.Speak("of %d", LAST))
+  part.bar = UI.Bar(card, PAD, -72, RIGHT - 2 * PAD, 5)
+  -- one piece for each of the six ranks that a trainer teaches
+  for tier = 1, LAST / TIER - 1 do
+    local notch = Skin.Fill(part.bar:CreateTexture(nil, "OVERLAY"), "card")
+
+    notch:SetPoint("TOPLEFT", floor((RIGHT - 2 * PAD) * tier * TIER / LAST) - 1, 0)
+    notch:SetWidth(2)
+    notch:SetHeight(5)
+  end
+
+  part.go = UI.Button(card, "", PAD, -87, 180, function()
     if Path.On() and Path.Trade() == chosen.name then
       Path.Stop()
     else
       Path.Begin(chosen.name)
     end
   end, "main", 26)
-  UI.Tip(part.go, function() return Path.On() and Path.Trade() == chosen.name and "Stop" or "Lead me" end, "Moophisto leads you from one step to the next, and the pointer says what to do. It goes on after the next login.")
-  part.act = UI.Button(card, "", 202, -116, 150, function(self)
+  UI.Tip(part.go, function() return Path.On() and Path.Trade() == chosen.name and "Stop" or "Lead me there" end, "Moophisto leads you from one step to the next, and the pointer says what to do. It goes on after the next login.")
+  part.act = UI.Button(card, "", PAD + 188, -87, 150, function(self)
     if self.action then
       self.action[2]()
     end
@@ -206,42 +248,61 @@ function page.build(frame)
   UI.Tip(part.act, function(self) return self.action and self.action[1] end, function(self) return self.action and self.action[3] end)
   UI.Cover(part.act, function() return part.act.action and part.act.action.macro end, function() end)
 
-  part.from = UI.Line(frame, "GameFontHighlightSmall", AT + 2, -CARD - 12, 70)
+  local y = -CARD - GAP
+
+  part.from = Skin.Ink(UI.Line(frame, "GameFontHighlightSmall", AT, y - 5, 66), "soft")
   part.from:SetText("Materials")
-  part.sources = UI.Choice(frame, AT + 74, -CARD - 7, SOURCES, function() return Path.Buys() and "buy" or "own" end, function(key) Path.Set("buy", key == "buy") end, 21)
-  part.food = UI.Choice(frame, AT + RIGHT - 136, -CARD - 7, FOOD, function() return Path.Kind("cooking") end, function(key)
+  part.sources = UI.Choice(frame, AT + 70, y, SOURCES, function() return Path.Buys() and "buy" or "own" end, function(key) Path.Set("buy", key == "buy") end, CHOICE)
+  part.food = UI.Choice(frame, AT + RIGHT - 135, y, FOOD, function() return Path.Kind("cooking") end, function(key)
     jump = true
     Path.Set("cooking", key)
-  end, 21)
-  part.about = UI.Line(frame, "GameFontHighlightSmall", AT + 2, -CARD - 12, RIGHT - 4)
-  part.about:SetTextColor(0.78, 0.72, 0.8)
+  end, CHOICE)
+  part.about = Skin.Ink(UI.Line(frame, "GameFontHighlightSmall", AT, y - 5, RIGHT), "soft")
+  y = y - CHOICE - GAP
 
-  local way = UI.Box(frame, AT, -CARD - 33, RIGHT, ROWS * ROW + 6)
+  local way = UI.Box(frame, AT, y, RIGHT, DEEP + y)
 
   part.way = way
-  part.steps = UI.List(way, 1, -3, RIGHT - 2, ROWS, ROW, function(row)
-    row.tick = UI.Art(row, "Tick", 5, -2, 15, 15, "OVERLAY")
-    row.dot = UI.Art(row, "Dot", 9, -6, 8, 8, "OVERLAY")
-    row.dot:SetVertexColor(1, 0.72, 0.25)
-    row.from = UI.Line(row, "GameFontHighlightSmall", 24, -5, 56)
-    row.icon = UI.Icon(row, 84, -2, 16, "ARTWORK")
-    row.name = UI.Line(row, "GameFontHighlightSmall", 106, -5, 222)
-    row.more = UI.Line(row, "GameFontHighlightSmall", RIGHT - 116, -5, 98, "RIGHT")
-    row.more:SetTextColor(0.66, 0.6, 0.68)
-  end, function(row, item)
-    local light = item.here and 1 or item.done and 0.6 or 0.86
+  UI.Line(way, "GameFontHighlight", PAD, -8, 200):SetText("The whole way")
+  part.next = Skin.Ink(UI.Line(way, "GameFontHighlightSmall", RIGHT - PAD - 210, -9, 210, "RIGHT"), "soft")
+  part.steps = UI.List(way, 1, -29, RIGHT - 2, ROWS + 1, ROW, function(row)
+    row.now = UI.Row(row, "BORDER", ROW, "raised", 0.7)
+    row.from = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", 2, -5, 28, "RIGHT"), "soft")
+    row.sign = UI.Art(row, "Dot", SIGN - 5, -6, 10, 10, "OVERLAY")
+    row.icon = UI.Icon(row, 58, -3, 16, "ARTWORK")
+    row.name = UI.Line(row, "GameFontHighlightSmall", 82, -5, 250)
+    row.more = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", RIGHT - 116, -5, 98, "RIGHT"), "soft")
 
-    UI.Show(row.tick, item.done)
-    UI.Show(row.dot, item.here)
-    row.from:SetText(item.train and format("%d", item.from) or format("%d - %d", item.from, item.to))
-    row.from:SetTextColor(light, light * 0.9, light * 0.8)
-    row.name:SetTextColor(light, item.train and light * 0.82 or light * 0.95, item.train and light * 0.5 or light * 0.88)
+    -- from one sign to the next one
+    for name, at in pairs({ above = 0, below = -17 }) do
+      local thread = Skin.Fill(row:CreateTexture(nil, "ARTWORK"), "high")
+
+      thread:SetPoint("TOP", row, "TOPLEFT", SIGN, at)
+      thread:SetHeight(5)
+      Skin.Hair(thread)
+      row[name] = thread
+    end
+  end, function(row, item)
+    row.hair:Hide()
+    UI.Show(row.now, item.here)
+    UI.Show(row.above, not item.train or item.train > 1)
+    UI.Show(row.below, not item.finish)
+
+    -- each one has a sign of its own, so nobody has to tell colors apart
+    row.sign:SetTexture(BN.ART .. (item.here and "Dot" or item.done and "Tick" or "Ring"))
+    Skin.Fill(row.sign, item.here and "ink" or item.done and "good" or "faint")
+    row.from:SetText(item.from)
+    Skin.Ink(row.name, (item.here or item.train) and "ink" or "soft")
+    row.icon:SetAlpha(item.done and 0.55 or 1)
     row.icon:SetTexture(item.train and "Interface\\Icons\\INV_Misc_Book_09" or item.fish and BN.Trades.Icon("fishing") or item.spell and select(3, GetSpellInfo(item.spell)) or item.item and GetItemIcon(item.item)
       or BN.Trades.Icon(chosen.name))
 
     if item.train then
       row.name:SetText(BN.Speak("Trainer: %s", BN.Tongue(Path.RANKS[item.train])))
       row.more:SetText(item.level > 1 and BN.Speak("level %d", item.level) or "")
+    elseif item.finish then
+      row.name:SetText("As high as it goes")
+      row.more:SetText("")
     elseif item.fish then
       row.name:SetText("Fish in any water")
       row.more:SetText("")
@@ -249,7 +310,7 @@ function page.build(frame)
       BN.Verbatim(row.name, Path.Name(item.recipe))
       row.more:SetText(BN.Speak("about %d", item.count))
     else
-      BN.Verbatim(row.name, chosen.name == "skinning" and BN.Tongue("Beasts of the right level") or Path.Item(item.item))
+      BN.Verbatim(row.name, chosen.name == "skinning" and (item.low and BN.Speak("Beasts of level %d to %d", item.low, item.high) or BN.Tongue("Beasts of the right level")) or Path.Item(item.item))
       row.more:SetText("")
     end
   end, function(item)
@@ -257,10 +318,6 @@ function page.build(frame)
       ChatEdit_InsertLink(GetSpellLink(item.spell))
     end
   end)
-
-  part.foot = UI.Line(frame, "GameFontHighlightSmall", AT + 2, -CARD - 33 - ROWS * ROW - 11, RIGHT - 4)
-  part.foot:SetTextColor(0.62, 0.56, 0.64)
-  part.foot:SetText("Worked out from the original game. What your trainers and recipes say here goes first.")
 end
 
 function page.refresh()
@@ -272,16 +329,25 @@ function page.refresh()
   local rank, top = Path.Rank(name)
   local step = Path.Now(name)
   local on = Path.On() and Path.Trade() == name
-  local crafts = BN.CRAFTS.ways[name] ~= nil
+  -- at the end nothing is needed anymore
+  local crafts = BN.CRAFTS.ways[name] ~= nil and step.kind ~= "done"
 
   Sorted()
   part.list.selected = chosen
   part.list:Set(items)
   part.icon:SetTexture(BN.Trades.Icon(name))
-  part.head:SetText(rank and BN.Speak("%s, now", Path.Title(name)) or Path.Title(name))
   part.title:SetText(step.title)
 
-  local line, note = step.line, step.note
+  local line, note, hard = step.line, step.note, nil
+
+  -- how high you are stands large at the right already
+  if step.kind == "done" then
+    line = "As high as it goes"
+  elseif step.kind == "make" and step.until_ then
+    line = BN.Speak("until %d", step.until_)
+  elseif step.kind == "farm" and step.skill or step.kind == "fish" and not step.item then
+    line, note = note, nil
+  end
 
   if step.kind == "farm" then
     local thing, place = Path.Spot(step)
@@ -289,8 +355,9 @@ function page.refresh()
     if place then
       local low, high = place.low or 1, place.high or place.low or 1
 
-      line = (high > low and BN.Speak("%s, level %d to %d", place.zone and place.zone.name or "", low, high) or BN.Speak("%s, level %d", place.zone and place.zone.name or "", low)) .. (step.goal and "  -  " .. BN.Speak("you have %d", (Path.Count(thing.id))) or "")
-      note = BN.Farm.TooHard(place) and BN.Speak("That's above you, level %d. Level first, or buy it", UnitLevel("player")) or step.note or step.goal and step.for_ and BN.Speak("for %s", Path.Name(step.for_)) or step.line or note
+      line = (high > low and BN.Speak("%s, level %d to %d", place.zone and place.zone.name or "", low, high) or BN.Speak("%s, level %d", place.zone and place.zone.name or "", low)) .. (step.goal and ", " .. BN.Speak("you have %d", (Path.Count(thing.id))) or "")
+      hard = BN.Farm.TooHard(place)
+      note = hard and BN.Speak("That's above you, level %d. Level first, or buy it", UnitLevel("player")) or step.note or step.goal and step.for_ and BN.Speak("for %s", Path.Name(step.for_)) or not step.skill and step.line or note
     end
   elseif step.spot then
     note = note or BN.Where(step.spot)
@@ -298,10 +365,20 @@ function page.refresh()
 
   part.line:SetText(line or "")
   part.note:SetText(note or "")
-  part.bar:Set(rank and rank / 450 or 0, rank and format("%d / 450", rank) or "")
-  part.go:Words(on and "Stop" or Path.Trade() == name and rank and "Go on" or "Lead me")
-  part.go:Look(on and "quiet" or "main")
-  UI.Show(part.go, step.kind ~= "done")
+  Skin.Ink(part.note, hard and "warn" or "soft")
+  part.rank:SetText(rank or "")
+  UI.Show(part.of, rank)
+  part.bar:Set(rank and rank / LAST or 0)
+  Skin.Fill(part.bar.full, rank == LAST and "good" or "faint")
+
+  local done = step.kind == "done"
+
+  -- at the end there are no buttons, so the road gets their room
+  part.card:SetHeight(done and CARD - LESS or CARD)
+  part.about:SetPoint("TOPLEFT", AT, -CARD - GAP - 5 + (done and LESS or 0))
+  part.way:SetPoint("TOPLEFT", AT, -CARD - 2 * GAP - CHOICE + (done and LESS or 0))
+  part.way:SetHeight(DEEP - CARD - 2 * GAP - CHOICE + (done and LESS or 0))
+  part.steps:Rows(done and ROWS + 1 or ROWS)
 
   -- what the step itself has: open the recipes, make them, learn it
   local action = step.kind ~= "done" and not (step.kind == "farm") and Path.Buttons(step) or nil
@@ -310,23 +387,38 @@ function page.refresh()
   part.act.action = action
   UI.Show(part.act, action)
 
+  -- While he leads you, what the step has is next: it's the golden one at the left, and "Stop" is a small one at the right.
+  local next = on and action
+
+  UI.Show(part.go, not done)
+  part.go:Wide(next and 80 or 180, 26)
+  part.go:SetPoint("TOPLEFT", next and RIGHT - PAD - 80 or PAD, -87)
+  UI.Go(part.go, on, not hard, Path.Trade() == name and rank and "Go on" or nil)
+
   if action then
+    part.act:Look(on and "main" or "plain")
     part.act:Words(action[1])
+    part.act:SetPoint("TOPLEFT", next and PAD or PAD + 188, -87)
   end
 
   UI.Show(part.from, rank and crafts)
   part.sources:Show(rank ~= nil and crafts)
-  part.food:Show(rank ~= nil and name == "cooking")
+  part.food:Show(rank ~= nil and crafts and name == "cooking")
   UI.Show(part.about, not (rank and crafts))
   part.about:SetText(ABOUT[name])
   part.sources:Refresh()
   part.food:Refresh()
 
+  -- too hard for you: what brings you on is to buy it
+  if hard and crafts then
+    part.sources.buttons[2]:Look("main")
+  end
+
   local steps = Steps(name)
 
   for index, one in ipairs(steps) do
     if one.here and jump then
-      part.steps:To(max(1, min(index - 1, #steps - ROWS + 1)))
+      part.steps:To(max(1, min(index - 1, #steps - part.steps.count + 1)))
       jump = false
     end
   end
@@ -337,6 +429,7 @@ function page.refresh()
   end
 
   part.steps:Set(steps)
+  part.next:SetText(rank and top < LAST and rank < top and BN.Speak("next trainer at %d", top) or "")
   BN.HeadLine(rank and BN.Speak("%s %d/%d", Path.Title(name), rank, top) or "")
 end
 

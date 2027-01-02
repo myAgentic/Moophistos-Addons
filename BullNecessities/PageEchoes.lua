@@ -5,6 +5,7 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
+local Skin = MooSkin
 local UI, Echoes, Know = BN.UI, BN.Echoes, BN.Know
 local format, find, lower = string.format, string.find, string.lower
 local max, min = math.max, math.min
@@ -199,11 +200,16 @@ local function Picture(tile, x, y, size)
   tile.icon = UI.Icon(tile, x + 2, y - 2, size - 4)
   top:SetAllPoints()
   tile.lock = UI.Art(top, "Lock", x - 3, y + 3, 13, 13, "ARTWORK")
-  tile.lock:SetVertexColor(1, 0.8, 0.32)
-  tile.done = UI.Art(top, "Done", x + size - 11, y - size + 12, 15, 15, "ARTWORK")
+  Skin.Fill(tile.lock, "goldink")
+  -- complete: a tick on a round piece of its own
+  tile.done = UI.Art(top, "Dot", x + size - 9, y - size + 10, 13, 13, "ARTWORK")
+  Skin.Fill(tile.done, "good")
+  tile.tick = UI.Art(top, "Tick", x + size - 6, y - size + 7, 7, 7, "OVERLAY")
+  Skin.Fill(tile.tick, "card")
   tile.mark = UI.Art(top, "Dot", x + size / 2 - 9, y - size / 2 + 9, 18, 18, "ARTWORK")
-  tile.mark:SetVertexColor(0.42, 0.44, 0.95)
+  Skin.Fill(tile.mark, "gold")
   tile.number = UI.Line(top, "GameFontHighlightSmall", x + size / 2 - 12, y - size / 2 + 6, 24, "CENTER")
+  Skin.Ink(tile.number, "ongold")
 end
 
 local function PaintPicture(tile, item)
@@ -217,6 +223,7 @@ local function PaintPicture(tile, item)
   tile.icon:SetAlpha(pale and not item.open and 0.45 or 1)
   UI.Show(tile.lock, item.kept)
   UI.Show(tile.done, item.done)
+  UI.Show(tile.tick, item.done)
   UI.Show(tile.mark, mark)
   tile.number:SetText(mark or "")
 end
@@ -236,10 +243,11 @@ local function State(item)
     elseif item.off then
       return UI.EMBER .. BN.Tongue("tome switched off") .. "|r"
     elseif not item.open then
-      return UI.EMBER .. BN.Tongue("needs a tome") .. "|r"
+      return UI.GREY .. BN.Tongue("needs a tome") .. "|r"
     end
 
-    return item.have > 0 and UI.GOLD .. BN.Tongue("some are missing") .. "|r" or UI.GREY .. BN.Tongue("still missing") .. "|r"
+    -- how many are there is right next to it, "0/2"
+    return ""
   elseif item.wish then
     return UI.GREEN .. BN.Speak("your build, %d", item.place) .. "|r"
   elseif item.off then
@@ -456,7 +464,7 @@ local function BuildCard(frame, at)
   part.name = UI.Line(card, "GameFontNormalLarge", 62, -12, wide - 50)
   part.how = UI.Line(card, "GameFontHighlightSmall", 62, -32, wide - 50)
   part.families = UI.Line(card, "GameFontHighlightSmall", 62, -46, wide - 50)
-  part.families:SetTextColor(0.72, 0.66, 0.75)
+  Skin.Ink(part.families, "soft")
   part.grades = {}
 
   for index = 0, 4 do
@@ -478,7 +486,7 @@ local function BuildCard(frame, at)
       BN.ShowLasso(group)
     end
   end, "main", 24)
-  UI.Flat(part.lasso, 59, 8, -3, 18, "OVERLAY"):SetVertexColor(0.2, 0.12, 0.05)
+  part.loop = UI.Flat(part.lasso, 59, 8, -3, 18, "OVERLAY")
   UI.Tip(part.lasso, "Echo Lasso", "Puts this one on the rope: it's caught as soon as it comes up, or orbs hunt for exactly that one. It doesn't have to be in your build.")
 
   part.lock = UI.Button(card, "", 12, -220, half, function() BN.Locks.Set(part.item.echo.group, not part.item.kept) end, "plain", 24)
@@ -498,7 +506,6 @@ local function BuildCard(frame, at)
 
     return list
   end, function() return min(orbs, max(1, BN.Swap.Left())) end, function(count) orbs = count end, 24)
-  part.stay = BN.Guard.Stay(card, 12, -280, 2 * half - 44)
   part.raise = UI.Button(card, "", 18 + half, -247, half, Raise, "plain", 24)
   UI.Tip(part.raise, "Upgrade it", function()
     return part.item and part.item.count > 0 and (part.rises and "Orbs of Lost Memories make it better: a draw costs little and can go wrong, an upgrade costs more and is certain. Click: shows both. It asks before an orb is spent."
@@ -522,11 +529,10 @@ local function BuildShelf(frame, at)
     seat:SetPoint("TOPLEFT", 12 + (index - 1) * 47, -25)
     seat:SetWidth(40)
     seat:SetHeight(40)
-    UI.Fill(seat, 0, 0, 0, 0.5)
-    UI.Edge(seat, 0.5)
+    Skin.Fill(UI.Soft(seat, nil, 6), "sunk")
     seat.icon = UI.Icon(seat, 3, -3, 34)
     seat.lock = UI.Art(seat, "Lock", 11, -11, 18, 18, "OVERLAY")
-    seat.lock:SetVertexColor(0.45, 0.4, 0.5)
+    Skin.Fill(seat.lock, "faint")
     seat:SetScript("OnClick", function(self)
       if self.group then
         chosen, grade = self.group, nil
@@ -586,6 +592,7 @@ function page.build(frame)
   local box = UI.Box(frame, 0, -TOP, LEFT, HALL, 0.9, 0.5)
 
   part.hall = box
+  part.empty = UI.Empty(box, INNER, HALL, page.moo)
   part.list = UI.Grid(box, 1, -2, LEFT - 2, 3, 11, 38, BuildTile, PaintTile, Click)
   part.small = UI.Grid(box, 1, -2, LEFT - 2, 11, 7, 58, BuildSmall, PaintSmall, Click)
   BuildCard(frame, LEFT + 8)
@@ -597,12 +604,16 @@ function page.build(frame)
 
   part.sum = UI.Label(frame, "GameFontHighlightSmall", 2, low - 2, 360)
   part.sum:SetHeight(25)
-  part.far = UI.Bar(frame, 0, low - 27, LEFT, 7, 0.36, 0.72, 0.42)
+  part.far = UI.Bar(frame, 0, low - 22, LEFT, 4)
+  Skin.Fill(part.far.full, "faint")
   part.several = UI.Button(frame, "Swap several for orbs", LEFT - 170, low, 170, function() marks = {} end, "quiet", 26)
   UI.Tip(part.several, "Swap several for orbs", "Click as many Echoes as you like, and they all go for one orb each. It asks before.")
   part.others = UI.Button(frame, "Mark what my build doesn't want", INNER - 520, low, 220, MarkOthers, "quiet", 26)
   part.go = UI.Button(frame, "", INNER - 294, low, 220, Several, "main", 26)
   part.stop = UI.Button(frame, "Cancel", INNER - 68, low, 68, function() marks = nil end, "quiet", 26)
+
+  -- how many orbs are never spent, for everything on this page that takes some
+  part.stay, part.stayWords = BN.Guard.Stay(frame, INNER - 250, low - 7, 200)
 
   local last = low - 38
 
@@ -610,10 +621,15 @@ function page.build(frame)
   UI.Tip(part.spare, "Swap what isn't in my build", "By the Tomes does it one after the other and takes what your build wants. It asks before.")
   part.rope = UI.Button(frame, "Echo Lasso", 206, last, 110, function() BN.ShowLasso() end, "quiet", 24)
   UI.Tip(part.rope, "Echo Lasso", "What's on the rope is caught as soon as it comes up, and orbs can hunt for it.")
-  part.builds = UI.Button(frame, "By the Tomes", INNER - 340, last, 104, function() BN.OpenPage("tomes") end, "quiet", 24)
-  part.web = UI.Button(frame, "Moo's Web", INNER - 230, last, 92, function() BN.OpenPage("web") end, "quiet", 24)
-  part.theirs = UI.Button(frame, "Ebonhold's window", INNER - 132, last, 132, function() BN.Switch.Theirs("echoes") end, "quiet", 24)
-  UI.Tip(part.theirs, "Ebonhold's window", "Its own window for Echoes.")
+  -- the ways to other windows
+  part.away = UI.Drop(frame, INNER - 132, last, 132, { { "tomes", "By the Tomes" }, { "web", "Moo's Web" }, { "theirs", "Ebonhold's window", "Its own window for Echoes." } }, function() end, function(where)
+    if where == "theirs" then
+      BN.Switch.Theirs("echoes")
+    else
+      BN.OpenPage(where)
+    end
+  end, 24)
+  part.away:Words("Go to")
 end
 
 -- opens it with something typed into the search already
@@ -681,7 +697,7 @@ local function FillCard(item, places)
 
   part.text:SetText(BN.SpellText(echo.ids[shown]) or "")
 
-  local about = item.wish and UI.GREEN .. BN.Speak("Number %d on the list of your build.", item.place) .. "|r" or BN.Build() and UI.GREY .. BN.Tongue("Your build doesn't want it.") .. "|r" or
+  local about = item.wish and UI.GREEN .. BN.Speak("Number %d on your build's list.", item.place) .. "|r" or BN.Build() and UI.GREY .. BN.Tongue("Your build doesn't want it.") .. "|r" or
     UI.GREY .. BN.Tongue("You don't follow a build yet.") .. "|r"
   local tome = ""
 
@@ -697,10 +713,15 @@ local function FillCard(item, places)
   part.state:SetText(about .. (tome ~= "" and "\n" .. tome or ""))
   part.lock:Words(item.kept and "Unlock it" or "Lock it")
   part.lock:Look(item.kept and "on" or "plain")
-  part.lock:Usable((item.kept or item.count > 0) and places > 0 and not BN.Locks.Busy())
+  part.lock:Usable(not BN.Locks.Busy())
   part.want:Words(item.wish and "Take it off my build" or "Add it to my build")
   part.lasso:Words(BN.Lasso.At(echo.group) and "Take it off the rope" or "Lasso it")
-  part.lasso:Look(BN.Lasso.At(echo.group) and "plain" or "main")
+
+  -- gold as long as there's something to catch, and while you pick several the gold is down there
+  local look = (BN.Lasso.At(echo.group) or marks or item.count >= echo.stacks) and "plain" or "main"
+
+  part.lasso:Look(look)
+  Skin.Fill(part.loop, look == "main" and "ongold" or "soft")
 
   local held = item.count > 0 and not item.kept
 
@@ -715,11 +736,33 @@ local function FillCard(item, places)
   part.orbs:Usable(held and BN.Swap.Left() > 1)
   part.orbs:Refresh()
   part.raise:Words("Upgrade it")
-  part.raise:Usable(part.rises)
-  UI.Show(part.tome, echo.tome)
-  UI.Show(part.turn, echo.tome)
   part.turn:Words(item.off and "Switch its tome on" or "Switch its tome off")
-  part.turn:Usable(Turns(item))
+
+  -- what can't be done with this one isn't there, and the others move up
+  local seat = 0
+  -- without the shelf the card is higher, and the texts get some of that
+  local more = places > 0 and 0 or 30
+
+  part.text:SetHeight(74 + more)
+  part.state:SetPoint("TOPLEFT", 12, -164 - more)
+  part.state:SetHeight(26 + more)
+  part.lasso:SetPoint("TOPLEFT", 12, -193 - 2 * more)
+
+  for _, one in ipairs({ { part.lock, (item.kept or item.count > 0) and places > 0 }, { part.want, true }, { part.swap, true, part.orbs }, { part.raise, part.rises }, { part.tome, echo.tome }, { part.turn, Turns(item) } }) do
+    UI.Show(one[1], one[2])
+
+    if one[2] then
+      local x, y = seat % 2 == 0 and 12 or 18 + (SIDE - 30) / 2, -220 - 2 * more - 27 * math.floor(seat / 2)
+
+      one[1]:SetPoint("TOPLEFT", x, y)
+
+      if one[3] then
+        one[3]:SetPoint("TOPLEFT", x + (SIDE - 30) / 2 - 62, y)
+      end
+
+      seat = seat + 1
+    end
+  end
 end
 
 local function FillShelf(locked, count, places)
@@ -749,15 +792,15 @@ local function FillShelf(locked, count, places)
   end
 
   part.auto:Set(BN.opt.locks)
-  part.kept:SetText(places > 0 and BN.Speak("%d of %d places are taken.", count, places) or UI.GREY .. BN.Tongue("The server hasn't said how many places you have.") .. "|r")
+  part.kept:SetText(BN.Speak("%d of %d places are taken.", count, places))
 end
 
 -- the line below the tiles, and how full the bar next to it is
 local function Sum(build, all)
   if view == "build" and build then
-    local far = Echoes.Progress(build)
+    local far, tally = Echoes.Progress(build), Echoes.Tally(build)
 
-    return BN.Speak("%s: %d of %d stacks, %s.", build.name, far.have, far.want, BN.Tongue(#far.missing == 0 and "it's complete" or format("%s still missing", BN.Plural(#far.missing, "Echo", "Echoes")))),
+    return BN.Speak("%s: %d of %d stacks, %s.", build.name, far.have, far.want, BN.Tongue(#far.missing == 0 and "it's complete" or format("%s still missing", BN.Plural(#far.missing, "Echo", "Echoes")))) .. (tally.over > 0 and " " .. BN.Speak("The most is %d: %s.", tally.most, Echoes.TallyWords(tally)) or ""),
       far.want > 0 and far.have / far.want or 0
   end
 
@@ -776,8 +819,10 @@ function page.refresh()
     UI.Show(one, not loads)
   end
 
+  part.empty:Set(nil)
+
   if loads then
-    for _, one in ipairs({ part.card, part.far, part.several, part.others, part.go, part.stop }) do
+    for _, one in ipairs({ part.card, part.far, part.several, part.others, part.go, part.stop, part.stay, part.stayWords }) do
       one:Hide()
     end
 
@@ -833,7 +878,7 @@ function page.refresh()
   UI.Show(part.small, grid == part.small)
   grid.selected = not marks and item or nil
   grid:Set(list, (words ~= "" or role ~= "" or quality >= 0 or states[view] ~= "") and "Nothing fits. Take the search or a filter away." or view == "build" and (build and "This build has no Echoes yet." or
-    "Follow a build first, on the page By the Tomes. Then this shows how far it is.") or view == "mine" and "You have no Echoes yet.\n\nThey come when you level up." or "", part.shown ~= view)
+    "Follow a build first, on the page By the Tomes. Then this shows how far it is.") or view == "mine" and "Nothing here yet. Every Echo that you take shows up." or "", part.shown ~= view)
   part.shown, part.item = view, item
   UI.Show(part.card, item)
 
@@ -841,18 +886,40 @@ function page.refresh()
     FillCard(item, places)
   end
 
+  -- the places for the next life only once the server has said how many there are
+  UI.Show(part.shelf, places > 0)
+  part.card:SetHeight(places > 0 and 306 or HALL)
   FillShelf(locked, count, places)
+
+  -- nothing in this life yet: one sentence, and nothing around it that can't be used
+  local bare = view == "mine" and not next(mine)
+
+  part.hall:SetWidth(bare and INNER or LEFT)
+  part.rope:SetPoint("TOPLEFT", bare and 0 or 206, -TOP - HALL - 46)
+
+  if bare then
+    part.empty:Set("Nothing here yet. Every Echo that you take shows up.", "See all Echoes", function() BN.OpenPage("echoes", "all") end)
+
+    for _, one in ipairs({ part.filters, part.list, part.small, part.card, part.shelf, part.sum, part.spare }) do
+      one:Hide()
+    end
+  end
 
   local text, far = Sum(build, all)
 
   part.sum:SetText(marks and (#marks > 0 and BN.Speak("%s picked.", BN.Tongue(BN.Plural(#marks, "Echo", "Echoes"))) or BN.Tongue("Click the Echoes that shall go. A second click takes one off again.")) or text)
   UI.Show(part.far, far and not marks)
   part.far:Set(far or 0)
+  Skin.Fill(part.far.full, (far or 0) >= 1 and "good" or "faint")
   UI.Show(part.several, view == "mine" and not marks and list[1] and BN.Swap.Left() > 0)
   UI.Show(part.others, marks and build)
 
   for _, one in ipairs({ part.go, part.stop }) do
     UI.Show(one, marks)
+  end
+
+  for _, one in ipairs({ part.stay, part.stayWords }) do
+    UI.Show(one, not marks and not bare)
   end
 
   part.go:Words(marks and #marks > 0 and BN.Speak("Swap them for %s", BN.Tongue(BN.Plural(#marks, "orb"))) or "Swap them")
@@ -861,7 +928,9 @@ function page.refresh()
 end
 
 page.parts = function()
-  return setmetatable({ seats = part.places, acts = { part.lock, part.want, part.swap, part.raise, part.tome }, list = part.small and part.small:IsShown() and part.small or part.list }, { __index = part })
+  local shelf = part.shelf and not part.shelf:IsShown() and part.card or part.shelf
+
+  return setmetatable({ shelf = shelf, seats = part.places, acts = { part.lock, part.want, part.swap, part.raise, part.tome }, list = part.small and part.small:IsShown() and part.small or part.list }, { __index = part })
 end
 
 -- which tab shows, for a link to it (LinkTo.lua)

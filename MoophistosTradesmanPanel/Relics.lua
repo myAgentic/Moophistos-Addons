@@ -77,7 +77,7 @@ end
 
 function TP.ShowRing()
   if not card then
-    card = UI.Popup("TradesmanPanelRing", 440, 326, "Tip: a legendary ring", nil, true)
+    card = UI.Popup("TradesmanPanelRing", 440, 326, "Tip: a legendary ring", nil, true, true)
     card.rows, card.wide = {}, 398
     UI.Label(card, "GameFontHighlightSmall", 20, -40, 400):SetText("Players have done it already, and this is how they say it goes:")
 
@@ -97,12 +97,12 @@ function TP.ShowRing()
 
     local back = card:CreateTexture(nil, "BORDER")
 
-    back:SetTexture(0.2, 0.17, 0.22, 1)
+    MooSkin.Fill(back, "sunk")
     back:SetPoint("TOPLEFT", 20, -276)
     back:SetWidth(400)
     back:SetHeight(20)
     card.bar = card:CreateTexture(nil, "ARTWORK")
-    card.bar:SetTexture(0.86, 0.36, 0.1, 1)
+    MooSkin.Fill(card.bar, "high")
     card.bar:SetPoint("TOPLEFT", 21, -277)
     card.bar:SetHeight(18)
     card.count = UI.Label(card, "GameFontHighlightSmall", 20, -280, 400, "CENTER")

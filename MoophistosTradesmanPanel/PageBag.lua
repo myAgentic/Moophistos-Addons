@@ -1,6 +1,6 @@
--- One bag: a view of Moo's Piggy Bank with everything in one window, your own bags, the game's bank, the Extended bank and the Warband bank. The color behind a thing says where it lies. A click moves it,
--- and so does dragging it to another color. At a bank it comes up by itself, in the place of the game's window, and with the Toolbelt's bank that's anywhere. See Storage.lua for what's in the banks and how
--- it moves, and OneBag.lua for bags that are put on and for the ways between two banks.
+-- "Banks", the first view of Moo's Piggy Bank: your bags in the card at the left, and one of your three banks in the card at the right. A click on a thing brings it to the other card, and so does dragging it there.
+-- Below them stand three buttons for many things at once, each with a line that says what it would do right now. At a bank all of this comes up by itself, in the place of the game's window, and with the
+-- Toolbelt's bank that's anywhere. See Storage.lua for what's in the banks and how it moves, OneBag.lua for bags that are put on and for the ways between two banks, and PageStorage.lua for the three buttons.
 
 local _, TP = ...
 local CreateFrame = MooSize.Frame
@@ -8,35 +8,26 @@ local CreateFrame = MooSize.Frame
 local UI = TP.UI
 local format = string.format
 
-local SIZE, STEP = 30, 33               -- of a place, and from one to the next
-local ROWS, MANY = 7, 20                -- lines, and how many places a line has
-local HALF = 10                         -- by place: so many of them are for your own bags at the left. Then comes a gap, and the rest is for the banks.
-local HIGH = ROWS * STEP + 6
-local SMALL, NEXT = 25, 27              -- a bag in the line below, and from one to the next
-local SPARES = 4                        -- so many bags that could be put on have room there
-local CHIPS = { 104, 86, 130, 112 }     -- how wide the four at the top are
-local PLACES, COLOR = TP.BAGPLACES, {}
+local SIZE, STEP = 30, 32               -- of a place, and from one to the next
+local ROWS, MANY = 6, 9                 -- lines, and how many places a line has
+local CARD, GAP = 332, 12               -- how wide a card is, and what's between the two
+local TOP, HEAD = 27, 38                -- above the cards, and the upper part of a card: picture, name and who can take something out
+local HIGH = HEAD + ROWS * STEP + 4
+local FOOT = TOP + HIGH + 4             -- so far down the three buttons begin
+local SPARES = 8                        -- so many bags that could be put on have room
+local PALE = 0.6                        -- what isn't there to be taken right now
+local PLACES, KNOW = TP.BAGPLACES, {}
 
 for _, one in ipairs(PLACES) do
-  COLOR[one[1]] = one
+  KNOW[one[1]] = one
 end
 
-local view = { chips = {}, bags = {}, spares = {} }
-local into, words = "warband", ""
+local view = { bags = {}, spares = {}, acts = {} }
+local into, words = "warband", ""       -- the bank at the right, and what's in the search
 local held                              -- the stack that's being dragged
 local chosen                            -- the bag of yours that you've picked for a change: its number, or nil
 local only                              -- it has come up for a letter, so it only shows your "bags"
 local lent = false                      -- and it goes with that letter
-
-local function Seen(place)
-  local off = TP.opt.bagoff
-
-  if only then
-    return place == only
-  end
-
-  return type(off) ~= "table" or not off[place]
-end
 
 -- name, kind and quality for the order: things of one kind lie next to each other, the best ones first
 local function Known(stack)
@@ -267,19 +258,18 @@ local function Drop()
   end
 end
 
-local function Color(texture, place, light)
-  local color = COLOR[place][3]
-
-  texture:SetTexture(color[1] * light, color[2] * light, color[3] * light, 1)
+-- "the Piggy Bank", in the middle of a sentence
+local function The(place)
+  return place == "warband" and "the Piggy Bank" or place == "extended" and "your Extra bank" or place == "bank" and "your bank" or "your bags"
 end
 
 local function Note(stack)
   if stack.old then
-    return format(TP.Owns("bank") and "In the %s. Click: opens your bank and takes it out." or "In the %s, when you were at your bank the last time.", TP.PlaceName(stack.place))
+    return TP.Owns("bank") and "Click: opens your bank and puts it into your bags." or format("It lay in %s when you were at your bank the last time.", The(stack.place))
   elseif stack.place ~= "bags" then
-    return format("In the %s. Click: into your bags. You can also drag it to another color.", TP.PlaceName(stack.place))
+    return "Click: into your bags."
   elseif TP.AtBank() then
-    return format("Click: puts it into the %s. You can also drag it to another color.", TP.PlaceName(into))
+    return format("Click: into %s.", The(into))
   elseif TP.Letter.Open() then
     return "Click: into your letter. Ctrl-click: all that you have of it."
   end
@@ -299,12 +289,7 @@ local function Enter(self)
     return self.stack ~= nil and stack ~= nil and self.stack.place == "bags" and self.stack.bag == stack.bag and self.stack.slot == stack.slot
   end
 
-  if self.free then
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(format("%s: %d free", COLOR[self.bagplace][2], self.free), 1, 1, 1)
-    GameTooltip:AddLine("Drag something here and it goes there.", 0.71, 0.68, 0.64, 1)
-    GameTooltip:Show()
-  elseif not stack or held then
+  if not stack or held then
     return
   elseif stack.place == "bags" and TP.AimCover(self, stack.bag, stack.slot, Still) then
     return
@@ -320,18 +305,14 @@ end
 local function Cell(row, index)
   local cell = CreateFrame("Button", nil, row)
 
-  cell:SetPoint("TOPLEFT", 3 + (index - 1) * STEP, -2)
+  cell:SetPoint("TOPLEFT", 8 + (index - 1) * STEP, -1)
   cell:SetWidth(SIZE)
   cell:SetHeight(SIZE)
-  -- the color of its place all around the picture
-  cell.back = cell:CreateTexture(nil, "BACKGROUND")
-  cell.back:SetPoint("TOPLEFT", -1, 1)
-  cell.back:SetPoint("BOTTOMRIGHT", 1, -1)
-  cell.icon = UI.Icon(cell, 3, -3, SIZE - 6)
+  cell.icon = UI.Icon(cell, 0, 0, SIZE)
   -- good things have a rim in their color
   cell.rim = {}
 
-  for side, one in ipairs({ { "TOPLEFT", "TOPRIGHT", 2, -2, -2, -2, nil, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 2, 2, -2, 2, nil, 1 }, { "TOPLEFT", "BOTTOMLEFT", 2, -2, 2, 2, 1 }, { "TOPRIGHT", "BOTTOMRIGHT", -2, -2, -2, 2, 1 } }) do
+  for side, one in ipairs({ { "TOPLEFT", "TOPRIGHT", 0, 0, 0, 0, nil, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", 0, 0, 0, 0, nil, 1 }, { "TOPLEFT", "BOTTOMLEFT", 0, 0, 0, 0, 1 }, { "TOPRIGHT", "BOTTOMRIGHT", 0, 0, 0, 0, 1 } }) do
     local line = cell:CreateTexture(nil, "OVERLAY")
 
     line:SetPoint(one[1], one[3], one[4])
@@ -342,7 +323,6 @@ local function Cell(row, index)
   end
 
   cell.count = UI.Label(cell, "NumberFontNormalSmall", 0, -SIZE + 14, SIZE - 4, "RIGHT")
-  cell.more = UI.Label(cell, "GameFontHighlightSmall", 0, -9, SIZE, "CENTER")
   cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   cell:RegisterForDrag("LeftButton")
   cell:SetScript("OnClick", function(self, which)
@@ -379,166 +359,64 @@ local function Paint(row, line)
       row.cells[index] = cell
     end
 
-    local stack = one and not one.free and one or nil
-
-    cell.stack, cell.free, cell.bagplace = stack, one and one.free, one and one.place
+    cell.stack, cell.bagplace = one, one and one.place
     UI.Show(cell, one)
 
     if one then
-      local color = stack and ITEM_QUALITY_COLORS[stack.quality] or ITEM_QUALITY_COLORS[1]
+      local color, pale = ITEM_QUALITY_COLORS[one.quality] or ITEM_QUALITY_COLORS[1], one.locked and 0.4 or one.old and PALE or 1
 
-      Color(cell.back, one.place, one.free and 0.55 or one.old and 0.6 or 1)
-      UI.Show(cell.icon, stack)
-      cell.count:SetText(stack and stack.count > 1 and stack.count or "")
-      cell.more:SetText(one.free and "+" .. one.free or "")
-
-      if stack then
-        cell.icon:SetTexture(stack.icon or TP.Icon(stack.key))
-        cell.icon:SetAlpha((stack.locked or stack.old) and 0.4 or 1)
-      end
+      cell.count:SetText(one.count > 1 and one.count or "")
+      cell.icon:SetTexture(one.icon or TP.Icon(one.key))
+      cell.icon:SetAlpha(pale)
 
       for _, side in ipairs(cell.rim) do
-        side:SetTexture(color.r, color.g, color.b, stack and stack.quality > 1 and (stack.old and 0.4 or 0.95) or 0)
+        side:SetTexture(color.r, color.g, color.b, one.quality > 1 and pale * 0.95 or 0)
       end
     end
   end
 end
 
--- everything as lines: your bags at the left and the banks at the right, each place on lines of its own, or all of it by kind. The free places of each one are a single one with a number.
-local function Lines(stacks)
-  local lines, byPlace = {}, {}
-
-  -- from: the line above the first one. left and wide: which part of the lines it takes. Returns its last line.
-  local function Add(list, from, left, wide)
-    for index, one in ipairs(list) do
-      local line = from + math.ceil(index / wide)
-
-      lines[line] = lines[line] or {}
-      lines[line][left + (index - 1) % wide + 1] = one
-    end
-
-    return from + math.ceil(#list / wide)
-  end
-
-  local function Free(list, place)
-    local used, all = Room(place)
-
-    if words == "" and (place == "bags" or TP.AtBank()) and used and all and all > used then
-      list[#list + 1] = { place = place, free = all - used }
-    end
-  end
-
-  if TP.opt.bagorder == "kind" then
-    local list = Sorted(stacks)
-
-    for _, place in ipairs(PLACES) do
-      if Seen(place[1]) then
-        Free(list, place[1])
-      end
-    end
-
-    Add(list, 0, 0, MANY)
-
-    return lines, #list, false
-  end
-
-  local many, last, banks = 0, 0, false
+-- one place as lines for its card, things of one kind next to each other
+local function Lines(stacks, place)
+  local here, lines = {}, {}
 
   for _, stack in ipairs(stacks) do
-    byPlace[stack.place] = byPlace[stack.place] or {}
-    byPlace[stack.place][#byPlace[stack.place] + 1] = stack
+    here[#here + 1] = stack.place == place and stack or nil
   end
 
-  for _, place in ipairs(PLACES) do
-    banks = banks or place[1] ~= "bags" and Seen(place[1])
+  for index, stack in ipairs(Sorted(here)) do
+    local line = math.ceil(index / MANY)
+
+    lines[line] = lines[line] or {}
+    lines[line][(index - 1) % MANY + 1] = stack
   end
 
-  local apart = banks and Seen("bags")
-
-  for _, place in ipairs(PLACES) do
-    if Seen(place[1]) then
-      local list = Sorted(byPlace[place[1]] or {})
-
-      Free(list, place[1])
-      many = many + #list
-
-      if not apart then
-        last = Add(list, last, 0, MANY)
-      elseif place[1] == "bags" then
-        Add(list, 0, 0, HALF)
-      else
-        last = Add(list, last, HALF + 1, MANY - HALF - 1)
-      end
-    end
-  end
-
-  return lines, many, apart
+  return lines
 end
 
--- The four at the top: what their colors mean, how full they are, and a click hides one of them
-local function Chip(page, index, x)
-  local place = PLACES[index]
-  local chip = CreateFrame("Button", nil, page)
-
-  chip.bagplace = place[1]
-  chip:SetPoint("TOPLEFT", x, 0)
-  chip:SetWidth(CHIPS[index])
-  chip:SetHeight(20)
-  chip.back = chip:CreateTexture(nil, "BACKGROUND")
-  chip.back:SetAllPoints()
-  UI.Edge(chip, 0.7)
-  chip.label = UI.Label(chip, "GameFontHighlightSmall", 3, -4, CHIPS[index] - 6, "CENTER")
-  chip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  chip:SetScript("OnReceiveDrag", function(self) Receive(self.bagplace) end)
-  chip:SetScript("OnClick", function(self, which)
-    if Receive(self.bagplace) then
-      return
-    end
-
-    local off = type(TP.opt.bagoff) == "table" and TP.opt.bagoff or {}
-
-    -- it has only shown your bags, so the first click brings the others back
-    if only then
-      only = nil
-      TP.Changed()
-      return
-    end
-
-    local alone = Seen(place[1])
-
-    for _, one in ipairs(PLACES) do
-      alone = alone and (one[1] == place[1] or not Seen(one[1]))
-    end
-
-    if which == "RightButton" then
-      -- only this one, and once more: all of them
-      for _, one in ipairs(PLACES) do
-        off[one[1]] = not alone and one[1] ~= place[1] or nil
-      end
-    else
-      off[place[1]] = Seen(place[1]) or nil
-    end
-
-    TP.opt.bagoff = off
-    TP.Changed()
-  end)
-  UI.Tip(chip, place[2], "Everything with this color lies there. A click hides it or shows it again, a right-click shows only this one. Drag something here and it goes there.")
-
-  return chip
+-- a frame takes what's let go over it
+local function Takes(frame)
+  frame:EnableMouse(true)
+  frame:SetScript("OnReceiveDrag", function(self) Receive(self.bagplace) end)
 end
 
 -- The bags themselves
 
 -- one that you have on. index: 1 to 4 on you, 5 to 11 in the bank
 local function Worn(page, index)
-  local square = UI.Square(page, (index - 1) * NEXT + (index > 4 and 10 or 0), -HIGH - 38, SMALL)
+  local square = UI.Square(page, 20 + (index > 4 and index - 5 or index - 1) * 36, index > 4 and -126 or -66, SIZE)
 
-  square.size = UI.Label(square, "NumberFontNormalSmall", 0, -SMALL + 12, SMALL - 1, "RIGHT")
-  square.lit = square:CreateTexture(nil, "OVERLAY")
-  square.lit:SetTexture("Interface\\Buttons\\CheckButtonHilight")
-  square.lit:SetBlendMode("ADD")
-  square.lit:SetAllPoints()
+  square.size = UI.Label(square, "NumberFontNormalSmall", 0, -SIZE + 13, SIZE - 2, "RIGHT")
+  -- a golden line around it: this one is meant
+  square.lit = CreateFrame("Frame", nil, square)
+  square.lit:SetPoint("TOPLEFT", -1, 1)
+  square.lit:SetPoint("BOTTOMRIGHT", 1, -1)
   square.lit:Hide()
+
+  for _, line in ipairs(UI.Edge(square.lit)) do
+    MooSkin.Fill(line, "gold")
+  end
+
   square:SetScript("OnClick", function(self)
     if self.link and UI.LinkItem(self.link) then
       return
@@ -551,11 +429,11 @@ local function Worn(page, index)
     local one = self.worn
 
     if one.link then
-      UI.ShowItem(self, one.link, format("%d of %d places are taken. A click picks this one, then a click on a new bag at the right puts that one on here. What's in here moves along by itself.", one.used, one.size))
+      UI.ShowItem(self, one.link, format("%d of %d places are taken. A click picks this one, then a click on a new bag below puts that one on here. What's in here moves along by itself.", one.used, one.size))
     else
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:SetText("No bag here", 1, 1, 1)
-      GameTooltip:AddLine("A click picks this place, then a click on a bag at the right puts it on here.", 0.71, 0.68, 0.64, 1)
+      GameTooltip:AddLine("A click picks this place, then a click on a bag below puts it on here.", 0.71, 0.68, 0.64, 1)
       GameTooltip:Show()
     end
   end)
@@ -591,9 +469,9 @@ local function Wear(new, old)
 end
 
 local function Spare(page, index)
-  local square = UI.Square(page, 326 + (index - 1) * NEXT, -HIGH - 38, SMALL)
+  local square = UI.Square(page, 20 + (index - 1) * 36, -186, SIZE)
 
-  square.size = UI.Label(square, "NumberFontNormalSmall", 0, -SMALL + 12, SMALL - 1, "RIGHT")
+  square.size = UI.Label(square, "NumberFontNormalSmall", 0, -SIZE + 13, SIZE - 2, "RIGHT")
   square:SetScript("OnClick", function(self)
     local old = Target(self.new)
 
@@ -602,13 +480,13 @@ local function Spare(page, index)
     elseif old then
       Wear(self.new, old)
     else
-      TP.Tell("None of your bags takes one kind of thing like this one. Click the bag at the left that it should replace.", true)
+      TP.Tell("None of your bags takes one kind of thing like this one. Click the bag above that it should replace.", true)
     end
   end)
   square:SetScript("OnEnter", function(self)
     local old = Target(self.new)
 
-    UI.ShowItem(self, self.new.link, not old and "Click the bag at the left that it should replace, then this one." or old.link and format("Click: puts it on in place of %s with %d places. What's in there moves along by itself.",
+    UI.ShowItem(self, self.new.link, not old and "Click the bag above that it should replace, then this one." or old.link and format("Click: puts it on in place of %s with %d places. What's in there moves along by itself.",
       old.link, old.size) or "Click: puts it on, there's a place for it.")
   end)
 
@@ -634,144 +512,36 @@ local function Watch(page)
   end)
 end
 
--- Building and showing
+-- The small window for them
+local swap
 
-local function Build(page)
-  local x = 0
-
-  view.page = page
-
-  for index in ipairs(PLACES) do
-    view.chips[index] = Chip(page, index, x)
-    x = x + CHIPS[index] + 3
-  end
-
-  view.order = UI.Push(page, "", x + 2, 0, 70, function() TP.opt.bagorder = TP.opt.bagorder ~= "kind" and "kind" or "place" end)
-  UI.Tip(view.order, "The order", "By place: your bags at the left and the banks at the right, each on lines of its own. By kind: all cloth next to each other and so on, and the colors say where each stack lies.")
-  view.input = UI.Input(page, x + 82, 0, TP.WIDE - x - 84, 40, "Search", function(value)
-    words = value
-    TP.Changed()
-  end)
-
-  local box = UI.Box(page, 0, -23, TP.WIDE, HIGH)
-
-  view.box = box
-  view.grid = UI.List(box, 1, -3, TP.WIDE - 2, ROWS, STEP, {}, Paint, function() end)
-  -- between your bags and the banks
-  view.apart = box:CreateTexture(nil, "ARTWORK")
-  view.apart:SetTexture(0.71, 0.68, 0.64, 0.45)
-  view.apart:SetPoint("TOPLEFT", 4 + HALF * STEP + 15, -4)
-  view.apart:SetPoint("BOTTOMLEFT", 4 + HALF * STEP + 15, 4)
-  view.apart:SetWidth(1)
-  view.none = UI.Label(box, "GameFontHighlight", 100, -90, TP.WIDE - 200, "CENTER")
+local function BuildSwap()
+  swap = UI.Popup("TradesmanPanelBags", 320, 240, "Change bags", nil, true)
+  view.worn = MooSkin.Ink(UI.Label(swap, "GameFontHighlightSmall", 20, -48, 280), "soft")
+  view.worn:SetText("You wear these")
+  view.banks = MooSkin.Ink(UI.Label(swap, "GameFontHighlightSmall", 20, -108, 280), "soft")
+  view.new = MooSkin.Ink(UI.Label(swap, "GameFontHighlightSmall", 20, -168, 280), "soft")
 
   for index = 1, 11 do
-    view.bags[index] = Worn(page, index)
+    view.bags[index] = Worn(swap, index)
   end
 
   for index = 1, SPARES do
-    view.spares[index] = Spare(page, index)
+    view.spares[index] = Spare(swap, index)
   end
-
-  view.worn = UI.Label(page, "GameFontHighlightSmall", 1, -HIGH - 26, 110)
-  view.worn:SetText("Your bags")
-  view.banks = UI.Label(page, "GameFontHighlightSmall", 4 * NEXT + 11, -HIGH - 26, 190)
-  view.banks:SetText("In the bank")
-  view.new = UI.Label(page, "GameFontHighlightSmall", 327, -HIGH - 26, 112)
-  view.new:SetText("Click to put it on")
-  view.hint = UI.Label(page, "GameFontHighlightSmall", 442, -HIGH - 26, TP.WIDE - 442)
-  view.hint:SetText("A click in your bags sends it to:")
-  view.into = UI.Choice(page, 440, -HIGH - 40, { { "bank", "Bank", 50 }, { "extended", "Extended bank", 98 }, { "warband", "Piggy Bank", 78 } }, function() return into end, function(value) into = value end)
-  view.open = UI.Big(UI.Push(page, "Open my bank", 440, -HIGH - 38, 160, function() Failed(TP.OpenPart("bank", true)) end))
-  view.tick = UI.Tick(page, 0, -HIGH - 68, 128, "Open at every bank", function(on)
-    TP.opt.onebag = on
-    TP.HushBank()
-    TP.Turn()
-  end)
-  UI.Tip(view.tick, "Open this at every bank", "In the place of the game's window and Ebonhold's two. The button next to it shows the game's one, for more bags in the bank.")
-  view.key = UI.Tick(page, 133, -HIGH - 68, 142, "Open with my bag key", function(on)
-    TP.opt.bagkey = on
-    TP.BagKey()
-    TP.Turn()
-  end)
-  UI.Tip(view.key, "Open this with my bag key", "The key that opens your backpack or all bags opens this window. In a fight it still opens the game's own bags, because there nobody but the game may use things for you.")
-  view.theirs = UI.Quiet(UI.Push(page, "The game's window", 279, -HIGH - 68, 112, TP.TheirBank))
-  view.sort = UI.Quiet(UI.Push(page, "Sort", 394, -HIGH - 68, 45, function() TP.ShowSort() end))
-  UI.Tip(view.sort, "Sort all banks", "Ore into a mining bag, herbs into a herb bag and so on, in whichever bank that bag is. Half-full stacks go together, and one kind lies next to each other. It shows first what would move.")
-  -- what's in a bank already goes to the rest of it with one click. The first time you see the list before, so nothing goes that you want to keep with you.
-  view.away = UI.Push(page, "", 442, -HIGH - 68, TP.WIDE - 442, function(_, button)
-    if TP.me.matchseen and button ~= "RightButton" then
-      Failed(TP.StoreMatches())
-    else
-      TP.ShowBulk(true, "there")
-      TP.Tell("Untick what you want to keep with you, then click the button below the list. Next time it goes right away.")
-    end
-  end)
-  view.away:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  UI.Tip(view.away, "Put away what's in a bank already", function()
-    local list, lines = TP.Matches(), {}
-
-    for _, one in ipairs(list) do
-      if not one.stays and #lines < 14 then
-        lines[#lines + 1] = format("%s x%s: %s", TP.Colored(one.name, one.quality), TP.Number(one.count), one.words)
-      end
-    end
-
-    return "Everything in your bags of which some lies in your bank, the Extended bank or Moo's Piggy Bank goes to the rest of it. As much as your quests and your queue want stays here.\n\n"
-      .. (lines[1] and table.concat(lines, "\n") .. (#list > 14 and "\n..." or "") .. "\n\n" or "") .. "Right-click: the whole list, to untick what should stay in your bags."
-  end)
-  view.note = UI.Label(page, "GameFontHighlightSmall", 1, -HIGH - 92, TP.WIDE - 4)
-  view.note:SetText("|cffffb85cThe auction house, vendors and the mailbox only see your bags, the brown ones.|r Click a thing in a bank to move it there.")
-  Watch(page)
 end
 
-local function Refresh()
-  local stacks, told = TP.BankStacks()
-  local open = TP.AtBank()
-  local here = {}
-
-  if not open then
-    stacks = TP.LastSeen()
-  end
-
-  for _, list in ipairs({ Mine(), stacks }) do
-    for _, stack in ipairs(list) do
-      if Seen(stack.place) then
-        here[#here + 1] = stack
-      end
-    end
-  end
-
-  local lines, many, apart = Lines(here)
-
-  view.grid:Set(lines)
-  UI.Show(view.apart, apart and many > 0)
-  view.none:SetText(many > 0 and "" or words ~= "" and "Nothing has this name." or "Click one of the four at the top to see what lies there.")
-
-  for index, chip in ipairs(view.chips) do
-    local place = PLACES[index]
-    local used, all = Room(place[1])
-    local on, tone = Seen(place[1]), place[4]
-    local locked = place[1] == "warband" and TP.realm.warband.open == false
-
-    if place[1] ~= "bags" and not open then
-      used, all = nil, nil
-    end
-
-    Color(chip.back, place[1], on and 1 or 0.3)
-    chip.label:SetTextColor(on and 1 or 0.55, on and 1 or 0.52, on and 1 or 0.55)
-    chip.label:SetText(place[2] .. (locked and " (locked)" or used and all and format(" %d/%d", used, all) or used and " " .. used or open and place[1] ~= "bags" and not told[place[1]] and " ..." or ""))
-  end
-
-  view.order:SetText(TP.opt.bagorder == "kind" and "By kind" or "By place")
-  view.into:Refresh()
-
-  -- the bags themselves
-  slots = TP.BagSlots()
-  spare = TP.SpareBags(here)
+local function RefreshSwap(stacks)
+  slots, spare = TP.BagSlots(), TP.SpareBags(stacks)
 
   local better = TP.BetterBag(spare, slots)
   local banks = 0
+
+  view.better = better
+
+  if not swap or not swap:IsShown() then
+    return
+  end
 
   for index, square in ipairs(view.bags) do
     local one
@@ -803,33 +573,246 @@ local function Refresh()
     end
   end
 
-  UI.Show(view.banks, banks > 0)
-  UI.Show(view.new, spare[1])
-  view.new:SetText(better and "|cff80d88cBigger: click it|r" or "Click to put it on")
-
-  for _, button in ipairs(view.into.buttons) do
-    UI.Show(button, open)
-  end
-
-  local _, count = TP.Matches()
-  local busy = TP.Storing()
-
-  view.away:SetText(busy and format("On its way, %d of %d", busy.put, busy.all) or count > 0 and format("Put away what's there already (%s)", TP.Number(count)) or "Put away what's there already")
-  UI.Enable(view.away, count > 0 and not busy and (open or TP.Owns("bank")))
-  view.hint:SetText(open and "A click in your bags sends it to:" or "The banks are as you last saw them.")
-  UI.Show(view.open, not open and TP.Owns("bank"))
-  view.tick:SetChecked(TP.opt.onebag)
-  view.key:SetChecked(TP.opt.bagkey)
-  UI.Show(view.theirs, open)
-  UI.Show(view.sort, open)
+  view.banks:SetText(banks > 0 and "In your bank" or TP.AtBank() and "Your bank has no places for bags yet. The game's window sells them." or "At a bank the bags in there show up here, too.")
+  view.new:SetText(better and "Bigger: click it, and it's on. What's in the old one moves along." or spare[1] and "Click one to put it on" or "There's no other bag in your bags" .. (TP.AtBank() and " or banks." or "."))
 end
 
-TP.PiggyView({ name = "bag", title = "One bag", wide = 76, build = Build, refresh = Refresh, hide = function()
+-- Building and showing
+
+-- a card: what lies in one place
+local function Card(page, x)
+  local card = UI.Box(page, x, -TOP, CARD, HIGH)
+
+  card.art = UI.Icon(card, 9, -7, 24)
+  card.name = UI.Label(card, "GameFontHighlight", 40, -5, 120)
+  card.words = MooSkin.Ink(UI.Label(card, "GameFontHighlightSmall", 40, -21, CARD - 48), "soft")
+  card.words:SetHeight(13)
+  card.room = MooSkin.Ink(UI.Label(card, "GameFontHighlightSmall", 144, -6, CARD - 152, "RIGHT"), "soft")
+  card.swap = UI.Quiet(UI.Push(card, "Change bags", 160, -3, 84, function()
+    if not swap then
+      BuildSwap()
+    end
+
+    UI.Show(swap, not swap:IsShown())
+  end))
+  card.swap:SetHeight(18)
+  UI.Tip(card.swap, "Change bags", function()
+    return "Shows the bags that you wear, those in your bank, and every other one that you could put on. What's in an old bag moves along by itself."
+      .. (view.better and format("\n\nYou have a bigger one: %s with %d places.", view.better.new.link, view.better.new.size) or "")
+  end)
+  card.list = UI.List(card, 1, -HEAD, CARD - 2, ROWS, STEP, {}, Paint, function() end)
+  card.list.bare = true
+  card.none = MooSkin.Ink(UI.Label(card, "GameFontHighlightSmall", 40, -HEAD - 76, CARD - 80, "CENTER"), "soft")
+  Takes(card)
+  Takes(card.list)
+
+  for _, row in ipairs(card.list.rows) do
+    Takes(row)
+  end
+
+  card.list.onRow = function(row)
+    Takes(row)
+    row.bagplace = card.bagplace
+  end
+
+  function card:Be(place)
+    local know = KNOW[place]
+
+    self.bagplace, self.list.bagplace = place, place
+
+    for _, row in ipairs(self.list.rows) do
+      row.bagplace = place
+    end
+
+    UI.Picture(self.art, know[3])
+    self.name:SetText(know[2])
+    self.words:SetText(know[4])
+  end
+
+  return card
+end
+
+-- one of the three buttons, with what it would do right now below it
+local function Act(page, index, kind)
+  local x = (index - 1) * 232
+  local act = { kind = kind }
+
+  act.go = UI.Push(page, TP.MOVES[kind].title, x, -FOOT, 212, function(_, button)
+    TP.Move(kind, button == "RightButton")
+  end)
+  act.go:SetHeight(26)
+  act.go:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  act.words = MooSkin.Ink(UI.Label(page, "GameFontHighlightSmall", x - 8, -FOOT - 28, 228, "CENTER"), "soft")
+  act.words:SetHeight(13)
+  UI.Tip(act.go, TP.MOVES[kind].title, function() return TP.MoveTip(kind) end)
+
+  return act
+end
+
+local function Build(frame)
+  local page = CreateFrame("Frame", nil, frame)
+
+  page:SetPoint("TOPLEFT")
+  page:SetWidth(TP.WIDE)
+  page:SetHeight(frame:GetHeight() - 24)
+  view.page = page
+  view.input = UI.Input(page, 6, -2, CARD - 6, 40, "Search your bags and banks", function(value)
+    words = value
+    TP.Changed()
+  end)
+  view.mine, view.bank = Card(page, 0), Card(page, CARD + GAP)
+  view.mine:Be("bags")
+  view.bank:Be(into)
+
+  -- the three banks, each with its picture. A thing can be let go over them, too.
+  local options, wide = {}, (CARD - 8) / 3
+
+  for index = 2, 4 do
+    options[#options + 1] = { PLACES[index][1], PLACES[index][2], wide }
+  end
+
+  view.into = UI.Choice(page, CARD + GAP, 0, options, function() return into end, function(value) into = value end)
+
+  for index, button in ipairs(view.into.buttons) do
+    local know = PLACES[index + 1]
+
+    button:SetHeight(24)
+    button.bagplace = know[1]
+    button.icon = UI.Icon(button, 8, -4, 16)
+    UI.Picture(button.icon, know[3])
+    button.label:ClearAllPoints()
+    button.label:SetPoint("TOPLEFT", 28, -7)
+    button.label:SetWidth(wide - 32)
+    button.label:SetJustifyH("LEFT")
+    button:SetScript("OnReceiveDrag", function(self) Receive(self.bagplace) end)
+    UI.Tip(button, know[2], know[4] .. (know[5] and "\n\n" .. know[5] or ""))
+  end
+
+  -- with the bank shut: what was in there, pale, and the way to open it
+  view.shut = CreateFrame("Frame", nil, view.bank)
+  view.shut:SetPoint("TOPLEFT", 76, -HEAD - 74)
+  view.shut:SetWidth(180)
+  view.shut:SetHeight(34)
+  view.shut:SetFrameLevel(view.bank:GetFrameLevel() + 12)
+  view.shut.back = UI.Box(view.shut, 0, 0, 180, 34)
+  view.shut.words = MooSkin.Ink(UI.Label(view.shut.back, "GameFontHighlightSmall", 6, -11, 168, "CENTER"), "soft")
+  view.shut.words:SetText("Walk up to a banker.")
+  view.open = UI.Push(view.shut, "Open my bank", 0, 0, 180, function()
+    if view.open.act then
+      view.open.act()
+    else
+      Failed(TP.OpenPart("bank", true))
+    end
+  end)
+  view.open:SetHeight(34)
+
+  for index, kind in ipairs({ "put", "share", "tidy" }) do
+    view.acts[index] = Act(page, index, kind)
+  end
+
+  view.note = MooSkin.Ink(UI.Label(page, "GameFontHighlightSmall", 2, -FOOT - 43, TP.WIDE - 4), "soft")
+  view.note:SetHeight(13)
+  view.theirs = UI.Quiet(UI.Push(frame, "The game's window", TP.WIDE - 120, 0, 120, TP.TheirBank))
+  view.theirs:ClearAllPoints()
+  view.theirs:SetPoint("TOPLEFT", TP.WIDE - 120, -frame:GetHeight() + 22)
+  UI.Tip(view.theirs, "The game's window", "The bank the way the game shows it, with Ebonhold's tabs for the other two below it. There you buy more room.")
+  view.fold = TP.ByItself(frame, page)
+  Watch(page)
+end
+
+-- "20 of 80"
+local function Full(used, all)
+  return used and all and format("%d of %d", used, all) or used and TP.Number(used) or ""
+end
+
+local function Refresh()
+  local stacks, told = TP.BankStacks()
+  local open, mine = TP.AtBank(), Mine()
+  local locked = into == "warband" and TP.realm.warband.open == false
+  local seen = not open and TP.SeenAt(into, into ~= "warband" and TP.name or nil)
+
+  if not open then
+    stacks = TP.LastSeen()
+  end
+
+  local own, lines = Lines(mine, "bags"), (only or locked) and {} or Lines(stacks, into)
+
+  view.mine.list:Set(own)
+  view.mine.room:SetText(Full(Room("bags")))
+  view.mine.none:SetText(own[1] and "" or words ~= "" and "Nothing in your bags has this name." or "Your bags are empty.")
+
+  -- the other side: a bank, or nothing but a few words while you write a letter
+  for _, part in ipairs({ view.bank.art, view.bank.name, view.bank.words, view.bank.room }) do
+    UI.Show(part, not only)
+  end
+
+  for index, button in ipairs(view.into.buttons) do
+    UI.Show(button, not only)
+    button.icon:SetAlpha(index == 3 and TP.realm.warband.open == false and 0.4 or 1)
+  end
+
+  view.into:Refresh()
+  view.bank:Be(into)
+  view.bank.list:Set(lines)
+  view.bank.room:SetText(locked and "" or open and Full(Room(into)) or seen and "As you saw it " .. TP.Ago(seen) or "")
+  UI.Show(view.bank.swap, open and into == "bank" and not only)
+  view.bank.none:SetText(only and "You're writing a letter. A click in your bags puts a thing into it, and with Ctrl all that you have of it." or locked
+    and "The Piggy Bank isn't unlocked yet. That costs 1,000 gold once, at any bank: the game's window has a tab for it." or lines[1] and "" or words ~= "" and format("Nothing in %s has this name.", The(into)) or open
+    and (into == "bank" or told[into]) and "Nothing in here yet. Click something in your bags, and it goes in here." or open and (TP.HasWarband() and "One moment..." or "Is Ebonhold's own addon switched on?") or "")
+
+  local way = only and "Show my banks" or locked and open and "The game's window" or not open and TP.Owns("bank") and "Open my bank"
+
+  UI.Show(view.shut, way or not open and not only)
+  UI.Show(view.shut.back, not way)
+  UI.Show(view.open, way)
+
+  if way then
+    view.open:SetText(way)
+    view.open.act = only and function() only = nil end or locked and open and TP.TheirBank or nil
+    UI.Look(view.open, way == "Open my bank" and "main" or "quiet")
+  end
+
+  -- below the words when there are some
+  view.shut:SetPoint("TOPLEFT", 76, -HEAD - ((only or locked) and 124 or 74))
+
+  for _, act in ipairs(view.acts) do
+    UI.Show(act.go, not only)
+    UI.Show(act.words, not only)
+
+    if not only then
+      local now = TP.MoveNow(act.kind)
+
+      act.go:SetText(now.busy and "Stop" or TP.MOVES[act.kind].title)
+      UI.Look(act.go, act.kind == "put" and now.can and not now.busy and "main" or "quiet")
+      UI.Enable(act.go, now.busy or now.can)
+      act.words:SetText(now.words)
+    end
+  end
+
+  view.note:SetText(TP.BulkBlind() and UI.ORANGE .. "Materials stay in your bags for now: a headline in your quest log is folded up, so I can't see what your contracts still want.|r"
+    or "What your quests and your queue need stays in your bags.")
+  UI.Show(view.theirs, open and not (locked and not only))
+  UI.Show(view.fold.head, not only)
+  view.fold:Refresh()
+
+  for _, stack in ipairs(stacks) do
+    mine[#mine + 1] = stack
+  end
+
+  RefreshSwap(mine)
+end
+
+TP.PiggyView({ name = "banks", title = "Banks", wide = 70, place = 1, build = Build, refresh = Refresh, show = function() view.fold:Show() end, hide = function()
   view.input:ClearFocus()
+  view.fold:Hide()
   held, chosen, only, lent = nil, nil, nil, false
+
+  if swap then
+    swap:Hide()
+  end
 end, parts = function()
-  return { banks = view.box, bags = { view.page, -2, -HIGH - 24, 4 * NEXT + 4, 44 }, search = view.input, places = { view.page, 0, 2, 445, 24 }, into = { view.page, 438, -HIGH - 24, 238, 40 }, always = view.tick, sort = view.sort,
-    key = view.key, away = view.away, note = { view.page, 0, -HIGH - 90, TP.WIDE, 16 } }
+  return { bags = view.mine, banks = view.bank, places = { view.page, CARD + GAP - 2, 2, CARD + 4, 28 }, search = view.input, away = view.acts[1].go, share = view.acts[2].go, sort = view.acts[3].go,
+    acts = { view.page, -4, -FOOT + 2, TP.WIDE + 8, 46 }, note = { view.page, 0, -FOOT - 41, TP.WIDE, 16 }, swap = view.mine.swap, always = view.fold.head }
 end })
 
 -- At a bank that you've opened yourself. What this panel does there for a moment on its own doesn't bring anything up.
@@ -851,7 +834,7 @@ end
 local function Up()
   NoBags()
   only, lent = nil, false
-  TP.SetPiggy("bag")
+  TP.SetPiggy("banks", TP.AtBank())
 
   if TP.Visible() and not TP.IsOut("piggy") then
     TP.Go("piggy")
@@ -878,7 +861,7 @@ end)
 
 -- for /mtp bag and the bag key: opens it or closes it. The banks show what was in them the last time, and a click on something there opens them.
 function TP.ToggleBag()
-  if TP.PiggyShows() == "bag" and (TP.IsOut("piggy") or TP.Shows("piggy")) then
+  if TP.PiggyShows() == "banks" and (TP.IsOut("piggy") or TP.Shows("piggy")) then
     if TP.AtBank() then
       CloseBankFrame()
     end
@@ -893,12 +876,12 @@ end
 
 -- For a letter: your own bags in a window next to it. It goes together with the letter, unless it was there before.
 function TP.ShowBags()
-  if TP.PiggyShows() == "bag" and (TP.IsOut("piggy") or TP.Shows("piggy")) then
+  if TP.PiggyShows() == "banks" and (TP.IsOut("piggy") or TP.Shows("piggy")) then
     return
   end
 
   NoBags()
-  TP.SetPiggy("bag")
+  TP.SetPiggy("banks", true)
   TP.PopOut("piggy")
   only, lent = "bags", true
   TP.Changed()
@@ -916,7 +899,7 @@ local soon = false
 
 for _, event in ipairs({ "BAG_UPDATE", "PLAYERBANKSLOTS_CHANGED", "ITEM_LOCK_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED" }) do
   TP.On(event, function()
-    if not soon and TP.PiggyShows() == "bag" and (TP.Shows("piggy") or TP.IsOut("piggy")) then
+    if not soon and TP.PiggyShows() == "banks" and (TP.Shows("piggy") or TP.IsOut("piggy")) then
       soon = true
       TP.After(0.1, function()
         soon = false

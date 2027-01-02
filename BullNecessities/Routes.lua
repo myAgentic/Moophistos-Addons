@@ -54,7 +54,7 @@ end
 
 -- ticked, or not? What you've chosen counts. Before that everything is on that isn't about a profession and still pays enough.
 function Routes.Wanted(one)
-  local choice = BN.me.off[one.questId]
+  local choice = BN.lists.off[one.questId]
 
   if choice ~= nil then
     return not choice
@@ -64,7 +64,7 @@ function Routes.Wanted(one)
 end
 
 function Routes.Want(one, on)
-  BN.me.off[one.questId] = not on
+  BN.lists.off[one.questId] = not on
 
   if on and run then
     run.dropped[one.questId] = nil
@@ -750,7 +750,7 @@ function Routes.First(id)
   end
 
   if not Routes.Wanted(one) then
-    BN.me.off[id] = false
+    BN.lists.off[id] = false
   end
 
   run.first, run.dropped[id] = id, nil

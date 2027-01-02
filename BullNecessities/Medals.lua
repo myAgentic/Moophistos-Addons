@@ -5,13 +5,14 @@ local _, BN = ...
 local CreateFrame = MooSize.Frame
 
 local UI = BN.UI
+local Skin = MooSkin
 local floor, max, min = math.floor, math.max, math.min
 local format, find, lower, match = string.format, string.find, string.lower, string.match
 
 local FRESH, LONG = 8, 60               -- seconds that a look at everything is good for, and for the small list, which looks at its own ones more often
 local MONEY = 32                        -- how the game marks a number that's in copper
 local MANY, CLOSE = 8, 5                -- so many fit on the small list, and so many of the closest ones when you haven't picked any
-local WIDE, HIGH = 232, 32              -- how wide the small list is, and how high one of its lines
+local WIDE, HIGH = 232, 36              -- how wide the small list is, and how high one of its lines
 local PAUSE = 2                         -- seconds between two looks of the small list
 
 local Medals = {}
@@ -25,7 +26,7 @@ local small
 
 -- Who helps with which: from this number to that one, and the page of this addon or of the Tradesman Panel
 local HELP = {
-  { 30000, 30047, "level" }, { 30654, 30675, "level" }, { 30676, 30679, "routes" }, { 30846, 30848, "routes" }, { 30406, 30419, "ash" }, { 30542, 30542, "ash" },
+  { 30000, 30047, "level" }, { 30654, 30675, "level" }, { 30676, 30679, "routes" }, { 30846, 30848, "routes" }, { 30406, 30419, "ash" }, { 30542, 30542, nil, "artisan" },
   { 30815, 30818, "farm" }, { 30843, 30845, "farm" }, { 30339, 30365, "raids" }, { 30555, 30577, "raids" }, { 30684, 30702, "raids" }, { 30790, 30790, "raids" },
   { 30438, 30447, "moomog" }, { 30543, 30544, "moomog" }, { 30707, 30707, "moomog" }, { 30456, 30463, "stable" }, { 30708, 30711, "stable" }, { 30597, 30597, "stable" },
   { 30578, 30596, nil, "artisan" }, { 30819, 30842, nil, "crafts" }, { 30849, 30851, nil, "piggy" },
@@ -166,6 +167,11 @@ function Medals.All(age)
 end
 
 function Medals.One(id)
+  -- somebody can ask for one before the page has been open
+  if not known[id] then
+    Read()
+  end
+
   return known[id]
 end
 
@@ -275,11 +281,11 @@ function Medals.Find(which, group, sort, words, age)
   return list
 end
 
--- "340 of 500", or nothing when there's nothing to count
-function Medals.Far(one)
+-- "340 of 500", or nothing when there's nothing to count. row: as short as it gets, "340/500"
+function Medals.Far(one, row)
   local unit, Say = one.gold and "g" or "", one.need and one.need < 1000000 and BN.Number or BN.Short
 
-  return one.need and one.need > 1 and not one.done and BN.Speak("%s of %s", Say(one.have) .. unit, Say(one.need) .. unit) or ""
+  return one.need and one.need > 1 and not one.done and (row and Say(one.have) .. unit .. "/" .. Say(one.need) .. unit or BN.Speak("%s of %s", Say(one.have) .. unit, Say(one.need) .. unit)) or ""
 end
 
 -- The way to it: { words, tip, run }, or nil when nobody here helps with it
@@ -301,11 +307,17 @@ function Medals.Help(one)
     end }
   end
 
+  local around = one.id == BN.Circle.id and BN.Circle.Way()
+
+  if around then
+    return around
+  end
+
   for _, help in ipairs(HELP) do
     if one.id >= help[1] and one.id <= help[2] then
       if help[4] and BN.PanelState() ~= nil then
         return { "Help me with it", "Opens the page that helps with it.", function() BN.OpenPanel(help[4]) end }
-      elseif help[3] and BN.HasPage(help[3]) and BN.Switch.On(help[3]) then
+      elseif help[3] and BN.HasPage(help[3]) and BN.Switch.May(help[3]) then
         return { "Help me with it", "Opens the page that helps with it.", function() BN.OpenPage(help[3]) end }
       end
     end
@@ -385,7 +397,7 @@ function Medals.Tip(owner, one, more)
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
   GameTooltip:SetText(one.name, 1, 0.83, 0.45)
   GameTooltip:AddLine(one.text, 1, 1, 1, 1)
-  GameTooltip:AddLine(BN.Speak("+%d%% Soul Ashes from everything, for good, and for all of your characters.", one.gain), 0.6, 0.9, 0.62, 1)
+  GameTooltip:AddLine(BN.Speak("+%d%% Soul Ashes from everything, permanently and for all of your characters.", one.gain), 0.6, 0.9, 0.62, 1)
 
   local parts, open = Medals.Parts(one), 0
 
@@ -415,24 +427,26 @@ function Medals.Tip(owner, one, more)
   GameTooltip:Show()
 end
 
+-- the thin line that says how far one is
+Medals.Strip = UI.Thin
+
 -- The small list for the screen
 
 local function Row(index)
   local row = CreateFrame("Button", nil, small)
 
-  row:SetPoint("TOPLEFT", 1, -24 - (index - 1) * HIGH)
+  row:SetPoint("TOPLEFT", 1, -28 - (index - 1) * HIGH)
   row:SetWidth(WIDE - 2)
   row:SetHeight(HIGH)
   row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  row.icon = UI.Icon(row, 6, -4, 22)
-  row.name = UI.Line(row, "GameFontHighlightSmall", 34, -3, WIDE - 76)
-  row.gain = UI.Line(row, "GameFontNormalSmall", WIDE - 44, -3, 36, "RIGHT")
-  row.bar = UI.Bar(row, 34, -17, WIDE - 44, 12, 0.5, 0.34, 0.14)
-
-  local lit = row:CreateTexture(nil, "HIGHLIGHT")
-
-  lit:SetTexture(0.91, 0.6, 0.29, 0.12)
-  lit:SetAllPoints()
+  row.icon = UI.Icon(row, 8, -5, 24)
+  row.name = UI.Line(row, "GameFontHighlightSmall", 40, -4, WIDE - 88)
+  row.gain = UI.Line(row, "GameFontHighlightSmall", WIDE - 48, -4, 36, "RIGHT")
+  row.bar = UI.Thin(row, 40, -23, 72)
+  row.far = UI.Line(row, "GameFontHighlightSmall", 118, -19, WIDE - 130, "RIGHT")
+  row.tick = UI.Art(row, "Tick", 40, -19, 11, 11, "OVERLAY")
+  Skin.Ink(row.far, "soft")
+  UI.Row(row, "HIGHLIGHT", HIGH, "veil")
   row:SetScript("OnEnter", function(self) Medals.Tip(self, self.one, small.marked and "Click: opens Moo's Medals. Right-click: off the list." or "Click: opens Moo's Medals.") end)
   row:SetScript("OnLeave", function() GameTooltip:Hide() end)
   row:SetScript("OnClick", function(self, button)
@@ -448,21 +462,21 @@ local function Row(index)
 end
 
 local function Build()
-  small = CreateFrame("Frame", "BullNecessitiesMedals", UIParent)
+  small = Skin.Night(CreateFrame("Frame", "BullNecessitiesMedals", UIParent))
   small:SetWidth(WIDE)
-  small:SetHeight(24 + HIGH)
+  small:SetHeight(34 + HIGH)
   small:SetFrameStrata("MEDIUM")
   UI.Sizable(small, "medals", false)
   UI.Place(small, "medals", 305, -70)
   UI.Drag(small, "medals")
-  UI.Fill(small, 0.075, 0.057, 0.1, 0.8)
+  Skin.Fill(UI.Soft(small, nil, 8), "ground", 0.88)
   UI.Edge(small, 0.5)
-  small.title = UI.Line(small, "GameFontNormalSmall", 8, -7, WIDE - 34)
+  small.title = UI.Line(small, "GameFontNormalSmall", 9, -9, WIDE - 38)
+  Skin.Ink(small.title, "soft")
   small.rows = {}
 
-  local cross = UI.Button(small, "", WIDE - 19, -4, 15, function() Medals.Show(false) end, "quiet", 15)
+  local cross = UI.Button(small, "x", WIDE - 24, -6, 18, function() Medals.Show(false) end, "quiet", 18)
 
-  UI.Art(cross, "Cross", 2, -2, 11, 11, "OVERLAY"):SetVertexColor(0.95, 0.88, 0.8)
   UI.Tip(cross, "Close", "/bull medals list brings it back, and so does the tick on the page Moo's Medals.")
 end
 
@@ -499,8 +513,8 @@ local function Draw(now)
   local list, marked = Medals.Small()
 
   small.marked = marked
-  small.title:SetText(marked and "More ashes for good" or "Closest ones for more ashes")
-  small:SetHeight(26 + max(1, #list) * HIGH)
+  small.title:SetText(marked and "Permanent ash bonus" or "Closest ones for more ashes")
+  small:SetHeight(34 + max(1, #list) * HIGH)
 
   for index = 1, max(#list, #small.rows) do
     local one = list[index]
@@ -518,7 +532,10 @@ local function Draw(now)
       row.icon:SetTexture(one.icon)
       BN.Verbatim(row.name, one.name)
       row.gain:SetText(format("+%d%%", one.gain))
-      row.bar:Set(one.far or 0, one.done and UI.GREEN .. BN.Tongue("done") .. "|r" or Medals.Far(one))
+      UI.Show(row.bar, one.need and not one.done)
+      UI.Show(row.tick, one.done)
+      row.bar:Set(one.far)
+      row.far:SetText(one.done and BN.Tongue("done") or Medals.Far(one, true))
     end
   end
 end
@@ -540,7 +557,7 @@ BN.On("ACHIEVEMENT_EARNED", function(id)
       BN.Under(Store(), "pins")[one.id] = nil
 
       if BN.opt.medalpop then
-        BN.Got.Show({ icon = one.icon, name = one.name, quality = 4, what = BN.Speak("+%d%% Soul Ashes, for good", one.gain), have = 1, most = 1, done = sum.got, want = max(1, sum.most),
+        BN.Got.Show({ icon = one.icon, name = one.name, quality = 4, what = BN.Speak("+%d%% Soul Ashes, permanently", one.gain), have = 1, most = 1, done = sum.got, want = max(1, sum.most),
           all = format("%d%%", sum.got), medal = one })
         BN.Cheer()
       end

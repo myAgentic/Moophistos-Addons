@@ -162,6 +162,37 @@ function TP.SalesSince(since)
   return list
 end
 
+-- The last things that were sold, the newest first: { { name, count, copper, when }, ... }, on all of your characters, those whose gold still lies in the mailbox, too. No buyers.
+function TP.LastSales(most)
+  local list, entries = {}, Entries()
+
+  for _, person in pairs(TP.realm.people) do
+    for _, one in ipairs(type(person) == "table" and type(person.fresh) == "table" and person.fresh or {}) do
+      list[#list + 1] = { name = one.name, count = one.count, copper = one.copper, when = tonumber(one.when) or 0 }
+    end
+  end
+
+  local found = 0
+
+  for at = #entries, 1, -1 do
+    local one = entries[at]
+
+    if found >= most then
+      break
+    elseif one.kind == "s" then
+      found, list[#list + 1] = found + 1, { name = one.name, count = one.count, copper = one.copper, when = one.when }
+    end
+  end
+
+  table.sort(list, function(a, b) return a.when > b.when end)
+
+  for index = #list, most + 1, -1 do
+    list[index] = nil
+  end
+
+  return list
+end
+
 local function Save(kind, count, copper, net, name, other, key)
   local lines = Lines()
   local when = kind == "s" and Arrived(name, copper) or time()
@@ -383,6 +414,7 @@ local function Item(index, place)
 
       if key and TP.Returns.Meant(word) then
         TP.Returns.Came(key, count or 1)
+        TP.Excess.Came(key, count or 1)
       end
     end
   end

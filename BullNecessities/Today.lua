@@ -10,7 +10,6 @@ local sort = table.sort
 local TOP = 80
 local DEEP = 27                         -- from about this Torment on dungeons and raids pay more shards than portals, that's Redox's experience
 local RAIDS = 30                        -- and from this one on somebody can clear a raid by himself, so before that its loot of the week is better kept, says he
-local LATEST = 1798970400               -- January 3, 2027: the Frostveil event is over by then
 
 local Today = {}
 
@@ -43,10 +42,10 @@ local function Dungeons()
   elseif wait then
     words = BN.Speak("All %d of this hour are done. The next one is free in %s.", most, BN.Clock(wait))
   else
-    words = BN.Speak("%d of %d are left this hour, for all of your characters together.", max(0, most - count), most)
+    words = BN.Speak("%d left this hour, for all of your characters together.", max(0, most - count))
   end
 
-  return { key = "dungeon", title = "Dungeons", words = words, button = { "To the dungeons", BN.Hour.Go, "Opens the dungeon finder. It's on the Torment that you're on." } }
+  return { key = "dungeon", title = "Dungeons", words = words, button = { "Open the finder", BN.Hour.Go, "Opens the dungeon finder. It's on the Torment that you're on." } }
 end
 
 local function Raids(words)
@@ -62,13 +61,10 @@ local function Raids(words)
 end
 
 local function Portals(words)
-  return { key = "portal", title = "Demonic Portals", words = words, button = { "To the portals", function()
-    if UnitLevel("player") >= TOP then
-      Summit.ToPortals()
-    else
-      BN.OpenPage("portal")
-    end
-  end, "Moophisto leads you from one to the next. At level 80 he begins in Loch Modan." } }
+  local high = UnitLevel("player") >= TOP
+
+  return { key = "portal", title = "Demonic Portals", words = words, button = { high and "Lead me there" or "Show me", high and Summit.ToPortals or Page("portal"),
+    "Moophisto leads you from one to the next. At level 80 he begins in Loch Modan." } }
 end
 
 local function Board(words)
@@ -80,11 +76,11 @@ local function Medal()
   -- the first one is the closest
   for _, one in ipairs(Summit.Bonuses()) do
     if not one.done and one.have and one.need and one.gain > 0 then
-      return { words = BN.Speak("For good: \"%s\" makes every ash worth %d%% more. You have %s of %s.", one.name, one.gain, BN.Number(one.have), BN.Number(one.need)), button = { "Moo's Medals", Page("medals") } }
+      return { words = BN.Speak("Permanent bonus: \"%s\" makes every ash worth %d%% more. You have %s of %s.", one.name, one.gain, BN.Number(one.have), BN.Number(one.need)), button = { "Moo's Medals", Page("medals") } }
     end
   end
 
-  return { words = "For good: many achievements make every ash worth more.", button = { "Moo's Medals", Page("medals") } }
+  return { words = "Permanent bonus: many achievements make every ash worth more.", button = { "Moo's Medals", Page("medals") } }
 end
 
 local function Harvest()
@@ -95,8 +91,8 @@ local function Harvest()
     return nil
   end
 
-  return { words = one and not one.full and not one.locked and BN.Speak("For good: Endless Harvest, you have rank %d. Every tenth rank doubles what it gives.", one.rank) or
-    "For good: Endless Harvest in the middle of the skill tree. Every tenth rank doubles what it gives.", button = { "To the tree", Page("ash", "endless") } }
+  return { words = one and not one.full and not one.locked and BN.Speak("Permanent bonus: Endless Harvest, you have rank %d. Every tenth rank doubles what it gives.", one.rank) or
+    "Permanent bonus: Endless Harvest in the middle of the skill tree. Every tenth rank doubles what it gives.", button = { "To the tree", Page("ash", "endless") } }
 end
 
 -- What a goal says while it's pinned to the screen: what comes next in a few words, how it stands, and how much of it is done.
@@ -150,7 +146,7 @@ Today.GOALS = {
     return { { key = "way", title = "Death contracts", words = BN.Speak("Each one raises your bonus, up to +400%%, and your next offering pays it out. You have +%d%% now.", BN.Healer.Bonus()), button = { "The way to 80",
       Page("level", "way"), "Moovelong leads you from level 1 to 80, contract by contract." } }, UnitLevel("player") >= 15 and Dungeons() or nil, Board("Contracts of your zone: creatures, dungeons, things to bring. They pay gold, too.") }
   end },
-  { "ash", "Soul Ashes", "inv_soulash", "They buy the skill tree, for all of your characters and for good.", what = "ash", status = function()
+  { "ash", "Soul Ashes", "inv_soulash", "They buy permanent skill tree steps for all of your characters.", what = "ash", status = function()
     return BN.Speak("%s in this life", BN.Number(tonumber(BN.Run().soulPoints) or 0))
   end, ways = function()
     return { Dungeons(), Board("Its contracts pay ashes, gold and more, and most of them come back every day."), Portals("Everybody who survives the horde gets a cache, and on a Torment there are ashes in it."), Raids() }
@@ -250,12 +246,11 @@ Today.GOALS = {
   end },
   { "fun", "Something else", "INV_Misc_Dice_01", "Not everything has to be good for something.", status = function() return "Mounts, games and more" end, ways = function()
     local mounts, all = BN.Stable.Count("mounts")
-    local list = { time() < LATEST and BN.HasPage("frost") and BN.Switch.On("frost") and { key = "frost", title = "Frostveil", words = "Gifts and Presents are hidden all over the world, and it's over on January 2.", button = { "Frostveil Finder",
-      Page("frost") } } or nil }
+    local list = {}
 
     list[#list + 1] = { key = "mounts", title = "Mounts and companions", words = BN.Speak("You have %d of %d mounts. The list says where the others come from.", mounts, all), button = { "Moo's Stable", Page("stable", "mounts") } }
     list[#list + 1] = { key = "looks", title = "Moomog", words = "Try on whole sets, and look like you want.", button = { "Moomog", Page("moomog") } }
-    list[#list + 1] = BN.Switch.On("casino") and { key = "casino", title = "The Cowsino", words = "Roulette, blackjack, craps, slots and poker for free cowpies, never for gold.", button = { "Moo in", Page("casino") } } or nil
+    list[#list + 1] = BN.Switch.May("casino") and { key = "casino", title = "The Cowsino", words = "Roulette, blackjack, craps, slots and poker for free cowpies, never for gold.", button = { "Moo in", Page("casino") } } or nil
 
     return list
   end },
@@ -305,17 +300,17 @@ function Today.Pick(name)
   BN.Changed()
 end
 
--- The three best ways to a goal: { title, words, button, done, rate, torment }, the best one first. And what helps for good, or nil.
+-- The three best ways to a goal: { title, words, button, done, rate, torment, much = only the number of the rate }, the best one first. And what helps for good, or nil.
 function Today.Ways(goal)
   local list, order = {}, {}
 
   for index, way in pairs(goal.ways()) do
     local rate = goal.what and way.key and Takings.Best(way.key, goal.what)
 
-    way.rate, way.torment = nil, nil
+    way.rate, way.torment, way.much = nil, nil, nil
 
     if rate then
-      way.rate, way.torment = Takings.Words(way.key, goal.what)
+      way.rate, way.torment, way.much = Takings.Words(way.key, goal.what)
     end
 
     list[#list + 1] = way

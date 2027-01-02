@@ -1,10 +1,26 @@
-MooRanks 1.2.14
+MooRanks 1.3
 by Moophisto, for Project Ebonhold (World of Warcraft 3.3.5a)
 
 Puts a new guild rank anywhere in the list, removes ranks, and promotes or demotes many members at once.
 
 This addon is being actively updated, and some info might be wrong. If something is off, say so on the Ebonhold Discord or at
 https://github.com/myAgentic/Moophistos-Addons
+
+
+NEW IN 1.3
+
+- There is a new file in this one: close the game before you put it in. /reload isn't enough.
+- When a newer version is out, a toast like the game's own for achievements says so, once for each version. Click it for the link.
+- Fewer places in your chat channels: the game allows ten, and when you want to join one and there's no room, one of ours makes it.
+- Players who are away for a while stay counted as online.
+- Version numbers have two parts from now on, so 1.3 comes after 1.2.14.
+- A new look, calmer and sharper. The wheel at the top has light windows and the size of the words.
+- Nothing opens over a page by itself any more. If you're new, "Walkthrough" has a small golden dot instead.
+- Click a rank, and its row has "New rank below" and "Remove". The one under your mouse has them, too.
+- Before a change you see how many members have to move and how long that takes. Hold the mouse on the number to see which ranks go where.
+- When everything is moved, it says "Done" in large letters, with a tick. After a stop you can go on, put it back, or keep what's done.
+- When something in this addon breaks, the error stays saved. The newest EbonForge can send it to Moophisto, so that it gets fixed, but only
+  after you've said yes there. No names and no chat are in it.
 
 
 NEW IN 1.2.14
@@ -128,7 +144,7 @@ A NEW RANK BETWEEN TWO OTHERS
 
 For the guild leader. The game can only add ranks at the end of the list, MooRanks puts them where you want them.
 
-1. /mr, then "New rank below" next to the rank that should be above it.
+1. /mr, click the rank that should be above it, then "New rank below" in its row.
 2. Give it a name and choose whose rights it starts with.
 3. Look at what will happen, then press "Add this rank".
 
@@ -137,7 +153,7 @@ gains or loses anything, not even in between. The rights for the guild bank move
 
 You have already added the rank at the end, in Guild Control? Choose it under "Where it comes from", and it goes to its place.
 
-"Remove" takes a rank away. You choose if its members go to the rank above or below.
+"Remove" in the row of a rank that you've clicked takes it away. You choose if its members go to the rank above or below.
 
 
 MANY MEMBERS AT ONCE

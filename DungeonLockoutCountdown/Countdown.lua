@@ -12,13 +12,13 @@ local format, sub = string.format, string.sub
 
 local WIDE, HIGH, PIC = 318, 84, 52     -- the note
 local STAY, COMES, GOES = 25, 0.2, 0.6  -- seconds that it stays, until it's all there, and until it's gone
-local BOX, TALL = 274, 44               -- the timer
-local MARK, GAP = 11, 3                 -- one of its ten marks, and between two of them
+local BOX, TALL = 286, 48               -- the timer
+local MARK, GAP = 10, 4                 -- one of its ten marks, and between two of them
 local SMALLEST, BIGGEST, STEP = 60, 250, 10     -- how big it can be, in percent
-local DIGIT, BIG = 17, 24               -- a number of it
+local BIG = 24                          -- how high its numbers are
 local HOME = 350                        -- so far above the middle of the screen it is at first
 local WORTH = 20                        -- shorter waits than that don't need a note
-local RAIDS = 28                        -- the button for the raid lockouts at its right end
+local RAIDS = 32                        -- the button for the raid lockouts at its right end
 
 local Countdown = {}
 
@@ -59,8 +59,35 @@ function UI.Clocks(parent, x, y, digit, high)
     one.art[index] = art
   end
 
-  -- seconds: hours and minutes when it's more than an hour. The colon blinks while it runs.
+  -- there are only digits in that picture, so a word has the game's letters, as large as those
+  one.word = UI.Line(one, "GameFontNormalLarge", 0, 0, 4 * digit + colon, "CENTER")
+  one.word.stiff = true
+
+  local file = one.word:GetFont()
+
+  -- a game that doesn't take the letters of an addon leaves the words without any
+  if not file or not one.word:SetFont(file, floor(high * 0.82), "") then
+    one.word:SetFontObject(MooSize.Font("GameFontNormalLarge"))
+    one.word:SetJustifyH("CENTER")
+  end
+
+  one.word:SetHeight(high)
+  one.word:SetJustifyV("MIDDLE")
+  one.word:SetText("FREE")
+
+  -- seconds: hours and minutes when it's more than an hour. The colon blinks while it runs. Nothing to count: it says that it's free, 00:00 looks like a broken clock.
   function one:Set(seconds, red, green, blue)
+    UI.Show(self.word, seconds <= 0)
+
+    for _, art in ipairs(self.art) do
+      UI.Show(art, seconds > 0)
+    end
+
+    if seconds <= 0 then
+      self.word:SetTextColor(red, green, blue)
+      return
+    end
+
     local big, small = floor(seconds / 60), floor(seconds % 60)
 
     if big > 99 then
@@ -115,7 +142,7 @@ local function Live(self)
 end
 
 local function Build()
-  note = CreateFrame("Frame", "DungeonLockoutCountdownCowsino", UIParent)
+  note = MooSkin.Night(CreateFrame("Frame", "DungeonLockoutCountdownCowsino", UIParent))
   note:Hide()
   note:SetWidth(WIDE)
   note:SetHeight(HIGH)
@@ -125,11 +152,11 @@ local function Build()
   UI.Sizable(note, "cowsino", false)
   UI.Place(note, "cowsino", 0, 190)
   UI.Drag(note, "cowsino")
-  UI.Fill(note, 0.075, 0.057, 0.1, 0.95)
-  UI.Edge(note, 0.9)
+  MooSkin.Fill(UI.Soft(note, nil, 8), "ground", 0.94)
+  UI.Edge(note, 0.5)
   UI.Moo(note, 17, 10, -16, PIC)
   note.title = UI.Line(note, "GameFontNormal", PIC + 20, -12, WIDE - PIC - 30)
-  note.line = UI.Line(note, "GameFontHighlightSmall", PIC + 20, -30, WIDE - PIC - 30)
+  note.line = MooSkin.Ink(UI.Line(note, "GameFontHighlightSmall", PIC + 20, -30, WIDE - PIC - 30), "soft")
   note.yes = UI.Button(note, "", PIC + 20, -51, 128, function()
     note:Hide()
     note.run()
@@ -218,7 +245,7 @@ local function TipRaids(self)
     end
   end
 
-  GameTooltip:AddLine(BN.Speak("Open again in %s", BN.Tongue(BN.Long(reset - time()))), 0.8, 0.78, 0.74)
+  GameTooltip:AddLine(BN.Speak("New loot in %s", BN.Tongue(BN.Long(reset - time()))), 0.8, 0.78, 0.74)
   GameTooltip:AddLine(BN.Tongue("Click: all of your characters"), 0.56, 0.86, 0.6)
   GameTooltip:Show()
 end
@@ -278,7 +305,7 @@ local function Picked(value)
 end
 
 local function Make()
-  timer = CreateFrame("Button", "DungeonLockoutCountdownTimer", UIParent)
+  timer = MooSkin.Night(CreateFrame("Button", "DungeonLockoutCountdownTimer", UIParent))
   timer:SetWidth(BOX)
   timer:SetHeight(TALL)
   timer:SetFrameStrata("MEDIUM")
@@ -291,44 +318,46 @@ local function Make()
       self:StartMoving()
     end
   end)
-  UI.Fill(timer, 0.055, 0.042, 0.065, 0.9)
-  UI.Edge(timer, 0.8)
-  timer.moo = UI.Moo(timer, 17, 6, -6, 32)
-  timer.title = UI.Line(timer, "GameFontNormalSmall", 44, -7, 10 * (MARK + GAP) + 4)
+  MooSkin.Fill(UI.Soft(timer, nil, 8), "ground", 0.94)
+  UI.Edge(timer, 0.5)
+  timer.moo = UI.Moo(timer, 17, 8, -7, 34)
+  timer.title = MooSkin.Ink(UI.Line(timer, "GameFontHighlightSmall", 50, -9, 10 * (MARK + GAP) + 4), "soft")
   timer.title:SetText("Dungeon Lockout Countdown")
-  timer.title:SetTextColor(1, 0.72, 0.35)
   timer.marks = {}
 
   for index = 1, Hour.MOST do
-    local mark = timer:CreateTexture(nil, "ARTWORK")
-
-    mark:SetWidth(MARK)
-    mark:SetHeight(8)
-    timer.marks[index] = mark
+    timer.marks[index] = UI.Art(timer, "Soft", 0, 0, MARK, MARK)
   end
 
-  timer.time = UI.Clocks(timer, 0, -11, DIGIT, BIG)
-  timer.left = UI.Line(timer, "GameFontNormal", 0, -16, 78, "RIGHT")
-  timer.left:SetTextColor(0.42, 0.95, 0.5)
+  timer.time = UI.Line(timer, "GameFontNormalLarge", 0, -11, 78, "RIGHT")
+  timer.time:SetFont(timer.time:GetFont(), BIG, "")
+  timer.time:SetHeight(BIG + 2)
+  timer.left = UI.Line(timer, "GameFontNormalLarge", 0, -15, 78, "RIGHT")
   timer.raids = CreateFrame("Button", nil, timer)
   timer.raids:SetWidth(RAIDS)
   timer.raids:SetHeight(TALL - 2)
   timer.raids:SetPoint("RIGHT", -1, 0)
-  UI.Fill(timer.raids, 0.16, 0.13, 0.22, 1)
-  timer.raids.sign = UI.Art(timer.raids, "Lock", 5, -(TALL - 2 - RAIDS + 10) / 2, RAIDS - 10, RAIDS - 10, "ARTWORK")
+
+  -- only a thin line keeps it apart
+  local line = MooSkin.Fill(timer.raids:CreateTexture(nil, "ARTWORK"), "line")
+
+  line:SetPoint("TOPLEFT", 0, -10)
+  line:SetPoint("BOTTOMLEFT", 0, 10)
+  line:SetWidth(1)
+  MooSkin.Hair(line)
+  timer.raids.sign = MooSkin.Fill(UI.Art(timer.raids, "Lock", 8, -(TALL - 2 - RAIDS + 16) / 2, RAIDS - 16, RAIDS - 16, "ARTWORK"), "soft")
   timer.raids:SetScript("OnClick", function()
     GameTooltip:Hide()
     Raids()
   end)
   timer.raids:SetScript("OnEnter", function(self)
-    self.sign:SetVertexColor(1, 0.86, 0.5)
+    MooSkin.Fill(self.sign, "ink")
     BN.Safe(TipRaids, self)
   end)
   timer.raids:SetScript("OnLeave", function(self)
-    self.sign:SetVertexColor(0.72, 0.68, 0.86)
+    MooSkin.Fill(self.sign, "soft")
     GameTooltip:Hide()
   end)
-  timer.raids.sign:SetVertexColor(0.72, 0.68, 0.86)
   UI.Hold(timer.raids, timer)
   timer:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   timer:SetScript("OnClick", function(_, button)
@@ -357,37 +386,28 @@ local function Lay(cows, raids)
 
   timer.cows, timer.with = cows, raids
 
-  local left = cows and 44 or 10
+  local left = cows and 50 or 12
 
   UI.Show(timer.moo, cows)
   UI.Show(timer.raids, raids)
-  timer:SetWidth(BOX - 44 + left + (raids and RAIDS + 1 or 0))
-  timer.title:SetPoint("TOPLEFT", left, -7)
+  timer:SetWidth(BOX - 50 + left + (raids and RAIDS + 1 or 0))
+  timer.title:SetPoint("TOPLEFT", left, -9)
 
   for index, mark in ipairs(timer.marks) do
     mark:ClearAllPoints()
-    mark:SetPoint("TOPLEFT", left + (index - 1) * (MARK + GAP), -26)
+    mark:SetPoint("TOPLEFT", left + (index - 1) * (MARK + GAP), -28)
   end
 
-  timer.time:SetPoint("TOPLEFT", left + 10 * (MARK + GAP) + 4, -10)
-  timer.left:SetPoint("TOPLEFT", left + 10 * (MARK + GAP), -16)
+  timer.time:SetPoint("TOPLEFT", left + 10 * (MARK + GAP) + 6, -11)
+  timer.left:SetPoint("TOPLEFT", left + 10 * (MARK + GAP) + 6, -15)
 end
 
 local function Draw(count, all, wait)
-  local now = GetTime()
-
-  Lay(BN.Switch.On("casino"), BN.opt.timerraids and BN.Switch.On("raids") and true or false)
+  Lay(BN.Switch.On("casino"), BN.opt.timerraids and BN.Switch.May("raids") and true or false)
 
   for index, mark in ipairs(timer.marks) do
-    if index <= (count or 0) then
-      -- the next one that's free again blinks
-      local dim = wait and index == 1 and now % 1 < 0.5 and 0.45 or 1
-
-      mark:SetTexture((wait and 1 or 0.95) * dim, (wait and 0.36 or 0.62) * dim, 0.2 * dim, 1)
-    else
-      mark:SetTexture(0.2, 0.36, 0.25, 1)
-    end
-
+    -- gold: done. Gray: still there.
+    MooSkin.Fill(mark, index <= (count or 0) and "gold" or "high")
     UI.Show(mark, index <= (all or Hour.MOST))
   end
 
@@ -395,7 +415,7 @@ local function Draw(count, all, wait)
   UI.Show(timer.left, not wait)
 
   if wait then
-    timer.time:Set(wait, 1, 0.42, 0.22)
+    timer.time:SetText(BN.Clock(wait))
   else
     timer.left:SetText(count and BN.Speak("%d left", max(0, (all or Hour.MOST) - count)) or "Level 80")
   end

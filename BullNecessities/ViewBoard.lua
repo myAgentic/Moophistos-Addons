@@ -3,10 +3,10 @@
 
 local _, BN = ...
 
-local UI, Belt = BN.UI, BN.Belt
+local UI, Belt, Skin = BN.UI, BN.Belt, MooSkin
 local format, gsub = string.format, string.gsub
 
-local ROWS, ROW = 7, 30                 -- two lines each: names and wishes of the board are too long to share one
+local ROWS, ROW = 6, 30                 -- two lines each: names and wishes of the board are too long to share one
 local MANY = 5                          -- it asks before it fills your quest log with more than that
 local HIGH = 300
 
@@ -14,12 +14,15 @@ local part
 local kind = "all"                      -- which contracts it shows
 local text = ""                         -- what's in the search
 
--- { name, words, the board's kinds, tip }
+-- two that one needs all the time are buttons, and the others are in a list
 local KINDS = {
-  { "all", "All", 34 }, { "now", "Mine", 40, "The ones that you've taken, and those that can be turned in." }, { "world", "World", 46, "Creatures out in the world." },
-  { "dungeon", "Dungeons", 64, "Bosses and creatures in dungeons." }, { "raid", "Raids", 42, "What raids are asked for." },
-  { "torment", "Torment", 56, "What a Torment contract asks for can be done once for your whole account, with one character." }, { "craft", "Professions", 74, "Things to gather or to craft." },
-  { "other", "Other", 44, "Everything else." },
+  { "all", "All", 44 }, { "now", "Mine", 56, "The ones that you've taken, and those that can be turned in." },
+}
+local SORTS = {
+  { "all", "All kinds" }, { "world", "World", "Creatures out in the world." },
+  { "dungeon", "Dungeons", "Bosses and creatures in dungeons." }, { "raid", "Raids", "What raids are asked for." },
+  { "torment", "Torment", "What a Torment contract asks for can be done once for your whole account, with one character." }, { "craft", "Professions", "Things to gather or to craft." },
+  { "other", "Other", "Everything else." },
 }
 local BELONGS = { [1] = "dungeon", [2] = "raid", [7] = "torment", [3] = "world", [4] = "craft" }
 local ORDER = { [BN.DONE] = 1, [BN.TAKEN] = 2, [BN.FREE] = 3, [BN.OVER] = 4 }
@@ -138,7 +141,7 @@ local function Several(state)
     end
 
     if asked == 0 then
-      BN.Say(state == BN.DONE and "Nothing to turn in right now." or room <= 0 and "Your quest log is full." or "Nothing to take right now.")
+      BN.Say(BN.BoardBusy() and "One moment, the board is still answering." or state == BN.DONE and "Nothing to turn in right now." or room <= 0 and "Your quest log is full." or "Nothing to take right now.")
     end
   end
 end
@@ -180,26 +183,96 @@ local function All()
   end
 end
 
-local LOOKS = { [BN.FREE] = { "Take", "plain" }, [BN.TAKEN] = { "Give up", "quiet" }, [BN.DONE] = { "Turn in", "main" } }
+local LOOKS = { [BN.FREE] = { "Take", "plain" }, [BN.TAKEN] = { "Give up", "quiet" }, [BN.DONE] = { "Turn in", "on" } }         -- the gold button is the one for all of them
+
+-- How many contracts are left to the next prize: a bar for the week's elixirs and one for the cache, here and on the page Moo's Routes
+
+-- the names that the game doesn't know before it has seen the item
+local ELIXIRS = { [600940] = "Elixir of Ashes", [600941] = "Elixir of Shards", [600944] = "Elixir of Memories", [600945] = "Elixir of Renewal" }
+
+local function Names(step)
+  local names = {}
+
+  for _, entry in ipairs(step.entries or {}) do
+    names[#names + 1] = GetItemInfo(entry) or ELIXIRS[entry] or BN.Tongue("Elixir")
+  end
+
+  return table.concat(names, " + ")
+end
+
+function BN.WeekTip()
+  local prizes = BN.Prizes()
+  local _, weekly = BN.Resets()
+  local lines = { BN.Tongue("Every contract that you turn in counts, whichever it is. The elixirs come by themselves.") .. "\n" }
+
+  for _, step in ipairs(prizes and prizes.steps or {}) do
+    local left = step.count - prizes.have
+
+    lines[#lines + 1] = left > 0 and (step.count == prizes.need and UI.GOLD or "") .. BN.Speak("%d: %s, %d to go", step.count, Names(step), left) .. (step.count == prizes.need and "|r" or "")
+      or UI.GREEN .. BN.Speak("%d: %s, earned", step.count, Names(step)) .. "|r"
+  end
+
+  if weekly > 0 then
+    lines[#lines + 1] = "\n" .. BN.Speak("It starts again in %s.", BN.Tongue(BN.Long(weekly)))
+  end
+
+  return table.concat(lines, "\n")
+end
+
+function BN.CacheTip()
+  local prizes = BN.Prizes()
+
+  return BN.Tongue("Every contract that you turn in counts, whichever it is. When the bar is full you get a cache with a piece of gear for you. The better the gear that you've worn, the more contracts a cache takes.")
+    .. (prizes and "\n\n" .. BN.Speak("Caches so far: %d", prizes.opened) or "")
+end
+
+-- two bars, week and cache, each at its own place. Returns what fills them, and the bars.
+function BN.PrizeBars(parent, week, cache, width)
+  week = UI.Meter(parent, week[1], week[2], width)
+  cache = UI.Meter(parent, cache[1], cache[2], width)
+  week:EnableMouse(true)
+  cache:EnableMouse(true)
+  UI.Tip(week, "Elixirs of the week", BN.WeekTip)
+  UI.Tip(cache, "Next cache", BN.CacheTip)
+
+  return function()
+    local prizes = BN.Prizes()
+    local steps = prizes and #prizes.steps > 0
+
+    -- without the board nobody knows, and some servers don't have the week's elixirs
+    UI.Show(week, steps)
+    UI.Show(cache, prizes)
+
+    if steps then
+      week:Set(prizes.need and prizes.have / prizes.need or 1, prizes.need and format("Next elixir: %d to go (%d of %d this week)", prizes.need - prizes.have, prizes.have, prizes.need)
+        or format("All elixirs earned, %d turn-ins this week", prizes.have))
+    end
+
+    if prizes then
+      cache:Set(prizes.cache / prizes.full, format("Next cache: %d to go (%d of %d)", math.max(0, prizes.full - prizes.cache), prizes.cache, prizes.full))
+    end
+  end, week, cache
+end
 
 function BN.BuildBoardView(frame)
   local box = UI.Box(frame, 0, 0, BN.WIDE, HIGH)
 
   part = {}
-  part.kinds = UI.Choice(box, 8, -6, KINDS, function() return kind end, function(value) kind = value end, 20)
-  part.search = UI.Input(box, 448, -6, 98, 40, "Search", function(words) text = strtrim(words) end)
-  part.near = UI.Line(box, "GameFontHighlightSmall", 552, -11, 92, "RIGHT")
+  part.search = UI.Input(box, 8, -6, 168, 40, "Search all contracts", function(words) text = strtrim(words) end)
+  part.kinds = UI.Choice(box, 184, -6, KINDS, function() return kind end, function(value) kind = value end, 20)
+  part.sorts = UI.Drop(box, 291, -6, 112, SORTS, function() return kind == "now" and "all" or kind end, function(value) kind = value end, 20)
+  -- where one can take them: a tick or a ring, and the words
+  part.near = UI.Line(box, "GameFontHighlightSmall", 412, -11, 232, "RIGHT")
+  part.nearby = UI.Art(box, "Tick", 412, -10, 11, 11, "OVERLAY")
 
   for _, one in ipairs({ { "Contract", 10, 160 }, { "How often", 398, 100 }, { "Ashes", 500, 62, "RIGHT" } }) do
-    UI.Line(box, "GameFontNormalSmall", one[2], -33, one[3], one[4]):SetText(one[1])
+    Skin.Ink(UI.Line(box, "GameFontHighlightSmall", one[2], -32, one[3], one[4]), "soft"):SetText(one[1])
   end
 
   part.list = UI.List(box, 1, -47, BN.WIDE - 2, ROWS, ROW, function(row)
     row.name = UI.Line(row, "GameFontHighlight", 10, -2, 384)
-    row.what = UI.Line(row, "GameFontHighlightSmall", 10, -16, 384)
-    row.what:SetTextColor(0.76, 0.7, 0.78)
-    row.tally = UI.Line(row, "GameFontHighlightSmall", 398, -9, 104)
-    row.tally:SetTextColor(0.7, 0.65, 0.72)
+    row.what = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", 10, -17, 384), "soft")
+    row.tally = Skin.Ink(UI.Line(row, "GameFontHighlightSmall", 398, -9, 104), "soft")
     row.ashes = UI.Line(row, "GameFontHighlightSmall", 500, -9, 62, "RIGHT")
     row.go = UI.Button(row, "", 570, -6, 66, function()
       if row.item then
@@ -210,12 +283,12 @@ function BN.BuildBoardView(frame)
     local one, look = item.one, LOOKS[item.state]
     local what, far = Wants(one)
     local all = math.max(1, one.max or 1)
-    local queued = BN.Queued(one.questId)
+    local queued = BN.Queued(one.questId) and not BN.BoardWaits(one.questId)
 
     row.name:SetText((item.state == BN.OVER or not item.fits) and UI.GREY .. one.title .. "|r" or UI.WHITE .. one.title .. "|r")
-    row.what:SetText((what or "") .. (far and UI.GOLD .. "  " .. far .. "|r" or ""))
+    row.what:SetText((what or "") .. (far and UI.WHITE .. "  " .. far .. "|r" or ""))
     row.tally:SetText(format("%d of %d %s", one.done or 0, all, EVERY[one.cadence or 0] or ""))
-    row.ashes:SetText((one.ashes or 0) > 0 and UI.Pay(one.ashes, BN.Short(one.ashes)) or UI.GREY .. "-|r")
+    row.ashes:SetText((one.ashes or 0) > 0 and BN.Short(one.ashes) or UI.GREY .. "-|r")
     UI.Show(row.go, look ~= nil and item.fits)
 
     if look then
@@ -233,24 +306,27 @@ function BN.BuildBoardView(frame)
       BN.OpenPage("farm", item.farm.id)
     end
   end)
-  part.sum = UI.Line(box, "GameFontHighlightSmall", 12, -264, 330)
-  part.sum:SetTextColor(0.72, 0.67, 0.74)
+  part.prizes = BN.PrizeBars(box, { 12, -233 }, { 334, -233 }, 298)
+  part.sum = UI.Line(box, "GameFontHighlightSmall", 12, -262, 330)
+  Skin.Ink(part.sum, "soft")
   -- the main switch right here, because this is where somebody looks who didn't want that
-  part.mine = UI.Tick(box, "Take and turn in for me", 12, -278, 200, function(on)
+  part.mine = UI.Tick(box, "Take and turn in for me", 12, -277, 200, function(on)
     BN.opt.board = on
     BN.StopBoard()
     BN.Say(on and "Contracts are taken and turned in for you. The settings say which ones." or "Nothing at the call board happens by itself any more, only what you click on.")
   end)
   UI.Tip(part.mine, "Take and turn in for me", "Without the tick nothing is taken, turned in or given back by itself, only what you click on.")
-  part.which = UI.Button(box, "Which ones", 222, -278, 116, function() BN.PointSetting("self", "board") end, "quiet", 18)
+  part.which = UI.Button(box, "Which ones", 222, -277, 116, function() BN.PointSetting("self", "board") end, "quiet", 18)
   UI.Tip(part.which, "Which ones", "The settings: for your route, dungeons, raids, the page \"Other\" and what works once per account.")
-  part.take = UI.Button(box, "", 350, -270, 142, All, "plain", 24)
+  part.take = UI.Button(box, "", 350, -262, 142, All, "plain", 24)
   UI.Tip(part.take, function() return kind == "now" and "Give up all of these" or "Take all of these" end, function()
-    return kind == "now" and "Every contract on the list that isn't finished goes back to the board. It asks first." or
+    return part.take.usable == false and (kind == "now" and "Nothing to give up" or BN.CanBoard() and "Nothing to take right now." or "That works at a call board, or anywhere with the Toolbelt's.") or kind == "now" and "Every contract on the list that isn't finished goes back to the board. It asks first." or
       "Takes every contract that the list shows right now, as far as your quest log has room. Those that cost gold and those that work once for your account are left out."
   end)
-  part.done = UI.Button(box, "", 498, -270, 146, Several(BN.DONE), "main", 24)
-  UI.Tip(part.done, "Turn in everything that's done", "All finished contracts, from any zone.")
+  part.done = UI.Button(box, "", 498, -262, 146, Several(BN.DONE), "main", 24)
+  UI.Tip(part.done, "Turn in everything that's done", function()
+    return part.done.usable == false and (BN.CanBoard() and "Nothing to turn in right now." or "That works at a call board, or anywhere with the Toolbelt's.") or "All finished contracts, from any zone."
+  end)
 end
 
 function BN.DrawBoardView()
@@ -258,25 +334,34 @@ function BN.DrawBoardView()
   local can, daily = BN.CanBoard(), BN.Resets()
 
   BN.KeepBoard()
+  part.prizes()
   part.kinds:Refresh()
+  part.sorts:Refresh()
   part.mine:Set(BN.opt.board)
-  part.mine:Usable(BN.Switch.On("routes"))
-  part.list:Set(list, not BN.Board() and "Asking for the call board..." or "Nothing of that kind on the board.")
-  part.near:SetText(can == "belt" and UI.GREEN .. "works here|r" or can and UI.GREEN .. "at the board|r" or UI.GREY .. "no board here|r")
-  part.sum:SetText(format("%s shown.%s", BN.Plural(#list, "contract"), daily > 0 and format(" The daily ones start again in %d:%02d hours.", math.floor(daily / 3600), math.floor(daily / 60) % 60) or ""))
+  part.mine:Usable(BN.Switch.May("routes"))
+  part.list:Set(list, not BN.Board() and "Asking for the call board..." or kind == "now" and text == "" and "You haven't taken a contract yet." or "Nothing of that kind on the board.")
+  part.near:SetText(can and "You can take them here" or "Only at a call board")
+  Skin.Ink(part.near, can and "ink" or "soft")
+  part.nearby:SetTexture(BN.ART .. (can and "Tick" or "Ring"))
+  Skin.Fill(part.nearby, can and "good" or "faint")
+  part.nearby:ClearAllPoints()
+  part.nearby:SetPoint("TOPLEFT", 644 - math.min(214, math.ceil(part.near:GetStringWidth())) - 17, -10)
+  part.sum:SetText(daily > 0 and BN.Speak("%s. New daily ones in %s", BN.Tongue(BN.Plural(#list, "contract")), BN.Tongue(BN.Long(daily))) or BN.Plural(#list, "contract"))
 
   if kind == "now" then
     local open = #Open()
 
     part.take:Look("danger")
-    part.take:Words(open > 0 and format("Give up all (%d)", open) or "Nothing to give up")
+    part.take:Words(open > 0 and format("Give up all (%d)", open) or "Give up all")
     part.take:Usable(open > 0)
   else
-    part.take:Look("plain")
-    part.take:Words(free > 0 and format("Take all of these (%d)", free) or "Nothing to take")
+    -- with nothing to turn in, taking them is the next step
+    part.take:Look(can and free > 0 and done == 0 and "main" or "plain")
+    part.take:Words(free > 0 and format("Take all of these (%d)", free) or "Take all of these")
     part.take:Usable(can and free > 0)
   end
 
-  part.done:Words(done > 0 and format("Turn in all (%d)", done) or "Nothing to turn in")
+  part.done:Look(done > 0 and can and "main" or "plain")
+  part.done:Words(done > 0 and format("Turn in all (%d)", done) or "Turn in all")
   part.done:Usable(can and done > 0)
 end

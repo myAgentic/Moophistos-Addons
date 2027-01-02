@@ -4,11 +4,14 @@
 local _, BN = ...
 local CreateFrame = MooSize.Frame
 
-local UI, School = BN.UI, BN.School
+local UI, School, Skin = BN.UI, BN.School, MooSkin
 local max = math.max
 local format = string.format
 
-local WIDE = 330
+local WIDE = 340
+local PAD = 16
+local WORDS = WIDE - 2 * PAD
+local NO = 130                          -- the button that puts it away
 local TEACHER = 24                      -- his picture with the scholar's cap
 local GAP, FIRST = 20, 2                -- seconds from one card to the next one, and until the very first
 local STAYS = 100                       -- so long it waits for a click
@@ -119,7 +122,7 @@ local function Paint()
   end
 
   UI.Show(card.icon, lesson)
-  card.title:SetWidth(WIDE - (lesson and 146 or 112))
+  card.title:SetWidth(WORDS - 46 - (lesson and 82 or 44))
   card.title:SetText(title)
   card.text:SetText(text)
   card.more:SetText(more or "")
@@ -128,32 +131,30 @@ local function Paint()
   UI.Show(card.yes, see)
   UI.Show(card.dots, now.kind ~= "ask")
 
-  local y = 54 + max(12, card.text:GetHeight())
+  local y = 66 + max(12, card.text:GetHeight())
 
   if more then
-    card.more:SetPoint("TOPLEFT", 14, -y - 7)
-    y = y + 7 + card.more:GetHeight()
+    card.more:SetPoint("TOPLEFT", PAD, -y - 8)
+    y = y + 8 + card.more:GetHeight()
   end
 
+  -- the module that comes with it, below a thin line
   UI.Show(card.new, tool and now.kind == "lesson")
 
   if tool and now.kind == "lesson" then
     local moo, name = Module(tool)
 
-    card.new:SetPoint("TOPLEFT", 12, -y - 9)
+    card.new:SetPoint("TOPLEFT", PAD, -y - 12)
     UI.MooAt(card.new.moo, moo or TEACHER)
     card.new.name:SetText(tool == "purse" and name or BN.Speak("New in your bar: %s", name))
-    y = y + 9 + 30
+    y = y + 12 + 34
   end
 
-  card.yes:SetPoint("TOPLEFT", 12, -y - 11)
+  y = y + 14
+  card.yes:SetPoint("TOPLEFT", PAD, -y)
   card.no:ClearAllPoints()
-
-  if see then
-    card.no:SetPoint("TOPLEFT", WIDE - 12 - 134, -y - 11)
-  else
-    card.no:SetPoint("TOPLEFT", 12, -y - 11)
-  end
+  card.no:SetPoint("TOPLEFT", see and WIDE - PAD - NO or PAD, -y)
+  y = y + 28
 
   local also = lesson and lesson.also
 
@@ -162,11 +163,11 @@ local function Paint()
   if also then
     card.also:Words(also[3])
     card.also:ClearAllPoints()
-    card.also:SetPoint("TOPLEFT", 12, -y - 11 - 26 - 5)
-    y = y + 27
+    card.also:SetPoint("TOPLEFT", PAD, -y - 6)
+    y = y + 6 + 22
   end
 
-  card:SetHeight(y + 11 + 26 + 11)
+  card:SetHeight(y + 14)
 end
 
 local function Live(self, elapsed)
@@ -197,7 +198,8 @@ local function Live(self, elapsed)
 end
 
 local function Build()
-  card = CreateFrame("Frame", "BullNecessitiesLesson", UIParent)
+  -- it lies over the game, so it's always the dark one
+  card = Skin.Night(CreateFrame("Frame", "BullNecessitiesLesson", UIParent))
   card:Hide()
   card:SetWidth(WIDE)
   card:SetHeight(200)
@@ -208,34 +210,38 @@ local function Build()
   -- at the left side, between the frames of the group and the chat
   UI.Place(card, "lesson", 24 + WIDE / 2 - UIParent:GetWidth() / 2, 50)
   UI.Drag(card, "lesson")
-  UI.Fill(card, 0.075, 0.057, 0.1, 0.96)
-  UI.Edge(card, 0.95)
-  card.moo = UI.Moo(card, TEACHER, 9, -9, 38)
-  card.title = UI.Line(card, "GameFontNormalLarge", 55, -11, WIDE - 112)
-  card.under = UI.Line(card, "GameFontHighlightSmall", 55, -31, WIDE - 112)
+  Skin.Fill(UI.Soft(card, nil, 8), "ground", 0.96)
+  UI.Edge(card, 0.5)
+  card.moo = UI.Moo(card, TEACHER, PAD - 2, -12, 38)
+  card.title = UI.Line(card, "GameFontNormalLarge", PAD + 46, -14, WORDS - 90)
+  card.under = Skin.Ink(UI.Line(card, "GameFontHighlightSmall", PAD + 46, -35, WORDS - 90), "soft")
   card.under:SetText("Moo School")
-  card.under:SetTextColor(0.66, 0.6, 0.68)
-  card.icon = UI.Icon(card, WIDE - 88, -10, 30)
-  card.text = UI.Label(card, "GameFontHighlight", 14, -54, WIDE - 28)
-  card.text:SetSpacing(1)
-  card.more = UI.Label(card, "GameFontHighlightSmall", 14, -100, WIDE - 28)
-  card.more:SetTextColor(0.78, 0.72, 0.6)
-  card.more:SetSpacing(1)
+  card.icon = UI.Icon(card, WIDE - 92, -14, 30)
+  card.text = UI.Label(card, "GameFontHighlight", PAD, -66, WORDS)
+  card.text:SetSpacing(3)
+  card.more = Skin.Ink(UI.Label(card, "GameFontHighlightSmall", PAD, -100, WORDS), "soft")
+  card.more:SetSpacing(2)
   card.new = CreateFrame("Frame", nil, card)
-  card.new:SetWidth(WIDE - 24)
-  card.new:SetHeight(30)
-  UI.Fill(card.new, 0.2, 0.14, 0.08, 0.9)
-  card.new.moo = UI.Moo(card.new, TEACHER, 3, -3, 24)
-  card.new.name = UI.Line(card.new, "GameFontNormal", 34, -9, WIDE - 64)
-  card.yes = UI.Button(card, "", 12, -160, 166, Yes, "main", 26)
-  card.no = UI.Button(card, "", WIDE - 146, -160, 134, No, "plain", 26)
-  card.also = UI.Button(card, "", 12, -190, WIDE - 24, Also, "quiet", 22)
-  card.cross = UI.Button(card, "", WIDE - 27, -8, 19, No, "quiet", 19)
-  UI.Art(card.cross, "Cross", 3, -3, 13, 13, "OVERLAY")
-  card.dots = UI.Button(card, "", WIDE - 49, -8, 19, function(self) UI.Menu(self, MENU, nil, 170) end, "quiet", 19)
+  card.new:SetWidth(WORDS)
+  card.new:SetHeight(34)
+
+  local line = Skin.Fill(card.new:CreateTexture(nil, "ARTWORK"), "line")
+
+  line:SetPoint("TOPLEFT")
+  line:SetWidth(WORDS)
+  line:SetHeight(1)
+  Skin.Hair(line, true)
+  card.new.moo = UI.Moo(card.new, TEACHER, 0, -9, 24)
+  card.new.name = UI.Line(card.new, "GameFontHighlight", 34, -14, WORDS - 34)
+  card.yes = UI.Button(card, "", PAD, -160, WORDS - NO - 8, Yes, "main", 28)
+  card.no = UI.Button(card, "", WIDE - PAD - NO, -160, NO, No, "plain", 28)
+  card.also = UI.Button(card, "", PAD, -190, WORDS, Also, "quiet", 22)
+  card.cross = UI.Button(card, "", WIDE - 29, -9, 20, No, "quiet", 20)
+  Skin.Fill(UI.Art(card.cross, "Cross", 5, -5, 10, 10, "OVERLAY"), "soft")
+  card.dots = UI.Button(card, "", WIDE - 52, -9, 20, function(self) UI.Menu(self, MENU, nil, 170) end, "quiet", 20)
 
   for index = -1, 1 do
-    UI.Art(card.dots, "Dot", 7.5 + index * 5, -7.5, 4, 4, "OVERLAY"):SetVertexColor(1, 0.82, 0.45)
+    Skin.Fill(UI.Art(card.dots, "Dot", 8.5 + index * 5, -8.5, 3, 3, "OVERLAY"), "soft")
   end
 
   function card.dots.set(what)

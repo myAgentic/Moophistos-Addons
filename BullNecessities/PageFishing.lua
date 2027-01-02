@@ -6,8 +6,10 @@ local CreateFrame = MooSize.Frame
 local UI, Fishing = BN.UI, BN.Fishing
 local format, find = string.format, string.find
 
-local LEFT, RIGHT = 246, 396            -- how wide the two sides are
-local ROWS, HIGH = 9, 21
+local LEFT, RIGHT = 236, 396            -- how wide the two sides are
+local ROWS, HIGH = 8, 22
+local BELOW = -338                      -- where the line of buttons at the bottom begins
+local PAD, EACH = 12, 94                -- of the counters: the room at the edge, and from one to the next
 local WHERE = 180                       -- how wide the choice of the zone is
 local ALL = "*"                         -- all zones
 
@@ -16,6 +18,10 @@ local page = { name = "fishing", title = "Moo's Fishing", plain = "one key, all 
 
 -- "%s" is your key
 local STEPS = { "Press %s: out goes the line.", "Put the mouse on the bobber and leave it there.", "When it splashes, press %s once more." }
+
+-- The counters: what matters stands large with its name below, the rest follows in one quiet line
+local LARGE = { "Caught", "In an hour", "Worth", "Skill" }
+local SMALL = { "Got away", "Too early", "Junk", "Time" }
 
 local part = {}
 local always, zone = false, ALL         -- what the right side shows: for good or this session, and which zone
@@ -69,17 +75,52 @@ function page.running()
 end
 
 function page.build(frame)
-  UI.Line(frame, "GameFontNormalLarge", 2, -2, LEFT):SetText("One key")
+  UI.Line(frame, "GameFontNormalLarge", 0, -2, LEFT):SetText("Fish with one key")
 
-  local y = -26
+  local y = -30
 
   for index in ipairs(STEPS) do
-    UI.Line(frame, "GameFontNormal", 4, y, 14):SetText(index .. ".")
-    part[index] = UI.Line(frame, "GameFontHighlightSmall", 22, y - 1, LEFT - 24)
-    y = y - 18
+    local number = UI.Line(frame, "GameFontHighlightSmall", 0, y, 14)
+
+    number:SetText(index)
+    MooSkin.Ink(number, "faint")
+    part[index] = UI.Line(frame, "GameFontHighlightSmall", 16, y, LEFT - 16)
+    y = y - 20
   end
 
-  part.key = UI.Button(frame, "", 0, y - 6, LEFT, function(_, which)
+  part.go = UI.Button(frame, "", 0, -96, LEFT, function()
+    -- the game only takes the cast itself from a button of its own kind, and that one lies on top then
+    if not Fishing.Known() then
+      return BN.OpenPage("path", "fishing")
+    end
+
+    local kind, what = Fishing.Next()
+
+    if kind == "pole" then
+      Fishing.Pressed(kind, what)
+    end
+  end, "main", 32)
+  UI.Cover(part.go, function()
+    if not Fishing.Known() then
+      part.next = nil
+      return nil
+    end
+
+    local kind, what, lure = Fishing.Next(true)
+
+    part.next = kind and { kind, what, lure } or nil
+
+    return kind and kind ~= "pole" and what or nil
+  end, function()
+    if part.next then
+      Fishing.Pressed(unpack(part.next))
+    end
+  end)
+  UI.Tip(part.go, function() return Fishing.Known() and "Throw out the line" or "Learn Fishing" end, function()
+    return Fishing.Known() and "The same as your key. To reel in, right-click the bobber, or press your key with the mouse on it." or "Opens Step by step for it: who teaches it, and how to get from your first line to the highest skill."
+  end)
+
+  part.key = UI.Button(frame, "", 0, -136, LEFT, function(_, which)
     if waits and MOUSE[which or ""] then
       Got(MOUSE[which])
     elseif which == "RightButton" then
@@ -100,54 +141,35 @@ function page.build(frame)
   part.catch:Hide()
   part.catch:SetScript("OnHide", function() waits = false end)
 
-  part.go = UI.Button(frame, "", 0, y - 34, LEFT, function()
-    -- the game only takes the cast itself from a button of its own kind, and that one lies on top then
-    local kind, what = Fishing.Next()
+  local why = UI.Label(frame, "GameFontHighlightSmall", 0, -170, LEFT)
 
-    if kind == "pole" then
-      Fishing.Pressed(kind, what)
-    end
-  end, "main", 30)
-  UI.Cover(part.go, function()
-    local kind, what, lure = Fishing.Next(true)
+  why:SetText("The game only reels in while your mouse is on the bobber. Listen for the splash yourself: nothing here fishes for you.")
+  why.airy = true
+  MooSkin.Ink(why, "soft")
 
-    part.next = kind and { kind, what, lure } or nil
-
-    return kind and kind ~= "pole" and what or nil
-  end, function()
-    if part.next then
-      Fishing.Pressed(unpack(part.next))
-    end
-  end)
-  UI.Tip(part.go, "Throw out the line", "The same as your key. To reel in, right-click the bobber, or press your key with the mouse on it.")
-
-  local why = UI.Label(frame, "GameFontHighlightSmall", 2, y - 70, LEFT - 4)
-
-  why:SetText("The mouse has to be on the bobber: the game lets no addon reel in without it. And you have to listen for the splash yourself, nothing here fishes for you.")
-  why:SetTextColor(0.72, 0.67, 0.74)
-  y = y - 124
+  UI.Line(frame, "GameFontNormal", 0, -222, LEFT):SetText("While you fish")
   part.ticks = {}
 
   for index, one in ipairs({
     { "fishpole", "Put on my fishing pole", "When you don't hold one, the first press takes the best one out of your bags. Your weapons come back with the button below." },
-    { "fishlure", "Use up my lures", "When there's no lure on your pole, a press puts the best one of your bags on it, as far as your skill is enough for it." },
-    { "fishloot", "Take the catch by itself", "What your key has caught goes into your bags, also without the game's own auto loot." },
+    { "fishlure", "Put lures on automatically", "When there's no lure on your pole, a press puts the best one of your bags on it, as far as your skill is enough for it." },
+    { "fishloot", "Loot the catch automatically", "What your key has caught goes into your bags, also without the game's own auto loot." },
     { "fishbar", "Small window while I fish", "What to do next, how long the line is still out, and what you've caught. Drag it anywhere, and right-click it for more." },
   }) do
-    part.ticks[one[1]] = UI.Tick(frame, one[2], 0, y - index * 20 + 20, LEFT, function(on)
+    part.ticks[one[1]] = UI.Tick(frame, one[2], 0, -222 - index * 22, LEFT, function(on)
       BN.opt[one[1]] = on
       BN.Changed()
     end)
     UI.Tip(part.ticks[one[1]], one[2], one[3])
   end
 
-  part.back = UI.Button(frame, "Weapons back", 0, -312, 120, Fishing.Back, "plain", 30)
+  part.back = UI.Button(frame, "Weapons back", 0, BELOW, 114, Fishing.Back, "plain", 30)
   UI.Tip(part.back, "Weapons back", "Puts what you had in your hands before the fishing pole back on.")
-  part.steps = UI.Button(frame, "Step by step", 126, -312, 120, function() BN.OpenPage("path", "fishing") end, "plain", 30)
-  UI.Tip(part.steps, "Step by step", "How to get from your first line to the highest skill: which trainer, and where to fish.")
+  part.steps = UI.Button(frame, "Level up Fishing", 122, BELOW, 114, function() BN.OpenPage("path", "fishing") end, "plain", 30)
+  UI.Tip(part.steps, "Level up Fishing", "How to get from your first line to the highest skill: which trainer, and where to fish.")
 
   -- at the right: the counters
-  local x = LEFT + 10
+  local x = LEFT + 20
 
   part.which = UI.Choice(frame, x, 0, { { false, "This session", 96 }, { true, "All time", 78 } }, function() return always end, function(value)
     always, zone = value, ALL
@@ -158,41 +180,72 @@ function page.build(frame)
     BN.Changed()
   end, 22)
 
-  part.box = UI.Box(frame, x, -28, RIGHT, 76)
-  part.numbers = {}
+  part.box = UI.Box(frame, x, -32, RIGHT, 88)
+  part.numbers, part.names = {}, {}
 
-  for index, name in ipairs({ "Caught", "Got away", "Too early", "In an hour", "Junk", "Time", "Worth", "Skill" }) do
-    local column, row = (index - 1) % 4, math.floor((index - 1) / 4)
-    local head = UI.Line(part.box, "GameFontHighlightSmall", 10 + column * 97, -7 - row * 35, 90)
+  for index, name in ipairs(LARGE) do
+    local left = PAD + (index - 1) * EACH
+    local head = UI.Line(part.box, "GameFontHighlightSmall", left, -31, EACH - 6)
 
     head:SetText(name)
-    head:SetTextColor(0.66, 0.6, 0.68)
-    part.numbers[index] = UI.Line(part.box, "GameFontNormal", 10 + column * 97, -20 - row * 35, 92)
+    MooSkin.Ink(head, "soft")
+    part.names[index] = head
+    part.numbers[index] = UI.Line(part.box, "GameFontNormalLarge", left, -9, EACH - 6)
   end
 
-  local box = UI.Box(frame, x, -110, RIGHT, ROWS * HIGH + 4)
+  local hair = part.box:CreateTexture(nil, "ARTWORK")
 
-  part.list = UI.List(box, 1, -2, RIGHT - 2, ROWS, HIGH, function(row)
-    row.icon = UI.Icon(row, 6, -2, 17)
-    row.name = UI.Line(row, "GameFontHighlightSmall", 29, -5, 176)
-    row.count = UI.Line(row, "GameFontHighlightSmall", 206, -5, 44, "RIGHT")
+  hair:SetPoint("TOPLEFT", PAD, -53)
+  hair:SetPoint("TOPRIGHT", -PAD, -53)
+  hair:SetHeight(1)
+  MooSkin.Hair(hair, true)
+  MooSkin.Fill(hair, "line")
+
+  for index in ipairs(SMALL) do
+    part.numbers[#LARGE + index] = UI.Line(part.box, "GameFontHighlightSmall", PAD + (index - 1) * EACH, -64, EACH - 6)
+  end
+
+  local box = UI.Box(frame, x, -128, RIGHT, 28 + ROWS * HIGH)
+
+  part.heads = {}
+
+  for _, one in ipairs({ { "Your catch", PAD, 180 }, { "How many", 176, 74, "RIGHT" }, { "Worth", 296, 84, "RIGHT" } }) do
+    local head = UI.Line(box, "GameFontHighlightSmall", one[2], -8, one[3], one[4])
+
+    head:SetText(one[1])
+    MooSkin.Ink(head, "soft")
+    part.heads[#part.heads + 1] = head
+  end
+
+  part.list = UI.List(box, 1, -26, RIGHT - 2, ROWS, HIGH, function(row)
+    row.icon = UI.Icon(row, PAD - 1, -2, 18)
+    row.name = UI.Line(row, "GameFontHighlightSmall", 36, -5, 166)
+    row.count = UI.Line(row, "GameFontHighlightSmall", 205, -5, 44, "RIGHT")
     row.share = UI.Line(row, "GameFontHighlightSmall", 252, -5, 42, "RIGHT")
-    row.worth = UI.Line(row, "GameFontHighlightSmall", 296, -5, 84, "RIGHT")
+    row.worth = UI.Line(row, "GameFontHighlightSmall", 295, -5, 84, "RIGHT")
+    MooSkin.Ink(row.share, "soft")
   end, function(row, one)
     local color = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[one.quality]
 
     row.icon:SetTexture(one.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     BN.Verbatim(row.name, (color and color.hex or "") .. one.name .. "|r")
     row.count:SetText(BN.Number(one.count))
-    row.share:SetText(UI.GREY .. format("%.0f%%", one.share * 100) .. "|r")
+    row.share:SetText(format("%.0f%%", one.share * 100))
     row.worth:SetText(one.worth > 0 and BN.Money(one.worth) or "")
     one.hover = one.link and function(tip) tip:SetHyperlink(one.link) end or nil
   end)
+  -- as long as nothing has come out of the water
+  part.empty = UI.Empty(box, RIGHT, 28 + ROWS * HIGH, page.moo)
 
-  part.casts = UI.Line(frame, "GameFontHighlightSmall", x + 2, -320, 236)
-  part.casts:SetTextColor(0.72, 0.67, 0.74)
-  part.anew = UI.Button(frame, "Begin a new session", x + RIGHT - 150, -312, 150, Fishing.Anew, "plain", 30)
+  part.casts = UI.Line(frame, "GameFontHighlightSmall", x, BELOW - 9, 236)
+  MooSkin.Ink(part.casts, "soft")
+  part.anew = UI.Button(frame, "Begin a new session", x + RIGHT - 150, BELOW, 150, Fishing.Anew, "plain", 30)
   UI.Tip(part.anew, "Begin a new session", "Sets the counters of this session back to zero. \"All time\" stays.")
+end
+
+-- a quiet counter: its name and its number in one line
+local function Small(index, number)
+  part.numbers[#LARGE + index]:SetText(UI.GREY .. BN.Tongue(SMALL[index]) .. "|r  " .. number)
 end
 
 function page.refresh()
@@ -204,20 +257,26 @@ function page.refresh()
   local numbers = part.numbers
 
   for index, step in ipairs(STEPS) do
-    part[index]:SetText(index == 2 and step or BN.Speak(step, key or BN.Tongue("your key")))
+    part[index]:SetText(index == 2 and step or index == 1 and known and not key and "Choose a key below." or BN.Speak(step, key or BN.Tongue("your key")))
   end
 
-  part.key:Words(waits and "Press a key now, Escape: none" or key and BN.Speak("Your key: %s", key) or "Choose a key")
-  part.key:Look(not key and "on" or "plain")
-  part.go:Words(not known and "This character hasn't learned Fishing" or from and "The line is out" or "Throw out the line")
-  part.go:Usable(known and not from and true or false)
+  part.key:Words(waits and "Press a key now, or Escape to cancel" or key and BN.Speak("Your key: %s", key) or "Choose a key")
+  -- gold is the next step: first a key, then the line, and the trainer for those who can't fish yet
+  part.key:Look(waits and "on" or known and not key and "main" or "plain")
+  part.go:Look((key or not known) and "main" or "plain")
+  part.go:Words(not known and "Learn Fishing" or from and "The line is out" or "Throw out the line")
+  part.go:Usable(not from)
+  -- what comes first stands on top
+  part.key:SetPoint("TOPLEFT", 0, key and -136 or -96)
+  part.go:SetPoint("TOPLEFT", 0, (key or not known) and -96 or -128)
+  UI.Show(part.key, known)
 
   for name, tick in pairs(part.ticks) do
     tick:Set(BN.opt[name])
   end
 
   part.back:Usable(Fishing.Weapons() ~= nil)
-  UI.Show(part.steps, BN.HasPage("path"))
+  UI.Show(part.steps, known and BN.HasPage("path"))
   part.which:Refresh()
   part.zone:Refresh()
 
@@ -225,22 +284,32 @@ function page.refresh()
     item.share = all > 0 and item.count / all or 0
   end
 
-  numbers[1]:SetText(BN.Number(one.caught))
-  numbers[2]:SetText(BN.Number(one.away))
-  numbers[3]:SetText(BN.Number(one.early))
-  numbers[4]:SetText(hourly and BN.Number(BN.Round(hourly)) or "-")
-  numbers[5]:SetText(all > 0 and format("%.0f%%", junk * 100 / all) or "-")
-  numbers[6]:SetText(BN.Clock(one.time))
-  numbers[7]:SetText(worth > 0 and BN.Money(worth) or "-")
-  numbers[8]:SetText(rank and format("%d%s / %d", rank, more > 0 and format(" +%d", more) or "", top) or "-")
-  part.list:Set(list, always and "Nothing caught yet." or "Nothing caught yet in this session.")
+  -- before the first cast there's nothing to count, and a row of zeros would look like bad luck
+  local some = one.casts > 0 or one.caught > 0
+
+  numbers[1]:SetText(some and BN.Number(one.caught) or "-")
+  numbers[2]:SetText(hourly and BN.Number(BN.Round(hourly)) or some and "0" or "-")
+  numbers[3]:SetText(worth > 0 and BN.Money(worth) or some and "0" or "-")
+  numbers[4]:SetText(rank and format("%d/%d", rank, top) or "-")
+  part.names[4]:SetText(rank and more > 0 and format("%s +%d", BN.Tongue(LARGE[4]), more) or LARGE[4])
+  Small(1, some and BN.Number(one.away) or "-")
+  Small(2, some and BN.Number(one.early) or "-")
+  Small(3, all > 0 and format("%.0f%%", junk * 100 / all) or "-")
+  Small(4, some and BN.Clock(one.time) or "-")
+  part.empty:Set(#list == 0 and (always and "Nothing caught yet." or "Nothing caught yet in this session.") or nil)
+  part.list:Set(list, "")
+
+  for _, head in ipairs(part.heads) do
+    UI.Show(head, #list > 0)
+  end
+
   part.casts:SetText(one.casts == 0 and "" or one.points > 0 and BN.Speak("%s, and %s of skill", BN.Tongue(BN.Plural(one.casts, "cast")), BN.Tongue(BN.Plural(one.points, "point"))) or BN.Plural(one.casts, "cast"))
   BN.HeadLine(from and "The line is out" or "")
 end
 
--- what a walkthrough can point at
+-- what a walkthrough can point at. Before you've learned it there's no key to choose, only the button that leads to a teacher.
 page.parts = function()
-  return setmetatable({ how = page.frame and { page.frame, 0, 0, LEFT, 82 } }, { __index = part })
+  return setmetatable({ how = page.frame and { page.frame, 0, 0, LEFT, 88 }, key = Fishing.Known() and part.key or part.go }, { __index = part })
 end
 
 BN.Page(page)

@@ -186,7 +186,8 @@ local OTHER = { [12791] = { "Magister Dath'omere", 571, 2273, 5194 } }  -- who g
 local WHAT = {
   [9962] = "Defeat Brokentoe in the arena", [9967] = "Defeat both Blue Brothers in the arena", [9970] = "Defeat Rokdar in the arena",
   [9972] = "Defeat Skra'gath in the arena", [9973] = "Defeat the Warmaul Champion in the arena", [9977] = "Defeat Mogor in the arena",
-  [12790] = "Use the teleport crystal behind her, then the one there back to Dalaran" }
+  [12790] = "Use the teleport crystal behind her, then the one there back to Dalaran", [11598] = "Kill the Nerub'ar in the quarry" }
+local WHERE = { [11598] = { "Mightstone Quarry", 571, 2660, 6150 } }   -- what's done somewhere else than at the one who gives it
 local BROTHERS, TWIN = 9967, 18399      -- their quest is complete when one of them is dead, but the next fight only comes when both are
 local BOTH = "Kill both twins, or the next fight won't come"
 local BESIDE_GIVER = 12                 -- yards: you stand in front of whoever gives a quest
@@ -235,9 +236,9 @@ function Level.InLog(step)
   return InLog(step)
 end
 
--- In the arena each fight only comes after the one before. So whoever has a later one in the log, or behind them, is done with all before it, also when the server didn't say so.
+-- In the arena each fight only comes after the one before, and the chain next to Warsong Hold is like that, too. So whoever has a later one in the log, or behind them, is done with all before it, also when the server didn't say so.
 local function FirstOpen(name)
-  if name == "arena" then
+  if name == "arena" or name == "last" then
     for index = #BN.CHAINS[name], 1, -1 do
       local step = BN.CHAINS[name][index]
 
@@ -320,7 +321,7 @@ local function ChainView(name)
     view.title = "Talk to " .. step[4][1]
     view.line = format("Turn in \"%s\"", step[2])
   else
-    view.target = Person(step[3])
+    view.target = Person(WHERE[id] or step[3])
     view.title = WHAT[id] or step[2]
     view.line = quest.parts[1] and quest.parts[1].text or step[2]
   end

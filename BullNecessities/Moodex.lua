@@ -22,7 +22,7 @@ BN.Moodex = Moodex
 
 -- where they come from, in the order of the menu: letter, word
 Moodex.KINDS = { { "V", "Vendor" }, { "D", "Bosses and creatures" }, { "Q", "Quest" }, { "A", "Achievement" }, { "C", "Profession" }, { "E", "Event" }, { "P", "Player against player" }, { "K", "Class" },
-  { "T", "Cards and presents" }, { "G", "Not to be had any more" }, { "X", "Only on Ebonhold" } }
+  { "T", "Cards and presents" }, { "G", "No longer obtainable" }, { "X", "Only on Ebonhold" } }
 
 local MODES = { h = "On heroic", ["10"] = "With 10 players", ["25"] = "With 25 players", ["10h"] = "With 10 players, on heroic", ["25h"] = "With 25 players, on heroic" }
 
@@ -278,8 +278,8 @@ function Moodex.Feat(source)
   end
 end
 
--- What one has to do, in lines. place: the one that's picked
-function Moodex.Words(source, place)
+-- What one has to do, in lines. place: the one that's picked. bare: without the chance, which the page shows by itself.
+function Moodex.Words(source, place, bare)
   local lines = {}
   local kind, who = source.kind, source.who
 
@@ -326,7 +326,7 @@ function Moodex.Words(source, place)
     Add(rank == "7" and "You have to be exalted with %s." or "You have to be revered with %s.", name)
   end
 
-  if source.chance then
+  if source.chance and not bare then
     Add("Chance: about %s%%", source.chance)
   end
 
@@ -371,6 +371,41 @@ local function From(one, kind)
   return false
 end
 
+-- Enough of what a source costs? One without a price costs nothing but time.
+local function Pays(source)
+  for kind, rest in gmatch(source.price or "", "(%a)(%S+)") do
+    local id, count = match(rest, "^(%d+)x(%d+)x")
+
+    if kind == "g" and not BN.CanPay(tonumber(rest) * 10000) or kind == "h" and (GetHonorCurrency and GetHonorCurrency() or 0) < tonumber(rest) or kind == "i" and id and
+      GetItemCount(tonumber(id), true) < tonumber(count) then
+      return false
+    end
+  end
+
+  return true
+end
+
+-- can this character go and get it now? Its level, its side and a price fit, and it can be had on Ebonhold, as far as anybody knows.
+local function Now(one)
+  if one.own or not Moodex.Fits(one) or Moodex.Gone(one) or (one.level or 0) > UnitLevel("player") then
+    return false
+  end
+
+  local there, _, gone = Stable.Listed("mounts", one.id)
+
+  if there == false or gone then
+    return false
+  end
+
+  for _, source in ipairs(Moodex.Sources(one)) do
+    if source.kind ~= "G" and Pays(source) then
+      return true
+    end
+  end
+
+  return false
+end
+
 -- want: { words, which = "all", "mine" or "missing", kind = a letter, way = "fly" or "walk", me = only those that this character can have }. Yours are always there, whoever can have them.
 function Moodex.Find(want)
   local list, words = {}, lower(strtrim(want.words or ""))
@@ -383,6 +418,21 @@ function Moodex.Find(want)
       and (not want.way or (want.way == "fly") == flies) and Named(one, words) then
       insert(list, one)
     end
+  end
+
+  -- of those that are missing, what you can get now comes first. Both halves stay in the order of their numbers.
+  if want.which == "missing" then
+    local now, later = {}, {}
+
+    for _, one in ipairs(list) do
+      insert(Now(one) and now or later, one)
+    end
+
+    for _, one in ipairs(later) do
+      insert(now, one)
+    end
+
+    return now
   end
 
   return list

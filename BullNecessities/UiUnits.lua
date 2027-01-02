@@ -40,14 +40,44 @@ end
 
 -- What it shows
 
+-- Your own bar in a fight: a red light around it and a red veil on it come and go. Below 35% the bar is red anyway, so there only the light does it, twice as fast.
+local BEAT, FAST = 1.4, 0.7             -- seconds from one glow to the next. Never three in a second or more: that's too much for some people's eyes.
+local beat = 0
+
+local function Burn(button)
+  local burns = BN.opt.combatglow and not button.gone and UnitAffectingCombat("player") and true or false
+
+  if button.burns ~= burns then
+    button.burns = burns
+    beat = 0
+
+    if not burns then
+      button.glow:SetAlpha(1)
+    end
+  end
+
+  BN.UI.Show(button.glow, burns or button.loud)
+  BN.UI.Show(button.veil, burns and not button.loud)
+end
+
+-- every frame, but only in a fight
+local function Beat(button, elapsed)
+  beat = (beat + elapsed / (button.loud and FAST or BEAT)) % 1
+
+  local light = 0.5 - 0.5 * math.cos(beat * 2 * math.pi)
+
+  button.glow:SetAlpha(0.3 + 0.7 * light)
+  button.veil:SetAlpha(0.6 * light)
+end
+
 -- Your own health is low: a red bar, larger percents and a red light around it, because on a high Torment that's when one has to do something
 local function Loud(button, low)
   if button.loud ~= low then
     button.loud = low
     My.Letters(button.part, button.look.letters + (low and 6 or 1))
-    button.glow:SetVertexColor(1, 0.16, 0.1)
-    BN.UI.Show(button.glow, low)
   end
+
+  Burn(button)
 end
 
 local function Health(button)
@@ -113,14 +143,16 @@ local function Power(button)
   end
 end
 
--- "82", with a + for an elite, or nothing when he's as high as you
-local function Level(unit)
+local reached                           -- your own level, as the names show it now
+
+-- "82", with a + for an elite, or nothing when he's as high as you. always: then, too, because on your own frame it's what one looks for
+local function Level(unit, always)
   local level = UnitLevel(unit) or 0
   local kind = UnitClassification(unit)
 
   if level < 0 or kind == "worldboss" then
     return "??"
-  elseif level == UnitLevel("player") and kind == "normal" then
+  elseif level == UnitLevel("player") and kind == "normal" and not always then
     return ""
   end
 
@@ -130,10 +162,10 @@ end
 local function Name(button)
   local unit = button.shows
   local name = UnitName(unit) or ""
-  local level = button.look.above and unit ~= "player" and Level(unit) or ""
+  local level = button.look.above and Level(unit, button.look.states) or ""
 
   -- the level comes first, so it's still there when a name is too long
-  button.name:SetText(level ~= "" and format("|cffffd27a%s|r %s", level, name) or name)
+  button.name:SetText(level ~= "" and format("|cffffdf9a%s|r %s", level, name) or name)
 
   if button.badge then
     local torment, prestige
@@ -142,7 +174,15 @@ local function Name(button)
       torment, prestige = BN.Elvui.Standing(name, select(2, UnitClass(unit)))
     end
 
-    local words = (prestige and "|cffffd27a" .. prestige .. "|r" or "") .. (torment and torment > 0 and "|cffff8b5cT " .. MooLadder.Roman(torment) .. "|r" or "")
+    local words = (prestige and "|cffffdf9a" .. prestige .. "|r" or "")
+    local says = torment and torment > 0 and BN.TormentWord(torment) or ""
+
+    -- Your Torment stands inside of the bar. The low bars of a group have room for it as long as there's no mark and no long number, and otherwise it's above.
+    if button.look.power < 9 and says ~= "" and (GetRaidTargetIndex(unit) or My.Layout().texts == "full") then
+      words, says = words .. (words ~= "" and " " or "") .. says, ""
+    end
+
+    button.torment:SetText(says)
 
     -- whom your target is after, in the color of his class. Nothing when that's you: then your target glows, or you're alone with it anyway.
     if button.look.threat and button.unit == "target" then
@@ -181,6 +221,11 @@ local function Signs(button)
   local unit = button.shows
   local mark = GetRaidTargetIndex(unit)
 
+  if button.torment and button.look.power < 9 and button.marked ~= mark then
+    button.marked = mark
+    Name(button)
+  end
+
   if mark then
     SetRaidTargetIconTexture(button.mark, mark)
 
@@ -205,6 +250,7 @@ local function Signs(button)
 
     button.state:SetTexCoord(fights and 0.5 or 0, fights and 1 or 0.5, 0, fights and 0.49 or 0.42)
     BN.UI.Show(button.state, fights or rests)
+    Burn(button)
   end
 
   if button.lead then
@@ -259,7 +305,7 @@ local function Effect(button, row, index)
   icon:SetScript("OnEnter", EffectTip)
   icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
   icon.count = My.Words(icon, max(9, row.size * 0.42), "RIGHT")
-  icon.count:SetPoint("BOTTOMRIGHT", 2, -2)
+  icon.count:SetPoint("BOTTOMRIGHT", 1, 0)
   icon.time = My.Words(icon, max(9, row.size * 0.46), "CENTER")
   icon.time:SetPoint("CENTER", 0, 0)
   icon.time:SetTextColor(1, 0.93, 0.66)
@@ -456,7 +502,7 @@ local function Make(parent, unit, look, name)
   _G.ClickCastFrames = type(_G.ClickCastFrames) == "table" and _G.ClickCastFrames or {}
   _G.ClickCastFrames[button] = true
 
-  button.glow = My.Glow(button, 8)
+  button.glow = My.Glow(button, look.states and 14 or 8)
   button.health = My.Bar(button, look.wide, look.high - look.power - GAP)
   button.health:SetPoint("TOPLEFT")
   button.power = My.Bar(button, look.wide, look.power)
@@ -497,6 +543,13 @@ local function Make(parent, unit, look, name)
   if look.badge then
     button.badge = My.Words(top, look.letters - 1, far)
     button.badge:SetPoint("BOTTOM" .. far, button, "TOP" .. far, -2 * out, 3)
+    button.torment = MooSkin.Ink(My.Words(top, look.letters - 1, look.power >= 9 and near or "CENTER"), "ink")
+
+    if look.power >= 9 then
+      button.torment:SetPoint(near, button.power, near, 5 * out, 0.5)
+    else
+      button.torment:SetPoint("CENTER", button.health)
+    end
   end
 
   if look.horns then
@@ -528,7 +581,15 @@ local function Make(parent, unit, look, name)
     button.state:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
     button.state:SetWidth(22)
     button.state:SetHeight(22)
-    button.state:SetPoint("CENTER", button, "TOPLEFT", -1, 0)
+    -- far enough out that it doesn't lie on your level
+    button.state:SetPoint("CENTER", button, "TOPLEFT", -6, 0)
+    -- laid over the ground and not added to it: on grass a red light that's added gets orange
+    button.glow:SetBlendMode("BLEND")
+    button.glow:SetVertexColor(1, 0.06, 0.04)
+    button.veil = button.health:CreateTexture(nil, "OVERLAY")
+    button.veil:SetAllPoints()
+    button.veil:SetTexture(0.95, 0.08, 0.05, 1)
+    button.veil:Hide()
   end
 
   if look.lead then
@@ -602,7 +663,7 @@ end
 local PARTYGAP, BOSSGAP = 24, 26
 
 My.Piece({ id = "player", letter = "a", title = "You", group = "units",
-  tip = "Your health and your power, and above them your name, your Torment and your prestige. Below 35% it gets red.",
+  tip = "Your health and your power, your Torment in them, and above them your level, your name and your prestige. Below 35% it gets red. In a fight it glows red, and the tick for that is under Layouts.",
   wide = LOOKS.player.wide, high = LOOKS.player.high, make = Single("player"), stock = { "PlayerFrame" },
   paths = { "unitframe.player.enabled", "modules.unitframe_layers.enabled", "modules.personalresource.enabled" } })
 My.Piece({ id = "target", letter = "b", title = "Your target", group = "units",
@@ -659,6 +720,21 @@ local function Everybody()
   end
 end
 
+-- Another level of yours changes more than your own name: the others only show theirs when it isn't the same.
+local function Levels()
+  local level = UnitLevel("player")
+
+  if level ~= reached then
+    reached = level
+
+    for _, button in ipairs(units) do
+      if button:IsVisible() and UnitExists(button.shows) then
+        Name(button)
+      end
+    end
+  end
+end
+
 local function Marks()
   for _, button in ipairs(units) do
     if button:IsVisible() then
@@ -710,6 +786,12 @@ local quick, slow = 0, 0
 function My.UnitClock(elapsed)
   quick, slow = quick + elapsed, slow + elapsed
 
+  local own = My.by.player and My.by.player.button
+
+  if own and own.burns then
+    Beat(own, elapsed)
+  end
+
   if quick < QUICK then
     return
   end
@@ -717,6 +799,11 @@ function My.UnitClock(elapsed)
   local later = slow >= SLOW
 
   quick, slow = 0, later and 0 or slow
+
+  -- when the game says that you have a new level, UnitLevel can still be the old one
+  if later then
+    Levels()
+  end
 
   for _, button in ipairs(units) do
     if button:IsVisible() and UnitExists(button.shows) then
@@ -750,6 +837,11 @@ function My.UnitClock(elapsed)
       if later then
         Tick(button)
         Threat(button)
+
+        -- the game can be a moment late with it
+        if button.veil then
+          Burn(button)
+        end
 
         if button.look.range then
           button:SetAlpha((UnitInRange(button.shows) or not UnitIsConnected(button.shows)) and 1 or AWAY)

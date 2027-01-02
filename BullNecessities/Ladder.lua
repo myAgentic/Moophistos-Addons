@@ -328,7 +328,7 @@ local function Build()
   shield:SetScript("OnClick", function() Ladder.Close() end)
   shield:Hide()
 
-  list = CreateFrame("Frame", "MooLadderList", UIParent)
+  list = MooSkin.Night(CreateFrame("Frame", "MooLadderList", UIParent))
   list:SetFrameStrata("FULLSCREEN_DIALOG")
   list:SetFrameLevel(shield:GetFrameLevel() + 10)
   list:SetClampedToScreen(true)

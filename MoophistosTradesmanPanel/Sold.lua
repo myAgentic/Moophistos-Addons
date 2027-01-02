@@ -455,6 +455,17 @@ TP.On("CHAT_MSG_ADDON", function(prefix, text, way, sender)
   end
 end)
 
+-- he has left in the middle of it: the rest doesn't go to nobody
+TP.On("CHAT_MSG_SYSTEM", function(text)
+  local name = outbox[1] and Channel.NotThere(text)
+
+  for index = #outbox, 1, -1 do
+    if name and lower(outbox[index][1]) == lower(name) then
+      table.remove(outbox, index)
+    end
+  end
+end)
+
 TP.OnStart(function()
   local begun = GetTime()
 

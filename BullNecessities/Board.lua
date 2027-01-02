@@ -318,6 +318,19 @@ function BN.Queued(id)
   end
 end
 
+-- It's in the queue, and the bar at the top still waits for your yes
+local function Waiting(id, op)
+  for _, one in ipairs(queue) do
+    if one.id == id and not one.ok and (not op or one.op == op) then
+      return one
+    end
+  end
+end
+
+function BN.BoardWaits(id)
+  return Waiting(id) ~= nil
+end
+
 -- How many more contracts fit into your quest log. A few places stay free for other quests, unless there's no room for a single one otherwise.
 function BN.Room(taken)
   local free = BN.MAX_QUESTS - BN.QuestCount()
@@ -460,6 +473,14 @@ end
 -- op: "claim" or "accept". ok: it's your own click, so nothing is announced. Returns whether it's going to be done.
 function BN.Queue(op, id, ok)
   local one, news = BN.Contract(id), told[id]
+  local waiting = ok and Waiting(id, op)
+
+  -- your click is the yes that the bar at the top is waiting for
+  if waiting then
+    waiting.ok = true
+    Announce()
+    return true
+  end
 
   -- one that takes gold is never touched. It isn't given back, and Ebonhold asks for each of them itself.
   if not one or (one.cost or 0) > 0 or BN.Queued(id) or Old() or quiet[id] and quiet[id].til >= GetTime() then
@@ -849,7 +870,7 @@ BN.Start(function()
   BN.Every(0.1, Work)
   -- whatever is done gets turned in, also when nothing is on
   BN.Every(0.3, function()
-    if BN.opt.board and BN.opt.claim and (BN.Switch.On("routes") or BN.Mode() == "level") and not Old() and BN.CanBoard() then
+    if BN.opt.board and BN.opt.claim and (BN.Switch.May("routes") or BN.Mode() == "level") and not Old() and BN.CanBoard() then
       for _, one in ipairs(BN.Finished()) do
         BN.Queue("claim", one.questId)
       end
@@ -892,7 +913,8 @@ function BN.KeepBoard()
   end
 end
 
--- The next prize of the week: { count = contracts that it needs, have }, and how the bar for the cache stands
+-- The prizes for turning in: have = contracts turned in this week, need = how many the next elixir takes (nil when there's none left), steps = all of the
+-- week's elixirs, { count, entries = items }. cache and full: how the bar for the next cache stands, opened: how many there were.
 function BN.Prizes()
   local board = BN.Board()
 
@@ -901,15 +923,16 @@ function BN.Prizes()
   end
 
   local nextOne
+  local steps = type(board.rail) == "table" and board.rail or {}
 
-  for _, step in ipairs(type(board.rail) == "table" and board.rail or {}) do
+  for _, step in ipairs(steps) do
     if step.count > (board.weeklyClaims or 0) and not nextOne then
       nextOne = step
     end
   end
 
-  return { have = board.weeklyClaims or 0, need = nextOne and nextOne.count, cache = board.cacheProgress or 0, full = max(1, board.cacheRequired
-    or 1) }
+  return { have = board.weeklyClaims or 0, need = nextOne and nextOne.count, steps = steps, cache = board.cacheProgress or 0,
+    full = max(1, board.cacheRequired or 1), opened = board.cachesOpened or 0 }
 end
 
 -- seconds until the daily and the weekly tallies start again

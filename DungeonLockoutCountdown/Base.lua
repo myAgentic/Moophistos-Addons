@@ -10,7 +10,7 @@ BN.TITLE, BN.LETTER = "Dungeon Lockout Countdown by Moophisto", "C"
 BN.TOURS = {}
 
 -- its own settings, out of all those that the suite has
-local KEEP = { "lang", "winsize", "barsize", "bell", "timer", "timeridle", "timernote", "timerlock", "timerraids", "casinooffer", "casinosound" }
+local KEEP = { "lang", "winsize", "textsize", "light", "barsize", "bell", "timer", "timeridle", "timernote", "timerlock", "timerraids", "casinooffer", "casinosound" }
 local options = {}
 
 for _, name in ipairs(KEEP) do
@@ -100,6 +100,9 @@ BN.Switch = Switch
 function Switch.On(name)
   return not (name == "casino" and BN.opt and BN.opt.nocows)
 end
+
+-- the whole suite also has modules that only rest
+Switch.May = Switch.On
 
 function Switch.Set(name, on)
   if name == "casino" and on ~= Switch.On(name) then
