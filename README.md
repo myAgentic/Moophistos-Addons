@@ -24,13 +24,13 @@ You only want one of them? Each one also comes alone. If you have the suite, you
 
 ### 🔥 The launcher
 
-**[EbonForge](#ebonforge)** installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along. Version 1.5.0, take the file for your computer:
+**[EbonForge](#ebonforge)** installs Ebonhold addons with one click, keeps them up to date, and checks if they're safe and get along. Version 2.0, take the file for your computer:
 
 | Your computer | Download |
 |---|---|
-| **Windows** 10 or 11 | **[EbonForge-1.5.0-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Windows.zip)** |
-| **Linux with Flatpak,** like Fedora, Linux Mint or the Steam Deck | **[EbonForge-1.5.0-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Linux.flatpak)** |
-| **Linux without Flatpak** | **[EbonForge-1.5.0-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Linux.tar.gz)** |
+| **Windows** 10 or 11 | **[EbonForge-2.0-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v2.0/EbonForge-2.0-Windows.zip)** |
+| **Linux with Flatpak,** like Fedora, Linux Mint or the Steam Deck | **[EbonForge-2.0-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v2.0/EbonForge-2.0-Linux.flatpak)** |
+| **Linux without Flatpak** | **[EbonForge-2.0-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v2.0/EbonForge-2.0-Linux.tar.gz)** |
 
 Use the download links in these tables, not the green Code button. That one gives you the whole project.
 
@@ -605,7 +605,7 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 ### 🚀 Start on Windows
 
-1. Download **[EbonForge-1.5.0-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Windows.zip)** and unzip it wherever you like.
+1. Download **[EbonForge-2.0-Windows.zip](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v2.0/EbonForge-2.0-Windows.zip)** and unzip it wherever you like.
 2. Start `EbonForge.exe`. Windows will say that it doesn't know this program, because it has no paid signature. Choose "More info", then "Run anyway".
 3. Read the warning, accept it, and pick your game folder, the one with `Wow.exe` in it.
 
@@ -613,8 +613,8 @@ Installs Ebonhold addons with one click, keeps them up to date, and starts the g
 
 Take one of the two:
 
-- **With Flatpak,** which Fedora, Linux Mint and the Steam Deck have already: download **[EbonForge-1.5.0-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Linux.flatpak)** and open it with your app store, or type `flatpak install --user ./EbonForge-1.5.0-Linux.flatpak` in the folder that it's in. The first time it also gets the GNOME runtime from Flathub, which is a few hundred megabytes. After that EbonForge is in your app menu.
-- **Without Flatpak:** download **[EbonForge-1.5.0-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v1.5.0/EbonForge-1.5.0-Linux.tar.gz)**, unpack it anywhere and start `EbonForge` in it. The Settings can put it into your app menu. The window uses Chrome, Chromium, Brave, Edge or Vivaldi, or WebKitGTK, or else a tab in your browser.
+- **With Flatpak,** which Fedora, Linux Mint and the Steam Deck have already: download **[EbonForge-2.0-Linux.flatpak](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v2.0/EbonForge-2.0-Linux.flatpak)** and open it with your app store, or type `flatpak install --user ./EbonForge-2.0-Linux.flatpak` in the folder that it's in. The first time it also gets the GNOME runtime from Flathub, which is a few hundred megabytes. After that EbonForge is in your app menu.
+- **Without Flatpak:** download **[EbonForge-2.0-Linux.tar.gz](https://github.com/myAgentic/Moophistos-Addons/releases/download/EbonForge-v2.0/EbonForge-2.0-Linux.tar.gz)**, unpack it anywhere and start `EbonForge` in it. The Settings can put it into your app menu. The window uses Chrome, Chromium, Brave, Edge or Vivaldi, or WebKitGTK, or else a tab in your browser.
 
 It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those are Flatpaks, and Play starts it the same way as you do. For anything else the Settings have a line for a command of your own.
 
@@ -639,6 +639,7 @@ It finds the game in Lutris, Steam, Bottles, Heroic and Wine, also when those ar
 - **Also while you play:** when an update brings no new files, it goes in, and EbonForge says so. Type `/reload` in the game, and you have it. The others wait until you close the game. EbonForge never types or clicks anything in the game.
 - **Knows what you already have** in your AddOns folder and can keep it updated, too.
 - **Removes any addon**, also the ones you installed yourself, or single parts of a bigger one.
+- **STFU, Silence The File Update:** a checkbox in the Settings that silences what the bosses of raids and of the Violet Hold say. It's off until you tick it. What they say still shows in the chat, and their grunts and spells keep their sounds. It puts silent files next to the game's own and changes none of those, and another click takes them out again. It hasn't been tried in the real game yet.
 - **Keeps a copy** of everything it replaces or removes, so you can go back.
 - **Play** starts Ebonhold's own launcher, or `Wow.exe` if that isn't installed. On Linux it starts the game in Lutris, Steam, Bottles, Heroic or Wine.
 

@@ -33,7 +33,7 @@ func TestForgeAt(t *testing.T) {
 		if v, ok := forgeAt(file); !ok || v != appVersion {
 			t.Errorf("%s: %q %v", system, v, ok)
 		}
-		if v := resourceVersion(file); system == "windows" && !strings.HasPrefix(v, "1.") || system == "linux" && v != "" {
+		if v := resourceVersion(file); system == "windows" && !strings.HasPrefix(v, appVersion) || system == "linux" && v != "" {
 			t.Errorf("%s: the properties say %q", system, v)
 		}
 	}
