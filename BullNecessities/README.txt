@@ -1,4 +1,4 @@
-Bull Necessities by Moophisto 1.7 Beta
+Bull Necessities by Moophisto 1.8 Beta
 for Project Ebonhold (World of Warcraft 3.3.5a)
 
 The all-in-one addon for Project Ebonhold. American made for English players, with nothing lost in translation. If you'd rather read it
@@ -45,6 +45,12 @@ This is a beta: it's new, it's being actively updated, and some info might be wr
 "Ideas or bugs?" at the bottom of the window has the name to copy, and a text with your versions and the last errors to go with it.
 https://github.com/myAgentic/Moophistos-Addons
 
+
+NEW IN 1.8 BETA
+
+- The mouse on a name in Moo Chat shows the Endless levels of players who have just logged in, too. Until now the other player had to open
+  the skill tree first. When there are no levels, it says why. The other player needs this version, too. A player's report.
+- The mouse on the picture of a prestige says which rank that is, and how many prestiges it stands for.
 
 NEW IN 1.7 BETA
 

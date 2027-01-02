@@ -3,6 +3,8 @@
 -- The server only tells everybody his own ranks. So they come from the addon on the other side: with your mouse on the name for a moment it gets asked, with a whisper that nobody sees. The question is for a
 -- shared build with a number that nobody has, like in Meet.lua, so a version from before this answers "none". Until there's an answer, and for whoever isn't online, there's the skill tree of his setup, if he
 -- has ever given you one (Setups.lua), and how old that is.
+--
+-- The mouse on the picture of his prestige says which rank that is, and how many prestiges, as soon as his addon has told that along with the levels.
 
 local _, BN = ...
 
@@ -16,13 +18,16 @@ BN.NameTip = NameTip
 local PREFIX, QUESTION = "BULLN", "get;" .. NameTip.ASKS
 local NODES = { { 30112, "Endless Harvest" }, { 2002, "Endless Growth" }, { 2000, "Endless Vitality", "Stamina" } }   -- in the order of the answer, "lvl;119;40;35". The third word says what it gives.
 local LOOK, PAUSE = 0.4, 1.5            -- seconds with your mouse on a name until he's asked, and between two questions
-local WAIT = 8                          -- seconds for the answer
-local FRESH, AGAIN, OLD = 300, 120, 1800 -- so long is an answer good for, and then he's asked again: after that, after no answer, and after one from an older version
+local WAIT, LATE = 12, 60               -- seconds for the answer, and so long one still counts that comes later
+local FRESH, SOON, OLD = 300, 30, 1800  -- so long is an answer good for, and then he's asked again: after that, after none or an empty one, and after one from an older version
+local SINCE = "1.6.5"                   -- the first version that tells the levels
+local FETCH = 5                         -- seconds that your own ranks may take to come from the server when somebody asks, see Tree.Fetch
 local DATED = 600                       -- seconds from which on the tooltip says how old it is
 
-local known = {}                        -- small name -> { levels, told = time() of that, next = not asked before that, asked = the question is still on its way, old = his version doesn't tell }
+local known = {}                        -- small name -> { levels, told = time() of that, next = not asked before that, asked = the question is still on its way, at = when that was, old = his version doesn't tell,
+                                        -- empty = his game hasn't read his tree, silent = no answer, prestiges = how many, or nil }
 local trees = {}                        -- name -> { code, levels }: what was in the setup that he has given
-local over                              -- whose tooltip is on the screen: { name, head, owner, title, at = since when, words }
+local over                              -- whose tooltip is on the screen: { name, head, lines = what makes its lines, owner, title, at = since when, words }
 local askedAt = -99
 
 local function One(name)
@@ -45,11 +50,24 @@ function NameTip.Mine()
   return ranks and levels or nil
 end
 
--- what this addon says to one that asks
-function NameTip.Answer()
-  local levels = NameTip.Mine()
+-- What this addon says to one that asks. When your ranks aren't here yet, they're fetched first. The prestiges are a line of their own, because older versions only take three numbers.
+function NameTip.Tell(name, left)
+  local levels, prestiges = NameTip.Mine(), BN.Mint.Done()
 
-  return levels and format("lvl;%d;%d;%d", levels[1], levels[2], levels[3]) or "lvl;"
+  left = left or FETCH
+
+  if not levels and left > 0 then
+    BN.Tree.Fetch()
+    BN.After(0.5, function() NameTip.Tell(name, left - 0.5) end)
+
+    return
+  end
+
+  BN.Share.Whisper(name, levels and format("lvl;%d;%d;%d", levels[1], levels[2], levels[3]) or "lvl;")
+
+  if prestiges > 0 then
+    BN.Share.Whisper(name, format("prs;%d", prestiges))
+  end
 end
 
 -- from the setup that he has given: the levels, and when that was
@@ -105,16 +123,26 @@ local function Why(name)
   local one, has = known[lower(name)], BN.Meet.Has(name)
 
   if lower(name) == lower(BN.name) then
-    return "not known yet"
-  elseif one and one.asked then
-    return "asking..."
+    return BN.Tongue("not known yet")
+  elseif not BN.opt.meet then
+    return BN.Speak("The levels aren't known, because you've switched this off in the settings: %s", BN.Tongue("Tooltips and whispers say who has this addon, too"))
+  elseif one and one.asked or BN.Meet.Why(name) == "asks" then
+    return BN.Tongue("asking...")
+  elseif one and one.empty then
+    return BN.Tongue("This player's game hasn't loaded the skill tree yet. The levels come as soon as the player opens it once.")
+  elseif type(has) == "string" and BN.Meet.Before(has, SINCE) then
+    return BN.Speak("This player has Bull Necessities %s. That's too old to tell the levels, it takes %s or newer.", has, SINCE)
   elseif one and one.old then
-    return "This player's version of Bull Necessities is too old to tell the levels."
+    return BN.Tongue("This player's version of Bull Necessities is too old to tell the levels.")
   elseif has == false then
-    return "The levels aren't known: this player doesn't use Bull Necessities."
+    return BN.Tongue("The levels aren't known: this player doesn't use Bull Necessities.")
+  elseif has and one and one.silent then
+    return BN.Tongue("This player has Bull Necessities, but there was no answer. I'll ask again in a moment.")
+  elseif BN.Meet.Why(name) == "gone" then
+    return BN.Tongue("The levels aren't known: this player isn't online.")
   end
 
-  return "The levels aren't known. They come from players who are online and have Bull Necessities, too."
+  return BN.Tongue("The levels aren't known. They come from players who are online and have Bull Necessities, too.")
 end
 
 -- What's below the name: { { left, right }, ... }, and all of it as one text, to see whether it has changed
@@ -133,7 +161,7 @@ local function Lines(name)
       list[#list + 1] = { BN.Speak("Levels from %s", Ago(at)) }
     end
   else
-    list[1] = { BN.Tongue(Why(name)) }
+    list[1] = { Why(name) }
   end
 
   for index, line in ipairs(list) do
@@ -143,8 +171,37 @@ local function Lines(name)
   return list, table.concat(all, "\n")
 end
 
+-- How many prestiges the rank of his picture stands for. What he has said himself only counts when it goes with that rank.
+local function Count(name, rank)
+  local ranks, one = BN.Part("PrestigeData", "Milestones"), known[lower(name)]
+  local first, after = nil, nil
+  local exact = lower(name) == lower(BN.name) and BN.Mint.Done() or one and one.prestiges or 0
+
+  if type(ranks) == "table" then
+    first, after = ranks[rank] and tonumber(ranks[rank].totalPrestiges), ranks[rank + 1] and tonumber(ranks[rank + 1].totalPrestiges)
+  end
+
+  if exact > 0 and exact >= (first or 1) and (not after or exact < after) then
+    return BN.Tongue(BN.Plural(exact, "prestige", "prestiges"))
+  elseif not first then
+    return nil
+  elseif not after then
+    return BN.Speak("%d prestiges or more", first)
+  elseif after - 1 == first then
+    return BN.Tongue(BN.Plural(first, "prestige", "prestiges"))
+  end
+
+  return BN.Speak("%d to %d prestiges", first, after - 1)
+end
+
+local function RankLines(name)
+  local count = Count(name, over.rank)
+
+  return count and { { count } } or {}, count or ""
+end
+
 local function Write(tooltip)
-  local list, words = Lines(over.name)
+  local list, words = over.lines(over.name)
 
   over.head(tooltip)
 
@@ -163,7 +220,18 @@ end
 function NameTip.Fill(tooltip, name, head)
   -- somebody whose talk goes on with all characters: the one that he's playing
   name = BN.People.Where(name) or name
-  over = { name = name, at = GetTime(), head = head or function(tip) tip:SetText(name, 1, 0.82, 0.4) end }
+  over = { name = name, at = GetTime(), lines = Lines, head = head or function(tip) tip:SetText(name, 1, 0.82, 0.4) end }
+  Write(tooltip)
+  over.owner, over.title = tooltip:GetOwner(), _G.GameTooltipTextLeft1:GetText()
+
+  if lower(name) == lower(BN.name) then
+    BN.Tree.Fetch()
+  end
+end
+
+-- the same for the picture of his prestige: which rank it is
+function NameTip.Rank(tooltip, name, rank)
+  over = { name = name, rank = rank, at = GetTime(), lines = RankLines, head = function(tip) tip:SetText(BN.Speak("Prestige rank %d", rank), 1, 0.82, 0.4) end }
   Write(tooltip)
   over.owner, over.title = tooltip:GetOwner(), _G.GameTooltipTextLeft1:GetText()
 end
@@ -171,28 +239,36 @@ end
 local function Ask(name)
   local one, now = One(name), GetTime()
 
-  one.asked, one.next, askedAt = true, now + AGAIN, now
+  one.asked, one.at, one.next, askedAt = true, now, now + WAIT + SOON, now
   BN.Share.Whisper(name, QUESTION)
-  BN.After(WAIT, function() one.asked = nil end)
+  BN.After(WAIT, function()
+    if one.asked and one.at == now then
+      one.asked, one.silent = nil, true
+    end
+  end)
 end
 
 BN.On("CHAT_MSG_ADDON", function(prefix, text, way, who)
   local one = prefix == PREFIX and way == "WHISPER" and type(text) == "string" and who and known[lower(who)]
 
   -- only what was asked for
-  if not one or not one.asked then
+  if not one or not one.at or GetTime() - one.at > LATE then
     return
   end
 
+  local prestiges = match(text, "^prs;(%d%d?%d?%d?)$")
   local harvest, growth, vitality = match(text, "^lvl;(%d%d?%d?%d?);(%d%d?%d?%d?);(%d%d?%d?%d?)$")
 
-  if harvest then
+  if prestiges then
+    one.prestiges = tonumber(prestiges)
+  elseif harvest then
     one.levels, one.told, one.next = { tonumber(harvest), tonumber(growth), tonumber(vitality) }, time(), GetTime() + FRESH
-    one.asked, one.old = nil, nil
+    one.asked, one.old, one.empty, one.silent = nil, nil, nil, nil
   elseif text == "lvl;" then
-    one.asked, one.old = nil, nil       -- the server hasn't told him yet
+    -- the server hasn't told him yet
+    one.asked, one.old, one.empty, one.silent, one.next = nil, nil, true, nil, GetTime() + SOON
   elseif text == "none;" .. NameTip.ASKS then
-    one.asked, one.old, one.next = nil, true, GetTime() + OLD
+    one.asked, one.old, one.empty, one.silent, one.next = nil, true, nil, nil, GetTime() + OLD
   end
 end)
 
@@ -201,7 +277,8 @@ BN.Channel.OnLeft(function(name)
   local one = known[lower(name)]
 
   if one then
-    one.asked, one.old, one.next = nil, nil, one.old and -99 or one.next
+    one.asked, one.empty, one.silent = nil, nil, nil
+    one.old, one.next = nil, one.old and -99 or one.next
   end
 end)
 
@@ -227,7 +304,7 @@ local function Watch()
     end
   end
 
-  local _, words = Lines(name)
+  local _, words = over.lines(name)
 
   if words ~= over.words then
     GameTooltip:ClearLines()

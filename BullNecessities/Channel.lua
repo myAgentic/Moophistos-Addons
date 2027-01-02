@@ -136,6 +136,10 @@ end
 
 function Channel.Seen(name)
   here[name], out[lower(name)] = GetTime(), nil
+
+  if BN.Meet then
+    BN.Meet.Back(name)
+  end
 end
 
 -- has he left the channel, and not a word of his since? Then he has logged out.

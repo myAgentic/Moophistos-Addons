@@ -12,7 +12,7 @@ BN.TITLE = "Bull Necessities by Moophisto"
 BN.LETTER = "B"                         -- the one that it has in the hidden channel, see Herd.lua
 -- The game reads the .toc only when it starts, and this file again with every /reload. So the number stands here, too, and an update that EbonForge puts in while the game is open counts right after a /reload.
 -- publish/setver.py writes both of them. PUBLIC is only there in a test version: the one that everybody has.
-BN.VERSION, BN.PUBLIC = "1.7", nil
+BN.VERSION, BN.PUBLIC = "1.8", nil
 -- Which files belong to this version: the .toc has the same code. When it hasn't, somebody has put an update with new files into the folder while the game was open, and the version that runs is
 -- still the one that the .toc says.
 BN.LIST = "1f7ae268"

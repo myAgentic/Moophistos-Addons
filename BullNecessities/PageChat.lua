@@ -111,7 +111,7 @@ end
 
 -- Who has said it: the green bull if he has this addon, too, Ebonhold's picture for his prestige, his name, and the Torment that he was on
 local function Who(line, name)
-  return (line.who == "me" and (BN.Badge.On() and BN.Badge.Is(BN.name) and BN.Badge.Mark(true) or "") or BN.Bull(line.name, true)) .. Chat.Rank(line.name) .. Hex(line.class) .. name .. "|r" .. (line.torment and " " .. RED .. "[Torment " .. MooLadder.Roman(line.torment) .. "]|r" or "")
+  return (line.who == "me" and (BN.Badge.On() and BN.Badge.Is(BN.name) and BN.Badge.Mark(true) or "") or BN.Bull(line.name, true)) .. Chat.Rank(line.name, true) .. Hex(line.class) .. name .. "|r" .. (line.torment and " " .. RED .. "[Torment " .. MooLadder.Roman(line.torment) .. "]|r" or "")
 end
 
 -- the color that the game gives to a kind of chat
@@ -148,7 +148,7 @@ local function Words(key, line, before, plain)
   elseif line.kind == "emote" then
     local text = Links(line.text)
 
-    return time .. (line.who == "me" and "" or BN.Bull(line.name, true)) .. Chat.Rank(line.name) .. "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h " .. (BN.opt.emojis and not plain and BN.Emojis.Dress(text, true) or text)
+    return time .. (line.who == "me" and "" or BN.Bull(line.name, true)) .. Chat.Rank(line.name, true) .. "|H" .. NAME .. line.name .. "|h" .. line.name .. "|h " .. (BN.opt.emojis and not plain and BN.Emojis.Dress(text, true) or text)
   elseif line.who == "me" then
     return time .. Who(line, BN.Tongue("You")) .. ": " .. (key == "#main" and Said(line, plain) or "|cffc9bfd6" .. gsub(Said(line, plain), "|r", "|r|cffc9bfd6") .. "|r")
   end
@@ -336,7 +336,7 @@ local function OnLink(talk, link, text, button)
     else
       BN.People.Answer(name, word == "yes")
     end
-  elseif match(link, "^bnseal:") or match(link, "^bnherd:") then
+  elseif match(link, "^bnseal:") or match(link, "^bnherd:") or match(link, "^bnrank:") then
     return                              -- those only have a tooltip
   elseif BN.Emojis.Sign(link) then
     local box = IsShiftKeyDown() and BN.ChatFocus()
@@ -443,6 +443,14 @@ local function OnPoint(talk, link)
     if name then
       GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
       BN.NameTip.Fill(GameTooltip, name)
+      GameTooltip:Show()
+    end
+  elseif kind == "bnrank" then
+    local rank, name = match(rest, "^(%d+):(.+)$")
+
+    if rank then
+      GameTooltip:SetOwner(talk, "ANCHOR_CURSOR")
+      BN.NameTip.Rank(GameTooltip, name, tonumber(rank))
       GameTooltip:Show()
     end
   elseif kind == "bnherd" then

@@ -268,7 +268,7 @@ local function Give(name, number)
 
   -- the levels for the tooltip of a name
   if number == BN.NameTip.ASKS then
-    return Whisper(name, BN.NameTip.Answer())
+    return BN.NameTip.Tell(name)
   end
 
   -- number 0 is everything that you have

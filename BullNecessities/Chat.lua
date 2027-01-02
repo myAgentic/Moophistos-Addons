@@ -201,6 +201,7 @@ local function Standing(name, flag, text)
   local _, torment = Bare(text or "")
 
   levels[name] = torment or levels[name]
+  BN.Meet.Back(name)
 
   if type(flag) == "string" and (flag == "" or find(flag, "^PR")) then
     ranks[name] = find(flag, "^PR%a*%d%d$") and flag or nil
@@ -216,12 +217,16 @@ function Chat.Torment(name)
   return levels[name]
 end
 
--- the picture of his prestige, with a space behind it, or ""
-function Chat.Rank(name)
+-- the picture of his prestige, with a space behind it, or "". link: the mouse on it says which rank that is, see NameTip.lua.
+function Chat.Rank(name, link)
   local mark = ranks[name] or type(Store()[name]) == "table" and Store()[name].rank
   local picture = mark and _G["CHAT_FLAG_" .. mark]
 
-  return type(picture) == "string" and picture or ""
+  if type(picture) ~= "string" then
+    return ""
+  end
+
+  return link and gsub(picture, "^(|T.-|t)", "|Hbnrank:" .. tonumber(match(mark, "%d+$")) .. ":" .. name .. "|h%1|h") or picture
 end
 
 

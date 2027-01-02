@@ -85,6 +85,22 @@ function Meet.Knows(name)
   return herd and herd.Uses and herd:Uses("B", name) and true or one ~= nil and (one.has or one.had) == true
 end
 
+-- Why nobody knows it: "asks" while the answer is on its way, "gone" when the server has said that he isn't there, or nil
+function Meet.Why(name)
+  local one = known[lower(name)]
+
+  return one and (one.asks and "asks" or one.has == nil and one.at > 0 and "gone") or nil
+end
+
+-- He's there again, he has just said something. Without this he wouldn't be asked for up to an hour after the server has said that he isn't there.
+function Meet.Back(name)
+  local one = known[lower(name)]
+
+  if one and one.has == nil and not one.asks then
+    one.at, one.long = -9999, nil
+  end
+end
+
 -- which version others hear of from here
 function Meet.Mine()
   local herd = _G.MooHerd
@@ -97,6 +113,11 @@ local function Number(version)
   local major, minor, patch = match(version or "", "^(%d+)%.?(%d*)%.?(%d*)")
 
   return (tonumber(major) or 0) * 10000 + (tonumber(minor) or 0) * 100 + (tonumber(patch) or 0)
+end
+
+-- is this version from before that one?
+function Meet.Before(version, other)
+  return Number(version) < Number(other)
 end
 
 -- is there a newer one than this?

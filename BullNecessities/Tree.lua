@@ -1003,6 +1003,18 @@ function Tree.Ask()
   end
 end
 
+-- Ebonhold only asks the server for your ranks when its tree opens for the first time. Whoever hasn't done that since the login has none here, so this asks for them without the tree.
+local fetchedAt = -99
+
+function Tree.Fetch()
+  local frame = _G.skillTreeFrame
+
+  if Bridge() and not Applied() and GetTime() - fetchedAt > 20 and #clicked == 0 and not (type(frame) == "table" and frame:IsVisible()) then
+    fetchedAt = GetTime()
+    BN.Call(type(_G.ProjectEbonhold) == "table" and _G.ProjectEbonhold.RequestLoadoutFromServer)
+  end
+end
+
 -- Marks these steps like clicks would, and applies them: { { node, rank, cost, currency }, ... }. wish: they aren't your own steps yet, so they become that when they're bought.
 function Tree.Send(steps, wish)
   local bridge = Bridge()

@@ -370,6 +370,7 @@ end
 -- somebody of a person is there
 local function Here(person, name)
   met[person] = BN.Chat.Name(name) or name
+  BN.Meet.Back(name)
 
   if on[person] ~= name then
     on[person] = name
@@ -416,6 +417,7 @@ local function Found()
 
   if best then
     on[one.person] = best
+    BN.Meet.Back(best)
     BN.Changed()
   end
 
