@@ -1,11 +1,11 @@
-EbonForge 1.5.0
+EbonForge 2.0
 
 Installs addons for Project Ebonhold, keeps them up to date and starts the game.
 It is being actively updated, and some info might be wrong.
 
 GETTING STARTED ON WINDOWS
 
-1. Unzip EbonForge-1.5.0-Windows.zip and put EbonForge.exe wherever you like, for
+1. Unzip EbonForge-1.6-Windows.zip and put EbonForge.exe wherever you like, for
    example on your desktop.
 2. Start it. Windows will say that it doesn't know this program, because it has no
    paid signature. Choose "More info", then "Run anyway".
@@ -19,12 +19,12 @@ GETTING STARTED ON LINUX
 
 It runs natively, without Wine. There are two ways, take one of them:
 
-- The Flatpak, EbonForge-1.5.0-Linux.flatpak. Open it with your app store (Discover or
+- The Flatpak, EbonForge-1.6-Linux.flatpak. Open it with your app store (Discover or
   GNOME Software), or type this in the folder that it's in:
-      flatpak install --user ./EbonForge-1.5.0-Linux.flatpak
+      flatpak install --user ./EbonForge-1.6-Linux.flatpak
   The first time it also gets the GNOME runtime from Flathub, which is a few hundred
   megabytes. After that EbonForge is in your app menu.
-- Without Flatpak, EbonForge-1.5.0-Linux.tar.gz. Unpack it anywhere and start EbonForge
+- Without Flatpak, EbonForge-1.6-Linux.tar.gz. Unpack it anywhere and start EbonForge
   in it. Settings can put it into your app menu. The window uses Chrome, Chromium,
   Brave, Edge or Vivaldi, or WebKit (gjs with WebKitGTK), or else a tab in your browser.
 
@@ -74,9 +74,9 @@ WHAT IT DOES
 - Players online and offline, for Moophisto's addons. They count their players inside
   the game, without names, and save the numbers. EbonForge reads them there, so they're
   from the last time you played. Other addons don't count their players.
-- Suites and standalones: Bull Necessities by Moophisto is a suite. Frostveil Finder,
-  Moophisto's Tradesman Panel and MooRanks are its modules, and each of them also exists
-  as a standalone. Install the suite, and the standalones that you have go by themselves:
+- Suites and standalones: Bull Necessities by Moophisto is a suite. Dungeon Lockout
+  Countdown, Moophisto's Tradesman Panel and MooRanks are its modules, and each of them
+  also exists as a standalone. Install the suite, and the standalones that you have go by themselves:
   the modules take their place, with your settings. Remove the suite, and you can keep any
   module as a standalone.
 - Not in the list? Paste the link of its GitHub page.

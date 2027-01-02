@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 version=$(sed -n 's/^const appVersion = "\(.*\)"$/\1/p' main.go)
 go vet ./...
 go test ./...
-go-winres make --arch amd64 --in winres/winres.json --product-version "$version.0" --file-version "$version.0"
+go-winres make --arch amd64 --in winres/winres.json --product-version "$version.0.0" --file-version "$version.0.0"
 mkdir -p dist
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H=windowsgui" -o dist/EbonForge.exe .
 head -1 README.txt | grep -qx "EbonForge $version" || { echo "README.txt is about another version"; exit 1; }
