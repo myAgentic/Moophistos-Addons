@@ -16,7 +16,7 @@ import (
 )
 
 // Players share their fight logs, so that better builds can be worked out from them. The window says so first, and nothing goes
-// out before somebody has read that and said yes. From then on the lines in the folder "Fight logs" go to Moophisto's service at Supabase, and nothing else: no name, no
+// out before somebody has read that and said yes. From then on the lines in the folder "Fight logs" go to Moophisto's service at Supabase, and nothing else (errors have a yes of their own, see errors.go): no name, no
 // account, no other file, and of the time only the day. A key that's made up on this computer says which ones are yours, so
 // that you can delete them again.
 
@@ -231,10 +231,8 @@ func (a *app) setShare(on bool) error {
 		return errors.New("sharing isn't there yet")
 	}
 	a.change(func() {
-		if on && a.s.ShareKey == "" {
-			key := make([]byte, 32)
-			rand.Read(key)
-			a.s.ShareKey, a.s.SharedTo = hex.EncodeToString(key), 0
+		if on {
+			a.makeShareKey()
 		}
 		a.s.Share, a.s.ShareSaid = on, true
 		if !on {
@@ -247,10 +245,22 @@ func (a *app) setShare(on bool) error {
 	return nil
 }
 
+// makeShareKey makes the key when there is none yet. mu has to be held.
+func (a *app) makeShareKey() {
+	if a.s.ShareKey == "" {
+		key := make([]byte, 32)
+		rand.Read(key)
+		a.s.ShareKey, a.s.SharedTo, a.s.ErrorsSent = hex.EncodeToString(key), 0, nil
+	}
+}
+
 // forgetShared lets the service delete everything that came from here, and switches sharing off.
 func (a *app) forgetShared() {
-	a.setShare(false)
-	a.queue("", "Deleting your shared fight logs", func(ctx context.Context) error {
+	a.change(func() {
+		a.s.Share, a.s.Errors, a.link = false, false, ""
+		a.save()
+	})
+	a.queue("", "Deleting what you have shared", func(ctx context.Context) error {
 		a.sharing.Lock() // what's on its way has to get there first
 		defer a.sharing.Unlock()
 		a.mu.Lock()
@@ -264,11 +274,11 @@ func (a *app) forgetShared() {
 		}
 		a.change(func() {
 			if a.s.ShareKey == key {
-				a.s.ShareKey, a.s.SharedTo, a.s.Share = "", 0, false
+				a.s.ShareKey, a.s.SharedTo, a.s.Share, a.s.Errors, a.s.ErrorsSent = "", 0, false, false, nil
 			}
 			a.save()
 		})
-		a.note("ok", "The fight logs that you have shared are deleted, and sharing is off.")
+		a.note("ok", "What you have shared is deleted, and sharing is off.")
 		return nil
 	})
 }

@@ -41,21 +41,24 @@ type logLine struct {
 }
 
 type settings struct {
-	Accepted  time.Time             `json:"accepted"` // when the warning was accepted
-	Game      string                `json:"game"`
-	Play      string                `json:"play"`
-	Command   string                `json:"command,omitempty"` // your own way to start the game, on Linux
-	Auto      bool                  `json:"auto"`
-	NoLogs    bool                  `json:"nologs,omitempty"`    // leave the fights of Moo's Meter where they are, see logs.go
-	Share     bool                  `json:"share,omitempty"`     // send them to Moophisto's service, see share.go
-	ShareSaid bool                  `json:"sharesaid,omitempty"` // the notice about that was read, and answered
-	ShareKey  string                `json:"sharekey,omitempty"`  // says which ones there are yours
-	SharedTo  int64                 `json:"sharedto,omitempty"`  // so much of the file has been sent
-	Addons    map[string]*installed `json:"addons"`
-	Removed   []removedAddon        `json:"removed,omitempty"`
-	Log       []logLine             `json:"log"`
-	Copies    []string              `json:"copies,omitempty"` // where EbonForge was started from, the newest first, see older.go
-	Keep      []string              `json:"keep,omitempty"`   // older ones that shall stay
+	Accepted   time.Time             `json:"accepted"` // when the warning was accepted
+	Game       string                `json:"game"`
+	Play       string                `json:"play"`
+	Command    string                `json:"command,omitempty"` // your own way to start the game, on Linux
+	Auto       bool                  `json:"auto"`
+	NoLogs     bool                  `json:"nologs,omitempty"`     // leave the fights of Moo's Meter where they are, see logs.go
+	Share      bool                  `json:"share,omitempty"`      // send them to Moophisto's service, see share.go
+	ShareSaid  bool                  `json:"sharesaid,omitempty"`  // the notice about that was read, and answered
+	ShareKey   string                `json:"sharekey,omitempty"`   // says which ones there are yours
+	SharedTo   int64                 `json:"sharedto,omitempty"`   // so much of the file has been sent
+	Errors     bool                  `json:"errors,omitempty"`     // send the errors of Moophisto's addons, see errors.go
+	ErrorsSaid bool                  `json:"errorssaid,omitempty"` // the notice about that was read, and answered
+	ErrorsSent map[string]int        `json:"errorssent,omitempty"` // which ones were sent, and how often they had come by then
+	Addons     map[string]*installed `json:"addons"`
+	Removed    []removedAddon        `json:"removed,omitempty"`
+	Log        []logLine             `json:"log"`
+	Copies     []string              `json:"copies,omitempty"` // where EbonForge was started from, the newest first, see older.go
+	Keep       []string              `json:"keep,omitempty"`   // older ones that shall stay
 }
 
 const keepLog = 200

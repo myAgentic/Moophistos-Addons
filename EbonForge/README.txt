@@ -109,7 +109,7 @@ GOOD TO KNOW
   that share a name don't always get in each other's way.
 - EbonForge only writes to Interface\AddOns. Your settings in the game (WTF) are never
   changed. It only reads what Moophisto's addons have saved there: the player numbers,
-  and the fights that Moo's Meter has written down.
+  their errors, and the fights that Moo's Meter has written down.
 - It adds those fights to a file in its own folder, and to a table for a spreadsheet
   (Settings, Fight logs). They stay on your computer, unless you share them.
   You can switch it off there. "Make a file to send" makes one with the day but no time
@@ -119,7 +119,11 @@ GOOD TO KNOW
   said OK nothing is sent. After that your fight logs go to Moophisto's service at
   Supabase, without your name, so that better builds can be worked out from them. The
   Settings have the switch, and a button that deletes what you have shared.
-- It only connects to GitHub, and to that service if you share your fights. A download
+- When something breaks in one of Moophisto's addons, EbonForge can send the error to the
+  same service, so that it gets fixed. It asks first, and "Errors in Moophisto's addons"
+  in the Settings has the switch and shows what's sent: the addon and its version, the
+  place in the code, numbers, the zone and the day. No names, no chat, no account.
+- It only connects to GitHub, and to that service if you share your fights or errors. A download
   that breaks off goes on where it stopped.
 - A newer EbonForge takes over from an older one that's still open. It also finds older
   copies on this computer and asks if it may remove them. Your addons, settings and saved

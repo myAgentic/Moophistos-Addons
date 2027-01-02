@@ -204,6 +204,7 @@ func serve(a *app) error {
 func (a *app) keepLooking() {
 	hour, was := time.Now(), a.ready() && a.gameOpen()
 	a.keepFights()
+	a.lookForErrors()
 	for range time.Tick(15 * time.Second) {
 		if !a.ready() {
 			continue
@@ -223,7 +224,11 @@ func (a *app) keepLooking() {
 			}
 		}
 		a.keepFights()
-		go a.shareLogs(context.Background())
+		a.lookForErrors()
+		go func() {
+			a.shareLogs(context.Background())
+			a.shareErrors(context.Background())
+		}()
 		if time.Since(hour) > time.Hour {
 			hour = time.Now()
 			a.refresh()

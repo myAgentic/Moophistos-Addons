@@ -89,6 +89,12 @@ type app struct {
 	sharedAt  time.Time
 	sample    string // the newest fight, the way it would be sent
 
+	erring   sync.Mutex // guards the two below, see errors.go
+	errGame  string
+	errFiles map[string]errorFile // what was read from each of the saved files
+	errs     []ownError           // all of them, the newest first. mu guards it
+	errWait  time.Time            // not before that. sharing guards it
+
 	comparing sync.Mutex    // one comparison at a time
 	again     chan struct{} // asks for a new one
 }

@@ -109,11 +109,11 @@ func savedFights(text string) (lines []string, whole bool) {
 	return nil, false
 }
 
-// savedFiles are the files of Bull Necessities by Moophisto, one for each account of this game.
-func savedFiles(game string) []string {
+// savedFiles are the files with this name that the game has saved, one for each account.
+func savedFiles(game, name string) []string {
 	dir := game
-	for _, name := range []string{"WTF", "Account"} {
-		if dir, _ = inDir(dir, name); dir == "" {
+	for _, part := range []string{"WTF", "Account"} {
+		if dir, _ = inDir(dir, part); dir == "" {
 			return nil
 		}
 	}
@@ -121,7 +121,7 @@ func savedFiles(game string) []string {
 	accounts, _ := os.ReadDir(dir)
 	for _, account := range accounts {
 		if saved, _ := inDir(filepath.Join(dir, account.Name()), "SavedVariables"); saved != "" {
-			if file, _ := inDir(saved, "BullNecessities.lua"); file != "" {
+			if file, _ := inDir(saved, name); file != "" {
 				files = append(files, file)
 			}
 		}
@@ -143,7 +143,7 @@ func (a *app) keepFights() {
 	}
 	var fresh []string
 	stamps := map[string]string{}
-	for _, file := range savedFiles(game) {
+	for _, file := range savedFiles(game, "BullNecessities.lua") {
 		info, err := os.Stat(file)
 		if err != nil || info.IsDir() || info.Size() > savedAtMost {
 			continue
